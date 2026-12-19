@@ -117,6 +117,7 @@ try:
               return out})()""")
             pg.evaluate("(async t=>{await LIB.call('add',{file:new File([t],'molte.msp')})})(%s)" % __import__("json").dumps(text))
             pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
+            pg.evaluate("document.querySelector('#li-fold').click()")   # the fold off: this step counts every row
             pg.evaluate("document.querySelector('#li-list').style.maxHeight='190px'")
             heads = pg.inner_text("#li-list thead")
             for w in ("Structure", "Name", "Entropy", "Cosine", "Peaks", "MS1", "Δ ppm", "Level"): assert w in heads, (w, heads)
