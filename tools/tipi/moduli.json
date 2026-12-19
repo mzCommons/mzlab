@@ -166,6 +166,7 @@
     "../../mzlab/web/mappa-estrai.js",
     "../../mzlab/web/mappa-tabella-run.js",
     "../../mzlab/web/mappa-tabella-varianti.js",
+    "../../mzlab/web/mappa-tabella-semi.js",
     "../../mzlab/web/mappa-feat.js",
     "../../mzlab/web/uv-spettro.js",
     "../../mzlab/web/ms2-annotations.js",

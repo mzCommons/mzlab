@@ -1,5 +1,8 @@
 {
   "mapft.files": "Line of the feature-table panel of the 2D map; {n} = number of files the run takes.",
+  "mapsq.cap": "Caption of the semi-quantitative table in the feature-table panel; {n} = rows, {unit} = unit label typed by the user.",
+  "mapsq.err.line": "Status line when a standards line is wrong; {n} = its line number.",
+  "mapsq.note": "Note above the semi-quantitative table; {unit} = the unit label typed by the user.",
   "mapft.err.run": "Status line of the feature-table panel when the run fails; {why} = the message of the step that failed.",
   "mappa.grp.row": "Group row in the table of marked points (HR only); {g} = group number, {shape} = name of the shape of its points, {n} = how many points, {members} = numbers of the points.",
   "mappa.grp.fold": "Button that collapses the row of a group of marked points; {g} = group number.",
