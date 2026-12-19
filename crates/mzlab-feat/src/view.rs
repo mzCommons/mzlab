@@ -56,6 +56,7 @@ pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rul
 pub fn build_tagged(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule], (labels, tags): (Labels, Tags)) -> Result<View> {
     let nearest = match method {
         Method::IstdNearest(refs) => Some(crate::nearest::Nearest::build(t, samples, refs)?),
+        Method::IstdWindows(w) => Some(crate::nearest::Nearest::from_windows(t, samples, w)?),
         _ => None,
     };
     // the blank rules compare per-file normalised areas: with a factor per row they would compare different scales

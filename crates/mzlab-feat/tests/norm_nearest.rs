@@ -144,3 +144,53 @@ fn the_proposal_ranks_by_detection_then_qc_cv_and_scales_nothing() {
         Method::from_json(&parse(br#"{"method":"istd_propose","min_rate":2}"#).unwrap()).is_err()
     );
 }
+
+fn windows(t: &Aligned, a: (f64, f64), b: (f64, f64)) -> Method {
+    Method::IstdWindows(vec![
+        (Reference::Id(t.id(0)), a.0, a.1),
+        (Reference::Id(t.id(2)), b.0, b.1),
+    ])
+}
+
+#[test]
+fn a_row_takes_the_standard_of_its_window_and_a_row_outside_the_nearest() {
+    let (t, s) = (table(false), samples());
+    // window A covers RT 5 to 7.5 (rows at 5, 6 and 7): the standard B at RT 7 is served by A, where the nearest rule gives it B
+    let v = view::build(&t, &s, &windows(&t, (0.0, 7.5), (7.5, 8.5)), &[]).unwrap();
+    let fa = norm::factors(&t, &s, &Method::Istd(Reference::Id(t.id(0)))).unwrap();
+    let fb = norm::factors(&t, &s, &Method::Istd(Reference::Id(t.id(2)))).unwrap();
+    for k in 0..4 {
+        assert_eq!(v.area_at(&t, 2, k), Some(t.area[8 + k] * fa[k]));
+        // RT 9 is in no window: the nearest standard (B at 7) serves it
+        assert_eq!(v.area_at(&t, 3, k), Some(t.area[12 + k] * fb[k]));
+    }
+    let c = parse(v.counts_json().as_bytes()).unwrap();
+    let i = c.get("istd").unwrap();
+    assert_eq!(i.get("outside").and_then(|x| x.f64()), Some(1.0));
+    let st = i.get("standards").unwrap().arr();
+    assert_eq!(st[0].get("rows").and_then(|x| x.f64()), Some(3.0));
+    assert_eq!(st[1].get("window").unwrap().arr().len(), 2);
+    // the nearest rule keeps its bytes: no window and no outside count
+    let n = view::build(&t, &s, &method(&t), &[]).unwrap().counts_json();
+    assert!(!n.contains("\"window\"") && !n.contains("\"outside\""));
+}
+
+#[test]
+fn window_parameters_round_trip_and_bad_ones_are_refused() {
+    let t = table(false);
+    let m = windows(&t, (0.0, 6.5), (6.5, 12.0));
+    let back = Method::from_json(&parse(m.to_json().as_bytes()).unwrap()).unwrap();
+    assert_eq!(back, m);
+    for bad in [
+        r#"{"method":"istd_windows","istd":[]}"#,
+        r#"{"method":"istd_windows","istd":[{"id":1}]}"#,
+    ] {
+        assert!(
+            Method::from_json(&parse(bad.as_bytes()).unwrap()).is_err(),
+            "{bad}"
+        );
+    }
+    // an empty or reversed window is an error, never skipped
+    assert!(view::build(&t, &samples(), &windows(&t, (6.0, 6.0), (6.5, 12.0)), &[]).is_err());
+    assert!(view::build(&t, &samples(), &windows(&t, (9.0, 6.0), (6.5, 12.0)), &[]).is_err());
+}

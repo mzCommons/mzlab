@@ -37,6 +37,8 @@ pub enum Method {
     Pqn,
     /// Several standards: each row takes the factor of the standard nearest to it in RT (`nearest.rs`).
     IstdNearest(Vec<Reference>),
+    /// Several standards, each named for an RT window `[from, to)` in min; a row outside every window takes the nearest standard (`nearest.rs`).
+    IstdWindows(Vec<(Reference, f64, f64)>),
     /// No scaling: the view only lists the rows that could be standards (`norm_propose`), with this least detection rate. The user picks; nothing is applied.
     IstdPropose(f64),
 }
@@ -187,6 +189,9 @@ pub fn factors(t: &Aligned, samples: &[Sample], method: &Method) -> Result<Vec<f
     if let Method::IstdNearest(refs) = method {
         return crate::nearest::Nearest::build(t, samples, refs).map(|n| n.per_file());
     }
+    if let Method::IstdWindows(w) = method {
+        return crate::nearest::Nearest::from_windows(t, samples, w).map(|n| n.per_file());
+    }
     let istd = match method {
         Method::Istd(r) => Some(standard(t, r)?),
         _ => None,
@@ -256,6 +261,16 @@ impl Method {
                 }
                 j.raw("]");
             }
+            Method::IstdWindows(w) => {
+                j.str("istd_windows").raw(",\"istd\":[");
+                for (i, (r, a, b)) in w.iter().enumerate() {
+                    j.raw(if i > 0 { "," } else { "" });
+                    ref_json(&mut j, r);
+                    j.0.pop();
+                    j.raw(",\"from\":").num(*a).raw(",\"to\":").num(*b).raw("}");
+                }
+                j.raw("]");
+            }
         };
         j.raw("}");
         j.0
@@ -276,6 +291,23 @@ impl Method {
             Some("istd_nearest") => match v.get("istd") {
                 Some(Value::Arr(a)) if !a.is_empty() => Ok(Method::IstdNearest(
                     a.iter().map(ref_from_json).collect::<Result<_>>()?,
+                )),
+                _ => Err(bad()),
+            },
+            Some("istd_windows") => match v.get("istd") {
+                Some(Value::Arr(a)) if !a.is_empty() => Ok(Method::IstdWindows(
+                    a.iter()
+                        .map(|o| {
+                            let (from, to) = (
+                                o.get("from").and_then(Value::f64),
+                                o.get("to").and_then(Value::f64),
+                            );
+                            match (from, to) {
+                                (Some(f), Some(t)) => Ok((ref_from_json(o)?, f, t)),
+                                _ => Err(bad()),
+                            }
+                        })
+                        .collect::<Result<_>>()?,
                 )),
                 _ => Err(bad()),
             },
