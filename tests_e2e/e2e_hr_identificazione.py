@@ -43,6 +43,9 @@ try:
         pg.evaluate("(async t=>{await LIB.call('add',{file:new File([t],'prova.msp')})})(%s)" % __import__("json").dumps(text)); pg.wait_for_timeout(500)
         def identify():
             pg.evaluate(f"LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-body table", timeout=60000)
+            # every library entry here is the same compound: its peaks fold into few rows with a ×N button; the fold is turned off to check the full table
+            assert pg.locator("#li-list .lw-fold").count() >= 1, "the rows of one compound fold across RT"
+            pg.evaluate("document.querySelector('#li-fold').click()"); assert pg.locator("#li-list .lw-fold").count() == 0, "unfolded"
             t = pg.inner_text("#li-body"); print(t[:300])
             assert "Voce di prova" in t and pg.locator("#li-body .lvb").count() >= 1, t
             assert "compared" in pg.inner_text("#li-st")
