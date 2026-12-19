@@ -232,7 +232,7 @@ pub fn choices_text(files: &str, ions: &str) -> Result<String> {
     let ions = Ions::parse(ions)?;
     let mut o = Out::default();
     o.raw("[");
-    for (i, (name, _, _, _)) in samples.iter().enumerate() {
+    for (i, (name, _, _, _, _)) in samples.iter().enumerate() {
         let s = ions.0.get(i);
         o.raw(if i > 0 {
             ",{\"sample\":"

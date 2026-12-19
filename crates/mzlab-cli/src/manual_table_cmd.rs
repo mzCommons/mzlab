@@ -15,6 +15,8 @@ use mzlab_core::readers::Limits;
 
 #[path = "manual_table_ions.rs"]
 mod ions_cmd;
+#[path = "manual_table_meta.rs"]
+mod meta;
 #[path = "manual_table_one.rs"]
 mod one;
 #[path = "manual_table_rtref.rs"]
@@ -32,7 +34,7 @@ pub fn help() -> String {
     format!(
 "mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--roles PATH] [--columns sn,fig,quality,state,engine,auto,ionratio] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -54,6 +56,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               not_found move nothing (warning). Last column rt_shift_min; --json adds
               rt_ref (per sample: sample_id, file, channel, match_da, rt_shift_min and the evidence of trace xic --rt-ref); one stderr line per sample
   --sums      after the windows of each channel a row sum with the sum of their areas
+  --roles PATH    a JSON object {{\"<sample>\": ROLE}} (std, calibration, sample, blank, qc, ...) that replaces the role a sample's name carries; --columns ionratio judges against the std and calibration ones
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
               [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\"}}] (the bytes of the page's api/manfollow);
@@ -101,6 +104,7 @@ struct Request {
     windows: PathBuf,
     sums: bool,
     times: Option<PathBuf>,
+    roles: Option<PathBuf>,
     shifts: bool,
     auto: Option<PathBuf>,
     with_table: bool,
@@ -126,6 +130,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let (mut files, mut windows, mut sums, mut shifts, mut out) =
         (Vec::new(), None, false, false, None);
     let (mut auto, mut params, mut times, mut traces) = (false, None, None, Vec::new());
+    let mut roles = None;
     let (mut columns, mut json): (Vec<String>, bool) = (Vec::new(), false);
     let mut max_shift: Option<f64> = None;
     let mut rt_ref = None;
@@ -143,6 +148,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
             }
             "--params" => params = Some(params_path(it.next().ok_or("--params needs a path")?)?),
             "--times" => times = Some(PathBuf::from(it.next().ok_or("--times needs a path")?)),
+            "--roles" => roles = Some(PathBuf::from(it.next().ok_or("--roles needs a path")?)),
             "--traces" => traces.push(PathBuf::from(it.next().ok_or("--traces needs a path")?)),
             "--columns" => {
                 let l = it.next().ok_or("--columns needs a list")?;
@@ -183,6 +189,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
         windows,
         sums,
         times,
+        roles,
         shifts,
         auto: auto.then(|| params.unwrap_or_default()),
         with_table,
@@ -331,14 +338,14 @@ fn samples_of(
 
 /// The `files` of `manint` (`[{"name", "transitions"}]`) for the files given, in order; the time point is the engine's, from each name.
 pub(crate) fn files_json(files: &[PathBuf], warn: &mut String) -> Result<String> {
-    Ok(files_json_timed(files, warn, None, None)?.0)
+    Ok(files_json_timed(files, warn, (None, None), None)?.0)
 }
 
 /// `files_json` with the time points of `times` (`{"<sample>": minutes | null}`, the sample as the table writes it) in place of the ones of the names.
 fn files_json_timed(
     files: &[PathBuf],
     warn: &mut String,
-    times: Option<&mzlab_core::json::Value>,
+    meta: meta::Meta,
     ions: Option<&IonAsk>,
 ) -> Result<(String, Vec<ions_cmd::Scale>)> {
     let mut taken = Vec::new();
@@ -353,12 +360,7 @@ fn files_json_timed(
             }
             o.raw(if first { "{\"name\":" } else { ",{\"name\":" })
                 .str(&name);
-            if let Some(t) = times.and_then(|t| t.get(mzlab_core::manint::sample_of(&name))) {
-                match t.f64() {
-                    Some(m) => o.raw(",\"time\":").num(m),
-                    None => o.raw(",\"time\":null"),
-                };
-            }
+            meta::put(&mut o, &name, meta);
             o.raw(",\"transitions\":").raw(&tr).raw("}");
             first = false;
         }
@@ -368,15 +370,15 @@ fn files_json_timed(
 }
 
 fn table(c: &Request, warn: &mut String) -> Result<String> {
-    let times = match &c.times {
-        Some(p) => Some(mzlab_core::json::parse(
-            std::fs::read_to_string(p).map_err(io)?.as_bytes(),
-        )?),
-        None => None,
-    };
+    let (times, roles) = (meta::read(&c.times)?, meta::read(&c.roles)?);
     // traces the caller supplies (a chromatogram, an XIC, a DAD trace), as the page sends them or as `trace xic` writes them
     let (files, scales) = if c.traces.is_empty() {
-        files_json_timed(&c.files, warn, times.as_ref(), c.ions.as_ref())?
+        files_json_timed(
+            &c.files,
+            warn,
+            (times.as_ref(), roles.as_ref()),
+            c.ions.as_ref(),
+        )?
     } else {
         (
             crate::traces_in::read(&c.traces)?,
@@ -496,3 +498,7 @@ mod rtref_tests;
 #[cfg(test)]
 #[path = "manual_table_guard_tests.rs"]
 pub(crate) mod guard_tests;
+
+#[cfg(test)]
+#[path = "manual_table_ionratio_tests.rs"]
+mod ionratio_tests;

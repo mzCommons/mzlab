@@ -212,7 +212,7 @@ function intMenuItems(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.int", group: "tools", order: 1, views: ["chrom", "xic", "mrm"],
   rows: (/** @type {Bag} */ c) => intMenuItems(c.p, c.x, c.near, c.py).filter(/** @param {any} i */ i => i !== "-").map(/** @param {any} i */ i => ({ name: i.label, icon: i.icon, run: i.fn })) });
 // optional columns of the integration table (off by default): S/N and the figures of the peak (width at half height, plates, tailing)
-const INTOPT = { sn: false, par: false, q: false, au: false };
+const INTOPT = { sn: false, par: false, q: false, au: false, ir: false };
 // the peak-finding parameters and the columns of the integration table are one undoable action (commands.js)
 COMMANDS.handler("peaks.settings", {
   read: () => JSON.stringify([PK, INTOPT]),
