@@ -43,6 +43,7 @@
   },
   "LIB-LC-MONA": {
     "branch": "claude/lib-lc-mona",
+    "checkout": "7951361eabb649cf9475bd132689147d",
     "created": 1797701734,
     "expires": 1797730534,
     "lease": 28800,
