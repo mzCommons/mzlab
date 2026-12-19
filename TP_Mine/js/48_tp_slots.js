@@ -93,7 +93,7 @@
 
   /** what an empty or n/a slot says: why, then the step and the command that fill it */
   function missing(/** @type {Slot} */ s) {
-    const f = s.fill || { step: null, command: null }, why = s.state === "na" ? WHY[s.reason || ""] || s.reason || "not applicable" : "nothing in this table yet";
+    const f = s.fill || { step: null, command: null }, why = s.state === "na" ? WHY[s.reason || ""] || s.reason || "not applicable" : (s.reason && WHY[s.reason]) || "nothing in this table yet";
     const how = [f.step ? `step <code>${esc(f.step)}</code>` : "", f.command ? `<code>${esc(f.command)}</code>` : ""].filter(Boolean).join(" or ");
     return p(`${esc(why[0].toUpperCase() + why.slice(1))}.`) + (s.state === "empty" && how ? p(`Fill it with ${how}.`, "m") : "");
   }
