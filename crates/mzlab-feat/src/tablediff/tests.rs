@@ -164,3 +164,38 @@ fn inconsistent_table_dimensions_are_rejected_before_matching() {
         assert!(err.params.contains(&("table", "B".into())));
     }
 }
+
+#[test]
+fn a_dark_control_neither_hides_nor_makes_a_blank_level_row() {
+    use crate::aligned::CELL_DETECTED;
+    let files = [
+        ("blank".into(), String::new()),
+        ("sample".into(), String::new()),
+        ("dark".into(), String::new()),
+    ];
+    let mut samples = crate::samples::propose(&files);
+    for (s, k) in samples.iter_mut().zip(["blank", "sample", "dark"]) {
+        s.kind = k.into();
+    }
+    let side = |dark: f64| Side {
+        t: Aligned {
+            n_files: 3,
+            mz: vec![200.0],
+            rt: vec![5.0],
+            area: vec![100.0, 200.0, dark],
+            state: vec![CELL_DETECTED; 3],
+            ..Aligned::default()
+        },
+        names: vec!["blank".into(), "sample".into(), "dark".into()],
+        shas: Vec::new(),
+        recipe: String::new(),
+        unit: false,
+        invalid: 0,
+        damaged_areas: 0,
+    };
+    // blank x 3 reaches the sample whatever the dark control holds
+    for dark in [0.0, 5.0e6] {
+        let got = blank_level(&side(dark), &samples, DEFAULT.blank_fold);
+        assert_eq!(got, Some(vec![Some(true)]), "dark {dark}");
+    }
+}
