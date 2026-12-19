@@ -20,6 +20,7 @@
   },
   "5927": {
     "branch": "claude/cont-5927-rest",
+    "checkout": "afd0494d0ac942d2930d25bbed8eec4c",
     "created": 1797701702,
     "expires": 1797716102,
     "lease": 14400,
