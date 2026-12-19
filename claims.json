@@ -22,6 +22,24 @@
     ],
     "seen": 1797701702
   },
+  "LIB-FRAG-SPECIFIC": {
+    "branch": "claude/lib-frag-specific",
+    "created": 1797702292,
+    "expires": 1797716692,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/analog.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/src/matchres/specific.rs",
+      "crates/mzlab-lib/tests/matchres_specific.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json"
+    ],
+    "seen": 1797702292
+  },
   "NIGHT-ROSSI-19DIC": {
     "branch": "claude/night-rossi-19-dic",
     "checkout": "6eb00d1e3faa4221bb0b0adc20d9a5f5",
