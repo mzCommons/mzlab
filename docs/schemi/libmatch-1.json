@@ -90,7 +90,7 @@
       "items": {
        "type": "object",
        "additionalProperties": false,
-       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs"],
+       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs", "specific"],
        "properties": {
         "library": {"type": "integer", "minimum": 0},
         "index": {"type": "integer", "minimum": 0},
@@ -123,14 +123,16 @@
          "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["query_mz", "library_mz", "kind"],
+          "required": ["query_mz", "library_mz", "kind", "frag_df"],
           "properties": {
            "query_mz": {"type": "number"},
            "library_mz": {"type": "number"},
-           "kind": {"enum": ["direct", "shifted", "loss"]}
+           "kind": {"enum": ["direct", "shifted", "loss"]},
+           "frag_df": {"type": ["number", "null"], "description": "Share (0-1) of the spectra of the searched libraries with the polarity of the query that have a peak within the fragment tolerance of library_mz; the lower, the more diagnostic the fragment. Only for direct pairs of an identity hit with a precursor, else null."}
           }
          }
-        }
+        },
+        "specific": {"type": ["integer", "null"], "description": "Number of direct pairs whose frag_df is at most 0.01 (rare fragments); null when frag_df was not computed."}
        }
       }
      }
