@@ -1,4 +1,6 @@
 {
+  "lw.fold.label": "Checkbox in the options of «Identify all MS2»: one row for the same compound found at several retention times.",
+  "lw.fold.tip": "Tooltip of the ×N button of a folded row; {n} = peaks of the compound, {rts} = their retention times, already formatted.",
   "lw.copy.done": "Clipboard confirmation for the selected library entry. {field} is Formula, SMILES or InChIKey.",
   "lw.copy.field": "Button to copy one value from the selected library entry. {field} is Formula, SMILES or InChIKey.",
   "lw.copy.formulaValue": "Accessible name of the formula button. {formula} is the plain text formula in the selected library entry."
