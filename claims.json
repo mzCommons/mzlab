@@ -1,6 +1,7 @@
 {
   "5865": {
     "branch": "claude/lcms-review-flow-2",
+    "checkout": "f6a01b484df041df940c0dd679057594",
     "created": 1797701621,
     "expires": 1797730421,
     "lease": 28800,
