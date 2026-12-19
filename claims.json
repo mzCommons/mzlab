@@ -106,6 +106,26 @@
     ],
     "seen": 1797702106
   },
+  "REACTIVITY-VIEW-1": {
+    "branch": "claude/draw-reactivity-gate",
+    "created": 1797704925,
+    "expires": 1797719325,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reactivity.md",
+      "mzlab/web/app-draw.css",
+      "mzlab/web/disegno-fukui-map.js",
+      "mzlab/web/disegno-fukui.js",
+      "mzlab/web/disegno-menu.js",
+      "mzlab/web/lang/contesto/draw-fukui.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/draw-fukui.js",
+      "tests_e2e/e2e_disegno_fukui.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797704925
+  },
   "UI-SIDEBAR-ALIGN-CHIP": {
     "branch": "claude/ui-sidebar-align",
     "checkout": "42802661ae8a4284a972e684311f2499",
