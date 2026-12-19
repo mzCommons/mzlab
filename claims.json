@@ -1,6 +1,7 @@
 {
   "HAZARD-EXECUTOR": {
     "branch": "claude/hazard-executor",
+    "checkout": "f9f7528652e4417bb32955248ec9a0e1",
     "created": 1797705884,
     "expires": 1797720284,
     "lease": 14400,
