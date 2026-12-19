@@ -20,6 +20,7 @@
   },
   "LIB-FRAG-SPECIFIC-UI": {
     "branch": "claude/lib-frag-specific-ui",
+    "checkout": "8d4609cd5ec3477ca3a659398f11cb19",
     "created": 1797705676,
     "expires": 1797720076,
     "lease": 14400,
