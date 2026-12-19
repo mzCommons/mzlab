@@ -55,6 +55,7 @@
   },
   "LIB-ISOMER-COMPARE": {
     "branch": "claude/isomer-compare",
+    "checkout": "c477ad4d545f4f9cb300be14c001a6e8",
     "created": 1797710112,
     "expires": 1797724512,
     "lease": 14400,
