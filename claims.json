@@ -53,6 +53,31 @@
     ],
     "seen": 1797709950
   },
+  "LIB-ISOMER-COMPARE": {
+    "branch": "claude/isomer-compare",
+    "created": 1797710112,
+    "expires": 1797724512,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/compare.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/matchres_compare.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-compare.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-match.js",
+      "tests_e2e/e2e_ident_compare.py"
+    ],
+    "seen": 1797710112
+  },
   "NORM-ISTD-MORE": {
     "branch": "claude/feature-table-4783",
     "checkout": "56ec28939d954af4a8de569fa0ec94bd",
