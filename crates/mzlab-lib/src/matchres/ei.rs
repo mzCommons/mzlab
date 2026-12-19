@@ -62,6 +62,7 @@ pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<M
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
         polymer: None,
+        compare: None,
     })
 }
 
@@ -175,6 +176,7 @@ fn describe<S: Source>(
             query_mz: q.spec.mz[i],
             library_mz: spec.mz[j],
             kind: PairKind::Direct,
+            frag_df: None,
         })
         .collect();
     m.library_mz = spec.mz;

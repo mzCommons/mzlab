@@ -360,7 +360,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       rows.push(rowOf(Q, withAlt(found)));
       if (Date.now() - last > 200) { last = Date.now(); postMessage({ type: "progress", reqId, read: n + 1, total: m.queries.length }); }
     }
-    return { rows };
+    await (await import("./libreria-match.js")).contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
   }
   // one handler per command: (message, request id) -> the fields of the answer
   async function listCmd() {

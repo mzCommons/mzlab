@@ -260,3 +260,17 @@ def test_gc_ei_records_without_an_ionisation_line_are_kept_with_one(tmp_path):
     stats = lp.filter_zip(zp, work)
     kept = (work / "ei.txt").read_text(encoding="utf-8")
     assert stats["ei"]["n"] == 1 and kept.count("IONIZATION EI") == 1 and kept.index("ION_MODE POSITIVE") < kept.index("IONIZATION EI") < kept.index("PK$NUM_PEAK")
+
+
+def test_free_mona_lc_records_make_an_optional_package_of_both_polarities(tmp_path, zip_path):
+    mo = tmp_path / "mona-lc.msp"
+    mo.write_text('Name: P\nPrecursorMZ: 250.1\nIon_mode: P\nComments: "license=CC BY 4.0"\nNum Peaks: 1\n50 10\n\n'
+                  'Name: N\nPrecursorMZ: 251.1\nIon_mode: N\nComments: "license=CC0"\nNum Peaks: 1\n50 10\n\n'
+                  'Name: X\nPrecursorMZ: 252.1\nIon_mode: P\nComments: "license=CC BY-NC"\nNum Peaks: 1\n50 10\n', encoding="utf-8")
+    cat, out = go(tmp_path, zip_path, extra_cache=tmp_path / "cache", extra_sources={"msnlib": [], "gnps": [], "mona_lc": [mo]})
+    by = {x["id"]: x for x in cat["libraries"]}
+    m = by["mzlab-mona"]
+    assert m["spectra"] == 2 and m["polarity"] == 0 and m["optional"] is True and m["contributors"] == {"MoNA": 2} and m["index"] == "rebuild"
+    assert "optional" not in by["mzlab-pos"] and "MoNA" not in json.dumps(by["mzlab-pos"]["contributors"])      # nothing leaks into the ESI packages
+    assert "CC BY-SA 4.0" in (out / "mzlab-mona" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert {f["id"]: f for f in cat["sources"]}["mzlab-mona"]["size"] == m["size"]

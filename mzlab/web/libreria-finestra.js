@@ -6,6 +6,8 @@ import { candidateFields, copyCss } from "./libreria-copia.js";
 import { reviewButton } from "./libreria-review.js";
 import { wireStrip, lossCands } from "./libreria-fascia.js";
 import { smilesSvg } from "./mol-svg.js";
+import { CSS } from "./libreria-finestra-css.js";
+import { phys, cleanName, UNNAMED, valOf, allRow, allHead, thSort, cmp, foldRows } from "./libreria-tutti-riga.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
 const EHt = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
@@ -44,28 +46,6 @@ function groupsOf(/** @type {any[]} */ rs) {
   rs.forEach((r, i) => { r._i = i; });
   return /** @type {any[][]} */ (LV().groupOf(rs));
 }
-const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-width:min(640px,96vw);min-height:420px;resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
-#libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
-#libwhat .lw-q{flex:1;min-width:120px}#libwhat .lw-prec input{width:96px}#libwhat button,#libwhat summary,#libwhat select,#libwhat input{min-height:24px}#libwhat input{margin:0}#libwhat input[type=checkbox]{width:auto}
-#libwhat .lw-pop{position:relative}#libwhat .lw-pop>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:2px 8px;display:inline-flex;align-items:center;min-width:24px;background:var(--panel)}
-#libwhat .lw-pop>summary::-webkit-details-marker{display:none}#libwhat .lw-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:260px;box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 18%,transparent);display:flex;flex-direction:column;gap:6px;font-size:calc(12px*var(--tz,1))}
-#libwhat .lw-menu label{display:flex;justify-content:space-between;gap:10px;align-items:center}#libwhat .lw-menu input{width:72px}#libwhat .lw-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-#libwhat .lw-vd{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:calc(13px*var(--tz,1))}#libwhat .lw-vd .lvb{font-size:calc(13px*var(--tz,1))}#libwhat .lw-vd ul{margin:4px 0;padding-left:18px}#libwhat .lw-vd summary{cursor:pointer;font-size:calc(12px*var(--tz,1));width:max-content}
-#libwhat .lw-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,52%) minmax(0,1fr);gap:12px}#libwhat .lw-left,#libwhat .lw-right{min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px}
-#libwhat .lw-right{overflow:auto}#libwhat [role=tablist]{display:flex;gap:4px;border-bottom:1px solid var(--line)}#libwhat [role=tab]{border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;padding:4px 12px;cursor:pointer;color:var(--muted)}
-#libwhat [role=tab][aria-selected=true]{border-color:var(--line);background:var(--panel);color:var(--ink);font-weight:600;margin-bottom:-1px}#libwhat .lw-tbl{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:6px}
-#libwhat table{border-collapse:collapse;width:100%}#libwhat .lw-tbl table{table-layout:fixed}#libwhat td,#libwhat th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1));vertical-align:top}
-#libwhat .lw-tbl td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#libwhat .lw-tbl td.nm{white-space:normal;overflow-wrap:anywhere}#libwhat .lw-tbl td.bg{white-space:normal;overflow-wrap:anywhere}#libwhat .lw-sub{display:block;color:var(--muted);font-size:.92em}#libwhat td.lw-int{background:linear-gradient(to left,var(--tint) var(--w),transparent var(--w))}#libwhat .lw-ic{display:inline-grid;place-items:center;min-width:28px;padding:2px 4px}#libwhat .lw-ic[aria-pressed=true]{color:var(--accent);background:var(--tint)}#libwhat .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-#libwhat .lw-tbl th{position:sticky;top:0;background:var(--panel);z-index:1;font-weight:600;vertical-align:bottom}#libwhat th button{all:unset;cursor:pointer;display:inline-block;max-width:100%;white-space:normal;min-height:24px;line-height:1.2}
-#libwhat th button:focus-visible,#libwhat tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#libwhat tr.row{display:table-row;cursor:pointer}#libwhat tr.row:hover,#libwhat tr.row.sel{background:var(--sel)}
-#libwhat [data-grp]{font-size:calc(11px*var(--tz,1));padding:0 6px;margin-left:4px}#libwhat .lw-id{display:flex;gap:12px;align-items:flex-start}#libwhat .lw-mol{flex:none;width:240px;height:170px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:var(--panel)}
-#libwhat .lw-mol svg{width:100%;height:100%}#libwhat .lw-meta{min-width:0;font-size:calc(12px*var(--tz,1));display:flex;flex-direction:column;gap:2px}#libwhat .lw-meta h4{margin:0 0 2px;font-size:calc(15px*var(--tz,1));overflow-wrap:anywhere}
-#libwhat .lw-plot{position:relative}#libwhat canvas{width:100%;height:clamp(300px,42vh,520px);display:block;border:1px solid var(--line);border-radius:6px}#libwhat .lw-strip{min-height:1.4em;margin-top:4px}#libwhat canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#libwhat .lw-pin{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--accent);pointer-events:none}#libwhat .lw-tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-size:calc(12px*var(--tz,1));white-space:nowrap;z-index:2}
-#libwhat .lw-more table{width:auto}#libwhat .lw-more dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:4px 0}#libwhat .lw-more dt{color:var(--muted)}#libwhat .lw-more dd{margin:0;overflow-wrap:anywhere}
-#libwhat .lw-more summary{cursor:pointer}@media (max-width:900px){#libwhat .lw-main{grid-template-columns:minmax(0,1fr);overflow:auto}#libwhat .lw-tbl{max-height:45vh}}
-#libwhat .lw-th{display:block;width:56px;height:40px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--muted);cursor:zoom-in;overflow:hidden}#libwhat .lw-th svg{width:100%;height:100%;display:block}#libwhat td.st{padding:2px 4px}
-#libwhat .lw-big{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end;padding:10px;max-width:min(92vw,400px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35)}#libwhat .lw-big .lw-bigsvg{width:360px;max-width:100%;height:260px;display:grid;place-items:center}#libwhat .lw-big svg{width:100%;height:100%}#libwhat .lw-big code{align-self:stretch;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere;font-size:calc(12px*var(--tz,1))}
-@media (pointer:coarse){#libwhat button,#libwhat summary,#libwhat select,#libwhat input,#libwhat tr.row td{min-height:40px}}`;
 function ensureCss() {
   if (document.getElementById("lwcss")) return;
   const s = document.createElement("style"); s.id = "lwcss"; s.textContent = CSS + copyCss; document.head.appendChild(s);
@@ -125,14 +105,9 @@ function rowKeys(/** @type {HTMLElement} */ box) {
     if (n) { /** @type {HTMLElement} */ (n).focus(); /** @type {HTMLElement} */ (n).click(); }
   };
 }
-const thSort = (/** @type {string} */ key, /** @type {string} */ label, /** @type {any} */ so, /** @type {string} */ cls = "") => {
-  const on = so.key === key, dir = on ? (so.dir < 0 ? "descending" : "ascending") : "none";
-  return `<th scope="col" class="${cls}" aria-sort="${dir}"><button type="button" data-sort="${key}" title="${EHt(t("lw.sort", { col: label.replace(/<[^>]+>/g, "") }))}">${label}<span aria-hidden="true">${on ? (so.dir < 0 ? "▾" : "▴") : ""}</span></button></th>`;
-};
 function sortBind(/** @type {HTMLElement} */ box, /** @type {any} */ so, /** @type {() => void} */ again) {
   box.querySelectorAll("[data-sort]").forEach(b => { const el = /** @type {HTMLElement} */ (b); el.onclick = () => { const k = String(el.dataset.sort); so.dir = so.key === k ? -so.dir : (k === "name" || k === "lib" || k === "type" || k === "dprec" || k === "rt" || k === "prec" ? 1 : -1); so.key = k; again(); const n = /** @type {HTMLElement | null} */ (box.querySelector(`[data-sort="${k}"]`)); if (n) n.focus(); }; });
 }
-const cmp = (/** @type {any} */ a, /** @type {any} */ b) => (typeof a === "string" || typeof b === "string" ? String(a ?? "").localeCompare(String(b ?? "")) : (a ?? -Infinity) - (b ?? -Infinity));
 
 // the peak pairs behind the score of the selected candidate (query peak, library peak, difference); `an` adds the column of the precursor shift
 function pairsTable(/** @type {any[][]} */ ps, /** @type {any} */ q, /** @type {any} */ l, /** @type {boolean} */ an) {
@@ -404,23 +379,6 @@ async function noLibrary(/** @type {() => unknown} [again] */ again) {
 
 // «Identify all the MS2»: the MS2 of each scan are read in blocks of 60 (api/scanbin); the worker answers with the best library entry of each; the scans of
 // one precursor (10 ppm) and one peak (RT within 0.2 min) are one row; a row opens «What is it?» of its best scan in the same window, «← All MS²» comes back
-const phys = (/** @type {any} */ f) => (f && f.file ? f.file.split("#")[0] : "");
-const lvCell = (/** @type {any} */ res) => { const lv = LV().shown(res); return `<span class="lvb ${LV().cls(lv)}" title="${EHt(LV().sentence(lv) + " · " + res.decisive)}">${EHt(LV().tag(lv))}</span>`; };
-/** A library name without the adduct some sources append («… M+H», «… [M-H]-»): the adduct has its own field. */
-const cleanName = (/** @type {string | undefined} */ n) => String(n || "").replace(/\s+\[?M[+-][A-Za-z0-9]*\]?[+-]?\s*$/, "").trim();
-/** Library records with no real name («unknown», «NA», empty): shown only with «Show all». */ const UNNAMED = /^(?:unknown\b.*|n\/?a|null|)$/i;
-/** The value a column sorts on. */ const valOf = (/** @type {any} */ x, /** @type {string} */ k) => (k === "rt" ? x.g.rt : k === "prec" ? x.g.prec : k === "name" ? x.g.best.name || "" : k === "ent" ? x.g.best.ent : k === "cos" ? x.g.best.cos : k === "shared" ? x.g.best.shared : k === "int" ? x.int : k === "dprec" ? Math.abs(x.g.best.dprec) : k === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
-/** One row of the «Identify all the MS2» table: the MS1 cell has a bar as long as its share of the largest intensity shown. */
-function allRow(/** @type {any} */ x, /** @type {number} */ i, /** @type {number} */ sel, /** @type {number} */ top, /** @type {boolean} */ hasK, /** @type {boolean} */ dock) {
-  const b = x.g.best, smi = String(b.smiles || ""), f2 = (/** @type {number | null} */ v) => (v != null ? v.toFixed(2) : "");
-  const st = smi ? h`<td class="st"><button type="button" class="lw-th" data-smi="${smi}" aria-label="${t("lw.th.aria", { name: b.name || "" })}"><span aria-hidden="true">…</span></button></td>` : h`<td class="st">–</td>`;
-  const sub = h`<span class="lw-sub">${raw([b.formula ? fmtFormula(b.formula) : "", EHt(b.type || ""), EHt(b.lib || "")].filter(Boolean).join(" · "))}</span>`;
-  const w = x.int != null && top > 0 ? Math.max(2, Math.round(100 * x.int / top)) : 0;
-  const ms1 = x.int != null ? h`<td class="num lw-int" style="--w:${w}%">${W_.LIBALL.fInt(x.int)}</td>` : h`<td class="num">–</td>`;
-  return h`<tr class="row${i === sel ? " sel" : ""}" tabindex="0" data-i="${i}" title="${raw(t(dock ? "lib.all.dockRow" : "lib.all.openBest"))}"><td class="num">${x.g.rt.toFixed(2)}</td><td class="num">${x.g.prec.toFixed(4)}</td>${raw(st)}<td class="nm" title="${b.ik || ""}">${cleanName(b.name)}${raw(sub)}</td><td class="num">${f2(b.ent)}</td><td class="num">${f2(b.cos)}</td><td class="num">${b.shared != null ? b.shared : ""}</td>${raw(ms1)}<td class="num">${b.dprec != null ? b.dprec.toFixed(1) : ""}</td><td title="${t("lib.all.lvTip", { why: x.v.decisive || "", n: x.g.n })}">${raw(lvCell(x.v))}</td>${raw(hasK ? h`<td class="bg" title="${x.k || ""}">${x.kc || ""}</td>` : "")}</tr>`;
-}
-const allHead = (/** @type {any} */ so, /** @type {boolean} */ hasK) => thSort("rt", "RT", so, "num") + thSort("prec", "<i>m/z</i>", so, "num") + h`<th scope="col">${raw(t("lw.col.struct"))}</th>` + thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("cos", t("lib.col.cosine"), so, "num") + thSort("shared", t("lib.col.peaks"), so, "num")
-  + thSort("int", `<span title="${EHt(t("lib.all.ms1Tip"))}">${t("lib.col.ms1")}</span>`, so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("lv", t("lw.col.level"), so) + (hasK ? h`<th scope="col">${raw(t("lib.all.contaminant"))}</th>` : "");
 /** The MS2 of the file as library queries, read in blocks of 60 (api/scanbin) with their DDA targets (api/dda). */
 async function readQueries(/** @type {() => number} */ slot, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
   const dda = await J(`api/dda?k=${slot()}`), tgt = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, dda.tgt[i]])), /** @type {any[]} */ queries = [];
@@ -442,7 +400,7 @@ async function identifyAll(/** @type {number} */ k) {
   const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL, tok = (/** @type {any} */ (d)._lwOwn = {}), live = () => /** @type {any} */ (d)._lwOwn === tok;   // the dialog is shared: another run (or «What is it?») takes it over and this one stops writing
   const shell = () => {
     d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", { ppm: L.profOf(f).v })}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>${DK.dockBtn(DK.is(d))}`,
-      `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
+      `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><label style="justify-content:flex-start"><input type="checkbox" id="li-fold" checked> ${t("lw.fold.label")}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
       `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
     $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
     $("#li-dock").onclick = () => { DK.set(d, !DK.is(d)); shell(); if (show) show(); };
@@ -455,22 +413,22 @@ async function identifyAll(/** @type {number} */ k) {
     const pint = DK.intensities(slot()), queries = await readQueries(slot, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, say);
     const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
-    const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01 }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
+    const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01, contEnt: W_.LIVELLI?.thresholds?.().entropy_min, contPeaks: W_.LIVELLI?.thresholds?.().peaks_min_few }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
     const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return; slot();
-    if (W_.LISTE) await W_.LISTE.ready(); const bgSet = await DK.keys(); if (!live()) return;
+    if (W_.LISTE) await W_.LISTE.ready(); if (!live()) return;
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
-    let showHid = false, all = false, sel = -1, /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
+    let showHid = false, all = false, fold = true, sel = -1, /** @type {Set<string>} */ opened = new Set(), /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
     const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows);
     // the MS1 intensity of a row: the highest of the precursor intensities of its scans
     const intOf = (/** @type {any} */ g) => g.rows.reduce((/** @type {number | null} */ a, /** @type {any} */ x) => { const v = PI.get(x.key); return v != null && (a == null || v > a) ? v : a; }, null);
     show = () => {
       const hidOf = (/** @type {any} */ g) => { const c = W_.LISTE ? W_.LISTE.compat(g.prec, f.polarity, UIP.hrPpm) : null; return !!(c && c.hid); };
-      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : "", bgSet), hid: hidOf(g), int: intOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
+      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : ""), hid: hidOf(g), int: intOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
       const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = (showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
       rows.sort((a, b) => so.dir * cmp(valOf(a, so.key), valOf(b, so.key)));
       const cnt = nHid ? h`<div class="sm cont-cnt" role="status">${raw(t(showHid ? "cont.cnt.shown" : "cont.cnt", { n: nHid }))} · <button type="button" id="li-chid">${raw(t(showHid ? "cont.hide" : "cont.show"))}</button></div>` : "";
       const top = rows.reduce((m, x) => Math.max(m, x.int || 0), 0), dock = DK.is(d);
-      const trs = rows.map((x, i) => allRow(x, i, sel, top, hasK, dock));
+      const vis = fold ? foldRows(rows, opened) : rows, trs = vis.map((x, i) => allRow(x, i, sel, top, hasK, dock));
       // hundreds of precursors: the rows arrive in chunks while scrolling (always up to the selected one)
       let n = Math.max(CHUNK, Math.ceil((sel + 1) / CHUNK) * CHUNK);
       const body = trs.slice(0, n).join("") || h`<tr><td colspan="14" class="muted">${raw(t("lib.all.noMatch"))}</td></tr>`;
@@ -478,6 +436,7 @@ async function identifyAll(/** @type {number} */ k) {
         <thead><tr>${raw(allHead(so, hasK))}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
       $("#li-st").textContent = t("lib.all.summary", { q: queries.length, ms, g: groups.length, r: rows.length });
       const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; if (show) show(); };
+      const fb = $("#li-fold"); fb.checked = fold; fb.onchange = () => { fold = fb.checked; if (show) show(); };
       const chid = $("#li-chid"); if (chid) chid.onclick = () => { showHid = !showHid; if (show) show(); };
       $("#li-mgf").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMgf(queries, f); };
       $("#li-msp").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMsp(queries, f); };
@@ -488,7 +447,7 @@ async function identifyAll(/** @type {number} */ k) {
       lazy = lazyThumbs(box);
       box.onscroll = () => { if (n < trs.length && box.scrollTop + box.clientHeight > box.scrollHeight - 200) { const tb = box.querySelector("tbody"), n0 = tb.rows.length; tb.insertAdjacentHTML("beforeend", h`${raw(trs.slice(n, n + CHUNK).join(""))}`); n += CHUNK; for (let j = n0; j < tb.rows.length; j++) lazy.watch(tb.rows[j]); } };
       const detail = (/** @type {HTMLElement} */ tr) => {
-        sel = Number(tr.dataset.i); const g = rows[sel].g, b = g.best, qq = queries.find(x => x.key === b.key);
+        sel = Number(tr.dataset.i); const g = vis[sel].g, b = g.best, qq = queries.find(x => x.key === b.key);
         if (!qq) return;
         const back = () => { shell(); if (show) show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
         DK.mark(null);
@@ -496,16 +455,18 @@ async function identifyAll(/** @type {number} */ k) {
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
       const choose = async (/** @type {HTMLElement} */ tr) => {
-        if (!DK.is(d) || !(await DK.pick(rows[Number(tr.dataset.i)].g.best.key, phys(f)))) return detail(tr);
+        if (!DK.is(d) || !(await DK.pick(vis[Number(tr.dataset.i)].g.best.key, phys(f)))) return detail(tr);
         sel = Number(tr.dataset.i); box.querySelectorAll("tr.row.sel").forEach((/** @type {HTMLElement} */ x) => x.classList.remove("sel")); tr.classList.add("sel");
       };
-      box.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (e.key === "Enter" && tr && DK.is(d) && !/** @type {HTMLElement} */ (e.target).closest(".lw-th")) { e.preventDefault(); e.stopPropagation(); detail(/** @type {HTMLElement} */ (tr)); } }, true);
+      box.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (e.key === "Enter" && tr && DK.is(d) && !/** @type {HTMLElement} */ (e.target).closest("button")) { e.preventDefault(); e.stopPropagation(); detail(/** @type {HTMLElement} */ (tr)); } }, true);
       box.ondblclick = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (tr && DK.is(d)) detail(tr); };
-      box.onmouseover = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (DK.is(d)) DK.mark(tr ? rows[Number(tr.dataset.i)].g.rt : null, phys(f)); };
+      box.onmouseover = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (DK.is(d)) DK.mark(tr ? vis[Number(tr.dataset.i)].g.rt : null, phys(f)); };
       box.onmouseleave = () => DK.mark(null);
       box.onclick = (/** @type {MouseEvent} */ e) => {
+        const fb = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest(".lw-fold"));
+        if (fb) { e.stopPropagation(); const k = String(fb.dataset.fold); if (opened.has(k)) opened.delete(k); else opened.add(k); if (show) show(); return; }
         const th = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest(".lw-th"));
-        if (th) { e.stopPropagation(); const rw = /** @type {HTMLElement} */ (th.closest("tr.row")); bigStructure(d, th, rw ? String(rows[Number(rw.dataset.i)].g.best.name || "") : ""); return; }
+        if (th) { e.stopPropagation(); const rw = /** @type {HTMLElement} */ (th.closest("tr.row")); bigStructure(d, th, rw ? String(vis[Number(rw.dataset.i)].g.best.name || "") : ""); return; }
         const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (tr) choose(tr);
       };
     };

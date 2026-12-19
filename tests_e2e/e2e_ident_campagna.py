@@ -66,7 +66,7 @@ try:
         def opens():
             pg.click(TG15); pg.click("#at-det button[data-act=banco]"); pg.wait_for_selector("#bn-save", timeout=120000)
             pg.click('#at-banco [data-bn=libs]'); pg.wait_for_selector("#bn-libs .idn", timeout=60000)
-            assert pg.is_visible("#idn-go") and "POS 15" in pg.inner_text("#bn-libs"), pg.inner_text("#bn-libs")[:300]
+            assert pg.is_visible("#idn-go") and "POS 15" in pg.inner_text("#bn-libs"), (pg.inner_text("#bn-libs")[:300], "idn-go visible: %s" % pg.is_visible("#idn-go"), errs[-3:])      # the console errors name the cause when the library engine did not start
         step("the Bench of POS 15 opens the Libraries tab with the feature's MS2 as the query", opens)
 
         def search():

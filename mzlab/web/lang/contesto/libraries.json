@@ -56,6 +56,8 @@
   "lib.cutN": "Continuation of lib.doneN: spectra kept with only their first peaks (engine cap); {n} = how many, {max} = peak cap per spectrum (already formatted).",
   "lib.noPrec": "Message when no entry has a precursor within the tolerance; {tol} = tolerance with unit (e.g. «10 ppm»).",
   "lib.pairs.title": "Caption of the table of matching peaks under the mirror plot; {n} = number of pairs.",
+  "lib.plot.specific": "Label next to the shared-peak count on the mirror plot; {n} = matched fragments found in 1 % or fewer of the searched library spectra.",
+  "lib.plot.specificTip": "Tooltip of the mirror plot explaining the specific-peak count and the line thickness.",
   "lib.plot.shared": "Label at the top right of the mirror plot; {n} = number of peaks in common.",
   "lw.best": "Title of the «What is it?» result; {name} = name of the best candidate (HTML in bold).",
   "lw.hover.exp": "Label on hovering an experimental peak of the mirror plot; {mz} = m/z, {it} = relative intensity in %.",

@@ -117,3 +117,19 @@ fn whitespace_distinguishes_standard_names() {
     )];
     assert!(answer(&json, peaks, standards).is_err());
 }
+
+#[test]
+fn standards_that_match_no_response_sample_keep_every_sample_as_an_unknown() {
+    let peaks = b"channel,sample,area\nA,s1,10\nA,s2,20\n";
+    let standards = b"sample,concentration,unit,role\nz1,1,ng/mL,standard\nz2,2,ng/mL,standard\n";
+    let got = answer(&[], peaks, standards).unwrap();
+    for s in ["s1", "s2"] {
+        assert!(
+            got.contains(&format!(
+                r#"\"sample\":\"{s}\",\"choice\":\"treated_as_sample\",\"reason\":\"not_in_standards\""#
+            )),
+            "{got}"
+        );
+    }
+    assert!(got.contains("warn.flow.curve.unlisted"), "{got}");
+}

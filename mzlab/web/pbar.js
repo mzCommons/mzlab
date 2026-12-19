@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // Shared panel bar #pbar (study docs/studies/PANEL_TOOLBAR_STUDY.md §3), lazy, always on (settings.js loads it at start).
-// One row under the header: a chip with the number, kind and file of the selected panel (E.active) and the tools of that panel, drawn by AZIONI.bar (azioni-barra.js) in the groups View, Analyse, Extract, Output.
+// One row under the header: a chip with the number, kind and (with several files loaded) file of the selected panel (E.active) and the tools of that panel, drawn by AZIONI.bar (azioni-barra.js) in the groups View, Analyse, Extract, Output.
 // A group shows only when the kind has an action in it, and an action that is not available for the panel is hidden, never greyed (the rule of AZIONI.clean for the menus).
 // The bar holds the only tool buttons; AZIONI.refresh writes the state of the selected panel (kept in `p`) into them.
 // Reading (read, .pbread, right of the chip): time and intensity under the pointer, else at the cursor line (hov in grafici.js, cursorLine in scroll.js); with one file and one trace the hover box stays hidden, with several files or traces or on a panel that is not selected it stays and the bar still gives the time.
@@ -27,10 +27,11 @@
   const scanOk = () => !!(window.hasScanData?.());   // the hint offers the XIC with scan data
   const host = () => /** @type {HTMLElement | null} */ (document.getElementById("pbar"));
   const first = () => /** @type {Pannello | undefined} */ (tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine)[0]);
-  /** panel number, kind and file: «2 · TIC · sample A» @param {Pannello} p */
+  /** panel number, kind and (with several files loaded) file: «2 · TIC · sample A» @param {Pannello} p */
   const label = p => {
     const fs = plotFiles(p), file = fs.length > 1 ? T("pbar.files", { n: fs.length }) : fs[0] ? fs[0].label : "";
-    return { n: String(p.num || ""), kind: ptitleP(p), file };
+    // With one file loaded the chip leaves the name out (the panel has no other file to be told from); the accessible name keeps it.
+    return { n: String(p.num || ""), kind: ptitleP(p), file, shown: fs.length > 1 || E.files.filter((/** @type {{ gone?: boolean }} */ f) => !f.gone).length > 1 ? file : "" };
   };
   const live = (/** @type {string} */ msg) => {
     let a = document.getElementById("sb-live");
@@ -61,7 +62,7 @@
   /** the chip: number, kind, file; the text is rewritten only when it changed @param {Pannello} p */
   function paintChip(p) {
     const b = host(), c = b && b.querySelector(".pbchip"); if (!b || !c) return;
-    const l = label(p), txt = [l.n, l.kind, l.file].filter(Boolean).join(" · "), name = [l.kind, l.file].filter(Boolean).join(" · ");
+    const l = label(p), txt = [l.n, l.kind, l.shown].filter(Boolean).join(" · "), name = [l.kind, l.file].filter(Boolean).join(" · ");
     if (c.textContent !== txt) c.textContent = txt;
     b.setAttribute("aria-label", T("pbar.aria", { n: l.n, name }));
     const pair = p.el.dataset.pair; if (pair) b.dataset.pair = pair; else delete b.dataset.pair;

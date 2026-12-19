@@ -10,7 +10,7 @@ use crate::flow::{executable, steps};
 use crate::flow_run::apply_set;
 
 /// Steps that say `native: true` and have no executor yet. A step leaves this list when its executor lands; nothing is added.
-const HOLES: &[&str] = &["annot.hazard"];
+const HOLES: &[&str] = &[];
 
 fn default_num(p: &Param) -> Option<f64> {
     match p.default {

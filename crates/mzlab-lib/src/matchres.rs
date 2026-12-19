@@ -9,6 +9,7 @@ use crate::libinfo::Kind;
 use crate::libset::LibSet;
 use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Query, Tol};
 use crate::spec::Meta;
+mod specific;
 use analog::{analog_match, analog_opts};
 use mzlab_picchi::sortc::SortC;
 
@@ -54,6 +55,8 @@ pub struct PeakPair {
     pub query_mz: f64,
     pub library_mz: f64,
     pub kind: PairKind,
+    /// Share of the searched spectra with a peak at `library_mz`: the lower, the more diagnostic (`specific.rs`; direct pairs only, else `None`).
+    pub frag_df: Option<f64>,
 }
 
 /// One library spectrum matched to the query. `delta_mz` is query minus library precursor (the modification of an analogue), `delta_ppm` that over the
@@ -84,6 +87,8 @@ pub struct SpectrumMatch {
     /// Mask of the libraries (within the search mask) that hold this same spectrum.
     pub libs: u16,
     pub pairs: Vec<PeakPair>,
+    /// Direct pairs with `frag_df` at most `specific::RARE`; `None` when not computed.
+    pub specific: Option<usize>,
     /// Spectral entropy and cosine of the pair (identity); for an analogue the hybrid entropy and the modified cosine. The tab shows both side by side.
     pub entropy: f64,
     pub cosine: f64,
@@ -188,6 +193,8 @@ pub struct MatchResult {
     pub query_it: Vec<f64>,
     /// The polymer series of the query when the request asked for it (`polymer.rs`).
     pub polymer: Option<polymer::Series>,
+    /// What tells the compounds named in `compare` apart (`compare.rs`).
+    pub compare: Option<compare::Compare>,
 }
 
 impl MatchResult {
@@ -203,6 +210,7 @@ impl MatchResult {
             query_mz: Vec::new(),
             query_it: Vec::new(),
             polymer: None,
+            compare: None,
         }
     }
 }
@@ -268,6 +276,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         licence: meta.license.clone(),
         libs,
         pairs: Vec::new(),
+        specific: None,
         entropy: 0.0,
         cosine: 0.0,
         library_prec: 0.0,
@@ -299,6 +308,7 @@ fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
             query_mz: q.spec.mz[i],
             library_mz: h.spec.mz[j],
             kind: PairKind::Direct,
+            frag_df: None,
         })
         .collect();
     m
@@ -372,6 +382,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
     }
     let mut compounds = group_by_compound(set, found);
     compounds.truncate(p.top_compounds.max(1));
+    specific::fill(set, p, pol, &mut compounds)?;
     let libraries = lib_refs(set, p);
     damaged.sortc_by(|a, b| a.cmp(b));
     damaged.dedup();
@@ -388,6 +399,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
         polymer: None,
+        compare: None,
     })
 }
 
@@ -483,6 +495,7 @@ fn group_by_compound<S: Source>(
 #[cfg(feature = "flow")]
 pub mod adduct;
 mod analog;
+pub(crate) mod compare;
 pub(crate) mod contam;
 pub(crate) mod delta;
 mod ei;

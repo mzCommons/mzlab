@@ -317,7 +317,7 @@ async function ricRisultati(q) {
     if (RIC_FRAG.test(q) && ricHasScans()) {
       // the engine of the search box turns formulas (`frag C7H7+`, `nl CO2`) into the numbers `op=find` reads
       const r0 = await ricAsk(q.trim()).catch(() => null);
-      await loadScript("ricerca-frammento-marche.js"); await loadScript("ricerca-frammento.js");
+      await loadScript("ricerca-frammento-marche.js"); await loadScript("ricerca-frammento-campi.js"); await loadScript("ricerca-frammento.js");
       return { kind: "jump", groups: await RICFRAG.groups(r0 && r0.ms2 ? r0.ms2 : q) };
     }
     const r = await ricAsk(q.trim());

@@ -43,6 +43,9 @@ try:
         pg.evaluate("(async t=>{await LIB.call('add',{file:new File([t],'prova.msp')})})(%s)" % __import__("json").dumps(text)); pg.wait_for_timeout(500)
         def identify():
             pg.evaluate(f"LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-body table", timeout=60000)
+            # every library entry here is the same compound: its peaks fold into few rows with a ×N button; the fold is turned off to check the full table
+            assert pg.locator("#li-list .lw-fold").count() >= 1, "the rows of one compound fold across RT"
+            pg.evaluate("document.querySelector('#li-fold').click()"); assert pg.locator("#li-list .lw-fold").count() == 0, "unfolded"
             t = pg.inner_text("#li-body"); print(t[:300])
             assert "Voce di prova" in t and pg.locator("#li-body .lvb").count() >= 1, t
             assert "compared" in pg.inner_text("#li-st")
@@ -114,6 +117,7 @@ try:
               return out})()""")
             pg.evaluate("(async t=>{await LIB.call('add',{file:new File([t],'molte.msp')})})(%s)" % __import__("json").dumps(text))
             pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
+            pg.evaluate("document.querySelector('#li-fold').click()")   # the fold off: this step counts every row
             pg.evaluate("document.querySelector('#li-list').style.maxHeight='190px'")
             heads = pg.inner_text("#li-list thead")
             for w in ("Structure", "Name", "Entropy", "Cosine", "Peaks", "MS1", "Δ ppm", "Level"): assert w in heads, (w, heads)
