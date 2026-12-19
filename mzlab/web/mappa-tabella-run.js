@@ -55,6 +55,7 @@ function syncInputs(/** @type {any} */ p, /** @type {any} */ z) {
   const dl = z.box.querySelector('[data-ft="marked"]');
   dl.hidden = !marked;
   dl.onclick = () => { if (z.checkMarks?.() === false) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([marked], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  if (z.semi?.csv && z.semiId) plan.inputs.push({ name: "standards.csv", sha256: z.semi.sha, type: "report" });     // the standards typed in the semi-quantitative field
   if (marked) plan.inputs.push({ name: MARKED, sha256: z.markHash, type: "table" });       // the marked points (marked())
 }
 /** value, origin and the input of one parameter */
@@ -75,7 +76,7 @@ function draw(/** @type {any} */ p) {
     `<table class="mzft-t"><caption>${T("mapft.params")}</caption><thead><tr><th scope="col">${T("mapft.col.step")}</th><th scope="col">${T("mapft.col.param")}</th><th scope="col">${T("mapft.col.value")}</th><th scope="col">${T("mapft.col.origin")}</th></tr></thead><tbody>` +
     rows.map(({ r, c }, i) => `<tr><th scope="row">${esc(F.nameOf(r.step)[0])}</th><td>${esc(c.name)}</td><td><input data-i="${i}" type="number" step="any" value="${c.value ?? ""}" placeholder="${T("mapft.recipe")}" aria-label="${esc(c.name)}"></td><td data-o="${c.origin}">${O[c.origin]}</td></tr>`).join("") +
     `</tbody></table><p class="mzft-b"><button type="button" data-ft="run">${T("mapft.run")}</button> <button type="button" data-ft="cancel" disabled>${T("mapft.cancel")}</button> <button type="button" data-ft="opt"${web ? "" : " disabled"} title="${T(web ? "mapft.opt.tip" : "mapft.opt.off")}">${T("mapft.opt")}</button> <button type="button" data-ft="plan">${T("mapft.plan")}</button> <button type="button" data-ft="marked" hidden title="${T("mapft.marked.dl")}">${MARKED}</button> <button type="button" data-ft="off">${T("mapft.close")}</button></p>` +
-    `<p class="mzft-s" role="status"></p><ul class="mzft-l"></ul><p class="mzft-c"><code>mzlab-cli flow run plan.mzflow.json --in FOLDER --out RUN</code> — ${T("mapft.cli")}</p><div class="mzft-v"></div><div class="mzft-h"></div>`;
+    `<p class="mzft-s" role="status"></p><ul class="mzft-l"></ul><p class="mzft-c"><code>mzlab-cli flow run plan.mzflow.json --in FOLDER --out RUN</code> — ${T("mapft.cli")}</p><div class="mzft-q"></div><div class="mzft-v"></div><div class="mzft-h"></div>`;
   box.innerHTML = h`${raw(html)}`;   // every piece is a lang/ text or esc()aped
   box.querySelectorAll("input[data-i]").forEach((/** @type {any} */ e) => { const i = +e.dataset.i; e.addEventListener("change", () => { const { c } = rows[i], v = /** @type {HTMLInputElement} */ (e).value.trim(); F.setParam(c.inst, c.step, c.name, v === "" ? null : +v); draw(p); }); });
   const q = (/** @type {string} */ k) => /** @type {HTMLButtonElement} */ (box.querySelector(`[data-ft="${k}"]`));
@@ -83,6 +84,7 @@ function draw(/** @type {any} */ p) {
   const busy = (/** @type {boolean} */ on) => { q("run").disabled = on; q("opt").disabled = on || !web; q("cancel").disabled = !on; };
   q("opt").onclick = () => import("./mappa-tabella-varianti.js").then(m => m.variants(p, z, { names: E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.file), busy, redraw: () => draw(p) }), console.error);
   if (z.opt) import("./mappa-tabella-varianti.js").then(m => m.again(p, z, () => draw(p)), console.error);
+  import("./mappa-tabella-semi.js").then(m => m.mount(p, z, () => run(p)), console.error);
   syncInputs(p, z);
   q("plan").onclick = () => { if (z.checkMarks?.() === false) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([F.exportText(S.plan)], { type: "application/json" })); a.download = "plan.mzflow.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
@@ -118,6 +120,7 @@ async function run(/** @type {any} */ p) {
     if (z.markId) await showMarked(z, files);
     if (st(p).ft !== z || z.checkMarks?.() === false) return;
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
+    z.semiMod?.after(z, files);
     MAPPA.redraw(p); say.textContent = T("mapft.done");
   } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }
   finally {
