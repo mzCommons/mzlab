@@ -53,7 +53,7 @@ RECORD_URL = "https://massbank.eu/MassBank/RecordDisplay?id="
 KEEP_LICENSES = ("CC0", "CC BY", "CC BY-SA", DLDE)
 PIECE = 4 * 1024 * 1024
 PACKAGE_IDS = ("mzlab-pos", "mzlab-neg")
-OPTIONAL_IDS = ("mzlab-ei",)                         # GC-EI: built only when the sources hold free records
+OPTIONAL_IDS = ("mzlab-ei", "mzlab-mona")                         # GC-EI: built only when the sources hold free records
 GNPS_TOP_PEAKS = 30                                  # GNPS spectra carry many noise peaks (median 26 against 9 in MassBank): the 30 highest keep the best match and the top-1
 CATALOG_FORMAT = "libraries/2"
 CATALOG_SOURCES = ROOT / "tools" / "librerie_catalogo.json"
@@ -381,6 +381,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
         if extra_cache is not None:
             local = None if extra_sources is None else {k: extra_sources.get(k, []) for k in ("msdial", "mona")}
             prov["packages"].update(ei.prepare(extra_cache, extra.fetch, local))
+            prov["packages"].update(ei.prepare_lc(extra_cache, extra.fetch, None if extra_sources is None else extra_sources.get("mona_lc", [])))
         n_lab = merged_records(work)
         if out_dir.exists():
             shutil.rmtree(out_dir)
@@ -410,6 +411,16 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 q["kept"] = got["kept"]
             digest = hashlib.sha256(" ".join([ZIP_SHA256, extra.pin(), *(sha256_file(f) for f, _ in inputs)]).encode()).hexdigest()[:8]
             libs.append(merged_entry(lib_id, f"mzLab · {label}" + ("" if pol == "ei" else " · MS2"), sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
+            for f in (slim, full):
+                f.unlink()
+        p = prov["packages"].get("mona-lc")
+        if p and p["records"]:                                  # LC-MS/MS records of MoNA: optional, both polarities, never in the default pick
+            print(f"mzLab MoNA LC-MS/MS: {p['records']} records")
+            part = {"source": "MoNA", "records": p["records"], "attribution": extra.MONA_LC_ATTRIBUTION}
+            slim, full, rep = build_package(builder, completer, [(extra_cache / p["file"], None)], work, "mzlab-mona")
+            part["kept"] = rep["inputs"][0]["kept"]
+            digest = hashlib.sha256(" ".join([ei.pin_lc(), sha256_file(extra_cache / p["file"])]).encode()).hexdigest()[:8]
+            libs.append(merged_entry("mzlab-mona", "mzLab \u00b7 MoNA LC-MS/MS", 0, f"{version}+{digest}", [part], slim, full, rep, out_dir))
             for f in (slim, full):
                 f.unlink()
         sources = load_sources()

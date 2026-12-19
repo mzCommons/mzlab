@@ -26,7 +26,7 @@ def save(root, libraries):
     (root / "catalogo.json").write_text(json.dumps(catalog), encoding="utf-8")
 
 
-OPTIONAL = ("mzlab-ei",)                 # the GC-EI package holds MassBank records only
+OPTIONAL = ("mzlab-ei", "mzlab-mona")                 # the GC-EI package holds MassBank records only
 
 
 def build(tmp_path, ids):
@@ -41,7 +41,7 @@ def build(tmp_path, ids):
             name = f"{key}/{i:03}.bin"
             (tmp_path / name).write_bytes(data)
             pieces.append({"file": name, **metadata(data)})
-        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys(("MassBank Europe",) if key in OPTIONAL else ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
+        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys((("MoNA",) if key == "mzlab-mona" else ("MassBank Europe",)) if key in OPTIONAL else ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
     save(tmp_path, libs)
     return libs
 
@@ -53,6 +53,11 @@ def libraries(tmp_path):
 
 def test_the_gc_ei_package_is_optional_and_nothing_else_is(tmp_path):
     build(tmp_path, IDS + ("mzlab-ei",))
+    assert ci.valid(tmp_path)
+
+
+def test_the_mona_lc_package_is_optional_too(tmp_path):
+    build(tmp_path, IDS + ("mzlab-ei", "mzlab-mona"))
     assert ci.valid(tmp_path)
 
 

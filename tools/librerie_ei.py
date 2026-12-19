@@ -18,6 +18,10 @@ MSDIAL_FILE = "GCMS DB-Public-KovatsRI-VS3.msp"
 MSDIAL_URL = "https://zenodo.org/records/10951913/files/GCMS%20DB-Public-KovatsRI-VS3.msp?download=1"
 MSDIAL_MD5 = "34c20f2d8fbfb21c53b44e7ebab6b1ad"
 MONA_URL = "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a09f9652-c7bc-48b2-9dd9-0dc4343bb360"
+MONA_LC_URLS = (                                       # the two MoNA LC-MS/MS exports of tools/librerie_catalogo.json (`mona-lcms-orbitrap`, `mona-lcms-neg`)
+    ("mona-lcms-orbitrap.zip", "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a2f5bc9e-0542-429f-b042-5ff77fbffea1"),
+    ("mona-lcms-neg.zip", "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/b309b71a-e7e0-448e-b6e4-e295a3a62013"),
+)
 FREE = ("CC0", "CC BY", "CC BY-SA")
 RULES = "5"                                            # raise when a rule below changes: the CI cache starts again
 LICENCE_EQ = re.compile(r"^[ \t]*licen[cs]e[ \t]*=[ \t]*(.+?)[ \t]*$", re.M | re.I)                       # `LICENSE=CC0` (MGF); an MSP engine ignores it, so it is only checked
@@ -226,6 +230,22 @@ def verdict(rec: str) -> tuple[str, str | None, str | None]:
     return ("keep" if has_peaks(rec) else "no peaks"), lic, text
 
 
+def lc_verdict(rec: str) -> tuple[str, str | None, str | None]:
+    """Like `verdict`, for an LC-MS/MS record (package `mona-lc`): the same licence gate, then a precursor, a known polarity, no EI and peaks."""
+    why, lic, text = licence_verdict(rec)
+    if why != "keep":
+        return why, lic, text
+    h = header(rec)
+    if not any(number(h.get(k)) > 0 for k in PRECURSOR_KEYS):
+        return "no precursor", lic, text
+    if polarity(h) == 0:
+        return "no polarity", lic, text
+    ion = (first_present(h, ION_KEYS) or "").strip().lower()
+    if ion == "ei" or ion.startswith(("ei-", "ei ")) or "electron" in ion:
+        return "EI", lic, text
+    return ("keep" if has_peaks(rec) else "no peaks"), lic, text
+
+
 def with_licence(rec: str, text: str) -> str:
     """The record, with a `LICENSE:` line carrying the licence text it names when it had none of its own (MoNA: only in the comments)."""
     if licence_lines(rec):
@@ -261,12 +281,12 @@ def texts(path: Path):
         yield decode(data)
 
 
-def filter_file(src: Path, out, counts: dict) -> int:
+def filter_file(src: Path, out, counts: dict, judge=None) -> int:
     """Writes the kept records of `src` to `out`; `counts` gets the kept licences and the reasons for the others. Returns how many were kept."""
     n = 0
     for text in texts(src):
         for rec in split_msp(text):
-            why, lic, text = verdict(rec)
+            why, lic, text = (judge or verdict)(rec)
             if why != "keep":
                 counts["left_out"][why] = counts["left_out"].get(why, 0) + 1
                 if why == "licence not a clear grant":                       # the texts, so a spelling that should count can be seen in the CI log
@@ -283,7 +303,7 @@ def pin() -> str:
     return hashlib.sha256(" ".join([MSDIAL_URL, MSDIAL_MD5, MONA_URL, *FREE, RULES]).encode()).hexdigest()[:20]
 
 
-def _one(pid: str, name: str, todo: list[tuple[str, str | None, str | None, Path | None]], cache: Path, fetch) -> dict:
+def _one(pid: str, name: str, todo: list[tuple[str, str | None, str | None, Path | None]], cache: Path, fetch, judge=None) -> dict:
     out_name = f"{pid}.msp"
     counts: dict = {"licences": {}, "left_out": {}, "unclear": {}}
     files = []
@@ -296,7 +316,7 @@ def _one(pid: str, name: str, todo: list[tuple[str, str | None, str | None, Path
                 path = tmp
             else:
                 sha = hashlib.sha256(path.read_bytes()).hexdigest()
-            files.append({"file": fname, "sha256": sha, "kept": filter_file(path, out, counts)})
+            files.append({"file": fname, "sha256": sha, "kept": filter_file(path, out, counts, judge)})
             if path == tmp:
                 tmp.unlink()
     kept = sum(f["kept"] for f in files)
@@ -331,4 +351,30 @@ def prepare(cache: Path, fetch, local: dict | None = None) -> dict:
     prov_path.write_text(json.dumps(packages, indent=1) + "\n", encoding="utf-8")
     if ok and local is None:
         mark.write_text(pin() + "\n", encoding="utf-8")
+    return packages
+
+
+def pin_lc() -> str:
+    return hashlib.sha256(" ".join([*(u for _, u in MONA_LC_URLS), *FREE, RULES, "lc"]).encode()).hexdigest()[:20]
+
+
+def prepare_lc(cache: Path, fetch, local: list[Path] | None = None) -> dict:
+    """The kept LC-MS/MS records of MoNA (`mona-lc`, issue #5283 LIB-LC-MONA) as one MSP file in `cache`, with the same licence gate as the GC-EI records.
+    Own provenance file and cache mark (`complete-lc`): a rule change for GC-EI never downloads these 670 MB again. A source that cannot be read only warns."""
+    cache.mkdir(parents=True, exist_ok=True)
+    prov_path, mark = cache / "provenance-lc.json", cache / "complete-lc"
+    if local is None and prov_path.is_file() and mark.is_file() and mark.read_text(encoding="utf-8").strip() == pin_lc():
+        return json.loads(prov_path.read_text(encoding="utf-8"))
+    mark.unlink(missing_ok=True)
+    todo = [(f, u, None, None) for f, u in MONA_LC_URLS] if local is None else [(p.name, None, None, p) for p in local]
+    packages: dict = {}
+    try:
+        packages["mona-lc"] = _one("mona-lc", "MoNA LC-MS/MS", todo, cache, fetch, lc_verdict) if todo else None
+    except (ConnectionError, OSError, ValueError, zipfile.BadZipFile, SystemExit) as e:
+        print(f"::warning::mona-lc not built: {e}")
+        packages = {}
+    packages = {k: v for k, v in packages.items() if v}
+    prov_path.write_text(json.dumps(packages, indent=1) + "\n", encoding="utf-8")
+    if packages and local is None:
+        mark.write_text(pin_lc() + "\n", encoding="utf-8")
     return packages

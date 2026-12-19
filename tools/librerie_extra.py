@@ -43,6 +43,8 @@ MSDIAL_ATTRIBUTION = ("GC-EI spectra from the MS-DIAL public GC-MS library VS3 (
                       "Please cite MS-DIAL (Tsugawa H. et al., Nature Methods 2015).")
 MONA_ATTRIBUTION = ("GC-EI spectra from MassBank of North America (https://mona.fiehnlab.ucdavis.edu), only the records that carry their own CC0, CC BY or "
                     "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged.")
+MONA_LC_ATTRIBUTION = ("LC-MS/MS spectra from MassBank of North America (https://mona.fiehnlab.ucdavis.edu), only the records that carry their own CC0, CC BY or "
+                       "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged.")
 
 LICENSE_TEXT = """{name}
 
