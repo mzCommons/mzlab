@@ -33,6 +33,7 @@
   },
   "SEMIQUANT-TP-CARD": {
     "branch": "claude/semiquant-tp-card",
+    "checkout": "fd7b5dcbdab84511809bd4c69772eaed",
     "created": 1797719774,
     "expires": 1797734174,
     "lease": 14400,
