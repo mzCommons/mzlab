@@ -1,4 +1,19 @@
 {
+  "5865": {
+    "branch": "claude/lcms-review-flow-2",
+    "created": 1797701577,
+    "expires": 1797730377,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-header.css",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca-frammento.js",
+      "tests_e2e/e2e_ricerca_frammento.py"
+    ],
+    "seen": 1797701577
+  },
   "5927": {
     "branch": "claude/cont-5927-rest",
     "checkout": "afd0494d0ac942d2930d25bbed8eec4c",
