@@ -455,9 +455,9 @@ async function identifyAll(/** @type {number} */ k) {
     const pint = DK.intensities(slot()), queries = await readQueries(slot, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, say);
     const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
-    const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01 }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
+    const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01, contEnt: W_.LIVELLI?.thresholds?.().entropy_min, contPeaks: W_.LIVELLI?.thresholds?.().peaks_min_few }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
     const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return; slot();
-    if (W_.LISTE) await W_.LISTE.ready(); const bgSet = await DK.keys(); if (!live()) return;
+    if (W_.LISTE) await W_.LISTE.ready(); if (!live()) return;
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
     let showHid = false, all = false, sel = -1, /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
     const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows);
@@ -465,7 +465,7 @@ async function identifyAll(/** @type {number} */ k) {
     const intOf = (/** @type {any} */ g) => g.rows.reduce((/** @type {number | null} */ a, /** @type {any} */ x) => { const v = PI.get(x.key); return v != null && (a == null || v > a) ? v : a; }, null);
     show = () => {
       const hidOf = (/** @type {any} */ g) => { const c = W_.LISTE ? W_.LISTE.compat(g.prec, f.polarity, UIP.hrPpm) : null; return !!(c && c.hid); };
-      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : "", bgSet), hid: hidOf(g), int: intOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
+      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : ""), hid: hidOf(g), int: intOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
       const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = (showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
       rows.sort((a, b) => so.dir * cmp(valOf(a, so.key), valOf(b, so.key)));
       const cnt = nHid ? h`<div class="sm cont-cnt" role="status">${raw(t(showHid ? "cont.cnt.shown" : "cont.cnt", { n: nHid }))} · <button type="button" id="li-chid">${raw(t(showHid ? "cont.hide" : "cont.show"))}</button></div>` : "";

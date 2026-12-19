@@ -16,7 +16,32 @@ export async function runMatch(m, h) {
   const readers = blobs.map((b, k) => (h.CARTELLA.isFolderId(wIds[k]) ? h.FOLD.dir.reader(b) : h.blobReader(b)));
   const set = w.MatchSet.open(readers, Float64Array.from(blobs, b => b.size), w.total_cache_budget(h.smallDevice()) / Math.max(1, wIds.length)), [mz, it] = h.arrays(m.peaks);
   try {
-    const text = set.matchText(JSON.stringify({ prec: m.prec, pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) }));
+    const text = set.matchText(JSON.stringify({ prec: m.prec, pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: true, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) }));
     return { text, libs: ids.length, ids: wIds };    // `ids` in the order of the document's `libraries`: the page matches a library by id, not by its name
+  } finally { set.free(); }
+}
+
+/** «Identify all the MS2»: the contaminant flag and level of the best hit of each row, from the engine (`libmatch/1` `contaminant`, the same bytes as `spectrum match --contaminants`), not decided in the page.
+ * Only the rows whose best InChIKey skeleton is in the set are asked, in one open set; a row stays as it is when the engine finds no such compound. Nothing is hidden or reordered. */
+export async function contRows(/** @type {any} */ m, /** @type {any} */ h, /** @type {any[]} */ rows) {
+  try { await contRowsRun(m, h, rows); } catch (e) { console.warn("contaminant level:", e); }    // a failure leaves the rows as they are
+}
+async function contRowsRun(/** @type {any} */ m, /** @type {any} */ h, /** @type {any[]} */ rows) {
+  const cont = await contaminants(); if (!cont) return;
+  const known = new Set(cont.map((/** @type {any} */ e) => e[0])), todo = rows.filter(r => r.ik && known.has(String(r.ik).slice(0, 14).toUpperCase()));
+  if (!todo.length) return;
+  const { wIds, byId } = await h.selection(m), w = await h.wasm(); if (!w || !wIds.length) return;
+  /** @type {Blob[]} */ const blobs = []; for (const id of wIds) blobs.push(await h.mzlibBlob(id));
+  const readers = blobs.map((b, k) => (h.CARTELLA.isFolderId(wIds[k]) ? h.FOLD.dir.reader(b) : h.blobReader(b)));
+  const set = w.MatchSet.open(readers, Float64Array.from(blobs, b => b.size), w.total_cache_budget(h.smallDevice()) / Math.max(1, wIds.length));
+  try {
+    for (const r of todo) {
+      const Q = m.queries.find((/** @type {any} */ q) => q.key === r.key); if (!Q) continue;
+      const [mz, it] = h.arrays(Q.peaks), ik = String(r.ik).slice(0, 14).toUpperCase();
+      const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
+        contaminants: cont, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) })));
+      const c = (doc.compounds || []).find((/** @type {any} */ x) => String(x.inchikey14 || "").toUpperCase() === ik && x.contaminant);
+      if (c) r.cont = c.contaminant;
+    }
   } finally { set.free(); }
 }

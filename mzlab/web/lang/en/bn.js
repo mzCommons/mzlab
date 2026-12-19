@@ -218,6 +218,8 @@ I18N.add("en", {
   "bn.idn.cont": "Common contaminant · {cls}",
   "bn.idn.contNo": "Common contaminant",
   "bn.idn.contTip": "The InChIKey skeleton of this compound is in the open contaminant compendium (LC-MS Contaminant Finder, CC BY 4.0). A flag only: the hit stays in the list at its place. The scores say whether its spectrum agrees with the library spectrum.",
+  "bn.idn.poly": "Polymer series · {name} · repeat unit {unit} ({delta} Da) · {steps} steps",
+  "bn.idn.polyTip": "Peaks of this spectrum are spaced by the repeat unit of a common polymer, the usual background of an ESI source. A flag only: no hit is hidden or moved.",
   "bn.idn.contLv.confirmed": "Spectrum matches · entropy {e} · cosine {c}",
   "bn.idn.contLv.differs": "Spectrum differs · entropy {e} · cosine {c}",
   "bn.idn.peaksTip": "Matched peaks / peaks of the spectrum",

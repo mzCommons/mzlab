@@ -55,4 +55,26 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey:
     const peaks = j.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, j.y[i]]).filter((/** @type {number[]} */ v) => v[1] > 0);
     LIB.whatIs({ k: f2.k }, { peaks, prec, pol: f2.polarity === "positive" ? 1 : f2.polarity === "negative" ? -1 : 0, f: f2, rt, title: I18N.t("ctx.libMs1.title", { file: f2.label || "", rt: rt.toFixed(2), scan: q.D.sid[q.j] }) });
   } });
+
+// MS2 spectrum: right click -> «Save to My lab library» (CONT-MS2-TAG, #5927). The spectra are kept in this browser and written as one MSP file, «My lab», which the library engine imports like any other
+// library (the same file name replaces the old one), so it is searched with the rest and stays on unless the user turns it off. A spectrum already saved (same file, precursor and time) is not added twice.
+const LAB = { KEY: "mzlab.mylab.spectra", FILE: "My lab.msp", MAX: 500, PEAKS: 300 };
+const labRead = () => { try { const a = JSON.parse(localStorage.getItem(LAB.KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+const labMsp = (/** @type {Bag[]} */ list) => list.map(x => `Name: ${String(x.name).replace(/[\r\n]+/g, " ")}\nPrecursorMZ: ${x.prec}\nIon_mode: ${x.pol < 0 ? "N" : "P"}\nComments: ${String(x.note).replace(/[\r\n]+/g, " ")}\nNum Peaks: ${x.peaks.length}\n${x.peaks.map((/** @type {number[]} */ p) => `${p[0].toFixed(5)} ${p[1]}`).join("\n")}\n`).join("\n");
+const say = (/** @type {string} */ k, /** @type {Bag} */ a = {}) => { if (typeof toast === "function") toast(I18N.t(k, a)); };
+async function labSave(/** @type {Bag} */ p) {
+  const q = LIB.queryOf(p); if (!q || !q.prec || !q.peaks.length) { say("ctx.labSave.none"); return; }
+  const top = q.peaks.reduce((/** @type {number} */ a, /** @type {number[]} */ v) => Math.max(a, v[1]), 0), peaks = q.peaks.slice().sort((/** @type {number[]} */ a, /** @type {number[]} */ b) => b[1] - a[1]).slice(0, LAB.PEAKS).sort((/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] - b[0]).map((/** @type {number[]} */ v) => [v[0], Math.max(1, Math.round(v[1] / top * 999))]);
+  const file = (q.f && (q.f.label || q.f.file)) || "", rt = q.rt != null ? Math.round(q.rt * 100) / 100 : null, list = labRead();
+  if (list.some(x => x.file === file && x.rt === rt && Math.abs(x.prec - q.prec) < 1e-4)) { say("ctx.labSave.dup"); return; }
+  if (list.length >= LAB.MAX) { say("ctx.labSave.full", { n: LAB.MAX }); return; }
+  const next = [...list, { name: `m/z ${q.prec.toFixed(4)}${rt != null ? ` RT ${rt}` : ""}`, note: file, file, rt, prec: q.prec, pol: q.pol, peaks }];
+  try {
+    localStorage.setItem(LAB.KEY, JSON.stringify(next));
+    await LIB.call("add", { file: new File([labMsp(next)], LAB.FILE, { type: "text/plain" }) });
+    say("ctx.labSave.done", { n: next.length });
+  } catch (e) { try { localStorage.setItem(LAB.KEY, JSON.stringify(list)); } catch (_) { /* quota: the list stays as it was */ } say("ctx.labSave.fail", { err: String(/** @type {Bag} */ (e).message || e) }); }
+}
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.labSave", iconKey: "book", group: "lib", order: 3, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2,
+  name: () => I18N.t("ctx.labSave"), tip: () => I18N.t("ctx.labSave.tip"), run: (/** @type {Bag} */ c) => labSave(c.p) });
 })();
