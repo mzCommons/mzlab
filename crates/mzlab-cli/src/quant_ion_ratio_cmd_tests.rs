@@ -1,0 +1,72 @@
+//! `quant ion-ratio` on invented MRM files: two standards with a qualifier at half the quantifier, a sample on the same ratio and one far off.
+
+use super::run;
+
+fn b64(v: &[f64]) -> String {
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+    let mut s = String::new();
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            s.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    s
+}
+
+fn peak(h: f64) -> Vec<f64> {
+    (0..60).map(|i| 50.0 + h * (-((i as f64 * 0.05 - 1.5) / 0.15).powi(2)).exp()).collect()
+}
+
+fn mzml(dir: &std::path::Path, name: &str, quant: f64, qual: f64) -> String {
+    let t: Vec<f64> = (0..60).map(|i| i as f64 * 0.05).collect();
+    let arr = |acc: &str, v: &[f64]| format!("<binaryDataArray encodedLength=\"1\"><cvParam accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam accession=\"{acc}\" name=\"x\"/><binary>{}</binary></binaryDataArray>", b64(v));
+    let chrom = |i: usize, id: &str, y: &[f64]| format!("<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"60\"><cvParam accession=\"MS:1001473\" name=\"x\"/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></chromatogram>", arr("MS:1000595", &t), arr("MS:1000515", y));
+    let xml = format!(
+        "<mzML><run><chromatogramList count=\"2\">{}{}</chromatogramList></run></mzML>",
+        chrom(0, "SRM SIC Q1=300.1 Q3=100.1 CE=20 sample=1", &peak(quant)),
+        chrom(1, "SRM SIC Q1=300.1 Q3=200.1 CE=20 sample=1", &peak(qual))
+    );
+    let f = dir.join(name);
+    std::fs::write(&f, xml).unwrap();
+    f.display().to_string()
+}
+
+fn files(tag: &str) -> Vec<String> {
+    let d = std::env::temp_dir().join(format!("mzlab_ionratio_{tag}_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    vec![
+        mzml(&d, "s1.mzML", 1.0e4, 5.0e3),
+        mzml(&d, "s2.mzML", 2.0e4, 1.0e4),
+        mzml(&d, "ok.mzML", 1.5e4, 7.5e3),
+        mzml(&d, "off.mzML", 1.5e4, 1.2e4),
+    ]
+}
+
+fn go(f: &[String], extra: &[&str]) -> crate::Outcome {
+    let mut a = f.to_vec();
+    a.extend(["--standards", "s1.mzML,s2.mzML"].map(String::from));
+    a.extend(extra.iter().map(|s| s.to_string()));
+    run(a)
+}
+
+#[test]
+fn a_sample_on_the_standards_ratio_passes_and_one_far_off_fails() {
+    let o = go(&files("csv"), &[]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let t = String::from_utf8(o.stdout).unwrap();
+    let row = |n: &str| t.lines().find(|l| l.starts_with(n)).unwrap().to_string();
+    assert!(row("ok.mzML").ends_with(",pass,pass"), "{t}");
+    assert!(row("off.mzML").ends_with(",fail,fail"), "{t}");
+    assert!(row("s1.mzML").starts_with("s1.mzML,standard,"), "{t}");
+}
+
+#[test]
+fn json_names_its_schema_and_without_standards_it_is_a_usage_error() {
+    let f = files("json");
+    let o = go(&f, &["--json"]);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\""), "{t}");
+    assert_eq!(run(f).code, 2);
+}
