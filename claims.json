@@ -1,30 +1,4 @@
 {
-  "ION-RATIO-SITE": {
-    "branch": "claude/ion-ratio-site",
-    "checkout": "8b167da9d8ea451a8ab8ebff91f2a407",
-    "created": 1797705813,
-    "expires": 1797734613,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/manual_table_cmd.rs",
-      "crates/mzlab-cli/src/manual_table_ionratio_tests.rs",
-      "crates/mzlab-cli/src/manual_table_meta.rs",
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_auto.rs",
-      "crates/mzlab-core/src/manint_fig.rs",
-      "crates/mzlab-core/src/manint_follow.rs",
-      "crates/mzlab-core/src/manint_ionratio.rs",
-      "crates/mzlab-core/src/manint_ionratio_tests.rs",
-      "crates/mzlab-core/src/manint_ions.rs",
-      "docs/manual/cli/ref-peak.md",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/lang/en/channels.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/rust-bridge-info.js"
-    ],
-    "seen": 1797705813
-  },
   "LIB-FRAG-SPECIFIC": {
     "branch": "claude/lib-frag-specific",
     "checkout": "8d4609cd5ec3477ca3a659398f11cb19",
