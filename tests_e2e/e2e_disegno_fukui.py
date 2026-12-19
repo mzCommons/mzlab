@@ -1,7 +1,7 @@
 """The experimental Fukui window of Draw (mzlab/web/disegno-fukui.js) on the real `molkit` and `chem` modules: the 3D file of a water molecule gives the atom table with every
 hydrogen, the method line and the CSV; a flat record shows the refusal text and no table; changing the phase clears the numbers; Escape closes the dialog.
 Run from the repo root: python3 tests_e2e/e2e_disegno_fukui.py"""
-# covers: mzlab/web/disegno-fukui.js, mzlab/web/lang/en/draw-fukui.js
+# covers: mzlab/web/disegno-fukui.js, mzlab/web/disegno-fukui-map.js, mzlab/web/lang/en/draw-fukui.js
 import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -38,7 +38,7 @@ def manifest(wrong=None):
         m[k] = {"js": f"{k}/{s}.js", "wasm": f"{k}/{s}_bg.wasm", "sha256": ("0" * 64) if k == wrong else sha}
     return json.dumps(m)
 (feat / "manifest.json").write_text(manifest(), encoding="utf-8")
-for f in ("reactivity.js", "reactivity-worker.js", "feat-manifesto.js", "disegno-fukui.js"): shutil.copy(ROOT / "mzlab" / "web" / f, tmp / f)
+for f in ("reactivity.js", "reactivity-worker.js", "feat-manifesto.js", "disegno-fukui.js", "disegno-fukui-map.js"): shutil.copy(ROOT / "mzlab" / "web" / f, tmp / f)
 shutil.copy(ROOT / "mzlab" / "web" / "app-draw.css", tmp / "app-draw.css")
 for f in ("draw-fukui.js", "errors-a-m.js"): shutil.copy(ROOT / "mzlab" / "web" / "lang" / "en" / f, tmp / f)
 (tmp / "index.html").write_text('<!doctype html><meta charset=utf-8><title>fukui</title><link rel=stylesheet href=app-draw.css><script>const D={};window.I18N={add:(l,o)=>Object.assign(D,o),t:(k,p)=>(D[k]||k).replace(/\\{(\\w+)\\}/g,(m,n)=>p&&n in p?p[n]:m)};</script><script src=draw-fukui.js></script><script src=errors-a-m.js></script><script type=module>import {openFukui} from "./disegno-fukui.js"; window.openFukui = openFukui; window.ready = true;</script>', encoding="utf-8")
@@ -73,6 +73,15 @@ try:
             assert "3 atoms" in pg.inner_text("#fk-status")
             assert pg.locator("#fk-csv").is_visible()
         step("a 3D water file gives the atom table with every hydrogen and the method line", table)
+        def themap():
+            assert pg.locator("#fk-map svg .fk-at").count() == 3 and pg.locator("#fk-map .fk-legend").is_visible()
+            before = pg.locator("#fk-map circle").evaluate_all("c => c.map(x => x.getAttribute('fill'))")
+            pg.check("#fk-map input[value=f_minus]")
+            after = pg.locator("#fk-map circle").evaluate_all("c => c.map(x => x.getAttribute('fill'))")
+            assert before != after and pg.locator("#fk-map circle").count() == 3, (before, after)
+            pg.focus("#fk-map .fk-at >> nth=0"); assert pg.evaluate("document.activeElement.classList.contains('fk-at')")
+        if os.environ.get("FUKUI_SHOT"): pg.locator("#fkdlg").screenshot(path=os.environ["FUKUI_SHOT"])
+        step("the map draws every atom, the legend, and f+/f0/f- switch without a new run", themap)
         def csv():
             with pg.expect_download() as d: pg.click("#fk-csv")
             t = Path(d.value.path()).read_text(encoding="utf-8").splitlines()

@@ -20,5 +20,7 @@
   "draw.fukui.minus.title": "Tooltip of the f- column header; keep the formula.",
   "draw.fukui.metaGas": "Line under the table, gas phase; {method} = GFN2-xTB, {engine} = engine name and version.",
   "draw.fukui.metaWater": "Line under the table, implicit water; {method} = GFN2-xTB, {engine} = engine name and version.",
+  "draw.fukui.mapOf": "Hidden label of the f+/f0/f- choice above the map.",
+  "draw.fukui.legend": "Legend text next to the colour scale of the map: colours and the minus ring.",
   "draw.fukui.limits": "Fixed limits note under the table."
 }

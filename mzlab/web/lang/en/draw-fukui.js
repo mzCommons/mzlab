@@ -20,5 +20,7 @@ I18N.add("en", {
   "draw.fukui.minus.title": "f− = q(N−1) − q(N): the change of the atomic charge when an electron is removed",
   "draw.fukui.metaGas": "{method} ({engine}), gas phase, vertical states at the geometry you gave. The sign is kept: a negative value is a result, not an error.",
   "draw.fukui.metaWater": "{method} ({engine}), implicit water, vertical states at the geometry you gave. The sign is kept: a negative value is a result, not an error.",
+  "draw.fukui.mapOf": "Index shown on the structure",
+  "draw.fukui.legend": "Blue below zero, orange above. A ring with a minus is a negative value. The structure is flattened from your 3D file.",
   "draw.fukui.limits": "Ground-state indices of the isolated molecule suggest possible sites only. They are not probabilities, measured fragments or a prediction of a reaction or of a cleavage in MS². The numbers are valid for the geometry in the file."
 });

@@ -34,3 +34,5 @@ dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:calc(15px
 .fk-table thead th{position:sticky;top:0;background:var(--bg)}.fk-table tbody th{text-align:left;font-weight:600}
 .fk-v{position:relative;min-width:84px}.fk-bar{position:absolute;inset:3px auto 3px 0;opacity:.28;background:var(--fk-pos,#2b6cb0)}.fk-neg .fk-bar{background:var(--fk-neg,#c05621)}.fk-t{position:relative}
 #fkdlg button{min-height:36px}@media (pointer:coarse){#fkdlg button{min-height:44px}}
+.fk-map{width:100%;max-width:360px;height:auto;display:block;margin:6px auto}.fk-at:focus{outline:none}.fk-at:focus circle{stroke:var(--fg,#000);stroke-width:3}.fk-at text{fill:#111;pointer-events:none}
+.fk-pick{border:0;padding:0;margin:6px 0;display:flex;gap:16px}.fk-pick label{min-height:36px;display:inline-flex;align-items:center;gap:4px}.fk-sw{display:inline-block;width:22px;height:12px;border:1px solid #888;vertical-align:middle}

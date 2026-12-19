@@ -83,6 +83,7 @@
     "../../mzlab/web/disegno-appunti.js",
     "../../mzlab/web/disegno-copia.js",
     "../../mzlab/web/disegno-fukui.js",
+    "../../mzlab/web/disegno-fukui-map.js",
     "../../mzlab/web/disegno-menu.js",
     "../../mzlab/web/disegno-schema.js",
     "../../mzlab/web/disegno-precisione.js",
