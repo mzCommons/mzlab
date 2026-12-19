@@ -1,27 +1,4 @@
 {
-  "5927": {
-    "branch": "claude/cont-5927-rest",
-    "checkout": "afd0494d0ac942d2930d25bbed8eec4c",
-    "created": 1797701702,
-    "expires": 1797716102,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/contesto/bn.json",
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-match.js",
-      "mzlab/web/libreria-ms1.js",
-      "mzlab/web/libreria-tutti.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_ident_contaminant.py",
-      "tests_e2e/e2e_mylab_save.py"
-    ],
-    "seen": 1797701702
-  },
   "LIB-FRAG-SPECIFIC": {
     "branch": "claude/lib-frag-specific",
     "checkout": "8d4609cd5ec3477ca3a659398f11cb19",
