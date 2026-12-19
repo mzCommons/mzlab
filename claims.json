@@ -174,19 +174,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1797705426
-  },
-  "UI-SIDEBAR-ALIGN-CHIP": {
-    "branch": "claude/ui-panel-chip-file",
-    "checkout": "42802661ae8a4284a972e684311f2499",
-    "created": 1797706042,
-    "expires": 1797720442,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/pbar.js",
-      "tests_e2e/e2e_pbar.py",
-      "tests_e2e/e2e_pbar_phone.py"
-    ],
-    "seen": 1797706042
   }
 }
