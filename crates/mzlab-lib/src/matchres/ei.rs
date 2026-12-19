@@ -175,6 +175,7 @@ fn describe<S: Source>(
             query_mz: q.spec.mz[i],
             library_mz: spec.mz[j],
             kind: PairKind::Direct,
+            frag_df: None,
         })
         .collect();
     m.library_mz = spec.mz;

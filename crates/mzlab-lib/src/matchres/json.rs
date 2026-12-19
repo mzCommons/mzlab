@@ -162,6 +162,11 @@ fn pairs(o: &mut String, pairs: &[PeakPair]) {
         flt(o, "query_mz", p.query_mz);
         flt(o, "library_mz", p.library_mz);
         txt(o, "kind", p.kind.as_str());
+        field(o, "frag_df");
+        match p.frag_df {
+            Some(d) => num(o, d),
+            None => o.push_str("null"),
+        }
         o.push('}');
     }
     o.push(']');
@@ -200,5 +205,10 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
         None => o.push_str("null"),
     }
     pairs(o, &m.pairs);
+    field(o, "specific");
+    match m.specific {
+        Some(n) => o.push_str(&n.to_string()),
+        None => o.push_str("null"),
+    }
     o.push('}');
 }
