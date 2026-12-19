@@ -1,23 +1,4 @@
 {
-  "5865": {
-    "branch": "claude/lcms-review-flow-2",
-    "checkout": "f6a01b484df041df940c0dd679057594",
-    "created": 1797701621,
-    "expires": 1797730421,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-header.css",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js",
-      "mzlab/web/ricerca-frammento-campi.js",
-      "mzlab/web/ricerca-frammento.js",
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_ricerca_frammento.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797701621
-  },
   "5927": {
     "branch": "claude/cont-5927-rest",
     "checkout": "afd0494d0ac942d2930d25bbed8eec4c",
