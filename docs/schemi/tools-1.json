@@ -3085,6 +3085,7 @@
                   "istd_id",
                   "istd_mz",
                   "istd_ids",
+                  "istd_windows",
                   "istd_min_rate",
                   "istd_rt"
                 ]
@@ -3184,7 +3185,7 @@
                   },
                   {"type":"boolean","description":"An MS2 is linked to the peak; left empty, the rule is off"},
                   {
-                    "enum":["none","sum","median","pqn","istd","istd_nearest","istd_propose"],
+                    "enum":["none","sum","median","pqn","istd","istd_nearest","istd_windows","istd_propose"],
                     "default":"none",
                     "description":"Scale of the areas of each file: total area or median area"
                   },
@@ -3201,6 +3202,10 @@
                   {
                     "type":"string",
                     "description":"Ids of the rows of the internal standards, comma separated; used with the normalisation istd_nearest: each row takes the factor of the standard nearest in RT"
+                  },
+                  {
+                    "type":"string",
+                    "description":"With the normalisation istd_windows: one entry per standard as row id, colon, RT window in min, comma separated, e.g. 1:0-5, 3:5-12; a row in no window takes the nearest standard in RT and is counted as outside"
                   },
                   {
                     "type":"number",
