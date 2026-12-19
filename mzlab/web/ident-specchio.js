@@ -95,7 +95,10 @@ export function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} 
   const col = (/** @type {Set<number>} */ set, /** @type {number} */ i, /** @type {boolean} */ shifted) => (shifted ? "#009E73" : set.has(i) ? "#0072B2" : "#8a8f98");
   const f = (/** @type {number} */ v) => +v.toFixed(2), dec = m.r.prec > 0 && m.q.hr ? 4 : 2, out = /** @type {string[]} */ ([]);
   out.push(`<rect width="${w}" height="${base}" fill="#fff"/>`);
-  lines.forEach((l, i) => out.push(`<text x="14" y="${18 + i * 18}" font-size="${i ? 12 : 14}" font-weight="${i ? 400 : 600}" fill="#222">${EH(l)}</text>`));
+  // A caption or library name wider than the figure is cut with an ellipsis (about 0.6 em per character); the full text stays in a <title>.
+  const fit = (/** @type {string} */ s, /** @type {number} */ size, /** @type {number} */ room) => { const n = Math.max(4, Math.floor(room / (size * 0.6))); return [...s].length > n ? { text: [...s].slice(0, n - 1).join("") + "…", full: s } : { text: s, full: "" }; };
+  const label = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ size, /** @type {string} */ s, /** @type {string} */ extra = "") => { const c = fit(s, size, w - x - 14); return `<text x="${f(x)}" y="${f(y)}" font-size="${size}" ${extra} fill="#222">${c.full ? `<title>${EH(c.full)}</title>` : ""}${EH(c.text)}</text>`; };
+  lines.forEach((l, i) => out.push(label(14, 18 + i * 18, i ? 12 : 14, l, `font-weight="${i ? 400 : 600}"`)));
   const bars = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir, /** @type {Set<number>} */ shifted) => mz.forEach((x, i) => {
     const px = f(m.X(x)), len = it[i] * m.half, c = col(set, i, shifted.has(i));
     out.push(`<line x1="${px}" y1="${f(top + m.mid)}" x2="${px}" y2="${f(top + m.mid - dir * len)}" stroke="${c}" stroke-width="${set.has(i) ? 2 : 1.3}"/>`);
@@ -108,7 +111,7 @@ export function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} 
   const ax = top + hh - 28, step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(v => (m.hi - m.lo) / v <= 9) || 500;
   out.push(`<line x1="${f(ml)}" y1="${f(ax)}" x2="${f(w - mr)}" y2="${f(ax)}" stroke="#777"/>`);
   for (let v = Math.ceil(m.lo / step) * step; v <= m.hi; v += step) out.push(`<line x1="${f(m.X(v))}" y1="${f(ax)}" x2="${f(m.X(v))}" y2="${f(ax + 4)}" stroke="#777"/><text x="${f(m.X(v))}" y="${f(ax + 16)}" font-size="11" text-anchor="middle" fill="#555">${v}</text>`);
-  out.push(`<text x="${f(ml + 4)}" y="${f(top + m.mid - m.half - 20)}" font-size="12" fill="#222">${EH(t("lib.plot.exp"))}</text><text x="${f(ml + 4)}" y="${f(top + m.mid + m.half + 27)}" font-size="12" fill="#222">${EH(m.r.name || t("lib.plot.lib"))}</text>`);
+  out.push(`<text x="${f(ml + 4)}" y="${f(top + m.mid - m.half - 20)}" font-size="12" fill="#222">${EH(t("lib.plot.exp"))}</text>${label(ml + 4, top + m.mid + m.half + 27, 12, m.r.name || t("lib.plot.lib"))}`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${base}" viewBox="0 0 ${w} ${base}" font-family="system-ui, sans-serif" role="img" aria-label="${EH(lines[0] || "")}">${out.join("")}</svg>`;
 }
 
