@@ -43,6 +43,7 @@
   },
   "MINORS-4732-R3": {
     "branch": "claude/minori-4732-round3",
+    "checkout": "f3c6aac3e52746e08161322089dbe4f4",
     "created": 1797703199,
     "expires": 1797717599,
     "lease": 14400,
