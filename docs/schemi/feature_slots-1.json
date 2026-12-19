@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "feature-slots/1",
   "title": "feature-slots/1: the fixed slots of the feature view of one row",
-  "description": "Printed by `mzlab-cli table slots`; the same bytes as `table_slots` of the site and `slots` of the app. Eight slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim, link. A filled slot has evidence and its source; an empty or na slot has `fill`, the Flow step and the command that fill it, never a made-up value. `source.step` is read from the recipe of the .mzfeat: the step of a one-step table, else chrom.transitions (a transition table) or features.align for the cells, tp.generate for a structure, features.ms2_link for MS2, tp.pillars for the link; null without a recipe. Code: crates/mzlab-feat/src/slots.rs.",
+  "description": "Printed by `mzlab-cli table slots`; the same bytes as `table_slots` of the site and `slots` of the app. Nine slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim, link, semi. A filled slot has evidence and its source; an empty or na slot has `fill`, the Flow step and the command that fill it, never a made-up value. `source.step` is read from the recipe of the .mzfeat: the step of a one-step table, else chrom.transitions (a transition table) or features.align for the cells, tp.generate for a structure, features.ms2_link for MS2, tp.pillars for the link, quant.semi_estimate for the estimate; null without a recipe. Code: crates/mzlab-feat/src/slots.rs.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -58,7 +58,8 @@
               "isotopes",
               "uv",
               "sim",
-              "link"
+              "link",
+              "semi"
             ]
           },
           "state": {
@@ -76,16 +77,20 @@
               "no_time_axis",
               "not_a_transition_table",
               "not_linked",
+              "no_standards",
+              "no_area",
+              "is_standard",
+              "not_estimated",
               null
             ],
-            "description": "Why a slot is na (not_linked: the pillars/1 given holds no line for the row, tp.link did not interpret it); null otherwise."
+            "description": "Why a slot is na (not_linked: the pillars/1 given holds no line for the row, tp.link did not interpret it; is_standard, not_estimated: the semi slot) or why a slot is empty (no_standards: no estimate CSV was given; no_area: the row has no peak area); null otherwise."
           },
           "evidence": {
             "type": [
               "object",
               "null"
             ],
-            "description": "The numbers the table has for the slot (keys by slot: structure neutral, adduct, sources; xic files, detected, filled, targeted, absent, na, rt_lo, rt_hi; kinetics points, times_min; ms2 file, purity and, when an ms2links/1 is given (`--links`), links: per link of features.ms2_link file, sha256 of its index, ce, polarity, precursor, apex_rt, n_scans, ion, nominal_mass, n_parity, by (schema row/2 `ms2.links`; a links file of another table is err.ms2links.table); isotopes iso_m1, adduct, family_size; sim q1, q3; link, from the pillars/1 of tp.pillars given with `--pillars`: parent {id, mz, rt_min}, delta, n_supports and the ms2, rt and kinetics pillars as tp.pillars wrote them (schema pillars/1 `rows`; a pillars file of another table is err.pillars.table)); null unless filled."
+            "description": "The numbers the table has for the slot (keys by slot: structure neutral, adduct, sources; xic files, detected, filled, targeted, absent, na, rt_lo, rt_hi; kinetics points, times_min; ms2 file, purity and, when an ms2links/1 is given (`--links`), links: per link of features.ms2_link file, sha256 of its index, ce, polarity, precursor, apex_rt, n_scans, ion, nominal_mass, n_parity, by (schema row/2 `ms2.links`; a links file of another table is err.ms2links.table); isotopes iso_m1, adduct, family_size; sim q1, q3; link, from the pillars/1 of tp.pillars given with `--pillars`: parent {id, mz, rt_min}, delta, n_supports and the ms2, rt and kinetics pillars as tp.pillars wrote them (schema pillars/1 `rows`; a pillars file of another table is err.pillars.table); semi, from the CSV of quant.semi_estimate given with `--estimates`: estimate, low, high, factor, model, domain, unit, level 0.9 and calibrated false (a CSV of another table is err.semi.table)); null unless filled."
           },
           "source": {
             "type": [

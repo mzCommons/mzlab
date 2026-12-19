@@ -52,6 +52,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             p["output"].as_str().unwrap_or(""),
             links,
             p["pillars"].as_str().unwrap_or(""),
+            p["semi"].as_str().unwrap_or(""),
         )
     } else if kind == "kinetics" {
         t::kinetics_json(at, size, samples, id, p["output"].as_str().unwrap_or(""))

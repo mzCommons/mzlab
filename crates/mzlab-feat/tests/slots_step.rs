@@ -86,7 +86,7 @@ fn a_one_step_table_names_its_own_step_but_the_links_name_theirs() {
     let t = table();
     let d = slots(&t, &samples(), 1, "s.mzfeat", SUSPECTS).unwrap();
     for (slot, got) in steps(&d) {
-        if slot != "uv" && slot != "sim" && slot != "link" {
+        if !["uv", "sim", "link", "semi"].contains(&slot.as_str()) {
             assert_eq!(got.as_deref(), Some("tp.suspects"), "{slot}");
         }
     }

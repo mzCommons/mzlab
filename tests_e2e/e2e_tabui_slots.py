@@ -1,4 +1,4 @@
-"""Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the eight slots out in a fixed order
+"""Tabui, the «Slots» tab of an open row (TP_Mine/js/48_tp_slots.js, `TPSLOTS`): fed with a synthetic `feature-slots/1` (no wasm needed), it lays the nine slots out in a fixed order
 (three columns, one under 600 px), says filled / empty / not applicable in words, names the step and the command that fill an empty slot, lists the source files with their SHA-256 for a filled one,
 and reuses the charts of TPRIGA; the «Card» button downloads the feature-card/1 page of the session. Checked at 390 px without horizontal scroll, in the dark theme, with reduced motion and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_slots.py"""
 import json, os, subprocess, sys, tempfile, urllib.request
@@ -36,7 +36,10 @@ DOC = {"schema": "feature-slots/1", "id": 7, "mz": 268.1, "rt": 5.42, "output": 
     slot("link", "filled", {"parent": {"id": 1, "mz": 252.1, "rt_min": 6.1}, "delta": "+O", "n_supports": 1,
                             "ms2": {"sign": "supports", "reason": "cosine", "ref": None, "cos_mod": 0.81, "entropy": 0.6, "equal": 3, "shifted": 2, "losses": 1},
                             "rt": {"sign": "against", "reason": "other_side", "shift_min": 0.9, "observed": "less_polar", "expected": "more_polar", "rules": ["hydroxylation"]},
-                            "kinetics": {"sign": "no_data", "reason": "no_time_course"}}, src={"output": "table.mzfeat", "step": "tp.pillars", "files": []})]}
+                            "kinetics": {"sign": "no_data", "reason": "no_time_course"}}, src={"output": "table.mzfeat", "step": "tp.pillars", "files": []}),
+    slot("semi", "filled", {"estimate": 12.5, "low": 6.25, "high": 25, "factor": 2, "model": "rt-line", "domain": "inside", "unit": "ng/mL", "level": 0.9, "calibrated": False},
+         src={"output": "table.mzfeat", "step": "quant.semi_estimate", "files": []})]}
+DOC_NOSTD = {**DOC, "slots": [dict(x, state="empty", reason="no_standards", evidence=None, source=None, fill={"step": "quant.semi_estimate", "command": "mzlab-cli quant semi"}) if x["slot"] == "semi" else x for x in DOC["slots"]]}
 MODEL = {"missing": {}, "apexRt": 5.42, "lo": 5.3, "hi": 5.6, "xic": [{"file": "S01", "group": "treated", "time": 0, "rt": [5.0 + i * 0.05 for i in range(20)], "y": [100 * (1 - ((i - 9) / 9) ** 2) if 2 < i < 17 else 0 for i in range(20)]}],
          "spectrum": {"kind": "ms1", "mz": [268.1, 269.1], "y": [100, 14]}}
 try:
@@ -54,8 +57,8 @@ try:
         def cards(pg): return pg.evaluate("() => [...document.querySelectorAll('#sl-panel .tpsl-card')].map(c => c.dataset.slot + ':' + c.dataset.state)")
         pg = fresh(); show(pg)
         def order():
-            got = cards(pg); assert got == ["structure:empty", "xic:filled", "kinetics:na", "ms2:empty", "isotopes:filled", "uv:empty", "sim:na", "link:filled"], got
-        step("the eight slots in the fixed order, each with its state", order)
+            got = cards(pg); assert got == ["structure:empty", "xic:filled", "kinetics:na", "ms2:empty", "isotopes:filled", "uv:empty", "sim:na", "link:filled", "semi:filled"], got
+        step("the nine slots in the fixed order, each with its state", order)
         def pillars():
             t = pg.inner_text("#sl-panel [data-slot=link]")
             assert "Link to parent #1" in t and "+O" in t and "1 of 3 pillars support" in t, t
@@ -63,6 +66,21 @@ try:
             assert len(got) == 3 and got[0].startswith("MS2 ✓ supports: cosine 0.81") and got[1].startswith("RT shift ✗ against: 0.90 min") and "less polar" in got[1] and got[2] == "Kinetics – no data (no time course)", got
             assert pg.evaluate("() => getComputedStyle(document.querySelector('#sl-panel [data-slot=link]')).gridColumnStart") == "1"
         step("the link slot shows the three pillars as marks with words and numbers, never colour alone", pillars)
+        def semi():
+            t = pg.inner_text("#sl-panel [data-slot=semi]")
+            assert "About 12.500 ng/mL" in t and "90 % interval 6.250–25.000" in t and "×2.00" in t and "rt-line model, inside" in t and "not calibrated" in t and "quant.semi_estimate" in t, t
+            pe = fresh(); show(pe, DOC_NOSTD)
+            t = pe.inner_text("#sl-panel [data-slot=semi]").lower()
+            assert pe.get_attribute("#sl-panel [data-slot=semi]", "data-state") == "empty" and "no standards were given" in t and "mzlab-cli quant semi" in t and "quant.semi_estimate" in t, t
+        step("SEMIQUANT-TP-CARD: the semi slot gives the estimate with its interval and says it is not calibrated; without standards it is empty with the reason and what fills it", semi)
+        def widths():
+            # desktop (1280, 1440) and tablet (landscape 1180, portrait 820): the slot fits, its words are whole and the page does not scroll sideways
+            for w in (1280, 1440, 1180, 820):
+                pw = fresh(width=w); show(pw)
+                assert pw.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"), w
+                box = pw.evaluate("() => { const c = document.querySelector('#sl-panel [data-slot=semi]').getBoundingClientRect(), h = document.getElementById('sl-panel').getBoundingClientRect(); return [c.left >= h.left - 1, c.right <= h.right + 1, c.height > 20]; }")
+                assert box == [True, True, True], (w, box)
+        step("SEMIQUANT-TP-CARD: the semi slot fits at 1280, 1440, tablet landscape and portrait", widths)
         def words():
             t = pg.inner_text("#sl-panel"); assert "✓ filled" in t and "○ empty" in t and "– not applicable" in t, t
             t = t.lower(); assert "the files have no time axis" in t and "this is not a transition table" in t, t
@@ -101,7 +119,7 @@ try:
         def card():
             pc = fresh()
             pc.evaluate("([d, m]) => TPSLOTS.fill(document.getElementById('sl-panel'), d, m, null, async () => '<!DOCTYPE html><title>card</title>')", [DOC, MODEL])
-            assert len(cards(pc)) == 8
+            assert len(cards(pc)) == 9
             with pc.expect_download() as got: pc.evaluate("() => document.querySelector('#sl-panel [data-slots=card]').click()")
             d = got.value; assert d.suggested_filename == "feature_7.html", d.suggested_filename
             assert Path(d.path()).read_text(encoding="utf-8") == "<!DOCTYPE html><title>card</title>"
@@ -176,7 +194,7 @@ try:
                 assert not v, v
         step("ACCEPTED-STRUCTURE-SLOT: the slot shows the accepted structure with the assistant off, Remove and the Draw drawing are the user's and never touch the level", accepted)
         def dark():
-            pd = fresh("dark"); show(pd); assert len(cards(pd)) == 8
+            pd = fresh("dark"); show(pd); assert len(cards(pd)) == 9
             assert pd.evaluate("() => getComputedStyle(document.querySelector('#sl-panel .tpsl-card h4')).color") != "rgb(0, 0, 0)"
         step("dark theme draws the same tab", dark)
         AXE = lib.axe_path()
