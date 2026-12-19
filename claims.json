@@ -41,6 +41,18 @@
     ],
     "seen": 1797701702
   },
+  "LCMS-REVIEW-FLOW-5": {
+    "branch": "claude/lcms-review-svg",
+    "created": 1797701898,
+    "expires": 1797730698,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-specchio.js",
+      "tests_e2e/e2e_mirror_svg_long.py"
+    ],
+    "seen": 1797701898
+  },
   "LIB-LC-MONA": {
     "branch": "claude/lib-lc-mona",
     "checkout": "7951361eabb649cf9475bd132689147d",
