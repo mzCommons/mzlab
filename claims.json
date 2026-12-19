@@ -24,6 +24,7 @@
   },
   "LCMS-REVIEW-FLOW-5-OFFLINE": {
     "branch": "claude/svg-shared-font",
+    "checkout": "055f10383d124020abba925f34b6c5e0",
     "created": 1797702366,
     "expires": 1797716766,
     "lease": 14400,
