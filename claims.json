@@ -24,6 +24,7 @@
   },
   "LIB-FRAG-SPECIFIC": {
     "branch": "claude/lib-frag-specific",
+    "checkout": "8d4609cd5ec3477ca3a659398f11cb19",
     "created": 1797702292,
     "expires": 1797716692,
     "lease": 14400,
