@@ -250,6 +250,7 @@ mod peaks_auto_cmd;
 mod peaks_auto_lr_cmd;
 mod peaks_edges_cmd;
 mod plain;
+mod quant_ion_ratio_cmd;
 mod quant_semi_cmd;
 mod quant_targets_cmd;
 mod quant_union_cmd;

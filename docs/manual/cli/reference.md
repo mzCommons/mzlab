@@ -32,7 +32,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
 | [`table`](ref-table.md) | 11 | Work on feature tables. |
-| [`quant`](ref-quant.md) | 4 | Target lists integrated over a series of files. |
+| [`quant`](ref-quant.md) | 5 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
 | [`file`](ref-file.md) | 17 | Open, describe, convert and check files. |
