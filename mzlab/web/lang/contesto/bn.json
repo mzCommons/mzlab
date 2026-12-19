@@ -56,5 +56,6 @@
   "bn.idn.asg.copyTip": "Tooltip of the copy button of the candidate card; {what} = InChIKey or SMILES.",
   "bn.idn.cont": "Badge under the name of a library hit whose compound is a known contaminant; {cls} = its classes of the compendium, joined by a comma.",
   "bn.idn.contLv.confirmed": "Second part of the contaminant badge: the spectrum of the hit agrees with the library spectrum; {e} = entropy similarity, {c} = cosine, both 0-1.",
+  "bn.idn.poly": "Flag line above the hits when the spectrum has a polymer series; {name} = polymer (PEG, PPG, PTMEG, PDMS), {unit} = repeat unit formula, {delta} = its mass in Da, {steps} = peaks spaced by it.",
   "bn.idn.contLv.differs": "Second part of the contaminant badge: an MS2 was compared and does not agree with the library spectrum; {e} = entropy similarity, {c} = cosine, both 0-1. Scores only, no verdict."
 }

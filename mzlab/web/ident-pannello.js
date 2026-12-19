@@ -57,7 +57,7 @@ function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} 
   const none = { libs: got.libs || 0, ids: /** @type {string[]} */ ([]), libraries: /** @type {any[]} */ ([]), results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
   if (!got.libs || !got.text) return none;
   const doc = JSON.parse(got.text), qm = /** @type {number[]} */ (doc.query.mz), at = (/** @type {number[]} */ a, /** @type {number} */ m) => a.indexOf(m);
-  none.query = doc.query; none.libraries = doc.libraries; none.mode = MODE.v; none.ids = got.ids || [];
+  none.polymer = doc.polymer || null; none.query = doc.query; none.libraries = doc.libraries; none.mode = MODE.v; none.ids = got.ids || [];
   for (const c of doc.compounds) {
     const g = /** @type {number[]} */ ([]);
     for (const s of c.spectra) {
@@ -109,11 +109,16 @@ function contHtml(/** @type {any} */ r) {
   return h`<span class="cont" title="${I18N.t("bn.idn.contTip")}"><b>${cls ? I18N.t("bn.idn.cont", { cls }) : I18N.t("bn.idn.contNo")}</b>${raw(lv ? h`<span class="lv">${I18N.t("bn.idn.contLv." + lv, { e: r.ent.toFixed(2), c: r.cos.toFixed(2) })}</span>` : "")}</span>`;
 }
 
+/** The polymer series of the query spectrum (`polymer` of libmatch/1, CONT-POLYMER, #5927): a flag line above the table, nothing is hidden or moved. */
+function polyHtml(/** @type {any} */ p) {
+  return p ? h`<p class="sm cont" role="status" title="${I18N.t("bn.idn.polyTip")}"><b>${I18N.t("bn.idn.poly", { name: p.name, unit: p.unit, delta: p.delta.toFixed(4), steps: p.steps })}</b></p>` : "";
+}
+
 /** The candidates: entropy (the order) and cosine side by side, Δ precursor, matched peaks over the peaks of the spectrum; under the name formula · adduct · library. */
 function tableOf(/** @type {any} */ res, /** @type {string} */ unit, /** @type {any} */ camp = null) {
   if (!res) return "";
   if (!res.libs) return h`<p class="muted" role="status">${I18N.t("bn.idn.none")}</p>`;
-  const note = res.step ? h`<p class="sm muted" id="idn-step" role="status">${res.step}</p>` : "";
+  const note = polyHtml(res.polymer) + (res.step ? h`<p class="sm muted" id="idn-step" role="status">${res.step}</p>` : "");
   if (!res.results.length) return h`${raw(note)}<p class="muted" role="status">${I18N.t("bn.idn.noRes")}</p>${raw(stepsHtml(res))}`;
   const an = res.mode === "analog", dm = (/** @type {any} */ r) => `${(r.dm >= 0 ? "+" : "") + r.dm.toFixed(4)}${r.df ? ` (${r.df})` : ""}`;
   const dp = (/** @type {number} */ d) => (unit === "ppm" ? d.toFixed(1) : (d >= 0 ? "+" : "") + d.toFixed(4));

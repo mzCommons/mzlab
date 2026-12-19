@@ -26,18 +26,15 @@ function allXlsx(/** @type {any} */ f, /** @type {any[]} */ rows, /** @type {num
     { name: t("lib.all.sheetPar"), head: [t("lib.all.parameter"), t("lib.all.value")], rows: [[t("lib.table.file"), f.label || f.file || ""], [t("lib.all.precTol"), `${L.profOf(f).v} ppm`], [t("lib.all.peakTol"), t("lib.all.peakTolVal")], [t("lib.all.shown"), t("lib.all.shownVal", { n: rows.length, total })], [t("lib.all.level"), t("lib.all.levelVal")]], widths: [28, 70] }], { table: "library-all", file: String(f.label || f.file || "") });
 }
 
-/** The contaminant set of the page (`contaminants/1`, built in CI): skeleton → classes; read once, empty when the file is absent or offline (then only the MS1 lists speak). */
-let setP = /** @type {Promise<Map<string, string[]>> | null} */ (null);
-const keys = () => setP || (setP = fetch(new URL("static/contaminanti/chiavi.json", document.baseURI)).then(r => (r.ok ? r.json() : null)).then(d => new Map(d && d.format === "contaminants/1" && Array.isArray(d.entries) ? d.entries : [])).catch(() => new Map()));
-/** The «Background» cell of a row (CONT-MS2-TAG, #5927; the three levels of #4996): MS2 evidence when the best hit's InChIKey skeleton is in the set («Spectrum matches» or «Spectrum differs» from its scores and the
- * thresholds in force, no verdict), then the MS1 mass match of the lists, which alone is «mass only». `k` is the tooltip and the Excel cell; `kc` leaves the scores out (the row has their columns). Nothing is hidden. */
-function bg(/** @type {any} */ b, /** @type {string} */ ms1, /** @type {Map<string, string[]>} */ set) {
-  const cls = b && b.ik ? set.get(String(b.ik).slice(0, 14).toUpperCase()) : null;
-  if (!cls) { const x = ms1 ? `${ms1} · ${t("lib.all.massOnly")}` : ""; return { k: x, kc: x }; }
-  const T = W_.LIVELLI?.thresholds?.() || {}, ent = b.ent ?? 0, ok = ent >= (T.entropy_min ?? 0.75) && (b.shared ?? 0) >= (T.peaks_min_few ?? 3), c = cls.map(x => x.replace(/_/g, " ")).join(", ");
-  const name = c ? t("bn.idn.cont", { cls: c }) : t("bn.idn.contNo");
-  return { k: [name, t(ok ? "bn.idn.contLv.confirmed" : "bn.idn.contLv.differs", { e: ent.toFixed(2), c: (b.cos ?? 0).toFixed(2) }), ms1].filter(Boolean).join(" · "),
-    kc: [t("bn.idn.contNo"), t(ok ? "lib.all.lvMatches" : "lib.all.lvDiffers")].join(" · ") };
+/** The «Background» cell of a row (CONT-MS2-TAG, #5927; the three levels of #4996). The MS2 evidence is the engine's: `b.cont` (`libmatch/1` `contaminant`: classes and `level`, from the thresholds sent with the request),
+ * then the MS1 mass match of the lists, which alone is «mass only». `k` is the tooltip and the Excel cell; `kc` leaves the scores out (the row has their columns). Nothing is hidden. */
+function bg(/** @type {any} */ b, /** @type {string} */ ms1) {
+  const cont = b && b.cont;
+  if (!cont) { const x = ms1 ? `${ms1} · ${t("lib.all.massOnly")}` : ""; return { k: x, kc: x }; }
+  const ent = b.ent ?? 0, ok = cont.level === "spectrum_matches", c = (cont.classes || []).map((/** @type {string} */ x) => x.replace(/_/g, " ")).join(", ");
+  const name = c ? t("bn.idn.cont", { cls: c }) : t("bn.idn.contNo"), lv = cont.level === "spectrum_matches" || cont.level === "spectrum_differs";
+  return { k: [name, lv ? t(ok ? "bn.idn.contLv.confirmed" : "bn.idn.contLv.differs", { e: ent.toFixed(2), c: (b.cos ?? 0).toFixed(2) }) : "", ms1].filter(Boolean).join(" · "),
+    kc: [t("bn.idn.contNo"), lv ? t(ok ? "lib.all.lvMatches" : "lib.all.lvDiffers") : ""].filter(Boolean).join(" · ") };
 }
 
 const KEY = "mzlab.libwhat.dock", NARROW = 900;
@@ -109,4 +106,4 @@ function mark(/** @type {number | null} */ rt, /** @type {string | undefined} */
   cv.offsetParent.appendChild(line);
 }
 
-W_.LIBALL = { open, set, is, pick, mark, dockBtn, fInt, intensities, keys, bg, xlsx: allXlsx };
+W_.LIBALL = { open, set, is, pick, mark, dockBtn, fInt, intensities, bg, xlsx: allXlsx };
