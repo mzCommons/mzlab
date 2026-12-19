@@ -3,6 +3,7 @@
 // of the transition panels, kept in the session), measured again by the engine (`api/manint`, mzlab_core::manint) as one row per window grouped by
 // channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table`. Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
+import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
@@ -13,12 +14,10 @@ const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.
   pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
   gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), noise_scans: t("noise.h.scans"), noise_sd: t("noise.h.sd"), noise_flag: t("noise.h.flag"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
-  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"),
-  ion_ratio: t("canali.manint.h.ir"), ion_ratio_ref: t("canali.manint.h.irRef"), ion_ratio_tol: t("canali.manint.h.irTol"), ion_ratio_eu: t("canali.manint.h.irEu") });
+  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"), ...irHeads(t) });
 /** The tooltips of the columns of a split window. */
 const TIPS = () => /** @type {Record<string, string>} */ ({ shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
-  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"),
-  ion_ratio: t("canali.manint.h.ir.tip"), ion_ratio_ref: t("canali.manint.h.irRef.tip"), ion_ratio_tol: t("canali.manint.h.irTol.tip"), ion_ratio_eu: t("canali.manint.h.irEu.tip") });
+  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"), ...irTips(t) });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
 /** Any window of any panel names a noise region (the engine then says what it holds: `noise` column group). */
 const hasZones = () => typeof E !== "undefined" && E.panels.some((/** @type {any} */ p) => p.ints && p.ints.some((/** @type {any} */ it) => it.nz || (typeof noiseZone === "function" && noiseZone(p, it))));
@@ -124,7 +123,7 @@ function live(rec) {
 }
 
 /** An area or height of the CSV (7.84077E+04) in the one form of the page; a baseline by its name; the time of a sample (minutes) as its tag («3h»). @param {string} v @param {string} col */
-const fmt = (v, col) => col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "origin" ? ORIGINS()[v] || v : col === "ion_ratio_eu" ? (v === "pass" ? t("canali.manint.ir.pass") : v === "fail" ? t("canali.manint.ir.fail") : v) : col === "baseline" ? BASES()[v] || v : col === "overlap" ? (v === "drop" ? t("canali.manint.drop") : v) : /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
+const fmt = (v, col) => col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "origin" ? ORIGINS()[v] || v : col === "ion_ratio_eu" ? irVerdict(t, v) : col === "baseline" ? BASES()[v] || v : col === "overlap" ? (v === "drop" ? t("canali.manint.drop") : v) : /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 /** A channel as shown: the m/z, «q1 > q3», or «ione N». @param {string} c */
 const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n: +n })).replaceAll(">", " > ");
 const COPY = ["apex_rt_min", "area", "height"];
@@ -254,7 +253,7 @@ function draw() {
   const had = st.had; st.had = total;
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
-  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", "ion_ratio", "ion_ratio_ref", "ion_ratio_tol", "ion_ratio_eu"].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu"];
+  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu"];
   const cls = (/** @type {string} */ c) => [plain.includes(c) ? "" : "num", KEY.includes(c) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = (/** @type {string} */ c) => cls(c) ? ` class="${cls(c)}"` : "";
   // the shape column sorts (a native button in its header, the order in aria-sort): the samples where an interference changed the peak come first
   const ths = cols.map(c => head[c] === "shape" ? h`<th scope="col" class="num" aria-sort="${st.byShape ? "ascending" : "none"}"><button type="button" class="manint-sort" data-shsort title="${tips.shape}">${H.shape}</button></th>`
@@ -343,8 +342,6 @@ async function summaries() {
 }
 /** One line per summary: median and largest difference, rows compared of rows. */
 const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct ?? "–", x: v.max_abs_diff_pct ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
-/** The role of each file as the sample table has it (the engine judges the ion ratio against the standards, `std` and `calibration`). @param {number[]} ks */
-const kindsOf = ks => JSON.stringify(ks.map(k => SAMPLES_DOC.kindOf(E.files[k])));
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
   const n = ++st.busy;
