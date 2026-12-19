@@ -15,6 +15,8 @@ use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
 
 #[cfg(feature = "all")]
+mod flow_hazard;
+#[cfg(feature = "all")]
 mod flow_level;
 #[cfg(feature = "all")]
 mod flow_regulatory;

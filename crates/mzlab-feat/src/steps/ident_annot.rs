@@ -197,12 +197,16 @@ fn ms2_confirm() -> Algorithm {
 /// `annot.hazard`: the aquatic hazard record (acute and chronic) of each identity.
 pub(super) fn hazard() -> Step {
     Step {
-        ins: vec![Port::new("annot", DataType::Annot, "Annotated rows").requires(hr())],
+        ins: vec![
+            Port::new("annot", DataType::Annot, "Annotated rows").requires(hr()),
+            Port::new("snapshots", DataType::Library, "Hazard snapshots from the campaign folder, CSV files by name: compound_registry.csv and registry_members.csv (required), ecotox_curated.csv, ecotox_structures.csv, ecotox_values.csv, ecosar_endpoints.csv").many(),
+        ],
         outs: vec![Port::new("annot", DataType::Annot, "Rows with the aquatic hazard record")],
+        params: vec![Param::text("campaign", "Campaign").doc("Campaign whose registry members name the identities; empty: every campaign")],
         algorithms: vec![tiers()],
         default_algorithm: Some("tiers"),
-        per_item: true,
-        errors: Vec::new(),
+        per_item: false,
+        errors: vec!["err.flow.hazard.annot", "err.flow.hazard.missing", "err.flow.hazard.snapshot"],
         ..attributio_step(
             "annot.hazard",
             "Aquatic hazard",
