@@ -20,6 +20,7 @@
   },
   "night-5056": {
     "branch": "claude/night-5056-mappa",
+    "checkout": "26854762939f4c959ea7f3be550a2e71",
     "created": 1797715050,
     "expires": 1797729450,
     "lease": 14400,
