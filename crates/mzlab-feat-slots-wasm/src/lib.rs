@@ -62,6 +62,7 @@ pub fn table_kinetics(
 /// The `feature-slots/1` of the row with `id`; `output` names the table (empty: none); `links` is the `ms2links/1` of `features.ms2_link` and `pillars` the
 /// `pillars/1` of `tp.pillars` and `semi` the CSV of `quant.semi_estimate` (absent: none).
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub fn table_slots(
     table_read: Function,
     size: f64,
