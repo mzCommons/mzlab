@@ -39,6 +39,15 @@ try:
             for i in (2, 0, 1):
                 pg.evaluate("document.activeElement.blur()"); pg.keyboard.press(str(i + 1)); check(i, "key")
         step("the bar follows the panel selected by click and by keys 1-3", follows)
+        def chip_file():
+            many = pg.evaluate("document.querySelector('#pbar .pbchip').textContent.split(' · ').length")
+            assert many >= 3, ("several files loaded: the chip names the file", many)
+            pg.evaluate("E.files.forEach((f, k) => { if (k) f.gone = true; })"); pg.evaluate("setActive(E.active)")
+            wait_for_js(pg, "document.querySelector('#pbar .pbchip').textContent.split(' · ').length === 2")
+            aria = pg.evaluate("document.querySelector('#pbar').getAttribute('aria-label')")
+            assert aria.count(" · ") >= 1, aria
+            pg.evaluate("E.files.forEach(f => { f.gone = false; })"); pg.evaluate("setActive(E.active)")
+        step("the chip names the file only when several files are loaded; the accessible name keeps it", chip_file)
         def buttons():
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
             kind = pg.evaluate("E.active.type"); assert kind in ("chrom", "xic", "mrm"), kind
