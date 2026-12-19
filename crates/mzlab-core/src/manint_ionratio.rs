@@ -49,7 +49,7 @@ impl Ion {
 }
 
 fn median(v: &mut [f64]) -> Option<f64> {
-    v.sort_by(f64::total_cmp);
+    crate::sortc::by(v, |a, b| a.total_cmp(b));
     let n = v.len();
     (n > 0).then(|| {
         if n % 2 == 1 {

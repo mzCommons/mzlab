@@ -359,13 +359,16 @@ pub fn table_text_ions(files: &str, windows: &str, sums: bool, ions: &str) -> Re
     table_with(files, windows, sums, &ions::Ions::parse(ions)?)
 }
 
+/// The rows, the name of each window (by place) and its correction note.
+type Measured = (Vec<(usize, Row)>, Vec<String>, Vec<String>);
+
 /// Every window measured, with the name of each (by place) and its correction note.
 fn measure_all(
     list: &Value,
     items: &[Item],
     samples: &[Sample],
     keys: &[Channel],
-) -> Result<(Vec<(usize, Row)>, Vec<String>, Vec<String>)> {
+) -> Result<Measured> {
     let mut rows: Vec<(usize, Row)> = Vec::new();
     let mut labels: Vec<String> = Vec::new();
     // the correction note of each window, by the same place as its name
