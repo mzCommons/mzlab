@@ -103,6 +103,7 @@
   },
   "SEMIQUANT-REPORT": {
     "branch": "claude/semiquant-report",
+    "checkout": "d07c3ae7bf0b4337a748342930bcc2ed",
     "created": 1797713232,
     "expires": 1797727632,
     "lease": 14400,
