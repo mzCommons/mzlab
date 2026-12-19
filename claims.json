@@ -89,6 +89,7 @@
   },
   "PORTABLE-REST": {
     "branch": "claude/portable-release-zip",
+    "checkout": "3742f27b71584438a1b1fe5cae8665bb",
     "created": 1797702106,
     "expires": 1797716506,
     "lease": 14400,
