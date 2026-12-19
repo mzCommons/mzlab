@@ -52,6 +52,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--unit", "concentration label"),
     ("--links", "ms2links/1 file"),
     ("--pillars", "pillars/1 file"),
+    ("--estimates", "quant.semi_estimate CSV"),
     ("--ms2", "MS2 mzML"),
     ("--pfas", "pfas/1 file"),
     ("--fields", "JSON field id -> text"),
