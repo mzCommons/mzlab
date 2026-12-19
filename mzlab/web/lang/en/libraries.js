@@ -124,6 +124,8 @@ I18N.add("en", {
   "lib.pairs.li": "Library int.",
   "lib.pairs.shift": "Shifted",
   "lib.pairs.yes": "yes",
+  "lib.plot.specific": "{n, plural, one {# specific peak} other {# specific peaks}}",
+  "lib.plot.specificTip": "Specific peaks: matched fragments found in 1 % or fewer of the library spectra searched, read from the fragment index. Matched peaks found in a fifth or more of them are drawn thin, specific ones thick. This does not change the score.",
   "lib.plot.shared": "{n, plural, one {# shared peak} other {# shared peaks}}",
   "lib.tr.hydroxylation": "+O (hydroxylation)",
   "lib.tr.dehydrogenation": "−2H (dehydrogenation)",
