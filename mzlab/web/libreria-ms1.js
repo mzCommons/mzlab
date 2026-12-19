@@ -6,6 +6,17 @@
 (() => {
   /** Which m/z labels of the two halves of the mirror get drawn (sets of peak indexes). Priority: base peak, strong matched, other matched, the rest; a label is kept
    * only if its measured text clears the kept ones and the plot edges, so weaker labels are hidden first. The captions and the axis have their own rows (libreria.js), so they never hide a label. Called at every redraw (zoom, resize). */
+  /** Line width of a matched peak from how common its fragment is in the searched libraries (`frag_df`, pair element 3): thin from a fifth of the spectra, thick at 1 % or fewer, else 2. */
+  window.mirrorWeight = (/** @type {Bag} */ r) => {
+    const df = new Map((r.pairs || []).filter((/** @type {Bag} */ p) => p[3] != null).map((/** @type {Bag} */ p) => [p[1], p[3]])), at = new Map((r.pairs || []).map((/** @type {Bag} */ p) => [p[0], p[1]]));
+    return (/** @type {number} */ dir, /** @type {number} */ i) => { const d = df.get(dir > 0 ? at.get(i) : i); return d == null ? 2 : d >= 0.2 ? 1 : d <= 0.01 ? 3 : 2; };
+  };
+  /** The caption at the top right of the mirror: shared peaks, then the specific ones (the tooltip of the plot says how they are read). */
+  window.mirrorShared = (/** @type {HTMLElement} */ cv, /** @type {Bag} */ r) => {
+    const sh = I18N.t("lib.plot.shared", { n: r.shared });
+    if (r.spec == null) return sh;
+    cv.title = I18N.t("lib.plot.specificTip"); return `${sh} · ${I18N.t("lib.plot.specific", { n: r.spec })}`;
+  };
   window.mirrorLabels = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ e, /** @type {Bag} */ q, /** @type {Bag} */ r, /** @type {Bag} */ common) => {
     const dec = r.prec > 0 && q.hr ? 4 : 2;
     const side = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir) => {
