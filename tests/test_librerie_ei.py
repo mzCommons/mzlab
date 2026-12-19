@@ -210,3 +210,29 @@ def test_a_byte_order_mark_and_a_decimal_comma_precursor_are_read_like_the_engin
     assert len(list(ei.split_msp(text.replace("\n\n﻿", "\n﻿")))) == 2
     prov, _ = run(tmp_path, "msdial", msdial("c", extra="PRECURSORMZ: 250,1\n"))
     assert prov["msdial-ei"]["records"] == 0 and prov["msdial-ei"]["left_out"] == {"has a precursor": 1}
+
+
+def lc(name, lic='"license=CC BY 4.0"', prec="PrecursorMZ: 250.1\n", mode="Ion_mode: P\n", ion="", peaks=PEAKS):
+    return f"Name: {name}\n{prec}{mode}{ion}Comments: \"x\" {lic}\n{peaks}\n"
+
+
+def test_only_free_lc_records_with_a_precursor_are_kept_for_mona_lc(tmp_path):
+    text = (lc("free") + lc("neg", mode="Ion_mode: N\n") + lc("nc", lic='"license=CC BY-NC"') + lc("none", lic="")
+            + lc("gc", prec="") + lc("ei", ion="Ionization: EI\n") + lc("nopol", mode="") + lc("nopeaks", peaks="Num Peaks: 0\n"))
+    p = tmp_path / "lc.msp"
+    p.write_text(text, encoding="utf-8")
+    prov = ei.prepare_lc(tmp_path / "cache", None, [p])["mona-lc"]
+    assert prov["records"] == 2 and prov["licences"] == {"CC BY": 2}
+    assert prov["left_out"] == {"licence NC": 1, "licence none": 1, "no precursor": 1, "EI": 1, "no polarity": 1, "no peaks": 1}
+    out = (tmp_path / "cache" / "mona-lc.msp").read_text(encoding="utf-8")
+    assert "Name: free" in out and "Name: neg" in out and "Name: nc" not in out and out.count("LICENSE: CC BY 4.0") == 2
+
+
+def test_the_lc_cache_is_separate_from_the_gc_one_and_a_failed_download_only_warns(tmp_path, capsys):
+    cache = tmp_path / "cache"
+
+    def bad(url, dest, md5=None):
+        raise ConnectionError("down")
+
+    assert ei.prepare_lc(cache, bad) == {} and "mona-lc not built" in capsys.readouterr().out
+    assert not (cache / "complete-lc").exists() and not (cache / "complete-ei").exists()
