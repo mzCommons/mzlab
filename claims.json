@@ -1,6 +1,7 @@
 {
   "CONT-E2E-404": {
     "branch": "claude/e2e-cont-keys",
+    "checkout": "9d5eb573c0f04b818f72935e15402b62",
     "created": 1797716000,
     "expires": 1797730400,
     "lease": 14400,
