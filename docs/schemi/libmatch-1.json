@@ -17,6 +17,28 @@
     "it": {"type": "array", "items": {"type": "number", "minimum": 0}}
    }
   },
+  "compare": {
+   "description": "Only when the request carried `compare` (2 or 3 `inchikey14` of the compounds): per compound, from its best spectrum, the query peaks (m/z) that it matches and the others do not (`only`), and its library peaks of relative intensity 0.1 or more that no query peak matches (`absent_mz`, `absent_it`). Information only: no score or order changes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["candidates"],
+   "properties": {
+    "candidates": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inchikey14", "only", "absent_mz", "absent_it"],
+      "properties": {
+       "inchikey14": {"type": "string"},
+       "only": {"type": "array", "items": {"type": "number"}},
+       "absent_mz": {"type": "array", "items": {"type": "number"}},
+       "absent_it": {"type": "array", "items": {"type": "number"}}
+      }
+     }
+    }
+   }
+  },
   "hr": {"type": "boolean"},
   "mask": {"type": "integer", "minimum": 0, "maximum": 65535},
   "top_compounds": {"type": "integer", "minimum": 1},

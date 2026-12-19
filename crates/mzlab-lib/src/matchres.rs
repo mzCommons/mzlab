@@ -193,6 +193,8 @@ pub struct MatchResult {
     pub query_it: Vec<f64>,
     /// The polymer series of the query when the request asked for it (`polymer.rs`).
     pub polymer: Option<polymer::Series>,
+    /// What tells the compounds named in `compare` apart (`compare.rs`).
+    pub compare: Option<compare::Compare>,
 }
 
 impl MatchResult {
@@ -208,6 +210,7 @@ impl MatchResult {
             query_mz: Vec::new(),
             query_it: Vec::new(),
             polymer: None,
+            compare: None,
         }
     }
 }
@@ -396,6 +399,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
         polymer: None,
+        compare: None,
     })
 }
 
@@ -491,6 +495,7 @@ fn group_by_compound<S: Source>(
 #[cfg(feature = "flow")]
 pub mod adduct;
 mod analog;
+pub(crate) mod compare;
 pub(crate) mod contam;
 pub(crate) mod delta;
 mod ei;
