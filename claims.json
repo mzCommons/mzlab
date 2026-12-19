@@ -22,6 +22,17 @@
     ],
     "seen": 1797701702
   },
+  "LCMS-REVIEW-FLOW-5-OFFLINE": {
+    "branch": "claude/svg-shared-font",
+    "created": 1797702366,
+    "expires": 1797716766,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_mirror_svg_offline.py"
+    ],
+    "seen": 1797702366
+  },
   "LIB-FRAG-SPECIFIC": {
     "branch": "claude/lib-frag-specific",
     "checkout": "8d4609cd5ec3477ca3a659398f11cb19",
