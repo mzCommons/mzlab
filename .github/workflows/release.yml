@@ -562,6 +562,10 @@ jobs:
           one mzlab-desktop-macOS '*.dmg' "${p}Mac.dmg"
           one mzlab-desktop-Linux '*.AppImage' "${p}Linux.AppImage"
           one mzlab-desktop-Linux '*.deb' "${p}Linux.deb"
+          # The Windows zip without installer (PORTABLE-WIN-ZIP): its name carries no version, so exactly one is enough.
+          f=$(find pezzi/mzlab-desktop-Windows -type f -name 'mzlab-portable.zip')
+          [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one mzlab-portable.zip; found: $f"; exit 1; }
+          cp "$f" "dist/${p}Windows-portable.zip"
           # The CLI binaries keep fixed names (no version) for releases/latest/download/ (tools/install.sh).
           one mzlab-cli-linux-x86_64 'mzlab-cli-*-linux-x86_64' mzlab-cli-linux-x86_64
           one mzlab-cli-linux-aarch64 'mzlab-cli-*-linux-aarch64' mzlab-cli-linux-aarch64

@@ -22,7 +22,9 @@ If the stick is read-only, mzLab uses the normal folders of the PC.
 3. Open the app. If it is unsigned, hold Ctrl, click the icon and choose **Open**.
 
 ## Windows
-Not available yet. The installer cannot run from a stick. A zip without installer, with the web view inside, is planned.
+1. Download `mzLab-<version>-Windows-portable.zip` from the [Releases](https://github.com/mzCommons/mzlab/releases) page and unzip it on the stick.
+2. Open the folder `mzLab` and start `mzlab.exe`. The file `portable` is already inside.
+3. The PC needs Microsoft Edge WebView2. Windows 11 and most Windows 10 PCs have it. A copy inside the zip is planned.
 
 ## Older PCs
 Windows 7, Windows 8.1 and old Linux systems cannot run the app. Use the [site](https://mzcommons.github.io/mzlab/) in a browser, or the command line program, which has no dependencies.
