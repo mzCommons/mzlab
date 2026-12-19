@@ -18,6 +18,22 @@
     ],
     "seen": 1797702292
   },
+  "LIB-FRAG-SPECIFIC-UI": {
+    "branch": "claude/lib-frag-specific-ui",
+    "created": 1797705676,
+    "expires": 1797720076,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/libraries.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-ms1.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_ident_specific.py"
+    ],
+    "seen": 1797705676
+  },
   "MINORS-4732-R3": {
     "branch": "claude/minori-4732-round3",
     "checkout": "f3c6aac3e52746e08161322089dbe4f4",
