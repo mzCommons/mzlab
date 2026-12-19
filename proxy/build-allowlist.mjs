@@ -61,6 +61,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   }
   // Accept the previous demo catalogs while open pages still send them (the re-injection setting
   // added a value to table.pca and table.stats; the origin option `keep_origin` of convert.mzml). Limit compatibility to this exact chain, even if a future catalog changes again.
+  // (the input port `snapshots` and the parameter `campaign` of annot.hazard)
+  if (tools.includes("db23409632cc04b15c1b38180e2588bc2ef4d14c1b8cabe1b25a08349fa7724e")) {
+    tools.push("1d43d4bfbba58c0946af2c0c85e9e4b0b8fef79b3dea9ee9905f471108e774c2");
+  }
   if (tools.includes("1d43d4bfbba58c0946af2c0c85e9e4b0b8fef79b3dea9ee9905f471108e774c2")) {
     tools.push("0085cd7d6ddc41e1342cceccb30d2df7b07e7a0a5d31442ae013d915008ea2da");
   }
