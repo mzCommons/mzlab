@@ -1,4 +1,36 @@
 {
+  "HAZARD-EXECUTOR": {
+    "branch": "claude/hazard-executor",
+    "created": 1797706577,
+    "expires": 1797720977,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-attributio-wasm/src/flow_hazard.rs",
+      "crates/mzlab-attributio-wasm/src/lib.rs",
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_hazard_tests.rs",
+      "crates/mzlab-cli/src/flow_rule_tests.rs",
+      "crates/mzlab-cli/src/flow_screen_suspects.rs",
+      "crates/mzlab-feat/src/flow_hazard.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/steps/ident_annot.rs",
+      "docs/agenti/cli-passi.md",
+      "docs/agenti/parity.md",
+      "docs/schemi/steps-attributio-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "flow/lazy/flow-live-jobs.js",
+      "flow/lazy/flow-web-suspects.js",
+      "mzlab/web/lang/contesto/errors-flow.json",
+      "mzlab/web/lang/en/errors-flow.js",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/test_hazard_wasm.py",
+      "tests/test_parita_passi.py"
+    ],
+    "seen": 1797706577
+  },
   "ION-RATIO-SITE": {
     "branch": "claude/ion-ratio-site",
     "checkout": "8b167da9d8ea451a8ab8ebff91f2a407",
