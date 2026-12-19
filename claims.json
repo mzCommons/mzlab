@@ -1,23 +1,4 @@
 {
-  "LIB-ALL-GROUP": {
-    "branch": "claude/all-group-split",
-    "checkout": "66beb56d24374777a41535e90ca81f2a",
-    "created": 1797709950,
-    "expires": 1797724350,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/library-candidate.json",
-      "mzlab/web/lang/en/library-candidate.js",
-      "mzlab/web/libreria-finestra-css.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-tutti-riga.js",
-      "tests/test_ident_fold.py",
-      "tests_e2e/e2e_hr_identificazione.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797709950
-  },
   "NORM-ISTD-MORE": {
     "branch": "claude/feature-table-4783",
     "checkout": "56ec28939d954af4a8de569fa0ec94bd",
