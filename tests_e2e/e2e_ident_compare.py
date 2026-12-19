@@ -29,7 +29,7 @@ try:
             assert pg.inner_text("#idn-cmp").strip() == "", "no table before two are ticked"
         step("nothing is shown before two are ticked", before)
         def tick():
-            pg.locator("#idn-res input[data-cmp]").nth(0).check(); pg.wait_for_timeout(300)
+            pg.locator("#idn-res input[data-cmp]").nth(0).check(); frames(pg)
             assert pg.inner_text("#idn-cmp").strip() == ""
             pg.locator("#idn-res input[data-cmp]").nth(1).check(); pg.wait_for_selector("#idn-cmp table", timeout=20000)
             t = pg.inner_text("#idn-cmp")
@@ -40,7 +40,7 @@ try:
             assert pg.locator("#idn-res tbody tr[data-i]").count() == 2, "rows %d" % pg.locator("#idn-res tbody tr").count()
         step("the ticks and the candidates stay", kept)
         def rowclick():
-            pg.click("#idn-cmp tbody tr >> nth=0"); pg.wait_for_timeout(300)
+            pg.click("#idn-cmp tbody tr >> nth=0"); frames(pg)
             assert pg.locator("#idn-res tbody tr[data-i].sel").count() == 1, "the chosen candidate stays one of the two"
             if os.environ.get("SHOT"): pg.locator("#idn-res").screenshot(path=os.environ["SHOT"])
         step("a click in the table does not pick a candidate", rowclick)
