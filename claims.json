@@ -34,6 +34,24 @@
     ],
     "seen": 1797707462
   },
+  "LIB-ALL-GROUP": {
+    "branch": "claude/all-group-split",
+    "created": 1797709950,
+    "expires": 1797724350,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-finestra-css.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-tutti-riga.js",
+      "tests/test_ident_fold.py",
+      "tests_e2e/e2e_hr_identificazione.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797709950
+  },
   "LIB-ISOMER-COMPARE": {
     "branch": "claude/isomer-compare",
     "created": 1797708342,
