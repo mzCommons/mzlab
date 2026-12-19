@@ -86,5 +86,19 @@
       "crates/mzlab-ops/src/run/table/filterspec.rs"
     ],
     "seen": 1797701955
+  },
+  "PORTABLE-REST": {
+    "branch": "claude/portable-release-zip",
+    "created": 1797702106,
+    "expires": 1797716506,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/release.yml",
+      "docs/users/usb.md",
+      "tests/test_note_release.py",
+      "tools/note_release.py"
+    ],
+    "seen": 1797702106
   }
 }
