@@ -198,6 +198,7 @@
     "../../mzlab/web/barra.js",
     "../../mzlab/web/ricerca.js",
     "../../mzlab/web/ricerca-frammento-marche.js",
+    "../../mzlab/web/ricerca-frammento-campi.js",
     "../../mzlab/web/ricerca-frammento.js",
     "../../mzlab/web/spettro-perdita.js",
     "../../mzlab/web/ricerca-dove.js",
