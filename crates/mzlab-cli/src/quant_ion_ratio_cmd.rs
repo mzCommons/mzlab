@@ -31,7 +31,9 @@ fn usage(msg: &str) -> Outcome {
 }
 
 fn base(p: &str) -> String {
-    Path::new(p).file_name().map_or_else(|| p.to_string(), |n| n.to_string_lossy().into_owned())
+    Path::new(p)
+        .file_name()
+        .map_or_else(|| p.to_string(), |n| n.to_string_lossy().into_owned())
 }
 
 /// One CSV row per file and qualifier from the `analyse` JSON; the file-level `ratio_ok` is the verdict of the whole sample, the per-qualifier one is recomputed from the numbers the table gives.
@@ -40,14 +42,23 @@ fn csv(doc: &Value) -> String {
     let (rf, te) = (doc.get("ratio_ref"), doc.get("ratio_tol_eu"));
     let tol = doc.get("ratio_tol").and_then(Value::f64).unwrap_or(0.3);
     for r in doc.get("rows").map_or(&[][..], Value::arr) {
-        let (Some(name), Some(ratios)) = (r.get("file").and_then(Value::str), r.get("ratios")) else { continue };
+        let (Some(name), Some(ratios)) = (r.get("file").and_then(Value::str), r.get("ratios"))
+        else {
+            continue;
+        };
         for (q, v) in ratios.entries() {
             let q = q.as_str();
             let ratio = v.f64();
             let reference = rf.and_then(|x| x.get(q)).and_then(Value::f64);
             let t = te.and_then(|x| x.get(q)).and_then(Value::f64);
             let judge = |t: Option<f64>| match (ratio, reference, t) {
-                (Some(a), Some(b), Some(t)) if b > 0.0 => if (a - b).abs() / b <= t { "pass" } else { "fail" },
+                (Some(a), Some(b), Some(t)) if b > 0.0 => {
+                    if (a - b).abs() / b <= t {
+                        "pass"
+                    } else {
+                        "fail"
+                    }
+                }
                 _ => "n/a",
             };
             let n = |x: Option<f64>| x.map_or(String::new(), |x| format!("{x}"));
@@ -87,7 +98,11 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             _ => return usage("--rt-tol must be a number of minutes above 0"),
         },
     };
-    let std_names: Vec<&str> = stds.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let std_names: Vec<&str> = stds
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     let mut files = Vec::new();
     for path in &p.pos {
         let Ok(f) = File::open(path) else {
@@ -98,7 +113,12 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         let meta = FileLr {
             name: name.clone(),
             label: name.clone(),
-            kind_type: if std_names.contains(&name.as_str()) { "standard" } else { "sample" }.into(),
+            kind_type: if std_names.contains(&name.as_str()) {
+                "standard"
+            } else {
+                "sample"
+            }
+            .into(),
             kind: "mrm".into(),
             ..FileLr::default()
         };
@@ -112,13 +132,19 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         }
     }
     let Some(text) = mrm::analyse(&files, tol) else {
-        let mut o = Outcome::fail_error(&Error::new("err.cli.usage").with("message", "no SRM transition in the files"));
+        let mut o = Outcome::fail_error(
+            &Error::new("err.cli.usage").with("message", "no SRM transition in the files"),
+        );
         o.code = 3;
         return o;
     };
     let body = if json {
         let mut o = Out::default();
-        o.raw("{\"schema\":\"ion-ratio/1\",\"table\":").raw(&text).raw(",").raw(&crate::citation::member()).raw("}\n");
+        o.raw("{\"schema\":\"ion-ratio/1\",\"table\":")
+            .raw(&text)
+            .raw(",")
+            .raw(&crate::citation::member())
+            .raw("}\n");
         o.0
     } else {
         match mzlab_core::json::parse(text.as_bytes()) {

@@ -7,22 +7,34 @@ fn b64(v: &[f64]) -> String {
     let bytes: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
     let mut s = String::new();
     for c in bytes.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
         for i in 0..4 {
-            s.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+            s.push(if i <= c.len() {
+                A[(n >> (18 - 6 * i) & 63) as usize] as char
+            } else {
+                '='
+            });
         }
     }
     s
 }
 
 fn peak(h: f64) -> Vec<f64> {
-    (0..60).map(|i| 50.0 + h * (-((i as f64 * 0.05 - 1.5) / 0.15).powi(2)).exp()).collect()
+    (0..60)
+        .map(|i| 50.0 + h * (-((i as f64 * 0.05 - 1.5) / 0.15).powi(2)).exp())
+        .collect()
 }
 
 fn mzml(dir: &std::path::Path, name: &str, quant: f64, qual: f64) -> String {
     let t: Vec<f64> = (0..60).map(|i| i as f64 * 0.05).collect();
-    let arr = |acc: &str, v: &[f64]| format!("<binaryDataArray encodedLength=\"1\"><cvParam accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam accession=\"{acc}\" name=\"x\"/><binary>{}</binary></binaryDataArray>", b64(v));
-    let chrom = |i: usize, id: &str, y: &[f64]| format!("<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"60\"><cvParam accession=\"MS:1001473\" name=\"x\"/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></chromatogram>", arr("MS:1000595", &t), arr("MS:1000515", y));
+    let arr = |acc: &str, v: &[f64]| {
+        format!("<binaryDataArray encodedLength=\"1\"><cvParam accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam accession=\"{acc}\" name=\"x\"/><binary>{}</binary></binaryDataArray>", b64(v))
+    };
+    let chrom = |i: usize, id: &str, y: &[f64]| {
+        format!("<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"60\"><cvParam accession=\"MS:1001473\" name=\"x\"/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></chromatogram>", arr("MS:1000595", &t), arr("MS:1000515", y))
+    };
     let xml = format!(
         "<mzML><run><chromatogramList count=\"2\">{}{}</chromatogramList></run></mzML>",
         chrom(0, "SRM SIC Q1=300.1 Q3=100.1 CE=20 sample=1", &peak(quant)),
@@ -67,6 +79,9 @@ fn json_names_its_schema_and_without_standards_it_is_a_usage_error() {
     let f = files("json");
     let o = go(&f, &["--json"]);
     let t = String::from_utf8(o.stdout).unwrap();
-    assert!(t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\""), "{t}");
+    assert!(
+        t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\""),
+        "{t}"
+    );
     assert_eq!(run(f).code, 2);
 }
