@@ -22,19 +22,6 @@
     ],
     "seen": 1797701702
   },
-  "LCMS-REVIEW-FLOW-5": {
-    "branch": "claude/lcms-review-svg",
-    "checkout": "ff3ed5e5d2d147329fbf95d441933411",
-    "created": 1797701898,
-    "expires": 1797730698,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/ident-specchio.js",
-      "tests_e2e/e2e_mirror_svg_long.py"
-    ],
-    "seen": 1797701898
-  },
   "NIGHT-ROSSI-19DIC": {
     "branch": "claude/night-rossi-19-dic",
     "checkout": "6eb00d1e3faa4221bb0b0adc20d9a5f5",
