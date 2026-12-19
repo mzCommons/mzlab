@@ -224,6 +224,7 @@
     "../../mzlab/web/integra-batch-plan.js",
     "../../mzlab/web/integra-batch-restore.js",
     "../../mzlab/web/integra-batch.js",
+    "../../mzlab/web/integrazioni-ir.js",
     "../../mzlab/web/integra-estremi.js",
     "../../mzlab/web/integra-confronto.js",
     "../../mzlab/web/integra-valli.js",

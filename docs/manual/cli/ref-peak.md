@@ -232,6 +232,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--rt-ref` | string | RT ref: off, auto, id |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
+| `--roles` | path | JSON file roles |
 | `--background` | string | background SPEC |
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | scan type |

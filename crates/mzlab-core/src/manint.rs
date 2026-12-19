@@ -55,14 +55,17 @@ struct Row {
     /// How the row came to be: `manual` (drawn there), `applied` (the window of another sample, same edges), `shifted` (the same window moved so the apex
     /// found there falls in it), `no_peak` (applied, but no peak at the apex search: hidden nothing, blocked nothing).
     origin: &'static str,
+    /// The `ionratio` group of the row (`manint_ionratio`), filled once all the rows are measured.
+    ion: ionratio::Ion,
     /// The start of the window all the rows of a peak come from: rows are ordered by channel, this, then sample.
     gkey: f64,
     /// What the apex search found for a window applied to another sample (empty otherwise): the shift, also a refused one (`too_far`), and the shape.
     found: Option<follow::Found>,
 }
 
-/// A sample: its name without `.mzML`, its channels, its time point in minutes and the file name as given (the `file` column).
-type Sample = (String, Vec<Trace>, Option<f64>, String);
+/// A sample: its name without `.mzML`, its channels, its time point in minutes, the file name as given (the `file` column) and its role (`kind` of the
+/// file, else the one its name carries: `samples::table_kind_of_name`).
+type Sample = (String, Vec<Trace>, Option<f64>, String, String);
 /// A channel group with its label and name.
 type Channel = (Key, String, String);
 
@@ -155,10 +158,14 @@ fn samples_and_keys(files: &str) -> Result<(Vec<Sample>, Vec<Channel>)> {
             traces(channels, conc, unit),
             time_of(f, name),
             name.to_string(),
+            f.get("kind").and_then(Value::str).map_or_else(
+                || crate::samples::table_kind_of_name(name).to_string(),
+                str::to_string,
+            ),
         ));
     }
     let mut keys: Vec<Channel> = Vec::new();
-    for (_, trs, _, _) in &samples {
+    for (_, trs, _, _, _) in &samples {
         for tr in trs {
             let k = key_of(tr);
             if !keys.iter().any(|(x, _, _)| *x == k) {
@@ -266,6 +273,7 @@ fn measure(
             origin: it.origin,
             gkey: it.gkey,
             found: it.found,
+            ion: ionratio::Ion::default(),
         };
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
     let cuts: Vec<usize> = if it.origin == "manual" {
@@ -351,16 +359,18 @@ pub fn table_text_ions(files: &str, windows: &str, sums: bool, ions: &str) -> Re
     table_with(files, windows, sums, &ions::Ions::parse(ions)?)
 }
 
-fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) -> Result<String> {
-    let (samples, keys) = samples_and_keys(files)?;
-    let doc = parse(windows.as_bytes())?;
-    let (list, cols) = fig::split(&doc, X::AUTO)?;
-    let items = follow::items_of(list, &samples, follow::max_shift(&doc)?)?;
+/// Every window measured, with the name of each (by place) and its correction note.
+fn measure_all(
+    list: &Value,
+    items: &[Item],
+    samples: &[Sample],
+    keys: &[Channel],
+) -> Result<(Vec<(usize, Row)>, Vec<String>, Vec<String>)> {
     let mut rows: Vec<(usize, Row)> = Vec::new();
     let mut labels: Vec<String> = Vec::new();
     // the correction note of each window, by the same place as its name
     let mut corrs: Vec<String> = Vec::new();
-    for it in &items {
+    for it in items {
         let w = &list.arr()[it.w];
         // the name of the window, or the one given for this sample alone (`names`: {"<sample>": name})
         let own_name = w
@@ -372,14 +382,26 @@ fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) 
         corrs.push(clean_label(
             w.get("corr").and_then(Value::str).unwrap_or(""),
         ));
-        rows.extend(measure(it, w, labels.len() - 1, &samples, &keys)?);
+        rows.extend(measure(it, w, labels.len() - 1, samples, keys)?);
     }
+    Ok((rows, labels, corrs))
+}
+
+fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) -> Result<String> {
+    let (samples, keys) = samples_and_keys(files)?;
+    let doc = parse(windows.as_bytes())?;
+    let (list, cols) = fig::split(&doc, X::AUTO)?;
+    let items = follow::items_of(list, &samples, follow::max_shift(&doc)?)?;
+    let (mut rows, labels, corrs) = measure_all(list, &items, &samples, &keys)?;
     crate::sortc::by(&mut rows, |x, y| {
         x.0.cmp(&y.0)
             .then(x.1.gkey.total_cmp(&y.1.gkey))
             .then(x.1.file.cmp(&y.1.file))
             .then(x.1.a.total_cmp(&y.1.a))
     });
+    if cols.ion {
+        ionratio::fill(&mut rows, &samples, &keys);
+    }
     let names: (&[String], &[String]) = (&labels, &corrs);
     Ok(csv_text(&rows, names, &keys, &samples, sums, cols, extra))
 }
@@ -396,13 +418,19 @@ pub use csv::{EXT_HEAD, SHAPE_HEAD};
 mod ions;
 pub use ions::{choices_text, IONS_HEAD};
 #[cfg(test)]
+#[path = "manint_ionratio_tests.rs"]
+mod ionratio_tests;
+#[cfg(test)]
 #[path = "manint_ions_tests.rs"]
 mod ions_tests;
 pub use fig::{auto_summary, AUTO_HEAD};
 pub use fig::{DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
 #[path = "manint_fig.rs"]
 mod fig;
+#[path = "manint_ionratio.rs"]
+mod ionratio;
 use fig::Cols;
+pub use ionratio::{eu_tol, IONRATIO_HEAD};
 #[path = "manint_follow.rs"]
 mod follow;
 pub use follow::follow_text;

@@ -107,7 +107,7 @@ async function tracesRoute({ rpc, stats, t0 }, init) {
   return { status: bad ? 400 : 200, text: bad ? r.info.slice(1) : r.info, type: bad || (ions && b.choices) ? "application/json" : "text/csv", ms: performance.now() - t0 };
 }
 
-/** api/manint?k=..&w=JSON windows (manint::table_text, `file` = the place in k)[&sums=1][&tm=JSON minutes of the files, null = none]: the `mrm` transitions of every slot, then the op `manint` of the
+/** api/manint?k=..&w=JSON windows (manint::table_text, `file` = the place in k)[&sums=1][&tm=JSON minutes of the files, null = none][&kd=JSON roles of the files]: the `mrm` transitions of every slot, then the op `manint` of the
  * worker; "E" + JSON (a window that names no channel, an unknown baseline) = a 400. api/manvalley?k=..&w=JSON window&depth=D: the op `valleys`
  * (manint::valleys_text), `{"splits":[MIN,...]}`. api/manfollow?k=..&w=JSON window: the op `follow` (manint::follow_text), where the window lands in the other files.
  * api/manauto?k=..&p=JSON params: the op `auto` (manint::auto_text), every peak of every file grouped by time. `&rtref=MZ@RT[:SPAN]` on api/manint: each file's windows
@@ -124,7 +124,10 @@ async function manintRoute(u, { slots, rpc, stats, t0 }, what = "int") {
   // `tm`: the time point of each file in minutes (null = none), as the table of the files has it; without it the engine reads it from the name
   let tm = /** @type {any} */ (null); try { tm = JSON.parse(q.get("tm") || "null"); } catch (_) { /* the names decide */ }
   const timeOf = (/** @type {number} */ i) => Array.isArray(tm) && tm.length === ks.length ? `,"time":${typeof tm[i] === "number" && Number.isFinite(tm[i]) ? tm[i] : "null"}` : "";
-  const files = `[${ks.map((k, i) => `{"name":${JSON.stringify(slots[k].name)}${timeOf(i)},"transitions":${rs[i].info}}`).join(",")}]`;
+  // `kd`: the role of each file in the sample table (std, calibration, sample, ...), for the `ionratio` columns; without it the engine reads it from the name
+  let kd = /** @type {any} */ (null); try { kd = JSON.parse(q.get("kd") || "null"); } catch (_) { /* the names decide */ }
+  const kindOf = (/** @type {number} */ i) => Array.isArray(kd) && kd.length === ks.length && typeof kd[i] === "string" ? `,"kind":${JSON.stringify(kd[i])}` : "";
+  const files = `[${ks.map((k, i) => `{"name":${JSON.stringify(slots[k].name)}${timeOf(i)}${kindOf(i)},"transitions":${rs[i].info}}`).join(",")}]`;
   const r = await rpc(valleys ? { op: "valleys", files, window: windows, depth: Number(q.get("depth") || "NaN") }
     : auto ? { op: "auto", files, params: q.get("p") || "{}" } : follow ? { op: "follow", files, window: windows } : what === "rtref" ? { op: "manrtref", files, rtref: q.get("rtref") || "" }
     : { op: "manint", files, windows, sums: q.get("sums") === "1", rtref: q.get("rtref") || "" });
