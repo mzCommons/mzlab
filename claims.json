@@ -24,6 +24,7 @@
   },
   "ION-RATIO-SITE": {
     "branch": "claude/ion-ratio-cli",
+    "checkout": "48e371a87b55493e8220b2ae12eb3c57",
     "created": 1797705010,
     "expires": 1797719410,
     "lease": 14400,
