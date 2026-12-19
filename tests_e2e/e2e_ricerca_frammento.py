@@ -57,6 +57,24 @@ try:
             n = pg.evaluate("[...document.querySelectorAll('#pal-l li')].map(l=>l.innerText).join(' ')")
             assert "scan" in n and "marked on the chromatogram" in n, n
         step("tol 5ppm min 10 in the text: the tolerance and the share are shown, matches are marked, the combination rule is stated", tolmin)
+        def fields():
+            opn(); typ(f"frag {frag} tol 5ppm min 10", "marked on the chromatogram")
+            assert pg.is_visible("#pal-f"), "the tolerance and intensity fields are on screen"
+            v = pg.evaluate("[document.querySelector('#pal-f-tol').value, document.querySelector('#pal-f-unit').value, document.querySelector('#pal-f-min').value]")
+            assert v == ["5", "ppm", "10"], v
+            assert "set by you" in pg.inner_text("#pal-f-note") and "precursor minus the loss" in pg.inner_text("#pal-f-note")
+            # 3 mDa written back as 0.003 Da in the search text, the answer is asked again with that tolerance
+            pg.select_option("#pal-f-unit", "mda"); pg.fill("#pal-f-tol", "3"); pg.dispatch_event("#pal-f-tol", "change")
+            wait_for_js(pg, "document.querySelector('#pal-in').value.includes('tol 0.003da')")
+            wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('±0.003')")
+            assert pg.evaluate("document.querySelector('#pal-f-unit').value") == "mda"
+            # a value out of range changes nothing and says so
+            before = pg.input_value("#pal-in")
+            pg.fill("#pal-f-min", "150"); pg.dispatch_event("#pal-f-min", "change")
+            assert pg.input_value("#pal-in") == before and "Nothing was changed" in pg.inner_text("#pal-f-note")
+            # a text that is not a fragment search hides the fields
+            pg.fill("#pal-in", "caffeine"); assert not pg.is_visible("#pal-f")
+        step("tolerance (ppm, mDa, Da) and least intensity are fields that rewrite the search; the basis is stated; out of range is refused", fields)
         def marks():
             ok = pg.evaluate("window.RICMARCHE && typeof RICMARCHE.draw === 'function'")
             assert ok
