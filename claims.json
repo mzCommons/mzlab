@@ -17,23 +17,5 @@
       "docs/agenti/mzfeat-norm.md"
     ],
     "seen": 1797702323
-  },
-  "SEMIQUANT-REPORT": {
-    "branch": "claude/semiquant-report",
-    "checkout": "d07c3ae7bf0b4337a748342930bcc2ed",
-    "created": 1797713232,
-    "expires": 1797727632,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/semiquant.md",
-      "mzlab/web/lang/contesto/maps.json",
-      "mzlab/web/lang/en/maps.js",
-      "mzlab/web/mappa-tabella-run.js",
-      "mzlab/web/mappa-tabella-semi.js",
-      "tests_e2e/e2e_mappa_semi.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797713232
   }
 }
