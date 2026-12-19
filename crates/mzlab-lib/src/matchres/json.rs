@@ -80,6 +80,7 @@ impl MatchResult {
         }
         o.push(']');
         o.push_str(&super::polymer::json(&self.polymer));
+        o.push_str(&super::compare::json(&self.compare));
         field(&mut o, "query");
         o.push('{');
         floats(&mut o, "mz", &self.query_mz);

@@ -33,12 +33,13 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
   --set polymers=true  flag a polymer series in the query: peaks spaced by PEG (44.0262), PPG, PTMEG or PDMS; adds `polymer` {name,unit,delta,steps,mz}; `polymer_steps=N` (default 2) is the shortest chain
+  --set compare=KEY1+KEY2[+KEY3]  the `inchikey14` of 2 or 3 compounds of the answer: adds `compare` with, per compound, the query peaks only it matches (`only`) and its strong library peaks the query lacks (`absent_mz`, `absent_it`); information only; a key not in the answer is refused
   --out PATH    write there instead of the standard output
 
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 18] = [
+const NAMES: [&str; 19] = [
     "mode",
     "adduct",
     "tol",
@@ -57,6 +58,7 @@ const NAMES: [&str; 18] = [
     "contaminant_peaks_min",
     "polymers",
     "polymer_steps",
+    "compare",
 ];
 
 /// `--set NAME=VALUE` as the members of the request; the engine refuses a value it cannot read.
@@ -160,7 +162,7 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
     for (k, x) in set {
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
-            ("tol_unit" | "chrom" | "mode" | "adduct", _) => o.str(x),
+            ("tol_unit" | "chrom" | "mode" | "adduct" | "compare", _) => o.str(x),
             ("contaminants", _) => o.raw(x),
             ("analogs" | "ei" | "polymers", "true" | "false") => o.raw(x),
             ("analogs" | "ei" | "polymers", _) => {

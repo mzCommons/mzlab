@@ -128,10 +128,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
             return Ok(MatchResult::empty(&m).to_json());
         };
         let mut r = match_ei(set, &q, &p)?;
-        if let Some(c) = crate::matchres::contam::parse(&v) {
-            crate::matchres::contam::tag(&mut r, &c, false);
-        }
-        polymer_tag(&mut r, &v);
+        extras(&mut r, &v, false, frag)?;
         return Ok(r.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);
@@ -159,11 +156,32 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
-    if let Some(c) = crate::matchres::contam::parse(&v) {
-        crate::matchres::contam::tag(&mut r, &c, p.identity);
-    }
-    polymer_tag(&mut r, &v);
+    extras(&mut r, &v, p.identity, frag)?;
     Ok(r.to_json())
+}
+
+/// The flags the request asks for on top of the search: contaminants, a polymer series and the peaks that tell the `compare` compounds apart.
+fn extras(
+    r: &mut crate::matchres::MatchResult,
+    v: &Value,
+    identity: bool,
+    frag: FragTol,
+) -> Result<()> {
+    if let Some(c) = crate::matchres::contam::parse(v) {
+        crate::matchres::contam::tag(r, &c, identity);
+    }
+    polymer_tag(r, v);
+    compare_tag(r, v, frag)
+}
+
+/// Names what tells apart the compounds of `compare` (LIB-ISOMER-COMPARE); a key that is not among the compounds, or not 2 or 3 keys, is refused.
+fn compare_tag(r: &mut crate::matchres::MatchResult, v: &Value, frag: FragTol) -> Result<()> {
+    use crate::matchres::compare;
+    match compare::parse(v) {
+        None => Ok(()),
+        Some(Ok(keys)) if compare::tag(r, &keys, frag) => Ok(()),
+        Some(_) => Err(bad("compare")),
+    }
 }
 
 /// Flags the polymer series of the query when the request has `polymers`.

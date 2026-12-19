@@ -100,6 +100,7 @@
     "../../mzlab/web/ident-catalogo.js",
     "../../mzlab/web/ident-controlli.js",
     "../../mzlab/web/ident-mute.js",
+    "../../mzlab/web/ident-compare.js",
     "../../mzlab/web/ident-envelope.js",
     "../../mzlab/web/ident-specchio.js",
     "../../mzlab/web/ident-assign.js",
