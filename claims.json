@@ -108,6 +108,7 @@
   },
   "REACTIVITY-VIEW-1": {
     "branch": "claude/draw-reactivity-gate",
+    "checkout": "9f95722d2f7946f09291cbb5b908a411",
     "created": 1797705426,
     "expires": 1797719826,
     "lease": 14400,
