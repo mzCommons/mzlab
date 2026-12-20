@@ -11,15 +11,15 @@ use mzlab_core::budget::WriteAt;
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
 
+use crate::kin_block::KinBlock;
 use crate::rowident::adduct_names;
 use crate::table::{Aligned, FileFeatures};
-use crate::kin_block::KinBlock;
 use crate::tp_block::TpBlock;
 
 /// The old paths of the crate-internal base of the container (`interp::store`, `spill`), in `store_base` with the rest.
 pub(crate) use crate::store_base::{bad, ALIGN, MAGIC, PIECE};
 /// The old paths of the base of the container, which lives in `store_base` so that `store_read` and `evid` do not depend on `store`.
-pub use crate::store_base::{Origin, Section, TABLE_FORMAT};
+pub use crate::store_base::{Origin, Section, TABLE_FORMAT, TABLE_FORMAT_SNR};
 
 /// The texts of a recipe that the meta of a container carries (`recipe::Recipe` implements it), so that `store` does not depend on the recipe.
 pub trait RecipeTexts {
@@ -154,7 +154,13 @@ fn meta_json(
     j.raw("{\"format\":")
         .str(kind)
         .raw(",\"version\":")
-        .int(if kind == "table" { TABLE_FORMAT } else { 1 })
+        .int(if kind != "table" {
+            1
+        } else if dir.iter().any(|d| d.0 == "snr") {
+            TABLE_FORMAT_SNR
+        } else {
+            TABLE_FORMAT
+        })
         .raw(",\"crate\":")
         .str(env!("CARGO_PKG_VERSION"));
     j.raw(",\"feat_version\":")
@@ -350,7 +356,13 @@ pub fn write_table_tp<W: WriteAt, R: RecipeTexts + ?Sized>(
 }
 
 /// Bytes of the `.mzfeat` of `t` with the block `kin` (`kinetic-cols/1`), its `tp/2` block and `evid` bytes kept, under the recipe text of the source table.
-pub fn write_table_kin(t: &Aligned, kin: &KinBlock, recipe: &str, o: &Origin, evid: &[u8]) -> Vec<u8> {
+pub fn write_table_kin(
+    t: &Aligned,
+    kin: &KinBlock,
+    recipe: &str,
+    o: &Origin,
+    evid: &[u8],
+) -> Vec<u8> {
     let mut v = Vec::new();
     write_table_recipe(&mut v, t, &t.tp, kin, recipe, o, &mut { evid }).expect("a Vec grows");
     v
@@ -359,8 +371,16 @@ pub fn write_table_kin(t: &Aligned, kin: &KinBlock, recipe: &str, o: &Origin, ev
 /// Bytes of the `.mzfeat` of a series whose recipe is the text `recipe` of another table (`"recipe"` of its meta), with no block `tp/2` and no graph of the proofs.
 pub fn write_table_like(t: &Aligned, recipe: &str, o: &Origin) -> Vec<u8> {
     let mut v = Vec::new();
-    write_table_recipe(&mut v, t, &TpBlock::default(), &KinBlock::default(), recipe, o, &mut (&[][..]))
-        .expect("a Vec grows");
+    write_table_recipe(
+        &mut v,
+        t,
+        &TpBlock::default(),
+        &KinBlock::default(),
+        recipe,
+        o,
+        &mut (&[][..]),
+    )
+    .expect("a Vec grows");
     v
 }
 
@@ -401,6 +421,9 @@ fn write_table_recipe<W: WriteAt>(
     ];
     if !t.q3.is_empty() {
         cols.push(("q3", Col::F64(&t.q3)));
+    }
+    if !t.snr.is_empty() {
+        cols.push(("snr", Col::F32(&t.snr)));
     }
     let ident = !t.ident.is_empty();
     if ident {

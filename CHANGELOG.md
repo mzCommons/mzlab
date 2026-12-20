@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- `cell_snr` on `features.align` (off by default): keeps the S/N of the peak behind every detected cell, in the `.mzfeat` (format 3, older files still open) and as `datafile:F:snr` columns in the full CSV. Off, every output keeps its bytes.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

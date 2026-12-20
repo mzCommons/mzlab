@@ -162,6 +162,12 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
             head.push(format!("datafile:{}:{col}", stem(&s.file)));
         }
     }
+    // the table kept the S/N of its cells (`cell_snr` of `features.align`): one more column per file, after the others; empty cells: no detected peak
+    if !c.table.snr.is_empty() {
+        for s in c.samples {
+            head.push(format!("datafile:{}:snr", stem(&s.file)));
+        }
+    }
     if blank_fold {
         head.push("blank_fold".into());
     }
@@ -172,6 +178,19 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
         head.push("tags".into());
     }
     head
+}
+
+/// The S/N cells of row `r` (one per file) when the table kept them; nothing otherwise.
+fn write_snr(out: &mut String, t: &crate::table::Aligned, r: usize) {
+    if t.snr.is_empty() {
+        return;
+    }
+    for &v in &t.snr[r * t.n_files..(r + 1) * t.n_files] {
+        out.push(',');
+        if v.is_finite() {
+            write_sig8(out, f64::from(v));
+        }
+    }
 }
 
 /// The view carries user tags: the export gets a last `tags` column (words joined by `;`); a table without tags keeps its old bytes.
@@ -234,6 +253,7 @@ fn csv_rows(
                 state_word(if a.is_some() { st } else { CELL_ABSENT }, mzmine_states)
             });
         }
+        write_snr(&mut out, t, r);
         if blank_fold {
             out.push(',');
             if let Some(f) = folds.as_ref().and_then(|f| f[r]).filter(|f| f.is_finite()) {

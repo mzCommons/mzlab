@@ -162,7 +162,7 @@ const SCARICA = (() => {
   // Downloads and installs one package of the catalog into `dir` (a directory of libreria-cartella.js). `base` = the address the catalog was read from (folder of `catalogo.json`).
   // `onProgress({id, piece, pieces, bytes, total})`, `beforeReplace()` lets the caller let go of the old file (an open library), `fetchFn` is `fetch` (tests replace it),
   // `complete(dir, rel, pkg)` rewrites the slim file `rel` as the complete one (the engine in the worker; without it a slim package cannot be installed).
-  async function downloadPackage(/** @type {{ dir: LibDir, pkg: LibPkg, base: string, signal?: AbortSignal, onProgress?: (p: { id: string, piece: number, pieces: number, bytes: number, total: number }) => void, beforeReplace?: () => unknown, fetchFn?: LibFetch, complete?: (dir: LibDir, rel: string, pkg: LibPkg) => Promise<void> }} */ { dir, pkg, base, signal, onProgress, beforeReplace, fetchFn, complete }) {
+  async function downloadPackage(/** @type {{ dir: LibDir, pkg: LibPkg, base: string, signal?: AbortSignal, onProgress?: (p: { id: string, piece: number, pieces: number, bytes: number, total: number }) => void, beforeReplace?: () => unknown, exclusive?: <T>(fn: () => Promise<T>) => Promise<T>, fetchFn?: LibFetch, complete?: (dir: LibDir, rel: string, pkg: LibPkg) => Promise<void> }} */ { dir, pkg, base, signal, onProgress, beforeReplace, exclusive, fetchFn, complete }) {
     fetchFn = fetchFn || ((u, o) => fetch(u, o));
     if ((pkg.reader_min || 1) > READER) throw err("lib.dl.err.version", { id: pkg.id });
     const have = new Map((await dir.list(META)).map(f => [f.name, f.size])), n = pkg.pieces.length;
@@ -179,27 +179,26 @@ const SCARICA = (() => {
     if (signal && signal.aborted) throw err("lib.dl.err.cancelled");
     const newRel = `${META}/${pkg.id}.new`, drop = async () => { await dir.remove(newRel); for (let i = 0; i < n; i++) await dir.remove(pieceRel(pkg.id, i)); };
     const files = []; for (let i = 0; i < n; i++) files.push(/** @type {File} */ (await dir.file(pieceRel(pkg.id, i))));
-    await dir.write(newRel, new Blob(files));
-    const nf = await dir.file(newRel);
+    await dir.write(newRel, new Blob(files)); const nf = await dir.file(newRel);
     if (nf.size !== pkg.size || (await CARTELLA.sha256Of(nf)) !== pkg.sha256) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
     await cancelledAfter(dir, newRel, signal);
-    const head = await CARTELLA.readHead(nf);
-    if (!head) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
+    const head = await CARTELLA.readHead(nf); if (!head) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
     if (head.minReader > READER) { await dir.remove(newRel); throw err("lib.dl.err.version", { id: pkg.id }); }
     const installed = await SCARICA_INDICE(dir, pkg, newRel, drop, complete, onProgress, signal);
-    await cancelledAfter(dir, newRel, signal); if (beforeReplace) await beforeReplace();      // a cancel here leaves the installed library as it is
-    const final = pkg.id + ".mzlib";
-    await dir.replace(newRel, final);
-    const f = await dir.file(final), pos = pkg.polarity === 1 ? pkg.spectra : 0, neg = pkg.polarity === -1 ? pkg.spectra : 0;
-    await dir.write(`${META}/${final}.pkg.json`, JSON.stringify({ id: pkg.id, version: pkg.version, sha256: installed, size: f.size, mtime: f.lastModified,
-      info: { n: pkg.spectra || head.n, pos, neg, dropped: 0, peaks: pkg.peaks || head.peaks, date: f.lastModified } }));
+    await (exclusive || (fn => fn()))(async () => {      // the swap alone in the worker: no search holds the freed handle, the folder cannot change
+      await cancelledAfter(dir, newRel, signal); if (beforeReplace) await beforeReplace();      // a cancel here leaves the installed library as it is
+      const final = pkg.id + ".mzlib"; await dir.replace(newRel, final);
+      const f = await dir.file(final), pos = pkg.polarity === 1 ? pkg.spectra : 0, neg = pkg.polarity === -1 ? pkg.spectra : 0;
+      await dir.write(`${META}/${final}.pkg.json`, JSON.stringify({ id: pkg.id, version: pkg.version, sha256: installed, size: f.size, mtime: f.lastModified,
+        info: { n: pkg.spectra || head.n, pos, neg, dropped: 0, peaks: pkg.peaks || head.peaks, date: f.lastModified } }));
+    });
     for (let i = 0; i < n; i++) await dir.remove(pieceRel(pkg.id, i));
   }
-  // what the window shows for a catalog entry given the entries of the folder: «installed» (up to date), «update» (installed, another version) or «new»
+  // a catalog entry as the window shows it: «installed», «update», «local» (a file of that name put there by hand, no install record), «damaged» or «new»
   function stateOf(/** @type {LibPkg} */ pkg, /** @type {LibVoce[] | undefined} */ voci) {
     const v = (voci || []).find(x => x.tipo === "pacchetto" && x.nome === pkg.id + ".mzlib");
     if (!v) return "new";
-    return v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
+    return v.stato === "pronta" && !v.versione ? "local" : v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
   }
   return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
 })();

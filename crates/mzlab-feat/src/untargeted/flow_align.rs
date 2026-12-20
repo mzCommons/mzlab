@@ -64,7 +64,7 @@ pub fn join_table(files: &[&FileFeatures], r: &Recipe, j: &JoinAlign) -> Result<
                 items.push((k as u32, f.apex));
             }
         }
-        crate::align::push_group(files, &items, &mut out, None);
+        crate::align::push_group(files, &items, &mut out, None, false);
     }
     Ok(out)
 }

@@ -46,7 +46,8 @@ impl Aligned {
         self.height.extend_from_slice(&src.height[c.clone()]);
         self.apex_rt.extend_from_slice(&src.apex_rt[c.clone()]);
         self.width.extend_from_slice(&src.width[c.clone()]);
-        self.state.extend_from_slice(&src.state[c]);
+        self.state.extend_from_slice(&src.state[c.clone()]);
+        self.push_snr(src, c);
         if !src.q3.is_empty() {
             self.q3.push(src.q3[r]);
         }
@@ -72,6 +73,21 @@ impl Aligned {
         self.apex_rt.extend_from_slice(&other.apex_rt);
         self.width.extend_from_slice(&other.width);
         self.state.extend_from_slice(&other.state);
+        self.push_snr(other, 0..other.area.len());
+    }
+
+    /// Adds the S/N cells `c` (a range of cells) of `src` after the cells already pushed. The column follows the table that has rows: an empty one stays
+    /// empty (off), a filled one gets NaN for cells of a table without it. Call it after `area` has grown.
+    fn push_snr(&mut self, src: &Aligned, c: std::ops::Range<usize>) {
+        let before = self.area.len() - c.len();
+        if (src.snr.is_empty() && self.snr.is_empty()) || (self.snr.is_empty() && before > 0) {
+            return;
+        }
+        if src.snr.is_empty() {
+            self.snr.resize(before + c.len(), f32::NAN);
+        } else {
+            self.snr.extend_from_slice(&src.snr[c]);
+        }
     }
 
     /// Appends the rows of `other` (a table of ions of the same files) that no row of `self` holds; returns how many. In "per family" mode the
@@ -211,6 +227,9 @@ impl Aligned {
         }
         b.extend(self.iso.charge.iter().map(|&c| c as u8));
         for x in &self.iso.family {
+            b.extend_from_slice(&x.to_le_bytes());
+        }
+        for x in &self.snr {
             b.extend_from_slice(&x.to_le_bytes());
         }
         b

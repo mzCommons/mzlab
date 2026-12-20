@@ -7,6 +7,7 @@ use std::cell::RefCell;
 
 use crate::facts::FileFacts;
 use crate::kin_block::KinBlock;
+pub use crate::store_base::Want;
 use crate::store_base::{bad, Origin, ALIGN, MAGIC, PIECE};
 use crate::table::{Aligned, FileFeatures, IsoBlock, RowIdent, RowMeta};
 use crate::tp_block::TpBlock;
@@ -49,7 +50,7 @@ fn newer_magic(m: &[u8]) -> Option<u32> {
 fn refuse_newer(meta: &Value, kind: &str) -> Result<()> {
     let num = |k: &str| meta.get(k).and_then(|v| v.f64()).map(|v| v as i64);
     let container = if kind == "table" {
-        crate::store_base::TABLE_FORMAT
+        crate::store_base::TABLE_FORMAT_SNR
     } else {
         1
     };
@@ -204,21 +205,6 @@ impl Opened {
     }
 }
 
-/// Which columns of a `.mzfeatf` a reader wants and which rows (a half-open range of m/z; the file is sorted by m/z).
-#[derive(Clone, Copy)]
-pub struct Want {
-    /// Only what the alignment reads (m/z, RT, limits, area, height, flags, charge, role, family): 39 bytes per row instead of 91.
-    pub lean: bool,
-    pub mz: Option<(f64, f64)>,
-}
-
-impl Want {
-    pub const ALL: Want = Want {
-        lean: false,
-        mz: None,
-    };
-}
-
 macro_rules! cols {
     ($o:ident, $r:ident, $n:ident, $rows:ident; $($f:ident: $ty:ident),*) => {
         FileFeatures { $( $f: cols!(@one $o, $r, $n, $rows, $f, $ty), )* ..FileFeatures::default() }
@@ -253,7 +239,11 @@ pub(crate) fn read_file_dyn(
         Some((lo, hi)) => Some((o.mz_rank(r, size, lo)?, o.mz_rank(r, size, hi)?)),
     };
     let mut f = if want.lean {
-        cols!(o, r, size, rows; mz: f64, rt: f32, left: f32, right: f32, area: f64, height: f32, flags: u8, charge: i8, family_id: u32, role: u8)
+        let mut f = cols!(o, r, size, rows; mz: f64, rt: f32, left: f32, right: f32, area: f64, height: f32, flags: u8, charge: i8, family_id: u32, role: u8);
+        if want.snr {
+            f.snr = o.col(r, size, "snr", "f32", rows, f32::from_le_bytes)?;
+        }
+        f
     } else {
         cols!(o, r, size, rows; mz: f64, rt: f32, left: f32, right: f32, apex: u32, scan_lo: u32, scan_hi: u32, area: f64, height: f32, npts: u16,
             flags: u8, iso_group: u32, charge: i8, shape: f32, snr: f32, fwhm: f32, asym: f32, gaps: u16, qreason: u8, ms2_n: u16, purity: f32,
@@ -329,6 +319,11 @@ pub fn read_table_from<R: ReadAt>(r: &mut R, size: u64) -> Result<(Aligned, Valu
         apex_rt: o.col(r, size, "apex_rt", "f32", rows, f32::from_le_bytes)?,
         width: o.col(r, size, "width", "f32", rows, f32::from_le_bytes)?,
         state: o.col(r, size, "state", "u8", rows, |b: [u8; 1]| b[0])?,
+        snr: if o.has("snr") {
+            o.col(r, size, "snr", "f32", rows, f32::from_le_bytes)?
+        } else {
+            Vec::new()
+        },
         q3: if o.has("q3") {
             o.col(r, size, "q3", "f64", rows, f64::from_le_bytes)?
         } else {

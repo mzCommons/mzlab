@@ -218,6 +218,9 @@ def probe(root: Path, text: str):
     ("from cargo_util import cli_argv\nTOOL = 'cargo'\ncli_argv(TOOL, '-p', 'mzlab-core')\n", {"mzlab-cli"}),   # a helper keeps its meaning before the command rule
     ("ARGS = ['-p', 'pa']\nbuild(*ARGS)\n", None),                                                   # another module can import a module-level list and extend it
     ("def f():\n    args = ['-p', 'pa']\n    build(*args)\n", {"pa"}),
+    ("if X:\n    ARGS = ['-p', 'pa']\nbuild(*ARGS)\n", None),                                        # a list bound inside a module-level block is a module-level list too
+    ("try:\n    ARGS = ['-p', 'pa']\nexcept E:\n    pass\nbuild(*ARGS)\n", None),
+    ("build = other\nbuild('-p', 'pa')\n", None),                                                    # a rebound helper name may call anything
 ])
 def test_names_bound_only_to_literals_are_read_and_the_others_stay_unknown(crates, body, packages):
     assert probe(crates, HEAD + body) == (frozenset(packages) if packages else None)
@@ -234,6 +237,7 @@ def test_only_the_helpers_of_cargo_util_count_as_helpers(crates):
     assert probe(crates, "from cargo_util import cli\nfrom helpers import build\ncli('x')\nbuild('-p', 'pa')\n") is None      # a re-export of a helper hides its packages
     assert probe(crates, "from cargo_util import cli\nfrom other import build\ncli('x')\nbuild('-p', 'pa')\n") == {"mzlab-cli"}      # a module that never imports cargo_util is no re-export
     assert probe(crates, "from cargo_util import cli\nimport helpers\ncli('x')\nhelpers.build('-p', 'pa')\n") is None
+    assert probe(crates, "from cargo_util import cli\nfrom helpers import build as cargo_build\ncli('x')\ncargo_build('-p', 'pa')\n") is None      # the alias still names the re-exported helper
 
 
 # the tests of the real repository whose packages stay unknown (so every Rust input selects them), by reason; make a new test's cargo call literal instead of adding it here

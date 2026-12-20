@@ -10,6 +10,9 @@ use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_FILLED};
 use crate::flow_bentazone_tests::array;
 use crate::flow_run_tests::{flow_run, folder, p};
 
+// the opt-in S/N per cell
+#[path = "flow_cell_snr_tests.rs"]
+mod cell_snr;
 // the same plan with `rt_ref` and a late file
 #[path = "flow_align_rtref_fill_tests.rs"]
 mod rtref_fill;
@@ -70,7 +73,7 @@ pub(crate) fn mzml(f: usize) -> String {
 }
 
 /// The files of the run folder of the plan with the detection of the synthetic files and `set`.
-fn run(tag: &str, set: &[&str]) -> Vec<(String, Vec<u8>)> {
+pub(crate) fn run(tag: &str, set: &[&str]) -> Vec<(String, Vec<u8>)> {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_join_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("data")).unwrap();
@@ -93,7 +96,7 @@ fn run(tag: &str, set: &[&str]) -> Vec<(String, Vec<u8>)> {
     files
 }
 
-fn table(files: &[(String, Vec<u8>)], name: &str) -> (Aligned, String) {
+pub(crate) fn table(files: &[(String, Vec<u8>)], name: &str) -> (Aligned, String) {
     let f = files.iter().find(|f| f.0 == name).unwrap_or_else(|| {
         panic!(
             "{name}: {:?}",

@@ -203,17 +203,17 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   async function foldAdd(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {{ version?: string, chrom?: string }} */ meta = {}) {
     const key = file.name, M = CARTELLA.META;
     if (/\.mzlib$/i.test(key)) {
-      // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
-      const bad = LIBPKG.damaged;
-      // the whole package: the engine opens it (directory and sections) and checks every block against its CRC before it replaces anything
+      const bad = LIBPKG.damaged;      // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
       await LIBPKG.check(w, file, blobReader(file), w.total_cache_budget(smallDevice()) / (WLIBS.size + 1));
-      const id = CARTELLA.idOf(key), open = WLIBS.get(id);
-      if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
-      await SCARICA.engine.importer({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root })(FOLD.dir, key, file, bad);      // a slim package imported by hand gets its index first: nothing searchable is replaced by a file that is not
-      await FOLD.dir.remove(M + "/" + key + ".pkg.json");   // the sidecar of the old file would mark this one damaged
-      const v = (await foldRefresh()).voci.find((/** @type {LibVoce} */ x) => x.nome === key);
-      if (!v || v.stato === "danneggiata") throw bad();
-      return { id, name: CARTELLA.stem(key), n: v.info ? v.info.n : 0, dropped: 0 };
+      const id = CARTELLA.idOf(key), dir = FOLD.dir;
+      return LIBPKG.hold(true, async () => {      // alone in the worker: no search holds the handle that is freed, a folder switch cannot move the write
+        if (FOLD.dir !== dir) throw Object.assign(new Error("folder changed"), { key: "lib.dl.err.io", params: { detail: "folder" } });
+        const open = WLIBS.get(id); if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
+        await SCARICA.engine.importer({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root })(dir, key, file, bad);      // a slim package imported by hand gets its index first: nothing searchable is replaced by a file that is not
+        await dir.remove(M + "/" + key + ".pkg.json");   // the sidecar of the old file would mark this one damaged
+        const v = (await foldRefresh()).voci.find((/** @type {LibVoce} */ x) => x.nome === key); if (!v || v.stato === "danneggiata") throw bad();
+        return { id, name: CARTELLA.stem(key), n: v.info ? v.info.n : 0, dropped: 0 };
+      });
     }
     const { r, id, out, opfs } = await runImport(w, file, reqId, meta);
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
@@ -237,8 +237,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         if (!res.ok) throw Object.assign(new Error("http"), { key: "lib.dl.err.http", params: { status: res.status } });
         text = await res.text();
       }
-      FOLD.cat = SCARICA.parseCatalog(text); FOLD.catTried = true;
-      try { await FOLD.dir.write(CARTELLA.META + "/catalogo.json", text); } catch (e) { /* the states of the next visit only */ }
+      const dir = FOLD.dir; FOLD.cat = SCARICA.parseCatalog(text); FOLD.catTried = true;
+      try { await LIBPKG.hold(true, async () => { if (FOLD.dir === dir) await dir.write(CARTELLA.META + "/catalogo.json", text); }); } catch (e) { /* the states of the next visit only */ }
     }
     const s = await foldRefresh();
     return { cat: FOLD.cat, avail: FOLD.cat.libraries.map((/** @type {LibPkg} */ p) => ({ id: p.id, stato: SCARICA.stateOf(p, s.voci) })) };
@@ -248,13 +248,13 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the packages the user ticked, one after the other; a failure of one does not stop the others (a cancel does)
   async function downloadCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     if (!FOLD.dir || !FOLD.cat) throw Object.assign(new Error("no catalog"), { key: "lib.dl.err.nocatalog" });
-    DL.abort = new AbortController(); /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
+    DL.abort = new AbortController(); const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
     try {
       for (const id of m.ids) {
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
         if (!pkg) { failed.push({ id, key: "lib.dl.err.catalog", params: { detail: id } }); continue; }
         try {
-          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
+          await SCARICA.downloadPackage({ dir, pkg, exclusive: LIBPKG.exclusiveIn(() => FOLD.dir === dir), base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
             beforeReplace: async () => { const w = WLIBS.get(CARTELLA.idOf(id + ".mzlib")); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(CARTELLA.idOf(id + ".mzlib")); rebalance(); } } });
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);
@@ -388,8 +388,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     list: listCmd,
     add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,
-    remove: async m => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; },
-    search: m => runSearch(m),
+    remove: m => LIBPKG.hold(true, async () => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; }),
+    search: m => LIBPKG.hold(false, () => runSearch(m)),
     match: async m => (await import("./libreria-match.js")).runMatch(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin
@@ -400,8 +400,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     specdeconv: async m => ({ text: (await lazyMod("specdeconv")).spec_deconv(m.request) }),   // spec-deconv/1 (mzlab_core::specdeconv) of the lazy `specdeconv` module
     export: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export(m.format, m.params, m.spectra) }; },   // spectrum-export/1, no JavaScript twin
     exportOptions: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export_options(m.analyzers) }; },   // spectrum-export-options/1
-    searchAll: (m, reqId) => runAll(m, reqId),
-    analogs: m => runAnalogs(m),
+    searchAll: (m, reqId) => LIBPKG.hold(false, () => runAll(m, reqId)),
+    analogs: m => LIBPKG.hold(false, () => runAnalogs(m)),
   });
 
   probeOpfs().then(sweepLeftovers).catch(() => { /* nothing to sweep */ });
@@ -409,7 +409,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const m = e.data, reqId = m.reqId;
     try {
       // in order, and set at once: the messages that follow wait for it
-      if (m.cmd === "folder") { FOLD.tried = true; FOLD.pending = (FOLD.pending || Promise.resolve()).then(() => setFolder(m)); }
+      if (m.cmd === "folder") { FOLD.tried = true; FOLD.pending = (FOLD.pending || Promise.resolve()).then(() => LIBPKG.hold(true, () => setFolder(m))); }
       else if (m.cmd !== "config" && FOLD.pending) await FOLD.pending;
       const run = Object.hasOwn(COMMANDS, m.cmd) ? COMMANDS[m.cmd] : null;
       if (!run) throw new Error("unknown command: " + m.cmd);

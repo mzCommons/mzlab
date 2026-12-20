@@ -19,7 +19,10 @@ def note_in(want, not_want):
     try:
         with sync_playwright() as p:
             pg = r.page(p)
-            pg.context.route("**/wasm-lettori/**", lambda rt: rt.fulfill(status=404, body="not here"))      # what a page offline or a server without the modules gives
+            def not_here(rt):       # what a page offline or a server without the modules gives
+                try: rt.fulfill(status=404, body="not here")
+                except BaseException: pass      # the page closed under a request in flight: Playwright cancels the answer, and the cancel must not print a Traceback
+            pg.context.route("**/wasm-lettori/**", not_here)
             try:
                 pg.goto(f"http://127.0.0.1:{r.port}/")
                 pg.wait_for_selector("#start:not([hidden])", timeout=60000)
