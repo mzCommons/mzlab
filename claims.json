@@ -41,6 +41,7 @@
   },
   "NA-CELL-SNR": {
     "branch": "claude/na-cell-snr",
+    "checkout": "c74c5d6a5a20407493dfa459c359eb12",
     "created": 1797772504,
     "expires": 1797786904,
     "lease": 14400,
