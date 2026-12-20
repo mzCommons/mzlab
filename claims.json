@@ -82,6 +82,7 @@
   },
   "INSTALLER-ART": {
     "branch": "claude/dmg-layout",
+    "checkout": "7036e7e785db4eda82cb675395bfa18c",
     "created": 1797789412,
     "expires": 1797803812,
     "lease": 14400,
