@@ -96,6 +96,24 @@
     ],
     "seen": 1797788619
   },
+  "DOCS-TEXT-FIX": {
+    "branch": "claude/project-thread-8axmbr",
+    "created": 1797799804,
+    "expires": 1797814204,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/release.yml",
+      "CONTRIBUTING.md",
+      "LEGAL.md",
+      "README.md",
+      "SECURITY.md",
+      "tests/test_doi_everywhere.py",
+      "tests_e2e/e2e_zero_egress.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797799804
+  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
