@@ -13,6 +13,18 @@
     ],
     "seen": 1797767536
   },
+  "CI-AREE-MINORS": {
+    "branch": "claude/pytest-aree-minors",
+    "created": 1797767871,
+    "expires": 1797782271,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_ci_pytest_aree.py",
+      "tools/ci_pytest_aree.py"
+    ],
+    "seen": 1797767871
+  },
   "CONT-E2E-404": {
     "branch": "claude/e2e-cont-keys",
     "checkout": "9d5eb573c0f04b818f72935e15402b62",
