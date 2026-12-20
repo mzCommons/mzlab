@@ -1,0 +1,38 @@
+"""The portable zip check (tools/portable_zip_check.py) and its place in desktop.yml: what it can prove without Windows."""
+import re
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import portable_zip_check as pz  # noqa: E402
+
+WF = (ROOT / ".github" / "workflows" / "desktop.yml").read_text(encoding="utf-8")
+
+
+def test_missing_entries():
+    assert pz.missing(["mzLab/mzlab.exe", "mzLab/portable"]) == []
+    assert pz.missing(["mzLab/mzlab.exe"]) == ["mzLab/portable"]
+
+
+def test_zip_without_marker_fails(tmp_path):
+    z = tmp_path / "p.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("mzLab/mzlab.exe", b"x")
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "portable_zip_check.py"), str(z)], capture_output=True, text=True)
+    assert r.returncode == 1 and "portable" in r.stderr
+
+
+def test_missing_zip_exit_2(tmp_path):
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "portable_zip_check.py"), str(tmp_path / "no.zip")], capture_output=True, text=True)
+    assert r.returncode == 2
+
+
+def test_workflow_runs_check_after_zip_on_windows_only():
+    i_zip = WF.index("- name: Portable zip (Windows)")
+    m = re.search(r"- name: Portable zip starts from a clean folder \(Windows\)\n\s+if: runner.os == 'Windows'\n\s+shell: bash\n\s+run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip\n", WF)
+    assert m and m.start() > i_zip
+    # the smoke script the check calls exists
+    assert pz.SMOKE.is_file()
