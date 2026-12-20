@@ -75,6 +75,7 @@
   },
   "night-5056a": {
     "branch": "claude/night-telefono-ms3",
+    "checkout": "0beeb3970abd4f90ba510320f6774dde",
     "created": 1797759606,
     "expires": 1797788406,
     "lease": 28800,
