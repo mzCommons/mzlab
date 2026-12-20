@@ -195,11 +195,11 @@ const SCARICA = (() => {
       info: { n: pkg.spectra || head.n, pos, neg, dropped: 0, peaks: pkg.peaks || head.peaks, date: f.lastModified } }));
     for (let i = 0; i < n; i++) await dir.remove(pieceRel(pkg.id, i));
   }
-  // what the window shows for a catalog entry given the entries of the folder: «installed» (up to date), «update» (installed, another version) or «new»
+  // a catalog entry as the window shows it: «installed», «update», «local» (a file of that name put there by hand, no install record), «damaged» or «new»
   function stateOf(/** @type {LibPkg} */ pkg, /** @type {LibVoce[] | undefined} */ voci) {
     const v = (voci || []).find(x => x.tipo === "pacchetto" && x.nome === pkg.id + ".mzlib");
     if (!v) return "new";
-    return v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
+    return v.stato === "pronta" && !v.versione ? "local" : v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
   }
   return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
 })();
