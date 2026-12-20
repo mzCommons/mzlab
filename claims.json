@@ -14,6 +14,7 @@
   },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
+    "checkout": "28c61f53875b4605bac3238a2f51a099",
     "created": 1797754355,
     "expires": 1797768755,
     "lease": 14400,
