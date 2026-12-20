@@ -13,6 +13,18 @@
     ],
     "seen": 1797767536
   },
+  "ABOUT-LEGAL-LINE": {
+    "branch": "claude/about-legal-line",
+    "created": 1797802001,
+    "expires": 1797816401,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/help-header.js",
+      "tests_e2e/e2e_header.py"
+    ],
+    "seen": 1797802001
+  },
   "CI-AREE-MINORS": {
     "branch": "claude/pytest-aree-minors",
     "checkout": "8d97e538fa0c48ab8b30b57be5aa9dd8",
