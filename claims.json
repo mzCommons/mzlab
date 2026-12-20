@@ -100,6 +100,18 @@
     ],
     "seen": 1797702323
   },
+  "UI-PANEL-CHIP": {
+    "branch": "claude/panel-chip-4896",
+    "created": 1797768207,
+    "expires": 1797782607,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/titoli.js",
+      "tests/test_titoli.py"
+    ],
+    "seen": 1797768207
+  },
   "night-5056b": {
     "branch": "claude/night-5056-ident",
     "created": 1797722996,
