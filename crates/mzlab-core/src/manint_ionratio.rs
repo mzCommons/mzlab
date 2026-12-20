@@ -1,5 +1,5 @@
 //! The `ionratio` columns of `manint::table_text`: for each qualifier window, its area over the area of the quantifier window of the same file and
-//! precursor, the median of that ratio in the standards, the band of Commission Implementing Regulation (EU) 2021/808 and the verdict. The quantifier of a
+//! precursor, the median of that ratio in the standards, the historic band of Commission Decision 2002/657/EC (not the +-40 % of Regulation (EU) 2021/808) and the verdict. The quantifier of a
 //! precursor is the channel named `quant...`, else the one with the lowest Q3. A pass over the whole table, since the reference needs the standards.
 
 use super::{Channel, Row, Sample};

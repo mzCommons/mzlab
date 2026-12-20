@@ -1,4 +1,4 @@
-//! The `ionratio` columns: ratio of a qualifier to the quantifier of its precursor, the median of the standards, the EU band and the verdict.
+//! The `ionratio` columns: ratio of a qualifier to the quantifier of its precursor, the median of the standards, the 2002/657 band and the verdict.
 
 use crate::manint::tests::trace;
 use crate::manint::*;

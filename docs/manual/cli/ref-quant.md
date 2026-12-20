@@ -77,7 +77,7 @@ See also: [`quant targets`](#quant-targets), `features`.
 
 ## `quant ion-ratio`
 
-EU ion-ratio check.
+Historic ion-ratio check: the bands of Decision 2002/657/EC (±20, 25, 30, 50 % by relative intensity) and a fixed ±30 %. It is not the ±40 % relative deviation of Regulation (EU) 2021/808, and it does not show that a method complies.
 
 ```
 mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
