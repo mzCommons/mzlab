@@ -4,7 +4,7 @@ use mzlab_core::json::Value;
 
 use super::{decide, num, svg, text, uv, Ctx, H};
 
-const TITLE: [(&str, &str); 8] = [
+const TITLE: [(&str, &str); 9] = [
     ("structure", "Structure"),
     ("xic", "Peak / XIC"),
     ("kinetics", "Kinetics"),
@@ -13,9 +13,10 @@ const TITLE: [(&str, &str); 8] = [
     ("uv", "UV-Vis"),
     ("sim", "SIM / MRM"),
     ("link", "Link to parent"),
+    ("semi", "Semi-quantitative estimate"),
 ];
 
-const WHY: [(&str, &str); 4] = [
+const WHY: [(&str, &str); 8] = [
     ("no_identity", "This table holds no identity."),
     ("files_do_not_cover", "No file covers this feature."),
     (
@@ -23,6 +24,16 @@ const WHY: [(&str, &str); 4] = [
         "The files have no time axis (two or more times are needed).",
     ),
     ("not_a_transition_table", "This is not a transition table."),
+    (
+        "no_standards",
+        "No standards were given, so there is no estimate.",
+    ),
+    ("no_area", "This feature has no peak area to estimate from."),
+    ("is_standard", "This feature is a standard itself."),
+    (
+        "not_estimated",
+        "The estimate table has no line for this feature.",
+    ),
 ];
 
 /// The XIC slot: the cells by state, then the apex, the peak edges and the quality of `row/2`.
@@ -134,6 +145,24 @@ fn facts(o: &mut H, slot: &str, e: &Value, row: &Value) {
                 .t(" → Q3 ")
                 .n(num(e, "q3"), 3)
                 .t("</p>");
+        }
+        "semi" => {
+            o.p(false)
+                .t("About ")
+                .n(num(e, "estimate"), 3)
+                .t(" ")
+                .e(text(e, "unit").unwrap_or(""));
+            o.t(" (90 % interval ")
+                .n(num(e, "low"), 3)
+                .t("–")
+                .n(num(e, "high"), 3)
+                .t(", ×")
+                .n(num(e, "factor"), 2)
+                .t(") · ")
+                .e(text(e, "model").unwrap_or(""))
+                .t(" model, ")
+                .e(text(e, "domain").unwrap_or(""))
+                .t(" the standards' retention range · not calibrated</p>");
         }
         _ => {}
     }

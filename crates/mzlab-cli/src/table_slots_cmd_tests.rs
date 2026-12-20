@@ -81,6 +81,7 @@ fn the_slots_are_the_bytes_of_the_engine_and_name_the_table() {
         "t.mzfeat",
         "",
         "",
+        "",
     )
     .unwrap();
     assert!(want.starts_with("{\"schema\":\"feature-slots/1\""));
@@ -248,6 +249,7 @@ fn links_fill_the_ms2_slot_and_the_row_with_the_bytes_of_the_engine() {
         "t.mzfeat",
         &text,
         "",
+        "",
     )
     .unwrap();
     let (code, out, err) = run(&[&t, "--id", &id.to_string(), "--samples", &s, "--links", &l]);
@@ -313,7 +315,13 @@ fn pillars_file(c: &Case, rows: usize, id: u32, mz: f64) -> String {
 
 fn link_slot(doc: &str) -> mzlab_core::json::Value {
     let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
-    v.get("slots").unwrap().arr().last().unwrap().clone()
+    v.get("slots")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|s| s.get("slot").unwrap().str() == Some("link"))
+        .unwrap()
+        .clone()
 }
 
 /// A case with its row ids and the first row's id and m/z.
@@ -362,6 +370,7 @@ fn pillars_fill_the_link_slot_with_the_bytes_of_the_engine() {
         "t.mzfeat",
         "",
         &text,
+        "",
     )
     .unwrap();
     let (code, out, err) = run(&[&t, "--id", &n, "--samples", &s, "--pillars", &f]);
@@ -401,5 +410,85 @@ fn another_tables_pillars_are_exit_3_and_a_missing_file_4() {
         run(&[&t, "--id", &n, "--pillars", &p(&c, "none.json")]).0,
         4
     );
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
+
+/// The CSV of `quant.semi_estimate` for every row of the case (the first row a standard, the rest estimated), written beside the table.
+fn semi_file(c: &Case, ids: &[u32], t: &str, s: &str) -> String {
+    let mut csv = String::from("id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n");
+    for (k, i) in ids.iter().enumerate() {
+        let (_, out, _) = run(&[t, "--id", &i.to_string(), "--samples", s]);
+        let mz = mzlab_core::json::parse(out.as_bytes())
+            .unwrap()
+            .get("mz")
+            .unwrap()
+            .f64()
+            .unwrap();
+        csv += &if k == 0 {
+            format!("{i},{mz},1,1e5,,,,,standard,,ng/mL\n")
+        } else {
+            format!("{i},{mz},1,1e5,10,5,20,2,median,inside,ng/mL\n")
+        };
+    }
+    let f = p(c, "semi.csv");
+    std::fs::write(&f, csv).unwrap();
+    f
+}
+
+#[test]
+fn semi_fills_the_semi_slot_with_the_bytes_of_the_engine_and_another_tables_csv_is_exit_3() {
+    let (c, ids, _, _) = pillars_case("semi");
+    let (t, s) = (p(&c, "t.mzfeat"), p(&c, "samples.json"));
+    let f = semi_file(&c, &ids, &t, &s);
+    let text = std::fs::read_to_string(&f).unwrap();
+    let size = c.table.len() as u64;
+    let semi_of = |o: &str| {
+        let v = mzlab_core::json::parse(o.as_bytes()).unwrap();
+        v.get("slots")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|x| x.get("slot").unwrap().str() == Some("semi"))
+            .unwrap()
+            .clone()
+    };
+    let (_, plain, _) = run(&[&t, "--id", &ids[1].to_string(), "--samples", &s]);
+    let empty = semi_of(&plain);
+    assert_eq!(empty.get("state").unwrap().str(), Some("empty"));
+    assert_eq!(empty.get("reason").unwrap().str(), Some("no_standards"));
+    if let Some(k) = ids.get(1) {
+        let want = core::slots_json(
+            &mut Slice(&c.table),
+            size,
+            &c.samples,
+            *k,
+            "t.mzfeat",
+            "",
+            "",
+            &text,
+        )
+        .unwrap();
+        let (code, out, err) = run(&[
+            &t,
+            "--id",
+            &k.to_string(),
+            "--samples",
+            &s,
+            "--estimates",
+            &f,
+        ]);
+        assert_eq!((code, out), (0, format!("{want}\n")), "{err}");
+        let e = semi_of(&want);
+        assert_eq!(e.get("state").unwrap().str(), Some("filled"));
+        assert_eq!(
+            e.get("evidence").unwrap().get("calibrated").unwrap().bool(),
+            Some(false)
+        );
+    }
+    let one = p(&c, "one.csv");
+    std::fs::write(&one, text.lines().take(2).collect::<Vec<_>>().join("\n")).unwrap();
+    let (code, out, err) = run(&[&t, "--id", &ids[0].to_string(), "--estimates", &one]);
+    assert_eq!(code, 3, "{out} {err} {}", ids.len());
+    assert!(out.contains("\"error_key\":\"err.semi.table\""), "{out}");
     let _ = std::fs::remove_dir_all(&c.dir);
 }

@@ -45,6 +45,8 @@
   "flow.card.pil.why.parentNotDecaying": "Reason of no data: the parent's class is not decreasing.",
   "flow.card.pil.why.noTimeCourse": "Reason of no data: no treated file with a time.",
   "flow.card.pil.slotUsed": "Status of the Flow feature table view when the pillars of its run or of a chosen file reach the link slot; {name} = the pillars file, {n} = rows in it.",
+  "flow.card.semi.slotUsed": "Status of the Flow feature table view when the estimates of quant.semi_estimate are shown in the semi-quantitative slot; {name} = the estimates file.",
+  "flow.card.semi.slotFailed": "Status of the Flow feature table view when the estimates file is not this table's (the engine error follows); {name} = the estimates file.",
   "flow.card.pil.slotFailed": "Status of the Flow feature table view when the pillars file is not this table's (the engine error follows); {name} = the pillars file.",
   "flow.card.pil.slotPick": "Button of the Flow feature table view that picks a pillars file (pillars/1) for the table.",
   "flow.card.pil.slotChoose": "Accessible name and tooltip of the pillars picker of the Flow feature table view.",

@@ -400,3 +400,108 @@ fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refu
         Some("row")
     );
 }
+
+/// The CSV of `quant.semi_estimate` for the five rows of `table()`: row 1 is a standard, row 5 has no area, the rest are estimated.
+fn semi_csv() -> String {
+    let h = "id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n";
+    let rows = [
+        "1,200,3,1e5,,,,,standard,,ng/mL",
+        "2,212.5,4,2e5,12.5,6.25,25,2,rt-line,inside,ng/mL",
+        "3,225,5,3e5,30,10,90,3,rt-line,outside,ng/mL",
+        "4,237.5,6,4e5,40,20,80,2,rt-line,inside,ng/mL",
+        "5,250,7,,,,,,,,ng/mL",
+    ];
+    format!("{h}{}\n", rows.join("\n"))
+}
+
+#[test]
+fn the_semi_slot_gives_the_estimate_with_its_interval_and_says_it_is_not_calibrated() {
+    let t = table();
+    let go = |id, csv: &str| {
+        parse(
+            mzlab_feat::slots::slots_full(&t, &samples(), id, "t.mzfeat", RUN, "", "", csv)
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap()
+    };
+    let v = go(2, &semi_csv());
+    let s = slot(&v, "semi");
+    assert_eq!(s.get("state").unwrap().str(), Some("filled"));
+    let e = s.get("evidence").unwrap();
+    assert_eq!(e.get("estimate").unwrap().f64(), Some(12.5));
+    assert_eq!(e.get("low").unwrap().f64(), Some(6.25));
+    assert_eq!(e.get("high").unwrap().f64(), Some(25.0));
+    assert_eq!(e.get("model").unwrap().str(), Some("rt-line"));
+    assert_eq!(e.get("unit").unwrap().str(), Some("ng/mL"));
+    assert_eq!(e.get("calibrated").unwrap().bool(), Some(false));
+    assert_eq!(
+        s.get("source").unwrap().get("step").unwrap().str(),
+        Some("quant.semi_estimate")
+    );
+    let out = go(3, &semi_csv());
+    assert_eq!(
+        slot(&out, "semi")
+            .get("evidence")
+            .unwrap()
+            .get("domain")
+            .unwrap()
+            .str(),
+        Some("outside")
+    );
+}
+
+#[test]
+fn the_semi_slot_is_empty_with_a_reason_without_standards_or_area_and_na_for_a_standard() {
+    let t = table();
+    let go = |id, csv: &str| {
+        parse(
+            mzlab_feat::slots::slots_full(&t, &samples(), id, "t.mzfeat", RUN, "", "", csv)
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap()
+    };
+    let reason = |v: &Value| {
+        slot(v, "semi")
+            .get("reason")
+            .unwrap()
+            .str()
+            .map(String::from)
+    };
+    let none = go(2, "");
+    assert_eq!(state(&none, "semi"), "empty");
+    assert_eq!(reason(&none).as_deref(), Some("no_standards"));
+    let fill = slot(&none, "semi").get("fill").unwrap();
+    assert_eq!(fill.get("step").unwrap().str(), Some("quant.semi_estimate"));
+    assert_eq!(
+        fill.get("command").unwrap().str(),
+        Some("mzlab-cli quant semi")
+    );
+    let std = go(1, &semi_csv());
+    assert_eq!(state(&std, "semi"), "na");
+    assert_eq!(reason(&std).as_deref(), Some("is_standard"));
+    let no_area = go(5, &semi_csv());
+    assert_eq!(state(&no_area, "semi"), "empty");
+    assert_eq!(reason(&no_area).as_deref(), Some("no_area"));
+}
+
+#[test]
+fn a_semi_csv_of_another_table_is_refused() {
+    let t = table();
+    let key = |csv: &str| {
+        mzlab_feat::slots::slots_full(&t, &samples(), 2, "", RUN, "", "", csv)
+            .unwrap_err()
+            .key
+            .to_string()
+    };
+    assert_eq!(
+        key(&semi_csv().replace("212.5,4", "212.9,4")),
+        "err.semi.table"
+    );
+    assert_eq!(
+        key(&semi_csv().replace("\n5,250,7,,,,,,,,ng/mL", "")),
+        "err.semi.table"
+    );
+    assert_eq!(key("a,b\n1,2\n"), "err.semi.table");
+}
