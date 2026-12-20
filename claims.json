@@ -106,19 +106,5 @@
       "tests_e2e/e2e_ident_campagna.py"
     ],
     "seen": 1797740884
-  },
-  "night-5056e": {
-    "branch": "claude/night-app-draw-5056",
-    "checkout": "7ea1987b2d894a30ad4652d8437e4f91",
-    "created": 1797756734,
-    "expires": 1797785534,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-titlebar.css",
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_app_narrow.py"
-    ],
-    "seen": 1797756734
   }
 }
