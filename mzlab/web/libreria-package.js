@@ -18,5 +18,13 @@ const LIBPKG = {
     const info = { id, version: "", chrom: "", name: CARTELLA.stem(file.name), file: file.name, size: file.size, n: head.n, dropped: 0, peaks: head.peaks, sha256: await CARTELLA.sha256Of(file), date: Date.now(), store: "mzlib", bytes: file.size };
     await put(id, info, file.slice(0, file.size, "application/octet-stream")); return info;
   },
+  // readers/writer gate of the worker: a search holds the open library handles, a replace or a remove frees them. Searches run together; a writer waits for them and goes first.
+  gate: { readers: 0, writing: false, wantW: 0, wake: /** @type {(() => void)[]} */ ([]) },
+  async hold(/** @type {boolean} */ writer, /** @type {() => Promise<any>} */ fn) {
+    const g = LIBPKG.gate; if (writer) g.wantW++;
+    try { while (g.writing || (writer ? g.readers : g.wantW)) await new Promise(r => g.wake.push(() => r(undefined))); } finally { if (writer) g.wantW--; }
+    if (writer) g.writing = true; else g.readers++;
+    try { return await fn(); } finally { if (writer) g.writing = false; else g.readers--; const q = g.wake; g.wake = []; q.forEach(f => f()); }
+  },
 };
 if (typeof module !== "undefined") module.exports = LIBPKG;
