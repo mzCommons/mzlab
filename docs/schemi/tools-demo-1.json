@@ -679,6 +679,7 @@
                   "rt_gap",
                   "max_ppm_span",
                   "drop_artefacts",
+                  "cell_snr",
                   "split_gap",
                   "rt_warp",
                   "rt_coarse_gap",
@@ -727,6 +728,11 @@
                   },
                   {"type":"number","minimum":0,"default":10,"description":"Largest m/z span"},
                   {"type":"boolean","default":true,"description":"Drop artefacts"},
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Keep the S/N of the peak behind every detected cell: a .mzfeat column (format 3) and one datafile:F:snr column per file in the full CSV; empty where no peak was detected. Off: every byte stays"
+                  },
                   {
                     "type":"number",
                     "minimum":0,
