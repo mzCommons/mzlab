@@ -12,6 +12,20 @@
     ],
     "seen": 1797716000
   },
+  "MZLIB-SAFE-ADD-5027": {
+    "branch": "claude/mzlib-safe-add-rest",
+    "created": 1797766851,
+    "expires": 1797781251,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-package.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/libreria_gate_node.js",
+      "tests/test_libreria_gate.py"
+    ],
+    "seen": 1797766851
+  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
