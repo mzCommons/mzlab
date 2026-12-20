@@ -406,13 +406,15 @@ def build_feat(static, env=None):
 PARALLEL = get_env("E2E_PARALLEL") == "1"
 class Run:
     def __init__(s, port=8811, wd="/tmp/wd1", fresh=True):
-        if PARALLEL:
-            port = free_port(); wd = f"{wd}_{port}"
+        s._hold = None
+        if PARALLEL:          # the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
+            import socket
+            s._hold = socket.socket(); s._hold.bind(("127.0.0.1", 0)); s._hold.listen(256); port = s._hold.getsockname()[1]; wd = f"{wd}_{port}"
         s.port, s.wd, s.errs = port, wd, []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
-        s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(ROOT / "site")], cwd=str(ROOT),
-                                 stdout=s._log, stderr=subprocess.STDOUT, text=True)
+        s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
+                                 stdout=s._log, stderr=subprocess.STDOUT, text=True, **({"pass_fds": (s._hold.fileno(),)} if s._hold else {}))
         # ready as soon as the server answers (it was a fixed 2 s wait)
         import urllib.request
         t0 = time.time()
@@ -442,6 +444,7 @@ class Run:
         try: s.b.close()
         except Exception: pass
         s.srv.terminate()
+        if s._hold: s._hold.close()
         s._log.seek(0); s.log = s._log.read()
         shutil.rmtree(s.wd, ignore_errors=True)       # the uploaded files (80 MB each for the high-resolution ones) are not kept: the disk of a session is limited
     def report(s):

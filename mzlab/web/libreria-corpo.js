@@ -266,7 +266,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   let autoOn = true;       // the switch of the weekly update (LIB-UPDATE-AUTO), kept in the folder
   const active = new Set(), pending = new Set();   // ids being downloaded now / waiting for their turn   // the catalog from the worker: null until first loaded
   const mb = (/** @type {number} */ n) => fmtN(Math.round(n / 1e5) / 10);
-  const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
+  const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), local: I18N.t("lib.avail.st.local"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
   // answered by the native side (listed so that tools/controlla_i18n.py sees the keys)
   const NATIVE_ERRORS = ["lib.dl.err.host", "lib.dl.err.externalOff"];
   const errText = (/** @type {string} */ key, /** @type {Bag | undefined} */ params) => I18N.t(NATIVE_ERRORS.includes(key) || key.startsWith("lib.dl.err.") ? key : "lib.dl.err.io", params || {});

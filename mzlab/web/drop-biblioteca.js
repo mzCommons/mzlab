@@ -20,6 +20,8 @@ window.DROPLIB = (() => {
   const add = async (/** @type {File[]} */ libs) => {
     window.toast(I18N.t("drop.lib.loading"));
     try {
+      // the Libraries window may not exist yet: the request to keep the storage is made here, before the first write (it is optional, a refusal changes nothing)
+      await import("./archivio.js").then(m => m.persistOnce()).catch(() => {});
       const r = await window.LIB.addFiles(libs);
       if (r.ok.length) window.toast(I18N.t("drop.lib.loaded"));
     } catch (e) { window.toast(String(/** @type {Error} */ (e).message || e)); }

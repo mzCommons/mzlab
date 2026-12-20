@@ -103,9 +103,9 @@ const bad = [{ format: "libraries/9", libraries: [] }, { format: "libraries/2", 
   { format: "libraries/2", libraries: [{ ...pk.pkg, pieces: [{ ...pk.pkg.pieces[0], file: "b/../../x" }, ...pk.pkg.pieces.slice(1)] }] }, { format: "libraries/2", libraries: [], external: [{ id: "a", url: "http://insecure/x" }] }].map(c => { try { S.parseCatalog(JSON.stringify(c)); return null; } catch (e) { return e.key; } });
 let notJson = null; try { S.parseCatalog("<html>"); } catch (e) { notJson = e.key; }
 const v = (stato, versione) => [{ tipo: "pacchetto", nome: "massbank-pos.mzlib", stato, versione }];
-return { ok: S.parseCatalog(good).libraries.length, bad, notJson, st: [S.stateOf(pk.pkg, []), S.stateOf(pk.pkg, v("pronta", "2")), S.stateOf(pk.pkg, v("pronta", "1")), S.stateOf(pk.pkg, v("aggiornamento", "1")), S.stateOf(pk.pkg, v("danneggiata", "2"))] };""")
+return { ok: S.parseCatalog(good).libraries.length, bad, notJson, st: [S.stateOf(pk.pkg, []), S.stateOf(pk.pkg, v("pronta", "2")), S.stateOf(pk.pkg, v("pronta", "1")), S.stateOf(pk.pkg, v("aggiornamento", "1")), S.stateOf(pk.pkg, v("danneggiata", "2")), S.stateOf(pk.pkg, v("pronta", undefined))] };""")
     assert r["ok"] == 1 and set(r["bad"]) == {"lib.dl.err.catalog"} and len(r["bad"]) == 5 and r["notJson"] == "lib.dl.err.catalog"
-    assert r["st"] == ["new", "installed", "update", "update", "damaged"]
+    assert r["st"] == ["new", "installed", "update", "update", "damaged", "local"]
 
 
 def test_the_catalog_is_accepted_with_its_sources_and_defaults_them_to_empty():

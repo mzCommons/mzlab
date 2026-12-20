@@ -299,6 +299,12 @@ jobs:
           rm -rf pz && mkdir -p pz/mzLab && cp target/desktop/mzlab.exe pz/mzLab/ && : > pz/mzLab/portable
           (cd pz && python -c "import shutil; shutil.make_archive('../target/desktop/mzlab-portable', 'zip', '.', 'mzLab')")
           python -c "import zipfile; n=zipfile.ZipFile('target/desktop/mzlab-portable.zip').namelist(); print(n); assert 'mzLab/portable' in n and 'mzLab/mzlab.exe' in n"
+      # the zip is unpacked in a fresh folder and the program started from there (real window, start check). A hosted runner has a system WebView2,
+      # so a PC without one is NOT proved here; nor a real stick (tools/portable_zip_check.py)
+      - name: Portable zip starts from a clean folder (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip
       # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
       # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)

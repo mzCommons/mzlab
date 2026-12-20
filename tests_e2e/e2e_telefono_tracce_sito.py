@@ -127,7 +127,7 @@ try:
             q.goto(U + "?telefono=1"); q.wait_for_selector("#phone:not([hidden])", timeout=30000)
             q.click("#phtables"); wait_for_js(q, "document.querySelector('#phview input[type=file]')", timeout=60000)
             q.set_input_files("#phview input[type=file]", str(TABLE))
-            wait_for_js(q, "document.querySelectorAll('#phview .phv-tab').length === 8", timeout=60000)
+            wait_for_js(q, "document.querySelectorAll('#phview .phv-tab').length === 9", timeout=60000)
             wait_for_js(q, "document.querySelector('#phview .tpsl-card[data-slot=xic] svg')", timeout=30000)
             assert q.evaluate("document.querySelectorAll('#phview .tpsl-card[data-slot=xic] svg path.tr').length") >= 2
             assert q.evaluate("document.documentElement.scrollWidth") <= 390, q.evaluate("document.documentElement.scrollWidth")

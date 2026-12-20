@@ -41,7 +41,7 @@ for _ in range(100):
     try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=1).read(); break
     except Exception: __import__("threading").Event().wait(0.1)
 U = f"http://127.0.0.1:{PORT}/"; errs = []
-SLOTS = ["Structure", "Peak / XIC", "Kinetics", "MS2", "Isotopes / adducts", "UV-Vis", "SIM / MRM", "Link to parent"]
+SLOTS = ["Structure", "Peak / XIC", "Kinetics", "MS2", "Isotopes / adducts", "UV-Vis", "SIM / MRM", "Link to parent", "Semi-quantitative estimate"]
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -68,11 +68,11 @@ try:
         step("the list is empty in a browser that never ran a Flow and offers «Open .mzfeat…»", empty)
         def opens():
             pg.set_input_files("#phview input[type=file]", str(TABLE))
-            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 8", timeout=60000)
+            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 9", timeout=60000)
             assert pg.inner_text("#phview .phv-head").startswith("Feature "), pg.inner_text("#phview .phv-head")
             assert "m/z" in pg.inner_text("#phview .phv-sub") and "series.mzfeat" in pg.inner_text("#phview .phv-sub")
             assert pg.evaluate("[...document.querySelectorAll('#phview .phv-tab')].map(b => b.textContent)") == SLOTS
-        step("a .mzfeat from disk opens the first feature with its eight slots behind tabs", opens)
+        step("a .mzfeat from disk opens the first feature with its nine slots behind tabs", opens)
         def one_slot():
             shown = lambda: pg.evaluate("[...document.querySelectorAll('#phview .tpsl-card')].filter(c => !c.hidden).map(c => c.dataset.slot)")
             assert shown() == ["xic"], shown()
@@ -101,24 +101,24 @@ try:
         def back():
             pg.click("#phview .phv-table > .phv-btn"); assert pg.is_visible("#phview .phv-home") and pg.locator("#phview .phv-item").count() == 1, (pg.locator("#phview .phv-item").count(), pg.inner_text("#phview"))
             assert "series" in pg.inner_text("#phview .phv-item") and "rows" in pg.inner_text("#phview .phv-item") and "files" in pg.inner_text("#phview .phv-item"), pg.inner_text("#phview .phv-item")
-            pg.click("#phview .phv-item"); wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 8", timeout=30000)
+            pg.click("#phview .phv-item"); wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 9", timeout=30000)
             pg.click("#phview .phv-table > .phv-btn"); pg.click("#phview .phv-home > .phv-btn:last-child"); assert pg.is_visible("#phopen") and pg.is_hidden("#phview"), (pg.is_visible("#phopen"), pg.is_hidden("#phview"), pg.evaluate("document.querySelector('#phone').className"))
         step("Back returns to the list (the facts of the table come from Rust) and to the card", back)
         def no_traces():
             pg.click("#phtables"); wait_for_js(pg, "document.querySelector('#phview input[type=file]')", timeout=60000)
-            pg.set_input_files("#phview input[type=file]", str(TABLE)); wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 8", timeout=60000)
+            pg.set_input_files("#phview input[type=file]", str(TABLE)); wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 9", timeout=60000)
             pg.click("#phview .phv-tab[data-slot=xic]")
             t = pg.inner_text("#phview .tpsl-card:not([hidden])"); assert "no traces file (.mztraces)" in t and "mzlab-cli table row --id all --traces" in t, t
             assert pg.locator("#phview .tpsl-card:not([hidden]) svg").count() == 0
         step("without a traces file the XIC slot says what makes one and draws nothing", no_traces)
         def other_table():
             pg.click("#phview .phv-table > .phv-btn"); pg.set_input_files("#phview input[type=file]", [str(TABLE), str(OTHER)])
-            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 8", timeout=60000)
+            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 9", timeout=60000)
             assert "no traces file (.mztraces)" in pg.inner_text("#phview .tpsl-card:not([hidden])"), pg.inner_text("#phview .tpsl-card:not([hidden])")
         step("the traces of another table (other SHA-256 in the header) are not used", other_table)
         def charts():
             pg.click("#phview .phv-table > .phv-btn"); pg.set_input_files("#phview input[type=file]", [str(TABLE), str(TRACES)])
-            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 8", timeout=60000)
+            wait_for_js(pg, "document.querySelectorAll('#phview .phv-tab').length === 9", timeout=60000)
             wait_for_js(pg, "document.querySelector('#phview .tpsl-card[data-slot=xic] svg')", timeout=30000)
             lab = lambda slot: pg.evaluate(f"[...document.querySelectorAll('#phview .tpsl-card[data-slot={slot}] svg')].map(s => s.getAttribute('aria-label'))")
             assert lab("xic") == ["XIC, all samples"], lab("xic")

@@ -48,12 +48,12 @@
   /** @type {any} */ (window).TPLAZY = { load: lazyLoad, loadNow: lazyLoadNow, warm: warmLazy, whenLoaded: () => loaded || Promise.resolve() };
 
   // never async=false: such tags join the page's single in-order queue behind carica.js's scripts (shell.js, the modules), so the tools would wait for the whole page
-  /** @param {string} name */
-  function runScript(name) {
+  /** @param {string} name @param {number} [again] @returns {Promise<void>} */
+  function runScript(name, again) {          // a network hiccup on one file (ERR_FAILED under load) is tried once more before the whole package is given up
     return new Promise((/** @type {any} */ res, rej) => {
       const s = document.createElement("script");
       s.onload = () => { s.remove(); res(); };
-      s.onerror = () => { s.remove(); rej(new Error("script " + name)); };
+      s.onerror = () => { s.remove(); if (!again) runScript(name, 1).then(res, rej); else rej(new Error("script " + name)); };
       s.src = DIR + name; document.head.appendChild(s);
     });
   }

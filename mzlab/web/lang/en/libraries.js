@@ -55,6 +55,7 @@ I18N.add("en", {
   "lib.avail.st.new": "Not downloaded",
   "lib.avail.st.update": "Update available",
   "lib.avail.st.installed": "Downloaded",
+  "lib.avail.st.local": "Your own file: download to use the catalog version",
   "lib.avail.st.damaged": "Damaged: download again",
   "lib.avail.progress": "{name}: piece {piece} of {pieces} ({mb} MB of {total} MB)",
   "lib.avail.index": "{name}: building the search index…",

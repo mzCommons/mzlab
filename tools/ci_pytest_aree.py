@@ -192,9 +192,15 @@ class Constants:
     def lists_stay_whole(self, tree: ast.AST) -> None:
         """A name bound to a list is read only when its single use is `*name` in a call: any other use (`.extend`, `+=`, an alias, a call) could change it. A list bound at module level stays unknown."""
         lists = {n for n, vals in self.values.items() if any(isinstance(v, tuple) for v in vals)}
-        for stmt in getattr(tree, "body", ()):      # another module can import a module-level list and extend it
+        todo = list(getattr(tree, "body", ()))      # another module can import a module-level list and extend it, also one bound inside an if/try/for/while/with block
+        while todo:
+            stmt = todo.pop()
             if isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.List):
                 self.unknown.update(t.id for t in stmt.targets if isinstance(t, ast.Name))
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            else:
+                todo.extend(c for c in ast.iter_child_nodes(stmt) if isinstance(c, ast.stmt))
         star = {id(c.value) for c in ast.walk(tree) if isinstance(c, ast.Starred)}
         for n in ast.walk(tree):
             if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in lists and id(n) not in star:
@@ -272,12 +278,13 @@ def reexports(module: str) -> bool:
     return any("cargo_util" in read(f) for d in ("tests", "tools") if (f := ROOT / d / f"{module}.py").is_file())
 
 
-def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set[str], set[str]]:
+def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set[str], set[str], dict[str, str]]:
     """How a source reaches the cargo helpers: (local name -> cargo_util helper, names of cargo_util itself, names of ci_prebuilt itself, local names of its building functions,
     local names that another module may re-export from cargo_util). A call counts as a helper call only through the first four: a function of another module
     with the same name (`build(work, 8)`) is no helper. A call through the last set hides its packages, so the test stays unknown."""
     names: dict[str, str] = {}
     util, prebuilt, prebuild, foreign = set(), set(), set(), set()
+    original: dict[str, str] = {}
     for n in ast.walk(tree):
         if isinstance(n, ast.ImportFrom):
             last = (n.module or "").split(".")[-1]
@@ -289,13 +296,14 @@ def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set
                 (util if a.name == "cargo_util" else prebuilt if a.name == "ci_prebuilt" else set()).add(a.asname or a.name)
                 if last not in ("cargo_util", "ci_prebuilt") and (reexports(last) if a.name in HELPERS_P or a.name in CLI_HELPERS else reexports(a.name)):
                     foreign.add(a.asname or a.name)      # a helper (or a module) of a file that itself imports cargo_util
+                    original[a.asname or a.name] = a.name      # `import build as cargo_build`: the alias still names the helper
         elif isinstance(n, ast.Import):
             for a in n.names:
                 last = a.name.split(".")[-1]
                 (util if last == "cargo_util" else prebuilt if last == "ci_prebuilt" else set()).add(a.asname or a.name)      # `import tools.ci_prebuilt` is called as `tools.ci_prebuilt.build`
                 if last not in ("cargo_util", "ci_prebuilt") and reexports(last):
                     foreign.add(a.asname or a.name)
-    return names, util, prebuilt, prebuild, foreign
+    return names, util, prebuilt, prebuild, foreign, original
 
 
 def packages_in(text: str) -> set[str] | None:
@@ -304,7 +312,10 @@ def packages_in(text: str) -> set[str] | None:
         tree = ast.parse(text)
     except SyntaxError:
         return None
-    consts, (aliases, mods, prebuilt, prebuild, foreign) = Constants(tree), helper_names(tree)
+    consts, (aliases, mods, prebuilt, prebuild, foreign, original) = Constants(tree), helper_names(tree)
+    rebound = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    if rebound & (set(aliases) | foreign | prebuild):
+        return None                                       # a test that rebinds an imported helper name may call anything under it
     out: set[str] = set()
     looped = {id(n.iter) for n in ast.walk(tree) if isinstance(n, (ast.For, ast.comprehension))}      # `for x in ("cargo", "node")` lists tools, it runs nothing
     for n in ast.walk(tree):
@@ -314,7 +325,7 @@ def packages_in(text: str) -> set[str] | None:
                 return None                                   # builds the groups of tools/ci_prebuilt.py, not the packages named here
             if isinstance(f, ast.Name):
                 fn = aliases.get(f.id, "")
-                if not fn and f.id in foreign and (f.id in HELPERS_P or f.id in CLI_HELPERS):
+                if not fn and f.id in foreign and (original.get(f.id, f.id) in HELPERS_P or original.get(f.id, f.id) in CLI_HELPERS):
                     return None                               # a re-export of a cargo_util helper: its arguments are not readable here
             elif isinstance(f, ast.Attribute) and ast.unparse(f.value) in mods:
                 fn = f.attr
