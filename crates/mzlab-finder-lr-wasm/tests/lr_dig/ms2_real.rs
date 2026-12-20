@@ -1,19 +1,17 @@
 //! The MS2 scans of the rows of the Dig on the real 3200 series of the private data repository (skipped without it). The numbers come from
-//! its `scratchpad/tabui_ms2_lr_truth.json`; none is written here.
+//! its `verita-test/tabui_ms2_lr_truth.json`; none is written here.
 
 use super::*;
 use mzlab_feat::legacy::lr::ms2::pool;
 
 #[test]
 fn the_row_without_signal_gets_no_ms2_scans() {
-    let Some(data) = root() else {
+    let Some(truth_file) = ms2_truth() else {
         eprintln!("SKIP lr_ms2_real: no data repository (MZLAB_DATI)");
         return;
     };
-    let truth: Value = serde_json::from_str(
-        &std::fs::read_to_string(data.join("scratchpad/tabui_ms2_lr_truth.json")).unwrap(),
-    )
-    .unwrap();
+    let truth: Value =
+        serde_json::from_str(&std::fs::read_to_string(&truth_file).unwrap()).unwrap();
     let list = |k: &str| -> Vec<String> {
         truth[k]
             .as_array()

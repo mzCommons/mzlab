@@ -89,6 +89,8 @@ const MOVES: &[Move] = &[
     ("studio/degdma", "esperimenti/altro/degdma", |_| true),
     // December 2026: collaboration test files joined the format corpus
     ("dati/Erica", "dati/formati/privati", |_| true),
+    // December 2026: the test truth files got a clear folder name
+    ("scratchpad/", "verita-test/", |_| true),
 ];
 
 fn first_name(rest: &str, prefix: &str) -> String {

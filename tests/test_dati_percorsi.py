@@ -32,10 +32,16 @@ def test_layout_is_found(repo):
     _tocca(repo, "dati/INDICE.md")
     _tocca(repo, "dati/3200 qtrap/mzML/B_FullMass-t0.mzML")
     _tocca(repo, "coordinamento/da_copiare/c/livelli_attesi.csv")
-    _tocca(repo, "scratchpad/tabui_ms2_lr_truth.json")
+    _tocca(repo, "verita-test/tabui_ms2_lr_truth.json")
     assert dp.percorso("dati/3200 qtrap/mzML/B_FullMass-t0.mzML") == repo / "dati/3200 qtrap/mzML/B_FullMass-t0.mzML"
     assert dp.percorso("coordinamento/da_copiare/c/livelli_attesi.csv") is not None
-    assert dp.percorso("scratchpad/tabui_ms2_lr_truth.json") is not None
+    assert dp.percorso("verita-test/tabui_ms2_lr_truth.json") is not None
+
+
+def test_truth_folder_is_found_under_its_old_name(repo):
+    _tocca(repo, "dati/INDICE.md")
+    _tocca(repo, "scratchpad/rfr/a.scandump.jsonl.gz")
+    assert dp.percorso("verita-test/rfr/a.scandump.jsonl.gz") == repo / "scratchpad/rfr/a.scandump.jsonl.gz"
 
 
 def test_old_layout_is_not_a_repository_and_missing_paths_are_none(repo):

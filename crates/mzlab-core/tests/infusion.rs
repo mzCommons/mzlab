@@ -1,6 +1,6 @@
 //! The recognition of an infusion (`infusion.rs`) on whole files: the committed cycled MSn file (`tests/golden/ref/msntree_rotta`) is NOT an
 //! infusion without a hint, the synthetic infusion of `TP_Mine/tests/msn_synth.py` (one path at a time) is (skipped without python3 and
-//! numpy), and the files of the private data repository answer as `scratchpad/verita_infusione_msn.json` says (skipped without it).
+//! numpy), and the files of the private data repository answer as `verita-test/verita_infusione_msn.json` says (skipped without it).
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
@@ -72,7 +72,7 @@ fn synthetic_tune_infusion_is_recognised() {
 
 #[test]
 fn real_files_like_the_truth() {
-    let Some(truth_file) = dati_percorsi::path("scratchpad/verita_infusione_msn.json") else {
+    let Some(truth_file) = dati_percorsi::path("verita-test/verita_infusione_msn.json") else {
         eprintln!("skipped: no data repository (MZLAB_DATI)");
         return;
     };

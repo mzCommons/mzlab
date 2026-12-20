@@ -2,7 +2,7 @@
 """The one place that knows where the private data repository (mzlab-dati) is and how it is laid out.
 
 Callers ask for a path of the layout (`percorso("dati/3200 qtrap/mzML")`): top folders `dati/`, `coordinamento/`, `corso/`,
-`studio/`, `strumenti/`, `esperimenti/`, truth files in `scratchpad/`. Used by tests, tools and e2e.
+`studio/`, `strumenti/`, `esperimenti/`, truth files in `verita-test/`. Used by tests, tools and e2e.
 """
 import os
 from pathlib import Path
@@ -44,6 +44,8 @@ MOVES = (
     ("studio/degdma", "esperimenti/altro/degdma", lambda n: True),
     # December 2026: collaboration test files joined the format corpus
     ("dati/Erica", "dati/formati/privati", lambda n: True),
+    # December 2026: the test truth files got a clear folder name
+    ("scratchpad/", "verita-test/", lambda n: True),
 )
 
 
