@@ -49,6 +49,9 @@ pub struct Aligned {
     pub apex_rt: Vec<f32>,
     pub width: Vec<f32>,
     pub state: Vec<u8>,
+    /// Opt-in (`AlignParams::cell_snr`): the S/N of the peak behind each cell, same layout as `area`; NaN where the cell holds no detected peak (absent, not
+    /// measured, filled). Empty when off, so every default byte stays; when not empty it has `len() * n_files` values.
+    pub snr: Vec<f32>,
     /// "Per family" mode only: the ions of each row, `member_start[row]..member_start[row + 1]` (empty in "per ion" mode). The first member of a
     /// row is its reference ion, the one whose cells the row holds; `member_role` = most frequent `ROLE_*` of the ion over the files.
     pub member_start: Vec<u32>,

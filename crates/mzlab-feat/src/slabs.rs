@@ -85,16 +85,22 @@ fn lean_ref(
     range: Option<(f64, f64)>,
     r: &Recipe,
 ) -> Result<FileFeatures> {
-    let mut f = lean(src, k, range)?;
+    let mut f = lean_with(src, k, range, r.align.ion.cell_snr)?;
     crate::rtref_align::to_ref(&mut f, k, r);
     Ok(f)
 }
 
-/// The lean table of file `k`, only the rows with m/z in `range`.
-fn lean(src: &mut dyn Stored, k: usize, range: Option<(f64, f64)>) -> Result<FileFeatures> {
+/// The lean table of file `k`, only the rows with m/z in `range`; with the S/N column when `snr` (`cell_snr` of the alignment).
+fn lean_with(
+    src: &mut dyn Stored,
+    k: usize,
+    range: Option<(f64, f64)>,
+    snr: bool,
+) -> Result<FileFeatures> {
     let want = Want {
         lean: true,
         mz: range,
+        snr,
     };
     read_want(src, k, want)
 }
@@ -221,7 +227,7 @@ fn align_inner<R: ReadAt>(
         table,
         &mut |k| {
             Ok(StrongFile {
-                table: lean(src, k, None)?,
+                table: lean_with(src, k, None, r.align.ion.cell_snr)?,
                 weak: if r.weak_files > 0 { src.weak(k)? } else { None },
             })
         },
@@ -238,6 +244,7 @@ fn align_inner<R: ReadAt>(
         let want = Want {
             lean: false,
             mz: Some(range),
+            snr: false,
         };
         read_want(src, k, want)
     })?;
@@ -296,7 +303,7 @@ fn skip_recenter(r: &Recipe) {
 
 fn in_memory(src: &mut dyn Stored, n: usize, r: &Recipe) -> Result<Aligned> {
     let files = (0..n)
-        .map(|k| lean(src, k, None))
+        .map(|k| lean_with(src, k, None, r.align.ion.cell_snr))
         .collect::<Result<Vec<_>>>()?;
     let refs: Vec<&FileFeatures> = files.iter().collect();
     crate::series::align_rows(&refs, r)

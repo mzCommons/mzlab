@@ -323,6 +323,9 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.align", "drop_artefacts") => {
             r.align.ion.drop_artefacts = v.bool().ok_or_else(|| bad(step, k, v))?
         }
+        ("features.align", "cell_snr") => {
+            r.align.ion.cell_snr = v.bool().ok_or_else(|| bad(step, k, v))?
+        }
         ("features.align", "split_gap") => r.align.ion.split_gap = Some(num()?),
         ("features.align", "rt_warp" | "rt_coarse_gap" | "rt_span" | "rt_inlier" | "rt_seed") => {
             set_warp(r, step, k, v)?
@@ -419,6 +422,7 @@ fn align_values(r: &Recipe) -> Vec<(&'static str, Value)> {
         ("recenter", Value::Str(r.screen.recenter.name().into())),
     ];
     v.extend(reference_values(r));
+    v.push(("cell_snr", Value::Bool(r.align.ion.cell_snr)));
     v
 }
 

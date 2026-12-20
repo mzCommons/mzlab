@@ -252,7 +252,10 @@ fn rows(mut t: Aligned, sets: &mut Sets, votes: &Votes) -> Aligned {
         t.height.copy_within(c.clone(), r * nf);
         t.apex_rt.copy_within(c.clone(), r * nf);
         t.width.copy_within(c.clone(), r * nf);
-        t.state.copy_within(c, r * nf);
+        t.state.copy_within(c.clone(), r * nf);
+        if !t.snr.is_empty() {
+            t.snr.copy_within(c, r * nf);
+        }
     }
     let n = runs.len();
     t.mz.truncate(n);
@@ -262,6 +265,7 @@ fn rows(mut t: Aligned, sets: &mut Sets, votes: &Votes) -> Aligned {
     t.apex_rt.truncate(n * nf);
     t.width.truncate(n * nf);
     t.state.truncate(n * nf);
+    t.snr.truncate(n * nf);
     for v in [&mut t.mz, &mut t.rt, &mut t.area] {
         v.shrink_to_fit();
     }

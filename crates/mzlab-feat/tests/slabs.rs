@@ -299,6 +299,7 @@ fn a_lean_read_of_a_range_is_the_rows_and_columns_asked_for() {
     let want = Want {
         lean: true,
         mz: Some((lo, hi)),
+        snr: false,
     };
     let (part, _) = read_file_from(&mut Slice(&bytes), bytes.len() as u64, want).unwrap();
     let (a, b) = (

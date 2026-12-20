@@ -74,6 +74,11 @@ pub(super) fn align() -> Step {
         Param::boolean("drop_artefacts", "Drop artefacts")
             .default_bool(true)
             .advanced(),
+        Param::boolean("cell_snr", "S/N per cell")
+            .default_bool(false)
+            .doc("Keep the S/N of the peak behind every detected cell: a .mzfeat column (format 3) and one datafile:F:snr column per file in the full CSV; empty where no peak was detected. Off: every byte stays")
+            .tip("Keeps the S/N of each detected peak beside its area, in the table and the CSV.")
+            .advanced(),
         Param::number("split_gap", "Split gap")
             .min(0.0)
             .default_num(0.03)

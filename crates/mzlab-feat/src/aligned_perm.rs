@@ -82,6 +82,7 @@ impl Aligned {
         permute(&mut self.apex_rt, order, nf, &mut seen);
         permute(&mut self.width, order, nf, &mut seen);
         permute(&mut self.state, order, nf, &mut seen);
+        permute(&mut self.snr, order, nf, &mut seen);
         let m = &mut self.meta;
         if !m.is_empty() {
             permute(&mut m.rt_lo, order, 1, &mut seen);
@@ -112,6 +113,7 @@ impl Aligned {
         compact(&mut self.apex_rt, keep, nf);
         compact(&mut self.width, keep, nf);
         compact(&mut self.state, keep, nf);
+        compact(&mut self.snr, keep, nf);
         let m = &mut self.meta;
         if !m.is_empty() {
             compact(&mut m.rt_lo, keep, 1);
