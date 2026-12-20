@@ -119,7 +119,8 @@
       try { W.onResized(fs); } catch (_) { /* optional */ }
       fs();
     }
-    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,nav,#stbar,.hq,#win-ctl"));
+    // the empty parts of the header drag the window, also the free space of the tab strip (#nav) and of the toolbar (#stbar), which fill most of its width: only a control (or the window buttons) keeps its click
+    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,summary,[role=button],[role=tab],[contenteditable],#win-ctl"));
     const ico = {
       min: '<path d="M2.5 8h11"/>', max: '<rect x="3" y="3" width="10" height="10" rx="1"/>',
       res: '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V3h7.5v7.5h-2.5"/>', cls: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'

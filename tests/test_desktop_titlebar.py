@@ -90,6 +90,14 @@ def test_empty_header_drags_and_double_click_zooms():
     assert "core:window:allow-start-dragging" in cap and "core:window:allow-toggle-maximize" in cap
 
 
+def test_free_space_of_tab_strip_and_toolbar_drags():
+    """The toolbar (#stbar) and the tab strip (#nav) fill most of the header: their empty space must drag the window (it did not, 20 Dec 2026), only controls keep their click."""
+    js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
+    line = next(l for l in js.splitlines() if l.lstrip().startswith("const bare ="))
+    assert "#stbar" not in line and "nav," not in line and ".hq" not in line, line
+    assert "button" in line and "input" in line and "#win-ctl" in line, line
+
+
 def test_window_opens_maximised_not_fullscreen():
     # the first start (nothing kept yet); later starts open as the window was closed (window_state.rs, its own Rust tests)
     rules = (ROOT / "crates/mzlab-desktop/src/window_state.rs").read_text(encoding="utf-8")
