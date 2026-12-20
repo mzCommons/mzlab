@@ -55,5 +55,17 @@
       "tests/test_ident_fold.py"
     ],
     "seen": 1797722996
+  },
+  "night-5056c": {
+    "branch": "claude/night-5056-ci",
+    "created": 1797732831,
+    "expires": 1797747231,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_ident_assign.py",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1797732831
   }
 }
