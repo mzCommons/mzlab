@@ -31,20 +31,6 @@
     ],
     "seen": 1797702323
   },
-  "night-5056": {
-    "branch": "claude/night-5056-mappa",
-    "checkout": "26854762939f4c959ea7f3be550a2e71",
-    "created": 1797715050,
-    "expires": 1797729450,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_ident_campagna.py",
-      "tests_e2e/e2e_mappa_apice.py",
-      "tests_e2e/e2e_mappa_feature.py"
-    ],
-    "seen": 1797715050
-  },
   "night-5056b": {
     "branch": "claude/night-5056-ident",
     "created": 1797722996,
