@@ -1,6 +1,6 @@
 # Security policy
 
-mzLab runs entirely in the browser (or in the desktop app): your files never leave their computer. This page says how to report a vulnerability and what to expect.
+mzLab runs entirely in the browser (or in the desktop app): your files never leave your computer. This page says how to report a vulnerability and what to expect.
 
 ## Reporting a vulnerability
 
@@ -18,7 +18,7 @@ Only the latest release of the desktop app and the version of the site published
 
 ## What the project already does
 
-- A Content-Security-Policy in the page (no `unsafe-eval`, network only to the same origin) and in the desktop app.
+- A Content-Security-Policy in the page (no `unsafe-eval`) and in the desktop app. The page connects only to its own origin, with two exceptions that start only from your action: the error-report form sends the report you write to a Cloudflare Worker that files it as a GitHub issue, and the optional AI assistant (off by default) talks, from a separate frame, only to the AI service you choose after you turn it on and give consent.
 - The desktop updates are checked by SHA-256.
 - Dependencies are watched by Dependabot (Cargo, pip, GitHub Actions; weekly, never merged automatically) and checked by `cargo-deny` (advisories and licences).
 - CodeQL scans the JavaScript and Rust code every week.
