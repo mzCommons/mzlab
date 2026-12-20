@@ -89,22 +89,6 @@
     ],
     "seen": 1797702323
   },
-  "night-5056a": {
-    "branch": "claude/night-telefono-ms3",
-    "checkout": "0beeb3970abd4f90ba510320f6774dde",
-    "created": 1797759606,
-    "expires": 1797788406,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_metodo_onesto.py",
-      "tests_e2e/e2e_telefono_tabelle.py",
-      "tests_e2e/e2e_telefono_tracce_sito.py",
-      "tests_e2e/lib.py"
-    ],
-    "seen": 1797759606
-  },
   "night-5056b": {
     "branch": "claude/night-5056-ident",
     "created": 1797722996,
