@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "tools" / "public_private_base.txt"
-# New files here are studies, plans or evaluations: they go to the private repo (mzlab-dati/docs/studi/).
+# New files here are studies, plans or evaluations: they go to the private repo (mzlab-dati/strategia/).
 PRIVATE_DIRS = ("docs/studies/", "docs/strategy/", "docs/legal/", "docs/funding/", "docs/competitors/", "docs/preprint/")
 # A personal path, or a word that names the owner's machines and accounts.
 PERSONAL = re.compile(r"/Users/[A-Za-z0-9_.-]+|/Volumes/[A-Za-z]|/home/(?!user/|runner/)[a-z][a-z0-9_-]+/|federicocristaudo|Il mio Drive|Crippo")

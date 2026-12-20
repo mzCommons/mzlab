@@ -22,7 +22,7 @@ The roadmap and the studies live in `mzlab-dati` (`ROADMAP.md`).
 - Anything about a copy of vendor software that is not official.
 
 ## New study or evaluation
-1. Write it in `mzlab-dati`, folder `mzlab-dati/docs/studi/<topic>/`. Open a PR there.
+1. Write it in `mzlab-dati`, folder `mzlab-dati/strategia/<topic>/` (index `strategia/LEGGIMI.md`). Open a PR there.
 2. In the public repo, write only what the code needs: the rule or the contract, in the matching `docs/agenti/` guide. Keep it short and without the study's reasoning.
 3. Cite the study by its title only: "study: <title> (private)". Do not link to it. Never copy its numbers.
 4. File the follow-up work as a GitHub issue with ID, evidence and acceptance checks (`docs/agenti/issue-workflow.md`).
