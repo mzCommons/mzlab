@@ -63,6 +63,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // added a value to table.pca and table.stats; the origin option `keep_origin` of convert.mzml). Limit compatibility to this exact chain, even if a future catalog changes again.
   // (the input port `snapshots` and the parameter `campaign` of annot.hazard)
   // (the parameter `cell_snr` of features.align)
+  // (the filter spec accepted by the nearest-feature step)
+  if (tools.includes("94165a6f8aef33a763c2e82c093dcb27fb11bca6315c7caefa5ce23cbd29c37b")) {
+    tools.push("0477cf97055e4be0a39ee0465d24938f18c9b7c6af4f7c05eb26e93f1b79652f");
+  }
   if (tools.includes("0477cf97055e4be0a39ee0465d24938f18c9b7c6af4f7c05eb26e93f1b79652f")) {
     tools.push("db23409632cc04b15c1b38180e2588bc2ef4d14c1b8cabe1b25a08349fa7724e");
   }

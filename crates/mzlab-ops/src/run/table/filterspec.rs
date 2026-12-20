@@ -182,6 +182,30 @@ fn method_json(job: &[(String, Value)]) -> String {
                 .collect();
             format!("\"istd_nearest\",\"istd\":[{}]", list.join(","))
         }
+        Some("istd_windows") => {
+            let text = param(job, "istd_windows")
+                .and_then(|v| v.str())
+                .unwrap_or("");
+            // "id:from-to, ...": one bad entry empties the list, which the view refuses, so nothing is dropped silently
+            let list: Option<Vec<String>> = text
+                .split(',')
+                .filter(|x| !x.trim().is_empty())
+                .map(window_entry)
+                .collect();
+            format!(
+                "\"istd_windows\",\"istd\":[{}]",
+                list.unwrap_or_default().join(",")
+            )
+        }
         _ => "\"none\"".to_string(),
     }
+}
+
+/// `3:5-12` (row id, RT window in min) as the JSON object of the view; `None` when it does not read.
+fn window_entry(x: &str) -> Option<String> {
+    let (id, w) = x.trim().split_once(':')?;
+    let (a, b) = w.split_once('-')?;
+    let id = id.trim().parse::<u32>().ok()?;
+    let (a, b) = (a.trim().parse::<f64>().ok()?, b.trim().parse::<f64>().ok()?);
+    (a.is_finite() && b.is_finite()).then(|| format!("{{\"id\":{id},\"from\":{a},\"to\":{b}}}"))
 }

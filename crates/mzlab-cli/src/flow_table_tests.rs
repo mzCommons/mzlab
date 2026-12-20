@@ -356,6 +356,24 @@ fn several_standards_and_the_proposal_give_the_view_of_the_page() {
         near.contains("\"istd\":{\"standards\":[{\"id\":1,"),
         "{near}"
     );
+    let win = run(
+        &d,
+        r#"{"normalize":"istd_windows","istd_windows":"1:0-5, 3:5-12"}"#,
+    )
+    .unwrap();
+    let want = page(
+        &t,
+        &s,
+        r#"{"normalize":{"method":"istd_windows","istd":[{"id":1,"from":0,"to":5},{"id":3,"from":5,"to":12}]},"filter":[]}"#,
+    );
+    assert_eq!(win, want);
+    assert!(win.contains("\"window\":[0,5]"), "{win}");
+    // an entry that does not read empties the list: an error, not a dropped standard
+    assert!(run(
+        &d,
+        r#"{"normalize":"istd_windows","istd_windows":"1:0-5, 3:x"}"#
+    )
+    .is_err());
     let prop = run(&d, r#"{"normalize":"istd_propose","istd_min_rate":0.5}"#).unwrap();
     let want = page(
         &t,

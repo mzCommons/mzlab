@@ -320,13 +320,11 @@ fn filter_tail_params() -> Vec<Param> {
             .unit("min")
             .doc("RT distance under which two rows may be duplicates; used with the duplicate m/z window only"),
         Param::boolean("require_ms2", "Require MS2").doc("An MS2 is linked to the peak; left empty, the rule is off"),
-        Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd", "istd_nearest", "istd_propose"])
+        Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd", "istd_nearest", "istd_windows", "istd_propose"])
             .default_str("none")
             .doc("Scale of the areas of each file: total area or median area")
             .tip("Scale each file by its total area, its median area, its dilution (pqn) or the area of the internal standard."),
-        Param::integer("istd_id", "Internal standard row")
-            .min(0.0)
-            .doc("Id of the row of the internal standard; used with the normalisation istd"),
+        Param::integer("istd_id", "Internal standard row").min(0.0).doc("Id of the row of the internal standard; used with the normalisation istd"),
         Param::number("istd_mz", "Internal standard m/z")
             .min(0.0)
             .doc("m/z of the internal standard, with its RT: the nearest row (5 ppm, 0.2 min) is the standard; used with the normalisation istd when no row id is set")
@@ -334,6 +332,9 @@ fn filter_tail_params() -> Vec<Param> {
         Param::text("istd_ids", "Standard rows")
             .doc("Ids of the rows of the internal standards, comma separated; used with the normalisation istd_nearest: each row takes the factor of the standard nearest in RT")
             .tip("Row ids of the internal standards, comma separated; each row is scaled by the nearest in RT."),
+        Param::text("istd_windows", "Standard windows")
+            .doc("With the normalisation istd_windows: one entry per standard as row id, colon, RT window in min, comma separated, e.g. 1:0-5, 3:5-12; a row in no window takes the nearest standard in RT and is counted as outside")
+            .tip("Standard and RT window, e.g. 1:0-5, 3:5-12."),
         Param::number("istd_min_rate", "Least detection rate")
             .min(0.0)
             .max(1.0)
