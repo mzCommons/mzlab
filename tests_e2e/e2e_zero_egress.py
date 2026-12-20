@@ -28,8 +28,8 @@ try:
         step("the MRM example files load and open", examples)
         def tabs():
             for t in pg.locator("[role=tab]").all()[:6]:
-                if t.is_visible(): t.click(); pg.wait_for_timeout(400)
-            pg.wait_for_timeout(1500)
+                if t.is_visible(): t.click(); frames(pg, 3)
+            pg.wait_for_load_state("networkidle")
         step("every visible tab opens", tabs)
         def same_origin():
             mine = f"127.0.0.1:{r.port}"
