@@ -53,10 +53,21 @@ function wire(p) {
   if (p._ddaTip || !p.cv) return; p._ddaTip = true;
   p.cv.addEventListener("mousemove", (/** @type {MouseEvent} */ e) => {
     const r = p.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const l = !e.buttons && (p._a?.lbls || []).find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && b.tip && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
-    if (l) tipShow(p, l.tip, e); else tipHide();
+    const l = !e.buttons && flagAt(p, x, y);
+    if (l && l.tip) tipShow(p, l.tip, e); else tipHide();
   });
   p.cv.addEventListener("mouseleave", tipHide);
+}
+/** The flag under the pointer: when boxes overlap (two flags in rows, a flag beside the m/z label of the next peak) the one whose triangle is closest wins, a numbered ▼
+ * before a ▽ on a tie, so the pointer never lands on the peak or label beside it. @param {Bag} p @param {number} x @param {number} y @returns {Bag | undefined} */
+function flagAt(p, x, y) {
+  let best, bd = Infinity;
+  for (const b of p._a?.lbls || []) {
+    if ((b.fl == null && !b.nb) || x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) continue;
+    const d = Math.hypot(x - (b.tx ?? b.x + b.w / 2), y - ((b.ty ?? b.y + b.h) - MARK / 2)) + (b.fl == null ? 0.5 : 0);
+    if (d < bd) { best = b; bd = d; }
+  }
+  return best;
 }
 /** Hides the text of a flag. */
 function tipHide() {
@@ -272,4 +283,4 @@ function diaPeak(I, p, D, d0, m) {
 function nav(I, p) {
   if (window.DDANAV) window.DDANAV.sync(I, p); else if (p.sid != null) loadScript("m:dda-naviga.js").then(() => drawSoon(p), () => {});
 }
-window.DDAMARK = { full, ms2, why, peak, dia, tipShow, tipHide };
+window.DDAMARK = { full, ms2, why, peak, dia, tipShow, tipHide, flagAt };

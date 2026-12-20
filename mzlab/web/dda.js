@@ -249,7 +249,7 @@ const DDA = (() => {
   function click(/** @type {Bag} */ p, /** @type {number} */ px, /** @type {number} */ py) {
     try {
       if (p.duo == null || !p._a || !p._a.lbls) return false;
-      const l = p._a.lbls.find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+      const l = window.DDAMARK && DDAMARK.flagAt(p, px, py);
       const s2 = target(p), D = ready(E.files[p.k].k); if (!s2 || !D) return false;
       if (!l) return peak(p, s2, D, px, py);
       if (l.fl != null) { selectMs2(s2, D.sid[l.fl], l.keep ? { parent: false, zoom: false } : {}).then(() => reveal(s2)); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
@@ -344,7 +344,7 @@ const DDA = (() => {
     try {
       if (p.duo == null || !p._a) return [];
       const f = E.files[p.k], D = ready(f.k), out = [];
-      const l = (p._a.lbls || []).find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+      const l = window.DDAMARK && DDAMARK.flagAt(p, px, py);
       const d0 = p._a.data[0].d, rt = D && d0.sid != null ? D.ms1.rt[D.ms1pos.get(d0.sid)] : null;
       if (l && D && rt != null) { const n = around(D, f, l.ion, rt).length; out.push({ label: I18N.t("dda.avg", { n }), tip: I18N.t("dda.avg.tip", { min: NEAR_MIN, max: NEAR_MAX }), fn: () => average(p, l.ion, rt) }); }
       const ion = l ? l.ion : m;
