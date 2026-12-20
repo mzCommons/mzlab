@@ -102,6 +102,7 @@
   },
   "PORTABLE-REST-CI": {
     "branch": "claude/portable-ci-check",
+    "checkout": "173c7cbcee0f4b3897246610e83cc17c",
     "created": 1797768231,
     "expires": 1797782631,
     "lease": 14400,
