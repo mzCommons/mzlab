@@ -85,6 +85,11 @@
   };
   /** `usePillars(text, id)` of a session: the pillars/1 of tp.pillars that the link slot reads from now on. A file made for another table is `err.pillars.table`: its
    *  `table.sha256` is not this table's (matched by bytes, never by name), or the engine finds another row count, id or m/z at `slots(id)`; the session then keeps what it had */
+  /** `useSemi(text, id)` of a session: the CSV of quant.semi_estimate that the semi slot reads from now on; a CSV of another table is `err.semi.table` (the engine checks the row count, ids and m/z at `slots(id)`) and the session keeps what it had */
+  const semiSetter = (/** @type {any} */ a, /** @type {any} */ s) => async (/** @type {string} */ text, /** @type {number} */ id) => {
+    const before = a.semi; a.semi = text;
+    try { await s.slots(id); } catch (e) { a.semi = before; throw e; }
+  };
   const pillarsSetter = (/** @type {any} */ a, /** @type {any} */ s) => async (/** @type {string} */ text, /** @type {number} */ id) => {
     const made = text ? ((() => { try { return JSON.parse(text); } catch (_) { return null; } })() || {}).table : null, sha = made && made.sha256;
     if (sha && sha !== s.sha) throw fail(JSON.stringify({ error_key: "err.pillars.table", params: { field: "sha256", detail: String(sha).slice(0, 12) + "…" } }));
@@ -93,7 +98,7 @@
   };
 
   /** a session on one table: `a` = { interp (optional, see interpFeed), base, bytes (.mzfeat), names (stems of the files), inputs ([{name, sha256}] of the table), pol, pool() (for the traces),
-   *  links (optional: the ms2links/1 text of features.ms2_link, read by the row and the MS2 slot), pillars (optional: the pillars/1 text of tp.pillars, read by the link slot) } */
+   *  links (optional: the ms2links/1 text of features.ms2_link, read by the row and the MS2 slot), pillars (optional: the pillars/1 text of tp.pillars, read by the link slot), semi (optional: the CSV of quant.semi_estimate, read by the semi slot) } */
   async function open(/** @type {any} */ a) {
     if (window.MZLAB_DESKTOP) return openNative(a);
     const m = await engine(a.base), bytes = /** @type {Uint8Array} */ (a.bytes), size = bytes.length;
@@ -111,7 +116,7 @@
       rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows_qc", w)).text()).hojas[0].filas,
       report: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_report(read, size, samples, spec, sha))),
       row: (/** @type {number} */ id) => JSON.parse(run(() => m.table_row(read, size, samples, id, a.links || ""))),
-      slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || ""))); },   // its own .wasm, fetched at the first Slots tab
+      slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || "", a.semi || ""))); },   // its own .wasm, fetched at the first Slots tab
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
       tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),
@@ -132,7 +137,7 @@
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
       ...interpFeed(a, bytes),
     };
-    return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s) });
+    return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s), useSemi: semiSetter(a, s) });
   }
 
   /** a `feat/grafo` kind of the app (the `chem` functions of molkit, natively), its error as {key, params} @param {string} kind @param {string} request */
@@ -167,7 +172,7 @@
       rows: async (/** @type {string} */ spec) => JSON.parse(await (await G.PIPEX.blobOf(await F(spec, "xlsx_rows_qc"))).text()).hojas[0].filas,
       report: async (/** @type {string} */ spec) => JSON.parse(await V("report", spec)),
       row: async (/** @type {number} */ id) => JSON.parse(await V("row", "", { id, links: a.links || "" })),
-      slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),
+      slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "", semi: a.semi || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
       diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params, current = () => true) => {
@@ -191,7 +196,7 @@
       file: F,
       ...interpFeed(a, bytes, built => { gate = built.then(async t => { sha = await G.UNT.sha256Hex(t); }, () => undefined); }),
     };
-    return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s) });
+    return Object.assign(s, { useLinks: linksSetter(a, s.row), usePillars: pillarsSetter(a, s), useSemi: semiSetter(a, s) });
   }
 
   // ------------------------------------------------------------ step 5: quality control

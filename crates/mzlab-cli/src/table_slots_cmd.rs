@@ -9,24 +9,30 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table slots: what fills each slot of the feature view of one row (feature-slots/1).
 
-usage: mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--pillars PILLARS.json] [--json] [--out PATH]
+usage: mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--pillars PILLARS.json] [--estimates SEMI.csv] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the ms2 slot lists the links of the row (file, index SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --pillars F   the pillars/1 of tp.pillars (`flow run`) for this table: the link slot shows the row's three pillars of the link to its parent (MS2, RT shift, kinetics: sign, reason, numbers)
+  --estimates F the CSV of quant.semi_estimate (`quant semi`) for this table: the semi slot shows the estimate of the row with its 90 % interval, never calibrated; without it the slot is empty (no standards)
   --json        accepted: the answer is always JSON
   --out PATH    write there instead of the standard output
 
-Slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim, link. Each has `state` (filled: the table holds evidence; empty: nothing yet; na: this table cannot hold it, `reason` says why),
+Slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim, link, semi. Each has `state` (filled: the table holds evidence; empty: nothing yet; na: this table cannot hold it, `reason` says why),
 `evidence` (the numbers the table has, else null), `source` (output, step that writes it, input files with SHA-256) when filled, and `fill` (the Flow step and the command) when not.
-Exit codes: 0 ok; 2 usage (no --id); 3 --links or --pillars is not of this table (err.ms2links.table, err.pillars.table); 4 table, samples, links or pillars missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage (no --id); 3 --links, --pillars or --estimates is not of this table (err.ms2links.table, err.pillars.table, err.semi.table); 4 table, samples, links, pillars or semi missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
 
 type Job = RowJob;
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
-    row_job(args, "table slots", HELP, &["--links", "--pillars"])
+    row_job(
+        args,
+        "table slots",
+        HELP,
+        &["--links", "--pillars", "--estimates"],
+    )
 }
 
 fn answer(j: &Job) -> Result<(String, bool)> {
@@ -44,6 +50,7 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         &name,
         &links_of(j.parsed.get("--links").map(std::path::Path::new))?,
         &links_of(j.parsed.get("--pillars").map(std::path::Path::new))?,
+        &links_of(j.parsed.get("--estimates").map(std::path::Path::new))?,
     )?;
     Ok((text + "\n", proposed))
 }

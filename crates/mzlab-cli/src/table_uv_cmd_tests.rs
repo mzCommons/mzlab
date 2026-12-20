@@ -188,6 +188,7 @@ fn the_catalog_knows_the_command_and_the_slot_names_it() {
         "t.mzfeat",
         "",
         "",
+        "",
     )
     .unwrap();
     assert!(

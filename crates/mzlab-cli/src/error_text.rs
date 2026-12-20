@@ -175,6 +175,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.flow.screen.csv" => "add the missing column to the header: name, InChIKey or SMILES, formula or mass (optional rt, fragments)",
         "err.ms2links.table" => "give the ms2links/1 that `flow run` wrote with features.ms2_link for this same table",
         "err.pillars.table" => "give the pillars/1 that `flow run` wrote with tp.pillars for this same table",
+        "err.semi.table" => "give the CSV that `mzlab-cli quant semi` (or the step quant.semi_estimate) wrote for this same table",
         "err.card.decisions" => "give the feature-decisions/1 of this row: `mzlab-cli schema feature-decisions/1` shows its keys",
         "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",

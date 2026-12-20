@@ -109,6 +109,7 @@ mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--p
 | `--links` | string | ms2links/1 file |
 | `--pillars` | string | pillars/1 file |
 | `--out` | path | output file |
+| `--estimates` | string | quant.semi_estimate CSV |
 
 Output: JSON, schema `feature-slots/1`.
 

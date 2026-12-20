@@ -28,11 +28,12 @@
 .tp .tpsl-uvc svg{width:100%;max-height:150px}.tp .tpsl-uvc .ax{stroke:var(--muted);fill:none}.tp .tpsl-uvc .a{stroke:var(--fg);fill:none;stroke-width:1.2}.tp .tpsl-uvc .d{stroke:var(--muted);fill:none;stroke-dasharray:4 3}
 .tp .tpsl-uvc .lm{stroke:var(--ok);stroke-dasharray:2 2}.tp .tpsl-uvc text{fill:var(--muted);font-size:9px}`;
 
-  const TITLE = /** @type {Record<string, string>} */ ({ structure: "Structure", xic: "Peak / XIC", kinetics: "Kinetics", ms2: "MS2", isotopes: "Isotopes / adducts", uv: "UV-Vis", sim: "SIM / MRM", link: "Link to parent" });
+  const TITLE = /** @type {Record<string, string>} */ ({ structure: "Structure", xic: "Peak / XIC", kinetics: "Kinetics", ms2: "MS2", isotopes: "Isotopes / adducts", uv: "UV-Vis", sim: "SIM / MRM", link: "Link to parent", semi: "Semi-quantitative estimate" });
   const STATE = /** @type {Record<string, string>} */ ({ filled: "✓ filled", empty: "○ empty", na: "– not applicable" });
   const WHY = /** @type {Record<string, string>} */ ({
     no_identity: "this table holds no identity", files_do_not_cover: "no file covers this feature", no_time_axis: "the files have no time axis (two or more times are needed)",
     not_a_transition_table: "this is not a transition table", not_linked: "tp.link did not interpret this row (the parent itself, or a row it left out)",
+    no_standards: "no standards were given, so there is no estimate", no_area: "this feature has no peak area to estimate from", is_standard: "this feature is a standard itself", not_estimated: "the estimate table has no line for this feature",
   });
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const num = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "–");
@@ -48,6 +49,7 @@
     if (s.slot === "isotopes") return p(`M+1/M ${num(e.iso_m1, 3)}${e.adduct ? ` · ${esc(e.adduct)}` : ""}${e.family_size ? ` · ${e.family_size} ions in the family` : ""}`);
     if (s.slot === "sim") return p(`Q1 ${num(e.q1, 3)} → Q3 ${num(e.q3, 3)}`);
     if (s.slot === "link") return pillars(e);
+    if (s.slot === "semi") return p(`About ${num(e.estimate, 3)} ${esc(e.unit)} (90 % interval ${num(e.low, 3)}–${num(e.high, 3)}, ×${num(e.factor, 2)}) · ${esc(e.model)} model, ${esc(e.domain)} the standards' retention range · not calibrated`);
     return "";
   }
 
@@ -91,7 +93,7 @@
 
   /** what an empty or n/a slot says: why, then the step and the command that fill it */
   function missing(/** @type {Slot} */ s) {
-    const f = s.fill || { step: null, command: null }, why = s.state === "na" ? WHY[s.reason || ""] || s.reason || "not applicable" : "nothing in this table yet";
+    const f = s.fill || { step: null, command: null }, why = s.state === "na" ? WHY[s.reason || ""] || s.reason || "not applicable" : (s.reason && WHY[s.reason]) || "nothing in this table yet";
     const how = [f.step ? `step <code>${esc(f.step)}</code>` : "", f.command ? `<code>${esc(f.command)}</code>` : ""].filter(Boolean).join(" or ");
     return p(`${esc(why[0].toUpperCase() + why.slice(1))}.`) + (s.state === "empty" && how ? p(`Fill it with ${how}.`, "m") : "");
   }

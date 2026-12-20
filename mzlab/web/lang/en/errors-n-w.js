@@ -122,6 +122,7 @@ I18N.add("en", {
   "err.peak.shapeGate": "A peak-shape gate takes min_half as a whole number of scans, max_fwhm in seconds (0 or more) and max_asym as 0 (off) or at least 1; got {name}={value}.",
   "err.pfas.input": "A table or an MS2 file cannot be read: {detail}.",
   "err.pfas.empty": "The table has no feature to look at.",
+  "err.semi.table": "The estimates file does not belong to this table: {field} ({detail}). Give the CSV that quant.semi_estimate wrote for this same table.",
   "err.pillars.table": "The pillars file does not belong to this table: {field} ({detail}). Give the pillars/1 that tp.pillars wrote for this same table.",
   "err.parent.adduct": "The adduct {adduct} is not in the adduct table: use one of [M+H]+, [M+NH4]+, [M+Na]+, [M+K]+, [M-H]-, [M+Cl]-, [M+HCOO]-.",
   "err.parent.formula": "The formula {formula} cannot go through the adduct table (isotope labels and charged formulas are outside it), so the parent card cannot list its adducts.",
