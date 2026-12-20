@@ -1,5 +1,5 @@
 //! The MS2 matches on the real 3200 series of the private data repository (skipped without it): the experiments, their traces and the rows they
-//! do and do not get. Every number comes from its `scratchpad/tabui_ms2_lr_truth.json`; none is written here.
+//! do and do not get. Every number comes from its `verita-test/tabui_ms2_lr_truth.json`; none is written here.
 
 use mzlab_feat::legacy::lr::ms2::pool;
 use mzlab_feat::legacy::lr::ms2link::State;
@@ -11,12 +11,12 @@ use common::*;
 
 #[test]
 fn the_experiments_of_the_real_series_are_found_and_matched_as_the_truth_says() {
-    let Some(data) = root() else {
+    let Some(truth_file) = ms2_truth() else {
         eprintln!("SKIP lr_ms2link_dati: no data repository (MZLAB_DATI)");
         return;
     };
     let truth: Value = serde_json::from_str(
-        &std::fs::read_to_string(data.join("scratchpad/tabui_ms2_lr_truth.json")).unwrap(),
+        &std::fs::read_to_string(&truth_file).unwrap(),
     )
     .unwrap();
     let full: Vec<String> = truth["full_files"]

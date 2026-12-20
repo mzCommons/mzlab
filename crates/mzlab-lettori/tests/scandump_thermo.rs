@@ -1,4 +1,4 @@
-//! The scandump/1 dumps of RFR (private corpus, `scratchpad/rfr/<file>.scandump.jsonl.gz`) against our reader (docs/agenti/scandump.md): for each dump the example `thermo_scandump`
+//! The scandump/1 dumps of RFR (private corpus, `verita-test/rfr/<file>.scandump.jsonl.gz`) against our reader (docs/agenti/scandump.md): for each dump the example `thermo_scandump`
 //! reads the same `.raw` and `tools/rosina/scandump_compare.py` writes the report. The test reports; it fails only on the fields listed in `VERIFICATI`
 //! (compared at least once, no difference, nothing missing on our side). Skipped without `MZLAB_DATI`.
 #![cfg(feature = "thermo")]
@@ -72,7 +72,7 @@ fn our(raw: &Path, out: &Path) -> bool {
 
 #[test]
 fn scandump_thermo() {
-    let Some(dir) = dati_percorsi::path("scratchpad/rfr") else {
+    let Some(dir) = dati_percorsi::path("verita-test/rfr") else {
         eprintln!("SKIP scandump_thermo: no data repository or no dumps of RFR");
         return;
     };

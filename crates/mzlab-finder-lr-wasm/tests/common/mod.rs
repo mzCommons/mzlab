@@ -260,7 +260,12 @@ pub fn linked(mut d: lr::LrDig, idxs: &[Vec<u8>], ms2: &[&Vec<u8>]) -> lr::LrDig
 
 /// The private data repository (with the truth of the MS2 tests), if there is one: see `tools/dati_percorsi.rs`.
 pub fn root() -> Option<PathBuf> {
-    dati_percorsi::path("scratchpad/tabui_ms2_lr_truth.json").and(dati_percorsi::radice())
+    ms2_truth().and(dati_percorsi::radice())
+}
+
+/// The truth file of the MS2 tests, under its current or its old folder name.
+pub fn ms2_truth() -> Option<PathBuf> {
+    dati_percorsi::path("verita-test/tabui_ms2_lr_truth.json")
 }
 
 pub fn index_of_file(path: &std::path::Path) -> Vec<u8> {

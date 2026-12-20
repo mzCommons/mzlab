@@ -192,7 +192,7 @@ pub fn require(rows: &[Ratio]) {
     assert!(all.is_empty(), "{}", all.join("\n"));
 }
 
-/// The native file (or folder) a truth belongs to: the path of the truth under `scratchpad/rosina/verita/`, without `.verita.json`, under `dati/formati/`.
+/// The native file (or folder) a truth belongs to: the path of the truth under `verita-test/rosina/verita/`, without `.verita.json`, under `dati/formati/`.
 fn set_of(native: &Path) -> Option<mzlab_core::readers::FileSet> {
     use mzlab_core::readers::{FileSet, Member};
     fn member(p: &Path, name: String) -> Option<Member> {
@@ -265,7 +265,7 @@ pub fn tolerance_of(v: &Value, base: Tol) -> Tol {
     }
 }
 
-/// The real corpus: every truth under `scratchpad/rosina/verita/` that `filtro` accepts (it gets the path relative to that folder, without `.verita.json`) is compared with its native
+/// The real corpus: every truth under `verita-test/rosina/verita/` that `filtro` accepts (it gets the path relative to that folder, without `.verita.json`) is compared with its native
 /// file under `dati/formati/`. Skipped without the private data repository (`MZLAB_DATI`); `tol` is the default of the family, a truth may override it (`tolleranza_di`).
 pub fn corpus(
     family: &str,
@@ -273,7 +273,7 @@ pub fn corpus(
     tol: Tol,
     file_path: fn(&str) -> Option<PathBuf>,
 ) {
-    let Some(dir) = file_path("scratchpad/rosina/verita") else {
+    let Some(dir) = file_path("verita-test/rosina/verita") else {
         eprintln!("SKIP verita_{family}: no data repository");
         return;
     };

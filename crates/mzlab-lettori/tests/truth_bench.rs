@@ -155,7 +155,7 @@ fn test_path(rel: &str) -> Option<std::path::PathBuf> {
     ROOT.get().map(|r| r.join(rel)).filter(|p| p.exists())
 }
 
-/// `corpus` finds the truth under `scratchpad/rosina/verita/`, the native file under `dati/formati/` with the same relative path, opens it and compares.
+/// `corpus` finds the truth under `verita-test/rosina/verita/`, the native file under `dati/formati/` with the same relative path, opens it and compares.
 #[test]
 fn the_corpus_walks_a_built_folder() {
     let root = std::env::temp_dir().join(format!("rosina-banco-{}", std::process::id()));
@@ -175,14 +175,14 @@ fn the_corpus_walks_a_built_folder() {
         ),
     )
     .unwrap();
-    let vdir = root.join("scratchpad/rosina/verita/aperti/prova");
+    let vdir = root.join("verita-test/rosina/verita/aperti/prova");
     std::fs::create_dir_all(&vdir).unwrap();
     let mut v = truth_of(&scan);
     // the rounding of the numpress codec: m/z by Da, intensities within 1e-3 of the maximum
     v["tolleranza"] = json!({"mz_ppm": null, "mz_da": 1e-3, "intensita_rel": 1e-3});
     std::fs::write(vdir.join("campione.mzML.verita.json"), v.to_string()).unwrap();
     ROOT.set(root.clone()).unwrap();
-    let dir = test_path("scratchpad/rosina/verita").unwrap();
+    let dir = test_path("verita-test/rosina/verita").unwrap();
     let files = truth::truths_in(&dir);
     assert_eq!(files.len(), 1);
     let v = truth::read(&files[0]).unwrap();
