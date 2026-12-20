@@ -4,6 +4,14 @@ axe-playwright-python==0.1.9 \
     --hash=sha256:101d3a69fd9e4e064164250aeb375eb31c37a749ff81aff9915c12ac430497ac \
     --hash=sha256:eb5feb0111dd55c69932a61def7029aa84e414af6245f84165b2d349bd1184c1
     # via -r tools/requirements-ci.in
+dmgbuild==1.6.5 \
+    --hash=sha256:c5cbeec574bad84a324348aa7c36d4aada04568c99fb104dec18d22ba3259f45 \
+    --hash=sha256:e19ab8c5e8238e6455d9ccb9175817be7fd62b9cdd1eef20f63dd88e0ec469ab
+    # via -r tools/requirements-ci.in
+ds-store==1.3.4 \
+    --hash=sha256:6d8ae662921846c96b03c244a92aab19a5b4fb3d9cada118fc83cace9250f049 \
+    --hash=sha256:fc9f8cac2fc9274c7271288c4a1b0802fa418489cded5e28363a35fa5061294a
+    # via dmgbuild
 greenlet==3.5.6 \
     --hash=sha256:0616b8f878098c5681fd8f0dc92d887551717402342a70f0abcbfea5f5ad8a44 \
     --hash=sha256:06c0e933290fba8ffe53ead4ae1b8044b0e9754b75cebf381aa2bc3e50d82fac \
@@ -85,6 +93,12 @@ greenlet==3.5.6 \
     --hash=sha256:fe3170a69fe039b18ad18171e66faa9a75f6fe9d78f968fd9b54e09fbd714d81 \
     --hash=sha256:fea4427d1ffdb3b523d7daa6712038428a4c16c450b9777bdd1221cfee0eab49
     # via playwright
+mac-alias==2.2.4 \
+    --hash=sha256:a505a1d3f5b7c0919db7b9a49bcc0d0bad2575189034206ac2ec722b9acd3999 \
+    --hash=sha256:c20f95f75d7f966dd8ea2f84c317d4ff4abee0db9cc8a13b454891c15aa04226
+    # via
+    #   dmgbuild
+    #   ds-store
 numpy==2.5.5 \
     --hash=sha256:08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db \
     --hash=sha256:095113ee2ceab6a9501b184eff5ea806973d3a63d74a8cbc15e4911e754da9c1 \
