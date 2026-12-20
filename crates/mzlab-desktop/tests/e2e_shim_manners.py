@@ -73,7 +73,7 @@ try:
             def style():
                 css = lambda sel, prop: pg.evaluate("([s, p]) => getComputedStyle(document.querySelector(s))[p]", [sel, prop])
                 assert css("header", "userSelect") == "none", "the header is selectable text"
-                assert css("#sb-toggle", "userSelect") == "none" and css("#sb-toggle", "cursor") == "default", "buttons select or show a hand"
+                assert css("#sb-toggle", "userSelect") == "none" and css("#sb-toggle", "cursor") == "pointer", "buttons select or show no hand"
                 assert css("#mx-td", "userSelect") == "text" and css("#mx-in", "userSelect") == "text", "a table or a field cannot be selected"
                 assert css("#mx-p", "userSelect") != "none", "a value cannot be selected"
                 assert css("html", "overscrollBehaviorY") == "none", "the page bounces or swipes back"
