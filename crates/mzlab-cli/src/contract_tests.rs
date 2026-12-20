@@ -47,7 +47,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["quant", "carryover", "/no/t.csv", "--samples", "/no/s.json"],
     &["quant", "semi", "/no/t.mzfeat", "--standards", "/no/s.csv"],
     &["quant", "ion-ratio", "/no/x.mzML", "--standards", "x.mzML"],
-    &["file", "convert", "/nonexistent/x.mzML", "--out", "/n/o"],
+    &["file", "convert", "/nonexistent/x.mzML", "--out", "/tmp"],
     &[
         "file",
         "figure",
