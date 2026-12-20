@@ -100,6 +100,19 @@
     ],
     "seen": 1797702323
   },
+  "PORTABLE-REST-CI": {
+    "branch": "claude/portable-ci-check",
+    "created": 1797768231,
+    "expires": 1797782631,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "tests/test_portable_zip_check.py",
+      "tools/portable_zip_check.py"
+    ],
+    "seen": 1797768231
+  },
   "UI-PANEL-CHIP": {
     "branch": "claude/panel-chip-4896",
     "checkout": "cb9205f0216345abb99c6d81928be719",
