@@ -10,10 +10,8 @@ fn the_row_without_signal_gets_no_ms2_scans() {
         eprintln!("SKIP lr_ms2_real: no data repository (MZLAB_DATI)");
         return;
     };
-    let truth: Value = serde_json::from_str(
-        &std::fs::read_to_string(&truth_file).unwrap(),
-    )
-    .unwrap();
+    let truth: Value =
+        serde_json::from_str(&std::fs::read_to_string(&truth_file).unwrap()).unwrap();
     let list = |k: &str| -> Vec<String> {
         truth[k]
             .as_array()

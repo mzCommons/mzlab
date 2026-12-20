@@ -15,10 +15,8 @@ fn the_experiments_of_the_real_series_are_found_and_matched_as_the_truth_says() 
         eprintln!("SKIP lr_ms2link_dati: no data repository (MZLAB_DATI)");
         return;
     };
-    let truth: Value = serde_json::from_str(
-        &std::fs::read_to_string(&truth_file).unwrap(),
-    )
-    .unwrap();
+    let truth: Value =
+        serde_json::from_str(&std::fs::read_to_string(&truth_file).unwrap()).unwrap();
     let full: Vec<String> = truth["full_files"]
         .as_array()
         .unwrap()
