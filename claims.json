@@ -41,6 +41,7 @@
   },
   "DDA-FLAG-HIT": {
     "branch": "claude/dda-flag-hit",
+    "checkout": "7036e7e785db4eda82cb675395bfa18c",
     "created": 1797786682,
     "expires": 1797801082,
     "lease": 14400,
