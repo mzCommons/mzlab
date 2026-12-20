@@ -54,6 +54,23 @@
     ],
     "seen": 1797766851
   },
+  "NA-CELL-SNR": {
+    "branch": "claude/na-cell-snr",
+    "created": 1797768677,
+    "expires": 1797783077,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/align.rs",
+      "crates/mzlab-feat/src/aligned.rs",
+      "crates/mzlab-feat/src/aligned_ops.rs",
+      "crates/mzlab-feat/src/aligned_perm.rs",
+      "crates/mzlab-feat/src/export.rs",
+      "crates/mzlab-feat/src/store.rs",
+      "crates/mzlab-feat/src/store_read.rs"
+    ],
+    "seen": 1797768677
+  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
