@@ -39,6 +39,20 @@
     ],
     "seen": 1797716000
   },
+  "DDA-FLAG-HIT": {
+    "branch": "claude/dda-flag-hit",
+    "created": 1797786682,
+    "expires": 1797801082,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/dda.js",
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_dda_flag_hit.py"
+    ],
+    "seen": 1797786682
+  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
