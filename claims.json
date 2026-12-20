@@ -58,6 +58,18 @@
     ],
     "seen": 1797702323
   },
+  "PRIVATE-DOCS-FOLLOWUP": {
+    "branch": "claude/private-docs-followup",
+    "created": 1797766755,
+    "expires": 1797781155,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log-2026-11.md",
+      "docs/studies/ROSINA.md"
+    ],
+    "seen": 1797766755
+  },
   "night-5056a": {
     "branch": "claude/night-telefono-ms3",
     "created": 1797759606,
