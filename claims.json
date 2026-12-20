@@ -13,6 +13,21 @@
     ],
     "seen": 1797767536
   },
+  "ABOUT-TEXT": {
+    "branch": "claude/about-description",
+    "created": 1797799233,
+    "expires": 1797813633,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tauri.conf.json",
+      "mzlab/web/lang/en/help-header.js",
+      "tests_e2e/e2e6.py",
+      "tests_e2e/e2e_header.py",
+      "tests_e2e/e2e_nome.py"
+    ],
+    "seen": 1797799233
+  },
   "CI-AREE-MINORS": {
     "branch": "claude/pytest-aree-minors",
     "checkout": "8d97e538fa0c48ab8b30b57be5aa9dd8",
