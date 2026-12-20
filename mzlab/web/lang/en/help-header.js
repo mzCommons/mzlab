@@ -1,7 +1,7 @@
 I18N.add("en", {
   "help.header.build": "Version {version} · {date}",
   "help.header.build.tip": "Build {commit}",
-  "help.header.legal": "For research and teaching only.",
+  "help.header.legal": "For research and teaching. Not for clinical, forensic or regulatory decisions.",
   "help.header.legal.link": "Legal notes",
   "help.header.community": "Questions & ideas",
   "help.header.cite": "Copy citation",
@@ -14,7 +14,7 @@ I18N.add("en", {
   "help.header.docs": "Documentation",
   "help.header.download": "Download desktop app",
   "help.header.motto": "Open tools for open science",
-  "help.header.body": "A free, open-source LC-MS tool. Files are processed locally on your device.",
+  "help.header.body": "A free, open-source tool for mass spectrometry data. Files are processed locally on your device.",
   "help.header.contact": "Help & contact",
   "help.header.public": "GitHub Discussions · Public",
   "help.header.offer": "Offer a file",

@@ -34,7 +34,7 @@ try:
         def helpq():
             assert pg.locator(".hq:visible").count() == 1, "only the general (i) is left"
             pg.locator('button.hq[data-help=header]').click(); shown("#helppop")
-            tx = pg.inner_text("#helppop"); assert pg.is_visible("#helppop") and "free, open-source LC-MS tool" in tx, tx[:200]
+            tx = pg.inner_text("#helppop"); assert pg.is_visible("#helppop") and "free, open-source tool for mass spectrometry data" in tx, tx[:200]
             pg.screenshot(path=SH + "71_help.png")
             pg.keyboard.press("Escape"); gone("#helppop"); assert not pg.is_visible("#helppop")
             tt = pg.evaluate("document.querySelector('.pnl.chrom .ttl').title"); assert pg.evaluate("I18N.t('panel.rename.hint')") in tt and "F2" in tt, tt

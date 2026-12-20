@@ -26,7 +26,7 @@ try:
             build = pg.locator("#helppop .identity small")
             assert build.inner_text().startswith("Version ") and build.inner_text().count("·") == 1
             assert build.get_attribute("title").startswith("Build ") and "{" not in pg.inner_text("#helppop")
-            assert "For research and teaching only." in pg.inner_text("#helppop .ifoot")
+            assert "For research and teaching. Not for clinical, forensic or regulatory decisions." in pg.inner_text("#helppop .ifoot")
             repo = "https://github.com/mzCommons/mzlab"
             assert pg.get_attribute("#helppop .ifoot a", "href") == repo + "/blob/main/LEGAL.md"
             assert pg.get_attribute("#helppop [data-docs]", "href") == "https://mzcommons.github.io/mzlab/docs/"
