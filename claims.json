@@ -53,5 +53,18 @@
       "tests_e2e/e2e_ident_librerie.py"
     ],
     "seen": 1797732831
+  },
+  "night-5056d": {
+    "branch": "claude/fix-frammento-campagna",
+    "created": 1797740884,
+    "expires": 1797755284,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/ricerca-frammento-campi.js",
+      "tests_e2e/e2e_ident_campagna.py"
+    ],
+    "seen": 1797740884
   }
 }
