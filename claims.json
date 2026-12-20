@@ -12,18 +12,6 @@
     ],
     "seen": 1797716000
   },
-  "INT-STALE-FRAG": {
-    "branch": "claude/lcms-review-flow-2",
-    "checkout": "9a899cf36c3f4da890cce7d03203eeee",
-    "created": 1797754370,
-    "expires": 1797783170,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_ricerca_frammento.py"
-    ],
-    "seen": 1797754370
-  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
