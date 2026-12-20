@@ -60,6 +60,7 @@
   },
   "PRIVATE-DOCS-FOLLOWUP": {
     "branch": "claude/private-docs-followup",
+    "checkout": "fd2a059fb502440faacceffb03e36957",
     "created": 1797766755,
     "expires": 1797781155,
     "lease": 14400,
