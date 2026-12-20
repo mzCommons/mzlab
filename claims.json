@@ -26,22 +26,6 @@
     ],
     "seen": 1797716000
   },
-  "LIB-CATALOG-LOCAL-5027": {
-    "branch": "claude/lib-catalog-persist",
-    "checkout": "761abbbb155146d6bdaa67a060fc5291",
-    "created": 1797767385,
-    "expires": 1797788985,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/drop-biblioteca.js",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-scarica.js",
-      "tests/test_libreria_scarica.py"
-    ],
-    "seen": 1797767385
-  },
   "MZLIB-SAFE-ADD-5027": {
     "branch": "claude/mzlib-safe-add-rest",
     "checkout": "563f6208678a4ca591ab5a1597ac0ffd",
