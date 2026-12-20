@@ -252,7 +252,7 @@ jobs:
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
       # The Mac window: Tauri skips the Finder styling on a CI runner, so the .dmg it made is a plain window with two small icons. Rebuild it from the same .app with
-      # dmgbuild (no Finder; tools/dmg_settings.py, art of tools/make_installer_art.py). If anything fails the .dmg of Tauri stays as it was.
+      # dmgbuild (no Finder, hashed in tools/requirements-ci.txt; tools/dmg_settings.py, art of tools/make_installer_art.py). If anything fails the .dmg of Tauri stays as it was.
       - name: Styled .dmg (macOS)
         if: runner.os == 'macOS'
         continue-on-error: true
@@ -261,9 +261,8 @@ jobs:
           set -euo pipefail
           b=target/universal-apple-darwin/desktop/bundle
           app=$(ls -d "$b"/macos/*.app | head -n 1); old=$(ls "$b"/dmg/*.dmg | head -n 1)
-          python3 -m pip install --quiet dmgbuild==1.6.5
           tiffutil -cathidpicheck crates/mzlab-desktop/dmg-background.png crates/mzlab-desktop/dmg-background@2x.png -out "$RUNNER_TEMP/bg.tiff"
-          python3 -m dmgbuild -s tools/dmg_settings.py -D app="$app" -D background="$RUNNER_TEMP/bg.tiff" mzLab "$RUNNER_TEMP/new.dmg"
+          python -m dmgbuild -s tools/dmg_settings.py -D app="$app" -D background="$RUNNER_TEMP/bg.tiff" mzLab "$RUNNER_TEMP/new.dmg"
           hdiutil attach "$RUNNER_TEMP/new.dmg" -mountpoint "$RUNNER_TEMP/vol" -nobrowse -quiet
           ok=true; [ -d "$RUNNER_TEMP/vol/$(basename "$app")" ] && [ -e "$RUNNER_TEMP/vol/Applications" ] && [ -f "$RUNNER_TEMP/vol/.DS_Store" ] || ok=false
           hdiutil detach "$RUNNER_TEMP/vol" -quiet

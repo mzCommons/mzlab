@@ -3,3 +3,4 @@
 numpy
 playwright
 axe-playwright-python==0.1.9
+dmgbuild==1.6.5
