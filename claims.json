@@ -15,6 +15,7 @@
   },
   "ABOUT-TEXT": {
     "branch": "claude/about-description",
+    "checkout": "7036e7e785db4eda82cb675395bfa18c",
     "created": 1797799233,
     "expires": 1797813633,
     "lease": 14400,
