@@ -68,13 +68,34 @@ try:
             wait_for_js(pg, "document.querySelector('#pal-in').value.includes('tol 0.003da')")
             wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('±0.003')")
             assert pg.evaluate("document.querySelector('#pal-f-unit').value") == "mda"
-            # a value out of range changes nothing and says so
             before = pg.input_value("#pal-in")
+            # an intensity out of range: the number gate of the page (campi.js) gives the old value back and says why; the search text is not touched
             pg.fill("#pal-f-min", "150"); pg.dispatch_event("#pal-f-min", "change")
-            assert pg.input_value("#pal-in") == before and "Nothing was changed" in pg.inner_text("#pal-f-note")
+            assert pg.input_value("#pal-in") == before and pg.input_value("#pal-f-min") == "10", (pg.input_value("#pal-in"), pg.input_value("#pal-f-min"))
+            wait_for_js(pg, "[...document.querySelectorAll('[role=status]')].some(m=>!m.hidden && /100/.test(m.textContent))")
+            # a tolerance out of range (the gate has no bound for it): the fields refuse in their own note and change nothing
+            pg.fill("#pal-f-tol", "99999"); pg.select_option("#pal-f-unit", "ppm")
+            assert pg.input_value("#pal-in") == before and "Nothing was changed" in pg.inner_text("#pal-f-note"), (pg.input_value("#pal-in"), pg.inner_text("#pal-f-note"))
             # a text that is not a fragment search hides the fields
             pg.fill("#pal-in", "caffeine"); assert not pg.is_visible("#pal-f")
         step("tolerance (ppm, mDa, Da) and least intensity are fields that rewrite the search; the basis is stated; out of range is refused", fields)
+        def stale():
+            # an older search whose answer comes late (the first request is held back) must not repaint the fields or the marks of the newer one
+            pg.evaluate("""(()=>{window.__held=[];window.__setCalls=[];const f=window.fetch.bind(window);
+              window.fetch=(u,o)=>{const s=String(u);if(s.includes('op=find')&&s.includes('7ppm')){return new Promise(res=>window.__held.push(()=>res(f(u,o))))}return f(u,o)};
+              const set=RICMARCHE.set;RICMARCHE.set=(cur,found)=>{window.__setCalls.push(cur);return set(cur,found)}})()""")
+            opn(); pg.fill("#pal-in", f"frag {frag} tol 7ppm min 10")
+            wait_for_js(pg, "window.__held.length > 0")
+            pg.fill("#pal-in", f"frag {frag} tol 3ppm min 20")
+            wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('±3')")
+            wait_for_js(pg, "document.querySelector('#pal-f-tol').value === '3'")
+            n = pg.evaluate("window.__setCalls.length")
+            pg.evaluate("window.__held.splice(0).forEach(g=>g())")
+            wait_for_js(pg, f"window.__setCalls.length > {n}")
+            wait_for_js(pg, "window.__setCalls.at(-1) === false")
+            v = pg.evaluate("[document.querySelector('#pal-f-tol').value, document.querySelector('#pal-f-min').value, document.querySelector('#pal-l').innerText.includes('±3'), document.querySelector('#pal-l').innerText.includes('±7')]")
+            assert v == ["3", "20", True, False], v
+        step("a late answer of an older search leaves the fields, the rows and the marks of the newest one", stale)
         def marks():
             ok = pg.evaluate("window.RICMARCHE && typeof RICMARCHE.draw === 'function'")
             assert ok
