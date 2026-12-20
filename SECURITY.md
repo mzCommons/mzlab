@@ -23,3 +23,4 @@ Only the latest release of the desktop app and the version of the site published
 - Dependencies are watched by Dependabot (Cargo, pip, GitHub Actions; weekly, never merged automatically) and checked by `cargo-deny` (advisories and licences).
 - CodeQL scans the JavaScript and Rust code every week.
 - A CycloneDX software bill of materials (SBOM) is attached to every release.
+- Every release file carries a build provenance attestation: `gh attestation verify FILE --repo mzCommons/mzlab` checks that it was built by the release workflow of this repository.
