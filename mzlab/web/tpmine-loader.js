@@ -48,7 +48,6 @@
   /** @type {any} */ (window).TPLAZY = { load: lazyLoad, loadNow: lazyLoadNow, warm: warmLazy, whenLoaded: () => loaded || Promise.resolve() };
 
   // never async=false: such tags join the page's single in-order queue behind carica.js's scripts (shell.js, the modules), so the tools would wait for the whole page
-  /** @param {string} name */
   /** @param {string} name @param {number} [again] @returns {Promise<void>} */
   function runScript(name, again) {          // a network hiccup on one file (ERR_FAILED under load) is tried once more before the whole package is given up
     return new Promise((/** @type {any} */ res, rej) => {
