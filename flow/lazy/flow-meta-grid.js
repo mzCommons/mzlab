@@ -282,6 +282,7 @@
       mg.recompute(); mg.drawHead(); mg.drawRows(); mg.noteOfActive();
       clearTimeout(mg.timer);
       mg.timer = window.setTimeout(async () => {
+        if (mg.S.samples[mg.input.name] !== d) return;      // another writer (a table just read, a redrawn grid) holds the list now: this older copy must not write over it
         try {
           await F.samplesSet(mg.S, mg.input, mg.doc); mg.sha.textContent = mg.input.sha256 ? mg.input.sha256.slice(0, 12) + "…" : "not saved yet"; mg.sha.title = mg.input.sha256 || "";
           const w = await call("validate", mg.doc);
@@ -479,7 +480,9 @@
       try {
         const own = mg.S.samples && mg.S.samples[mg.input.name];
         mg.doc = own ? await asDoc(own) : (await fromData()) || emptyDoc();
-        if (!own && mg.doc.samples.length) mg.say.textContent = "Taken from the files open in Data.";
+        const later = !own && mg.S.samples && mg.S.samples[mg.input.name];      // a table read while the files of Data were asked for is newer: the late start must not write the old list over it
+        if (later) mg.doc = await asDoc(later);
+        else if (!own && mg.doc.samples.length) mg.say.textContent = "Taken from the files open in Data.";
         mg.fillSelects(); mg.chipsDraw(); mg.commit(mg.doc);
       } catch (e) { mg.say.textContent = String((/** @type {any} */ (e)).message || e); }
     })();

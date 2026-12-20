@@ -347,7 +347,7 @@ try:
             pg.evaluate("HISTORY.redo()"); assert pg.evaluate(f"{M}.ints.length") == 2
             pg.evaluate(f"{M}.ints=[]")
         step("an async gesture that writes twice is one undo and one redo step", one_step)
-        errs = [e for e in r.errs if "allow-same-origin" not in e[1]]          # the sandboxed iframe of the drawing editor, not this tool
+        errs = [e for e in r.errs if "allow-same-origin" not in e[1] and not (e[0] == "reqfail" and "/vendor/ketcher/" in e[1] and e[2] == "net::ERR_ABORTED")]          # the sandboxed iframe of the drawing editor, not this tool; and its loads cancelled when the page replaces that iframe (the browser cancels them, nothing failed)
         steps.append(("no page errors", "ok" if not errs else "FAIL " + str(errs)[:240]))
 finally:
     r.close(); r.report()
