@@ -68,10 +68,14 @@ try:
             wait_for_js(pg, "document.querySelector('#pal-in').value.includes('tol 0.003da')")
             wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('±0.003')")
             assert pg.evaluate("document.querySelector('#pal-f-unit').value") == "mda"
-            # a value out of range changes nothing and says so
             before = pg.input_value("#pal-in")
+            # an intensity out of range: the number gate of the page (campi.js) gives the old value back and says why; the search text is not touched
             pg.fill("#pal-f-min", "150"); pg.dispatch_event("#pal-f-min", "change")
-            assert pg.input_value("#pal-in") == before and "Nothing was changed" in pg.inner_text("#pal-f-note")
+            assert pg.input_value("#pal-in") == before and pg.input_value("#pal-f-min") == "10", (pg.input_value("#pal-in"), pg.input_value("#pal-f-min"))
+            wait_for_js(pg, "[...document.querySelectorAll('[role=status]')].some(m=>!m.hidden && /100/.test(m.textContent))")
+            # a tolerance out of range (the gate has no bound for it): the fields refuse in their own note and change nothing
+            pg.fill("#pal-f-tol", "99999"); pg.select_option("#pal-f-unit", "ppm")
+            assert pg.input_value("#pal-in") == before and "Nothing was changed" in pg.inner_text("#pal-f-note"), (pg.input_value("#pal-in"), pg.inner_text("#pal-f-note"))
             # a text that is not a fragment search hides the fields
             pg.fill("#pal-in", "caffeine"); assert not pg.is_visible("#pal-f")
         step("tolerance (ppm, mDa, Da) and least intensity are fields that rewrite the search; the basis is stated; out of range is refused", fields)
