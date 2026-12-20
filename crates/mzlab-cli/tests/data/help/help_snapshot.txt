@@ -28,6 +28,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
+       mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   EU ion-ratio check
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -212,6 +213,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
+       mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   EU ion-ratio check
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -396,6 +398,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
+       mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   EU ion-ratio check
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision

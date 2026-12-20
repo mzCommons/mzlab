@@ -75,6 +75,28 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 See also: [`quant targets`](#quant-targets), `features`.
 
+## `quant ion-ratio`
+
+EU ion-ratio check.
+
+```
+mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.mzML...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--standards` | string | CSV id,conc |
+| `--rt-tol` | string | RT window, min |
+| `--out` | path | output file |
+
+Output: Text. With `--json`: JSON.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `quant semi`
 
 Semi-quantitative estimate.

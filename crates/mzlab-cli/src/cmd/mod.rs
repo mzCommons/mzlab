@@ -53,6 +53,7 @@ const JSON_FLAG: &[&str] = &[
     "quant union",
     "quant carryover",
     "quant semi",
+    "quant ion-ratio",
     "estimate",
     "commands",
     "file validate",

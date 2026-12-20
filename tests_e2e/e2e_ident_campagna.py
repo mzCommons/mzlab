@@ -71,7 +71,9 @@ try:
 
         def search():
             lib_text = (DATA / "campagna_banco" / "library" / "banco.json").read_text(encoding="utf-8")
-            pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'banco.jsonl')}) })(%s)" % json.dumps(lib_text))
+            # the way a user does it: through the file input of the tab, which redraws the list of libraries
+            pg.set_input_files("#idn-fin", files=[{"name": "banco.jsonl", "mimeType": "application/json", "buffer": lib_text.encode("utf-8")}])
+            pg.wait_for_selector("#bn-libs input[data-id]", timeout=60000)
             pg.click("#idn-go"); pg.wait_for_selector("#idn-res tbody tr", timeout=60000)
             assert pg.locator("#idn-assign").count() == 1
         step("a search lists candidates and Assign is there", search)
