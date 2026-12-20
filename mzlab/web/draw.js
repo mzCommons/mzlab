@@ -71,7 +71,7 @@ function start() {
     if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
     onReady(); return k; });
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
-  whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) Q("#kfail-retry").focus(); retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
+  whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) { const rb = Q("#kfail-retry"); rb.focus(); FRAME.next(() => FRAME.next(() => { if (!Q("#kfail").hidden && document.activeElement === document.body) rb.focus(); })); } retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
   whole.then(() => FRAME.next(() => FRAME.next(() => fr.classList.remove("kwait"))), () => {});
   whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) { Q("#kload").hidden = true; Q("#v-draw").classList.remove("kpre"); } }))).catch(() => {});
   return whole;

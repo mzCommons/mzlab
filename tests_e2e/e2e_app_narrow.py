@@ -43,6 +43,8 @@ try:
                         pg.set_viewport_size({"width": w, "height": 640}); pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme); wait_for_js(pg, "document.documentElement.clientWidth === %d" % w); frames(pg, 3); pg.evaluate("() => scrollTo(0, 0)"); wait_for_js(pg, "scrollY === 0 && document.querySelector('header').getBoundingClientRect().top >= 0"); frames(pg, 2)   # a smooth scroll back to the top can be unfinished on a loaded runner
                         bad = pg.evaluate(CHECK)
                         if view == "data": bad = bad + [m for m in [pg.evaluate(METHOD)] if m]
+                        pg.evaluate("() => scrollTo(0, 58)"); frames(pg, 3)   # a scrolled page must not carry the window buttons away (the header stays sticky): the red of 20 Dec was a late scroll of 58 px
+                        if pg.evaluate("() => scrollY") > 0: bad = bad + [x for x in pg.evaluate(CHECK) if x not in bad]
                         assert not bad, bad
                     step(f"{view} {w} px {theme}", one)
         pg.click("#nav [data-v=data]")
