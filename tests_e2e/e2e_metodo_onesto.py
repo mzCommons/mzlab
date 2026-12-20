@@ -23,11 +23,17 @@ R = Run()
 errs = []
 BOX = """s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }"""
 
+def state(pg):
+    """What the page holds when a wait times out (CI only shows the message): the files, the pending work, the list text and the loaded input."""
+    try: return pg.evaluate("() => ({url: location.pathname, files: (window.E && E.files || []).length, pending: (window.E && E.pending || []).length, list: (document.getElementById('flist') || {}).innerText, input: (document.getElementById('pick') || {}).files && document.getElementById('pick').files.length, state: document.readyState})")
+    except Exception as e: return f"(page state unreadable: {str(e).splitlines()[0]})"
+
 def open_method(pg, stem):
     pg.goto(f"http://127.0.0.1:{R.port}/")
     pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
     pg.set_input_files("#pick", [str(D / f"{stem}.wiff"), str(D / f"{stem}.wiff.scan")])
-    pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
+    try: pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
+    except Exception as e: raise AssertionError(f"{stem}: the file never reached the list. {state(pg)} failed requests/errors: {R.errs[-8:]} first line: {str(e).splitlines()[0]}")
     pg.evaluate("Array.from(document.querySelectorAll('#flist input[data-k=use]')).forEach(i => { if (!i.checked) i.click(); })")
     pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
     pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
