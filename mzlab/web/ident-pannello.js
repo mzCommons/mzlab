@@ -210,7 +210,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   const draw = () => {
     const on = libs.filter((/** @type {any} */ l) => isOn(l, q)), why = !q ? "bn.idn.goNoSpec" : !on.length ? "bn.idn.goNoLib" : "bn.idn.goTip";
     const libTable = chromRow() + libsHtml(libs, q, on);
-    b.innerHTML = h`<div class="idn"><div class="idn-row muted" role="status"><span>${q ? specLine(q) : I18N.t("bn.idn.needMs2")}</span><span id="idn-pur-slot">${raw(CHK.pur)}</span>${raw(q ? h`<span class="tol" title="${I18N.t("bn.idn.tolTip", { f: prof.hr ? "0.01" : "0.5" })}">± ${prof.v} ${prof.unit}</span>` : "")}</div>
+    b.innerHTML = h`<div class="idn"><div class="idn-row muted" role="status"><span>${q ? (camp && sp.title ? sp.title + " · " : "") + specLine(q) : I18N.t("bn.idn.needMs2")}</span><span id="idn-pur-slot">${raw(CHK.pur)}</span>${raw(q ? h`<span class="tol" title="${I18N.t("bn.idn.tolTip", { f: prof.hr ? "0.01" : "0.5" })}">± ${prof.v} ${prof.unit}</span>` : "")}</div>
       <div class="idn-row"><button type="button" id="idn-go" aria-disabled="${String(why !== "bn.idn.goTip")}" title="${I18N.t(why)}">${I18N.t("bn.idn.search")}</button><span class="idn-mode" role="group" aria-label="${I18N.t("bn.idn.mode")}">${raw([["exact", "bn.idn.mode.exact", "bn.idn.mode.exactTip"], ["analog", "bn.idn.mode.analog", "bn.idn.mode.analogTip"]].map(([k, lab, tip]) => h`<button type="button" data-mode="${k}" aria-pressed="${String(MODE.v === k)}" title="${I18N.t(tip)}">${I18N.t(lab)}</button>`).join(""))}</span><button type="button" id="idn-add" aria-expanded="${String(S.pop)}" aria-controls="idn-pop" aria-haspopup="menu" title="${I18N.t("bn.idn.addTip")}">${I18N.t("bn.idn.add")} ▾</button>
         <div class="idn-pop" id="idn-pop" role="menu" ${raw(S.pop ? "" : "hidden")}><span id="idn-menu"></span><button type="button" role="menuitem" id="idn-file">${I18N.t("bn.idn.loadFile")}</button><button type="button" role="menuitem" id="idn-dir">${I18N.t("bn.idn.loadDir")}</button></div>
         <input type="file" id="idn-fin" accept=".msp,.mgf,.json,.jsonl,.ndjson,.mzlib" multiple hidden><input type="file" id="idn-din" webkitdirectory multiple hidden></div>
@@ -248,7 +248,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
       } catch (e) { g.miss.push([f.name, e instanceof Error ? e.message : String(e)]); }
     }
     S.ign = g; S.open = false; S.msg = ""; S.fold = false;
-    if (!stale()) render(b, sp, stale);
+    if (!stale()) render(b, sp, stale, camp);
   }
   async function run(/** @type {boolean} */ user, /** @type {{ tolx?: number, adduct?: string }} */ extra = {}) {
     if (!q) return;

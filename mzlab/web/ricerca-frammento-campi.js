@@ -43,11 +43,13 @@ const RICCAMPI = (() => {
     box.addEventListener("change", () => {
       const tw = word(parseFloat($(box, "#pal-f-tol").value), $(box, "#pal-f-unit").value), mn = parseFloat($(box, "#pal-f-min").value), ok = mn >= 0 && mn <= 100;
       $(box, "#pal-f-tol").setAttribute("aria-invalid", String(!tw)); $(box, "#pal-f-min").setAttribute("aria-invalid", String(!ok));
-      if (!tw || !ok) { /** @type {HTMLElement} */ (box.querySelector("#pal-f-note")).textContent = T("pal.frag.f.bad"); return; }
+      // an out-of-range value changes nothing: the refusal stays on screen (and the value stays in the field) until the next valid value or the next typing in the search box
+      if (!tw || !ok) { box.dataset.bad = "1"; /** @type {HTMLElement} */ (box.querySelector("#pal-f-note")).textContent = T("pal.frag.f.bad"); return; }
+      delete box.dataset.bad;
       inp.value = `${box.dataset.base} tol ${tw} min ${mn}`; inp.dispatchEvent(new Event("input", { bubbles: true }));
     });
     // text that is not a fragment search hides the fields
-    inp.addEventListener("input", () => { if (!/^\s*(frag|fragments?|product|nl|loss(es)?)\b/i.test(inp.value)) box.hidden = true; });
+    inp.addEventListener("input", () => { delete box.dataset.bad; if (!/^\s*(frag|fragments?|product|nl|loss(es)?)\b/i.test(inp.value)) box.hidden = true; });
     return box;
   }
 
@@ -57,6 +59,7 @@ const RICCAMPI = (() => {
     if (!inp || !inp.parentElement) return;
     const box = /** @type {HTMLElement} */ (document.querySelector("#pal-f") || build(inp)), sh = shown(tolRaw);
     box.hidden = false; box.dataset.base = base;
+    if (box.dataset.bad) return;      // a late answer of an earlier search must not wipe the refusal or the value being corrected
     if (!box.contains(document.activeElement)) {
       $(box, "#pal-f-tol").value = String(sh.v); $(box, "#pal-f-unit").value = sh.u; $(box, "#pal-f-min").value = String(rel);
       $(box, "#pal-f-tol").setAttribute("aria-invalid", "false"); $(box, "#pal-f-min").setAttribute("aria-invalid", "false");
