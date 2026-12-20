@@ -26,5 +26,10 @@ const LIBPKG = {
     if (writer) g.writing = true; else g.readers++;
     try { return await fn(); } finally { if (writer) g.writing = false; else g.readers--; const q = g.wake; g.wake = []; q.forEach(f => f()); }
   },
+  // `hold(true)` for a swap that must stay in one folder: fails when `same()` is false once the worker is alone (a folder switch went first)
+  exclusiveIn: (/** @type {() => boolean} */ same) => (/** @type {() => Promise<any>} */ fn) => LIBPKG.hold(true, async () => {
+    if (!same()) throw Object.assign(new Error("folder changed"), { key: "lib.dl.err.io", params: { detail: "folder" } });
+    return fn();
+  }),
 };
 if (typeof module !== "undefined") module.exports = LIBPKG;
