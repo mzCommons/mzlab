@@ -39,6 +39,21 @@
     ],
     "seen": 1797716000
   },
+  "MZLIB-CATALOG-GATE-5027": {
+    "branch": "claude/mzlib-catalog-gate",
+    "created": 1797770267,
+    "expires": 1797799067,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-package.js",
+      "mzlab/web/libreria-scarica.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/libreria_gate_node.js",
+      "tests/test_libreria_gate.py"
+    ],
+    "seen": 1797770267
+  },
   "NA-CELL-SNR": {
     "branch": "claude/na-cell-snr",
     "checkout": "c74c5d6a5a20407493dfa459c359eb12",
