@@ -89,7 +89,7 @@ function attach(p) {
     } else { p.sel = [Math.min(xd(drag.x0), x), Math.max(xd(drag.x0), x)]; draw(p); } }
     else axisHint(yAxisZone(px, py) ? "v" : xAxisZone(px, py) ? "h" : null, e);
     if (!drag) cv.style.cursor = e.shiftKey ? "grab" : yAxisZone(px, py) ? "ns-resize" : xAxisZone(px, py) ? "ew-resize" : edgeAt(px) ? "col-resize" : onCur(px) ? "ew-resize" : p.imode === "zoom" ? "zoom-in" : p.imode === "idel" ? "pointer" : p.imode ? "cell" : "crosshair";
-    const lh = !drag && ((a.lbls || []).find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) || (window.ETPK && ETPK.hit(p, px, py)));
+    const lh = !drag && ((window.DDAMARK && DDAMARK.flagAt(p, px, py)) || (a.lbls || []).find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) || (window.ETPK && ETPK.hit(p, px, py)));
     if (lh) { cv.style.cursor = "pointer"; lb.hidden = false; lb.style.left = cv.offsetLeft + lh.x + "px"; lb.style.top = cv.offsetTop + lh.y + "px"; lb.style.width = lh.w + "px"; lb.style.height = lh.h + "px"; } else lb.hidden = true;
     if (p.rd) p.rd.textContent = p.type === "spec" ? (drag && p.rul && window.SPECLOSS && SPECLOSS.live(p, drag.x0, px)) || "m/z " + x.toFixed(a.hrp ? a.dec : 1) : (a.map ? "RT " : "") + x.toFixed(2) + " min" + (a.map ? " · m/z " + a.mzAt(py).toFixed(mzd(a, a.level)) + ASSE.tag(drag) : "");   // pass-over text: it goes away when the mouse leaves (see onmouseleave)
     if (p.type === "spec" && window.PEAKINFO) PEAKINFO.hover(p, px, py, () => !!drag); else showHover(p, px, py);
@@ -333,7 +333,7 @@ function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
 function specPick(p, px, py) {
   const a = p._a; if (!a) return null;
   // inside the box of a precursor flag (`ion`): that precursor, wherever the pointer is along x (the hover box names it)
-  const fl = (a.lbls || []).find(l => l.ion != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
+  const fl = (window.DDAMARK && DDAMARK.flagAt(p, px, py)) || (a.lbls || []).find(l => l.ion != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
   if (fl) return fl.ion;
   const lb = (a.lbls || []).find(l => l.m != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
   if (lb) return lb.m;
