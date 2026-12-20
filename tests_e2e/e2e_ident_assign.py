@@ -38,7 +38,7 @@ try:
             opts = pg.locator("#idn-lvl option").all_inner_texts(); assert opts and opts[0] == "No level", opts
             prop = pg.input_value("#idn-lvl"); assert prop, "the rules propose a level for the best candidate"
             pg.click("#idn-assign"); pg.wait_for_selector("#idn-asg-ok", timeout=5000)
-            assert "Parent" in pg.inner_text("#idn-asg-ok") and pg.inner_text("#idn-res tbody tr th").startswith("✓"), pg.inner_text("#idn-asg-ok")
+            assert "Parent" in pg.inner_text("#idn-asg-ok") and pg.inner_text("#idn-res tbody tr th").lstrip().startswith("✓"), pg.inner_text("#idn-asg-ok")
             o = pg.evaluate("NB.ops.filter(o => o.op.startsWith('library_assign')).pop()"); assert o["op"] == "library_assign" and o["ik"] == IK and o["level"] == prop and o["proposed"] == prop, o
         step("Assign records the decision with the proposed level, marks the row ✓ and logs it", assign)
         def change():
@@ -48,7 +48,7 @@ try:
         step("the user changes the level to none and assigns again; the proposal is kept in the log", change)
         def clear():
             pg.click("#idn-asg-clear"); pg.wait_for_function("!document.querySelector('#idn-asg-ok')", timeout=5000)
-            assert not pg.inner_text("#idn-res tbody tr th").startswith("✓") and pg.evaluate("NB.ops.filter(o => o.op.startsWith('library_assign')).pop().op") == "library_assign_clear"
+            assert not pg.inner_text("#idn-res tbody tr th").lstrip().startswith("✓") and pg.evaluate("NB.ops.filter(o => o.op.startsWith('library_assign')).pop().op") == "library_assign_clear"
         step("Clear removes the assignment and the ✓", clear)
         step("nothing left the site", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
