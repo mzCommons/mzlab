@@ -126,7 +126,7 @@ Metadata as a priority of the maintainer: per format a table "vendor field -> pl
 Each package touches only its own folder and area file, so they run in parallel. Ceilings: no chat raises an existing one (engine 1 703 936; modules as in `docs/agenti/readers-module.md`; `finder` 512 000; `chem` 569 344). A piece that does not fit goes to a new module of the same family with a proposed ceiling = measurement + 3 %, written by the chat and approved by the Coordinator. Oracle proofs live in tests and `tools/`: zero weight in the site.
 
 ## Decisions
-1. Oracles: data stay on the Mac; ThermoRawFileParser runs there; msconvert and `timsdata` run on Windows (Parallels) by the maintainer. No oracle in GitHub Actions. Until an oracle exists: authors' mzML (V2); Bruker gets an internal comparison.
+1. Oracles: data stay on the Mac; ThermoRawFileParser runs there; msconvert and `timsdata` run on Windows. No oracle in GitHub Actions. Until an oracle exists: authors' mzML (V2); Bruker gets an internal comparison.
 2. `.wiff2`: no reader; conversion guide and a written request to SCIEX; reopen if SCIEX documents the format.
 3. Bruker BAF: no reader in the site nor the desktop app (`baf2sql` is a native SDK); guide only.
 4. Waters lock mass: read as today (file m/z) by default; reference-function correction becomes a declared option, proven against the MassLynx SDK (R-05).
