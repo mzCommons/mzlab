@@ -41,6 +41,7 @@
   },
   "MZLIB-CATALOG-GATE-5027": {
     "branch": "claude/mzlib-catalog-gate",
+    "checkout": "db61d74f9b7c47099833f18c9d7e45dd",
     "created": 1797770267,
     "expires": 1797799067,
     "lease": 28800,
