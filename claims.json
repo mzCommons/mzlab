@@ -68,6 +68,7 @@
   },
   "NORM-ISTD-WINDOWS": {
     "branch": "claude/feature-table-4783",
+    "checkout": "b596b116bfd948d681d7ccbc4cf1d3be",
     "created": 1797784695,
     "expires": 1797799095,
     "lease": 14400,
