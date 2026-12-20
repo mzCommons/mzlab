@@ -27,6 +27,7 @@
   },
   "NIGHT-SW-TIPO-20DEC": {
     "branch": "claude/night-sw-tipo-modulo",
+    "checkout": "16841c6ebf8d429b8a2220bf4b734984",
     "created": 1797764587,
     "expires": 1797778987,
     "lease": 14400,
