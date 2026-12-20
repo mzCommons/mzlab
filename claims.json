@@ -66,6 +66,32 @@
     ],
     "seen": 1797764587
   },
+  "NORM-ISTD-WINDOWS": {
+    "branch": "claude/feature-table-4783",
+    "created": 1797784695,
+    "expires": 1797799095,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_table_tests.rs",
+      "crates/mzlab-feat/src/nearest.rs",
+      "crates/mzlab-feat/src/norm.rs",
+      "crates/mzlab-feat/src/steps/table.rs",
+      "crates/mzlab-feat/src/view.rs",
+      "crates/mzlab-feat/tests/norm_nearest.rs",
+      "crates/mzlab-ops/src/run/table/filterspec.rs",
+      "docs/agenti/mzfeat-norm.md",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "proxy/build-allowlist.mjs",
+      "proxy/test/body.test.mjs",
+      "tests/data/assist/reg/fs_pos.jsonl",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256"
+    ],
+    "seen": 1797784695
+  },
   "PORTABLE-REST-CI": {
     "branch": "claude/portable-ci-check",
     "checkout": "173c7cbcee0f4b3897246610e83cc17c",
