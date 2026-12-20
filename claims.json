@@ -54,6 +54,18 @@
     ],
     "seen": 1797786682
   },
+  "DESKTOP-CURSOR": {
+    "branch": "claude/desktop-cursor",
+    "created": 1797789018,
+    "expires": 1797803418,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-titlebar.css",
+      "crates/mzlab-desktop/tests/e2e_shim_manners.py"
+    ],
+    "seen": 1797789018
+  },
   "DESKTOP-DRAG": {
     "branch": "claude/mac-window-drag",
     "checkout": "7036e7e785db4eda82cb675395bfa18c",
