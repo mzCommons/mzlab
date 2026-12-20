@@ -103,6 +103,7 @@
   },
   "ION-RATIO-LABEL": {
     "branch": "claude/ion-ratio-historic",
+    "checkout": "fb3c12f0ea294130923601e2e21c0b93",
     "created": 1797793408,
     "expires": 1797822208,
     "lease": 28800,
