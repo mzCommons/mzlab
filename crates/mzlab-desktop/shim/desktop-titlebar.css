@@ -15,7 +15,9 @@ html.desk-custom header .hq{margin-left:auto}
 /* Manners of an app: the chrome is not text (no selection, an arrow on buttons); tables, values and fields stay selectable; no rubber band, no page pinch */
 html.desk-mac,html.desk-custom{overscroll-behavior:none;touch-action:pan-x pan-y}
 html.desk-mac :is(header,nav,button,summary,label,select,.bar,.hd,.tbs,.chip,#stbar,#sb-pane),html.desk-custom :is(header,nav,button,summary,label,select,.bar,.hd,.tbs,.chip,#stbar,#sb-pane){-webkit-user-select:none;user-select:none}
-html.desk-mac :is(button,summary,select,label,[role=button]),html.desk-custom :is(button,summary,select,label,[role=button]){cursor:default!important}
+/* the same hand as the site on what can be pressed; the arrow on what cannot (the page rules for disabled controls stay) */
+html.desk-mac :is(button,summary,select,label,[role=button]),html.desk-custom :is(button,summary,select,label,[role=button]){cursor:pointer}
+html.desk-mac :is(button,select):disabled,html.desk-mac [aria-disabled=true],html.desk-custom :is(button,select):disabled,html.desk-custom [aria-disabled=true]{cursor:default}
 html.desk-mac :is(input,textarea,table,td,th,pre,.mono),html.desk-custom :is(input,textarea,table,td,th,pre,.mono){-webkit-user-select:text;user-select:text}
 html.desk-mac :is(img,svg,a),html.desk-custom :is(img,svg,a){-webkit-user-drag:none}
 /* full screen on Windows and Linux (F11): the window buttons go away and the header gives their room back */
