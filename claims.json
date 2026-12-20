@@ -15,6 +15,7 @@
   },
   "ABOUT-LEGAL-LINE": {
     "branch": "claude/about-legal-line",
+    "checkout": "7036e7e785db4eda82cb675395bfa18c",
     "created": 1797802001,
     "expires": 1797816401,
     "lease": 14400,
