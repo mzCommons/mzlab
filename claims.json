@@ -80,6 +80,26 @@
     ],
     "seen": 1797788619
   },
+  "INSTALLER-ART": {
+    "branch": "claude/dmg-layout",
+    "created": 1797789412,
+    "expires": 1797803812,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/dmg-background.png",
+      "crates/mzlab-desktop/dmg-background@2x.png",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/windows-header.bmp",
+      "crates/mzlab-desktop/windows-sidebar.bmp",
+      "docs/download-app.md",
+      "tools/dmg_settings.py",
+      "tools/make_dmg_background.py",
+      "tools/make_installer_art.py"
+    ],
+    "seen": 1797789412
+  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
