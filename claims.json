@@ -14,6 +14,7 @@
   },
   "MZLIB-SAFE-ADD-5027": {
     "branch": "claude/mzlib-safe-add-rest",
+    "checkout": "563f6208678a4ca591ab5a1597ac0ffd",
     "created": 1797766851,
     "expires": 1797781251,
     "lease": 14400,
