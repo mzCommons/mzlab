@@ -534,6 +534,8 @@ jobs:
     permissions:
       contents: write
       actions: write        # only to start pages.yml after the release is published
+      id-token: write       # with attestations: signs the build provenance of the release files (Sigstore, no key of ours)
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -597,6 +599,11 @@ jobs:
           # one MCP bundle per CLI binary (mzlab-mcp-<v>-<os>-<arch>.mcpb): one-click install in Claude Desktop, the packages of the MCP registry entry
           python3 tools/package_indexes.py mcpb --version "$v" --dist dist
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      # Build provenance: anyone can check that a file of the release was built by this workflow from this commit
+      # (`gh attestation verify FILE --repo mzCommons/mzlab`); it adds a proof next to SHA256SUMS and the SBOMs, it signs nothing on the user's side.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       - name: Draft release (download table on top, then the notes of CHANGELOG.md)
         env:
           GH_TOKEN: ${{ github.token }}
