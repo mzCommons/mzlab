@@ -98,6 +98,7 @@
   },
   "DOCS-TEXT-FIX": {
     "branch": "claude/project-thread-8axmbr",
+    "checkout": "60b11172dad04b538103d584d0831674",
     "created": 1797799804,
     "expires": 1797814204,
     "lease": 14400,
