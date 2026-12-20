@@ -13,8 +13,8 @@ use std::collections::BinaryHeap;
 use crate::rtmap::RtMap;
 use crate::table::{Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_FT_LOBE};
 
-/// Parameters of `align`.
-#[derive(Debug, Clone, Copy)]
+/// Parameters of `align`. `Debug` is the text of the recipe (and so its fingerprint): `cell_snr` is written only when on, so the text of every default is unchanged.
+#[derive(Clone, Copy)]
 pub struct AlignParams {
     pub ppm: f64,
     pub rt_gap: f64,
@@ -23,6 +23,24 @@ pub struct AlignParams {
     pub drop_artefacts: bool,
     /// A group with two features of the same file (two close isomers) is cut at the RT gaps above this, minutes (None: never).
     pub split_gap: Option<f64>,
+    /// Keep the S/N of the peak behind each detected cell (`Aligned::snr`); off by default.
+    pub cell_snr: bool,
+}
+
+impl std::fmt::Debug for AlignParams {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut d = f.debug_struct("AlignParams");
+        d.field("ppm", &self.ppm)
+            .field("rt_gap", &self.rt_gap)
+            .field("max_ppm_span", &self.max_ppm_span)
+            .field("max_rt_span", &self.max_rt_span)
+            .field("drop_artefacts", &self.drop_artefacts)
+            .field("split_gap", &self.split_gap);
+        if self.cell_snr {
+            d.field("cell_snr", &true);
+        }
+        d.finish()
+    }
 }
 
 impl Default for AlignParams {
@@ -34,6 +52,7 @@ impl Default for AlignParams {
             max_rt_span: None,
             drop_artefacts: true,
             split_gap: None,
+            cell_snr: false,
         }
     }
 }
@@ -230,9 +249,13 @@ pub(crate) fn push_group(
     items: &[Item],
     out: &mut Aligned,
     adj: Option<&RtMap>,
+    cell_snr: bool,
 ) {
     let nf = out.n_files;
     let base = out.area.len();
+    if cell_snr {
+        out.snr.resize(base + nf, f32::NAN);
+    }
     out.area.resize(base + nf, 0.0);
     out.height.resize(base + nf, 0.0);
     out.apex_rt.resize(base + nf, f32::NAN);
@@ -255,6 +278,9 @@ pub(crate) fn push_group(
         out.apex_rt[base + k] = f.rt[b];
         out.width[base + k] = f.right[b] - f.left[b];
         out.state[base + k] = CELL_DETECTED;
+        if cell_snr {
+            out.snr[base + k] = f.snr.get(b).copied().unwrap_or(f32::NAN);
+        }
         mz.add(f.mz[b], f.area[b]);
         rt.add(rt_of(files, adj, &(k as u32, b as u32)), f.area[b]);
     }
@@ -333,7 +359,7 @@ pub fn align_grouped(
                 out.group_of[k as usize][i as usize] = g;
             }
         }
-        push_group(files, items, &mut out.table, adj);
+        push_group(files, items, &mut out.table, adj, p.cell_snr);
     };
     if keep {
         let mut at = 0;

@@ -64,7 +64,7 @@ fn a_newer_feat_version_is_refused_and_named() {
 #[test]
 fn a_newer_container_version_is_refused() {
     let cur = format!("\"version\":{}", mzlab_feat::store::TABLE_FORMAT);
-    let next = format!("\"version\":{}", mzlab_feat::store::TABLE_FORMAT + 1);
+    let next = format!("\"version\":{}", mzlab_feat::store::TABLE_FORMAT_SNR + 1);
     assert_eq!(
         err(read_table(&patched(table(), &cur, &next))).0,
         "error.newerFormat"

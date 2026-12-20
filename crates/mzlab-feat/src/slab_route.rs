@@ -82,6 +82,7 @@ pub fn dropped_lobes(src: &mut dyn Stored, r: &Recipe) -> Result<Option<Vec<usiz
     let lean = Want {
         lean: true,
         mz: None,
+        snr: false,
     };
     (0..src.count())
         .map(|k| {
