@@ -93,7 +93,7 @@ def compare(d: dict, tol: dict, cli: Path) -> dict:
         empty = not any(s["level"] is not None for s in ref["spectra"]) and not any(c["ms"] for c in ref["chromatograms"])
         return {"rel": d["rel"], "name": d["name"], "status": "empty" if empty else "not converted", "failed": []}
     if "count" in failed and no_ms_spectra and r["checked"].get("chrom_paired"):
-        r = er.run_dataset({**d, "ignore": {"count": SRM_ONLY}}, tol, cli, None)
+        r = er.run_dataset({**d, "ignore": {"count": SRM_ONLY, "paired": SRM_ONLY}}, tol, cli, None)
         failed = r.get("failed") or {}
     return {"rel": d["rel"], "name": d["name"], "status": "compared", "failed": sorted(failed),
             "checked": r["checked"], "bad": failed}

@@ -5,18 +5,8 @@ ThermoRawFileParser) for the same vendor file. Datasets, tolerances and the expe
     python3 tools/external_reference.py [--only NAME] [--cli PATH] [--json FILE] [--keep DIR]
 Without the data repository it prints «SKIPPED: no data» and exits 0. Exit 1 when a check fails that is not expected to,
 or when an expected failure passes (the list only shrinks). Standard library only; a dev tool, not part of the program."""
-import argparse
-import base64
-import json
-import math
-import os
-import re
-import struct
-import subprocess
-import sys
-import tempfile
+import argparse, base64, json, math, os, re, struct, subprocess, sys, tempfile, zlib
 import xml.etree.ElementTree as ET
-import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +27,7 @@ NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747"
 MS_TIC_CHROM, MS_SRM_CHROM, MS_SIM_CHROM = "MS:1000235", "MS:1001473", "MS:1001472"
 UO_MIN, UO_SEC = "UO:0000031", "UO:0000010"
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "isolation", "selected_ion", "activation",
-          "collision_energy", "scan_terms", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
+          "collision_energy", "scan_terms", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
 
 
 def banner(text: str) -> None:
@@ -203,7 +193,7 @@ class Result:
     """Per check: number compared, number failed, first few examples."""
 
     def __init__(self):
-        self.n, self.bad, self.ex = {}, {}, {}
+        self.n, self.bad, self.ex, self.pairing = {}, {}, {}, None  # pairing: set by compare_spectra
 
     def add(self, check: str, ok: bool, example: str = "") -> None:
         self.n[check] = self.n.get(check, 0) + 1
@@ -231,8 +221,7 @@ _SCAN = re.compile(r"(?:^|\s)scan=(\d+)$")
 
 def pair_spectra(mine: list, ref: list) -> list:
     """Pairs by the whole native id when both sides share ids, else by the vendor scan number (`scan=N` at the end
-    of the id) when every spectrum has one, else by position; an extra or missing scan then shows in `count`
-    without shifting every later pair."""
+    of the id) when every spectrum has one, else by position; a scan on one side only then fails `paired`."""
     by = {s["id"]: s for s in mine}
     if len(by) == len(mine) and any(b["id"] in by for b in ref):
         return [(by[b["id"]], b) for b in ref if b["id"] in by]
@@ -251,7 +240,14 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
     """Header checks against `ref`; with `arrays`, also representation and points (the zeros of both sides dropped
     first with `nonzero`, for readers that do not keep zero-intensity records)."""
     res.add("count", len(mine) == len(ref), f"mzLab {len(mine)} vs reference {len(ref)}")
-    for i, (a, b) in enumerate(pair_spectra(mine, ref)):
+    pairs = pair_spectra(mine, ref)
+    got = {id(x) for p in pairs for x in p}  # equal counts can hide a scan on one side only: every spectrum must pair
+    res.pairing = {"paired": len(pairs), "only_reference": [b["id"] for b in ref if id(b) not in got],
+                   "only_mzlab": [a["id"] for a in mine if id(a) not in got]}
+    for side, lst in (("the reference", ref), ("mzLab", mine)):
+        for x in lst:
+            res.add("paired", id(x) in got, f"only in {side}: {x['id']}")
+    for i, (a, b) in enumerate(pairs):
         where = f"#{i} ({b['id']})"
         res.add("level", a["level"] == b["level"], f"{where}: {a['level']} vs {b['level']}")
         res.add("polarity", a["polarity"] == b["polarity"], f"{where}: {a['polarity']} vs {b['polarity']}")
@@ -412,7 +408,7 @@ def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
     fixed = sorted(k for k in expected if k not in failed and k in res.n)
     return {"name": d["name"], "status": "fail" if unexpected or fixed else "ok", "checked": res.n, "failed": res.bad,
             "examples": res.ex, "expected": expected, "unexpected": unexpected, "now_passing": fixed,
-            "ignored": d.get("ignore", {})}
+            "ignored": d.get("ignore", {}), "pairing": res.pairing}
 
 
 def validate_manifest(m: dict) -> list[str]:
@@ -450,6 +446,8 @@ def report(r: dict) -> None:
         return
     for c, why in r.get("ignored", {}).items():
         print(f"     {c}: not compared ({why})")
+    if (pr := r.get("pairing")) and (pr["only_reference"] or pr["only_mzlab"]):
+        print(f"     spectra paired {pr['paired']}, only in reference {len(pr['only_reference'])}, only in mzLab {len(pr['only_mzlab'])}")
     for c in CHECKS:
         if c not in r["checked"]:
             continue
