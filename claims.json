@@ -97,6 +97,7 @@
   },
   "night-5056e": {
     "branch": "claude/night-app-draw-5056",
+    "checkout": "7ea1987b2d894a30ad4652d8437e4f91",
     "created": 1797756734,
     "expires": 1797785534,
     "lease": 28800,
