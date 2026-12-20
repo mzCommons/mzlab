@@ -12,19 +12,6 @@
     ],
     "seen": 1797716000
   },
-  "NIGHT-FLOW-INTEGRA": {
-    "branch": "claude/night-flow-integra",
-    "checkout": "28c61f53875b4605bac3238a2f51a099",
-    "created": 1797754355,
-    "expires": 1797768755,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_import.py",
-      "tests_e2e/e2e_integra_tutti.py"
-    ],
-    "seen": 1797754355
-  },
   "NORM-ISTD-MORE": {
     "branch": "claude/feature-table-4783",
     "checkout": "56ec28939d954af4a8de569fa0ec94bd",
