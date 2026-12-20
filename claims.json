@@ -56,6 +56,7 @@
   },
   "DESKTOP-CURSOR": {
     "branch": "claude/desktop-cursor",
+    "checkout": "7036e7e785db4eda82cb675395bfa18c",
     "created": 1797789018,
     "expires": 1797803418,
     "lease": 14400,
