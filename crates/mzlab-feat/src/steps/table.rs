@@ -324,9 +324,7 @@ fn filter_tail_params() -> Vec<Param> {
             .default_str("none")
             .doc("Scale of the areas of each file: total area or median area")
             .tip("Scale each file by its total area, its median area, its dilution (pqn) or the area of the internal standard."),
-        Param::integer("istd_id", "Internal standard row")
-            .min(0.0)
-            .doc("Id of the row of the internal standard; used with the normalisation istd"),
+        Param::integer("istd_id", "Internal standard row").min(0.0).doc("Id of the row of the internal standard; used with the normalisation istd"),
         Param::number("istd_mz", "Internal standard m/z")
             .min(0.0)
             .doc("m/z of the internal standard, with its RT: the nearest row (5 ppm, 0.2 min) is the standard; used with the normalisation istd when no row id is set")
