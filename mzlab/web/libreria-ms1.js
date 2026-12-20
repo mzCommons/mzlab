@@ -6,6 +6,17 @@
 (() => {
   /** Which m/z labels of the two halves of the mirror get drawn (sets of peak indexes). Priority: base peak, strong matched, other matched, the rest; a label is kept
    * only if its measured text clears the kept ones and the plot edges, so weaker labels are hidden first. The captions and the axis have their own rows (libreria.js), so they never hide a label. Called at every redraw (zoom, resize). */
+  /** Line width of a matched peak from how common its fragment is in the searched libraries (`frag_df`, pair element 3): thin from a fifth of the spectra, thick at 1 % or fewer, else 2. */
+  window.mirrorWeight = (/** @type {Bag} */ r) => {
+    const df = new Map((r.pairs || []).filter((/** @type {Bag} */ p) => p[3] != null).map((/** @type {Bag} */ p) => [p[1], p[3]])), at = new Map((r.pairs || []).map((/** @type {Bag} */ p) => [p[0], p[1]]));
+    return (/** @type {number} */ dir, /** @type {number} */ i) => { const d = df.get(dir > 0 ? at.get(i) : i); return d == null ? 2 : d >= 0.2 ? 1 : d <= 0.01 ? 3 : 2; };
+  };
+  /** The caption at the top right of the mirror: shared peaks, then the specific ones (the tooltip of the plot says how they are read). */
+  window.mirrorShared = (/** @type {HTMLElement} */ cv, /** @type {Bag} */ r) => {
+    const sh = I18N.t("lib.plot.shared", { n: r.shared });
+    if (r.spec == null) return sh;
+    cv.title = I18N.t("lib.plot.specificTip"); return `${sh} · ${I18N.t("lib.plot.specific", { n: r.spec })}`;
+  };
   window.mirrorLabels = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ e, /** @type {Bag} */ q, /** @type {Bag} */ r, /** @type {Bag} */ common) => {
     const dec = r.prec > 0 && q.hr ? 4 : 2;
     const side = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir) => {
@@ -55,4 +66,26 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey:
     const peaks = j.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, j.y[i]]).filter((/** @type {number[]} */ v) => v[1] > 0);
     LIB.whatIs({ k: f2.k }, { peaks, prec, pol: f2.polarity === "positive" ? 1 : f2.polarity === "negative" ? -1 : 0, f: f2, rt, title: I18N.t("ctx.libMs1.title", { file: f2.label || "", rt: rt.toFixed(2), scan: q.D.sid[q.j] }) });
   } });
+
+// MS2 spectrum: right click -> «Save to My lab library» (CONT-MS2-TAG, #5927). The spectra are kept in this browser and written as one MSP file, «My lab», which the library engine imports like any other
+// library (the same file name replaces the old one), so it is searched with the rest and stays on unless the user turns it off. A spectrum already saved (same file, precursor and time) is not added twice.
+const LAB = { KEY: "mzlab.mylab.spectra", FILE: "My lab.msp", MAX: 500, PEAKS: 300 };
+const labRead = () => { try { const a = JSON.parse(localStorage.getItem(LAB.KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+const labMsp = (/** @type {Bag[]} */ list) => list.map(x => `Name: ${String(x.name).replace(/[\r\n]+/g, " ")}\nPrecursorMZ: ${x.prec}\nIon_mode: ${x.pol < 0 ? "N" : "P"}\nComments: ${String(x.note).replace(/[\r\n]+/g, " ")}\nNum Peaks: ${x.peaks.length}\n${x.peaks.map((/** @type {number[]} */ p) => `${p[0].toFixed(5)} ${p[1]}`).join("\n")}\n`).join("\n");
+const say = (/** @type {string} */ k, /** @type {Bag} */ a = {}) => { if (typeof toast === "function") toast(I18N.t(k, a)); };
+async function labSave(/** @type {Bag} */ p) {
+  const q = LIB.queryOf(p); if (!q || !q.prec || !q.peaks.length) { say("ctx.labSave.none"); return; }
+  const top = q.peaks.reduce((/** @type {number} */ a, /** @type {number[]} */ v) => Math.max(a, v[1]), 0), peaks = q.peaks.slice().sort((/** @type {number[]} */ a, /** @type {number[]} */ b) => b[1] - a[1]).slice(0, LAB.PEAKS).sort((/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] - b[0]).map((/** @type {number[]} */ v) => [v[0], Math.max(1, Math.round(v[1] / top * 999))]);
+  const file = (q.f && (q.f.label || q.f.file)) || "", rt = q.rt != null ? Math.round(q.rt * 100) / 100 : null, list = labRead();
+  if (list.some(x => x.file === file && x.rt === rt && Math.abs(x.prec - q.prec) < 1e-4)) { say("ctx.labSave.dup"); return; }
+  if (list.length >= LAB.MAX) { say("ctx.labSave.full", { n: LAB.MAX }); return; }
+  const next = [...list, { name: `m/z ${q.prec.toFixed(4)}${rt != null ? ` RT ${rt}` : ""}`, note: file, file, rt, prec: q.prec, pol: q.pol, peaks }];
+  try {
+    localStorage.setItem(LAB.KEY, JSON.stringify(next));
+    await LIB.call("add", { file: new File([labMsp(next)], LAB.FILE, { type: "text/plain" }) });
+    say("ctx.labSave.done", { n: next.length });
+  } catch (e) { try { localStorage.setItem(LAB.KEY, JSON.stringify(list)); } catch (_) { /* quota: the list stays as it was */ } say("ctx.labSave.fail", { err: String(/** @type {Bag} */ (e).message || e) }); }
+}
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.labSave", iconKey: "book", group: "lib", order: 3, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2,
+  name: () => I18N.t("ctx.labSave"), tip: () => I18N.t("ctx.labSave.tip"), run: (/** @type {Bag} */ c) => labSave(c.p) });
 })();

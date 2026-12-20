@@ -63,6 +63,37 @@ fn clusters_of_charge_1_2_3_come_back_with_their_neutral_mass_within_2_ppm() {
         assert_eq!(v["unassigned"].as_i64(), Some(1));
         assert_eq!(v["params"][0]["name"], "max_charge");
         assert_eq!(v["params"][0]["source"], "default");
+        // the polarity says whether it was asked for or left at its default
+        let pol = &v["params"][4];
+        assert_eq!(pol["name"], "polarity");
+        assert_eq!(pol["source"], if neg { "given" } else { "default" });
+    }
+}
+
+#[test]
+fn every_peak_written_is_within_the_ppm_asked_for() {
+    // a peak 1.3 ppm off a step is kept at the default 5 ppm and left out at 1 ppm
+    let (mut mz, y) = spectrum(false);
+    let i = mz
+        .iter()
+        .position(|m| (*m - 524.29138).abs() < 0.01)
+        .unwrap();
+    mz[i] += mz[i] * 1.3e-6;
+    let at = |ppm: &str| {
+        let req = format!("{{\"mz\":{mz:?},\"y\":{y:?}{ppm}}}");
+        serde_json::from_str::<Value>(&deconvolve_text(&req).unwrap()).unwrap()
+    };
+    for (extra, limit) in [("", 5.0), (",\"tol_ppm\":1", 1.0)] {
+        let v = at(extra);
+        let ppms: Vec<f64> = v["clusters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|c| c["peaks"].as_array().unwrap())
+            .map(|p| p["ppm"].as_f64().unwrap().abs())
+            .collect();
+        assert!(ppms.iter().all(|p| *p <= limit), "{extra}: {ppms:?}");
+        assert_eq!(ppms.iter().any(|p| *p > 1.0), limit > 1.0, "{extra}");
     }
 }
 

@@ -6,6 +6,7 @@
 import { menu as catalogMenu } from "./ident-catalogo.js";
 import { paintEnvelope, envelopeNote } from "./ident-envelope.js";
 import { livePeaks, clearMuted, wireMute } from "./ident-mute.js";
+import { cmpKeys, clearCmp, cmpable, cmpChecked, cmpFull, wireCompare, paintCompare, compareTable } from "./ident-compare.js";
 import { toolsHtml, paintLoss, wireTools } from "./ident-specchio.js";
 import { assignHtml, wireAssign, isAssigned } from "./ident-assign.js";
 import { featureSpectrum } from "./ident-campagna.js";
@@ -57,18 +58,20 @@ function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} 
   const none = { libs: got.libs || 0, ids: /** @type {string[]} */ ([]), libraries: /** @type {any[]} */ ([]), results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
   if (!got.libs || !got.text) return none;
   const doc = JSON.parse(got.text), qm = /** @type {number[]} */ (doc.query.mz), at = (/** @type {number[]} */ a, /** @type {number} */ m) => a.indexOf(m);
-  none.query = doc.query; none.libraries = doc.libraries; none.mode = MODE.v; none.ids = got.ids || [];
+  none.polymer = doc.polymer || null; none.compare = doc.compare || null; none.query = doc.query; none.libraries = doc.libraries; none.mode = MODE.v; none.ids = got.ids || [];
   for (const c of doc.compounds) {
     const g = /** @type {number[]} */ ([]);
     for (const s of c.spectra) {
-      const d = -s.delta_mz, pairs = /** @type {number[][]} */ (s.pairs.map((/** @type {any} */ p) => [at(qm, p.query_mz), at(s.library_mz, p.library_mz), p.kind === "shifted" ? 1 : 0]).filter((/** @type {number[]} */ p) => p[0] >= 0 && p[1] >= 0));
+      const d = -s.delta_mz, pairs = /** @type {number[][]} */ (s.pairs.map((/** @type {any} */ p) => [at(qm, p.query_mz), at(s.library_mz, p.library_mz), p.kind === "shifted" ? 1 : 0, p.frag_df ?? null]).filter((/** @type {number[]} */ p) => p[0] >= 0 && p[1] >= 0));
       g.push(none.results.push({ name: c.name, ik: s.inchikey || c.inchikey14, formula: c.formula, smiles: c.smiles, type: s.adduct, lib: doc.libraries[s.library]?.name || "", inst: s.instrument, ce: s.ce, accession: s.accession,
-        ent: s.entropy, cos: s.cosine, shared: s.matched, dm: s.delta_mz, df: s.delta_formula || "", dprec: unit === "ppm" ? d / q.prec * 1e6 : d, prec: s.library_prec, pairs, mz: s.library_mz, it: s.library_it, env: c.envelope, cont: c.contaminant, drt: s.drt, hint: doc.libraries[s.library]?.rt_hint }) - 1);
+        ent: s.entropy, cos: s.cosine, shared: s.matched, dm: s.delta_mz, df: s.delta_formula || "", dprec: unit === "ppm" ? d / q.prec * 1e6 : d, prec: s.library_prec, pairs, spec: s.specific ?? null, mz: s.library_mz, it: s.library_it, env: c.envelope, cont: c.contaminant, drt: s.drt, hint: doc.libraries[s.library]?.rt_hint }) - 1);
     }
     none.groups.push(g);
   }
   return none;
 }
+/** One search of the engine for the spectrum `q` over the libraries `use`; `compare` names the compounds whose telling peaks are wanted (LIB-ISOMER-COMPARE); `run` drops the ticks and searches plain when the engine refuses them (a compound not in this answer). */
+const askMatch = (/** @type {any} */ LIBS, /** @type {any} */ q, /** @type {any} */ prof, /** @type {string[]} */ use, /** @type {{ tolx?: number, adduct?: string }} */ extra, /** @type {string[] | undefined} */ compare) => LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v * (extra.tolx || 1), unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom, mode: MODE.v, adduct: extra.adduct, compare, contEnt: contCut().entropy_min, contPeaks: contCut().peaks_min_few });
 /** The key of a group (its first entry): the first block of the InChIKey, else the name. */
 const keyOf = (/** @type {any} */ r) => String(r.ik || "").slice(0, 14).toUpperCase() || "n:" + String(r.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 /** Version and SHA-256 a library states about itself (the last search's document, else the list): what an annotation needs to be reproduced; empty when it says nothing. */
@@ -109,11 +112,16 @@ function contHtml(/** @type {any} */ r) {
   return h`<span class="cont" title="${I18N.t("bn.idn.contTip")}"><b>${cls ? I18N.t("bn.idn.cont", { cls }) : I18N.t("bn.idn.contNo")}</b>${raw(lv ? h`<span class="lv">${I18N.t("bn.idn.contLv." + lv, { e: r.ent.toFixed(2), c: r.cos.toFixed(2) })}</span>` : "")}</span>`;
 }
 
+/** The polymer series of the query spectrum (`polymer` of libmatch/1, CONT-POLYMER, #5927): a flag line above the table, nothing is hidden or moved. */
+function polyHtml(/** @type {any} */ p) {
+  return p ? h`<p class="sm cont" role="status" title="${I18N.t("bn.idn.polyTip")}"><b>${I18N.t("bn.idn.poly", { name: p.name, unit: p.unit, delta: p.delta.toFixed(4), steps: p.steps })}</b></p>` : "";
+}
+
 /** The candidates: entropy (the order) and cosine side by side, Δ precursor, matched peaks over the peaks of the spectrum; under the name formula · adduct · library. */
 function tableOf(/** @type {any} */ res, /** @type {string} */ unit, /** @type {any} */ camp = null) {
   if (!res) return "";
   if (!res.libs) return h`<p class="muted" role="status">${I18N.t("bn.idn.none")}</p>`;
-  const note = res.step ? h`<p class="sm muted" id="idn-step" role="status">${res.step}</p>` : "";
+  const note = polyHtml(res.polymer) + (res.step ? h`<p class="sm muted" id="idn-step" role="status">${res.step}</p>` : "");
   if (!res.results.length) return h`${raw(note)}<p class="muted" role="status">${I18N.t("bn.idn.noRes")}</p>${raw(stepsHtml(res))}`;
   const an = res.mode === "analog", dm = (/** @type {any} */ r) => `${(r.dm >= 0 ? "+" : "") + r.dm.toFixed(4)}${r.df ? ` (${r.df})` : ""}`;
   const dp = (/** @type {number} */ d) => (unit === "ppm" ? d.toFixed(1) : (d >= 0 ? "+" : "") + d.toFixed(4));
@@ -124,9 +132,9 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit, /** @type {
   const groups = res.groups.slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
-    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), an ? "" : `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
+    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${raw(head && cmpable(keyOf(r)) ? h`<input type="checkbox" data-cmp="${keyOf(r)}" ${raw(cmpChecked(keyOf(r)) ? "checked" : "")} ${raw(cmpFull(keyOf(r)) ? "disabled" : "")} aria-label="${I18N.t("bn.idn.cmpPick", { name: bare(r.name) })}" title="${I18N.t("bn.idn.cmpPickTip")}"> ` : "")}${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), an ? "" : `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
-  return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-mute" id="idn-mute"></div>${raw(assignHtml(res, S.pick, camp))}`;
+  return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-cmp" id="idn-cmp"></div><div class="sm idn-mute" id="idn-mute"></div>${raw(assignHtml(res, S.pick, camp))}`;
 }
 
 /** The library switches; after a search they fold into one line that names the libraries on. */
@@ -145,6 +153,7 @@ function drawMirror(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @typ
   if (sp) mirrorTools(b, sp, q, prof, LIBS);
   LIBS.mirror(cv, { ...S.res.query, prec: q.prec, frag: prof.hr ? 0.01 : 0.5, hr: prof.hr, loss: S.loss }, r);
   paintEnvelope(cv, r.env); if (S.loss && S.res.key === keyOfQ(q)) paintLoss(cv, () => drawMirror(b, q, prof, LIBS)); else delete cv.dataset.loss; const note = b.querySelector("#idn-env"); if (note) note.textContent = envelopeNote(r.env);
+  paintCompare(cv, S.res.compare, keyOf(r)); compareTable(b.querySelector("#idn-cmp"), S.res.compare, k => { const g = S.res.groups.find((/** @type {number[]} */ x) => keyOf(S.res.results[x[0]]) === k); return g ? bare(S.res.results[g[0]].name) : ""; }, prof.hr ? 4 : 2);
   const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"); if (!m || !g || !(q.prec > 0)) return;
   const x = m.X(q.prec), y = m.mid; g.fillStyle = getComputedStyle(cv).getPropertyValue("--accent"); g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.closePath(); g.fill();
   cv.dataset.prec = String(q.prec);
@@ -219,9 +228,9 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     /** @type {HTMLElement} */ (b.querySelector("#idn-file")).onclick = () => { setPop(false); fin.click(); }; /** @type {HTMLElement} */ (b.querySelector("#idn-dir")).onclick = () => { setPop(false); din.click(); };
     fin.onchange = () => { load([...(fin.files || [])]); fin.value = ""; }; din.onchange = () => { load([...(din.files || [])]); din.value = ""; };
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")));
-    b.querySelectorAll("#idn-res tbody tr").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
+    b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
-    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp);
+    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp);
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
   /** Reads what the engine knows (msp, mgf, json, mzlib); the rest of a folder is counted and listed with the reason, never dropped silently. */
@@ -249,7 +258,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const cu = S.chrom, my = ++S.seq; S.busy = true; S.wait = null; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     // each search has a number; only the latest one writes, so a slow older answer never covers a newer peak list
     let res = null, msg = "";
-    try { res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v * (extra.tolx || 1), unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom, mode: MODE.v, adduct: extra.adduct, contEnt: contCut().entropy_min, contPeaks: contCut().peaks_min_few }), q, prof.unit);
+    try { const ask = (/** @type {string[] | undefined} */ c) => askMatch(LIBS, q, prof, use, extra, c); res = adapt(await ask(cmpKeys()).catch((/** @type {any} */ e) => { if (!cmpKeys()) throw e; clearCmp(); return ask(undefined); }), q, prof.unit);
       if (res) { Object.assign(res, { hr: !!prof.hr, pol: q.pol, tolv: prof.v, unit: prof.unit, tolx: extra.tolx || 0, adduct: extra.adduct || "", step: extra.tolx ? I18N.t("bn.idn.step.noteTol", { v: prof.v * extra.tolx, w: prof.v, unit: prof.unit }) : extra.adduct ? I18N.t("bn.idn.step.noteAdduct", { a: extra.adduct }) : "" }); } }
     catch (e) { msg = e instanceof Error ? e.message : String(e); }
     if (my !== S.seq) return;
@@ -264,7 +273,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   }
   // the purity of the precursor comes from the engine once per spectrum; the chip fills its slot when the answer arrives
   const ck = q ? `${q.f ? idOf(q.f) : ""}|${q.f && q.f.k}|${q.prec}|${q.rt}` : "";
-  if (CHK.key !== ck) { CHK.key = ck; clearMuted(); CHK.pur = ""; CHK.iso = null; CHK.items = []; CHK.gen++; }
+  if (CHK.key !== ck) { CHK.key = ck; clearMuted(); clearCmp(); CHK.pur = ""; CHK.iso = null; CHK.items = []; CHK.gen++; }
   if (q && !camp && !CHK.pur) askChecks(q, prof.hr).then(c => { if (CHK.key !== ck) return; CHK.pur = purityHtml(c); const sl = b.querySelector("#idn-pur-slot"); if (sl && !stale()) sl.innerHTML = CHK.pur; });
   draw();
   // the table follows the cell: a new spectrum is searched again by itself once the user has asked for a search (the old table stays until the new one arrives)

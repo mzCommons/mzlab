@@ -9,4 +9,5 @@ Tier 2 of `docs/studies/SEMIQUANT_STUDY.md`: a rough concentration with an inter
 - Columns: `conc_estimate`, `conc_estimate_low`, `conc_estimate_high`, `conc_estimate_factor`, `conc_estimate_model` (`rt-line`, `median`, `standard`), `conc_estimate_domain`, `conc_estimate_unit`. Standard rows have no estimate.
 - Check in the model text (`semiquant/1`): `leave_one_out` (n, median fold error, share of held-out standards inside their interval); null under 3 standards.
 - Licences (step 0, 15 Dec 2026): no code or table of MS2Quant was copied (no licence on the repository). No table of other people's data is inside. Tier 1 (structure model) is open until a redistributable training set exists.
-- Next: `SEMIQUANT-REPORT` (the estimate in the feature table and the TP card).
+- Site (`SEMIQUANT-REPORT`, part 1): the panel «Feature table» of the 2D map has a short field `row, concentration` per standard and a unit; «Estimate» adds `quant.semi_estimate` to the plan Flow runs and shows the estimate with its interval, the standards marked, a note that it is not calibrated, and the CSV (`mappa-tabella-semi.js`; the same bytes as `mzlab-cli flow run`, test `e2e_mappa_semi.py`). The plan the panel downloads needs `standards.csv` beside the files.
+- Next: the estimate in the TP card (a new slot of `feature-slots/1`).

@@ -78,6 +78,8 @@ mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
 #[cfg(feature = "attributio")]
+pub mod flow_hazard;
+#[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
 pub mod flow_rtpredict;
@@ -172,6 +174,7 @@ pub mod slabs;
 pub mod kin_series;
 pub mod slots;
 pub mod slots_link;
+pub mod slots_semi;
 pub mod uvquery;
 pub mod spill;
 /// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.

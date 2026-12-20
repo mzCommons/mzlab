@@ -57,7 +57,11 @@ try:
         step("the switch is remembered", remembered)
         pos = lambda i: pg.evaluate(f"(() => {{ const p = {M}, d = p._mz.fmc.dots[{i}], c = p.cv.getBoundingClientRect(); return [c.left + d.x, c.top + d.y]; }})()")
         def click_marker():
-            x, y = pos(0); pg.mouse.click(x, y); wait_for_js(pg, "window.__opened.length > 0"); wait_for_js(pg, "window.MAPEX && MAPEX.numbers(" + M + ")")
+            for _ in range(4):      # the markers are redrawn while the layout settles: read the position again before each click
+                frames(pg, 3); x, y = pos(0); pg.mouse.click(x, y)
+                try: wait_for_js(pg, "window.__opened.length > 0", timeout=4000); break
+                except Exception: pass
+            wait_for_js(pg, "window.__opened.length > 0"); wait_for_js(pg, "window.MAPEX && MAPEX.numbers(" + M + ")")
             assert pg.evaluate("window.__opened.at(-1)") == 1
             n = pg.evaluate("MAPEX.numbers(" + M + ")"); row = pg.evaluate("window.__rows[0]"); w = n["win"]
             assert w["rt0"] <= row["rt"] <= w["rt1"] and w["mz0"] <= row["mz"] <= w["mz1"], (w, row)

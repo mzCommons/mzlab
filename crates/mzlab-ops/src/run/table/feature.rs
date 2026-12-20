@@ -20,7 +20,8 @@ pub fn row_json<R: ReadAt>(
 }
 
 /// The `feature-slots/1` of the row with `id`: what fills each slot of the feature view (`output` names the table, empty for none; `links` is the
-/// `ms2links/1` of `features.ms2_link` and `pillars` the `pillars/1` of `tp.pillars`, each empty for none); the recipe of the table says the step of each source.
+/// `ms2links/1` of `features.ms2_link`, `pillars` the `pillars/1` of `tp.pillars` and `semi` the CSV of `quant.semi_estimate`, each empty for none); the recipe of the table says the step of each source.
+#[allow(clippy::too_many_arguments)]
 pub fn slots_json<R: ReadAt>(
     r: &mut R,
     size: u64,
@@ -29,9 +30,10 @@ pub fn slots_json<R: ReadAt>(
     output: &str,
     links: &str,
     pillars: &str,
+    semi: &str,
 ) -> Result<String> {
     let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
-    mzlab_feat::slots::slots_with(&t, &s, id, output, &recipe, links, pillars)
+    mzlab_feat::slots::slots_full(&t, &s, id, output, &recipe, links, pillars, semi)
 }
 
 /// The `kin-series/1` of the row with `id`: area and height per condition and time, normalised, with mean, SD and n (`output` names the table, empty for none).

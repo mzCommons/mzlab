@@ -17,6 +17,28 @@
     "it": {"type": "array", "items": {"type": "number", "minimum": 0}}
    }
   },
+  "compare": {
+   "description": "Only when the request carried `compare` (2 or 3 `inchikey14` of the compounds): per compound, from its best spectrum, the query peaks (m/z) that it matches and the others do not (`only`), and its library peaks of relative intensity 0.1 or more that no query peak matches (`absent_mz`, `absent_it`). Information only: no score or order changes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["candidates"],
+   "properties": {
+    "candidates": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inchikey14", "only", "absent_mz", "absent_it"],
+      "properties": {
+       "inchikey14": {"type": "string"},
+       "only": {"type": "array", "items": {"type": "number"}},
+       "absent_mz": {"type": "array", "items": {"type": "number"}},
+       "absent_it": {"type": "array", "items": {"type": "number"}}
+      }
+     }
+    }
+   }
+  },
   "hr": {"type": "boolean"},
   "mask": {"type": "integer", "minimum": 0, "maximum": 65535},
   "top_compounds": {"type": "integer", "minimum": 1},
@@ -90,7 +112,7 @@
       "items": {
        "type": "object",
        "additionalProperties": false,
-       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs"],
+       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs", "specific"],
        "properties": {
         "library": {"type": "integer", "minimum": 0},
         "index": {"type": "integer", "minimum": 0},
@@ -123,14 +145,16 @@
          "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["query_mz", "library_mz", "kind"],
+          "required": ["query_mz", "library_mz", "kind", "frag_df"],
           "properties": {
            "query_mz": {"type": "number"},
            "library_mz": {"type": "number"},
-           "kind": {"enum": ["direct", "shifted", "loss"]}
+           "kind": {"enum": ["direct", "shifted", "loss"]},
+           "frag_df": {"type": ["number", "null"], "description": "Share (0-1) of the spectra of the searched libraries with the polarity of the query that have a peak within the fragment tolerance of library_mz; the lower, the more diagnostic the fragment. Only for direct pairs of an identity hit with a precursor, else null."}
           }
          }
-        }
+        },
+        "specific": {"type": ["integer", "null"], "description": "Number of direct pairs whose frag_df is at most 0.01 (rare fragments); null when frag_df was not computed."}
        }
       }
      }

@@ -60,6 +60,7 @@ pub(super) fn analog_match(q: &Query, h: &AnalogHit, mut m: SpectrumMatch) -> Sp
             } else {
                 PairKind::Direct
             },
+            frag_df: None,
         })
         .collect();
     m

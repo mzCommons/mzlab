@@ -63,12 +63,12 @@
   };
   /** the JSON the run that made `item` wrote beside it (matched by the run, never by name): the `step` whose `port` the step holding `item` in its results feeds
    * (features.ms2_link on `table`, tp.pillars on `tp`); its result there, else the text this browser kept for it. null when the run has no such step or result
-   * @param {any} item @param {string} step @param {string} port */
-  const runMade = async (item, step, port) => {
+   * @param {any} item @param {string} step @param {string} port @param {RegExp} [ext] the label of the result (default `.json`; `quant.semi_estimate` writes a `.csv`) */
+  const runMade = async (item, step, port, ext = /\.json$/i) => {
     const S = /** @type {any} */ (document.querySelector(".flx-list"))?.__flow || F.current, res = (S && S.results) || {}, from = Object.keys(res).find(id => (res[id] || []).includes(item));
     const inst = from && (S.plan.steps || []).find((/** @type {any} */ i) => String(i.step).split("@")[0] === step && String(F.refs(i, port)[0] || "").split(".")[0] === from);
     if (!inst) return null;
-    const made = (res[inst.id] || []).find((/** @type {any} */ r) => /\.json$/i.test(r.label) && r.text) || await kept(inst.id);
+    const made = (res[inst.id] || []).find((/** @type {any} */ r) => ext.test(r.label) && r.text) || (ext.source.includes("json") ? await kept(inst.id) : null);
     return made ? { label: made.label, text: await made.text() } : null;
   };
   /** the error line of a file the session refused @param {any} e */
@@ -96,6 +96,16 @@
       await session.usePillars(got.text, first);
       return T("flow.card.pil.slotUsed", { name: got.label, n: (JSON.parse(got.text).rows || []).length });
     } catch (e) { return T("flow.card.pil.slotFailed", { name: got.label }) + " " + why(e); }
+  };
+  /** the same for the CSV of quant.semi_estimate (the run's, or `item.semi`): the semi slot shows the estimate of the row, never calibrated; a CSV of another table says err.semi.table
+   * @param {any} session @param {any} item @param {number} first @returns {Promise<string>} */
+  const useSemi = async (session, item, first) => {
+    const T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), got = item.semi || await runMade(item, "quant.semi_estimate", "table", /\.csv$/i).catch(() => null);
+    if (!got) return "";
+    try {
+      await session.useSemi(got.text, first);
+      return T("flow.card.semi.slotUsed", { name: got.label });
+    } catch (e) { return T("flow.card.semi.slotFailed", { name: got.label }) + " " + why(e); }
   };
 
   /** «Traces for phone»: the `row_traces_set/1` of every row from the .mzidx of the series (Rust: `table_row_traces_set` in this browser, `feat/table` `row_traces_set` in the app, the bytes of
@@ -176,8 +186,8 @@
       // the roles of the files come from the sample list of the plan; without it the table opens as before and the line says why
       const { cs, note } = F.samplesFor(F.current, names);
       const session = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: G.ATTRIBUTIO_CORE.pool });
-      const first = data.id ? data.id[0] : 1, links = data.rows ? await useLinks(session, item, first) : "", pil = data.rows ? await usePillars(session, item, first) : "";
-      say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}${links ? " " + links : ""}${pil ? " " + pil : ""}`;
+      const first = data.id ? data.id[0] : 1, links = data.rows ? await useLinks(session, item, first) : "", pil = data.rows ? await usePillars(session, item, first) : "", semi = data.rows ? await useSemi(session, item, first) : "";
+      say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}${links ? " " + links : ""}${pil ? " " + pil : ""}${semi ? " " + semi : ""}`;
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));

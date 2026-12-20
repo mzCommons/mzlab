@@ -58,6 +58,7 @@
   "err.peak.shapeGate": "Peak-shape gate value out of range (peak auto-lr --set, peak table --auto --params, the page's automatic integration, the Dig and tp.dig_lr); {name} = min_half, max_fwhm or max_asym, {value} = the value given.",
   "err.pfas.input": "Engine error message of the PFAS evidence; {detail} = the file and why it cannot be read.",
   "err.pfas.empty": "Engine error message of the PFAS evidence: the feature table has no row.",
+  "err.semi.table": "Error of the semi slot of the feature view (table slots --estimates): the CSV of quant.semi_estimate given is not this table's; {field} = what differs (header, row, rows), {detail} = the value found.",
   "err.pillars.table": "Error of the link slot of the feature view (table slots --pillars): the pillars/1 given is not this table's; {field} = what differs (text, schema, rows, row, mz), {detail} = the value found.",
   "err.parent.adduct": "Parent card error; {adduct} = the adduct text that is not in the adduct table.",
   "err.parent.formula": "Parent card error; {formula} = the molecular formula the adduct table cannot read.",

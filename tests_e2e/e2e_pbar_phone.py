@@ -60,7 +60,7 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#scorc[open]')")
         step("the key is in the Shortcuts panel", listed)
         def say():
-            select(pg, 0); pg.evaluate("document.getElementById('sb-live').textContent=''")
+            select(pg, 0); pg.evaluate("{ const a = document.getElementById('sb-live'); if (a) a.textContent = ''; }")
             select(pg, 1)
             wait_for_js(pg, "/Panel 2 selected/.test(document.getElementById('sb-live').textContent)")
         step("the panel is announced in #sb-live when the selection changes", say)

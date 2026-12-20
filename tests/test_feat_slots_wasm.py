@@ -259,7 +259,8 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
     root, pkg, table = built
     s = str(root / "samples.json")
     plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
-    assert plain["slots"][-1]["slot"] == "link" and plain["slots"][-1]["state"] == "empty" and plain["slots"][-1]["fill"]["step"] == "tp.pillars"
+    link0 = next(x for x in plain["slots"] if x["slot"] == "link")
+    assert link0["state"] == "empty" and link0["fill"]["step"] == "tp.pillars"
     folder = tmp_path / "t"
     folder.mkdir()
     (folder / "series.mzfeat").write_bytes(table.read_bytes())
@@ -273,7 +274,7 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
     assert got["s"] == nat
     out = cli("table", "slots", str(table), "--id", "3", "--samples", s, "--pillars", str(pil)).stdout
     assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
-    link = json.loads(nat)["slots"][-1]
+    link = next(x for x in json.loads(nat)["slots"] if x["slot"] == "link")
     assert link["state"] == "filled" and link["source"]["step"] == "tp.pillars" and link["evidence"]["n_supports"] == 1
     assert [link["evidence"][k]["sign"] for k in ("ms2", "rt", "kinetics")] == ["supports", "against", "no_data"]
     # another table's pillars: err.pillars.table in the .wasm, exit 3 on the CLI
@@ -282,6 +283,46 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
     assert json.loads(bad["e"])["error_key"] == "err.pillars.table"
     no = subprocess.run([*cli_argv("table", "slots", str(table), "--id", "3", "--samples", s, "--pillars", str(pil))], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert no.returncode == 3 and json.loads(no.stdout)["error_key"] == "err.pillars.table"
+
+
+def semi_text(table, s, rows):
+    """The CSV of quant.semi_estimate for a table of `rows` rows with ids 1..rows: the first row a standard, the rest estimated (written by hand: the slot only reads it)."""
+    head = "id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n"
+    lines = []
+    for i in range(1, rows + 1):
+        mz = json.loads(cli("table", "slots", str(table), "--id", str(i), "--samples", s).stdout)["mz"]
+        lines.append(f"{i},{mz!r},1,1e5,,,,,standard,,ng/mL" if i == 1 else f"{i},{mz!r},1,1e5,10,5,20,2,median,inside,ng/mL")
+    return head + "\n".join(lines) + "\n"
+
+
+def test_the_semi_slot_reads_the_estimates_with_the_same_bytes_in_the_wasm_the_app_and_the_cli(built, tmp_path):
+    """SEMIQUANT-TP-CARD: with the CSV of quant.semi_estimate beside the table (`table_slots(..., links, pillars, semi)`, the example `slots ... semi F`, `mzlab-cli table slots
+    --estimates F`) the semi slot holds the estimate of the row with its 90 % interval and `calibrated: false`, the same bytes in the three; without it the slot is empty with `no_standards`."""
+    root, pkg, table = built
+    s = str(root / "samples.json")
+    plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
+    semi0 = next(x for x in plain["slots"] if x["slot"] == "semi")
+    assert semi0["state"] == "empty" and semi0["reason"] == "no_standards" and semi0["fill"]["step"] == "quant.semi_estimate"
+    folder = tmp_path / "t"
+    folder.mkdir()
+    (folder / "series.mzfeat").write_bytes(table.read_bytes())
+    rows = json.loads(cli("flow", "tables", str(folder / "series.mzfeat"), "--json").stdout)["tables"][0]["rows"]
+    csv = root / "semi.csv"
+    csv.write_text(semi_text(table, s, rows))
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat", "semi", str(csv)).stdout
+    js = NODE.replace("Number(id), output)", "Number(id), output, undefined, undefined, fn === 'semi' ? fs.readFileSync(process.argv[8], 'utf8') : undefined)")
+    (root / "run_semi.js").write_text(js, encoding="utf-8")
+    node = lambda: json.loads(subprocess.run(["node", str(root / "run_semi.js"), str(pkg), str(table), s, "3", "table.mzfeat", "semi", str(csv)], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert node()["s"] == nat
+    out = cli("table", "slots", str(table), "--id", "3", "--samples", s, "--estimates", str(csv)).stdout
+    assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
+    semi = next(x for x in json.loads(nat)["slots"] if x["slot"] == "semi")
+    assert semi["state"] == "filled" and semi["source"]["step"] == "quant.semi_estimate" and semi["evidence"]["estimate"] == 10 and semi["evidence"]["calibrated"] is False
+    # another table's CSV: err.semi.table in the .wasm, exit 3 on the CLI
+    csv.write_text("\n".join(csv.read_text().splitlines()[:-1]) + "\n")
+    assert json.loads(node()["e"])["error_key"] == "err.semi.table"
+    no = subprocess.run([*cli_argv("table", "slots", str(table), "--id", "3", "--samples", s, "--estimates", str(csv))], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert no.returncode == 3 and json.loads(no.stdout)["error_key"] == "err.semi.table"
 
 
 DECISIONS = ('{"schema":"feature-decisions/1","id":3,"level":"2b","note":"MS3 agrees","structure":{"smiles":"Oc1ccc(Cl)cc1",'

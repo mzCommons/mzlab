@@ -19,6 +19,8 @@ pub(super) struct Cols {
     pub noise: bool,
     /// The automatic integration next to the manual one (`manint_vsauto`), with the numbers it runs with.
     pub auto: bool,
+    /// The ion ratio of each qualifier against the quantifier of its precursor, judged against the standards (`manint_ionratio`).
+    pub ion: bool,
     pub lr: crate::peakq_lrauto::LrAutoParams,
     /// The cells of the group, given by the caller: none in the ion-scale build (`manions`), so its `.wasm` does not carry the automatic integration.
     pub auto_fn: Option<AutoFn>,
@@ -74,6 +76,7 @@ impl Cols {
                 Some("engine") => c.engine = true,
                 Some("noise") => c.noise = true,
                 Some("auto") => c.auto = true,
+                Some("ionratio") => c.ion = true,
                 other => {
                     return Err(Error::new("err.manint.columns").with("column", other.unwrap_or("")))
                 }
@@ -90,6 +93,7 @@ impl Cols {
             + 2 * usize::from(self.engine)
             + 3 * usize::from(self.noise)
             + 5 * usize::from(self.auto)
+            + 4 * usize::from(self.ion)
     }
     pub(super) fn any(&self) -> bool {
         self.count() > 0
@@ -117,6 +121,9 @@ impl Cols {
         }
         if self.auto {
             s += vsauto::AUTO_HEAD;
+        }
+        if self.ion {
+            s += super::ionratio::IONRATIO_HEAD;
         }
         s
     }
@@ -183,6 +190,9 @@ impl Cols {
         }
         if let (true, Some(f)) = (self.auto, self.auto_fn) {
             s += &f(t, r, self.lr);
+        }
+        if self.ion {
+            s += &r.ion.cells();
         }
         s
     }

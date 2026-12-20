@@ -139,6 +139,12 @@ async function draw(d) {
       [...d.querySelectorAll("[data-use]")].find(el => el.dataset.a === focus.a && el.dataset.use === focus.use);
     target?.focus();
   }
+  // the plotted points as a table too (key T on the focused plot): used points and left-out points as two series
+  if (G.TDATI && last && !last.error) d.querySelectorAll("svg.qcal-svg").forEach((svg, i) => {
+    const c = (last.cal.curves || []).filter(k => (k.points || []).some(p => p.x != null && p.y != null))[i];
+    const part = used => { const q = c.points.filter(p => p.x != null && p.y != null && !!p.used === used); return { name: t(used ? "qcal.plot.used" : "qcal.left.out"), x: q.map(p => +p.x), y: q.map(p => +p.y) }; };
+    if (c) G.TDATI.series(svg, { title: t("qcal.plot.aria", { a: c.analyte }), xl: t("qcal.plot.x"), yl: t("qcal.plot.y"), series: [part(true), part(false)].filter(s => s.x.length) }, true);
+  });
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
     if (k === "src") { S.istd = ""; S.exclude = []; }

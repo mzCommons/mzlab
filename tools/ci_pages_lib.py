@@ -45,7 +45,7 @@ def valid(root: Path) -> bool:
                 return False
             # a bundle built while a source was missing (a failed download) is published but never reused
             contributors = lib.get("contributors")
-            required = ("MassBank Europe",) if name in OPTIONAL_IDS else REQUIRED_SOURCES      # GC-EI has no MSnLib or GNPS input
+            required = ("MoNA",) if name == "mzlab-mona" else ("MassBank Europe",) if name in OPTIONAL_IDS else REQUIRED_SOURCES      # GC-EI and MoNA LC have no MSnLib or GNPS input
             # a source counts as downloaded when the builder listed it (even with 0 records kept: all of them repeats of earlier inputs); a missing source is not listed
             if not isinstance(contributors, dict) or any(src not in contributors for src in required):
                 return False

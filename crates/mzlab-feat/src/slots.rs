@@ -18,7 +18,7 @@ pub const SCHEMA: &str = "feature-slots/1";
 
 /// The slots in the order of the view, and what fills each: `(slot, step, command)`. Every step id is a Flow step and every command a `mzlab-cli` command
 /// (a test of the CLI checks both against the catalogs).
-pub const SLOTS: [(&str, Option<&str>, Option<&str>); 8] = [
+pub const SLOTS: [(&str, Option<&str>, Option<&str>); 9] = [
     ("structure", Some("tp.generate"), None),
     ("xic", Some("quant.targets"), Some("trace xic")),
     ("kinetics", None, Some("sample table")),
@@ -27,6 +27,7 @@ pub const SLOTS: [(&str, Option<&str>, Option<&str>); 8] = [
     ("uv", None, Some("table uv")),
     ("sim", Some("chrom.transitions"), None),
     ("link", Some("tp.pillars"), Some("flow run")),
+    ("semi", Some("quant.semi_estimate"), Some("quant semi")),
 ];
 
 /// The Flow step that wrote the table, read from its recipe (`"recipe"` of the meta) and its columns, and whether it is a table of one step: such a
@@ -62,6 +63,9 @@ fn writer<'r>(slot: &str, by_links: bool, p: Option<(&'r str, bool)>) -> Option<
     }
     if slot == "link" {
         return Some("tp.pillars");
+    }
+    if slot == "semi" {
+        return Some("quant.semi_estimate");
     }
     let (step, single) = p?;
     Some(match slot {
@@ -341,6 +345,25 @@ fn link(pillars: Option<&Value>, id: u32) -> Slot<'static> {
     }
 }
 
+/// The semi-quantitative estimate of the row from the CSV of `quant.semi_estimate` (`slots_semi`): empty with its reason when no standards were given
+/// or the row had no area, na for a standard itself.
+fn semi(rows: Option<&[crate::slots_semi::Row]>, id: u32) -> Slot<'static> {
+    match crate::slots_semi::evidence(rows, id) {
+        Ok(e) => Slot {
+            state: "filled",
+            reason: None,
+            evidence: Some(e),
+            files: Vec::new(),
+            by_links: false,
+        },
+        Err((why, true)) => Slot::na(why),
+        Err((why, false)) => Slot {
+            reason: Some(why),
+            ..Slot::empty()
+        },
+    }
+}
+
 fn write_files(o: &mut Out, files: &[&Sample]) {
     o.raw("[");
     for (i, f) in files.iter().enumerate() {
@@ -404,6 +427,21 @@ pub fn slots_with(
     links: &str,
     pillars: &str,
 ) -> Result<String> {
+    slots_full(t, s, id, output, recipe, links, pillars, "")
+}
+
+/// `slots_with` and the CSV of `quant.semi_estimate` (empty: none): the `semi` slot then holds the estimate of the row with its interval, never calibrated.
+#[allow(clippy::too_many_arguments)]
+pub fn slots_full(
+    t: &Aligned,
+    s: &[Sample],
+    id: u32,
+    output: &str,
+    recipe: &str,
+    links: &str,
+    pillars: &str,
+    semi_csv: &str,
+) -> Result<String> {
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
@@ -412,6 +450,7 @@ pub fn slots_with(
         .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
     let links = crate::ms2links::slot::read(links, t)?;
     let pillars = crate::slots_link::read(pillars, t)?;
+    let semi_rows = crate::slots_semi::read(semi_csv, t)?;
     let made_by = producer(recipe, t);
     let mut o = Out::default();
     o.raw("{\"schema\":")
@@ -438,6 +477,7 @@ pub fn slots_with(
             "isotopes" => isotopes(t, r),
             "sim" => sim(t, r),
             "link" => link(pillars.as_ref(), id),
+            "semi" => semi(semi_rows.as_deref(), id),
             _ => Slot::empty(),
         };
         o.raw(if i > 0 { ",{\"slot\":" } else { "{\"slot\":" })

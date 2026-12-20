@@ -19,21 +19,21 @@ const RICFRAG = (() => {
     const files = scanFiles(E.files.filter((/** @type {any} */ f) => !f.gone)).filter((/** @type {any} */ f) => { const b = nameOf(f); return !seen.has(b) && !!seen.add(b); });
     /** @type {{f: any, r: any}[]} */
     const rows = [];
-    let tol = "", tolTxt = "", rel = 5, mixed = 0;
+    let tol = "", tolTxt = "", rel = 5, mixed = 0, src = "", tolRaw = { value: 5, unit: "ppm" };
     /** @type {Map<string, number[]>} */
     const found = new Map();
     for (const f of files) {
       let j = null;
       try { const r = await fetch(`api/rawms2?k=${f.k}&op=find&limit=${PER_FILE}&q=${encodeURIComponent(text)}`); j = r.ok ? await r.json() : null; } catch (_) { j = null; }
       if (!j || !Array.isArray(j.rows)) continue;
-      if (!tol && j.tolerance) { tol = `±${j.tolerance.value} ${j.tolerance.unit}`; tolTxt = `${j.tolerance.value}${/ppm/i.test(j.tolerance.unit) ? "ppm" : "da"}`; }
+      if (!tol && j.tolerance) { src = String(j.tolerance.source || ""); tolRaw = { value: Number(j.tolerance.value), unit: String(j.tolerance.unit) }; tol = `±${j.tolerance.value} ${j.tolerance.unit}`; tolTxt = `${j.tolerance.value}${/ppm/i.test(j.tolerance.unit) ? "ppm" : "da"}`; }
       rel = j.min_rel ?? rel;
       mixed += j.summary?.n_mixed || 0;
       if (j.summary && Array.isArray(j.summary.matched_rt)) found.set(nameOf(f), j.summary.matched_rt);
       for (const r of j.rows) rows.push({ f, r });
     }
     rows.sort((a, b) => b.r.rel_min - a.r.rel_min || a.r.rt - b.r.rt);
-    return { rows, tol, tolTxt, rel, mixed, found };
+    return { rows, tol, tolTxt, rel, mixed, found, src, tolRaw };
   }
 
   /** The MS2 spectrum of one row (a panel of its own, the time of that scan only) with the first peak found marked. @param {any} f @param {any} r */
@@ -57,7 +57,7 @@ const RICFRAG = (() => {
   /** @param {string} text  @returns {Promise<any[]>} */
   async function groups(text) {
     const t = ++ticket;
-    const { rows, tol, tolTxt, rel, mixed, found } = await ask(text);
+    const { rows, tol, tolTxt, rel, mixed, found, src, tolRaw } = await ask(text);
     // the row of the parameters hands the student the same text with the tolerance and the share written out, to edit (the engine reads `tol` and `min` in the text)
     const base = text.replace(/\s+(?:tol|tolerance|min|rel)\s+\S+/gi, "").trim();
     const edit = () => {
@@ -67,6 +67,7 @@ const RICFRAG = (() => {
       if (i) { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); i.setSelectionRange(v.length, v.length); }
     };
     RICMARCHE.set(t === ticket, found);
+    if (t === ticket && typeof RICCAMPI !== "undefined") RICCAMPI.show(base, tolRaw, rel, src);
     const title = T("pal.res.frag", { tol: tol || "—", rel });
     if (!rows.length) return [{ id: "frag", title, rows: [{ ic: ICON, chip: T("pal.k.frag"), html: EH(T("pal.frag.none")), detail: "", run: () => {} }] }];
     /** @type {any[]} */

@@ -35,6 +35,8 @@ struct Req {
     num: [f64; 4],
     given: Vec<&'static str>,
     neg: bool,
+    /// `polarity` was in the request (else the default `pos`): the answer says which.
+    neg_given: bool,
     /// `"format":"csv"`: one row per peak (its cluster's columns repeated) instead of `spec-deconv/1`.
     csv: bool,
     /// The profile line (`pmz`, `py`) of the same scan, when given: the answer then also carries `resolution`.
@@ -53,6 +55,7 @@ fn read(text: &str) -> Result<Req> {
     if text_of("mode")?.unwrap_or("hr") != "hr" {
         return Err(Error::new("err.deconv.unit"));
     }
+    let neg_given = v.get("polarity").is_some();
     let neg = match text_of("polarity")?.unwrap_or("pos") {
         "pos" => false,
         "neg" => true,
@@ -106,6 +109,7 @@ fn read(text: &str) -> Result<Req> {
         num,
         given,
         neg,
+        neg_given,
         csv,
         profile,
     })
@@ -190,6 +194,14 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
             }),
         }
     }
+    // the grouping adds a fixed 0.3 mDa to every window: the ppm asked for is the limit of the error written for each peak
+    for c in &mut clusters {
+        let (m0, z) = (mz[c.mono], c.z as f64);
+        c.members.retain(|&i| {
+            let want = m0 + ((mz[i] - m0) * z / D_13C).round().max(0.0) * D_13C / z;
+            (mz[i] - want).abs() / want * 1e6 <= tol_ppm
+        });
+    }
     clusters.retain(|c| c.members.len() as f64 >= min_peaks);
     let assigned: usize = clusters.iter().map(|c| c.members.len()).sum();
     let found: Vec<Found> = clusters.iter().map(|c| found(c, &mz, &y, r.neg)).collect();
@@ -201,6 +213,8 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
     write_params(&mut o, &r);
     o.raw(",{\"name\":\"polarity\",\"value\":")
         .str(if r.neg { "neg" } else { "pos" })
+        .raw(",\"source\":")
+        .str(if r.neg_given { "given" } else { "default" })
         .raw("}],\"n_peaks\":")
         .int(mz.len() as i64);
     o.raw(",\"n_clusters\":")

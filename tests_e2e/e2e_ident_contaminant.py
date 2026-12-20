@@ -62,6 +62,27 @@ try:
             assert pg.evaluate("(() => { const L = document.querySelector('#li-list'); return L.scrollWidth - L.clientWidth; })()") <= 1, "no horizontal overflow"
             pg.evaluate("document.querySelector('#libwhat').close()")
         step("Identify all: the Background column carries the badge and the level of a hit in the set, and nothing is hidden", table)
+        # polymer series (CONT-POLYMER): peaks spaced by 44.0262 (PEG) make a flag line above the hits; the hits are not touched
+        def polymer():
+            peg = [(89.0597, 40.0), (133.0859, 100.0), (177.1121, 70.0), (221.1383, 30.0)]
+            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % json.dumps(peg))
+            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            pg.click("#idn-go"); idle()
+            pg.wait_for_function("document.querySelector('#idn-res').innerText.includes('Polymer series')", timeout=15000)
+            t = pg.inner_text("#idn-res"); assert "Polymer series · PEG · repeat unit C2H4O (44.0262 Da) · 3 steps" in t, t
+            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % json.dumps(PEAKS))
+        step("a PEG series in the query is flagged above the hits", polymer)
+        # right click on an MS2 spectrum: «Save to My lab library» keeps it in a library searched with the others; a second save of the same spectrum says so
+        def mylab():
+            pg.evaluate("localStorage.removeItem('mzlab.mylab.spectra')")
+            run = lambda: pg.evaluate("(async () => { await AZIONI.get('spec.labSave').run({view: 'spec', p: {level: 2}}); })()")
+            run(); pg.wait_for_function("document.body.innerText.includes('Saved to My lab (1 spectra)')", timeout=20000)
+            libs = pg.evaluate("LIB.call('list').then(r => r.libs.map(l => l.name))"); assert "My lab" in libs, libs
+            run(); pg.wait_for_function("document.body.innerText.includes('Already in My lab')", timeout=20000)
+            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            pg.click("#idn-go"); idle(); pg.wait_for_selector("#idn-res tbody tr", timeout=15000)
+            assert any(x.startswith("m/z 300.1000 RT 5.25") for x in rows()), rows()
+        step("Save to My lab library adds the spectrum once, and it is found", mylab)
         step("nothing left the site", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
 except Exception as e:

@@ -77,12 +77,13 @@ fn main() {
         .get(5)
         .map(|p| std::fs::read_to_string(p).expect("links or pillars"))
         .unwrap_or_default();
-    let by_pillars = a.get(4).is_some_and(|k| k == "pillars");
-    let (links, pillars) = if by_pillars {
-        (String::new(), file)
-    } else {
-        (file, String::new())
-    };
+    let kind = a.get(4).map_or("", String::as_str);
+    let (mut links, mut pillars, mut semi) = (String::new(), String::new(), String::new());
+    match kind {
+        "pillars" => pillars = file,
+        "semi" => semi = file,
+        _ => links = file,
+    }
     if a.get(4).is_some_and(|k| k == "row") {
         let out = core::row_json(&mut Slice(&table), table.len() as u64, &samples, id, &links);
         print!("{}", out.expect("row"));
@@ -96,6 +97,7 @@ fn main() {
         &a[3],
         &links,
         &pillars,
+        &semi,
     )
     .expect("slots");
     print!("{out}");
