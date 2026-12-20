@@ -1,5 +1,5 @@
 """Ion ratio in the card «Manual integrations» (synthetic MRM mzML, no laboratory data): two standards with the qualifier at half of the quantifier, a sample on
-the same ratio and one far off. The switch «Ion ratio» adds the four columns of the engine, the verdict of the EU 2021/808 band is Pass for the sample on the
+the same ratio and one far off. The switch «Ion ratio» adds the four columns of the engine, the verdict of the historic 2002/657 band is Pass for the sample on the
 ratio and Fail for the other, the standards are the files the sample table calls std (the roles go to the engine), and the table is the bytes of `mzlab-cli
 peak table --columns ionratio --roles`. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI.
 Run from the repo root: python3 tests_e2e/e2e_ion_ratio.py"""
@@ -65,7 +65,7 @@ try:
             i, j = heads.index(lab("canali.manint.h.irEu")), heads.index(lab("canali.manint.h.sample"))
             got = {x[j]: x[i] for x in rows if x[i]}
             need(got == {"std1": lab("canali.manint.ir.pass"), "std2": lab("canali.manint.ir.pass"), "ok": lab("canali.manint.ir.pass"), "off": lab("canali.manint.ir.fail")}, got)
-        step("a sample on the ratio of the standards passes the EU band, the one far off fails", verdicts)
+        step("a sample on the ratio of the standards passes the historic band, the one far off fails", verdicts)
         def parity():
             st = pg.evaluate("MANINT.state()")
             order = [n[:-5] for n in st["names"]]

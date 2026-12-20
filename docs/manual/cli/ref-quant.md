@@ -77,7 +77,7 @@ See also: [`quant targets`](#quant-targets), `features`.
 
 ## `quant ion-ratio`
 
-EU ion-ratio check.
+Ion-ratio 2002/657.
 
 ```
 mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]

@@ -20,8 +20,8 @@ const MIN_POINTS: usize = 5;
 /// Tolerance of a qualifier ratio against the standards (fraction).
 pub const RATIO_TOL: f64 = 0.30;
 
-/// Relative tolerance of a qualifier ratio by relative ion intensity (qualifier over the most intense ion), as in Commission Implementing
-/// Regulation (EU) 2021/808 and SANTE/11312/2021: above 50 % ±20 %, above 20-50 % ±25 %, above 10-20 % ±30 %, 10 % or less ±50 %.
+/// Relative tolerance of a qualifier ratio by relative ion intensity (qualifier over the most intense ion), as in the historic Commission
+/// Decision 2002/657/EC (not Regulation (EU) 2021/808, which sets +-40 % against comparable standards): above 50 % ±20 %, above 20-50 % ±25 %, above 10-20 % ±30 %, 10 % or less ±50 %.
 pub fn eu_tol(relative: f64) -> f64 {
     match relative {
         r if r > 0.5 => 0.20,

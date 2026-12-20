@@ -1,5 +1,5 @@
 //! `mzlab-cli quant ion-ratio`: the qualifier / quantifier area ratio of every MRM transition in every file, checked against the median of the standards with the
-//! band of Commission Implementing Regulation (EU) 2021/808 (`mzlab_feat::legacy::lr::mrm`, the function the site's `finder_lr` .wasm and the app call).
+//! historic band of Commission Decision 2002/657/EC (`mzlab_feat::legacy::lr::mrm`, the function the site's `finder_lr` .wasm and the app call).
 
 use std::fs::File;
 use std::path::Path;
@@ -21,8 +21,8 @@ usage: mzlab-cli quant ion-ratio FILE.mzML... --standards NAME[,NAME...] [--rt-t
   --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu), with the citation
   --out PATH       write the output there instead of the standard output
 
-For each qualifier, `fixed` is the verdict with +-30 % and `eu` the verdict with the EU 2021/808 band of its relative intensity (above 50 % +-20 %, 20-50 % +-25 %,
-10-20 % +-30 %, 10 % or less +-50 %). `n/a` means a ratio could not be judged (no peak or no reference). No concentration is computed.
+For each qualifier, `fixed` is the verdict with +-30 % and `eu` the verdict with the historic band of Decision 2002/657/EC for its relative intensity (above 50 % +-20 %, 20-50 % +-25 %,
+10-20 % +-30 %, 10 % or less +-50 %). It is not the +-40 % of Regulation (EU) 2021/808 and does not show compliance. `n/a` means a ratio could not be judged (no peak or no reference). No concentration is computed.
 Output: CSV file,type,transition,ratio,reference,tolerance_eu,fixed,eu (one row per file and qualifier).
 Exit codes: 0 ok; 2 usage; 3 no MRM transition in the files; 4 a file missing; 6 --out cannot be written.";
 
