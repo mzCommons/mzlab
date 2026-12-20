@@ -16,7 +16,8 @@
     if (own) return t;
     const prec = p.prec != null && p.prec !== "" ? fnm(p.prec) : null;
     if (p.type === "chrom") {
-      const kind = p.kind || "tic";
+      // several ticked channels keep kind "tic" (canali.js setMs): when the TIC itself is unticked, the first channel left names the panel
+      const ch = Array.isArray(p.channels) ? p.channels : [], kind = ch.length && !ch.includes("tic") && ch[0] === "bpc" ? "bpc" : p.kind || "tic";
       if (kind === "pda") {
         if (p.mz0 == null) return T("panel.title.pdaAll");
         const a = fnm(p.mz0), b = p.mz1 != null && Math.abs(p.mz1 - p.mz0) > 1e-9 ? fnm(p.mz1) : null;
