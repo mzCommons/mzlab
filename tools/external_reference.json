@@ -31,6 +31,7 @@
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/090701-LTQVelos-unittest-01-centroid.mzML",
    "ignore": {
     "count": "msconvert without --simAsSpectra writes the 14 SIM scans as chromatograms",
+    "paired": "same: the SIM scans are spectra here only",
     "chrom_count": "same: SIM scans are chromatograms there, spectra here",
     "chrom_paired": "same"
    }
@@ -239,6 +240,7 @@
    ],
    "expected": {
     "count": "WA-07",
+    "paired": "WA-07",
     "points": "WA-07",
     "precursors": "WA-07"
    },
@@ -264,7 +266,8 @@
     "chromatograms"
    ],
    "expected": {
-    "count": "BR-04"
+    "count": "BR-04",
+    "paired": "BR-04"
    }
   },
   {
@@ -281,6 +284,7 @@
    ],
    "expected": {
     "count": "RE-1",
+    "paired": "RE-1",
     "activation": "RE-3"
    }
   },
@@ -297,7 +301,8 @@
     "chromatograms"
    ],
    "expected": {
-    "count": "BR-04"
+    "count": "BR-04",
+    "paired": "BR-04"
    }
   },
   {

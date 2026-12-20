@@ -161,7 +161,21 @@ def test_spectra_pair_by_the_whole_id_when_the_two_sides_share_ids():
     assert [(a["id"], b["id"]) for a, b in pairs] == [("sample=1 cycle=1",) * 2, ("sample=1 cycle=3",) * 2]
     res = re_.Result()
     re_.compare_spectra(mine, ref, TOL, res, arrays=False)
-    assert res.failed() == {"count", "rt"} and res.bad["rt"] == 1
+    assert res.failed() == {"count", "rt", "paired"} and res.bad["rt"] == 1
+    assert res.pairing == {"paired": 2, "only_reference": ["sample=1 cycle=2"], "only_mzlab": []}
+
+
+def test_equal_counts_with_different_scans_are_not_parity():
+    # mzLab writes scans 1 and 2, the reference 1 and 3: the counts agree but only scan 1 can be compared
+    mine = [_s("controllerType=0 controllerNumber=1 scan=1"), _s("controllerType=0 controllerNumber=1 scan=2")]
+    ref = [_s("controllerType=0 controllerNumber=1 scan=1"), _s("controllerType=0 controllerNumber=1 scan=3")]
+    res = re_.Result()
+    re_.compare_spectra(mine, ref, TOL, res, arrays=False)
+    assert "count" not in res.failed() and res.failed() == {"paired"}
+    assert res.n["paired"] == 4 and res.bad["paired"] == 2
+    assert res.pairing["paired"] == 1
+    assert res.pairing["only_reference"] == ["controllerType=0 controllerNumber=1 scan=3"]
+    assert res.pairing["only_mzlab"] == ["controllerType=0 controllerNumber=1 scan=2"]
 
 
 def test_a_reference_without_a_start_time_is_not_a_time_difference():
