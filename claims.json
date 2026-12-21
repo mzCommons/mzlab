@@ -54,21 +54,6 @@
     ],
     "seen": 1797844854
   },
-  "APP-DEFAULT-OPEN": {
-    "branch": "claude/app-default-open",
-    "checkout": "4f515f63ca9640ab996ab441a07d651f",
-    "created": 1797853040,
-    "expires": 1797881840,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/assoc.rs",
-      "crates/mzlab-desktop/src/assoc_mac.rs",
-      "crates/mzlab-desktop/src/assoc_os.rs",
-      "crates/mzlab-desktop/tests/assoc.rs"
-    ],
-    "seen": 1797853040
-  },
   "CLI-DISCOVERY-4732": {
     "branch": "claude/cli-discovery-4732",
     "checkout": "57d1c7824da94aeba483266c1276fae3",
