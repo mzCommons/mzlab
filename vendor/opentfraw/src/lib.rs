@@ -14,6 +14,7 @@ pub mod extra;
 pub mod generic_data;
 pub mod head_checksum;
 pub mod header;
+pub mod method_scan;
 pub mod mzml;
 pub mod pacchetto;
 pub mod raw_file_info;
