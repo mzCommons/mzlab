@@ -1,4 +1,17 @@
 {
+  "FIELDS-USE-READER": {
+    "branch": "claude/fields-read-iso",
+    "created": 1797859965,
+    "expires": 1797870765,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/text-read.md",
+      "mzlab/web/iso-form.js",
+      "tests_e2e/e2e_iso_form.py"
+    ],
+    "seen": 1797859965
+  },
   "GUIDE-TEXT-RESIDUE": {
     "branch": "claude/guide-text-residue",
     "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
