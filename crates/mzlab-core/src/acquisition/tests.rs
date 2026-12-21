@@ -145,3 +145,28 @@ fn a_sparse_dda_run_is_dda_like_its_rich_twin() {
         Some(("PRM", "precursor_list_cycling"))
     );
 }
+
+/// A DDA run whose picks fill the mass range with no big gap tiles it like DIA windows; the `d` flag on every scan keeps it DDA, the same scans without it are DIA.
+#[test]
+fn a_dense_dda_run_is_dda_by_the_flag_and_dia_without_it() {
+    let flag = |mut v: Vec<Scan>, d: bool| {
+        for s in &mut v {
+            s.filter = format!(
+                "FTMS + p ESI {}Full ms2 {}@hcd30.00 [50.0000-400.0000]",
+                if d { "d " } else { "" },
+                s.precursor.unwrap_or(0.0)
+            );
+        }
+        v
+    };
+    let centres: Vec<f64> = (0..12).map(|i| 400.0 + 3.0 * i as f64).collect();
+    let dense = cycle(&centres, 3.0, 10, true);
+    assert_eq!(
+        kind(true, &flag(dense.clone(), true)),
+        Some(("DDA", "tied_to_survey"))
+    );
+    assert_eq!(
+        kind(true, &flag(dense, false)),
+        Some(("DIA", "tiled_windows_cycling"))
+    );
+}

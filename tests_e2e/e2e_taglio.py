@@ -19,7 +19,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-        pg.select_option("#lb-dec", "4")
+        open_labels(pg); pg.select_option("#lb-dec", "4")
         def load(smi, n):
             pg.evaluate(f"{KJ}.setMolecule({smi!r})"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === {n}")
         def bond_pt(a_lbl, b_lbl):                                         # page point of the middle of the first bond between two element labels (for C-N: the aryl one, its C has no O), and its direction
@@ -162,7 +162,7 @@ try:
             pg.evaluate("TPDraw.undo()"); pg.keyboard.press("Escape")
         step("the Add lines toggle (touch) marks every line and cuts them all when turned off", add_toggle)
         def formula_wrap():
-            load("CC(C)N(c1ccc(F)cc1)C(=O)COc1nnc(s1)C(F)(F)F", 24)
+            load("O=C(Nc1ccc(Cl)cc1)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(=O)Nc1ccc(Br)cc1S(=O)(=O)N", 36)   # C18H11BrClF8N3O4S: longer than the card at 24 px
             wait_for_js(pg, "document.querySelectorAll('#ds-formula sub').length > 3")
             line = pg.evaluate("""() => { const f = document.querySelector('#ds-formula'); return { wide: f.scrollWidth <= f.clientWidth + 1, fs: parseFloat(getComputedStyle(f).fontSize) } }""")
             assert line["wide"] and line["fs"] < 24, line                                                # one line: it shrank to fit, nothing is cut

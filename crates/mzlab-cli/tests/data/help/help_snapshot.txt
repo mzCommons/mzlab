@@ -148,7 +148,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
-       mzlab-cli mol hilite REQUEST.json|-   evidence atom colours
+       mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -177,7 +177,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
-       mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli licenses [--json]   licenses of the compiled crates
        mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
@@ -333,7 +333,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
-       mzlab-cli mol hilite REQUEST.json|-   evidence atom colours
+       mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -362,7 +362,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
-       mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli licenses [--json]   licenses of the compiled crates
        mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
@@ -518,7 +518,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
-       mzlab-cli mol hilite REQUEST.json|-   evidence atom colours
+       mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -547,7 +547,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
-       mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli licenses [--json]   licenses of the compiled crates
        mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
@@ -744,7 +744,7 @@ the trace of a channel is `mzlab-cli trace chrom FILE --id ID`
 === mzlab-cli spectrum dda-window --help
 exit 0
 --- stdout
-mzlab-cli spectrum dda-window: the MS2 started from the survey scans of a time window, one group per precursor, as JSON (the «N MS²» list of the page).
+mzlab-cli spectrum dda-window: the MS2 started from the survey scans of a time window, one group per precursor, as JSON (the "N MS²" list of the page).
 
 usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--set parents=N] [--out PATH]
 
@@ -781,7 +781,7 @@ usage: mzlab-cli ion mz TEXT [--adduct ADDUCT] [--out PATH]
 
   TEXT           a neutral formula (C9H8O4) or an m/z with a shift (288.2+16); a signed number closing the text
                  is added to the m/z after the adduct, as a literal Da value (+16 is 16.000, not an oxygen)
-  --adduct A     an adduct of the catalogue, e.g. "[M+H]+"; "none" = the text is already the ion
+  --adduct A     an adduct of the catalog, e.g. "[M+H]+"; "none" = the text is already the ion
   --out PATH     write there instead of the standard output
 
 The answer is {"formula", "neutral", "adducts", "adduct", "mz", "mz5", "mz1", "nominal", "mz0", "offset" (only with a shift)};
@@ -906,7 +906,7 @@ usage: mzlab-cli mol hilite REQUEST.json|- [--out PATH]
 A layer is {kind: "moiety", query} (a SMILES or molfile found in the drawing), {kind: "sites", smiles, atoms} or {kind: "cuts", smiles,
 bonds: [[a, b]]} (numbered from 0 on that SMILES, carried onto the drawing through a match of it), each with an optional label. The answer is
 {"schema": "highlight/1", "layers": [{kind, label, atoms, bonds}]} with atoms 0-based in the order of the molfile; "skip" (noMatch, lr,
-tooBig) says why a layer is empty. In the LR world only the selected atoms are kept. A coloured atom is where the evidence points, not a proof.
+tooBig) says why a layer is empty. In the LR world only the selected atoms are kept. A colored atom is where the evidence points, not a proof.
 --- stderr
 
 === mzlab-cli mol sel --help
@@ -1006,8 +1006,8 @@ usage: mzlab-cli mol search --sub QUERY TARGET... [--set NAME=VALUE...] [--out P
                   SMILES; a path to a file or the text itself (- reads the standard input)
   TARGET          one or more structures, each a path to a molfile or a SMILES file, or a SMILES
   --db LIST       a structure list instead of targets: an SDF, a SMILES list (one per line, SMILES then name) or a table with a
-                  smiles column such as the molecules catalogue (mzlab/web/molecules/catalogue.csv); a path or - for the standard input
-  --set stereo    1 = defined stereo centres and double bonds of the query must be the same in the target (default 0)
+                  smiles column such as the molecules catalog (mzlab/web/molecules/catalogue.csv); a path or - for the standard input
+  --set stereo    1 = defined stereo centers and double bonds of the query must be the same in the target (default 0)
   --set max       at most this many matches per target (1-1000, default 1000)
   --out PATH      write there instead of the standard output
 
@@ -1240,7 +1240,7 @@ usage: mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --ste
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
   --end        the end being moved; --other the other end of the window
   --at         where the pointer is (the nearest point of the trace); --step N: N points from --end (negative = earlier), the keyboard
-  --min/--max  the borders of the neighbouring integrations: the end may touch them, never cross them
+  --min/--max  the borders of the neighboring integrations: the end may touch them, never cross them
   output       {"t":MIN,"i":INDEX}: a point of the trace, at least one point before (or after) --other
 --- stderr
 

@@ -42,11 +42,6 @@ function lock(/** @type {boolean} */ on) {
   pre.el.classList.toggle("pre", on); if (on) pre.el.setAttribute("aria-busy", "true"); else pre.el.removeAttribute("aria-busy");
 }
 // ---- the scan under the panel
-const css = (/** @type {Element} */ el, /** @type {string} */ v) => getComputedStyle(el).getPropertyValue(v).trim();
-function step(/** @type {number} */ span, /** @type {number} */ n) {
-  const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw || 1))), m = raw / p;
-  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
-}
 /** `early_scan/1`: the length of the JSON head, the head, then n m/z and n intensities as doubles */
 function parse(/** @type {ArrayBuffer} */ buf) {
   const n0 = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
@@ -55,31 +50,28 @@ function parse(/** @type {ArrayBuffer} */ buf) {
   return { h, mz: v.subarray(0, h.n), y: v.subarray(h.n, 2 * h.n) };
 }
 function drawScan(/** @type {HTMLCanvasElement} */ cv, /** @type {ReturnType<typeof parse>} */ d) {
-  const w = Math.max(200, cv.clientWidth || 600), h = Math.max(120, cv.clientHeight || 200), R = devicePixelRatio || 1, L = 56, Rm = 10, Tp = 16, B = 30;
-  cv.width = Math.round(w * R); cv.height = Math.round(h * R);
-  const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); cx.setTransform(R, 0, 0, R, 0, 0); cx.clearRect(0, 0, w, h);
+  const { g, W, H } = setup(cv);
+  if (W <= M.l + M.r || H <= M.t + M.b) { if (d === scan) axis = null; return; }
   let x0 = Infinity, x1 = -Infinity, y1 = 0;
   for (let i = 0; i < d.mz.length; i++) { const x = d.mz[i], y = d.y[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
   if (!(x1 > x0)) { x0 = (x0 === Infinity ? 0 : x0) - 1; x1 = x0 + 2; }
   const pad = (x1 - x0) * 0.02; x0 -= pad; x1 += pad; y1 = y1 || 1;
-  if (d === scan) axis = { x0, x1, L, Rm, w };
-  const X = (/** @type {number} */ v) => L + (v - x0) / (x1 - x0) * (w - L - Rm), Y = (/** @type {number} */ v) => h - B - v / y1 * (h - B - Tp);
-  cx.font = "12px system-ui"; cx.fillStyle = css(cv, "--muted"); cx.strokeStyle = css(cv, "--line"); cx.lineWidth = 1;
-  cx.beginPath(); cx.moveTo(L, Tp); cx.lineTo(L, h - B); cx.lineTo(w - Rm, h - B); cx.stroke();
-  const sx = step(x1 - x0, 8); cx.textAlign = "center"; cx.textBaseline = "top";
-  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx) cx.fillText(String(+v.toFixed(3)), X(v), h - B + 5);
-  const sy = step(y1, 3); cx.textAlign = "right"; cx.textBaseline = "middle";
-  for (let v = 0; v <= y1 + 1e-9; v += sy) cx.fillText(v.toExponential(1), L - 5, Y(v));
-  cx.strokeStyle = css(cv, d.h.level === 2 ? "--lv2a" : "--lv1") || css(cv, "--ink"); cx.lineWidth = d.h.profile ? 1.2 : 1;
-  cx.beginPath();
-  // a profile scan is a line; centroids are sticks, the tallest of each pixel column
-  if (d.h.profile) for (let i = 0; i < d.mz.length; i++) { if (i) cx.lineTo(X(d.mz[i]), Y(d.y[i])); else cx.moveTo(X(d.mz[0]), Y(d.y[0])); }
-  else {
-    /** @type {Map<number, number>} */ const col = new Map();
-    for (let i = 0; i < d.mz.length; i++) { const px = Math.round(X(d.mz[i]) * R) / R; if (!(col.get(px) >= d.y[i])) col.set(px, d.y[i]); }
-    col.forEach((y, px) => { cx.moveTo(px, Y(0)); cx.lineTo(px, Y(y)); });
+  // Use the indexed plot's units, margins, device scale and dense-column painter.
+  const { X, Y } = axes(g, W, H, x0, x1, y1 * 1.08, fmt, { xt: "m/z", yt: YT_I,
+    xn: Math.max(10, Math.round((W - M.l - M.r) / (48 * fz()))) });
+  if (d === scan) axis = { x0, x1, L: M.l, Rm: M.r, w: W };
+  const color = d.h.level === 2 ? ecss("--lv2a") : PAL[0];
+  g.strokeStyle = color; g.lineWidth = d.h.profile ? 1.2 : 1.4;
+  if (!d.h.profile) {
+    drawSpec.sticks(g, d, { X, Y, W, x0, x1, color, vis0: 0, vis1: d.mz.length });
+    return;
   }
-  cx.stroke();
+  g.beginPath();
+  for (let i = 0; i < d.mz.length; i++) {
+    if (i) g.lineTo(X(d.mz[i]), Y(d.y[i]));
+    else g.moveTo(X(d.mz[i]), Y(d.y[i]));
+  }
+  g.stroke();
 }
 function showScan() {
   if (!pre || !scan) return;

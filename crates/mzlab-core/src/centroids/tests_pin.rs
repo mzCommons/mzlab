@@ -35,14 +35,14 @@ fn orbitrap(peaks: &[(f64, f64)], noise: f64, rng: &mut Rng) -> (Vec<f64>, Vec<f
         let mut m = c - 6.0 * fw(c);
         while m < c + 6.0 * fw(c) {
             if mz.last().is_none_or(|&l| m > l) {
-                mz.push(m);
-                y.push(
-                    peaks
-                        .iter()
-                        .map(|&(x, h)| gauss(m, x, h, fw(x)))
-                        .sum::<f64>()
-                        + noise * rng.next(),
-                );
+                let counts = peaks
+                    .iter()
+                    .map(|&(x, h)| gauss(m, x, h, fw(x)))
+                    .sum::<f64>()
+                    + noise * rng.next();
+                // `exp` and `powf` differ in the last bit from one maths library to another: in single precision the input is the same everywhere
+                mz.push(f64::from(m as f32));
+                y.push(f64::from(counts as f32));
             }
             m += fw(m) / 10.0;
         }
@@ -100,5 +100,5 @@ fn without_a_model_the_centroids_are_the_pinned_bits() {
         let (mz, y) = orbitrap(&peaks, 30.0, &mut rng);
         hash(&centroids(&mz, &y, &p, &mut buf), &mut h);
     }
-    assert_eq!(h, (0x4226_a1f6_f319_efe3, 262), "pinned hash {:#x}", h.0);
+    assert_eq!(h, (0x5f6e_4154_a333_3b1b, 262), "pinned hash {:#x}", h.0);
 }

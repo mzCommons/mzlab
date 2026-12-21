@@ -21,11 +21,13 @@ function sheetCell(text, comma, annotation = false) {
   const clean = text.replace(/[\t\r\n]/g, " ");
   return /^\s*[=+@-]/.test(clean) ? "'" + clean : clean;
 }
+// The list shows 3 decimals of the intensity; what is copied keeps the 5 of the CSV (`data-full` of the cell)
+const cellText = cell => cell.dataset.full ?? cell.textContent;
 function currentTSV(headers, body, comma) {
   const columns = Array.from(headers.cells).filter(h => !h.hidden);
   const head = columns.map(h => h.textContent);
   const lines = Array.from(body.rows, row => columns.map(h =>
-    sheetCell(row.cells[h.cellIndex].textContent, comma, h.hasAttribute("data-candidate"))));
+    sheetCell(cellText(row.cells[h.cellIndex]), comma, h.hasAttribute("data-candidate"))));
   return TABPICCHI.tsv({head, body:lines});
 }
 
@@ -228,7 +230,7 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
     const cell = e.target.closest("th,td");
     if (!cell || !window.AREACOPY) return;
     const wanted = Array.from(headers.cells).filter(h => !h.hidden);
-    const text = n => sheetCell(tr.cells[n].textContent, state.comma, headers.cells[n].hasAttribute("data-candidate"));
+    const text = n => sheetCell(cellText(tr.cells[n]), state.comma, headers.cells[n].hasAttribute("data-candidate"));
     const r = cell.getBoundingClientRect();
     AREACOPY.put(cell.tagName === "TH" ? wanted.map(h => text(h.cellIndex)).join("\t") : text(cell.cellIndex), r.left + r.width / 2, r.bottom);
   }
@@ -308,6 +310,7 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
       const td = add(tr,"td",line[c]);
       td.hidden = hidden.has(c);
       td.tabIndex = -1;      // reached with the arrow keys; Enter copies the value
+      if (c === 1) td.dataset.full = I18N.sciE((x.d.y0 || x.d.y)[j], 5);
       if (c === 2) td.style.setProperty("--relative", line[c]+"%");
     }
   });
@@ -423,7 +426,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     const focused = body.contains(document.activeElement);
     const key = same && state.active ? Number(state.active.dataset.j) : null;
     const focusKey = same && state.anchor ? Number(state.anchor.closest("tr")?.dataset.j) : null;
-    const result = state.data ? TABPICCHI.indexedRows(p) : {head:[], body:[], ix:[]};
+    const result = state.data ? TABPICCHI.indexedRows(p, 3) : {head:[], body:[], ix:[]};
     previous = listInputs(p,x);
     columns.update(result.head);
     state.active = state.anchor = null;

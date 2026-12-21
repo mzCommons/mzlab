@@ -31,12 +31,12 @@ usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level
               --rt 5.0,5.2 --minus-rt 4.6,4.8,5.4,5.6`); `evidence.minus.bg` names the windows, their scans and the lines clipped below zero
   --bin RULE  unit-resolution (or HR profile) data cut into bins (`mzlab-cli spectrum get f.mzML --rt 6,7 --bin nominal --mz-offset 0.24`): the points are summed into
               half-open bins [n - 0.5, n + 0.5) around integers (`nominal`) or [k/10 - 0.05, k/10 + 0.05) around tenths (`0.1`) AFTER the offset is taken off;
-              the output (spectrum-bins/1, or CSV bin,mz,counts,points) gives the bin, its centre of mass on the corrected scale (intensity-weighted) and the
+              the output (spectrum-bins/1, or CSV bin,mz,counts,points) gives the bin, its center of mass on the corrected scale (intensity-weighted) and the
               counts summed; the rule and the offset (also 0) are in the document and on stderr; with --minus each side is cut into bins first (each with its own offset) and the blank's bins are subtracted, `evidence.minus.order` is `bin_then_subtract`; with --sum the summed counts are cut; not with --peak; high-resolution PROFILE data is binned too, a high-resolution centroid file is refused
   --mz-offset DA|auto:MZ[@RT]  with --bin: the offset (observed - true, Da) taken off every m/z before the cut: a number (limit 0.6), or measured on the known ion MZ
               (near RT min) as in `trace xic`; the evidence of an estimate is in the document
   --deconvolve a high-resolution spectrum into isotope clusters with charge and neutral monoisotopic mass (spec-deconv/1, the same bytes as the
-              page's «Deconvolve charges» and the app): the grouping of the feature table (13C and the +2 steps, averagine abundance rule); per cluster
+              page's \"Deconvolve charges\" and the app): the grouping of the feature table (13C and the +2 steps, averagine abundance rule); per cluster
               mono_mz, charge, neutral_mass, intensity, n_peaks, score (cosine 0-1 against the averagine) and its peaks with step and ppm; `unassigned`
               counts the rest (`mzlab-cli spectrum get f.mzML --rt 6.2,6.4 --deconvolve --set max_charge=4`). --set max_charge=6, tol_ppm=5, min_rel=0.5
               (% of the base peak), min_peaks=2, polarity=pos|neg (default: the file's), all in `params` with their source; --format csv: one row per

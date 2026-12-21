@@ -1,12 +1,12 @@
 # `licenses`: command reference
 
-The licences of the libraries mzLab is built with.
+The licenses of the libraries mzLab is built with.
 
 Generated from `mzlab-cli commands --json licenses`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
 
 ## `licenses`
 
-Licences of the compiled crates.
+Licenses of the compiled crates.
 
 ```
 mzlab-cli licenses [--json]

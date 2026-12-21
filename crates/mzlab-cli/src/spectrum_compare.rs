@@ -21,7 +21,7 @@ usage: mzlab-cli spectrum compare A [B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt M
                A sample and a standard measured with different calibrations then land in the same bins; each side's offset and how `auto` found it are in
                its block of the document and on stderr
   --ms-level N the level of both (default 2)
-  --set        tol (Da between two bin centres, default 0 = the same bin) and ce_tol (eV, default 0.5: the collision energies that differ by more give
+  --set        tol (Da between two bin centers, default 0 = the same bin) and ce_tol (eV, default 0.5: the collision energies that differ by more give
                a warning); the parameters and the defaults used are in the document
   --out PATH   write there instead of the standard output
 

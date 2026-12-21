@@ -230,6 +230,13 @@ def open_editor(pg):
     if not pg.is_visible("#draw-editor-body"): pg.click("#draw-editor")
 
 
+def open_labels(pg):
+    """Draw: the Labels card (#lb-card: formula, mass, decimals, arrows) lives in the Editor menu and is folded: the card-open event shows the menu and unfolds it."""
+    if pg.is_visible("#lb-dec"): return
+    pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', { detail: document.querySelector('#lb-card') }))")
+    pg.wait_for_selector("#lb-dec", state="visible")
+
+
 def wait_for_js(pg, expr, timeout=30000):
     """Wait until the JavaScript expression is truthy: the state-based way to wait (never a fixed pause, never a raised timeout)."""
     pg.wait_for_function(expr, timeout=timeout)

@@ -1,10 +1,7 @@
 // @ts-strict
 // @ts-noany
-// Peak integration and mass spectra drawing. Split from explore.js: classic script, loaded after grafici.js.
-// ------------------------------------------------------------------ peak integration
 // base = [t0, y0, t1, y1]: the baseline of an HR automatic integration (autoAll), a straight line through those two points, still valid when an edge is dragged
-// the colour of a spectrum of the panel: the one of its file, or of its precursor when one file gives several (the bars and the legend entry use this one)
-// a precursor of an MS2 file is drawn in the file colour (one precursor) or in a shade of it (several: precShade, explore.js), the same as its chromatogram and its row
+// Bars and legend share the file colour, shaded per precursor for multi-precursor MS2 files.
 const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 // Settings of the automatic integration (dialog «Rilevamento dei picchi»), saved in this browser; any other stored key is dropped. The defaults are
 // those of the Rust engine (LrParams, AutoParams), where the other detector numbers stay fixed (mzlab-cli peak edges / peak auto --set only).
@@ -280,7 +277,6 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
     return { source: best.x.d, j: jb, m: sw > 0 ? sm / sw : mz[jb], y: y[jb], y0: (best.x.d.y0 || y)[jb], f: best.x.f, multi: best.x.multi, prec: best.x.prec };
   };
 }
-
 // Hover selects a row. Painting the labels only reads their tooltip text.
 /** @param {Pannello} p @param {number} px */
 function spectrumPeakTip(p, px, followPointer = false) {
@@ -288,7 +284,6 @@ function spectrumPeakTip(p, px, followPointer = false) {
   if (followPointer) p._spectrumList?.select(b?.source, b?.j);
   return b ? p._a.tipOf(b) : null;
 }
-
 function spectrumRequests(/** @type {Bag[]} */ files, /** @type {Bag} */ p) {
   /** @type {Bag[]} */ const reqs = [];
   files.forEach((/** @type {Bag} */ f) => {
@@ -304,6 +299,16 @@ function spectrumRequests(/** @type {Bag[]} */ files, /** @type {Bag} */ p) {
   return reqs;
 }
 
+// Centroid sticks for both the index and the first scan. Keep only the tallest stick per pixel on dense traces.
+drawSpec.sticks = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ d, /** @type {Bag} */ view) => {
+  const { X, Y, W, x0, x1, color, hid, vis0, vis1 } = view;
+  let /** @type {number[] | null} */ tall = null, /** @type {number[]} */ dim = [];
+  g.beginPath();
+  if (vis1 - vis0 > 4 * (W - M.l - M.r)) { const tc = tallCols(d, vis0, vis1, X, x0, x1, `${x0},${x1},${W},${M.l},${M.r}`, hid); tall = tc.idx; dim = tc.dim; g.fillStyle = color; const lw = g.lineWidth, y0 = Y(0); for (const j of tc.idx) { const y1 = Y(d.y[j]); g.fillRect(X(d.mz[j]) - lw / 2, Math.min(y0, y1), lw, Math.abs(y0 - y1)); } }
+  else for (let j = vis0; j < vis1; j++) { const m = d.mz[j]; if (m < x0 || m > x1) continue; if (hid && hid(j)) { dim.push(j); continue; } g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(d.y[j])); } g.stroke();
+  if (dim.length) { g.save(); g.strokeStyle = ecss("--line"); g.globalAlpha = 1; g.beginPath(); dim.forEach(j => { g.moveTo(X(d.mz[j]), Y(0)); g.lineTo(X(d.mz[j]), Y(d.y[j])); }); g.stroke(); g.restore(); }
+  return tall;
+};
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
   ms2Annotations?.reset(p);
@@ -389,11 +394,11 @@ async function drawSpec(p, snapped) {
   const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
-  let ymax = relY ? 100 : inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // in %: exactly 0-100, the base peak touches the top (its label overflows into the card margin above the plot)
-  const yfull = ymax;                                     // automatic top of the intensity axis (y zoom is relative to it)
+  let ymax = inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // the same top in % and in cps (the data are already in %): switching the unit changes only the numbers on the axis, never the height of a peak
+  const yfull = ymax; if (p._relShown != null && p._relShown !== rel && p._a) { const r = ymax / p._a.yfull[1]; if (p.zoomY) p.zoomY = p.zoomY.map((/** @type {number} */ v) => v * r); if (p.ymaxFix) p.ymaxFix *= r; if (p.lock && p.lock.ymax) p.lock.ymax *= r; } p._relShown = rel;   // yfull: automatic top of the intensity axis (y zoom is relative to it); when the unit (% <-> cps) was switched a y zoom and a typed top follow the change of that top, so every peak keeps its pixel height
   const lk = p.zoomY || relY || p.ymaxFix > 0 ? null : lockSync(p, files[0].k, x0, x1, ymax, inRange, one);   // the lock freezes ONLY the intensity axis while walking over the scans
   if (lk) ymax = lk.ymax;
-  else if (p.ymaxFix > 0 && !relY) ymax = p.ymaxFix;                       // typed top of the axis (Parameters): it survives zoom of m/z and reload
+  else if (p.ymaxFix > 0) ymax = p.ymaxFix;                                // typed top of the axis (Parameters), in the unit shown: it survives zoom of m/z and reload
   let ymin = 0, negMax = 0;
   if (isDiff) { data.forEach(x => x.d.y.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (v < negMax && x.d.mz[i] >= x0 && x.d.mz[i] <= x1) negMax = v; })); if (negMax < 0) { ymin = negMax * 1.12; ymax = Math.max(ymax, -negMax * 0.3); } }
   if (isoFit && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis
@@ -449,9 +454,7 @@ async function drawSpec(p, snapped) {
     } else if (x.d.diff) {                                             // difference: orange up (higher in the sample), blue down (higher in the reference)
       [[1, ecss("--diff-pos")], [-1, ecss("--diff-neg")]].forEach(([sg, col]) => { g.strokeStyle = col; g.beginPath(); for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] * sg <= 0) continue; g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke(); });
       g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + 0.5); g.lineTo(W - M.r, Math.round(Y(0)) + 0.5); g.stroke();      // the zero line
-    } else { const hid = cont ? hidOf(x) : null; let /** @type {number[]} */ dim = [];     // many more bars than pixels (a whole HR run summed: ~730 000): only the tallest of each pixel column, as rectangles (= a butt-capped line; one line per peak: 1.3 s a drawing at 4x CPU, one path of 1000: ~40 ms of raster)
-      if (vis1 - vis0 > 4 * (W - M.l - M.r)) { const tc = tallCols(x.d, vis0, vis1, X, x0, x1, `${x0},${x1},${W},${M.l},${M.r}`, hid); tall = x0d.tall = tc.idx; dim = tc.dim; g.fillStyle = color; const lw = g.lineWidth, y0 = Y(0); for (const j of tc.idx) { const y1 = Y(x.d.y[j]); g.fillRect(X(x.d.mz[j]) - lw / 2, Math.min(y0, y1), lw, Math.abs(y0 - y1)); } } else for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1) continue; if (hid && hid(j)) { dim.push(j); continue; } g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke();
-      if (dim.length) { g.save(); g.strokeStyle = ecss("--line"); g.globalAlpha = 1; g.beginPath(); dim.forEach(j => { g.moveTo(X(x.d.mz[j]), Y(0)); g.lineTo(X(x.d.mz[j]), Y(x.d.y[j])); }); g.stroke(); g.restore(); } }
+    } else { tall = x0d.tall = drawSpec.sticks(g, x.d, { X, Y, W, x0, x1, color, vis0, vis1, hid: cont ? hidOf(x) : null }); }
     g.fillStyle = color;                                          // a small triangle on every cut bar
     const cut = (/** @type {number} */ j) => { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= ymax) return; g.beginPath(); g.moveTo(X(m) - 4, M.t + 7); g.lineTo(X(m) + 4, M.t + 7); g.lineTo(X(m), M.t); g.closePath(); g.fill(); }; if (tall) tall.forEach(cut); else for (let j = vis0; j < vis1; j++) cut(j);
   });
@@ -493,7 +496,6 @@ async function drawSpec(p, snapped) {
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
   Object.assign(p._a, { figureToken: tok, figureSelection, figureColors, figurePaint });  // Only a completed draw may be exported.
 }
-
 // Known contaminants on a high-resolution spectrum: a small diamond over the peaks whose m/z is COMPATIBLE with an entry of the lists (a sign, not a verdict).
 // A peak whose entries are all excluded is dimmed (drawn in draw()) and counted; "Show" draws it again with an empty diamond. Click on the diamond: exclude / include.
 function contMarks(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {(v: number) => number} */ X, /** @type {(v: number) => number} */ Y, /** @type {number} */ W, /** @type {Bag[]} */ data, /** @type {(x: Bag) => (j: number) => Bag | null} */ cst, /** @type {(x: Bag) => (j: number) => boolean} */ hidOf, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ ymax) {
