@@ -333,6 +333,7 @@ impl AgilentD {
         parts.extend(super::lcdoc::sections(self));
         parts.extend([
             ("fields", Some(V::Arr(fields(self, &ident)))),
+            ("log", Some(V::Arr(super::audit::entries(&self.metadata)))),
             ("raw", Some(V::Arr(raw_texts(self)))),
             ("warnings", Some(V::Arr(warnings(self)))),
         ]);

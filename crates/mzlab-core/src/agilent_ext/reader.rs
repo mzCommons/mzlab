@@ -275,7 +275,7 @@ fn document(l: &AgilentReader) -> String {
 
 /// The chromatogram `id`: the TIC and the BPC from the records, a SIC by reading the SIM scans.
 fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
-    let bad = || Error::new("error.badIndex").with("id", id);
+    let bad = || Error::new("err.channel.unknown").with("id", id);
     if let Some(h) = l.d.survey_chromatograms().into_iter().find(|h| h.id == id) {
         return Ok(h);
     }

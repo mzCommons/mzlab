@@ -13,6 +13,7 @@
   "method.doc.path.copy": "Title and aria-label of the small button that copies the full original path.",
   "method.doc.copy": "Text of the small button next to the original path; one word.",
   "method.doc.fields": "Title of the collapsible box with all the fields of the file, in the Method window; {n} = how many.",
+  "method.doc.log.clock": "Beside an entry of the instrument log of a .wiff, in the Method window: {t} = minutes on the clock of the log itself, which is not the retention time.",
   "method.doc.btn.xic.tip": "Title and aria-label of the «XIC» button of an inclusion-list row in the Method window; {mz} = m/z of the entry.",
   "method.doc.btn.ms2.tip": "Title and aria-label of the «MS2» button of an inclusion-list row, when an MS² scan matches; {mz} = precursor m/z, {rt} = RT of the scan in minutes.",
   "method.m.error": "Error reading a .m method in the Method window; {name} = folder, {message} = reason.",

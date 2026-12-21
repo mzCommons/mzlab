@@ -19,6 +19,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data tic total ion current at once without index", &["file info", "raw cache", "trace xic"]),
     r("raw cache", "index cache build check prebuild entries", &["file index", "raw info"]),
     r("raw log", "instrument log status log trailer pressure trace pump pressure spray voltage capillary temperature injection time agc over the run tune diagnostics series of a raw thermo", &["file method", "raw info", "trace chrom"]),
+    r("raw events", "events warnings errors error log messages of the instrument what went wrong during the run acquisition aborted stopped spray unstable run start end", &["raw log", "file method", "raw info"]),
     r("raw masscal", "lock mass calibration check background contaminant ions mass accuracy error ppm offset spread drift is the mass axis calibrated", &["qc.mass_accuracy", "raw info", "raw xic"]),
     r("raw xic", "is this real peak or noise blip verdict state offset calibrate mz-offset peak trace nothing detected forced absent present at this mass time many ions counted counts poisson detection limit upper limit carryover verdict cps ions factor dwell fill time scan type read from the method of the file min_half max_fwhm max_asym half height width symmetry", &["quant targets", "trace xic", "raw info"])
         .bulk("mzlab-cli raw xic FILE... --mz M1,M2,... --rt A,B: every mass in every file, one call; a list with an RT window per row: quant targets"),

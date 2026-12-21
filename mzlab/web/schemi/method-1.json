@@ -597,7 +597,20 @@
         "type": "object",
         "properties": {
           "when": {
-            "enum": ["inizio", "fine"]
+            "enum": ["start", "end"],
+            "description": "The entry is the state at the start or at the end of the run (.wiff)."
+          },
+          "source": {
+            "type": "string",
+            "description": "The module the entry names (.wiff)."
+          },
+          "clock_min": {
+            "type": "number",
+            "description": "Minutes on the clock of the log (.wiff): it starts before the scans, so it is not a retention time."
+          },
+          "at": {
+            "type": "string",
+            "description": "Date and time the file states (audit trail of an Agilent GC/MS .D)."
           },
           "text": {
             "type": "string"

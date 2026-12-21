@@ -133,6 +133,7 @@ embed!(
     "llmreg-1.json",
     "massacc-1.json",
     "mcp-config-1.json",
+    "raw-events-1.json",
     "raw-log-1.json",
     "quant-targets-1.json",
     "quant-targets-plan-1.json",

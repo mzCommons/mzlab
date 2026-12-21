@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raw-events/1",
+  "title": "raw-events/1: what the instrument reported while it acquired, `mzlab-cli raw events`",
+  "description": "The entries of `method/1.log` of one sample, in the order of the file: the bytes of each entry are those of the document the site (`api/metodo`) and the app (`lr_metodo`) show. A value the file does not give is absent. Which format gives what: docs/agenti/instrument-log.md. Code: crates/mzlab-cli/src/raw_events_cmd.rs.",
+  "type": "object",
+  "required": ["schema", "file", "sample", "format", "n", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "raw-events/1"},
+    "file": {"type": "string", "description": "File name, without its folder."},
+    "sample": {"type": ["integer", "null"], "description": "Sample number, for a file that numbers its samples."},
+    "format": {"type": ["string", "null"], "description": "method/1 origin.format (thermo-raw, sciex-wiff, bruker-tdf, ...); null when the file has no method document."},
+    "n": {"type": "integer", "minimum": 0, "description": "Number of entries; 0 when the file has no log that is read."},
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "additionalProperties": false,
+        "properties": {
+          "t_min": {"type": "number", "description": "Retention time, minutes (Thermo; Bruker: the time of the frame the entry names)."},
+          "clock_min": {"type": "number", "description": "Minutes on the clock of the log (SCIEX). It starts before the scans do, by a time the log does not say: not a retention time."},
+          "at": {"type": "string", "description": "Date and time the file states (Agilent GC/MS audit trail), on the clock of the computer."},
+          "when": {"enum": ["start", "end"], "description": "The entry is the state at the start or at the end of the run (SCIEX)."},
+          "source": {"type": "string", "description": "The module the entry names (SCIEX)."},
+          "level": {"enum": ["Info", "Warning", "Error"], "description": "Only when the text begins with it (Thermo)."},
+          "text": {"type": "string", "description": "The text as the file holds it."}
+        }
+      }
+    }
+  },
+  "examples": [
+    {"schema": "raw-events/1", "file": "run.raw", "sample": null, "format": "thermo-raw", "n": 1, "events": [{"t_min": 1.5, "text": "Warning: spray unstable", "level": "Warning"}]}
+  ]
+}

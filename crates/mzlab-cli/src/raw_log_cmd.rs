@@ -26,7 +26,7 @@ exit 0 answered, 1 the reader failed on the series (a damaged stream), 2 usage, 
 6 --out not writable";
 
 /// The reader of the file, as the app opens it for each request (`natives::open_one`): the first sample, as the site asks (`chromatogram(0, id)`).
-fn open(f: &Path) -> Result<Box<dyn mzlab_core::readers::Reader>> {
+pub(super) fn open(f: &Path) -> Result<Box<dyn mzlab_core::readers::Reader>> {
     mzlab_lettori::open(crate::flow_set::file_set(f)?, &Limits::desktop())
 }
 
@@ -84,9 +84,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     match series(&f, id) {
         Ok(json) => crate::emit(json, &p.out()),
-        Err(e) if e.key == "error.badIndex" && e.params.iter().any(|(k, _)| *k == "id") => {
-            unknown(&e, &f)
-        }
+        Err(e) if e.key == "err.channel.unknown" => unknown(&e, &f),
         Err(e) => crate::sample_select::fail(&e),
     }
 }

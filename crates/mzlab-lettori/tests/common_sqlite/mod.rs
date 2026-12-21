@@ -191,6 +191,19 @@ pub fn tdf_tables(
         .collect()
 }
 
+/// `tables` with an `ErrorLog` of two messages: one of frame 1 (at 1 s), one of a frame the file lacks.
+pub fn with_errors(
+    mut tables: Vec<(&'static str, &'static str, Vec<u8>)>,
+) -> Vec<(&'static str, &'static str, Vec<u8>)> {
+    let rows = [
+        vec![V::I(1), V::N, V::T("Warning: trap pressure low")],
+        vec![V::I(99), V::I(3), V::T("Detector saturated")],
+    ];
+    let sql = "CREATE TABLE ErrorLog (Frame INTEGER NOT NULL, Scan INTEGER, Message TEXT NOT NULL)";
+    tables.push(("ErrorLog", sql, leaf(&rows)));
+    tables
+}
+
 /// The rows of `tdf_tables`, to give to `db_rows` (a table larger than a page spans several leaves under an interior root).
 pub fn tdf_rows(
     tims: &[i64],

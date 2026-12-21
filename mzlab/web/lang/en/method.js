@@ -71,6 +71,7 @@ I18N.add("en", {
   "method.doc.pmax": "Maximum pressure",
   "method.doc.fields": "All fields of the file ({n})",
   "method.doc.log": "Instrument log",
+  "method.doc.log.clock": "log clock {t} min",
   "method.doc.btn.xic": "XIC",
   "method.doc.btn.xic.tip": "Extracts the XIC of this m/z",
   "method.doc.btn.ms2": "MS2",

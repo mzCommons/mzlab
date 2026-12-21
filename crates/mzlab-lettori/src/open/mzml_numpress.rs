@@ -173,7 +173,7 @@ impl NumpressReader {
         let t = traces
             .into_iter()
             .find(|t| t.id == id)
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))?;
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         // the bytes of the chromatogram with its numpress arrays plain, read as a file of its own
         if t.end <= t.start || t.end - t.start > self.limits.byte {
             return Err(Error::fixed_limit("mzML chromatogram", self.limits.byte));

@@ -14,6 +14,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["raw", "where", "/nonexistent/x.mzML", "--mz", "250"],
     &["raw", "mdf", "/nonexistent/x.mzML", "--md", "0.9-0.99"],
     &["raw", "log", "/nonexistent/x.raw", "--series", "TIC"],
+    &["raw", "events", "/nonexistent/x.raw"],
     &[
         "raw",
         "cache",

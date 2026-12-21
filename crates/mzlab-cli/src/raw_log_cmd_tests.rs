@@ -61,7 +61,7 @@ fn a_series_the_file_lacks_is_a_selector_error_naming_what_it_has() {
         "status:Ion Source/Spray Voltage (kV)",
     ]);
     assert_eq!(code, 5, "{err}");
-    assert!(err.contains("error.badIndex"), "{err}");
+    assert!(err.contains("err.channel.unknown"), "{err}");
     assert!(
         err.contains("hint: the file has no instrument log series"),
         "{err}"
@@ -71,7 +71,7 @@ fn a_series_the_file_lacks_is_a_selector_error_naming_what_it_has() {
     let v = mzlab_core::json::parse(out.as_bytes()).unwrap();
     assert_eq!(
         v.get("error_key").and_then(|k| k.str()),
-        Some("error.badIndex"),
+        Some("err.channel.unknown"),
         "{out}"
     );
 }

@@ -103,6 +103,29 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: `file method`, [`raw info`](#raw-info), `trace chrom`.
 
+## `raw events`
+
+Instrument warnings, errors, run states.
+
+```
+mzlab-cli raw events FILE [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `raw-events/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`raw log`](#raw-log), `file method`, [`raw info`](#raw-info).
+
 ## `raw xic`
 
 Peak or trace at mass, time.

@@ -262,7 +262,7 @@ fn cromatogramma_di(l: &mut RawReader, id: &str) -> Result<Chromatogram> {
             .iter()
             .enumerate()
             .find(|(_, (n, ..))| n == id)
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))?;
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         return Ok(Chromatogram {
             index: index + 1,
             id: id.clone(),

@@ -16,6 +16,9 @@ pub(crate) mod masscal;
 // `raw log` (one instrument log series of a .raw), for the same reason
 #[path = "raw_log_cmd.rs"]
 pub(crate) mod log;
+// `raw events` (the timed entries of the instrument log), for the same reason
+#[path = "raw_events_cmd.rs"]
+pub(crate) mod events;
 // `raw info --tic` (the declared TIC without an index), for the same reason
 #[path = "raw_tic_cmd.rs"]
 pub(crate) mod tic;

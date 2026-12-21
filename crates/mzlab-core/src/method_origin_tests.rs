@@ -53,12 +53,12 @@ fn the_scrub_keeps_the_name_and_drops_the_identity() {
 #[cfg(feature = "agilent-d")]
 #[test]
 fn the_paths_of_the_free_texts_are_cut_to_their_name() {
-    let doc = r#"{"origin":{"format":"agilent-d"},"operator":{"user":"jdoe","computer":"PC-EXAMPLE"},"raw":[{"section":"Run start","text":"jdoe started D:\\Lab\\Study_A\\s1.d by user\nshare \\\\PC-EXAMPLE\\data\\x.d\nkept C:x and a:\\"}]}"#;
+    let doc = r#"{"origin":{"format":"agilent-d"},"operator":{"user":"jdoe","computer":"PC-EXAMPLE"},"raw":[{"section":"Run start","text":"jdoe started D:\\Lab\\Study_A\\s1.d by user\nshare \\\\PC-EXAMPLE\\data\\x.d\nkept C:x and a:\\"}],"log":[{"text":"jdoe saved E:\\Bench\\b.m"}]}"#;
     let out = scrub(doc);
-    for gone in ["Study_A", "PC-EXAMPLE", "Lab", "jdoe"] {
+    for gone in ["Study_A", "PC-EXAMPLE", "Lab", "jdoe", "Bench"] {
         assert!(!out.contains(gone), "{gone} in {out}");
     }
-    for kept in ["s1.d by user", "x.d", "C:x"] {
+    for kept in ["s1.d by user", "x.d", "C:x", "saved b.m"] {
         assert!(out.contains(kept), "{kept} not in {out}");
     }
     assert_eq!(cut_paths("no path, 5:3 ratio"), "no path, 5:3 ratio");

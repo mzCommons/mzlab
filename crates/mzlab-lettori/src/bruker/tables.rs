@@ -36,6 +36,7 @@ impl Data {
         d.msms(db, limits)?;
         d.dia_prm(db, limits)?;
         d.properties(db, limits)?;
+        d.errors(db, limits)?;
         Ok(d)
     }
 
@@ -238,6 +239,24 @@ impl Data {
         Ok(())
     }
 
+    /// `ErrorLog`: the messages of the instrument, each at the time of the frame it names (absent when the file lacks that frame).
+    fn errors(&mut self, db: &mut Sqlite, limits: &Limits) -> Result<()> {
+        let mut out = Vec::new();
+        let frames = &self.frames;
+        let r = rows(db, limits, "ErrorLog", &["Frame", "Message"], |r| {
+            if let Some(t) = r[1].as_text() {
+                let at = r[0].i64().and_then(|id| {
+                    let k = frames.binary_search_by_key(&id, |f| f.id).ok()?;
+                    Some(frames[k].moment / 60.0)
+                });
+                out.push((at, t));
+            }
+        });
+        side(&mut self.damaged, "ErrorLog", r)?;
+        self.log = out;
+        Ok(())
+    }
+
     /// The properties of the property group of the first frame (the method settings that stay constant), with the names and units the file defines.
     fn properties(&mut self, db: &mut Sqlite, limits: &Limits) -> Result<()> {
         let mut group = None;
@@ -349,6 +368,8 @@ pub struct Data {
     pub info_frame: HashMap<i64, InfoFrame>,
     /// `(name, value, unit)` of the properties of the first frame's group.
     pub proprieta: Vec<(String, String, String)>,
+    /// `(minutes, message)` of `ErrorLog`, in the order of the table.
+    pub log: Vec<(Option<f64>, String)>,
     /// Rows of `TimsCalibration` as `(column, value)`.
     pub tims: Vec<(String, String)>,
     /// Side tables found damaged: the rows before the damage are kept.

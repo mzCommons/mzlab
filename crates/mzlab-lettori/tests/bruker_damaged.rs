@@ -131,3 +131,20 @@ fn a_damaged_page_of_frames_leaves_out_its_frames_and_counts_it() {
         "{doc}"
     );
 }
+
+#[test]
+fn the_error_log_is_in_the_method_at_the_time_of_its_frame() {
+    let tdf = db(&with_errors(tdf_tables(&[0], 3, &[1])));
+    let mut l = mzlab_lettori::open(folder(block2(), tdf), &limits()).unwrap();
+    let doc = l.method(0).unwrap();
+    // frame 1 is at 1 s; a frame the file lacks gives no time, the message stays
+    assert!(
+        doc.contains(concat!(
+            r#""log":[{"t_min":0.016666666666666666,"text":"Warning: trap pressure low"},"#,
+            r#"{"text":"Detector saturated"}]"#
+        )),
+        "{doc}"
+    );
+    let mut l = mzlab_lettori::open(folder(block2(), minimal_tdf(3)), &limits()).unwrap();
+    assert!(!l.method(0).unwrap().contains("\"log\""));
+}

@@ -65,7 +65,7 @@ pub(super) fn trace(
     let v = cdf
         .find("ordinate_values")
         .filter(|_| name == id)
-        .ok_or_else(|| Error::new("error.badIndex").with("id", name))?;
+        .ok_or_else(|| Error::new("err.channel.unknown").with("id", name))?;
     let n = cdf.count(v, limits)? as u64;
     let mut y = cdf.read(data, limits, v, 0, n)?;
     scale(&mut y, v);

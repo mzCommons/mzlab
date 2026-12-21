@@ -3,6 +3,7 @@
 //! mobility, negative polarity) is written in `docs/agenti/agilent.md`. The folder is given as bytes of the small files and a reader of `MSPeak.bin`,
 //! so the same code serves the browser (files picked from a folder) and the desktop.
 
+mod audit;
 mod datams;
 mod doc;
 pub mod info;

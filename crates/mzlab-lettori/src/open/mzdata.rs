@@ -313,7 +313,7 @@ impl Reader for MzdataReader {
         let (tic, kind, index) = match id {
             "TIC" => (true, ChromKind::Tic, 0),
             "BPC" => (false, ChromKind::Bpc, 1),
-            _ => return Err(Error::new("error.badIndex").with("id", id)),
+            _ => return Err(Error::new("err.channel.unknown").with("id", id)),
         };
         self.sums()?;
         let one: Vec<usize> = (0..self.indice.len())
