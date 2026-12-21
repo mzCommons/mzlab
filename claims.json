@@ -102,6 +102,7 @@
   },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
+    "checkout": "19fc649cd8b743f2a842e374baa123fb",
     "created": 1797881597,
     "expires": 1797924797,
     "lease": 43200,
