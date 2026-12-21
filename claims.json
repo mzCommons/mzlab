@@ -122,5 +122,23 @@
       "tests/test_feat_slots_wasm.py"
     ],
     "seen": 1797844463
+  },
+  "UI-PANEL-SHARED-4896": {
+    "branch": "claude/panels-shared-4896",
+    "created": 1797844657,
+    "expires": 1797859057,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/INDICE.md",
+      "docs/agenti/index/web-modern.md",
+      "mzlab/web/carica.js",
+      "mzlab/web/panel-header.js",
+      "mzlab/web/panel-names.js",
+      "mzlab/web/pannelli.js",
+      "tools/soglie_base.json",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797844657
   }
 }
