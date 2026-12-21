@@ -18,19 +18,19 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "one",
         0,
         false,
-        "3bd01189785b5f098b91e6705fece730ee1210a6dd7651991d198498d9432ec9",
+        "3b6a39922c0edb6c959fbefaf2fb4f47ae788ed6040a56ed429ff289eed1171a",
     ),
     (
         "ida",
         0,
         false,
-        "ee4de5a53c397642b31de261448cb52db406270b9baa07575ba5a7eae6888b44",
+        "9c6d3235ba21f71289446c7e5000cd0ffe443959a35d828840d11d6f70db68ff",
     ),
     (
         "energia",
         0,
         false,
-        "31cc5a3935740f35098b51ebb7a6f9ed40748c1f280037c5aa0cf1b839d13108",
+        "a46782c92df5c2a3eb3335ae04acfe75d8e29f6f0508ca4b81c444756557f309",
     ),
     (
         "serie",

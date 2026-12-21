@@ -220,7 +220,7 @@ try:
             assert not errs, errs
             c6.close()
         step("a pair the module refuses is named by its .wiff in the notice", rejected_named)
-        def download_is_convert():                       # «Download .mzML» of a sample the engine reads: written by the sciex module as `mzlab-cli file convert` writes it (indexed, TIC and BPC of the Full Scan)
+        def download_is_convert():                       # «Download .mzML» of a sample the engine reads: written by the sciex module as `mzlab-cli file convert` writes it (indexed, TIC and BPC of the Full Scan and of the EPI experiment)
             if not (ROOT / "site" / "static" / "wasm-lettori" / "manifest.json").exists():
                 print("   (download: skipped, build the modules: tools/build_lettori_wasm.sh site/static)"); return
             c4 = b.new_context(viewport={"width": 1500, "height": 1800}, accept_downloads=True); c4.set_default_timeout(120000); pg = c4.new_page()
@@ -232,7 +232,7 @@ try:
             with pg.expect_download(timeout=120000) as d:
                 pg.evaluate("CONV.download('one.mzML')")
             t = Path(d.value.path()).read_text(encoding="utf-8")
-            assert t.rstrip().endswith("</indexedmzML>") and 'id="BPC"' in t, (t[:300], t[-300:])
+            assert t.rstrip().endswith("</indexedmzML>") and 'id="BPC sample=1 period=1 experiment=1"' in t, (t[:300], t[-300:])
             assert not errs, errs
             c4.close()
         step("«Download .mzML» of a .wiff sample is the file of mzlab-cli file convert (sciex module)", download_is_convert)

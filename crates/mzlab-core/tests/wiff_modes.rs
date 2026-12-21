@@ -107,7 +107,7 @@ fn check(dir: &Path, tag: &str, sample: &Value) {
     }
     let (polarity, run) = got.unwrap_or_else(|e| panic!("{tag}: {}", e.key));
     assert_eq!(polarity, 1, "{tag}: polarity");
-    // TIC and BPC as ProteoWizard lists them: a BPC for MRM, full scan, precursor-ion and neutral-loss, a TIC only for MS3, none for product ions
+    // TIC and BPC as ProteoWizard lists them: a BPC for MRM, full scan, enhanced product-ion, precursor-ion and neutral-loss, a TIC only for MS3, none for the product ion (6) and SIM
     let traces: Vec<&str> = run
         .chromatograms
         .iter()
