@@ -93,6 +93,7 @@
   },
   "OPEN-SCAN-CONTINUITY": {
     "branch": "codex/scan-continuity",
+    "checkout": "be2b25e2aafc42bc87351acd610b5bae",
     "created": 1797870299,
     "expires": 1797913499,
     "lease": 43200,
