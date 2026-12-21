@@ -137,6 +137,24 @@
     ],
     "seen": 1797850512
   },
+  "SESSION-RECOVERY-MATRIX": {
+    "branch": "codex/notebook-recovery",
+    "created": 1797850969,
+    "expires": 1797879769,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/update-chip.json",
+      "mzlab/web/lang/en/update-chip.js",
+      "mzlab/web/nb-non-salvato.js",
+      "mzlab/web/rust-worker.js",
+      "tests/nb_lost_node.mjs",
+      "tests/test_nb_lost.py",
+      "tests_e2e/e2e_taccuino_flush.py"
+    ],
+    "seen": 1797850969
+  },
   "SLOTS-ESTIMATES-BIND": {
     "branch": "claude/slots-estimates-bind",
     "checkout": "d9772422d729487890c251c56469de40",
