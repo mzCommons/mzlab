@@ -1,6 +1,7 @@
 {
   "CONT-NEG-IONS": {
     "branch": "claude/cont-neg-ions",
+    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
     "created": 1797874931,
     "expires": 1797903731,
     "lease": 28800,
