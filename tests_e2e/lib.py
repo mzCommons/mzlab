@@ -225,6 +225,11 @@ def click_lists(pg):
     pg.click("#stmenu [data-cmd=lists]")
 
 
+def open_editor(pg):
+    """Draw: the labels, the substructure search, the drawing check and the stereodescriptors are in the Editor menu, which closes on a click elsewhere."""
+    if not pg.is_visible("#draw-editor-body"): pg.click("#draw-editor")
+
+
 def wait_for_js(pg, expr, timeout=30000):
     """Wait until the JavaScript expression is truthy: the state-based way to wait (never a fixed pause, never a raised timeout)."""
     pg.wait_for_function(expr, timeout=timeout)
@@ -409,7 +414,9 @@ class Run:
         s._hold = None
         if PARALLEL:          # the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
             import socket
-            s._hold = socket.socket(); s._hold.bind(("127.0.0.1", 0)); s._hold.listen(256); port = s._hold.getsockname()[1]; wd = f"{wd}_{port}"
+            h = socket.socket(); h.bind(("127.0.0.1", 0)); h.listen(256); port = h.getsockname()[1]; wd = f"{wd}_{port}"
+            if os.name == "nt": h.close()          # Windows cannot hand a socket to a child (no pass_fds): the port is released at once, as before the socket was kept
+            else: s._hold = h
         s.port, s.wd, s.errs = port, wd, []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
@@ -440,6 +447,9 @@ class Run:
         pg.goto(f"http://127.0.0.1:{s.port}/")
         pg.wait_for_timeout(800)
         return pg
+    def release_port(s):
+        """For a test that stops this server and binds `s.port` itself: the socket kept here would answer 'Address already in use'."""
+        if s._hold: s._hold.close(); s._hold = None
     def close(s):
         try: s.b.close()
         except Exception: pass

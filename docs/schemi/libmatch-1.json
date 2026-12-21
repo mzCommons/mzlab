@@ -39,6 +39,30 @@
     }
    }
   },
+  "flags": {
+   "description": "Only when the request carried `flags: true` and there is a compound: the warnings about `compounds[0]` (`inchikey14`). `checked` lists the checks that ran: `lead`, then `in_source` and `adduct` at high resolution with a survey scan `ms1`, and `blank` with a `blank` scan. Item `kind`: `lead` (the best compound is ahead of the next structure by less than 0.05: `value` is the gap, `label` the next name), `in_source` (a co-eluting ion one neutral loss, `label`, above the precursor: `value` is its intensity over the base peak of the survey scan), `adduct` (another adduct, `label`, of the same neutral mass co-elutes: same `value`), `blank` (the precursor is in the blank: `value` is blank over sample intensity, null without a sample peak). `mz` is the companion ion, 0 for `lead`. Information only: no score, order or filter changes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["inchikey14", "checked", "items"],
+   "properties": {
+    "inchikey14": {"type": "string"},
+    "checked": {"type": "array", "items": {"enum": ["lead", "in_source", "adduct", "blank"]}},
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "mz", "value", "label"],
+      "properties": {
+       "kind": {"enum": ["lead", "in_source", "adduct", "blank"]},
+       "mz": {"type": "number"},
+       "value": {"type": ["number", "null"]},
+       "label": {"type": "string"}
+      }
+     }
+    }
+   }
+  },
   "hr": {"type": "boolean"},
   "mask": {"type": "integer", "minimum": 0, "maximum": 65535},
   "top_compounds": {"type": "integer", "minimum": 1},

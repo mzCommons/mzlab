@@ -119,7 +119,7 @@ AZIONI.register({ id: "int.restore", group: "tools", order: 2, views: ["xic", "m
 {
   const st = document.createElement("style");
   st.textContent = ".icmp{position:absolute;z-index:4;left:50%;bottom:4px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:calc(100% - 8px);padding:2px 6px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font-size:12px}" +
-    ".icmp button{min-height:24px;min-width:24px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}.icmp-ok:not(:disabled){border-color:var(--accent)}.icmp button:focus-visible{outline:2px solid var(--accent)}.icmp button:disabled{opacity:.5}" +
+    ".icmp button{min-height:24px;min-width:24px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}.icmp-ok:not(:disabled){border-color:var(--accent)}.icmp button:focus-visible{outline:2px solid var(--accent)}.icmp button:disabled{opacity:var(--off)}" +
     "@media (forced-colors:active){.icmp{border-color:CanvasText}}";
   document.head.appendChild(st);
 }

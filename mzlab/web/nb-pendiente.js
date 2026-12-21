@@ -1,6 +1,6 @@
 // @ts-check
 // The notebook write goes page -> engine worker -> IndexedDB, and a reload can kill it half way (the engine busy with a file): the last flush stays
-// here, in localStorage, until the engine confirms it; the next page load writes it again if it is newer than the stored copy (explore.js nbSave / nbLoad).
+// here, in localStorage, until the engine confirms it (if localStorage refuses it too, nb-non-salvato.js warns until a write lands); the next page load writes it again if it is newer than the stored copy (explore.js nbSave / nbLoad).
 const NBP = (() => {
   const KEY = "mzlab.nbpending";
   // View-only choices must not post a possibly stale notebook from another tab.
@@ -8,7 +8,8 @@ const NBP = (() => {
   const prefix = NOMI.KEY("spectrumPrefs."), epochKey = NOMI.KEY("spectrumEpoch");
   const valid = (/** @type {unknown} */ id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
   const hex = (/** @type {Uint8Array} */ bytes) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-  let epoch, warned = false;
+  let epoch, warned = false, unsafe = false;       // unsafe: a flush had no copy anywhere (nb-non-salvato.js follows it until a write lands)
+  const watch = (/** @type {"lost"|"safe"} */ op, /** @type {string} */ body) => { try { /** @type {any} */ (window).NBL?.[op](body); } catch (_) { /* the page without the notice: as before */ } };       // NBL: nb-non-salvato.js, loaded with errori.js
   try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ }
   // An all-storage reset in a different tab also invalidates a tab opened before the first Files reset.
   if (typeof window !== "undefined") window.addEventListener("storage", e => { if (e.key === null && e.storageArea === localStorage) epoch = undefined; });
@@ -58,9 +59,10 @@ const NBP = (() => {
       } catch (_) { return panel; }
     },
     /** Keeps `body` (the JSON of the notebook just sent) until the engine says it has it. */
-    keep(/** @type {string} */ body) { try { localStorage.setItem(KEY, body); } catch (_) { /* private mode: the engine write alone */ } },
+    // private mode or full storage: the engine write alone, and the page says so while it is not confirmed
+    keep(/** @type {string} */ body) { try { localStorage.setItem(KEY, body); if (unsafe) watch("safe", body); } catch (_) { unsafe = true; watch("lost", body); } },
     /** The engine has `body`: nothing to keep any more. */
-    done(/** @type {string} */ body) { try { if (localStorage.getItem(KEY) === body) localStorage.removeItem(KEY); } catch (_) { /* nothing */ } },
+    done(/** @type {string} */ body) { try { if (localStorage.getItem(KEY) === body) localStorage.removeItem(KEY); } catch (_) { /* nothing */ } if (unsafe) watch("safe", body); },
     /** The same copy as `take` (newer than `stored`, else null) without removing it: the engine boot (lr.js) reopens its files before the notebook is read. */
     peek(/** @type {Record<string, any>} */ stored) {
       try { const raw = localStorage.getItem(KEY), q = raw ? JSON.parse(raw) : null; return q && q._t && q._t > ((stored && stored._t) || 0) ? q : null; } catch (_) { return null; }

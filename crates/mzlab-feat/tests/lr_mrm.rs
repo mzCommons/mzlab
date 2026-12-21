@@ -186,3 +186,86 @@ fn eu_tolerance_follows_the_relative_intensity() {
     assert_eq!(row.get("ratio_ok").and_then(Value::bool), Some(true));
     assert_eq!(row.get("ratio_ok_eu").and_then(Value::bool), Some(false));
 }
+
+/// Two precursors, each with a quantifier and one qualifier, the second one eluting later than the first (the traces of the test run from 4 to 7 min).
+fn file_two_precursors(name: &str, kind: &str, h: [f64; 4]) -> MrmFile {
+    let tr = |q1: f64, q3: f64, name: &str, at: f64, h: f64| Trace {
+        q1,
+        q3,
+        ce: Some(25.0),
+        name: name.into(),
+        rt: rt(),
+        y: trace(at, h),
+    };
+    MrmFile {
+        name: name.into(),
+        label: name.into(),
+        kind_type: kind.into(),
+        time: None,
+        traces: vec![
+            tr(300.0, 150.0, "quantifier", 5.0, h[0]),
+            tr(300.0, 200.0, "qualifier", 5.0, h[1]),
+            tr(400.0, 250.0, "quantifier", 6.0, h[2]),
+            tr(400.0, 300.0, "qualifier", 6.0, h[3]),
+        ],
+    }
+}
+
+#[test]
+fn each_precursor_has_its_own_quantifier_and_time() {
+    let files = [
+        file_two_precursors("s1", "standard", [1000.0, 500.0, 1000.0, 500.0]),
+        file_two_precursors("s2", "standard", [2000.0, 1000.0, 2000.0, 1000.0]),
+        // the first precursor is on the ratio of the standards, the second one is not
+        file_two_precursors("a", "sample", [1000.0, 500.0, 1000.0, 1500.0]),
+        file_two_precursors("b", "sample", [1000.0, 500.0, 1000.0, 500.0]),
+    ];
+    let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
+    let refs = v.get("ratio_ref").unwrap();
+    // the quantifier of the second precursor has no ratio of its own
+    assert!(refs.get("400>250").is_none() && refs.get("300>150").is_none());
+    for q in ["300>200", "400>300"] {
+        let r = refs.get(q).and_then(Value::f64).unwrap();
+        assert!((r - 0.5).abs() < 0.05, "{q} {r}");
+    }
+    let rows = v.get("rows").map(Value::arr).unwrap();
+    let ok = |k: usize| rows[k].get("ratio_ok").and_then(Value::bool);
+    assert_eq!(
+        (ok(0), ok(1), ok(2), ok(3)),
+        (Some(true), Some(true), Some(false), Some(true))
+    );
+    let ratios = rows[3].get("ratios").unwrap();
+    assert!(ratios.get("400>250").is_none());
+    assert!(ratios.get("400>300").and_then(Value::f64).is_some());
+}
+
+#[test]
+fn the_verdict_of_each_qualifier_is_decided_on_the_unrounded_ratio() {
+    // reference ratio 0.4018; the sample is a hair inside the fixed ±30 %: its ratio is 0.5224 once rounded, which would fail against 0.4018
+    let files = [
+        file3("s1", "standard", [Some(1000.0), Some(400.0), Some(150.0)]),
+        file3("s2", "standard", [Some(2000.0), Some(800.0), Some(300.0)]),
+        file3("x", "sample", [Some(1000.0), Some(519.52016), Some(150.0)]),
+    ];
+    let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
+    let rf = v
+        .get("ratio_ref")
+        .and_then(|r| r.get("300>200"))
+        .and_then(Value::f64)
+        .unwrap();
+    let row = &v.get("rows").map(Value::arr).unwrap()[2];
+    let r = row
+        .get("ratios")
+        .and_then(|r| r.get("300>200"))
+        .and_then(Value::f64)
+        .unwrap();
+    assert!(
+        (r - rf).abs() / rf > 0.30,
+        "the rounded numbers alone would fail it: {r} {rf}"
+    );
+    let q = row
+        .get("ratio_ok_each")
+        .and_then(|e| e.get("300>200"))
+        .unwrap();
+    assert_eq!(q.get("fixed").and_then(Value::bool), Some(true));
+}

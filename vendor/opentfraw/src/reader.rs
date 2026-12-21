@@ -427,9 +427,11 @@ pub struct RawFileReader {
     pub srm_ce_by_event: HashMap<u16, f64>,
     /// The filter text of each SRM event with a Q1 and Q3 windows, formatted once at open (it only depends on the event, not on the scan).
     srm_filters: HashMap<u16, String>,
-    /// The `MS2 Isolation Width:` of the instrument method of a file older than version 66, whose MS2 scans carry no width of their own (msconvert's
+    /// The MS2 isolation width of the instrument method of a file older than version 66, whose MS2 scans carry no width of their own (msconvert's
     /// isolation window of such a scan is half of it on each side). `None` for newer files and for methods that do not name it.
     pub(crate) method_ms2_width: Option<f64>,
+    /// The single full scan of the instrument method, for a run that declares no scan events (GC TSQ 9000) and has no transition table.
+    pub method_scan: Option<crate::method_scan::MethodScan>,
 }
 
 // -- Multi-controller metadata --
@@ -873,7 +875,14 @@ impl RawFileReader {
             srm_ce_by_event,
             srm_filters,
             method_ms2_width: None,
+            method_scan: None,
         };
+        if declared_events == 0 && flat_peaks && reader.srm_q1_by_event.is_empty() {
+            reader.method_scan = reader
+                .instrument_method_text(&mut source)
+                .as_deref()
+                .and_then(crate::method_scan::MethodScan::parse);
+        }
         if reader.version < 66 {
             reader.method_ms2_width = reader
                 .instrument_method_text(&mut source)
@@ -2978,12 +2987,25 @@ fn srm_event_filters(
     out
 }
 
-/// The value of the first `MS2 Isolation Width:` line of an instrument method text, when it is a positive number.
+/// The width of the plain MS2 scans in an instrument method text: the first `MS2 Isolation Width:` line, or else the plain `Isolation Width:`
+/// lines of the scan events (older LTQ methods write one per MS/MS event) when they all give the same positive number.
 fn method_ms2_width(text: &str) -> Option<f64> {
-    text.lines()
-        .find_map(|l| l.trim().strip_prefix("MS2 Isolation Width:"))
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .filter(|w| w.is_finite() && *w > 0.0)
+    fn width<'a>(text: &'a str, prefix: &'a str) -> impl Iterator<Item = Option<f64>> + 'a {
+        text.lines()
+            .filter_map(move |l| l.trim().strip_prefix(prefix))
+            .map(|v| {
+                v.trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|w| w.is_finite() && *w > 0.0)
+            })
+    }
+    if let Some(w) = width(text, "MS2 Isolation Width:").next() {
+        return w;
+    }
+    let mut per_event = width(text, "Isolation Width:");
+    let first = per_event.next()??;
+    per_event.all(|w| w == Some(first)).then_some(first)
 }
 
 #[cfg(test)]
@@ -3000,5 +3022,24 @@ mod method_width_tests {
         assert_eq!(method_ms2_width(t), Some(3.0));
         assert_eq!(method_ms2_width("MS3 Isolation Width: 2.00"), None);
         assert_eq!(method_ms2_width("MS2 Isolation Width: none"), None);
+    }
+
+    #[test]
+    fn equal_per_event_lines_give_the_width_and_different_ones_give_none() {
+        let same = " 3:  ITMS + p norm Dep Zoom MS\n       Isolation Width:         2.00\n 4:  ITMS Dep MS/MS\n       Isolation Width:         2.00\n";
+        assert_eq!(method_ms2_width(same), Some(2.0));
+        let mixed = "       Isolation Width:         2.00\n       Isolation Width:         3.00\n";
+        assert_eq!(method_ms2_width(mixed), None);
+        assert_eq!(
+            method_ms2_width(
+                "       Isolation Width:         2.00\n       Isolation Width: none\n"
+            ),
+            None
+        );
+        // the labelled MS2 line wins over the per-event ones
+        assert_eq!(
+            method_ms2_width("Isolation Width: 2.00\nMS2 Isolation Width: 3.00\n"),
+            Some(3.0)
+        );
     }
 }

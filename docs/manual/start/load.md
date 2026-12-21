@@ -1,6 +1,6 @@
 # Load your files
 
-Drag the files onto any part of the window, or click «browse» in the drop area. «Open folder» loads every file of a folder. With nothing loaded, «Try example files» opens a set of synthetic examples, and + at the top of the file list adds more files later.
+Drag the files onto any part of the window, or click "browse" in the drop area. "Open folder" loads every file of a folder. With nothing loaded, "Try example files" opens a set of synthetic examples, and + at the top of the file list adds more files later.
 
 ![The start page: drop area and the example files](../img/start.png)
 
@@ -20,4 +20,4 @@ On the site, files above 50 MB are not copied into memory: they stay on disk and
 
 ## What is kept
 
-The session, drawings and progress stay in the browser's storage and come back when you reopen the page on the same computer and browser. «New» in the header starts a new session; «Full reset» also removes the stored copies of large files. See [Privacy](../about/privacy.md).
+The session, drawings and progress stay in the browser's storage and come back when you reopen the page on the same computer and browser. "New" in the header starts a new session; "Full reset" also removes the stored copies of large files. See [Privacy](../about/privacy.md).

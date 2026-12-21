@@ -29,6 +29,38 @@ try:
             pg.evaluate("nbEnsure()")
             assert quick_reload("start-screen") == "start-screen"
         step("a change on the start screen (no file) survives an immediate reload", start_screen)
+        def quota():
+            import json
+            worker = next(w for w in pg.workers if "rust-worker.js" in w.url)
+            worker.evaluate("""() => {
+              const p = IDBObjectStore.prototype, old = p.put;
+              p.put = function(v,k) {
+                if (k === 'notebook') throw new DOMException('test', 'QuotaExceededError');
+                return old.apply(this, arguments);
+              };
+              self.restorePut = () => { p.put = old; };
+            }""")
+            pg.evaluate("""() => {
+              const p = Storage.prototype, old = p.setItem;
+              p.setItem = function(k,v) {
+                if (k === 'mzlab.nbpending') throw new DOMException('test', 'QuotaExceededError');
+                return old.apply(this, arguments);
+              };
+              NB.ket = 'synthetic'; NB.drawName = 'edited'; nbSave();
+            }""")
+            pg.wait_for_selector("#nb-lost", timeout=10000)
+            pg.evaluate("NB.drawName = 'latest'")
+            with pg.expect_download() as download:
+                pg.locator("#nb-lost button").nth(1).click()
+            data = json.loads(download.value.path().read_text(encoding="utf-8"))
+            assert data["ket"] == "synthetic" and data["drawName"] == "latest"
+            assert pg.is_visible("#nb-lost")
+            worker.evaluate("restorePut()")
+            pg.locator("#nb-lost button").first.click()
+            pg.wait_for_selector("#nb-lost", state="detached")
+            pg.reload(); pg.wait_for_function("typeof nbEnsure === 'function'"); pg.evaluate("nbEnsure()")
+            assert pg.evaluate("NB.drawName") == "latest"
+        step("quota in the worker and the pending copy: export, retry and reload", quota)
         def with_file():
             stage(pg, [mzf]); pg.click("#opbtn"); ready(pg)
             assert quick_reload("with-file") == "with-file"

@@ -297,3 +297,30 @@ fn a_convex_curve_with_a_small_negative_slope_back_calculates_on_its_rising_bran
     };
     close(line.inverse_on(4.0, 1.0, 10.0).unwrap(), 2.0, 1e-15);
 }
+
+#[test]
+fn both_roots_are_reported_only_when_both_lie_in_the_calibrated_span() {
+    // y = (x - 2)^2 + 1 on 1..4: 1.25 matches 1.5 and 2.5, 4 matches 3.73 only (the other root is -1.73)
+    let f = Fit {
+        a: 5.0,
+        b: -4.0,
+        c: 1.0,
+        n: 4,
+        p: 3,
+        r2: None,
+        s_yx: None,
+        s_w: None,
+    };
+    let (x1, x2) = f.both_roots_in(1.25, 1.0, 4.0).unwrap();
+    close(x1, 1.5, 1e-12);
+    close(x2, 2.5, 1e-12);
+    assert!(f.both_roots_in(4.0, 1.0, 4.0).is_none());
+    assert!(f.both_roots_in(0.5, 1.0, 4.0).is_none(), "no real root");
+    assert!(Fit {
+        c: 0.0,
+        b: 2.0,
+        ..f
+    }
+    .both_roots_in(4.0, 1.0, 4.0)
+    .is_none());
+}

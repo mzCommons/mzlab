@@ -6,9 +6,12 @@ use super::{Channel, Row, Sample};
 use crate::json::round;
 
 /// The header cells of the group.
-pub const IONRATIO_HEAD: &str = ",ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu";
+pub const IONRATIO_HEAD: &str = ",ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40";
 /// How far apart (min) the apexes of a qualifier and its quantifier may be for the two windows to be one peak.
 const APEX_TOL: f64 = 0.25;
+
+/// The +-40 % relative deviation of Regulation (EU) 2021/808, Annex I, point 1.2.4.1, against the ratio of the standards. One band for every intensity; it alone does not show compliance.
+pub const TOL_2021_808: f64 = 0.40;
 
 /// Relative tolerance of a qualifier ratio by relative ion intensity (qualifier over the most intense ion): above 50 % +-20 %, above 20-50 % +-25 %,
 /// above 10-20 % +-30 %, 10 % or less +-50 %.
@@ -28,10 +31,11 @@ pub(super) struct Ion {
     reference: Option<f64>,
     tol: Option<f64>,
     pass: Option<bool>,
+    pass40: Option<bool>,
 }
 
 impl Ion {
-    /// The four cells with the leading commas.
+    /// The five cells with the leading commas.
     pub(super) fn cells(&self) -> String {
         let n = |v: Option<f64>, d: usize| v.map_or(String::new(), |x| format!("{}", round(x, d)));
         let w = match self.pass {
@@ -39,8 +43,13 @@ impl Ion {
             Some(false) => "fail",
             None => "",
         };
+        let w40 = match self.pass40 {
+            Some(true) => "pass",
+            Some(false) => "fail",
+            None => "",
+        };
         format!(
-            ",{},{},{},{w}",
+            ",{},{},{},{w},{w40}",
             n(self.ratio, 4),
             n(self.reference, 4),
             n(self.tol, 2)
@@ -119,11 +128,13 @@ pub(super) fn fill(rows: &mut [(usize, Row)], samples: &[Sample], keys: &[Channe
         let pass = reference
             .zip(tol)
             .map(|(m, t)| (v - m).abs() / m <= t + 1e-12);
+        let pass40 = reference.map(|m| (v - m).abs() / m <= TOL_2021_808 + 1e-12);
         r.ion = Ion {
             ratio: Some(v),
             reference,
             tol,
             pass,
+            pass40,
         };
     }
 }

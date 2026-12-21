@@ -52,7 +52,9 @@ def main() -> int:
         if lost:
             print(f"zip lacks {lost}", file=sys.stderr)
             return 1
-        with tempfile.TemporaryDirectory(prefix="mzlab-portable-") as tmp:
+        # the program's WebView2 helper processes can still hold files of data/webview when the folder is removed (WinError 32 on 20 Dec):
+        # the check is already decided by then, so a folder that cannot be deleted is left in the runner's temp, never a failure
+        with tempfile.TemporaryDirectory(prefix="mzlab-portable-", ignore_cleanup_errors=True) as tmp:
             zf.extractall(tmp)
             home = Path(tmp) / "mzLab"
             print(f"system WebView2 on this runner: {system_webview2()}")

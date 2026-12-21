@@ -117,6 +117,8 @@ I18N.add("en", {
   "canali.manint.h.irTol.tip": "Historic 2002/657 tolerance for this relative intensity: ±20, 25, 30 or 50 %",
   "canali.manint.h.irEu": "Historic 2002/657",
   "canali.manint.h.irEu.tip": "Pass when the ratio is inside the historic band around the standards",
+  "canali.manint.h.ir40": "±40 % (2021/808)",
+  "canali.manint.h.ir40.tip": "Pass when the ratio is within ±40 % of the standards (2021/808); not proof of compliance",
   "canali.manint.au.title": "Automatic integration beside each manual one",
   "canali.manint.h.autoArea": "Auto area",
   "canali.manint.h.autoArea.tip": "Area the automatic integration finds in the same window (counts × s)",

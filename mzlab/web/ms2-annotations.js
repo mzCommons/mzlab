@@ -62,7 +62,7 @@ export function peakInfo(p, m) {
     const parts = [T("pk.ms2.theo", { mz: I18N.num(c.mz, s.dec ?? 4) })];
     if (c.dbe != null) parts.push(T("pk.ms2.rdb", { n: I18N.num(c.dbe, 1) }));
     parts.push(T("pk.ms2.delta", { d: sg(mda ? c.err_mda : c.err_ppm, mda ? 2 : 1), u: mda ? "mDa" : "ppm" }));
-    return `<div class="sm">${q.cands.length > 1 ? `<i>${EH(c.formula)}</i> · ` : ""}${parts.join(" · ")}</div>`;
+    return `<div class="sm">${q.cands.length > 1 ? `<i>${window.fmtFormula(c.formula)}</i> · ` : ""}${parts.join(" · ")}</div>`;
   }).join("");
 }
 

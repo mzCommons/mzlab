@@ -68,7 +68,7 @@ function grab(/** @type {PannelloMappa} */ p, /** @type {number} */ x, /** @type
   if (L || R || Tp || B) return { l: L, r: R, t: Tp, b: B };
   return { move: true };
 }
-const cursorOf = (/** @type {MapGrab | null} */ h) => !h ? "" : h.move ? "move" : (h.l && h.t) || (h.r && h.b) ? "nwse-resize" : (h.r && h.t) || (h.l && h.b) ? "nesw-resize" : h.l || h.r ? "ew-resize" : "ns-resize";
+const cursorOf = (/** @type {MapGrab | null} */ h) => !h ? "" : h.move ? "grab" : (h.l && h.t) || (h.r && h.b) ? "nwse-resize" : (h.r && h.t) || (h.l && h.b) ? "nesw-resize" : h.l || h.r ? "ew-resize" : "ns-resize";
 function drag(/** @type {PannelloMappa} */ p, /** @type {MapGrab} */ h, /** @type {MapStart} */ start, /** @type {number} */ x, /** @type {number} */ y) {
   const a = p._a, s = ex(p), b = s.box, o = start.box, MIN_MZ = minMz(p), dRt = xOf(p, x) - xOf(p, start.x), dMz = a.mzAt(y) - a.mzAt(start.y);
   if (h.move) { b.rt0 = o.rt0 + dRt; b.rt1 = o.rt1 + dRt; b.mz0 = o.mz0 + dMz; b.mz1 = o.mz1 + dMz; }

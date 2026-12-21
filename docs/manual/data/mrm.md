@@ -1,6 +1,6 @@
 # MRM transitions
 
-«+ MRM» opens the precursor > fragment traces of the MRM files, for example a quantifier and a qualifier transition of the same compound.
+"+ MRM" opens the precursor > fragment traces of the MRM files, for example a quantifier and a qualifier transition of the same compound.
 
 ![MRM traces of the example calibration standards](../img/mrm.png)
 

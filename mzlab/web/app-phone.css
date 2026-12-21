@@ -45,7 +45,7 @@ html.phone #phinfo{display:inline-flex;margin-left:auto;align-items:center;justi
 #phview .phv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 #phview .phv-item,#phview .phv-btn,#phview .phv-tab,#phview input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--panel);color:var(--ink);font:inherit;padding:8px 14px}
 #phview .phv-item{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}#phview .phv-item small{color:var(--muted)}
-#phview .phv-btn:disabled{opacity:.5}
+#phview .phv-btn:disabled{opacity:var(--off)}
 #phview button:focus-visible,#phview input:focus-visible,#phview .phv-panel:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #phview .phv-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}#phview .phv-tab{flex:0 0 auto;white-space:nowrap}#phview .phv-tab[aria-selected=true]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent);font-weight:650}
 #phview .phv-panel{min-width:0}#phview .phv-panel .tpsl-card[hidden]{display:none}#phview .phv-panel .tpr-ch:empty{display:none}

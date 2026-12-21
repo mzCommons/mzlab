@@ -21,8 +21,8 @@ use crate::series::{finish, StrongFile};
 pub(crate) use crate::slab_cuts::cuts;
 use crate::slab_route::meta_mz_of;
 pub use crate::slab_route::meta_rows_of;
+use crate::slab_route::{cell_bytes, route, TABLE_ROW};
 pub use crate::slab_route::{dropped_lobes, rows_of, stima, Stima, Via};
-use crate::slab_route::{route, CELL, TABLE_ROW};
 use crate::spill::Spill;
 use crate::store::{read_file_from, Slice, Want};
 use crate::table::{Aligned, FileFeatures};
@@ -459,7 +459,7 @@ fn family_slabs(
     let _groups = budget.reserve("align", group_bytes)?;
     // the table of the ions is held, with room for `table_rows`: a slab takes half of what is left beside it. Room for a copy of the table (when it
     // outgrows that room) is kept only when it fits: without it a growth is refused anyway, and reserving it would leave slabs of `slab_rows` minimum
-    let cell_row = s.rows.len() * CELL + TABLE_ROW;
+    let cell_row = s.rows.len() * cell_bytes(r) + TABLE_ROW;
     let table = table_rows * cell_row;
     let left = budget.left();
     let beside = if left >= table * 2 { table * 2 } else { table };

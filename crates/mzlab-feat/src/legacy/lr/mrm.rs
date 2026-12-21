@@ -5,6 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{round, Out};
+use mzlab_core::manint::TOL_2021_808;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::source::MzmlTraces;
 use mzlab_core::srm;
@@ -31,10 +32,17 @@ pub fn eu_tol(relative: f64) -> f64 {
     }
 }
 
-/// `eu_tol` of every reference ratio; the most intense ion is the quantifier (ratio 1) unless a qualifier is above it.
-fn eu_tols(refs: &[Option<f64>]) -> Vec<Option<f64>> {
-    let top = refs.iter().flatten().fold(1.0f64, |m, &r| m.max(r));
-    refs.iter().map(|r| r.map(|r| eu_tol(r / top))).collect()
+/// `eu_tol` of every reference ratio (`refs[n - 1]` belongs to transition `n`); the most intense ion of its precursor is the quantifier (ratio 1) unless a qualifier is above it.
+fn eu_tols(refs: &[Option<f64>], qidx: &[usize]) -> Vec<Option<f64>> {
+    let top = |q: usize| {
+        (1..qidx.len())
+            .filter(|&n| qidx[n] == q)
+            .filter_map(|n| refs[n - 1])
+            .fold(1.0f64, f64::max)
+    };
+    (1..qidx.len())
+        .map(|n| refs[n - 1].map(|r| eu_tol(r / top(qidx[n]))))
+        .collect()
 }
 
 /// One SRM chromatogram of a file.
@@ -121,8 +129,12 @@ fn ion_of(f: Option<Found>) -> Ion {
     }
 }
 
-/// The transitions (quantifier first: those named `quant...`, then by Q1 and Q3) and the reference time of the quantifier.
-fn plan(files: &[MrmFile], rt_tol: f64) -> Option<(Vec<Trace>, Option<f64>)> {
+/// The transitions, the quantifier index of each one and the reference time of that quantifier.
+type Plan = (Vec<Trace>, Vec<usize>, Vec<Option<f64>>);
+
+/// The transitions (quantifier first: those named `quant...`, then by Q1 and Q3), the quantifier index of each one (the first transition of its precursor,
+/// so a series with several Q1 gets one quantifier per precursor) and the reference time of that quantifier.
+fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
     let mut head: Vec<Trace> = Vec::new();
     for t in files.iter().flat_map(|f| &f.traces) {
         if !head.iter().any(|h| h.q1 == t.q1 && h.q3 == t.q3) {
@@ -142,16 +154,23 @@ fn plan(files: &[MrmFile], rt_tol: f64) -> Option<(Vec<Trace>, Option<f64>)> {
             .partial_cmp(&(!quant(b), b.q1, b.q3))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    let q = &head[0];
-    let best = files
+    let qidx: Vec<usize> = head
         .iter()
-        .filter_map(|f| f.traces.iter().find(|t| t.q1 == q.q1 && t.q3 == q.q3))
-        .filter_map(|t| find_peak(&t.rt, &t.y, None, rt_tol, SMOOTH, MIN_POINTS))
-        .fold(None::<Found>, |b, p| match b {
-            Some(x) if x.height >= p.height => Some(x),
-            _ => Some(p),
-        });
-    Some((head, best.map(|p| p.apex_rt)))
+        .map(|h| head.iter().position(|o| o.q1 == h.q1).unwrap_or(0))
+        .collect();
+    let rt_of = |q: &Trace| {
+        files
+            .iter()
+            .filter_map(|f| f.traces.iter().find(|t| t.q1 == q.q1 && t.q3 == q.q3))
+            .filter_map(|t| find_peak(&t.rt, &t.y, None, rt_tol, SMOOTH, MIN_POINTS))
+            .fold(None::<Found>, |b, p| match b {
+                Some(x) if x.height >= p.height => Some(x),
+                _ => Some(p),
+            })
+            .map(|p| p.apex_rt)
+    };
+    let rts = (0..head.len()).map(|n| rt_of(&head[qidx[n]])).collect();
+    Some((head, qidx, rts))
 }
 
 fn median(v: &mut [f64]) -> Option<f64> {
@@ -190,25 +209,32 @@ fn ion_json(o: &mut Out, i: &Ion) {
 
 /// The JSON of the MRM tables, or `None` when no file has a transition. `rt_tol` in minutes.
 pub fn analyse(files: &[MrmFile], rt_tol: f64) -> Option<String> {
-    let (head, ref_rt) = plan(files, rt_tol)?;
+    let (head, qidx, rts) = plan(files, rt_tol)?;
     let names: Vec<String> = head.iter().map(key).collect();
     let rows: Vec<Vec<Ion>> = files
         .iter()
         .map(|f| {
             head.iter()
-                .map(|h| {
+                .enumerate()
+                .map(|(i, h)| {
                     let tr = f.traces.iter().find(|t| t.q1 == h.q1 && t.q3 == h.q3);
-                    ion_of(tr.zip(ref_rt).and_then(|(t, c)| {
+                    ion_of(tr.zip(rts[i]).and_then(|(t, c)| {
                         find_peak(&t.rt, &t.y, Some(c), rt_tol, SMOOTH, MIN_POINTS)
                     }))
                 })
                 .collect()
         })
         .collect();
-    let ratio =
-        |r: &[Ion], n: usize| (r[0].area > 0.0 && r[n].detected).then(|| r[n].area / r[0].area);
+    // a qualifier is measured against the quantifier of its own precursor; a quantifier has no ratio
+    let ratio = |r: &[Ion], n: usize| {
+        let q = qidx[n];
+        (q != n && r[q].area > 0.0 && r[n].detected).then(|| r[n].area / r[q].area)
+    };
     let std: Vec<usize> = (0..files.len())
-        .filter(|&k| files[k].kind_type == "standard" && rows[k][0].detected)
+        .filter(|&k| {
+            files[k].kind_type == "standard"
+                && (0..head.len()).any(|n| qidx[n] == n && rows[k][n].detected)
+        })
         .collect();
     let refs: Vec<Option<f64>> = (1..names.len())
         .map(|n| {
@@ -220,7 +246,15 @@ pub fn analyse(files: &[MrmFile], rt_tol: f64) -> Option<String> {
             )
         })
         .collect();
-    Some(emit(&head, &names, ref_rt, files, &rows, &refs, &ratio))
+    Some(emit(
+        &head,
+        &names,
+        (&qidx, rts[0]),
+        files,
+        &rows,
+        &refs,
+        &ratio,
+    ))
 }
 
 /// `ratio_ok` of a sample: a qualifier out of tolerance fails it even when another cannot be judged (no peak, no reference).
@@ -234,28 +268,44 @@ fn verdict(ok: &[Option<bool>]) -> &'static str {
     }
 }
 
-/// The `ratios` object of a sample and its two verdicts: `ratio_ok` (fixed `RATIO_TOL`) and `ratio_ok_eu` (`eu_tols`); closes the row.
+/// The `ratios` object of a sample and its three verdicts: `ratio_ok` (fixed `RATIO_TOL`), `ratio_ok_eu` (`eu_tols`, the historic 2002/657 bands) and `ratio_ok_40`
+/// (+-40 % of Regulation (EU) 2021/808, one band for all); closes the row.
 fn ratios_json(
     o: &mut Out,
     names: &[String],
     row: &[Ion],
-    (refs, tols): (&[Option<f64>], &[Option<f64>]),
+    (refs, tols, qidx): (&[Option<f64>], &[Option<f64>], &[usize]),
     ratio: &dyn Fn(&[Ion], usize) -> Option<f64>,
 ) {
     o.raw("},\"ratios\":{");
-    let (mut ok, mut ok_eu) = (Vec::new(), Vec::new());
-    for n in 1..names.len() {
+    let (mut ok, mut ok_eu, mut ok_40) = (Vec::new(), Vec::new(), Vec::new());
+    let mut each = String::new();
+    for n in (1..names.len()).filter(|&n| qidx[n] != n) {
         let v = ratio(row, n);
-        o.raw(if n > 1 { "," } else { "" })
+        o.raw(if o.0.ends_with('{') { "" } else { "," })
             .str(&names[n])
             .raw(":")
             .opt(v.map(|x| round(x, 4)));
         let off = |t: f64| refs[n - 1].zip(v).map(|(r, v)| (v - r).abs() / r <= t);
-        ok.push(off(RATIO_TOL));
-        ok_eu.push(tols[n - 1].and_then(off));
+        let (a, e, f) = (off(RATIO_TOL), tols[n - 1].and_then(off), off(TOL_2021_808));
+        ok.push(a);
+        ok_eu.push(e);
+        ok_40.push(f);
+        // the verdicts of this qualifier as the engine decided them, on the unrounded ratio
+        let w = |v: Option<bool>| v.map_or("null", |b| if b { "true" } else { "false" });
+        let sep = if each.is_empty() { "" } else { "," };
+        each += &format!(
+            "{sep}\"{}\":{{\"fixed\":{},\"eu\":{},\"eu40\":{}}}",
+            names[n],
+            w(a),
+            w(e),
+            w(f)
+        );
     }
     o.raw("},\"ratio_ok\":").raw(verdict(&ok));
-    o.raw(",\"ratio_ok_eu\":").raw(verdict(&ok_eu)).raw("}");
+    o.raw(",\"ratio_ok_eu\":").raw(verdict(&ok_eu));
+    o.raw(",\"ratio_ok_40\":").raw(verdict(&ok_40));
+    o.raw(",\"ratio_ok_each\":{").raw(&each).raw("}}");
 }
 
 /// Serialise the per-transition integration table.
@@ -263,14 +313,14 @@ fn ratios_json(
 fn emit(
     head: &[Trace],
     names: &[String],
-    ref_rt: Option<f64>,
+    (qidx, ref_rt): (&[usize], Option<f64>),
     files: &[MrmFile],
     rows: &[Vec<Ion>],
     refs: &[Option<f64>],
     ratio: &dyn Fn(&[Ion], usize) -> Option<f64>,
 ) -> String {
     let mut o = Out::default();
-    let tols = eu_tols(refs);
+    let tols = eu_tols(refs, qidx);
     o.raw("{\"transitions\":[");
     for (i, h) in head.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -306,23 +356,32 @@ fn emit(
             o.raw(if i > 0 { "," } else { "" }).str(n).raw(":");
             ion_json(&mut o, &rows[k][i]);
         }
-        ratios_json(&mut o, names, &rows[k], (refs, &tols), ratio);
+        ratios_json(&mut o, names, &rows[k], (refs, &tols, qidx), ratio);
     }
     o.raw("],\"ratio_ref\":{");
-    for (n, r) in refs.iter().enumerate() {
-        o.raw(if n > 0 { "," } else { "" })
+    for (n, r) in refs
+        .iter()
+        .enumerate()
+        .filter(|(n, _)| qidx[n + 1] != n + 1)
+    {
+        o.raw(if o.0.ends_with('{') { "" } else { "," })
             .str(&names[n + 1])
             .raw(":")
             .opt(r.map(|x| round(x, 4)));
     }
     o.raw("},\"ratio_tol\":").num(RATIO_TOL);
     o.raw(",\"ratio_tol_eu\":{");
-    for (n, t) in tols.iter().enumerate() {
-        o.raw(if n > 0 { "," } else { "" })
+    for (n, t) in tols
+        .iter()
+        .enumerate()
+        .filter(|(n, _)| qidx[n + 1] != n + 1)
+    {
+        o.raw(if o.0.ends_with('{') { "" } else { "," })
             .str(&names[n + 1])
             .raw(":")
             .opt(*t);
     }
-    o.raw("},\"calibration\":null}");
+    o.raw("},\"ratio_tol_40\":").num(TOL_2021_808);
+    o.raw(",\"calibration\":null}");
     o.0
 }

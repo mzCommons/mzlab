@@ -35,7 +35,7 @@
 .wiffchoose .wc-cen input{appearance:none;-webkit-appearance:none;width:40px;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--soft);position:relative;margin:0;cursor:inherit;flex:none}
 .wiffchoose .wc-cen input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:4px;background:var(--muted);transition:left .12s}
 .wiffchoose .wc-cen input:checked{background:var(--accent);border-color:var(--accent)}.wiffchoose .wc-cen input:checked::after{left:19px;background:var(--panel)}
-.wiffchoose .wc-cen input:disabled{opacity:.5}.wiffchoose .wc-cen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wiffchoose .wc-cen input:disabled{opacity:var(--off)}.wiffchoose .wc-cen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.wiffchoose .wc-cen input::after{transition:none}}
 .wiffchoose thead th{position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:2px solid var(--line)}.wiffchoose thead th{vertical-align:middle}.wiffchoose th.wc-open{white-space:nowrap}.wiffchoose th.wc-open input{vertical-align:middle;margin:0 8px 0 0}
 .wiffchoose .wc-grp td{background:var(--soft);border-top:2px solid var(--accent);padding-top:6px;padding-bottom:6px}.wiffchoose .wc-grp label{display:flex;gap:10px;align-items:baseline;font-weight:600}

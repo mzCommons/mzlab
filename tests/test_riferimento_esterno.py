@@ -4,6 +4,7 @@ import base64
 import importlib.util
 import json
 import struct
+import sys
 import zlib
 from pathlib import Path
 
@@ -162,7 +163,7 @@ def test_spectra_pair_by_the_whole_id_when_the_two_sides_share_ids():
     res = re_.Result()
     re_.compare_spectra(mine, ref, TOL, res, arrays=False)
     assert res.failed() == {"count", "rt", "paired"} and res.bad["rt"] == 1
-    assert res.pairing == {"paired": 2, "only_reference": ["sample=1 cycle=2"], "only_mzlab": []}
+    assert res.pairing == {"paired": 2, "by": "id", "only_reference": ["sample=1 cycle=2"], "only_mzlab": []}
 
 
 def test_equal_counts_with_different_scans_are_not_parity():
@@ -214,3 +215,131 @@ def test_scan_terms_compare_where_the_reference_writes_them():
     re_.compare_spectra([_s("a", terms={"MS:1000800": 60000.0}), _s("b", terms={})],
                         [_s("a", terms={"MS:1000800": 60000.0, "MS:1000616": 2.0}), _s("b", terms={})], TOL, res, arrays=False)
     assert res.bad == {"scan_terms": 1} and res.n["scan_terms"] == 2
+
+
+def test_two_scan_7_of_different_controllers_do_not_pair():
+    mine = [_s("controllerType=0 controllerNumber=1 scan=7")]
+    ref = [_s("controllerType=0 controllerNumber=2 scan=7")]
+    pairs, how = re_.pair_spectra_how(mine, ref)
+    assert pairs == [] and how == "controller+scan"
+    res = re_.Result()
+    re_.compare_spectra(mine, ref, TOL, res, arrays=False)
+    assert res.failed() == {"paired"} and res.pairing["paired"] == 0
+
+
+def test_the_bare_scan_number_is_reported_as_a_numeric_match():
+    mine = [_s("scan=7")]
+    ref = [_s("controllerType=0 controllerNumber=2 scan=7")]
+    pairs, how = re_.pair_spectra_how(mine, ref)
+    assert len(pairs) == 1 and how == "scan number"
+    res = re_.Result()
+    re_.compare_spectra(mine, ref, TOL, res, arrays=False)
+    assert res.pairing["by"] == "scan number"
+    assert re_.pair_spectra_how([_s("a")], [_s("b")])[1] == "position"
+
+
+# --- partial conversion and expected counts (#6048, #6049) ---------------------------------------------------------
+
+def _fake_cli(tmp_path, code, conversion):
+    cli = tmp_path / "cli.py"
+    cli.write_text("import json, sys\nfrom pathlib import Path\na = sys.argv\nout = Path(a[a.index('--out') + 1])\n"
+                   "(out / 'x.mzML').write_text('<mzML/>')\n"
+                   f"item = {{'input': 'a.raw', 'output': str(out / 'x.mzML'), 'conversion': {conversion!r}}}\n"
+                   "Path(a[a.index('--report') + 1]).write_text(json.dumps({'schema': 'convert/1', 'items': [item]}))\n"
+                   f"sys.exit({code})\n")
+    sh = tmp_path / "cli"
+    sh.write_text(f"#!/bin/sh\nexec {sys.executable} {cli} \"$@\"\n")
+    sh.chmod(0o755)
+    return sh
+
+
+def test_a_partial_conversion_is_kept_and_named(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    cli = _fake_cli(tmp_path, 3, {"partial": True, "declared": 10, "read": 7, "loss": "truncated"})
+    path, info = re_.convert(cli, tmp_path / "in.raw", None, "file", out)
+    assert path.name == "x.mzML" and info == {"exit": 3, "partial": True, "declared": 10, "read": 7, "loss": "truncated"}
+    out2 = tmp_path / "o2"
+    out2.mkdir()
+    assert re_.convert(_fake_cli(tmp_path, 0, {}), tmp_path / "in.raw", None, "file", out2)[1] == {"exit": 0, "partial": False}
+
+
+def test_the_summary_says_partial(capsys):
+    base = {"name": "n", "status": "ok", "checked": {}, "failed": {}, "examples": {}, "expected": {}, "unexpected": [],
+            "now_passing": [], "ignored": {}, "pairing": None}
+    re_.report({**base, "partial": True, "conversion": {"exit": 3, "partial": True, "declared": 10, "read": 7, "loss": "truncated"}})
+    out = capsys.readouterr().out
+    assert "partial conversion" in out and "7 of 10" in out
+    re_.report({**base, "partial": False, "conversion": {"exit": 0, "partial": False}})
+    assert "partial" not in capsys.readouterr().out
+
+
+def test_an_expected_difference_may_not_get_worse(tmp_path, monkeypatch):
+    m = json.loads(json.dumps(MANIFEST))
+    m["datasets"] = [dict(m["datasets"][0], expected={"level": "RE-1"}, expected_max={"level": 1})]
+    assert re_.validate_manifest(m) == []
+    for bad in ({"rt": 1}, {"level": -1}, {"level": True}, {"level": "1"}):
+        m["datasets"][0]["expected_max"] = bad
+        assert any("expected_max" in e for e in re_.validate_manifest(m)), bad
+    d = {"name": "n", "input": "i", "reference": "r", "expected": {"level": "RE-1"}, "expected_max": {"level": 1}, "compare": ["spectra"]}
+    for f in ("i", "r"):
+        (tmp_path / f).write_text("")
+    monkeypatch.setattr(re_.dati_percorsi, "percorso", lambda x: tmp_path / x)
+    monkeypatch.setattr(re_, "convert", lambda *a: (tmp_path / "o.mzML", {"exit": 0, "partial": False}))
+    for n_bad, fails in ((1, False), (3, True)):
+        mine = {"spectra": [_s(str(i), level=2 if i < n_bad else 1) for i in range(3)], "chromatograms": [], "well_formed": True}
+        ref = {"spectra": [_s(str(i)) for i in range(3)], "chromatograms": []}
+        monkeypatch.setattr(re_, "read_mzml", lambda p, mine=mine, ref=ref: mine if p.name == "o.mzML" else ref)
+        r = re_.run_dataset(d, TOL, tmp_path / "cli", None)
+        assert r["failed"]["level"] == n_bad
+        assert (r["status"] == "fail") is fails and (r["unexpected"] == ["level"]) is fails
+
+def _ch(time, y):
+    return {"id": "t", "ms": True, "polarity": "+", "q1": 100.0, "q3": 50.0, "time": time, "intensity": y}
+
+
+def test_the_same_intensities_on_another_time_axis_fail():
+    res = re_.Result()
+    re_.compare_chromatograms([_ch([1.0, 2.0], [1.0, 2.0])], [_ch([3.0, 5.0], [1.0, 2.0])], TOL, res)
+    assert res.failed() == {"chrom_time"}
+    res = re_.Result()
+    re_.compare_chromatograms([_ch([1.0, 2.0], [1.0, 2.0])], [_ch([1.0, 2.0], [1.0, 2.0])], TOL, res)
+    assert not res.failed()
+
+
+def _sp(**more):
+    return {"id": "a", "level": 2, "polarity": "+", "representation": "centroid", "rt": 1.0,
+            "precursors": [], "mz": [1.0, 2.0], "intensity": [10.0, 20.0], **more}
+
+
+def test_a_truncated_intensity_array_fails():
+    res = re_.Result()
+    re_.compare_spectra([_sp(intensity=[10.0])], [_sp()], TOL, res, arrays=True)
+    assert res.failed() == {"array_length"}  # was `points`: the length check now comes first and names the cause
+
+
+def test_a_different_precursor_charge_fails():
+    def pre(z):
+        return {"target": 5.0, "low": None, "high": None, "selected": [5.0], "charge": z, "activation": [], "ce": None}
+    res = re_.Result()
+    re_.compare_spectra([_sp(precursors=[pre(2)])], [_sp(precursors=[pre(3)])], TOL, res, arrays=False)
+    assert res.failed() == {"charge"}
+
+
+def test_milliseconds_are_minutes_after_conversion():
+    assert re_._minutes("90000", re_.UO_MS) == 1.5
+    assert re_._minutes("90", re_.UO_SEC) == 1.5
+    assert re_._minutes("1.5", re_.UO_MIN) == 1.5
+
+
+def test_a_short_intensity_array_is_not_hidden_by_the_zero_filter():
+    # #6045 follow-up: m/z [100, 200] with intensities [10] against a reference [10, 0] became equal once the zeros were dropped
+    def run(m_mz, m_it, r_mz, r_it, nonzero):
+        res = re_.Result()
+        re_.compare_spectra([_s("a", mz=m_mz, intensity=m_it)], [_s("a", mz=r_mz, intensity=r_it)], TOL, res, True, nonzero)
+        return res
+    assert "array_length" in run([100.0, 200.0], [10.0], [100.0, 200.0], [10.0, 0.0], True).failed()
+    assert "array_length" in run([100.0, 200.0], [10.0, 0.0], [100.0, 200.0], [10.0], True).failed()
+    assert "array_length" in run([100.0, 200.0], [10.0], [100.0, 200.0], [10.0, 0.0], False).failed()
+    assert run([100.0], [10.0], [100.0], [10.0], True).failed() == set()
+    assert run([100.0, 200.0], [10.0, 0.0], [100.0, 200.0], [10.0, 0.0], True).failed() == set()

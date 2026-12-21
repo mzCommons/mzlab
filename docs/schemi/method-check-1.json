@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "method_check/1",
   "title": "method_check/1: a method against a data file, `mzlab-cli method check`",
-  "description": "Compares a loaded acquisition method with each item of a data file. `checks[].rows` are the rows of the Method window (`what`, `method`, `data`, `status` ok|diff|na). `differences` counts the rows with status diff over all items; the command exits 1 when it is above zero. Code: crates/mzlab-cli/src/method_check_cmd.rs, crates/mzlab-core/src/methodcheck.rs.",
+  "description": "Compares a loaded acquisition method with each item of a data file (an Agilent `.m` folder: its name and ions against the one run, `kind` `agilent-m`). `checks[].rows` are the rows of the Method window (`what`, `method`, `data`, `status` ok|diff|na). `differences` counts the rows with status diff over all items; the command exits 1 when it is above zero. Code: crates/mzlab-cli/src/method_check_cmd.rs, crates/mzlab-core/src/methodcheck.rs.",
   "type": "object",
   "required": ["schema", "method", "file", "checks", "differences", "status"],
   "additionalProperties": false,

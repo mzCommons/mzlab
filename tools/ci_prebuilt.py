@@ -50,6 +50,7 @@ LANES = {
         # mzidx and the library examples share one mzlab-core
         [
             "build -p mzlab-lettori --features tutte --example synthetic",
+            "build -p mzlab-lettori --features thermo --example thermo_synthetic",
             "build -p mzlab-core --example mzidx",
             "build -p mzlab-lib --example fdr_parity",
             "build -p mzlab-lib --example validate",

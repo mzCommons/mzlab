@@ -205,7 +205,7 @@ let ldSlow = 0;
 })();
 
 // ------------------------------------------------------------------ notebook (saved next to the data)
-let nbTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), nbLast = "", nbBase = /** @type {Bag} */ ({}), nbRemote = /** @type {Bag | null} */ (null), nbGen = 0, nbQueue = /** @type {Promise<unknown>} */ (Promise.resolve()), nbFlight = /** @type {Promise<unknown>} */ (Promise.resolve());      // one save at a time; a save overtaken by a newer one is dropped (its stale read of the stored copy, merged after the newer save moved nbBase, would write the old notebook back)
+let nbTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), nbLast = "", nbBase = /** @type {Bag} */ ({}), nbRemote = /** @type {Bag | null} */ (null), nbGen = 0, nbPost = 0, nbQueue = /** @type {Promise<unknown>} */ (Promise.resolve()), nbFlight = /** @type {Promise<unknown>} */ (Promise.resolve());      // one save at a time; a save overtaken by a newer one is dropped (its stale read of the stored copy, merged after the newer save moved nbBase, would write the old notebook back)
 // schema of the notebook: bump it when a field changes meaning and migrate in nbLoad (2: NB.session in the format samples/1)
 const NB_V = 2;
 const nbPlain = (/** @type {unknown} */ v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -233,25 +233,27 @@ function nbSave(now = false) {
   clearTimeout(/** @type {number} */ (nbTimer)); if (window.QQ_RESETTING) return;      // a reset clears the storage: the closing page must not write its old notebook back
   const go = async (/** @type {number} */ gen) => {
     // not read yet (a save would erase the stored notebook), or nothing changed: no request (fewer aborted saves on reload)
-    if (gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
+    if (window.QQ_RESETTING || gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
     let remote = nbRemote;
-    if (!now) { await nbFlight; try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (gen !== nbGen) return; }
-    const out = nbMerge(remote || nbBase), body = JSON.stringify(out);
-    const snap = JSON.stringify(NB); nbLast = snap; nbBase = JSON.parse(snap); nbRemote = out; if (now) NBP.keep(body);
-    // a queued save reads the stored copy only after this write lands (nbFlight): read before it, it lacks the fields this write adds and writes them away; a write not confirmed leaves nbLast empty, so the next save sends it again
-    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).then(r => { if (r && r.ok) NBP.done(body); else nbLast = ""; }).catch(() => { nbLast = ""; });
+    if (!now) { await nbFlight; try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
+    const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
+    nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
+    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
+      if (post !== nbPost || window.QQ_RESETTING) return;
+      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
+      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body);
+    });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
 let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open or removed), read by restoreRows (shell.js)
 async function nbLoad() {
-  let j = {};
+  ++nbGen; ++nbPost; let j = {};
   try { j = nbClean(await (await fetch("api/notebook")).json()); } catch (_) { /* first time, or the storage is not answering */ }
-  const again = NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
-  // Give legacy panels their slot before taking the local baseline. Do not write a migration:
-  // their slot becomes durable on the next real layout change.
+  const stored = JSON.stringify(j), again = NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
+  // Migrate slots before recording the baseline. Persist them on the next real edit.
   await NBP.legacySlots(NB);
-  const snap = JSON.stringify(NB); nbBase = JSON.parse(snap); nbRemote = j; nbLast = snap;
+  const snap = JSON.stringify(NB); nbBase = JSON.parse(again ? stored : snap); nbRemote = j; nbLast = snap;
   nbEverLoaded = true; nbNamed = new Set([...(NB.session || []), ...((NB.ui && NB.ui.files) || [])].map((/** @type {Bag} */ f) => String(f.file).split("#")[0]));
   if (again) { nbLast = ""; nbSave(true); }
   document.dispatchEvent(new Event("nbloaded"));
@@ -260,7 +262,8 @@ async function nbLoad() {
 async function nbSync() {
   if (!nbEverLoaded) return;
   try {
-    const r = nbClean(await (await fetch("api/notebook")).json()); nbRemote = r;
+    const post = nbPost; await nbFlight;
+    const r = nbClean(await (await fetch("api/notebook")).json()); if (post !== nbPost || window.QQ_RESETTING) return; nbRemote = r;
     for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
   } catch (_) { /* offline engine: nothing to refresh */ }
 }
@@ -898,15 +901,15 @@ function toolbar() {
   Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
 }
 // ------------------------------------------------------------------ piccole finestre e menu
-function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({})) {   // opts.suggest: ASKSUG rows under the field (lazy ask-suggerisci.js); opts.tip: its tooltip
+function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({})) {   // opts.suggest: COMBO rows under the field (lazy combobox.js); opts.tip: its tooltip
   return new Promise(res => {
-    const d = Q("#askdlg"), i = Q("#askin"), sug = opts.suggest ? ASKSUG.attach(i, opts.suggest) : null;
+    const d = Q("#askdlg"), i = Q("#askin"), sug = opts.suggest ? COMBO.attach(i, { id: "asksug", cls: "asksug", min: 2, label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), ...opts.suggest }) : null;
     i.hidden = false; Q("#askno").hidden = false; i.title = opts.tip || "";
     Q("#asktxt").innerHTML = title; i.value = def;
     const done = (/** @type {string | null} */ v) => { if (sug) sug.detach(); d.close(); Q("#askok").onclick = Q("#askno").onclick = i.onkeydown = null; res(v); };
     Q("#askok").onclick = () => done(i.value.trim());
     Q("#askno").onclick = () => done(null);
-    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (sug && sug.key(e)) return; if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
+    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
     d.oncancel = () => done(null);
     d.showModal(); i.focus(); const dot = opts.stem ? def.lastIndexOf(".") : -1; if (dot > 0) i.setSelectionRange(0, dot); else i.select();
   });

@@ -6,15 +6,16 @@
 
 const CSS = `:is(#hri-body,.hri-body) .fi-kv{display:grid;grid-template-columns:minmax(9ch,34%) minmax(0,1fr);gap:2px 8px;margin:0}
 :is(#hri-body,.hri-body) .fi-kv dt{color:var(--muted);overflow-wrap:break-word}:is(#hri-body,.hri-body) .fi-kv dd{margin:0;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
-:is(#hri-body,.hri-body) .fi-nw{white-space:nowrap}:is(#hri-body,.hri-body) .fi-ph{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+:is(#hri-body,.hri-body) .fi-nw{white-space:nowrap}:is(#hri-body,.hri-body) .fi-ph{text-decoration:underline dotted;text-underline-offset:2px}
 :is(#hri-body,.hri-body) .fi-types{list-style:none;margin:0;padding:0}:is(#hri-body,.hri-body) .fi-types li{display:grid;grid-template-columns:minmax(6ch,1fr) auto;gap:0 8px;padding:2px 0;border-bottom:1px solid var(--line)}
 :is(#hri-body,.hri-body) .fi-tn{min-width:0}:is(#hri-body,.hri-body) .fi-w{display:inline-block;max-width:100%;overflow-wrap:anywhere}:is(#hri-body,.hri-body) .fi-c{white-space:nowrap;text-align:right;min-width:6ch;font-variant-numeric:tabular-nums;font-weight:600}
 :is(#hri-body,.hri-body) .fi-rt{grid-column:1/-1;white-space:nowrap;font-size:calc(11px*var(--tz,1));color:var(--muted);font-variant-numeric:tabular-nums}
 :is(#hri-body,.hri-body) sup,.ms-lv sup{font-size:.75em;line-height:0}
 :is(#hri-body,.hri-body) .hp{margin:0}:is(#hri-body,.hri-body) .hp-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:2px 0;border-bottom:1px solid var(--line)}
-:is(#hri-body,.hri-body) .hp dt{flex:1 1 auto;min-width:0;color:var(--muted);overflow-wrap:anywhere}
+:is(#hri-body,.hri-body) .hp dt{flex:1 1 auto;min-width:0;color:var(--muted);overflow-wrap:break-word}
 :is(#hri-body,.hri-body) .hp dd{margin:0 0 0 auto;max-width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
-:is(#hri-body,.hri-body) .hp-n{flex-wrap:nowrap}:is(#hri-body,.hri-body) .hp-n dt{flex:1 1 0}:is(#hri-body,.hri-body) .hp-n dd{flex:none}
+/* A number keeps its row only while the label keeps 10 ch; below that the value drops under the label, right-aligned. The label breaks at spaces, never inside a word. */
+:is(#hri-body,.hri-body) .hp-n dt{flex:1 1 10ch;min-width:min(10ch,100%)}:is(#hri-body,.hri-body) .hp-n dd{flex:0 1 auto;white-space:normal;overflow-wrap:break-word}
 :is(#hri-body,.hri-body) .hp dd.hp-t{white-space:normal;overflow-wrap:anywhere}:is(#hri-body,.hri-body) .hp dd.hp-l{text-align:left}`;
 
 /** @param {unknown} s */
@@ -55,7 +56,7 @@ export function fileHtml(j, origin = null) {
 
 // ---- «All the parameters of the header»: display only (the route, the CLI and scaninfo/1 keep the reader's names and digits; the tooltip has them)
 /** @type {Record<string, string>} */
-const UNIT = { millisecond: "ms", second: "s", minute: "min", microsecond: "µs", electronvolt: "eV", volt: "V", kilovolt: "kV", hertz: "Hz", dalton: "Da", percent: "%", "part per million": "ppm", "degree celsius": "°C", celsius: "°C" };
+const UNIT = { millisecond: "ms", second: "s", minute: "min", microsecond: "µs", electronvolt: "eV", volt: "V", kilovolt: "kV", hertz: "Hz", dalton: "Da", "number of detector counts": "counts", "counts per second": "cps", percent: "%", "part per million": "ppm", "degree celsius": "°C", celsius: "°C" };
 /** Acronyms of the reader's field names. @type {Record<string, string>} */
 const ACRONYM = { agc: "AGC", ms: "MS", rf: "RF", tic: "TIC", rt: "RT", cv: "CV", faims: "FAIMS", hcd: "HCD", cid: "CID", etd: "ETD", dia: "DIA", sps: "SPS", ps: "PS", ovft: "OVFT", uv: "UV", ev: "eV", ppm: "ppm", mz: "m/z" };
 const NUMBER = /^[-+]?(\d+(?:\.\d*)?|\.\d+)(e[-+]?\d+)?$/i;

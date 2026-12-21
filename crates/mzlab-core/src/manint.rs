@@ -433,7 +433,7 @@ mod fig;
 #[path = "manint_ionratio.rs"]
 mod ionratio;
 use fig::Cols;
-pub use ionratio::{eu_tol, IONRATIO_HEAD};
+pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
 #[path = "manint_follow.rs"]
 mod follow;
 pub use follow::follow_text;

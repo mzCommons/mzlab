@@ -22,6 +22,9 @@ impl Wiff {
             let block = scan::read_block(scan, self.scan_len, r, Some(&mut tally))?;
             if let scan::Block::Scan(p) = block {
                 if p.mz.is_empty() {
+                    if self.whole_rows(r.experiment) {
+                        blocks.add_empty(self.slot(r.experiment), r);
+                    }
                     continue;
                 }
                 if self.has_tic(r.experiment) {
@@ -35,7 +38,7 @@ impl Wiff {
                 n += 1;
             } else if r.tof.is_some() {
                 if r.size == 0 {
-                    blocks.add_empty_tof(self.slot(r.experiment), r);
+                    blocks.add_empty(self.slot(r.experiment), r);
                 }
             } else if !matches!(block, scan::Block::Damaged)
                 && r.size > 0
@@ -72,7 +75,7 @@ impl Wiff {
                 // a TOF block that cannot be counted is damaged and left out; one of size 0 is a cycle with no ion
                 match (count, r.size) {
                     (Some(c), _) if c > 0 => blocks.add_tic(self.slot(r.experiment), r, None),
-                    (_, 0) => blocks.add_empty_tof(self.slot(r.experiment), r),
+                    (_, 0) => blocks.add_empty(self.slot(r.experiment), r),
                     _ => {}
                 }
                 continue;
@@ -80,6 +83,8 @@ impl Wiff {
             if let Some(count) = count {
                 if count > 0 && self.has_tic(r.experiment) {
                     blocks.add_tic(self.slot(r.experiment), r, None);
+                } else if count == 0 && self.whole_rows(r.experiment) {
+                    blocks.add_empty(self.slot(r.experiment), r);
                 }
                 continue;
             }

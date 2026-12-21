@@ -367,6 +367,7 @@ const groupSuggest = (/** @type {(k: string) => string} */ t) => ({
     return last.length < 1 ? [] : GROUPS.map(([k, v]) => ({ name: t(k), formula: v, full: head + v })).filter(r => r.name.toLowerCase().includes(last) || r.formula.toLowerCase().startsWith(last)).slice(0, 8);
   },
   text: (/** @type {any} */ r) => r.full,
+  kind: "draw-group",
 });
 
 /** @typedef {{ pieces: () => { ids: number[] }[], pieceMolfile: (ids: number[]) => string | null, num: (v: number) => string, t: (k: string, p?: any) => string, copy: (s: string) => void, ask: (title: string, def: string, opts?: any) => Promise<string | null>, note: (s: string) => void, label?: (ids: number[], delta: string) => Promise<{ formula: string, mass: string } | null> }} Helpers */
@@ -411,7 +412,7 @@ export async function addBrackets(/** @type {any} */ K, /** @type {number[]} */ 
   if (ids.some(i => ps.some(q => q.atoms.includes(i)))) { h.note(h.t("draw.part.already")); return; }
   const piece = h.pieces().find(q => q.ids.includes(ids[0]));
   if (!piece || !ids.every(i => piece.ids.includes(i))) { h.note(h.t("draw.part.onePiece")); return; }
-  await loadScript("ask-suggerisci.js").catch(() => {});
+  await loadScript("combobox.js").catch(() => {});
   const d = await h.ask(h.t("draw.part.ask"), "OH", { suggest: groupSuggest(h.t) }); if (!d) return;
   const mf = h.pieceMolfile(piece.ids), r = mf ? await checkDelta(mf, d) : null;
   if (r && r.error) { h.note(h.t(/** @type {Record<string, string>} */ ({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }

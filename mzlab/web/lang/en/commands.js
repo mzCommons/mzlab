@@ -283,5 +283,21 @@ I18N.add("en", {
   "cmd.libs.lab": "Libraries",
   "cmd.libs.name": "Spectral libraries",
   "cmd.libs.tip": "Load, download and choose the MS2 libraries",
-  "cmd.libs.kw": "library libraries spectral msp mgf load download manage"
+  "cmd.libs.kw": "library libraries spectral msp mgf load download manage",
+  "cmd.dlabels.lab": "Labels",
+  "cmd.dlabels.name": "Drawing labels",
+  "cmd.dlabels.tip": "Formula, mass and Δm written on the drawing",
+  "cmd.dlabels.kw": "draw drawing labels formula mass decimals arrows delta caption",
+  "cmd.dsub.lab": "Substructure",
+  "cmd.dsub.name": "Substructure search",
+  "cmd.dsub.tip": "Find the structures that contain the drawn fragment",
+  "cmd.dsub.kw": "draw drawing substructure search fragment smarts library",
+  "cmd.dcheck.lab": "Check",
+  "cmd.dcheck.name": "Drawing check",
+  "cmd.dcheck.tip": "Look for valence, charge and stereo mistakes in the drawing",
+  "cmd.dcheck.kw": "draw drawing check mistakes valence charge errors",
+  "cmd.dcip.lab": "R/S and E/Z",
+  "cmd.dcip.name": "Stereodescriptors (CIP)",
+  "cmd.dcip.tip": "Show R/S and E/Z of the defined stereo centres and double bonds",
+  "cmd.dcip.kw": "draw drawing stereo stereochemistry cip chirality r s e z"
 });
