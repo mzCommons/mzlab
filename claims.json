@@ -148,6 +148,7 @@
   },
   "MAIN-FLOWPLAN-TP": {
     "branch": "claude/main-flowplan-tp",
+    "checkout": "98cf91a7ca684051922c7d694edf6090",
     "created": 1797891235,
     "expires": 1797898435,
     "lease": 7200,
