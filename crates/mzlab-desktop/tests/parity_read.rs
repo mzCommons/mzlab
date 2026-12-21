@@ -17,6 +17,14 @@ const GRAMMAR_TEXTS: [&str; 7] = [
     "C9H8O4 [M6C13+H]+",
 ];
 
+/// Structure lines as they are pasted in Quick draw: with a title, a reaction, the CXSMILES part.
+const STRUCTURE_TEXTS: [&str; 4] = [
+    "CCO ethanol",
+    "CC=O.OCC>>CC(=O)OCC",
+    "C[C@H](N)C(=O)O |a:1|",
+    "InChI=1S/CH4/h1H4 methane",
+];
+
 fn bodies() -> Vec<(&'static str, String)> {
     let texts = [
         "305.12",
@@ -63,10 +71,6 @@ fn bodies() -> Vec<(&'static str, String)> {
         "C1=CC=CC=C1",
         "InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3",
         "[Cs+].[Cl-]",
-        "CCO ethanol",
-        "CC=O.OCC>>CC(=O)OCC",
-        "C[C@H](N)C(=O)O |a:1|",
-        "InChI=1S/CH4/h1H4 methane",
         "aspirin",
         "Zn(HCOO)2",
         "",
@@ -84,6 +88,7 @@ fn bodies() -> Vec<(&'static str, String)> {
     let mut v: Vec<(&str, String)> = texts
         .iter()
         .chain(GRAMMAR_TEXTS.iter())
+        .chain(STRUCTURE_TEXTS.iter())
         .map(|t| ("lr_read", json!({"text": t, "hr": true}).to_string()))
         .collect();
     for (t, extra) in [
