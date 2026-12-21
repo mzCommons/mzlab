@@ -238,6 +238,15 @@ pub fn lcd_tlm_shared(n: usize) -> Vec<u8> {
 pub fn lcd_qtof() -> Vec<u8> {
     ole(&[("QTFL RawData/MS Raw Data", vec![1, 2, 3, 4])])
 }
+/// A Q-TOF `.lcd` as the instrument writes it: the storages of the other families are there and empty, the spectra are in `QTFL RawData/Profile Data`.
+pub fn lcd_qtof_real_layout() -> Vec<u8> {
+    ole(&[
+        ("Mass Raw Data/MS Raw Data", Vec::new()),
+        ("TLM Raw Data/MS Raw Data", Vec::new()),
+        ("QTFL RawData/Profile Data", vec![1, 2, 3, 4, 5, 6, 7, 8]),
+        ("QTFL RawData/Retention Time", vec![0; 12]),
+    ])
+}
 pub fn lcd_pda_only() -> Vec<u8> {
     ole(&[("LSS Raw Data/x", vec![1, 2, 3])])
 }
