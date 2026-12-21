@@ -297,27 +297,6 @@
     ],
     "seen": 1797881904
   },
-  "SEARCH-CATALOGUE-NAMES": {
-    "branch": "claude/search-catalogue-names",
-    "checkout": "8ea5911f2b3547868d68372a565f7ca3",
-    "created": 1797896475,
-    "expires": 1797925275,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/search_cmd.rs",
-      "crates/mzlab-cli/src/search_cmd_tests.rs",
-      "crates/mzlab-core/src/search_box/convert.rs",
-      "crates/mzlab-core/src/search_box/names.rs",
-      "crates/mzlab-core/src/search_box/names_tests.rs",
-      "crates/mzlab-core/src/search_box/request.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "docs/agenti/text-read.md",
-      "docs/manual/tools/search.md",
-      "mzlab/web/ricerca.js"
-    ],
-    "seen": 1797896475
-  },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
     "checkout": "19fc649cd8b743f2a842e374baa123fb",
