@@ -36,7 +36,7 @@ try:
             """draw `mol`, press the button, wait for a final status; returns the remark codes"""
             pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})"); frames(pg, 4)
             busy = pg.evaluate("I18N.t('draw.check.busy')")
-            pg.click("#chk-run")
+            open_editor(pg); pg.click("#chk-run")
             pg.wait_for_function(f"(() => {{ const s = document.querySelector('#chk-status').textContent; return s && s !== {json.dumps(busy)}; }})()", timeout=30000)
             return pg.evaluate("[...document.querySelectorAll('#chk-list li')].map(li => li.dataset.code)")
 
@@ -48,11 +48,11 @@ try:
             assert pg.get_attribute("#chk-status", "role") == "status"
             li = pg.locator("#chk-list li").first
             assert "Mistake" in li.inner_text() and "C1" in li.inner_text(), li.inner_text()       # the level and the atom in words, not only a colour
-            li.locator(".chk-sel").click()                                                       # click 2 (after Check): the remark selects its atom
+            open_editor(pg); li.locator(".chk-sel").click()                                                       # click 2 (after Check): the remark selects its atom
             pg.wait_for_function(f"(({KJ}.editor.selection() || {{}}).atoms || []).length === 1", timeout=10000)
             why = li.locator(".chk-why")
             assert why.get_attribute("aria-expanded") == "false"
-            why.click()                                                                          # click 3: Why?
+            open_editor(pg); why.click()                                                                          # click 3: Why?
             assert why.get_attribute("aria-expanded") == "true"
             box = li.locator(".chk-x"); assert box.is_visible()
             text = box.inner_text()
@@ -64,7 +64,7 @@ try:
 
         def menu_why():
             box = pg.locator("#chk-list li .chk-x").first
-            pg.locator("#chk-list li .chk-why").first.click(); assert box.is_hidden()    # closed again; C1 is still selected
+            open_editor(pg); pg.locator("#chk-list li .chk-why").first.click(); assert box.is_hidden()    # closed again; C1 is still selected
             OPEN = """(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"""
             for _ in range(20):                                          # one right click at a time: a newer one replaces the menu of an older one still filling
                 pg.evaluate(OPEN)
@@ -79,7 +79,7 @@ try:
 
         def ammonium():
             assert check(AMMONIUM) == ["valenceCharge"], pg.inner_text("#chk-card")
-            pg.locator("#chk-list li .chk-why").first.click()
+            open_editor(pg); pg.locator("#chk-list li .chk-why").first.click()
             assert "+1" in pg.locator("#chk-list li .chk-x").first.inner_text()
             assert check("C[N+](C)(C)C") == [], pg.inner_text("#chk-card")
             assert pg.inner_text("#chk-status") == pg.evaluate("I18N.t('draw.check.ok')")
@@ -106,7 +106,7 @@ try:
             assert check("CC(=O)[O-].[Na+]") == ["pieces"], pg.inner_text("#chk-card")
             assert "Note" in pg.inner_text("#chk-list li")
             pg.evaluate(f"{KJ}.setMolecule('')"); frames(pg, 4)
-            pg.click("#chk-run")
+            open_editor(pg); pg.click("#chk-run")
             pg.wait_for_function("document.querySelector('#chk-status').textContent === I18N.t('draw.check.empty')", timeout=10000)
         step("a salt drawn as two pieces is a note; an empty canvas says so", pieces_and_empty)
 finally:

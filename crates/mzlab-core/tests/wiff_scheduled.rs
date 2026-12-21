@@ -1,4 +1,4 @@
-//! Several MRM experiments in one sample, one of them scheduled (sMRM): one TIC per experiment, the target RT and window in the ids of the scheduled
+//! Several MRM experiments in one sample, one of them scheduled (sMRM): one TIC for the sample, the target RT and window in the ids of the scheduled
 //! transitions, and the optional trimming to the window (`programmati` of `tools/wiff_riferimento.py`). Skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
 #![cfg(feature = "sciex")]
@@ -55,15 +55,18 @@ fn find<'a>(c: &'a [Chromatogram], part: &str) -> &'a Chromatogram {
 }
 
 #[test]
-fn each_experiment_has_its_tic_and_a_scheduled_transition_its_target_and_window() {
+fn the_sample_has_one_tic_and_a_scheduled_transition_its_target_and_window() {
     let Some(c) = chromatograms(false) else {
         return;
     };
+    // one TIC and one BPC for the whole sample: a point for each of the 8 blocks, in file order
     let tics: Vec<_> = c.iter().filter(|c| c.kind == ChromKind::Tic).collect();
-    assert_eq!(tics.len(), 2);
-    assert_eq!(tics[0].id, "TIC sample=1 period=1 experiment=1");
-    assert_eq!(tics[1].id, "TIC sample=1 period=1 experiment=2");
-    assert_eq!(tics[1].intensity, vec![10.0, 20.0, 30.0, 40.0]);
+    assert_eq!(tics.len(), 1);
+    assert_eq!(tics[0].id, "TIC");
+    assert_eq!(
+        tics[0].intensity,
+        vec![300.0, 10.0, 302.0, 20.0, 304.0, 30.0, 306.0, 40.0]
+    );
     let s0 = find(&c, "experiment=2 transition=0");
     assert!(
         s0.id.contains(" rt=0.5 window=60 ") && !s0.id.contains("dwell="),

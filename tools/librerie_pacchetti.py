@@ -287,9 +287,9 @@ def load_sources() -> list[dict]:
 
 
 def check_sources(sources: list[dict]) -> list[str]:
-    """Problems of the hand-written list: ids unique and plain, fields present, `site` only with a free licence, `external` only with a download, `verified` a date."""
+    """Problems of the hand-written list: ids unique and plain, fields present (`description`: the one line the Libraries window shows under the name), `site` only with a free licence, `external` only with a download, `verified` a date."""
     bad, seen = [], set()
-    need = ("id", "group", "name", "url", "license", "format", "kind", "tech", "pol", "doi", "verified", "mode", "download", "size", "sha256")
+    need = ("id", "group", "name", "description", "url", "license", "format", "kind", "tech", "pol", "doi", "verified", "mode", "download", "size", "sha256")
     for f in sources:
         i = f.get("id", "?")
         miss = [k for k in need if k not in f]
@@ -305,6 +305,8 @@ def check_sources(sources: list[dict]) -> list[str]:
             bad.append(f"{i}: `site` needs a free licence, not {f['license']}")
         if f["mode"] == "external" and not str(f["download"] or "").startswith("https://"):
             bad.append(f"{i}: `external` needs an https download")
+        if not re.fullmatch(r"[^\n]{20,110}\.", str(f["description"])):
+            bad.append(f"{i}: `description` is not one line of 20 to 110 characters that ends with a full stop")
         if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(f["verified"])):
             bad.append(f"{i}: `verified` is not a date")
         if f["sha256"] is not None and not re.fullmatch(r"[0-9a-f]{64}", f["sha256"]):
@@ -314,7 +316,7 @@ def check_sources(sources: list[dict]) -> list[str]:
 
 def external_entries(sources: list[dict]) -> list[dict]:
     """The `external` sources in the shape the readers of `libraries/1` know (the desktop app downloads these)."""
-    keys = ("id", "name", "url", "format", "size", "sha256", "license")
+    keys = ("id", "name", "description", "url", "format", "size", "sha256", "license")
     return [{**{k: f[k] for k in keys}, "url": f["download"], "source": f["name"]} for f in sources if f["mode"] == "external"]
 
 
@@ -427,6 +429,9 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
         bad = check_sources(sources)
         if bad:
             raise SystemExit("tools/librerie_catalogo.json: " + "; ".join(bad))
+        note = {f["id"]: f["description"] for f in sources}
+        for lib in libs:
+            lib["description"] = note[lib["id"]]                  # the same line as in `sources`: the window, the app and `lib default` read it from the package
         cat = {"format": CATALOG_FORMAT, "piece": PIECE, "libraries": libs, "external": external_entries(sources), "sources": sources_with_packages(sources, libs)}
         (out_dir / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         total = sum(sum(p["size"] for p in lib["pieces"]) for lib in libs)

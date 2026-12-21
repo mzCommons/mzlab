@@ -73,7 +73,7 @@ async function earlyScan(m) {
 }
 
 // The `.raw` of a loading sample read once and kept open (tic-nativo.js): its TIC (a progress, as `early`), the scan at its apex (a progress
-// `apex`), then its scans asked on `m.port` ({ id, k, rt }) read from the head already read (`early_warm` of the module), answered { id, buf }
+// `apex`), then its scans asked on `m.port` ({ id, k, rt } or { id, parent }) read from the head already read (`early_warm` of the module), answered { id, buf }
 // with the bytes of `early_first`'s scan, or no buffer when that scan is left to the reader. A file that cannot be kept open goes the `early` way
 // (its end ends the job); else the page ends this worker when the index arrives.
 async function warm(m) {
@@ -84,7 +84,12 @@ async function warm(m) {
     const at = (/** @type {number} */ k, /** @type {number} */ rt) => { try { const b = w.scan(k, rt); return b && b.length ? b.buffer : null; } catch (_) { return null; } };      // a module that trapped: the page reads the long way
     const apex = at(-1, NaN); postMessage({ op: "progress", apex }, apex ? [apex] : []); postMessage({ op: "side" });      // from now on it only waits: its place in the pool goes to an index
     m.port.onmessage = (/** @type {MessageEvent} */ ev) => {
-      const q = ev.data, buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
+      const q = ev.data;
+      let buf = null;
+      if (q.parent == null) buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
+      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child) {
+        try { const b = w.child(q.parent); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
+      }
       m.port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
     };
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }

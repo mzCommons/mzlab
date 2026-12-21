@@ -44,6 +44,8 @@ RUN = """async ([text, withRun]) => {
 }"""
 SAY = "document.querySelector('.flx-res .fl-note[role=status]')"
 MS2 = """async (row) => {
+  const find = sel => document.querySelector('.flx-res')?.querySelector(sel);
+  for (let i = 0; i < 200 && !find(`[data-tg="${row}"]`); i++) await new Promise(r => setTimeout(r, 50));      // the view opens again after a file is chosen: its rows come a moment after the note
   const box = document.querySelector('.flx-res');
   box.querySelector(`[data-tg="${row}"]`).click();
   for (let i = 0; i < 200 && !box.querySelector('[role=tab][data-tab=slots]'); i++) await new Promise(r => setTimeout(r, 50));

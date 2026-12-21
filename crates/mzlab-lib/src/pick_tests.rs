@@ -4,6 +4,7 @@ fn pkg(id: &str, polarity: i64, size: u64) -> Pkg {
     Pkg {
         id: id.into(),
         name: id.into(),
+        description: String::new(),
         polarity,
         size,
         optional: false,
@@ -115,7 +116,7 @@ impl Counts {
 }
 
 const CAT: &str = r#"{"format":"libraries/2","piece":4194304,"libraries":[
- {"id":"massbank-pos","name":"MassBank Europe · ESI+ · MS2","polarity":1,"size":22000000},
+ {"id":"massbank-pos","name":"MassBank Europe · ESI+ · MS2","description":"All MassBank ESI+ records with a free licence.","polarity":1,"size":22000000},
  {"id":"massbank-neg","name":"MassBank Europe · ESI− · MS2","polarity":-1,"size":6000000},
  {"id":"unito-standard","name":"Lab standards","polarity":0,"size":40000}],"sources":[]}"#;
 
@@ -124,7 +125,7 @@ fn the_json_has_stable_keys_and_the_sizes_of_the_catalogue() {
     let j = pick_json(CAT, r#"{"files":1,"pos":12,"neg":0,"unknown":1}"#).unwrap();
     assert_eq!(
         j,
-        r#"{"files":1,"gc_ei":false,"ms2_scans":{"neg":0,"pos":12,"unknown":1},"packages":[{"id":"massbank-pos","name":"MassBank Europe · ESI+ · MS2","polarity":1,"size_bytes":22000000},{"id":"unito-standard","name":"Lab standards","polarity":0,"size_bytes":40000}],"polarity":"pos","reason":"positive_only","schema":"lib-default/1","total_bytes":22040000}"#
+        r#"{"files":1,"gc_ei":false,"ms2_scans":{"neg":0,"pos":12,"unknown":1},"packages":[{"description":"All MassBank ESI+ records with a free licence.","id":"massbank-pos","name":"MassBank Europe · ESI+ · MS2","polarity":1,"size_bytes":22000000},{"description":"","id":"unito-standard","name":"Lab standards","polarity":0,"size_bytes":40000}],"polarity":"pos","reason":"positive_only","schema":"lib-default/1","total_bytes":22040000}"#
     );
 }
 

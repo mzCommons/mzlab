@@ -10,6 +10,9 @@ use crate::scan_index::ScanIndexEntry;
 /// still knows, is refused (`Error::UnsupportedVersion`) until a real file verifies it: a layout read on trust would give values nobody checked.
 pub const VERIFIED_VERSIONS: [u32; 6] = [57, 60, 62, 63, 64, 66];
 
+/// First format version whose scan events put the polarity, mode, MS power, scan type and ionization codes where `ScanEventTable::implausible` reads them.
+pub const FIRST_EVENT_LAYOUT: u32 = 57;
+
 /// Versions a real file verified whose container is read with the layout of another one: (written, layout). Version 50 (LCQ) holds the layout of 57 in every
 /// structure up to the scan index; only its scan records differ (`scan_legacy`).
 pub const VERIFIED_AS: [(u32, u32); 1] = [(50, 57)];

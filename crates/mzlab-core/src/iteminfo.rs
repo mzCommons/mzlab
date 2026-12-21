@@ -183,10 +183,9 @@ pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
 
 /// The name shown for a part of a mixed file: Full Scan, DDA (MS2 scans all tied to a precursor survey), MS2 or MRM, with the polarity suffix of the key.
 pub fn part_label(part: &Part, scans: &[Scan]) -> String {
-    let dda = scans.iter().any(|s| s.level == 1) && {
-        let mut ms2 = scans.iter().filter(|s| s.level >= 2).peekable();
-        ms2.peek().is_some() && ms2.all(|s| s.parent.is_some())
-    };
+    // the same answer as the item's `dda` flag (a DIA or PRM run is tied to its survey too, and is not DDA)
+    let (p1, p2): (Vec<&Scan>, Vec<&Scan>) = scans.iter().partition(|s| s.level == 1);
+    let dda = crate::acquisition::of_file(&p1, &p2).1;
     let (name, head) = match part.mode {
         "ms1" => ("Full Scan", "MS1"),
         "mrm" => ("MRM", "MRM"),
@@ -689,6 +688,11 @@ pub fn item_info<R: ReadAt>(
         o.raw(if i > 0 { "," } else { "" }).str(a);
     }
     o.raw("]");
+    // one word for the acquisition mode, the same for every maker (the group of the side list)
+    let sim_only = !phys1.is_empty()
+        && phys1.iter().all(|s| s.filter.split_whitespace().any(|w| w.eq_ignore_ascii_case("sim")));
+    o.raw(",\"mode\":")
+        .str(crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr));
     crate::acquisition::why_json(&mut o, why);
     if let Some(u) = ims_unit {
         o.raw(",\"ims\":{\"unit\":").str(u);

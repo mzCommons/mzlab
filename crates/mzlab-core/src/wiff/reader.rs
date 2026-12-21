@@ -48,6 +48,8 @@ pub(super) struct Part {
     pub(super) damaged: usize,
     indice: Vec<ScanEntry>,
     chroms: Option<Vec<Chromatogram>>,
+    /// The record and base peak (if known) of each point of the TIC in `chroms`, and whether the BPC is still to be listed (`bpc.rs`).
+    pub(super) rows: super::chromatograms::RowBase,
     pub(super) cycles: super::chromatograms::Cycles, // the MRM cycles read and left out as damaged when `chroms` was read
     /// Base peak intensity of each scan as the mzML writer saw it (NaN: not yet) and how many it has seen: the BPC of the full scan experiments is listed
     /// once all of them were seen, so that listing the chromatograms never decodes a scan.
@@ -72,6 +74,7 @@ impl Part {
             damaged: 0,
             indice: Vec::new(),
             chroms: None,
+            rows: Default::default(),
             cycles: Default::default(),
             bpc: Vec::new(),
             bpc_seen: 0,
@@ -161,8 +164,8 @@ impl WiffReader {
             p.w.readable()?;
             let mut win = Window::new(&mut self.scan, self.scan_len);
             let counts = Some(&p.counts[..]).filter(|c| p.ready && c.len() == p.w.records.len());
-            let (chroms, cycles) = p.w.chromatograms(&mut win, counts)?;
-            (p.chroms, p.cycles) = (Some(chroms), cycles);
+            let (chroms, cycles, rows) = p.w.chromatograms(&mut win, counts)?;
+            (p.chroms, p.cycles, p.rows) = (Some(chroms), cycles, rows);
         }
         Ok(p.chroms.as_deref().unwrap_or_default())
     }

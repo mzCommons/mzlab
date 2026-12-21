@@ -5,7 +5,7 @@
 // the same bytes as the app and `mzlab-cli search`); this file only sends the state of the page, draws the rows and maps their action verbs
 // (xic, go_rt, profile, open_tab, link) to the calls of the panels. No tolerance and no matching here: they are request parameters of the engine.
 
-/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void, expand?: RicRow[]}} RicRow */
+/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void, expand?: RicRow[], raw?: Bag}} RicRow */
 /** @typedef {{id: string, title: string, rows: RicRow[]}} RicGroup */
 
 const ricT = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
@@ -259,7 +259,7 @@ function ricRows(/** @type {any[]} */ rows, /** @type {boolean} */ hr) {
   let first = -1;
   for (const r of rows) {
     const [ic, chip] = RIC_CHIP[r.kind] || RIC_CHIP.link, [html, detail] = ricHtml(r);
-    const row = { ic: RIC_ICON[/** @type {keyof typeof RIC_ICON} */ (ic)], chip: ricT(chip), html, detail, run: ricRun(r.action, hr) };
+    const row = { ic: RIC_ICON[/** @type {keyof typeof RIC_ICON} */ (ic)], chip: ricT(chip), html, detail, run: ricRun(r.action, hr), raw: r };
     if (r.kind !== "ion" || (r.values || {}).formula) out.push(row);
     else if (first < 0) { first = out.length; out.push({ ...row, ic: RIC_ICON.adduct }); }
     else more.push({ ...row, ic: RIC_ICON.adduct });

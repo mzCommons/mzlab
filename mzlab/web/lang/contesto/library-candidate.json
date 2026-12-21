@@ -3,5 +3,11 @@
   "lw.fold.tip": "Tooltip of the ×N button of a folded row; {n} = peaks of the compound, {rts} = their retention times, already formatted.",
   "lw.copy.done": "Clipboard confirmation for the selected library entry. {field} is Formula, SMILES or InChIKey.",
   "lw.copy.field": "Button to copy one value from the selected library entry. {field} is Formula, SMILES or InChIKey.",
-  "lw.copy.formulaValue": "Accessible name of the formula button. {formula} is the plain text formula in the selected library entry."
+  "lw.copy.formulaValue": "Accessible name of the formula button. {formula} is the plain text formula in the selected library entry.",
+  "lw.below.tab": "Name of the first tab of «What is it?» when no library hit passes the gates; {n} = number of hits.",
+  "lw.below.gate": "One failed gate of a library hit; {label} = gate name (entropy, shared peaks, |Δ precursor|), {value} = the hit's value with its unit, {need} = the limit with its sign, e.g. «≥ 6».",
+  "lw.below.row": "Small line under the name of a hit in the table when no hit passes the gates; {why} = the failed gates, already worded.",
+  "lw.below.detail5": "Note in the detail pane of a hit under the gates when the query is level 5 (exact mass only); {why} = the failed gates, already worded.",
+  "lw.below.detail3": "Note in the detail pane of a hit under the gates when the query is a tentative level (3a or 3b); {why} = the failed gates, already worded.",
+  "lw.below.detail": "Note in the detail pane of a hit under the gates; {why} = the failed gates, already worded."
 }

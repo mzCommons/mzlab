@@ -98,3 +98,69 @@ fn every_item_key_is_in_the_schema() {
         }
     }
 }
+
+/// A scan of the invented file below: `level` 1 or 2, a survey scan or an MS2 tied to scan `parent`.
+fn scan(i: usize, level: u8, parent: Option<usize>) -> String {
+    let prec = parent.map_or(String::new(), |p| format!(
+        "<precursorList count=\"1\"><precursor spectrumRef=\"scan={p}\"><selectedIonList count=\"1\"><selectedIon><cvParam cvRef=\"MS\" accession=\"MS:1000744\" name=\"selected ion m/z\" value=\"{}\"/></selectedIon></selectedIonList></precursor></precursorList>",
+        200 + i));
+    format!("<spectrum index=\"{i}\" id=\"scan={i}\" defaultArrayLength=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"{level}\"/>\
+<cvParam cvRef=\"MS\" accession=\"MS:1000127\" name=\"centroid spectrum\" value=\"\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/></scan></scanList>{prec}\
+<binaryDataArrayList count=\"2\"><binaryDataArray encodedLength=\"12\"><cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/><cvParam cvRef=\"MS\" accession=\"MS:1000514\" name=\"m/z array\"/><binary>AAAAAAAAWUA=</binary></binaryDataArray>\
+<binaryDataArray encodedLength=\"12\"><cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/><cvParam cvRef=\"MS\" accession=\"MS:1000515\" name=\"intensity array\"/><binary>AAAAAAAAWUA=</binary></binaryDataArray></binaryDataArrayList></spectrum>",
+        1.0 + i as f64 * 0.01)
+}
+
+/// The `mode` of every item of an invented file: survey scans each followed by the MS2 scans tied to it (`tied`), or MS2 scans first and survey scans after.
+fn modes(tied: bool, tag: &str) -> Vec<String> {
+    let mut v = vec![];
+    if tied {
+        for _ in 0..3 {
+            let s = v.len();
+            v.push(scan(s, 1, None));
+            v.extend((0..2).map(|k| scan(s + 1 + k, 2, Some(s))));
+        }
+    } else {
+        // MS2 scans before any survey scan: nothing to tie them to
+        v.extend((0..6).map(|i| scan(i, 2, None)));
+        v.extend((6..9).map(|i| scan(i, 1, None)));
+    }
+    let xml = format!("<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\"><run id=\"r\"><spectrumList count=\"{}\">{}</spectrumList></run></mzML>", v.len(), v.concat());
+    let p = std::env::temp_dir().join(format!("items-{}-{tag}.mzML", std::process::id()));
+    std::fs::write(&p, xml).unwrap();
+    let o = execute(&[
+        "file".to_string(),
+        "items".to_string(),
+        p.to_string_lossy().into_owned(),
+    ]);
+    let _ = std::fs::remove_file(&p);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    parse(&o.stdout)
+        .unwrap()
+        .get("items")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|it| {
+            it.get("info")
+                .unwrap()
+                .get("mode")
+                .unwrap()
+                .str()
+                .unwrap()
+                .to_string()
+        })
+        .collect()
+}
+
+/// The same mode word for every part of a DDA file; a file whose MS2 scans are not tied to a survey scan keeps its parts apart.
+#[test]
+fn the_mode_is_one_word_per_file_for_dda_and_per_part_otherwise() {
+    let dda = modes(true, "dda");
+    assert!(!dda.is_empty() && dda.iter().all(|m| m == "dda"), "{dda:?}");
+    let mixed = modes(false, "mixed");
+    assert!(
+        mixed.contains(&"full".to_string()) && mixed.contains(&"ms2".to_string()),
+        "{mixed:?}"
+    );
+}

@@ -1,7 +1,8 @@
 //! The weekly update of the packages already installed (LIB-UPDATE-AUTO, #5928). `plan` only decides: the download itself is `download_package`, so every piece, the whole
 //! file and the index are checked as for a click, and the old file stays until the new one is verified. The page does the same in `libreria-scarica.js` (`SCARICA.auto`).
-//! State of the folder: `.mzlab/autoupdate.json` = `{v, on, checked}` (`checked` in ms since 1970); no file = switch on, never checked.
-//! No network call when the switch is off, when the last check is less than a week old, or when no package of the site is installed.
+//! State of the folder: `.mzlab/autoupdate.json` = `{v, checked}` (`checked` in ms since 1970); no file = never checked. The update is always on, there is no switch: an
+//! `on: false` that an earlier version saved is ignored (nothing may switch the update off without saying so).
+//! No network call when the last check is less than a week old, or when no package of the site is installed. Everything is fetched from the site itself (`Source`).
 
 use std::fs;
 
@@ -15,32 +16,16 @@ use crate::update::Source;
 pub const WEEK_MS: i64 = 7 * 24 * 3600 * 1000;
 const STATE: &str = ".mzlab/autoupdate.json";
 
-/// The switch and the time of the last check of one folder.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+/// The time of the last check of one folder (an `on` field of an older file is not read).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
 pub struct AutoState {
-    #[serde(default = "yes")]
-    pub on: bool,
     #[serde(default)]
     pub checked: i64,
 }
 
-fn yes() -> bool {
-    true
-}
-
-impl Default for AutoState {
-    fn default() -> Self {
-        AutoState {
-            on: true,
-            checked: 0,
-        }
-    }
-}
-
-/// What `plan` decided: why nothing is to be done (`skipped`: `off`, `recent`, `none`, `offline`, `error`), or the packages to download again.
+/// What `plan` decided: why nothing is to be done (`skipped`: `recent`, `none`, `offline`, `error`), or the packages to download again.
 #[derive(Debug, Clone, Serialize, PartialEq, Default)]
 pub struct AutoPlan {
-    pub on: bool,
     pub skipped: String,
     pub ids: Vec<String>,
     /// leftover pieces of an interrupted download that were older than a week and are gone
@@ -58,21 +43,11 @@ pub fn read_state(folder: &Folder) -> AutoState {
 }
 
 pub fn write_state(folder: &Folder, s: &AutoState) -> Result<(), DlError> {
-    let body = serde_json::json!({"v": 1, "on": s.on, "checked": s.checked}).to_string();
+    let body = serde_json::json!({"v": 2, "checked": s.checked}).to_string();
     folder
         .put(STATE, 0, body.len() as u64, body.as_bytes())
         .map(|_| ())
         .map_err(|e| DlError::new("lib.dl.err.io", e.key))
-}
-
-/// The switch of the Libraries window; the time of the last check stays.
-pub fn set_on(folder: &Folder, on: bool) -> Result<AutoState, DlError> {
-    let s = AutoState {
-        on,
-        ..read_state(folder)
-    };
-    write_state(folder, &s)?;
-    Ok(s)
 }
 
 /// A file a download leaves behind: `<id>.NNN.piece`, `<id>.new`, `<name>.part`, `<name>.import.tmp`.
@@ -150,15 +125,12 @@ pub fn changed(installed: &[(String, String)], cat: &Catalog) -> Vec<String> {
 pub fn plan(folder: &Folder, src: &dyn Source, now_ms: i64) -> AutoPlan {
     let st = read_state(folder);
     let mut out = AutoPlan {
-        on: st.on,
         removed: sweep(folder, now_ms),
         ..AutoPlan::default()
     };
     let have = installed(folder);
     let due = st.checked > now_ms || now_ms - st.checked >= WEEK_MS;
-    out.skipped = if !st.on {
-        "off"
-    } else if !due {
+    out.skipped = if !due {
         "recent"
     } else if have.is_empty() {
         "none"
@@ -178,13 +150,7 @@ pub fn plan(folder: &Folder, src: &dyn Source, now_ms: i64) -> AutoPlan {
         out.skipped = "offline".into();
         return out;
     }
-    let _ = write_state(
-        folder,
-        &AutoState {
-            on: true,
-            checked: now_ms,
-        },
-    );
+    let _ = write_state(folder, &AutoState { checked: now_ms });
     match cat {
         Ok(c) => out.ids = changed(&have, &c),
         Err(_) => out.skipped = "error".into(),

@@ -92,3 +92,12 @@ def test_input_is_push_only_no_magnet():
     for word in ("attached", "heading", "magnet\"", "step(dt)"):
         assert word not in src, word
     assert "h.stroke(" in src
+
+
+def test_pile_is_light_and_motion_only_when_allowed():
+    pile = (WEB / "leaf-pile.js").read_text(encoding="utf-8")
+    wind = (WEB / "leaf-wind.js").read_text(encoding="utf-8")
+    assert "leaf-pile.js" in wind and "FRAME.calm()" in pile, "no new drop under reduced motion"
+    assert "requestAnimationFrame" not in pile and "innerHTML" not in pile
+    assert re.findall(r"transition = `([a-z-]+) ", pile) == ["opacity"], "the fade is opacity only"
+    assert "MAX_ITEMS" in pile and "pointer-events:none" in pile and "aria-hidden" in pile

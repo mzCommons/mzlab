@@ -1,0 +1,7 @@
+I18N.add("en", {
+  "reset.guard.lock": "Another mzLab tab or window is holding the saved data. Close the other mzLab tabs: this one carries on by itself.",
+  "reset.guard.slow": "mzLab is taking longer than usual to start. Something stored in this browser may be old or broken.",
+  "reset.guard.note": "«Reset local data» also deletes the files saved in this browser.",
+  "reset.guard.engine": "Refresh the app copy",
+  "reset.guard.all": "Reset local data"
+});

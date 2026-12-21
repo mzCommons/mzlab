@@ -31,12 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 JUNK = b"\xab"
 OPS = ("info", "items", "convert")                                   # the reads of every case: counts and headers, what the page learns, the mzML written
 BAD = {"silent", "crash", "poisoned", "unnamed"}
-# Reads that end with exit 0 and other data, found by this bench and not fixed here: (case, read) -> why. A new `silent` outside this table fails the bench.
-KNOWN_SILENT = {
-    ("C1", "items"): "`file items` and `file index` are not among the commands that exit 3 on a cut file (partial_read::PARTIAL): items lists the declared scans",
-    **{("J1", op): "junk near the end of the file (the scan index and trailers) or inside peak data: no checksum covers it, the values are read as written (SILENT-DAMAGE-CHECKS)"
-       for op in OPS},
-}
+# Reads that end with exit 0 and other data, found by this bench and not fixed: (case, read) -> why. A new `silent` outside this table fails the bench.
+# None now: a cut file and junk in the scan trailer say so with exit 3 (RAW-SILENT-READS, #6105); the table stays for the next finding.
+KNOWN_SILENT: dict[tuple[str, str], str] = {}
 KEY = re.compile(r"\b((?:err|warn)\.[A-Za-z]+\.[A-Za-z]+)\b")
 
 
@@ -52,6 +49,7 @@ CASES = [
     ("J3", "4 KB of junk at 10 %", ("junk", 0.10, 4096)),
     ("J4", "64 bytes of junk at 2 %", ("junk", 0.02, 64)),
     ("J5", "the head of the file is junk", ("junk", 0.0, 512)),
+    ("J6", "4 KB of junk at 85 % (the scan events)", ("junk", 0.85, 4096)),
     ("R1", "same name, other content, same size and time", ("swap_same_stat",)),
     ("R2", "same name, other content, other size", ("swap_other_size",)),
     ("I1", "index entry cut to half", ("entry_cut", 0.5)),

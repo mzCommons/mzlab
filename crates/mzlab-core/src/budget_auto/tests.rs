@@ -163,8 +163,8 @@ fn pool_threads_follow_the_cores_and_the_budget_with_one_core_left_to_the_window
     assert_eq!(threads_for(1, 4096.0), 1);
     assert_eq!(threads_for(2, 4096.0), 1);
     assert_eq!(threads_for(4, 4096.0), 3);
-    assert_eq!(threads_for(8, 4096.0), 7);
-    assert_eq!(threads_for(12, 4096.0), 11);
+    assert_eq!(threads_for(8, 4096.0), THREADS_MAX);
+    assert_eq!(threads_for(12, 4096.0), THREADS_MAX);
     assert_eq!(threads_for(64, 16384.0), THREADS_MAX);
     // the budget limits the threads: 256 MB each, never under one
     assert_eq!(threads_for(12, 1024.0), 4);

@@ -19,7 +19,7 @@ WATCH = """async () => { const rb = await window.MZLAB_RUST_READY, rpc = rb.rpc;
     if (inp && !window.__asked) { window.__asked = true; inp.value = '100.5'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); window.__bad = inp.classList.contains('bad'); }
     if (x && x._pre) { const s = x._a && x._a.sr && x._a.sr[0], ix = x.el.querySelector('.pre-ix');
       window.__x = x; window.__xcv = x.cv; window.__fr.push({ n: s ? s.x.length : 0, ix: ix ? ix.textContent : '', sess: !!S.sess, held: window.__held, tab: x.tab, busy: x.el.getAttribute('aria-busy') });
-      if (s && ix && !/%/.test(ix.textContent) && window.__held) window.__whole = { rt: Array.from(s.x), y: Array.from(s.y), ion: s.ion, mz: x.traces[0].mz, w: x.traces[0].w, win: xicWin(100.5, false), pre: E.panels.filter(q => q._pre).map(q => q.type),
+      if (s && x.el.dataset.traceComplete === 'true' && window.__held) window.__whole = { rt: Array.from(s.x), y: Array.from(s.y), ion: s.ion, mz: x.traces[0].mz, w: x.traces[0].w, win: xicWin(100.5, false), pre: E.panels.filter(q => q._pre).map(q => q.type),
         all: x._a.sr.map(q => ({ rt: Array.from(q.x), y: Array.from(q.y) })), tr: x.traces.map(t => [t.mz, t.w]), labels: x.traces.map(t => t.label) }; }
     if (!S.sess) requestAnimationFrame(look); };
   requestAnimationFrame(look); }"""
@@ -41,7 +41,7 @@ def fills_then_same():
             ns = [x["n"] for x in fr]
             assert all(a <= b for a, b in zip(ns, ns[1:])) and ns[-1] == 1500, f"the trace must only grow, up to the whole: {sorted(set(ns))}"
             assert all(x["tab"] == "pre" and x["busy"] is not None and not x["sess"] for x in fr), "the XIC panel is a provisional one until the file opens"
-            assert any("%" in x["ix"] for x in fr), f"the panel must say how far the scans are read: {sorted(set(x['ix'] for x in fr))}"
+            assert all(not x["ix"] for x in fr), f"progress belongs in Files: {sorted(set(x['ix'] for x in fr))}"
             a, b = w["win"]; assert abs(w["mz"] - w["w"] - a) < 1e-9 and abs(w["mz"] + w["w"] - b) < 1e-9 and b - a > 0.4, f"a nominal m/z takes the unit window of every XIC (xicWin): {w['mz']} {w['w']} {w['win']} {w['ion']}"
             # another ion from the same field: one XIC panel still, on the new window (two or more decimals: +- the ppm of «Display options»)
             pg.evaluate("() => { window.__whole = null; window.__fr = []; }")

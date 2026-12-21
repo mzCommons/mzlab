@@ -232,7 +232,7 @@ try:
             with pg.expect_download(timeout=120000) as d:
                 pg.evaluate("CONV.download('one.mzML')")
             t = Path(d.value.path()).read_text(encoding="utf-8")
-            assert t.rstrip().endswith("</indexedmzML>") and 'id="BPC sample=1 period=1 experiment=1"' in t, (t[:300], t[-300:])
+            assert t.rstrip().endswith("</indexedmzML>") and 'id="BPC"' in t, (t[:300], t[-300:])
             assert not errs, errs
             c4.close()
         step("«Download .mzML» of a .wiff sample is the file of mzlab-cli file convert (sciex module)", download_is_convert)

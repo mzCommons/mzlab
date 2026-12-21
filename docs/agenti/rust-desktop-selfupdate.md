@@ -11,6 +11,8 @@ The app installs a new release with the Tauri updater (`tauri-plugin-updater`, f
 - **Install** (`selfupdate_install`): download, signature checked with the compiled key and `requireSignedVersion` (the signature must name the version announced in `latest.json`, so an old signed file cannot be replayed as new), (a valid kept file from the background download is used instead of a
   new download; a bad or partial one is deleted and downloaded again), then the safety net, then the install of the plugin. macOS: the `.app` from `Mac.app.tar.gz` (extracted by the app: no quarantine flag, so no Gatekeeper prompt). Windows: the NSIS `.exe` in passive mode (downloaded by the app: no
   SmartScreen prompt), which closes and restarts the app. Linux: the AppImage file is replaced.
+- **macOS keeps the Dock icon** (`src/selfupdate_swap.rs`): only `Contents/` is exchanged inside the installed `.app` (`renamex_np` swap), so the folder keeps its path and file ID. The updater plugin swaps the whole `.app`: the Dock, which follows a bundle by file ID, then lost the icon kept by the user and showed a second one for the new version (issue #6154).
+  A new bundle whose `CFBundleIdentifier` differs, or that holds more than `Contents/`, is refused and the plugin installs as before; so does any failure before the swap. The return to the previous version swaps `Contents/` too. `selfupdate/log` notes the identifier and the folder ID before and after. Windows (installer in place) and Linux (AppImage replaced at the same path) keep their path, so they need no such step.
 - **Running jobs** (`src/busy.rs`, `src/selfupdate_wait.rs`, `aggiorna-lavori.js`): `selfupdate_busy` counts conversions, index builds,
   Flow runs (`flow/run`) and feature detections (`feat/detect`, `feat/align`, untargeted). With some running the page asks
   «Wait and install when done» (`selfupdate_install_when_idle`: installs by itself when the last ends; `selfupdate_wait_cancel`),
@@ -38,8 +40,9 @@ Moved from `rust-desktop.md`.
 - Test endpoint: `MZLAB_SELFUPDATE_TEST_ENDPOINT=http://127.0.0.1:PORT/latest.json` (only that host, plain http); the signature is still checked with the compiled key.
 
 ## Tests
-- `cargo test -p mzlab-desktop --lib selfupdate`: copy and restore (files, bundle folders with links), confirmation, the watcher's decisions with fake processes (kept, closed at once, hanging).
-- `crates/mzlab-desktop/tests/e2e_selfupdate.py` (step of `desktop.yml` `build (Linux)`, after `e2e_window.py`): the real AppImage under xvfb and tauri-driver installs from a local `latest.json`; one signed with another key is refused with nothing changed, a good new version (signed for 99.0.0) is kept in about 3 s, an ELF that exits at once is replaced by the previous AppImage, which starts again. Not run for key-less release installers. macOS and Windows: the same Rust logic; their install paths are the plugin's, not run in CI.
+- `cargo test -p mzlab-desktop --lib selfupdate`: the folder ID of the `.app` is the same after install and return, refusals leave the old bundle whole (fake `.app` tree); copy and restore (files, bundle folders with links), confirmation, the watcher's decisions with fake processes (kept, closed at once, hanging).
+- `crates/mzlab-desktop/tests/e2e_selfupdate.py` (step of `desktop.yml` `build (Linux)`, after `e2e_window.py`): the real AppImage under xvfb and tauri-driver installs from a local `latest.json`; one signed with another key is refused with nothing changed, a good new version (signed for 99.0.0) is kept in about 3 s, an ELF that exits at once is replaced by the previous AppImage, which starts again.
+  Not run for key-less release installers. Windows: the same Rust logic, its install path is the plugin's. macOS: the in-place swap is run only on a fake tree (here by `renameat2`), not on a real Mac in CI.
 
 ## The web part uses the same key (SEC-WEB-MANIFEST-SIGN, owner 14 Dec 2026)
 - `pages.yml` (`assemble`) signs `static/manifest.json` with this key into `static/manifest.json.sig` (`cargo tauri signer sign`, the pinned CLI); the file is outside the manifest.

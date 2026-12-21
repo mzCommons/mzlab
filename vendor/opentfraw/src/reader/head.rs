@@ -318,7 +318,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         run_header.scan_trailer_addr,
         run_header.scan_params_addr,
     ];
-    let (whole, cut_at, damaged) =
+    let (whole, cut_at, mut damaged) =
         robust::kept_prefix(&scan_index, scan_format, data_addr, &streams, file_len);
     if let Some(&first) = damaged.first() {
         let at = scan_index
@@ -439,6 +439,41 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             }
         }
         Err(e) => skipped(&mut warnings, "ScanEvents", r.position(), &e),
+    }
+    // A scan whose own event holds what no instrument writes keeps its row of the index and reads no points: it is counted, never believed (its level,
+    // polarity, filter and precursor come from that event).
+    let bad_events = scan_events.implausible(robust::FIRST_EVENT_LAYOUT, events_version);
+    if !bad_events.is_empty() {
+        let mut bad = vec![false; scan_events.len()];
+        for &i in &bad_events {
+            bad[i] = true;
+        }
+        let before = damaged.len();
+        for (k, e) in scan_index.iter().enumerate() {
+            let slot = super::event_slot(
+                declared_events as usize,
+                declared_scans as usize,
+                k,
+                e.scan_event,
+            );
+            if bad.get(slot).copied().unwrap_or(false) {
+                damaged.push(k as u32);
+            }
+        }
+        damaged.sort_unstable();
+        damaged.dedup();
+        if damaged.len() > before {
+            // the stage is "ScanData", not "ScanEvents": the table was read whole, and a refused table has another cause (`warn.raw.eventsRefused`)
+            warnings.push(Warning::Skipped {
+                stage: "ScanData",
+                offset: run_header.scan_trailer_addr,
+                detail: format!(
+                    "{} of {} scans have an event no instrument writes: left without data",
+                    damaged.len() - before,
+                    num_scans
+                ),
+            });
+        }
     }
     Ok(ScanHead {
         warnings,

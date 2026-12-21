@@ -93,6 +93,7 @@ const body = { appendChild(s) { added.push(s); setImmediate(() => (fail ? s.oner
 global.window = { MZLAB_PHONE: false };
 global.document = { body, querySelector: () => null, createElement: () => ({ parentNode: null }), addEventListener() {} };
 global.localStorage = { getItem: () => null }; global.setTimeout = (f) => { timers.push(f); return 0; };
+global.location = { search: "", href: "http://x/" };
 const src = require("fs").readFileSync(%r, "utf8").replace(/var L = \\[[^\\]]*\\];/, "var L = [];");
 eval(src);
 (async () => {

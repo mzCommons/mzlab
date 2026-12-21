@@ -35,7 +35,7 @@ try:
             return pg.evaluate("[...document.querySelectorAll('#cip-list li')].map(li => li.innerText)")
 
         def off_and_note():
-            assert not pg.is_checked("#cip-show")
+            open_editor(pg); assert not pg.is_checked("#cip-show")
             assert pg.inner_text("#cip-note") == pg.evaluate("I18N.t('draw.cip.note')")
             assert "Mass spectrometry" in pg.inner_text("#cip-note")
             assert pg.get_attribute("#cip-status", "role") == "status"
@@ -43,14 +43,14 @@ try:
 
         def labels():
             pg.evaluate(f"{KJ}.setMolecule({json.dumps(MOL)})"); frames(pg, 4)
-            pg.focus("#cip-show"); pg.keyboard.press("Space")                                   # keyboard turns it on
+            open_editor(pg); pg.focus("#cip-show"); pg.keyboard.press("Space")                                   # keyboard turns it on
             pg.wait_for_function("document.querySelectorAll('#cip-list li').length === 2", timeout=30000)
             got = pg.evaluate("[...document.querySelectorAll('#cip-list li')].map(li => li.innerText)")
             assert got == ["C2: R", "C4=C5: E"], (got, pg.inner_text("#cip-card"))
             assert pg.inner_text("#cip-status") == pg.evaluate("I18N.t('draw.cip.found', {n: 2})")
             b = pg.locator("#cip-list .cip-sel").nth(1)
             bb = b.bounding_box(); assert bb["height"] >= 24 and bb["width"] >= 24, bb
-            b.click()
+            open_editor(pg); b.click()
             pg.wait_for_function(f"(() => {{ const s = {KJ}.editor.selection() || {{}}; return (s.atoms || []).length === 2 && (s.bonds || []).length === 1; }})()", timeout=10000)
         step("on: C2 is R and C4=C5 is E, as text rows; a row selects its atoms and bond", labels)
 
@@ -74,7 +74,7 @@ try:
         def off():
             pg.evaluate(f"{KJ}.setMolecule({json.dumps(MOL)})")
             pg.wait_for_function("document.querySelectorAll('#cip-list li').length === 2", timeout=30000)
-            pg.click("#cip-show")
+            open_editor(pg); pg.click("#cip-show")
             assert pg.locator("#cip-list li").count() == 0 and pg.inner_text("#cip-status") == ""
         step("off again clears the list", off)
 finally:
