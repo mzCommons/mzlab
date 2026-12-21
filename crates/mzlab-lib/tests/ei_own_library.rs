@@ -21,7 +21,10 @@ fn a_nist_msp_record_without_an_ionisation_field_is_read_as_ei() {
 fn the_retention_index_is_the_one_of_the_non_polar_columns() {
     let ri = |text: &str| parse_all(Format::Msp, text.as_bytes()).0[0].ri;
     assert_eq!(ri(NIST_RI), Some(1036.0));
-    assert_eq!(ri(&NIST_RI.replace(" SemiStdNP=1036/2/30", "")), Some(1010.0));
+    assert_eq!(
+        ri(&NIST_RI.replace(" SemiStdNP=1036/2/30", "")),
+        Some(1010.0)
+    );
     // a polar column only: the record is kept, without an index that cannot be compared
     let polar = NIST_RI.replace(" StdNP=1010/4/7 SemiStdNP=1036/2/30", "");
     assert_eq!(ri(&polar), None);
@@ -70,5 +73,8 @@ fn the_rule_is_for_the_msp_family_only() {
 fn msp_peak_lines_with_a_bracket_in_the_annotation_are_unchanged() {
     let text = "Name: A\nPrecursorMZ: 200.1\nNum Peaks: 2\n100.1 50 \"C6 (iso 13)\"\n120.2 999 \"(M-80)\"\n";
     let (set, _) = parse_all(Format::Msp, text.as_bytes());
-    assert_eq!((set[0].mz.as_slice(), set[0].it.as_slice()), (&[100.1, 120.2][..], &[50.0, 999.0][..]));
+    assert_eq!(
+        (set[0].mz.as_slice(), set[0].it.as_slice()),
+        (&[100.1, 120.2][..], &[50.0, 999.0][..])
+    );
 }

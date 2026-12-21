@@ -239,7 +239,9 @@ fn is_plain_ei(c: &Rec) -> bool {
             K::IonizationType,
             K::Ionisation,
         ])
-        && (level.is_empty() || level.eq_ignore_ascii_case("ms") || level.eq_ignore_ascii_case("ms1"))
+        && (level.is_empty()
+            || level.eq_ignore_ascii_case("ms")
+            || level.eq_ignore_ascii_case("ms1"))
         && !["LC", "ESI", "APCI", "APPI", "MALDI"]
             .iter()
             .any(|w| instrument.contains(w))
