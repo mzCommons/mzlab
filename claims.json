@@ -15,6 +15,7 @@
   },
   "FILES-DDA-BEFORE-DIA": {
     "branch": "claude/dda-before-dia",
+    "checkout": "40729f7fe2ff4a46ab19fa81e362799a",
     "created": 1797860210,
     "expires": 1797874610,
     "lease": 14400,
