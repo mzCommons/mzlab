@@ -194,6 +194,25 @@
     ],
     "seen": 1797853089
   },
+  "LEAF-PILE": {
+    "branch": "claude/leaf-pile-landing",
+    "created": 1797854240,
+    "expires": 1797875840,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/header.md",
+      "docs/agenti/leaf-names.md",
+      "mzlab/web/leaf-pile.js",
+      "mzlab/web/leaf-wind.js",
+      "tests/test_foglia.py",
+      "tests_e2e/e2e_foglia.py",
+      "tests_e2e/e2e_foglia_pannelli.py",
+      "tests_e2e/e2e_foglia_pila.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797854240
+  },
   "LIB-BELOW-GATES": {
     "branch": "claude/project-thread-2m5193",
     "checkout": "053a7324fb5c4012b41f5b471011470a",
