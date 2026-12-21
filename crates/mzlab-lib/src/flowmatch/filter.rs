@@ -1,6 +1,7 @@
 //! The candidate filters of `spectra.match`: text filters on the library metadata and the retention-time window (`rt_tol`); used by `flowmatch`.
 
-use super::{num, text_param, Cand, Lib, MatchJob};
+use super::set::Libs;
+use super::{num, text_param, Cand, MatchJob};
 use crate::spec::Meta;
 use std::collections::HashMap;
 
@@ -49,20 +50,20 @@ impl Filters {
     /// An entry or a query without a retention time cannot be excluded by it.
     pub(crate) fn apply(
         &self,
-        lib: &Lib,
+        libs: &Libs,
         c: &mut Vec<Cand>,
         q_rt: Option<f64>,
-    ) -> HashMap<u32, f64> {
+    ) -> HashMap<(u16, u32), f64> {
         if self.meta.iter().any(|(_, t)| !t.is_empty()) {
-            c.retain(|h| lib.meta(h.index).is_ok_and(|m| self.passes(&m)));
+            c.retain(|h| libs.lib(h.lib).meta(h.index).is_ok_and(|m| self.passes(&m)));
         }
         let mut delta = HashMap::new();
         c.retain(|h| {
-            let lib_rt = lib.rec(h.index).ok().and_then(|r| r.rt_min());
+            let lib_rt = libs.lib(h.lib).rec(h.index).ok().and_then(|r| r.rt_min());
             let Some(d) = q_rt.zip(lib_rt).map(|(a, b)| a - b) else {
                 return true;
             };
-            delta.insert(h.index, d);
+            delta.insert((h.lib, h.index), d);
             !(self.rt_tol > 0.0 && d.abs() > self.rt_tol)
         });
         delta

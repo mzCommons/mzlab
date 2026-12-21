@@ -447,7 +447,8 @@ pub fn table_match() -> Step {
             Port::new("index", DataType::Mzidx, "Scan index of each file, in the order of the table")
                 .many()
                 .requires(ms2()),
-            Port::new("library", DataType::Library, "Spectral library"),
+            Port::new("library", DataType::Library, "Spectral library; several files are searched as one, a spectrum found in more than one is one candidate")
+                .many(),
         ],
         outs: vec![Port::new("hits", DataType::Candidates, "Library candidates per row (query = id of the row)")],
         params,
@@ -458,11 +459,11 @@ pub fn table_match() -> Step {
         },
         algorithms: vec![spectral_entropy(), cosine(), modified_cosine()],
         default_algorithm: Some("spectral_entropy"),
-        errors: vec!["error.memoryBudget", "err.flow.tablematch.files"],
+        errors: vec!["error.memoryBudget", "err.flow.tablematch.files", "err.flow.match.libraries"],
         ..Step::core(
             "table.match",
             "Compare the MS2 of the table rows",
-            "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against a spectral library like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. A candidate is never an identity: the level is decided by annot.level.",
+            "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against one or several spectral libraries like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. With several libraries a spectrum found in more than one of them is one candidate that names its file and the others (`library_file`, `also_in`). A candidate is never an identity: the level is decided by annot.level.",
         )
     }
 }
