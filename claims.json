@@ -69,6 +69,7 @@
   },
   "DRAW-CARD-FORMULA": {
     "branch": "claude/draw-card-formula",
+    "checkout": "7260b26b1b0046c399f79c0f65ac815f",
     "created": 1797851256,
     "expires": 1797880056,
     "lease": 28800,
