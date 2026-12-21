@@ -90,6 +90,7 @@
   },
   "PUBLIC-ENTRY-POINTS": {
     "branch": "codex/public-entry",
+    "checkout": "c6cad5fe371842b88d183cc2fe7e83bb",
     "created": 1797850987,
     "expires": 1797879787,
     "lease": 28800,
