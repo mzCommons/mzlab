@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "err.flow.instance.output": "The steps “{first}” and “{second}” would both write {name}: rename one of them.",
   "err.msnfigura.png.render": "The PNG of the MSn figure could not be drawn ({detail}).",
   "error.noIndex": "This file has no index yet: open it again so that it is indexed.",
   "warn.export.precMismatch": "Note: formula and precursor differ by {ppm} ppm.",
