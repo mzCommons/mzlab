@@ -13,7 +13,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a feature table (attrib/1) and the decisions on its rows.
 
-usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--active N] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
+usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
 
 One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and is dropped, with a notice, when the evidence of the row changes.
 
@@ -25,7 +25,6 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --clear ID        take away the decision of the row ID
   --decisions FILE  the attrib-decisions/1 document (default: TABLE.attrib.json beside the table; missing = none yet). It is rewritten after --decide or --clear, unless --dry-run
   --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step; a row it does not name is Unknown
-  --active N        the file (0-based) whose area the Overview shows (default 0)
   --actor A         who decides: user (default), agent (an AI agent: say so) or auto
   --samples F       a samples/1 document (default: proposed from the file names)
   --dry-run         print the document and write nothing
@@ -36,7 +35,7 @@ Exit codes: 0 ok; 2 usage; 3 --level is not a level (err.attrib.level), a docume
 /// The catalog entry (in `features::TABLE`, after `table tag`).
 pub(super) const ENTRY: Entry = Entry::new(
     "table attrib",
-    "mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason T] [--clear ID] [--decisions F] [--identities F]   attribution table",
+    "mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table",
     run,
 )
 .schema("attrib/1")
@@ -51,7 +50,6 @@ struct Job {
     date: String,
     decisions: Option<std::path::PathBuf>,
     identities: Option<std::path::PathBuf>,
-    active: usize,
     actor: String,
     samples: Option<std::path::PathBuf>,
     dry: bool,
@@ -75,7 +73,6 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--clear",
         "--decisions",
         "--identities",
-        "--active",
         "--actor",
         "--samples",
         "--out",
@@ -95,10 +92,6 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     if decide.is_some() != p.get("--level").is_some() {
         return Err("--decide and --level go together".into());
     }
-    let active = p.get("--active").map_or(Ok(0), |v| {
-        v.parse::<usize>()
-            .map_err(|_| "--active needs a file number".to_string())
-    })?;
     let s = |k: &str| p.get(k).unwrap_or("").to_string();
     Ok(Ok(Job {
         table,
@@ -109,7 +102,6 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         date: s("--date"),
         decisions: p.get("--decisions").map(Into::into),
         identities: p.get("--identities").map(Into::into),
-        active,
         actor: p.get("--actor").unwrap_or("user").to_string(),
         samples: p.get("--samples").map(Into::into),
         dry: p.flag("--dry-run"),
@@ -138,8 +130,6 @@ fn request(j: &Job, doc: &str) -> Result<String> {
     let mut req = Out::default();
     req.raw("{\"actor\":")
         .str(&j.actor)
-        .raw(",\"active\":")
-        .int(j.active as i64)
         .raw(",\"decisions\":")
         .str(doc);
     if let Some(p) = &j.identities {

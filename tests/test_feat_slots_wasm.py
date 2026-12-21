@@ -378,12 +378,12 @@ def test_the_attribution_table_is_the_same_bytes_in_the_wasm_the_app_function_an
     decisions = tmp_path / "t.attrib.json"
     doc = ""
     for op, rid, level in [("build", None, None), ("decide", 3, "L2"), ("decide", 5, "L3"), ("clear", 3, None)]:
-        req = {"op": op, "decisions": doc, "actor": "agent", "active": 0, **({"id": rid} if rid else {}), **({"level": level, "reason": "RT", "date": "2026-12-21"} if level else {})}
+        req = {"op": op, "decisions": doc, "actor": "agent", **({"id": rid} if rid else {}), **({"level": level, "reason": "RT", "date": "2026-12-21"} if level else {})}
         (root / "req.json").write_text(json.dumps(req))
         nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat
-        args = ["table", "attrib", str(table), "--decisions", str(decisions), "--samples", str(root / "samples.json"), "--actor", "agent", "--active", "0"]
+        args = ["table", "attrib", str(table), "--decisions", str(decisions), "--samples", str(root / "samples.json"), "--actor", "agent"]
         args += {"build": [], "decide": ["--decide", str(rid), "--level", str(level), "--reason", "RT", "--date", "2026-12-21"], "clear": ["--clear", str(rid)]}[op]
         if not decisions.exists():
             decisions.write_text("")
