@@ -109,6 +109,7 @@
   },
   "NIGHT-RED-21DEC-TESTS": {
     "branch": "claude/night-tests-misc",
+    "checkout": "c02aa91653994069be793afc0ac8339a",
     "created": 1797865014,
     "expires": 1797893814,
     "lease": 28800,
