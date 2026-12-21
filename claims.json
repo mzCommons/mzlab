@@ -41,6 +41,37 @@
     ],
     "seen": 1797844854
   },
+  "LIB-RED-FLAGS": {
+    "branch": "claude/lib-red-flags",
+    "created": 1797850287,
+    "expires": 1797864687,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/src/spectrum_match_tests.rs",
+      "crates/mzlab-desktop/tests/parity_libmatch.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/flags.rs",
+      "crates/mzlab-lib/src/matchres/flags_tests.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/matchres_flags.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/manual/cli/ref-spectrum.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-flags.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-match.js",
+      "tests/test_libmatch_wasm.py",
+      "tests_e2e/e2e_ident_flags.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797850287
+  },
   "MRM-SAME-NAME": {
     "branch": "claude/ion-ratio-same-name",
     "checkout": "83e8d5a0011e4e0fbeb33cb40cc8f749",
