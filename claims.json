@@ -41,6 +41,24 @@
     ],
     "seen": 1797844854
   },
+  "HELP-CENTROID-DESC": {
+    "branch": "claude/help-centroid-desc",
+    "created": 1797850615,
+    "expires": 1797865015,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/steps/detect.rs",
+      "docs/agenti/mzfeat-lr.md",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256",
+      "tests/test_flow_tooltip.py"
+    ],
+    "seen": 1797850615
+  },
   "MRM-SAME-NAME": {
     "branch": "claude/ion-ratio-same-name",
     "checkout": "83e8d5a0011e4e0fbeb33cb40cc8f749",
