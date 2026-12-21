@@ -164,6 +164,7 @@
   },
   "MZPEAK-READ": {
     "branch": "claude/mzpeak-read",
+    "checkout": "7345183f5e5347acaa2ebf976dfc8972",
     "created": 1797847404,
     "expires": 1797876204,
     "lease": 28800,
