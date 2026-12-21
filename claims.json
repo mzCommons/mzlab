@@ -84,6 +84,7 @@
   },
   "OPEN-RETRY-ROW": {
     "branch": "codex/retry-row",
+    "checkout": "27283e45668d4799b8e8ab05086b202a",
     "created": 1797871159,
     "expires": 1797899959,
     "lease": 28800,
