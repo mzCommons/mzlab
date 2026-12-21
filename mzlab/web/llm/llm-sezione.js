@@ -1,7 +1,7 @@
 // @ts-strict
 // Pieces of the «Assistant» section that keep no state of their own: the markup of the switched-on section, the text of «What will be sent», the test conversation and
 // the area of the key. Used by llm-impostazioni.js.
-import { readConsent } from "./llm-consenso.js";
+import { hasConsent, readConsent } from "./llm-consenso.js";
 import { DesktopClient, SiteClient, asError } from "./llm-clienti.js";
 
 export const LEVELS = ["L0", "L1", "L2"];
@@ -67,7 +67,9 @@ export function bindTest($, T, errText, get) {
   };
   $("#llm-send").onclick = async () => {
     const { client, s, replay } = get();
-    out.textContent = ""; $("#llm-send").disabled = true; $("#llm-stop").hidden = false;
+    out.textContent = "";
+    if (!replay && !hasConsent(s.provider)) { out.textContent = errText({ key: "err.llm.consent" }); return; }      // revoked since the section opened (another tab): stop before any byte leaves, as llm-agente.js does
+    $("#llm-send").disabled = true; $("#llm-stop").hidden = false;
     try {
       await client.send(conv(s, text()), (/** @type {import("./llm-clienti.js").LlmEvent} */ e) => {
         if (e.ev === "text_delta") out.textContent += e.text || "";
