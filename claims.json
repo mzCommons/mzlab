@@ -273,6 +273,7 @@
   },
   "LIB-ALL-TRIAGE": {
     "branch": "claude/all-triage",
+    "checkout": "55518a0cc2ce4c84bdd2170bf087a045",
     "created": 1797895654,
     "expires": 1797924454,
     "lease": 28800,
