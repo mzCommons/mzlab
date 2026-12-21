@@ -248,6 +248,7 @@
                   "cosmic_min",
                   "canopus_min",
                   "rt_group_tol_min",
+                  "resolution",
                   "putative_library_level3",
                   "std_rt_max",
                   "std_score_min",
@@ -303,6 +304,11 @@
                     "minimum":0,
                     "default":0.2,
                     "description":"Features of one identity farther apart in RT (consecutive) are different peaks"
+                  },
+                  {
+                    "enum":["hr","unit"],
+                    "default":"hr",
+                    "description":"unit: nominal masses (triple quadrupole): a library match is a clue named in the row and gives no level"
                   },
                   {
                     "type":"boolean",

@@ -51,6 +51,9 @@ pub(super) fn level() -> Step {
             .default_num(0.20)
             .unit("min")
             .doc("Features of one identity farther apart in RT (consecutive) are different peaks"),
+        Param::choice("resolution", "Resolution", &["hr", "unit"])
+            .default_str("hr")
+            .doc("unit: nominal masses (triple quadrupole): a library match is a clue named in the row and gives no level"),
         Param::boolean("putative_library_level3", "Putative library entries")
             .default_bool(false)
             .doc("Library entries named Spectral Match to ... (propagated annotations) are taken to Level 3")

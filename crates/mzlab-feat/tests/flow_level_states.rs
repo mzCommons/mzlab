@@ -1,0 +1,148 @@
+//! `annot.level@1` keeps the match, the level and the reason apart: the states of a row with no name, the clue of a unit-resolution match, and the cases that must never be promoted
+//! (isomers, a mixed spectrum, a decoy-like hit, a level 2b). Synthetic data only.
+
+use mzlab_core::json::{self, Value};
+use mzlab_feat::flow_level::{level_text_with, Inputs, Params};
+
+fn hit(q: &str, name: &str, ik: &str, score: f64, shared: u32, explained: f64) -> String {
+    format!(
+        "{{\"query\":\"{q}\",\"name\":\"{name}\",\"inchikey\":\"{ik}\",\"algorithm\":\"spectral_entropy\",\"score\":{score},\"shared\":{shared},\"library_peaks\":12,\"mass_ppm\":1.0,\"explained_share\":{explained}}}"
+    )
+}
+
+fn cands(extra: &str, hits: &[String]) -> String {
+    format!(
+        "{{\"format\":\"candidates/1\",\"step\":\"spectra.match@1\"{extra},\"hits\":[{}]}}",
+        hits.join(",")
+    )
+}
+
+fn formulas(ids: &[&str]) -> String {
+    let rows: Vec<String> = ids
+        .iter()
+        .map(|i| format!("{{\"id\":\"{i}\",\"candidates\":[{{\"formula\":\"C8H10N4O2\"}},{{\"formula\":\"C7H6N6O\"}}]}}"))
+        .collect();
+    format!(
+        "{{\"format\":\"formulas/1\",\"features\":[{}]}}",
+        rows.join(",")
+    )
+}
+
+fn run(
+    p: &Params,
+    hits: &str,
+    ids: &[&str],
+    mgf: Option<&str>,
+) -> Vec<(String, String, String, Option<String>)> {
+    let f = formulas(ids);
+    let inputs = Inputs {
+        hits: &[hits.as_bytes()],
+        formulas: &[f.as_bytes()],
+        spectra: mgf.map(str::as_bytes),
+        ..Inputs::default()
+    };
+    let doc = json::parse(level_text_with(p, &inputs).unwrap().as_bytes()).unwrap();
+    let s = |r: &Value, k: &str| r.get(k).and_then(Value::str).map(String::from);
+    doc.get("rows")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|r| {
+            (
+                s(r, "id").unwrap(),
+                s(r, "level").unwrap(),
+                s(r, "why").unwrap(),
+                s(r, "state"),
+            )
+        })
+        .collect()
+}
+
+const A: &str = "AAAAAAAAAAAAAA-UHFFFAOYSA-N";
+const B: &str = "BBBBBBBBBBBBBB-UHFFFAOYSA-N";
+
+fn unit() -> Params {
+    Params {
+        unit: true,
+        ..Params::default()
+    }
+}
+
+#[test]
+fn a_row_without_a_name_says_why() {
+    let p = Params::default();
+    let mgf = "BEGIN IONS\nFEATURE_ID=q1\nRTINSECONDS=60\n100 10\nEND IONS\n";
+    // searched, the spectrum exists, nothing found
+    let r = run(
+        &p,
+        &cands("", &[hit("other", "X", A, 0.9, 8, 0.9)]),
+        &["q1"],
+        Some(mgf),
+    );
+    let q1 = r.iter().find(|x| x.0 == "q1").unwrap();
+    assert_eq!(
+        (q1.1.as_str(), q1.3.as_deref()),
+        ("5", Some("no_candidate"))
+    );
+    // the query is not in the MGF: no spectrum, whatever the search said
+    let r = run(
+        &p,
+        &cands("", &[hit("other", "X", A, 0.9, 8, 0.9)]),
+        &["q2"],
+        Some(mgf),
+    );
+    assert_eq!(
+        r.iter().find(|x| x.0 == "q2").unwrap().3.as_deref(),
+        Some("no_spectrum")
+    );
+    // the file declares what happened
+    let r = run(&p, &cands(",\"status\":\"failed\"", &[]), &["q1"], None);
+    assert_eq!(r[0].3.as_deref(), Some("search_failed"));
+    let r = run(&p, &cands(",\"status\":\"no_library\"", &[]), &["q1"], None);
+    assert_eq!(r[0].3.as_deref(), Some("no_library"));
+}
+
+#[test]
+fn a_named_row_has_no_state() {
+    let h = cands("", &[hit("q1", "Caffeine", A, 0.9, 9, 0.95)]);
+    let r = run(&Params::default(), &h, &["q1"], None);
+    assert_eq!((r[0].1.as_str(), r[0].3.as_deref()), ("2a", None));
+}
+
+#[test]
+fn a_nominal_match_is_a_clue_and_gives_no_level() {
+    let h = cands("", &[hit("q1", "Caffeine", A, 0.95, 9, 0.95)]);
+    let r = run(&unit(), &h, &["q1"], None);
+    assert_eq!(
+        (r[0].1.as_str(), r[0].2.as_str(), r[0].3.as_deref()),
+        ("0", "clue", Some("clue"))
+    );
+    // the same hit at high resolution is a library match
+    assert_eq!(run(&Params::default(), &h, &["q1"], None)[0].1, "2a");
+}
+
+#[test]
+fn isomers_with_the_same_score_are_never_2a() {
+    let h = cands(
+        "",
+        &[
+            hit("q1", "Isomer one", A, 0.9, 9, 0.9),
+            hit("q1", "Isomer two", B, 0.9, 9, 0.9),
+        ],
+    );
+    let r = run(&Params::default(), &h, &["q1"], None);
+    assert_ne!(r[0].1, "2a", "{r:?}");
+    assert_ne!(r[0].1, "2b");
+}
+
+#[test]
+fn a_mixed_spectrum_or_a_decoy_like_hit_is_not_promoted() {
+    // few shared peaks and a low score, as a decoy or a chimeric spectrum gives
+    let h = cands("", &[hit("q1", "Decoy-like", A, 0.35, 2, 0.2)]);
+    let r = run(&Params::default(), &h, &["q1"], None);
+    assert!(!["1", "2a", "2b"].contains(&r[0].1.as_str()), "{r:?}");
+    // a good score on a spectrum where the hit explains little of the intensity
+    let h = cands("", &[hit("q1", "Partial", A, 0.8, 3, 0.15)]);
+    let r = run(&Params::default(), &h, &["q1"], None);
+    assert!(!["1", "2a", "2b"].contains(&r[0].1.as_str()), "{r:?}");
+}
