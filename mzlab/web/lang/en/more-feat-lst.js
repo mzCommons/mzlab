@@ -302,6 +302,8 @@ I18N.add("en", {
   "files.drop.mixed": "{m} with a different resolution from the open ones are set aside: «Switch…» in the sample table.",
   "files.up.opening": "opening",
   "files.up.cancel": "Cancel {name}",
+  "files.up.retry": "Retry",
+  "files.up.retryName": "Retry {name} by choosing files again",
   "files.up.close": "Close error of {name}",
   "files.removeAll.what": "{n} files",
   "help.mappa.title": "Map: mouse and keyboard",
