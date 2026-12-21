@@ -84,6 +84,36 @@
     ],
     "seen": 1797845239
   },
+  "LIB-RED-FLAGS": {
+    "branch": "claude/lib-red-flags",
+    "created": 1797848208,
+    "expires": 1797862608,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/src/spectrum_match_tests.rs",
+      "crates/mzlab-desktop/tests/parity_libmatch.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/flags.rs",
+      "crates/mzlab-lib/src/matchres/flags_tests.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/matchres_flags.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/manual/cli/ref-spectrum.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-flags.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-match.js",
+      "tests_e2e/e2e_ident_flags.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797848208
+  },
   "LIBSET-TABLE-MATCH": {
     "branch": "claude/libset-table-match",
     "checkout": "72928109b00e4c80ae9657c7b3e034fe",
