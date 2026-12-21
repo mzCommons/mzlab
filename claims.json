@@ -184,5 +184,36 @@
       "tests_e2e/e2e_msn_relative.py"
     ],
     "seen": 1797856208
+  },
+  "WIFF-ONE-TIC": {
+    "branch": "claude/wiff-ems-empty-rows",
+    "created": 1797856700,
+    "expires": 1797885500,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/channels_tests.rs",
+      "crates/mzlab-core/src/wiff/bpc.rs",
+      "crates/mzlab-core/src/wiff/chromatograms.rs",
+      "crates/mzlab-core/src/wiff/reader.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "crates/mzlab-core/src/wiff/run_extended.rs",
+      "crates/mzlab-core/tests/wiff_epi_tic.rs",
+      "crates/mzlab-core/tests/wiff_mrm_edges.rs",
+      "crates/mzlab-core/tests/wiff_reader.rs",
+      "crates/mzlab-core/tests/wiff_same_mzml.rs",
+      "crates/mzlab-core/tests/wiff_scheduled.rs",
+      "crates/mzlab-core/tests/wiff_tic_rows.rs",
+      "crates/mzlab-core/tests/wiff_variants.rs",
+      "docs/agenti/wiff-tof-check.md",
+      "docs/agenti/wiff-variants.md",
+      "docs/agenti/wiff.md",
+      "tests/test_wiff_cromatogrammi.py",
+      "tests/test_wiff_programmati_sito.py",
+      "tests_e2e/e2e_wiff.py",
+      "tools/wiff_cromatogrammi.py",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1797856700
   }
 }
