@@ -1,6 +1,7 @@
 {
   "MATCH-FILTER-ORDER": {
     "branch": "claude/instrument-filter-predicted",
+    "checkout": "e1864c3388aa4082af00595d7b8769bc",
     "created": 1797881952,
     "expires": 1797896352,
     "lease": 14400,
