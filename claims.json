@@ -132,64 +132,6 @@
     ],
     "seen": 1797872884
   },
-  "OPEN-READER-MATRIX": {
-    "branch": "codex/reader-matrix",
-    "checkout": "4eed87e88de04bec98b7734d2a2ae452",
-    "created": 1797869922,
-    "expires": 1797913122,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "docs/progressive-readers.md",
-      "tests/test_progressive_readers.py"
-    ],
-    "seen": 1797869922
-  },
-  "OPEN-RETRY-ROW": {
-    "branch": "codex/retry-row",
-    "checkout": "27283e45668d4799b8e8ab05086b202a",
-    "created": 1797871159,
-    "expires": 1797899959,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/upload-rows.js",
-      "tests/test_righe_carico.py",
-      "tests_e2e/e2e_progressivo.py"
-    ],
-    "seen": 1797871159
-  },
-  "OPEN-SCAN-CONTINUITY": {
-    "branch": "codex/scan-continuity",
-    "checkout": "be2b25e2aafc42bc87351acd610b5bae",
-    "created": 1797870299,
-    "expires": 1797913499,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/tabs.js",
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_scan_provvisorio.py"
-    ],
-    "seen": 1797870299
-  },
-  "OPEN-TRIO-UNDO": {
-    "branch": "codex/trio-undo",
-    "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
-    "created": 1797870823,
-    "expires": 1797899623,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_dda_flag_hover.py"
-    ],
-    "seen": 1797870823
-  },
   "PANEL-BAR-CORNERS": {
     "branch": "claude/panel-bar-corners",
     "checkout": "c84b6c2d3cc54c70a85bd1eb604c8d5b",
@@ -203,17 +145,5 @@
       "tests_e2e/e2e_spettro_header.py"
     ],
     "seen": 1797868708
-  },
-  "SESSION-RECOVERY-ROUNDTRIP": {
-    "branch": "codex/recovery-roundtrip",
-    "checkout": "46494b6c62c541ac9f13750c2a9925f8",
-    "created": 1797869815,
-    "expires": 1797898615,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_taccuino_flush.py"
-    ],
-    "seen": 1797869815
   }
 }
