@@ -92,7 +92,7 @@ fn an_unknown_grid_model_is_an_error_that_names_it() {
         b[i..i + 10].copy_from_slice(b"MS:1003829");
     }
     let mut l = open("run.mzpeak", &b).unwrap();
-    let e = l.scan(0, 0).err().expect("an unknown grid model");
+    let e = l.scan(0, 0).expect_err("an unknown grid model");
     assert!(format!("{e:?}").contains("MS:1003829"), "{e:?}");
 }
 
