@@ -1,23 +1,4 @@
 {
-  "APP-DOCK-DUPLICATE": {
-    "branch": "claude/dock-duplicate-update",
-    "checkout": "4d9ed84efbe0427894db8b8b10de564f",
-    "created": 1797853404,
-    "expires": 1797867804,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "crates/mzlab-desktop/Cargo.toml",
-      "crates/mzlab-desktop/src/selfupdate.rs",
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/selfupdate_mac.rs",
-      "crates/mzlab-desktop/src/selfupdate_swap.rs",
-      "crates/mzlab-desktop/src/selfupdate_swap_tests.rs",
-      "docs/agenti/rust-desktop-selfupdate.md"
-    ],
-    "seen": 1797853404
-  },
   "DRAW-SECTIONS-TEST": {
     "branch": "claude/draw-sections-test",
     "checkout": "7260b26b1b0046c399f79c0f65ac815f",
