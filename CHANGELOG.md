@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- MRM series with several precursors: each precursor now has its own quantifier and reference time, so the transitions of a second precursor are no longer judged as qualifiers of the first. Series with one precursor give the same bytes.
+
 ### Changed
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
