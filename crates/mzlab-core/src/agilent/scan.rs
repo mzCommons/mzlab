@@ -20,11 +20,14 @@ enum Kind {
     I64,
     F32,
     F64,
+    /// A field of an unknown type whose size the record length of the file gives (`Layout::from_xsd_sized`): kept in place, never read.
+    Skip(u16),
 }
 
 impl Kind {
     fn size(self) -> usize {
         match self {
+            Kind::Skip(n) => n as usize,
             Kind::I8 => 1,
             Kind::I16 => 2,
             Kind::I32 | Kind::F32 => 4,
@@ -102,6 +105,8 @@ pub struct Layout {
     /// The first field of each name: an `MSScan.xsd` may list thousands of fields, and every record looks up about twenty of them.
     index: HashMap<String, usize>,
     pub record_len: usize,
+    /// Fields of an unknown type skipped by their size: one note each, English text for `meta.notDecoded`.
+    pub skipped: Vec<String>,
 }
 
 impl Layout {
@@ -128,6 +133,7 @@ impl Layout {
             fields,
             index,
             record_len: at,
+            skipped: Vec::new(),
         })
     }
 
@@ -151,13 +157,19 @@ impl Layout {
     /// The layout `MSScan.xsd` describes: the elements of `ScanRecordType` in order (the `SpectrumParamValues` element stands for the elements of
     /// `SpectrumParamsType`), commented-out elements left out. One spectrum per scan only.
     pub fn from_xsd(xsd: &str) -> Result<Layout> {
+        Self::from_xsd_sized(xsd, None)
+    }
+
+    /// As `from_xsd`, with `file_len` the record length the file itself gives (`file_record_len`). One field of an unknown type is then skipped by the bytes
+    /// the known fields leave (`Layout::skipped` says so); two or more, or no length, keep the error that names the field and its type.
+    pub fn from_xsd_sized(xsd: &str, file_len: Option<usize>) -> Result<Layout> {
         let clean = strip_comments(xsd);
         let scan = elements(&clean, "ScanRecordType")?;
         if let Some(e) = ims(&scan) {
             return Err(e);
         }
         let spectrum = elements(&clean, "SpectrumParamsType")?;
-        let mut head = Vec::new();
+        let mut items: Vec<(String, String)> = Vec::new();
         for (name, ty) in &scan {
             if name == "SpectrumParamValues" {
                 if ty != "SpectrumParamsType" {
@@ -167,32 +179,61 @@ impl Layout {
                 }
                 continue;
             }
-            head.push((
-                name.clone(),
-                Kind::of_xsd(ty).ok_or_else(|| {
-                    bad(format!(
-                        "MSScan.xsd: field {name} has the unknown type {ty}"
-                    ))
-                })?,
-            ));
+            items.push((name.clone(), ty.clone()));
         }
         if !scan.iter().any(|(n, _)| n == "SpectrumParamValues") {
             return Err(bad("MSScan.xsd has no SpectrumParamValues".into()));
         }
-        let mut tail = Vec::new();
-        for (name, ty) in spectrum {
-            tail.push((
-                name.clone(),
-                Kind::of_xsd(&ty).ok_or_else(|| {
-                    bad(format!(
-                        "MSScan.xsd: field {name} has the unknown type {ty}"
-                    ))
-                })?,
+        let head_len = items.len();
+        items.extend(spectrum);
+        let mut kinds: Vec<(String, Kind)> = Vec::with_capacity(items.len());
+        let mut unknown: Vec<usize> = Vec::new();
+        for (name, ty) in &items {
+            match Kind::of_xsd(ty) {
+                Some(k) => kinds.push((name.clone(), k)),
+                None => {
+                    unknown.push(kinds.len());
+                    kinds.push((name.clone(), Kind::Skip(0)));
+                }
+            }
+        }
+        let mut skipped = Vec::new();
+        if let Some(&first) = unknown.first() {
+            let fail = || {
+                bad(format!(
+                    "MSScan.xsd: field {} has the unknown type {}",
+                    items[first].0, items[first].1
+                ))
+            };
+            let known: usize = kinds.iter().map(|(_, k)| k.size()).sum();
+            let size = match (unknown.len(), file_len) {
+                (1, Some(n)) if n > known && n - known <= MAX_SKIP => n - known,
+                _ => return Err(fail()),
+            };
+            kinds[first].1 = Kind::Skip(size as u16);
+            skipped.push(format!(
+                "MSScan.xsd: field {} has the unknown type {}; its {size} bytes are skipped (the record length of MSScan.bin)",
+                items[first].0, items[first].1
             ));
         }
-        Layout::new(&head, &tail)
+        let (head, tail) = kinds.split_at(head_len);
+        let mut layout = Layout::new(head, tail)?;
+        layout.skipped = skipped;
+        Ok(layout)
     }
 }
+
+/// The record length `MSScan.bin` gives by itself: the bytes after the first record, shared by the `scans` the other files announce (None when they do not
+/// divide or nothing is announced).
+pub fn file_record_len(bytes: &[u8], scans: usize) -> Option<usize> {
+    let b = bytes.get(DATA_OFFSET_AT..DATA_OFFSET_AT + 4)?;
+    let start = i32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    let rest = bytes.len().checked_sub(usize::try_from(start).ok()?)?;
+    (scans > 0 && rest > 0 && rest.is_multiple_of(scans)).then(|| rest / scans)
+}
+
+/// The largest unknown field that is skipped by its size.
+pub(crate) const MAX_SKIP: usize = 64;
 
 /// An ion-mobility run (`FrameID` and `DriftBin` in the scan record, no `SpectrumParamValues`): its records are drift bins of IMS frames, a layout not
 /// read yet, so it gets its own notice rather than a missing field.
@@ -222,7 +263,7 @@ impl Layout {
     pub fn extra_names(&self) -> Vec<String> {
         self.fields
             .iter()
-            .filter(|f| !MAPPED.contains(&f.name.as_str()))
+            .filter(|f| !MAPPED.contains(&f.name.as_str()) && !matches!(f.kind, Kind::Skip(_)))
             .map(|f| f.name.clone())
             .collect()
     }
@@ -249,6 +290,7 @@ fn int_of(r: &[u8], f: &Field) -> Option<i64> {
         Kind::I64 => i64::from_le_bytes(b.try_into().ok()?),
         Kind::F32 => f32::from_le_bytes([b[0], b[1], b[2], b[3]]) as i64,
         Kind::F64 => f64::from_le_bytes(b.try_into().ok()?) as i64,
+        Kind::Skip(_) => return None,
     })
 }
 
@@ -391,7 +433,7 @@ pub(super) fn record(layout: &Layout, ordinal: usize, r: &[u8]) -> ScanRec {
         extra: layout
             .fields
             .iter()
-            .filter(|x| !MAPPED.contains(&x.name.as_str()))
+            .filter(|x| !MAPPED.contains(&x.name.as_str()) && !matches!(x.kind, Kind::Skip(_)))
             .map(|x| f(&x.name))
             .collect(),
     }
