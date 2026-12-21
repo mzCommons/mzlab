@@ -221,8 +221,9 @@ def check_xic(folder, run):
             [a, b].forEach((p, i) => {{ p.ints = []; autoInt(p, p._a.sr[0], rts[i]); draw(p); }});
         }}""")
         wait_for_js(page, f"{XIC}.every(p => p.ints.length === 1 && Number.isFinite(p.ints[0].area))", timeout=60000)
-        page.evaluate(f"""() => {{
+        page.evaluate(f"""async () => {{
             const [a, b] = {XIC};
+            if (typeof MANINT === "undefined") await loadScript("m:integrazioni-manuali.js");   // the manual-integrations module loads lazily: not always there yet
             a.noise = {{ ...(a.noise || {{}}), [a.ints[0].ion]: [2.0, 6.0] }};
             NOISEINFO.pick(b, b.ints[0], [8.0, 12.0]);
             MANINT.sync();

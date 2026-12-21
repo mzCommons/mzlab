@@ -277,6 +277,7 @@ const DDA = (() => {
   function click(/** @type {Bag} */ p, /** @type {number} */ px, /** @type {number} */ py) {
     try {
       if (p.duo == null || !p._a || !p._a.lbls) return false;
+      if (p.rul || (p.meas && p.meas.ref != null)) return false;                 // the ruler is on: a click on a flag measures that peak, it does not open the MS2
       const l = window.DDAMARK && DDAMARK.flagAt(p, px, py);
       const s2 = target(p), D = ready(E.files[p.k].k); if (!s2 || !D) return false;
       if (!l) return peak(p, s2, D, px, py);

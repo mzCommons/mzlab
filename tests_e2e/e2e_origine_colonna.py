@@ -18,6 +18,11 @@ for k, (n, stamp) in enumerate(STAMPS.items()):
     if stamp: p.write_text(p.read_text().replace(f'<run id="{n}"', f'<run id="{n}" startTimeStamp="{stamp}"', 1))
     paths.append(str(p))
 order = lambda pg: pg.eval_on_selector_all("#flist tbody tr[data-nm]", "e => e.map(x => x.dataset.nm.replace('.mzML', ''))")
+def sorted_as(pg, want):
+    """The header sort reads every file first (async): wait for the rows to take the order, then check it."""
+    try: pg.wait_for_function("w => [...document.querySelectorAll('#flist tbody tr[data-nm]')].map(x => x.dataset.nm.replace('.mzML', '')).join() === w", arg=",".join(want), timeout=30000)
+    except Exception: pass
+    assert order(pg) == want, order(pg)
 r = Run(port=8830 + 160, wd="/tmp/wd_origine_colonna")
 try:
     with sync_playwright() as p:
@@ -40,13 +45,11 @@ try:
             b = "#flist th button[data-colsort=acq]"
             assert pg.get_attribute(b, "aria-description") == "Sortable"
             assert pg.evaluate("document.querySelectorAll('#flist th[aria-sort]').length") == 0, "no arrow before the first sort"
-            pg.click(b)
-            assert order(pg) == ["Bravo", "Alpha", "Charlie"], order(pg)
+            pg.click(b); sorted_as(pg, ["Bravo", "Alpha", "Charlie"])
             assert pg.get_attribute("#flist th:has(button[data-colsort=acq])", "aria-sort") == "ascending"
             assert pg.evaluate("document.activeElement.dataset.colsort") == "acq", "the focus stays on the header button"
             assert "oldest first" in pg.inner_text("#colsort-status"), pg.inner_text("#colsort-status")
-            pg.click(b)
-            assert order(pg) == ["Alpha", "Bravo", "Charlie"], order(pg)
+            pg.click(b); sorted_as(pg, ["Alpha", "Bravo", "Charlie"])
             assert pg.get_attribute("#flist th:has(button[data-colsort=acq])", "aria-sort") == "descending"
             assert "newest first" in pg.inner_text("#colsort-status")
             assert pg.evaluate("E.files.map(f => f.file.replace('.mzML', '')).join()").startswith("Alpha,Bravo"), "the open files follow the order of the table"
@@ -54,16 +57,15 @@ try:
         def typed():
             c = "#flist input[data-xk=acq][data-xf='Charlie.mzML']"
             pg.fill(c, "2026-02-01"); pg.dispatch_event(c, "change")
-            pg.click("#flist th button[data-colsort=acq]")
-            assert order(pg)[0] == "Charlie", order(pg)
+            pg.click("#flist th button[data-colsort=acq]"); sorted_as(pg, ["Charlie", "Bravo", "Alpha"])
             assert pg.evaluate("NB.sampleEx['Charlie.mzML'].acq") == "2026-02-01"
             assert pg.evaluate("NB.sampleEx['Alpha.mzML']?.acq ?? null") is None, "a date read from the file is not saved as typed text"
         step("a typed value replaces the date of the file and sorts with it", typed)
         def keyboard():
             pg.focus("#flist th button[data-colsort=acq]")
             before = order(pg); pg.keyboard.press("Enter")
-            assert order(pg) != before, "Enter on the header button sorts"
-            pg.keyboard.press("Space"); assert order(pg) == before, "Space turns it round"
+            sorted_as(pg, before[::-1]); assert order(pg) != before, "Enter on the header button sorts"
+            pg.keyboard.press("Space"); sorted_as(pg, before)
             assert pg.evaluate("document.activeElement.dataset.colsort") == "acq"
         step("the sort works with the keyboard", keyboard)
         def tsv():

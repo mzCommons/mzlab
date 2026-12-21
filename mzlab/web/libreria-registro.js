@@ -7,7 +7,7 @@ const fields = [
   "proposedLevel", "proposalSubject", "decidedLevel", "reviewer", "note", "method", "massError", "massErrorUnit",
   "entropy", "cosine", "modifiedCosine", "shared", "shifted", "explained", "rank", "candidates", "tiedWith",
   "isolationShare", "isolationScans", "isolationChimeric", "isolationWindowAssumed", "isolationScope",
-  "checks", "warnings", "thresholds", "tolerancePpm", "fragmentDa", "excludedPeaks", "propertySources"
+  "checks", "warnings", "thresholds", "tolerancePpm", "fragmentDa", "excludedPeaks", "propertySources", "authors", "license"
 ];
 const columns = ["id", "previous", "revision", "updated", "status", "fileId", "file", "scan", "feature",
   "queryId", "mode", "libraryId", "library", "version", "referenceId", "accession", ...fields];
@@ -93,3 +93,6 @@ export function createLedger() {
   }
   return { append, exportRows };
 }
+
+// Both library entry points write to the same in-memory export.
+export const sessionLedger = createLedger();

@@ -30,18 +30,13 @@ for (const n of [2,3]) {
 def test_early_child_view():
     web = Path(__file__).resolve().parents[1] / "mzlab/web"
     src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
-    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}});'
+    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}, sync() {}, drop() {}});'
     src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
     subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
 pre = {tab:"pre",y:0,h:120,w:640,cur:1,el:{classList:{toggle() {}},removeAttribute() {},
   removeEventListener() {},querySelectorAll: () => [],querySelector: () => null}};
 E.panels.push(pre,{tab:"pre",y:126,h:120},{tab:"other",y:400,h:300});
 shownKey = "sample"; lastCur = pre.cur;
-function packet(k, fields = {}) {
-  const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
-  const text = new TextEncoder().encode(JSON.stringify(h)), b = new Uint8Array(4+text.length+32);
-  new DataView(b.buffer).setUint32(0,text.length,true); b.set(text,4); return b.buffer;
-}
 const product = (parent, fields) => packet(parent+1, {level:2,parent,prec:250,parentSource:"master",...fields});
 let reply = {}, release;
 window.MZLAB_LR = {earlyScan: (_,q) => {
@@ -85,10 +80,17 @@ tics.set("sample",{rt:[1,2,3],y:[NaN,4,4]}); shownKey = "sample"; assert.equal(a
 reply = {}; pre = panel; lastCur = pre.cur;
 await askScan(4);
 const survey = sbox.querySelector("canvas"), ms2 = childBox.querySelector("canvas");
+const {events, range} = exerciseZoom(survey);
+chosen = null;
 adopt("full",file,640,120);
 assert.equal(take({}),undefined);
 const pair = take(panel);
 assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+assert.deepEqual(events,{});
+const next = {};
+assert.ok(spectrumAt(panel,next,file));
+assert.deepEqual(next.zoom,range);
+assert.equal(surveyZoom,null);
 assert.equal(take(panel),undefined);
 assert.equal(usableTic({rt:[1,2],y:[0,0]}),false);
 assert.equal(usableTic({rt:[1,2],y:[NaN,Infinity]}),false);
@@ -97,7 +99,117 @@ assert.equal(usableTic({rt:[1,2],tic:new Float64Array([0,5])}),true);
 """)
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_late_survey():
+    web = Path(__file__).resolve().parents[1] / "mzlab/web"
+    src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
+    stub = 'const createXicProv = () => ({panel: () => null, sync() {}, drop() {}});'
+    src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
+const panel = {y:0,h:120,w:640};
+let release;
+const UPBUSY = 1, CONVROWS = {rows:[{name:"sample"}]}, closePanel = () => {}, syncWork = () => {};
+const late = {name:"sample", early_tic:{rt:[1,2,3], y:[0,9,4]}};
+panel.tab = "pre"; E.panels = [panel]; pre = panel; shownKey = "sample";
+panel.cur = lastCur = 2;
+const calls = [];
+let cached;
+window.MZLAB_LR = {earlyTic: () => cached, earlyScan: (_,q) => {
+  calls.push(q); return new Promise(r => {release=r;});
+}};
+onIndex(late); // trace only
+cached = {apex:{rt:1}}; onIndex(late);
+cached.apex.rt = 2;
+chosen = 2; onIndex(late); chosen = null;
+panel.cur = 1; onIndex(late); panel.cur = 2;
+S.sess = true; onIndex(late); S.sess = false;
+onIndex({...late,name:"other"});
+assert.deepEqual(calls,[]);
+onIndex(late); onIndex(late);
+assert.deepEqual(calls,[{rt:2}]);
+panel.cur = 3; release(packet(1)); await Promise.resolve();
+assert.equal(scan,null);
+panel.cur = 2; onIndex(late);
+assert.equal(calls.length,1);
+pre = {...panel}; E.panels = [pre];
+onIndex(late); release(packet(1,{polarity:0})); await Promise.resolve();
+assert.equal(scan.h.k,1); assert.equal(calls.length,2);
+onIndex(late); assert.equal(calls.length,2);
+CONVROWS.rows[0].state = "cancel"; onIndex(late);
+assert.equal(pre,null); assert.equal(scan,null);
+assert.equal(calls.length,2);
+""")
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_cached_apex_selection_and_relative_zoom():
+    src = (Path(__file__).resolve().parents[1] / "mzlab/web/tic-provvisorio.js").read_text()
+    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}, wire() {}});'
+    src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
+const hostWidth = () => 640, syncWork = ctl, fitWidth = ctl, noExt = x => x;
+const hd = {insertBefore() {}, querySelector: () => null};
+const addPanel = (_,p) => {
+  p.el = {classList:{toggle() {}}, addEventListener, removeEventListener() {}, setAttribute() {},
+    removeAttribute() {}, querySelectorAll: () => [], querySelector: q => q === ".hd" ? hd : null};
+  E.panels = [p]; return p;
+};
+const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:5, ms1:5, ms2:0};
+const cached = {rt:2, buf:packet(1,{polarity:0})};
+window.MZLAB_LR = {earlyTic: () => ({apex:cached}), earlyScan: (_,q) => q.rt===2 ? cached.buf : null};
+I18N.t = (key,v={}) => key==="load.sprov.pending" ? "pending "+v.rt : v.rt;
+for (const zoom of [null,[10,60]]) {
+  const values = [39,390,78];
+  tics.set("sample",{rt:[1,2,3],y:values}); shownKey="sample";
+  create(); await Promise.resolve();
+  assert.equal(pre.norm100,true);
+  assert.deepEqual(pre._pre().y,[39,390,78]);
+  const first = sbox;
+  for (const rt of [3,2,1]) {
+    pre.cur=rt; follow(); frame(); await Promise.resolve();
+    assert.equal(sbox,first); assert.ok(first.isConnected);
+    assert.equal(scan.h.rt,2);
+    assert.equal(first.querySelector("h3").textContent,rt===2?"MS¹ · 2":"MS¹ · 2 · pending "+rt);
+  }
+  pre.zoom=[0.5,2.5]; pre.zoomY=zoom;
+  const panel=adopt("full",file,640,120), sp={};
+  assert.equal(!!panel.norm100,!!zoom);
+  assert.deepEqual(panel.zoomY,zoom); assert.deepEqual(panel.zoom,[0.5,2.5]);
+  assert.equal(take(panel),undefined);
+  assert.equal(spectrumAt(panel,sp,file),true);
+  assert.equal((sp.r0+sp.r1)/2,1);
+  assert.equal(pendingSelection,false);
+}
+""")
+
+
 BROWSER = r"""
+function exerciseZoom(survey) {
+  const events = {};
+  survey.addEventListener = (name, fn, options) => {
+    events[name] = fn;
+    options.signal.addEventListener("abort", () => delete events[name]);
+  };
+  survey.setPointerCapture = () => {};
+  survey.getBoundingClientRect = () => ({left:0});
+  bindSurvey(survey);
+  const down = () => events.pointerdown({button:0, isPrimary:true, pointerId:3, clientX:450});
+  down(); events.pointercancel(); events.pointerup({pointerId:3, clientX:120});
+  assert.equal(surveyZoom,null);
+  down(); events.pointerup({pointerId:3, clientX:120});
+  assert.ok(surveyZoom[0] < surveyZoom[1]);
+  events.dblclick();
+  assert.equal(surveyZoom,null);
+  events.keydown({key:"+",preventDefault(){},stopPropagation(){}});
+  const range = surveyZoom;
+  assert.ok(range && range[0] < range[1]);
+  return {events, range};
+}
+function packet(k, fields = {}) {
+  const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
+  const text = new TextEncoder().encode(JSON.stringify(h)), b = new Uint8Array(4+text.length+32);
+  new DataView(b.buffer).setUint32(0,text.length,true); b.set(text,4); return b.buffer;
+}
 import assert from "node:assert/strict";
 const addEventListener = () => {}, S = {}, E = {panels:[]}, pnlGap = () => 6;
 const window = {ticSpecHeights: () => [120,140]}, I18N = {fix: String, t: (_, v = {}) => v.prec ?? v.rt};

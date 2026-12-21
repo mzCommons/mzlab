@@ -127,6 +127,16 @@ fn index_whole(ole: &Ole, fam: Fam, need: u64, m: &mzlab_core::readers::Member) 
     Ok(())
 }
 
+/// The Q-TOF storage holds spectra (`Profile Data` or `Centroid Data` with bytes), whatever the other storages say.
+fn holds_qtof(ole: &Ole) -> bool {
+    ["Profile Data", "Centroid Data", "MS Raw Data"]
+        .iter()
+        .any(|n| {
+            ole.read(&format!("QTFL RawData/{n}"))
+                .is_some_and(|b| !b.is_empty())
+        })
+}
+
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let refused = fs.not_accepted();
     let (i, c) = find(&mut fs).ok_or(refused)?;
@@ -157,9 +167,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let ole = Ole::open(data, &m.name, limits)?;
     let cut = ole.cut_short();
     let Some(fam) = load::choose(&ole) else {
-        return Err(refusal(match c {
-            Content::QTof => "Q-TOF data (QTFL RawData) are not read: their m/z could not be checked against a reference",
-            _ => "the file holds no mass spectrometer data",
+        // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`: it is told as Q-TOF, not as "no data"
+        let qtof = matches!(c, Content::QTof) || holds_qtof(&ole);
+        return Err(refusal(if qtof {
+            "Q-TOF data (QTFL RawData) are not read: their m/z could not be checked against a reference"
+        } else {
+            "the file holds no mass spectrometer data"
         }));
     };
     if let Some(need) = cut {

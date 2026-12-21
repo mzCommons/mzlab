@@ -79,6 +79,18 @@ pub fn variant(fs: &mut FileSet) -> bool {
     else {
         return false;
     };
+    // a record that holds several spectra (a dual-mode TOF keeps the profile and the peak list): not the 16-byte GC layout
+    let scans = find(fs, TS).map_or(0, |t| {
+        let xml = fs.testa(t, (fs.members[t].dim as usize).min(1 << 20));
+        crate::agilent::info::segments(&xml)
+            .iter()
+            .map(|s| s.scans)
+            .sum::<usize>()
+    });
+    let rest = (fs.members[i].dim as usize).saturating_sub(start as usize);
+    if scans > 0 && rest.is_multiple_of(scans) && layout.spectra_of(rest / scans).is_some() {
+        return true;
+    }
     let n = layout.record_len;
     let bytes = fs.testa(i, start as usize + VARIANT_SCANS * n);
     bytes.get(start as usize..).is_some_and(|rest| {

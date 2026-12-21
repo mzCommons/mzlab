@@ -258,3 +258,44 @@ dir.list = async () => Object.keys(age).map(k => ({ name: k, size: 1, mtime: NOW
 const n = await S.auto.sweep(dir, NOW);
 return { n, left: Object.keys(dir.files).map(k => k.slice(7)).sort() };""")
     assert r["n"] == 4 and r["left"] == ["a.001.piece", "a.mzlib", "a.mzlib.pkg.json", "autoupdate.json"]
+
+
+def test_wire_slim_and_full_have_separate_checks_and_resume_after_restore_error():
+    r = run(SETUP + """
+const pk = mk(7, "1"), dir = dirMem(), pkg = pk.pkg, data = new Uint8Array([5,6,7]), full = mk(9,"2").w;
+pkg.index = "rebuild"; pkg.full = {size:full.length,sha256:hex(full)};
+const piece = {file:pkg.id+"/zstd/000.bin", size:data.length, sha256:hex(data)};
+pkg.transport = {format:"mzlt/1", size:piece.size, sha256:piece.sha256, pieces:[piece]};
+const parse = () => S.parseCatalog(JSON.stringify({format:"libraries/2",libraries:[pkg]}));
+parse(); piece.file = "other/zstd/000.bin";
+try { parse(); return false; } catch(e) { if(e.key !== "lib.dl.err.catalog") return false; }
+piece.file = pkg.id+"/zstd/000.bin";
+const sv = server({pkg:pkg.transport,ps:[data]}), totals = [], final = pkg.id+".mzlib";
+const opts = {dir,pkg,base:"http://x/", fetchFn:sv.fetchFn,onProgress:p=>totals.push(p.total),complete:(d,k)=>d.write(k,full)};
+await dir.write(final, data);
+try { await S.downloadPackage({...opts,restore:()=>{throw new Error("quota")}}); return false; } catch(e) { if(e.message!=="quota") return false; }
+if(hex(dir.files[final])!==hex(data)) return false;
+await S.downloadPackage({...opts,restore:(d,k)=>d.write(k,pk.w)});
+if(sv.hits[piece.file]!==1 || !totals.every(n=>n===3)) return false;
+try { await S.downloadPackage({...opts,restore:(d,k)=>d.write(k,full)}); return false; } catch(e) { if(e.key!=="lib.dl.err.hash") return false; }
+if(hex(dir.files[final])!==hex(full)) return false;
+await S.downloadPackage({...opts, fetchFn:server(pk).fetchFn});
+return hex(dir.files[final])===hex(full);""")
+    assert r
+
+
+def test_explicit_coverage_excludes_pseudo_ei_repeats_and_installed_groups():
+    module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
+    script = """
+const p = (id, polarity, profile) => ({id, polarity, profile, kind:"experimental", spectra:7, size:9, full:{size:20},transport:{format:"mzlt/1",size:5}});
+const avail = {cat:{libraries:[p("mzlab-pos",1),p("mzlab-neg",-1),p("mzlab-ei",1),p("msnlib-best-pos",1,"best"),p("mzlab-mona",0),
+  p("mzlab-expanded-pos",1,"expanded"),p("msnlib-single-pos",1,"single"),p("msnlib-pseudo-pos",1,"pseudo"),p("msnlib-best-neg",-1,"best")]},
+  avail:[{id:"msnlib-best-pos",stato:"local"},{id:"msnlib-single-pos",stato:"installed"},{id:"mzlab-neg",stato:"update"}]};
+console.log(JSON.stringify([1,-1,0].map(pol=>{
+  const r=coveragePlan(avail,pol);
+  return [r.todo.map(p=>p.id),r.slots,r.bytes,r.disk,r.spectra];
+})));"""
+    code = module + script
+    data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code]))
+    assert data == [[["mzlab-expanded-pos"], 1, 5, 20, 7], [["mzlab-neg", "msnlib-best-neg"], 1, 10, 40, 14],
+                    [["mzlab-neg", "mzlab-mona", "mzlab-expanded-pos", "msnlib-best-neg"], 3, 20, 80, 28]]

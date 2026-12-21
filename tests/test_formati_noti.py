@@ -29,6 +29,7 @@ def node(js: str):
     ("analysis.tdf", "Bruker .tdf / .tsf", "read"),
     ("x.lcd", "Shimadzu .lcd / .qgd", "read"),
     ("x.lcdx", "Shimadzu .lcdx", "unsupported"),
+    ("run.mzPeak", "PSI mzPeak", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")
@@ -44,7 +45,7 @@ def test_table_agrees_with_other_lists():
     exts = node("F.FORMATI.map(f=>f.ext)")
     order = (ROOT / "crates/mzlab-core/src/samples/order.rs").read_text(encoding="utf-8")
     rust = set(re.findall(r'"(\w+)"', re.search(r"const EXT: \[&str; \d+\] = \[(.*?)\];", order, re.S).group(1)))
-    assert {"raw", "wiff", "wiff2", "d", "cdf"} <= rust and {"raw", "wiff", "wiff2", "d", "cdf"} <= {e.lstrip(".") for e in exts}
+    assert {"raw", "wiff", "wiff2", "d", "cdf", "mzpeak"} <= rust and {"raw", "wiff", "wiff2", "d", "cdf", "mzpeak"} <= {e.lstrip(".") for e in exts}
     conv = (ROOT / "tools/converti.py").read_text(encoding="utf-8")
     assert all(e in exts for e in re.findall(r'"(\.wiff2?)"', conv))
     # every extension of the table is a file-like word of the bug report (no file name in a report)

@@ -1,5 +1,5 @@
 """Session revisions and spreadsheet-safe local exports with synthetic library records."""
-# covers: mzlab/web/libreria-registro.js
+# covers: mzlab/web/libreria-registro.js, mzlab/web/ident-assign.js, mzlab/web/libreria-review.js
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -50,11 +50,58 @@ def exercise(page):
     assert json.loads(row["thresholds"]) == rows[0]["thresholds"]
 
 
+
+def decisions(page):
+    def serve(route):
+        path = route.request.url.removeprefix("http://localhost/")
+        if not path:
+            route.fulfill(content_type="text/html", body="<main><div id=idn-asg><button id=idn-assign></button><button id=idn-asg-clear></button></div></main>")
+        elif path in {"ident-assign.js", "ident-campagna.js", "mol-svg.js", "libreria-review.js", "libreria-registro.js"}:
+            route.fulfill(content_type="text/javascript", path=WEB / path)
+        else:
+            route.abort()
+
+    page.route("**/*", serve)
+    page.goto("http://localhost/")
+    page.evaluate("""async () => {
+      window.I18N = {t:k=>k};
+      const {wireAssign} = await import('/ident-assign.js');
+      const {reviewButton} = await import('/libreria-review.js');
+      const {sessionLedger} = await import('/libreria-registro.js');
+      const a = {name:'A',lib:'Ref',accession:'one',ent:0.91,properties:[{key:'pKa',value:4,source:'reference'}]};
+      const q = {f:{file:'/private/test.mzML'},sid:0,rt:4,prec:110,pol:1,peaks:[[100,2]]};
+      const res = {key:'q',results:[a,{...a,accession:'two'}],mode:'identity',flags:['check']};
+      const root = document.querySelector('main');
+      const bind = i => wireAssign(root,res,i,()=>{},null,q,[99]);
+      bind(0);
+      window.rows = () => JSON.parse(sessionLedger.exportRows().json).rows;
+      if(rows().length) throw Error('display must never assign');
+      root.querySelector('#idn-assign').click();
+      bind(1);
+      root.querySelector('#idn-asg-clear').click();
+      const st = {prec:110,sel:{k:'id'},res,lv:{gates:[{id:'score',ok:true}]},
+        record:(scope,row)=>sessionLedger.append(scope,row)};
+      reviewButton(root,{q,st,d:{open:true}},a);
+    }""")
+    page.locator("[data-review=open]").click()
+    page.locator("dialog select").select_option("rejected")
+    page.get_by_role("button", name="lw.review.save").click()
+    rows = page.evaluate("rows()")
+    assert [r["status"] for r in rows] == ["assigned", "cleared", "rejected"]
+    assert rows[1]["previous"] == rows[0]["id"] and rows[1]["accession"] == "one"
+    assert rows[0]["excludedPeaks"] == [99] and rows[0]["scan"] == 0
+    assert rows[2]["propertySources"][0]["source"] == "reference" and rows[2]["checks"][0]["ok"]
+    assert "/private/" not in json.dumps(rows)
+    page.locator("[data-review=open]").click()
+    assert page.locator("dialog select").input_value() == "rejected"
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         try:
             exercise(browser.new_page(offline=True))
+            decisions(browser.new_page(offline=True))
         finally:
             browser.close()
     print("OK library session revisions and exports")

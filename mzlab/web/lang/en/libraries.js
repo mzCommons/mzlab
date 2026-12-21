@@ -1,4 +1,7 @@
 I18N.add("en", {
+  "lib.cover.title": "All experimental MS2",
+  "lib.cover.disk": "{n} spectra · {mb} MB on disk",
+  "lib.cover.limit": "Selection exceeds 16 active libraries. Choose individual packages below.",
   "lib.err.archive": "invalid archive",
   "lib.err.notFound": "library not found",
   "lib.err.unsupported": "This format cannot be read: export the library as MSP (in NIST MS Search: Library Export, MSP format).",

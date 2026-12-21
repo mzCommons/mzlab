@@ -1,7 +1,7 @@
 """Selected library structures, local OpenChemLib properties and the Draw handoff."""
-# covers: mzlab/web/libreria-struttura.js, mzlab/web/mol-svg.js
+# covers: mzlab/web/libreria-struttura.js, mzlab/web/mol-svg.js, mzlab/web/disegno-pulito.js
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from lib import Run, sync_playwright
 
 WEB = Path(__file__).resolve().parents[1] / "mzlab" / "web"
 
@@ -73,11 +73,49 @@ def exercise(page):
     assert not unexpected, unexpected
 
 
+def draw_handoff(page):
+    page.click("#nav [data-v=draw]")
+    page.wait_for_function("window.TPDraw && TPDraw.ready()", timeout=90000)
+    page.evaluate("""async () => {
+      const {structureController} = await import('/static/libreria-struttura.js');
+      window.reference = structureController(() => {});
+      await reference.select({lib:'test', accession:'A', smiles:'CCO'});
+    }""")
+    assert page.evaluate("reference.openDraw()") is True
+    page.evaluate("document.querySelector('#kframe').contentWindow.ketcher.addFragment('N')")
+    dirty = "!window.dispatchEvent(new Event('beforeunload', {cancelable:true}))"
+    page.wait_for_function(dirty)
+    before = page.evaluate("TPDraw.smiles()")
+    assert before and "N" in before and "O" in before
+    page.evaluate("reference.select({lib:'test', accession:'B', smiles:'C[C@H](O)Cl'})")
+
+    def ask():
+        page.evaluate("() => { window.handoff = reference.openDraw(); }")
+        page.locator("#draw-unsaved #mm-no").wait_for()
+        assert page.evaluate("document.activeElement.id") == "mm-no"
+
+    ask()
+    page.keyboard.press("Escape")
+    assert page.evaluate("window.handoff") is False
+    assert page.evaluate("TPDraw.smiles()") == before and page.evaluate(dirty)
+    ask()
+    page.click("#draw-unsaved #mm-drop")
+    assert page.evaluate("window.handoff") is True
+    assert not page.evaluate(dirty)
+    assert page.evaluate("""async () => {
+      const engine = await (await import('/static/mol-svg.js')).ocl();
+      const id = s => engine.Molecule.fromSmiles(s).getIDCode();
+      return id(await TPDraw.smiles()) === id('C[C@H](O)Cl');
+    }"""), "Draw must receive the selected stereoisomer"
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        run = Run(port=8934, wd="/tmp/wd_lib_structure")
         try:
-            exercise(browser.new_page())
+            draw_handoff(run.page(pw))
+            assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
+            exercise(run.b.new_page())
         finally:
-            browser.close()
+            run.close()
     print("OK local reference structure, properties and Draw handoff")

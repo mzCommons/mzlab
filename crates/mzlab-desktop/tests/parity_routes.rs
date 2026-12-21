@@ -182,6 +182,11 @@ fn plan() -> Vec<Value> {
     steps.push(json!({"op": "lr_elements"}));
     steps.extend(route_steps::search_steps());
     steps.extend(route_steps::oplog_and_sample_steps());
+    // the exact lookup of a scan by identity: no scan has the id, and a reader number must be a whole number
+    steps.extend([
+        json!({"op": "route", "slot": 0, "path": "/api/nearest_scan", "query": "?k=0&rt=0.5&level=1&exact=1&native=no-such-scan"}),
+        json!({"op": "route", "slot": 0, "path": "/api/nearest_scan", "query": "?k=0&rt=0.5&level=1&exact=1&scank=-1"}),
+    ]);
     steps.extend([
         json!({"op": "tic", "slot": 8, "level": 1, "px": 0}),
         json!({"op": "xic", "slot": 8, "level": 1, "mz": 300.0, "tol": 0.5, "px": 0}),

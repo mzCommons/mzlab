@@ -165,6 +165,7 @@ function focusAfterClose(/** @type {boolean} */ had) {
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
   const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
+  const primary = p.dda != null && !p.extra && E.panels.some((/** @type {Pannello} */ x) => x.id === p.dda && x.duo === p.id);
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
@@ -177,6 +178,12 @@ function closePanelWithUndo(p) {
     const sp = JSON.parse(snapshot); sp.y = (sp.y || 0) - 0.5;  // ahead of the panels that moved up into its place (relayout sorts by y)
     const q = reopenPanel(sp);
     for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some((/** @type {Pannello} */ x) => x.id === rel[k]) ? rel[k] : null;
+    // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
+    if (q.dda != null && !q.extra) {
+      const survey = E.panels.find((/** @type {Pannello} */ x) => x.id === q.dda);
+      if (primary && survey && survey.duo == null) survey.duo = q.id;
+      else q.extra = true;
+    }
     HISTORY.follow(cur, q); cur = q; after(); ctl(q); redrawAll();
   } });
 }

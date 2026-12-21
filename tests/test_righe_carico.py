@@ -83,3 +83,19 @@ def test_unknown_total_is_not_zero_percent():
     log.unknown = row("a.mzML").bar.getAttribute("aria-valuenow");
     a.pc = 0; CONVROWS.fill(a); log.zero = row("a.mzML").bar.getAttribute("aria-valuenow");""")
     assert out["unknown"] is None and out["zero"] == "0"
+
+
+@needs_node
+def test_retry_appears_on_failure_during_a_batch_and_reuses_the_picker():
+    out = run("""
+    const button = el();
+    globalThis.pickFiles = () => { log.picked = true; };
+    box.querySelectorAll = s => s === "[data-up-retry]" && html.includes("data-up-retry") ? [button] : [];
+    CONVROWS.rows.push(b); UPROWS.paint();
+    log.initial = html.includes("data-up-retry");
+    b.state = "fail"; CONVROWS.fill(b);
+    log.retry = (html.match(/data-up-retry/g) || []).length;
+    button.onclick(); log.state = b.state;
+    b.state = "read"; UPROWS.paint(); log.again = html.includes("data-up-retry");
+    """)
+    assert out == {"writes": 3, "reads": 0, "initial": False, "retry": 1, "picked": True, "state": "fail", "again": False}

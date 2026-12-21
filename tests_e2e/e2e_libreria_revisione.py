@@ -73,9 +73,9 @@ def setup_review(page):
       const lv = {why:'none',best:a,gates:[{ok:false,txt:'2 vs 6'}]};
       if(m.reason(lv,[],{}).indexOf('2 vs 6') < 0) throw Error('missing threshold');
       if(!m.reason({why:'empty'},[{mcos:0.21},{mcos:0.45}],{analog_mcos_min:0.6}).includes('0.450')) throw Error('wrong analog');
-      m.acquisition(view,{clear(){},load(q,draw){draw({rt:1.9,precursor:50,center:50.1,aggregate:{share:0.73,scans:3,assumed:true},bounds:{lo:49,hi:51},
+      m.acquisition(view,{clear(){},load(q,draw){draw({rt:1.9,precursor:50,center:50.1,aggregate:{share:0.73,scans:3,assumed:true},bounds:{lo:49.5,hi:51},
         xic:{mz:50,toleranceDa:0.002,rt:[0,1,1.5,2,2.5,3,4],y:[0,100,0,50,0,30,0]},
-        ms1:{source:'nearest',rt:1.8,offsetMin:-0.1,mz:[49.5,50],y:[50,100]}})}});
+        ms1:{source:'nearest',rt:1.8,offsetMin:-0.1,mz:[49.4,49.5,49.50001,50,50.2,50.5,51,51.1],y:[70,50,4,100,NaN,0,20,80]}})}});
     }""")
     return errors
 
@@ -97,7 +97,7 @@ def exercise(page):
     page.locator("input[type=search]").fill("beta")
     assert page.locator("tr.row:visible").all_text_contents() == ["Beta0.8"]
     assert "outside" in page.locator("output").inner_text() and page.evaluate("intact()")
-    page.locator("summary").click()
+    page.locator(".lw-tools summary").click()
     page.locator("input[type=checkbox]").uncheck()
     assert page.locator("th:visible").count() == 1
     page.get_by_text("Reset view").click()
@@ -113,9 +113,21 @@ def exercise(page):
     page.get_by_text("Expand", exact=True).first.click()
     assert page.locator(".lw-wide").count() == 1
     page.get_by_text("Collapse", exact=True).click()
-    for width, height in [(1440, 900), (1024, 768), (768, 1024), (640, 400), (390, 844)]:
+    # The window is asymmetric. Padded chart margins, non-finite and zero samples are not neighbors.
+    survey = page.locator(".lw-quality figure").last
+    summary = survey.locator("summary")
+    assert summary.count() == 1 and not survey.locator("table").count()
+    summary.press("Enter")
+    table = survey.get_by_role("table", name="Selected ion m/z 50.0000")
+    table.wait_for(timeout=3000)
+    assert table.get_by_role("columnheader").all_text_contents() == ["m/z", "Intensity"]
+    # Two distinct measurements share one display pixel. The list must preserve both.
+    assert table.locator("tbody td").all_text_contents() == ["49.5000", "50", "49.50001", "4", "50.0000", "100", "51.0000", "20"]
+    assert page.evaluate("intact()")
+    for width, height in [(1280, 720), (1440, 900), (1024, 768), (768, 1024), (640, 400), (390, 844)]:
         page.set_viewport_size({"width": width, "height": height})
         assert page.evaluate("libwhat.scrollWidth <= libwhat.clientWidth + 1"), width
+        assert page.locator(".lw-quality").evaluate("e => e.scrollWidth <= e.clientWidth + 1"), width
     assert not errors, errors
 
 
