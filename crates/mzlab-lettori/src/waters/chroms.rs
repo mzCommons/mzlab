@@ -109,10 +109,18 @@ fn trace(c: &mut Folder, a: &Analog, indice: usize) -> Result<Option<Chromatogra
 }
 
 /// The id of a channel of an SRM function: `SRM SIC Q1=277.1 Q3=71 ce=34 polarity=negative function=1 offset=0 name=ALA` (a SIR channel: `SIC 277.1 function=… offset=…`).
+/// `srm` tells the two apart: see `product`.
 /// Q1 and Q3 are the shortest decimals that give back the `f32` of `_FUNCTNS.INF`; `polarity=negative` only when `_extern.inf` says so, as in the other SRM readers.
-fn channel_id(f: &Fun, j: usize, q: Option<(f32, f32)>, ce: Option<f64>, name: &str) -> String {
+fn channel_id(
+    f: &Fun,
+    j: usize,
+    q: Option<(f32, f32)>,
+    srm: bool,
+    ce: Option<f64>,
+    name: &str,
+) -> String {
     let mut id = match q {
-        Some((q1, q3)) if q3 > 0.0 && q3 != q1 => format!("SRM SIC Q1={q1} Q3={q3}"),
+        Some((q1, q3)) if srm => format!("SRM SIC Q1={q1} Q3={q3}"),
         Some((q1, _)) => format!("SIC {q1}"),
         None => "SRM SIC".to_string(),
     };
@@ -164,6 +172,10 @@ fn channels(l: &mut WatersReader, i: usize, first_one: usize) -> Result<Option<V
         }
     }
     let can = f.f.channels();
+    // A function with a product unlike its precursor is MRM, so a channel with Q3 = Q1 there is a transition too (a parent
+    // that is not fragmented). In a SIR function every Q3 is Q1 or zero.
+    let mrm = can.iter().any(|c| c.1 > 0.0 && c.1 != c.0);
+    let product = |c: (f32, f32)| c.1 > 0.0 && (mrm || c.1 != c.0);
     let out = col
         .into_iter()
         .enumerate()
@@ -173,14 +185,14 @@ fn channels(l: &mut WatersReader, i: usize, first_one: usize) -> Result<Option<V
             let name = f.names.get(j).map_or("", String::as_str);
             Chromatogram {
                 index: first_one + j,
-                id: channel_id(f, j, q, ce, name),
-                kind: if q.is_some_and(|(a, b)| b > 0.0 && b != a) {
+                id: channel_id(f, j, q, q.is_some_and(product), ce, name),
+                kind: if q.is_some_and(product) {
                     ChromKind::Srm
                 } else {
                     ChromKind::Sic
                 },
                 q1: q.map(|c| decimal(c.0)),
-                q3: q.filter(|c| c.1 > 0.0 && c.1 != c.0).map(|c| decimal(c.1)),
+                q3: q.filter(|&c| product(c)).map(|c| decimal(c.1)),
                 unit: UNITS.into(),
                 time,
                 intensity,
