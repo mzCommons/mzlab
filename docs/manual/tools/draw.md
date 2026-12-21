@@ -9,7 +9,7 @@ The Drawing view holds the Ketcher chemical editor, for molecules, fragments and
 - The formula and the monoisotopic mass under each structure.
 - The Δm above each arrow, the mass difference between the two structures it joins.
 - An XIC of a drawn structure opens with the same window as everywhere else.
-- «Editor tools» chooses which Ketcher tools are visible.
+- "Editor tools" chooses which Ketcher tools are visible.
 
 ## Saving
 
@@ -21,6 +21,6 @@ Structures can also be checked and labelled from the command line (`mzlab-cli mo
 
 The cards beside the editor work on the structure on the canvas, and each has a command in `mzlab-cli mol`:
 
-- [Check and stereodescriptors](draw-check.md): «Drawing check» and «Stereodescriptors (CIP)».
-- [Substructure search and evidence colours](draw-search.md): «Substructure search» and «Evidence colours».
-- [Cuts, mechanism and formula](draw-pieces.md): «Bond cuts», «Mechanism» and «Formula analysis».
+- [Check and stereodescriptors](draw-check.md): "Drawing check" and "Stereodescriptors (CIP)".
+- [Substructure search and evidence colours](draw-search.md): "Substructure search" and "Evidence colours".
+- [Cuts, mechanism and formula](draw-pieces.md): "Bond cuts", "Mechanism" and "Formula analysis".

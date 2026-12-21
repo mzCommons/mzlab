@@ -30,7 +30,7 @@ Each row is a file, with its colour in the plots. The list has one group per exp
 
 ## Panels
 
-The row above the plots opens new panels below the others: «+ Chromatogram», «+ Spectrum», «+ RT-m/z map» and, with MRM files, «+ MRM transitions». «XIC» in the panel bar extracts an ion. «Method» at the right shows the acquisition method. Each panel closes with ×.
+The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
 - The panel bar holds smoothing, background correction, integration, Download (image, or data for Excel) and full screen.
@@ -42,4 +42,4 @@ The gear opens Settings: light or dark theme and its colour tint, text size, acc
 
 ## The information button
 
-The «i» in the header shows the version, a link to this documentation, the download of the desktop app and «How to cite», which copies the citation with its DOI.
+The "i" in the header shows the version, a link to this documentation, the download of the desktop app and "How to cite", which copies the citation with its DOI.

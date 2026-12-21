@@ -8,7 +8,7 @@
 - Desktop app: update checks contact the official site and GitHub releases. User-initiated reports use the same feedback host. Files are read from disk.
 - See [GitHub privacy](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Cloudflare privacy](https://www.cloudflare.com/privacypolicy/) for provider practices.
 - Reports: in public issues, do not attach laboratory data or personal data.
-- Donating a file: the «Donate this file» link, shown when a file cannot be read fully, opens a public form on GitHub. The format, size, version and error message travel in the link so the form is filled in; the file name and paths do not. Nothing is published until you submit the form yourself, and mzLab never uploads the file. See [send-files.md](send-files.md).
+- Donating a file: the "Donate this file" link, shown when a file cannot be read fully, opens a public form on GitHub. The format, size, version and error message travel in the link so the form is filled in; the file name and paths do not. Nothing is published until you submit the form yourself, and mzLab never uploads the file. See [send-files.md](send-files.md).
 - Questions about privacy: open a private report at <https://github.com/mzCommons/mzlab/security/advisories/new> (as in [SECURITY.md](../../SECURITY.md)).
 
 <!-- assistant-on: when the public assistant is switched on (proxy PHASE above "0" and its host added to the security policy), replace this comment with the section below, unchanged. tests/test_privacy_csp.py fails until then.
@@ -17,5 +17,5 @@
 - What it sends: your messages, and a summary mzLab computes from your open files (instrument, acquisition, peak and parameter numbers; file names replaced by f1, f2…). Raw files never leave your computer.
 - To whom: mzLab's relay on Cloudflare, which passes the request to Anthropic's Claude. Anthropic processes it under its commercial API terms and does not train on it.
 - What is kept: nothing by mzLab. The relay writes no log; for its spending limits it keeps a counter on a scrambled IP (a hash with a salt that changes every day), deleted every 24 hours.
-- To avoid it: do not turn the assistant on, or press «Revoke consent and turn off» in its settings.
+- To avoid it: do not turn the assistant on, or press "Revoke consent and turn off" in its settings.
 -->

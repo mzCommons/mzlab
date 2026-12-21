@@ -1,6 +1,6 @@
 # How the mzLab libraries are built
 
-The window «Spectral libraries» offers three libraries made by mzLab: **mzLab · ESI+ · MS²**, **mzLab · ESI− · MS²** and **mzLab · GC-EI**. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which licence, and how to build them again.
+The window "Spectral libraries" offers three libraries made by mzLab: **mzLab · ESI+ · MS²**, **mzLab · ESI− · MS²** and **mzLab · GC-EI**. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which licence, and how to build them again.
 
 ## Sources and licences
 
@@ -32,7 +32,7 @@ Sources and their release or version:
 
 ## What stays out
 
-mzLab keeps a record only if its own licence is CC0, CC BY, CC BY-SA or the German «Data licence Germany – attribution – Version 2.0». The rule fails closed: a record with no licence, with a non-commercial licence, or with a text mzLab cannot read is left out. Libraries with such terms (for example NIST and Wiley) are not part of the packages. You can still load your own copy in the window; mzLab reads it on your computer and sends nothing.
+mzLab keeps a record only if its own licence is CC0, CC BY, CC BY-SA or the German "Data licence Germany – attribution – Version 2.0". The rule fails closed: a record with no licence, with a non-commercial licence, or with a text mzLab cannot read is left out. Libraries with such terms (for example NIST and Wiley) are not part of the packages. You can still load your own copy in the window; mzLab reads it on your computer and sends nothing.
 
 Other filters:
 
@@ -64,7 +64,7 @@ Two checks protect the download. Each 4 MiB piece has a SHA-256 hash, and the fi
 | ESI− | 2026.03+f86eeca2 | `49e4a16d…3a0c8ace` | 23.4 MB |
 | GC-EI | 2026.03+7dad1445 | `65176230…e20f99be` | 7.7 MB |
 
-Each package folder has a `LICENSE.txt` with the sources, the licences and the note «converted and merged by mzLab». Each spectrum keeps its accession (MassBank `MSBNK-…`, GNPS `CCMSLIB…`) and its own licence. The package as a whole is used under CC BY-SA 4.0, because it holds CC BY-SA records.
+Each package folder has a `LICENSE.txt` with the sources, the licences and the note "converted and merged by mzLab". Each spectrum keeps its accession (MassBank `MSBNK-…`, GNPS `CCMSLIB…`) and its own licence. The package as a whole is used under CC BY-SA 4.0, because it holds CC BY-SA records.
 
 ## Cite and give credit
 

@@ -10,11 +10,11 @@ What was tried for each file format, and what was compared with an independent c
 
 ## Use
 
-Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet. The reader modules for Waters, Shimadzu and Bruker files are downloaded the first time you open such a file, then kept for offline use. The site can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
+Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet. The reader modules for Waters, Shimadzu and Bruker files are downloaded the first time you open such a file, then kept for offline use. The site can be installed as an app (Chrome/Edge: "Install" in the address bar; Safari: Add to Dock or to the Home screen).
 
 - The desktop app (Mac, Windows, Linux) and the command line are on the [latest release](https://github.com/mzCommons/mzlab/releases/latest); [`DOWNLOAD.md`](DOWNLOAD.md) lists the files and [`docs/download-app.md`](docs/download-app.md) explains how to open the app the first time. A build of the newest `main` for testers (unsigned, not a release) is at <https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt>.
 - Your files never leave your computer: the page sends them to no server and collects no visitor data (GitHub, which hosts the site, keeps its own request logs: [`docs/users/privacy.md`](docs/users/privacy.md)). Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
-- Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
+- Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use "Load more files"; check times and types in the file table. With no files: "Try example files".
 - Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software. What has an independent check, function by function, is on one page: [`docs/users/validation.md`](docs/users/validation.md).
 - AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)); no app is needed: [use mzLab from Claude in 5 minutes](docs/use-with-claude.md). Reproducible multi-step plans (Flow) run from the command line; the site's interface does not show them for now.
 - New to MRM quantification? A [15-minute tutorial](docs/users/tutorial-mrm.md) walks through it on the example files, in the browser and from the command line.
@@ -25,8 +25,8 @@ Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firef
 ## The tabs
 
 - Data: chromatograms (TIC, BPC, XIC, MRM), spectra, RT×m/z map, separate Full Scan / MS2 / MRM tabs, high-resolution files (Orbitrap, Q-TOF) and DDA; peak integration with a table exportable to Excel (.xlsx), background correction, m/z calculator, periodic table, adducts, neutral losses, comparison of MS2 with spectral libraries.
-- Draw: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in «Editor tools»; export to PNG, JPEG, SVG and .ket.
-- The «i» at the top opens the information.
+- Draw: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in "Editor tools"; export to PNG, JPEG, SVG and .ket.
+- The "i" at the top opens the information.
 
 With unit resolution an m/z is a candidate, not an identification.
 
@@ -50,7 +50,7 @@ Repository layout:
 
 The code, the tests and the technical documentation are developed with the assistance of generative AI tools (Claude Code, Anthropic), directed by the author; commits written with that assistance list it as co-author. What enters `main` is decided by the maintainer, and only after the mandatory automated tests. The program has an optional assistant (`crates/mzlab-llm`). It is opt-in and off by default: nothing runs and no request is sent unless you turn it on in Settings and give consent. All the calculation happens in the browser (or in the desktop app) with the rules written in the code.
 
-## Licences and credits
+## Licenses and credits
 
 The code is under the MIT license (`LICENSE`). Third-party material, each with its own license (texts in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md), also copied into the site):
 
@@ -63,7 +63,7 @@ The code is under the MIT license (`LICENSE`). Third-party material, each with i
 
 Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citation reminder.
 
-If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
+If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button formats it):
 
 > Cristaudo, F. *mzLab: an open-source platform for mass spectrometry data analysis*. https://mzcommons.github.io/mzlab/ (code: https://github.com/mzCommons/mzlab, MIT license). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI: it always points to the latest version; Zenodo lists the DOI of each version).
 
