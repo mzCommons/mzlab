@@ -1,7 +1,7 @@
 """Zero egress: with the AI assistant off, loading the MRM example files, opening them and moving between the tabs sends no
 request to any origin other than the page itself (no CDN, font, analytics or error-report Worker). SECURITY.md promises
 it; a new script that called out would fail here."""
-# covers: mzlab/web/index.html, SECURITY.md
+# covers: mzlab/web/index.html, .github/SECURITY.md
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from urllib.parse import urlsplit

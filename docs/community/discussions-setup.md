@@ -23,6 +23,6 @@ Title: **Welcome to the mzLab community**
 >
 > If you have files from an instrument that mzLab reads badly or not at all, describe them in Offer files. Please don't attach them, since this space is public: we'll tell you how to send them. Share only files you have the right to share and that contain no personal data. Donated files are CC0 by default, and a private option exists.
 >
-> Bugs go to the [issue tracker](https://github.com/mzCommons/mzlab/issues/new/choose). Don't post laboratory or personal data. The [Code of Conduct](https://github.com/mzCommons/mzlab/blob/main/CODE_OF_CONDUCT.md) applies here.
+> Bugs go to the [issue tracker](https://github.com/mzCommons/mzlab/issues/new/choose). Don't post laboratory or personal data. The [Code of Conduct](https://github.com/mzCommons/mzlab/blob/main/.github/CODE_OF_CONDUCT.md) applies here.
 >
 > mzLab is maintained on a best-effort basis, so replies can take a while. Thanks for stopping by.
