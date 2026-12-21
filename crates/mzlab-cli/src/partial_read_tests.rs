@@ -126,7 +126,12 @@ fn file_info_carries_the_read_report_of_a_cut_and_a_whole_file() {
 fn every_cause_of_a_reader_comes_back_from_the_cache_sidecar() {
     use crate::partial_read::{from_text, static_cause, to_text, Partial};
     use mzlab_core::readers::{Losses, EVENTS_REFUSED, RECORD_WIDTH};
-    for cause in [EVENTS_REFUSED, RECORD_WIDTH, "warn.wiff.damaged", "warn.file.truncated"] {
+    for cause in [
+        EVENTS_REFUSED,
+        RECORD_WIDTH,
+        "warn.wiff.damaged",
+        "warn.file.truncated",
+    ] {
         let lost = Losses::of(10, 4, static_cause(cause));
         let p = Partial {
             declared: 10,
