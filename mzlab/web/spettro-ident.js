@@ -3,7 +3,7 @@
 // or the spectrum has no precursor (a click then opens the libraries to download one). With libraries installed the first answer of the library search is next to it
 // as soon as the engine has it: the best candidate and its entropy score, one click for the window of all candidates («What is it?», or the results of a low-resolution
 // file). The search is the one of that window (`search` of the library worker, the engine of `spectrum match`), off the page's thread, never a verdict.
-// ES module, imported after start-up (azioni-barra.js); picchi.js calls `SPIDENT.sync(p)` after each drawing; window.SPIDENT.
+// ES module, loaded by the button row (azioni-barra.js) with the first MS² panel; spettro.js calls `SPIDENT.sync(p)` after each drawing; window.SPIDENT.
 const T = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a), WAIT = 250, W = /** @type {any} */ (window);
 /** @typedef {{ key: string, state: string, hit: any, t: any }} St */
 /** @type {WeakMap<object, St>} */ const S = new WeakMap();
@@ -18,6 +18,7 @@ const refresh = p => { if (p.el && typeof AZIONI !== "undefined") AZIONI.refresh
 const hit = p => { const s = S.get(p); return s && s.state === "hit" ? s.hit : null; };
 /** grey (aria-disabled) with a reason: no library installed, or no precursor @param {any} p */
 const reason = p => { const s = S.get(p); return s && s.state === "nolib" ? T("libid.nolib") : s && s.state === "noprec" ? T("libid.noprec") : ""; };
+const IC = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5.2"/><path d="M4.6 8.5v-2M7 8.5V4.4M9.4 8.5v-1M11 11l3.2 3.2" stroke-linecap="round"/></svg>';
 /** the text of the chip after the button: the best candidate and its entropy score, or «No match» @param {any} p */
 const chip = p => {
   const s = S.get(p); if (!s || (s.state !== "hit" && s.state !== "none")) return "";
@@ -28,6 +29,13 @@ const chipTip = p => {
   const s = S.get(p); if (!s) return "";
   return s.state === "none" ? T("libid.none.tip") : s.hit ? T("libid.hit.tip", { name: s.hit.name || "?", ent: I18N.num(s.hit.ent, 3), cos: I18N.num(s.hit.cos, 3), lib: s.hit.lib || "" }) : "";
 };
+
+/** the face of the button: the magnifier with bars, the word (the header hides it first when narrow) and, once the engine answered, the chip @param {any} p */
+const btn = p => { const c = chip(p); return IC + `<span class="libid-l">${T("libid.label")}</span>` + (c ? " " + c : ""); };
+/** the tooltip: the scores of the answer, else the reason when grey, else what the button does @param {any} p */
+const tip = p => chipTip(p) || reason(p) || T("libid.title");
+/** the accessible name: the action, then the answer when there is one @param {any} p */
+const al = p => T("libid.label") + (chipTip(p) ? ": " + chipTip(p) : "");
 
 /** ask the engine for the first answer of the scan `key` (a newer scan or a closed panel drops it) @param {any} p @param {St} s @param {string} key */
 async function ask(p, s, key) {
@@ -69,6 +77,6 @@ function press(p) {
   if (!on(p) || reason(p) === T("libid.noprec")) return;
   return /** @type {any} */ (window.LIB).searchFrom(p);
 }
-export { sync, press, hit, chip, chipTip, reason, on };
-W.SPIDENT = { sync, press, hit, chip, chipTip, reason, on };
-if (typeof E !== "undefined" && typeof AZIONI !== "undefined") for (const p of E.panels) if (on(p)) sync(p);      // panels drawn before the module came in
+export { sync, press, hit, reason, on, btn, tip, al };
+W.SPIDENT = { sync, press, hit, reason, on, btn, tip, al };
+if (typeof E !== "undefined" && typeof AZIONI !== "undefined") for (const p of E.panels) if (on(p)) { sync(p); refresh(p); }      // panels drawn before the module came in

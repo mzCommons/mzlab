@@ -34,6 +34,6 @@
 /* tight header of an MS² panel: the formulas button gives way (ellipsis, full text in its title) so the close X stays inside at 440 px */
 .pnl.spec .hd.hd-tight>[data-ms2-setup]{flex-shrink:1;min-width:3ch}
 /* «Identify in library» (spettro-ident.js): icon and word; the chip with the first answer is one short line that gives way before the controls */
-.pnl .hd .libid{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.pnl .hd .libid svg{width:14px;height:14px;flex:none}.pnl .hd.hd-ico .libid-l{display:none}
+.pnl .hd .libid{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:22em;min-width:0}.pnl .hd .libid svg{width:14px;height:14px;flex:none}.pnl .hd.hd-ico .libid-l{display:none}
 .pnl .hd .libid[aria-disabled=true]{color:var(--muted)}
-.pnl .hd .libidh{display:inline-flex;align-items:baseline;gap:6px;max-width:16em;min-width:0;white-space:nowrap}.pnl .hd .libid-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.pnl .hd .libid-sc{font-variant-numeric:tabular-nums;color:var(--muted)}.pnl .hd .libid-n{color:var(--muted)}
+.pnl .hd .libid-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.pnl .hd .libid-sc{font-variant-numeric:tabular-nums;color:var(--muted)}.pnl .hd .libid-n{color:var(--muted)}

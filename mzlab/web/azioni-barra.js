@@ -10,14 +10,13 @@
   const ic = (/** @type {string} */ w, /** @type {string} */ d) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true" focusable="false">${d}</svg>`;
   const IC_LENS = ic("1.5", '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'), IC_FULLRUN = ic("1.5", '<path d="M1.5 12.5h13"/><path d="M2.5 11c1.5 0 2-1.5 3-5s2-3.5 3 1 2 4 5 4" stroke-linecap="round"/>'), IC_TAB = ic("1.4", '<rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/>');
   const IC_BLANK = ic("1.5", '<path d="M1.5 13c2-8 4-8 6 0s4 .5 7 0" stroke-linecap="round"/><path d="M1.5 13h13" stroke-dasharray="2 2"/>');
-  const IC_LIBID = ic("1.4", '<circle cx="7" cy="7" r="5.2"/><path d="M4.6 8.5v-2M7 8.5V4.4M9.4 8.5v-1M11 11l3.2 3.2" stroke-linecap="round"/>');   // the magnifier with bars of the «MS² search» button of the information bar (barra.js idn)
   const IC_PAR = ic("1.5", '<path d="M2.5 5h11M2.5 11h11" stroke-linecap="round"/><path d="M6 3v4M10 9v4" stroke-linecap="round"/>');   // sliders: the settings of the spectrum
   // markers button, one icon per state, drawn like the markers: filled ▼ = this scan, open ▽ = a nearby scan; off = the open ▽ alone
   const IC_MK = [ic("1.5", '<path d="M2 13.5h12M8 13.5V7"/><path d="M5.2 2.2h5.6L8 6z" stroke-linejoin="round"/>'), ic("1.5", '<path d="M2 13.5h12M8 13.5V7"/><path d="M5.2 2.2h5.6L8 6z" fill="currentColor"/>'),
     ic("1.5", '<path d="M2 13.5h12M5 13.5V8M11.5 13.5V9"/><path d="M2.8 2.5h4.4L5 6.2z" fill="currentColor"/><path d="M9.3 3.5h4.4l-2.2 3.7z" stroke-linejoin="round"/>')];
   const shift = (/** @type {Ctx} */ c) => !!(c.e && c.e.shiftKey), uv = (/** @type {Ctx} */ c) => !!c.p.uv, xw = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.press(c.p, shift(c))), lens = (/** @type {Ctx} */ c) => !!window.XICBTN && XICBTN.lens.ok(c.p);
   const pop = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.pop(c.p, c.b)), B = ' type="button"', P = ' aria-haspopup="dialog"';
-  const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n], SI = () => W("SPIDENT");
+  const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n], SI = () => W("SPIDENT"), SX = (/** @type {string} */ f, /** @type {any} */ d = null) => (/** @type {Ctx} */ c) => SI()?.[f](c.p) ?? d;
   const mode = (/** @type {string} */ m) => (/** @type {Ctx} */ c) => c.p._mode(m);
   const XU = (/** @type {Ctx} */ c) => window.XICBTN ? XICBTN.ui(c.p) : { vis: !c.p.uv, off: false, pend: false, tip: T("xicbtn.title"), ion: null };   // the XIC button of a spectrum (xic-spettro.js)
   const zoomed = (/** @type {Ctx} */ c) => !!(c.p._a && (c.p.zoom || c.p.zoomY)), full = (/** @type {Ctx} */ c) => !!c.p.el?.classList.contains("max"), dw = (/** @type {Ctx} */ c) => c.p._dwUi;
@@ -62,9 +61,8 @@
     ["xicf", ["spec"], "e", "xiclens.fullrun", "=", IC_FULLRUN, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => window.XICLENS ? XICLENS.isFull() : !!UIP.xicFull, available: lens, run: () => XICBTN.setFull(!(window.XICLENS ? XICLENS.isFull() : UIP.xicFull)) }],      // peak window / whole run of the lens, reachable while the lens is off
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     // «Identify in library» and the first answer (spettro-ident.js): in every MS² and deeper spectrum header, grey with its reason, never hidden; the chip appears when the engine answered
-    ["libid", ["spec"], "e", "libid.title", "libid.label", () => IC_LIBID + `<span class="libid-l">${T("libid.label")}</span>`, "bt libid", { at: B, available: c => c.p.level > 1 && !c.p.uv, ad: c => !!SI()?.reason(c.p), tip: c => SI()?.reason(c.p) || T("libid.title"),
-      run: c => SI() ? SI().press(c.p) : loadScript("m:spettro-ident.js").then(() => SI().press(c.p)) }],
-    ["libidh", ["spec"], "e", "libid.title", "", c => SI()?.chip(c.p) ?? "", "bt libidh", { at: B, available: c => !!SI()?.chip(c.p), tip: c => SI()?.chipTip(c.p) ?? "", al: c => SI()?.chipTip(c.p) ?? "", run: c => SI()?.press(c.p) }],
+    // «Identify in library» and its first answer: thin rows; the module (spettro-ident.js) holds the icon, the texts and the logic and loads with the first MS² panel
+    ["libid", ["spec"], "e", "libid.title", "", c => SI()?.btn(c.p) ?? (loadScript("m:spettro-ident.js"), ""), "bt libid", { at: B, available: c => c.p.level > 1 && !c.p.uv, ad: SX("reason"), tip: SX("tip", ""), al: SX("al", ""), run: SX("press") }],
     ["more", ALL, "e", "panel.more.title", "=", () => typeof AZIONI_ICONE === "undefined" ? "⋯" : AZIONI_ICONE.svg("gear"), "bt hmb", { at: B + ' hidden aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
     ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "=", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
@@ -132,6 +130,6 @@
     }
     if (ch) bar.paint(p);
   };
-  const lazy = () => setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); loadScript("m:spettro-ident.js"); }, 1000);      // only after the load event: asked earlier, the scripts race the start-up (red e2e_menu_coerenti, #5056)
+  const lazy = () => setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); }, 1000);      // only after the load event: asked earlier, the scripts race the start-up (red e2e_menu_coerenti, #5056)
   if (typeof document === "undefined" || document.readyState === "complete" || !window.addEventListener) lazy(); else window.addEventListener("load", lazy, { once: true });      // «Amplify region…» of the spectrum menu (amplifica.js)
 })();

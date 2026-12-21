@@ -5,7 +5,7 @@ and the button belongs to every level from MS² up, never to a survey spectrum. 
 from lib import Run, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load, synth
 
-BTN, CHIP = ".pnl.spec .hd [data-a=libid]:not([hidden])", ".pnl.spec .hd [data-a=libidh]:not([hidden])"
+BTN = ".pnl.spec .hd [data-a=libid]:not([hidden])"
 
 
 def open_ms2(page):
@@ -30,7 +30,7 @@ def no_library(page):
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').title") == page.evaluate("I18N.t('libid.nolib')")
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').textContent.trim()") == "Identify in library"
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-label')") == "Identify in library"
-    assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libidh]').hidden"), "no answer without a library"
+    assert not page.evaluate("!!_ms2.el.querySelector('.hd [data-a=libid] .libid-name')"), "no answer without a library"
     assert not page.evaluate("!!_ms1.el.querySelector('.hd [data-a=libid]:not([hidden])')"), "a survey spectrum has no such button"
     box.click(force=True)      # Playwright treats aria-disabled as not enabled; a person can click it
     wait_for_js(page, "document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
@@ -48,14 +48,14 @@ def first_answer(page):
           peaks.map(q => q[0].toFixed(5) + '\\t' + q[1].toFixed(2)).join('\\n') + '\\n\\n';
         await LIB.call('add', {file: new File([t], 'self.msp')});
     }""")
-    wait_for_js(page, "(() => { const c = _ms2.el.querySelector('.hd [data-a=libidh]'); return c && !c.hidden; })()")
-    t = page.evaluate("_ms2.el.querySelector('.hd [data-a=libidh]').textContent")
-    assert t.startswith("Self hit") and float(t.split()[-1]) >= 0.99, t
+    wait_for_js(page, "!!_ms2.el.querySelector('.hd [data-a=libid] .libid-name')")
+    t = page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').textContent").strip()
+    assert t.startswith("Identify in library") and "Self hit" in t and float(t.split()[-1]) >= 0.99, t
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-disabled')") in (None, "false")
-    tip = page.evaluate("_ms2.el.querySelector('.hd [data-a=libidh]').title")
+    tip = page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').title")
     assert "Self hit" in tip and "entropy" in tip and "cosine" in tip, tip
     assert not asked, f"the quick answer flags no contaminant and fetches no key file: {asked}"
-    page.locator(CHIP).click()
+    page.locator(BTN).click()
     wait_for_js(page, "document.querySelector('#libwhat') && document.querySelector('#libwhat').open")
     page.evaluate("document.querySelector('#libwhat').close()")
 
@@ -68,7 +68,7 @@ def narrow(page):
     wait_for_js(page, f"{word} === 'none'")      # no room: the word goes first, the icon stays
     box = page.locator(BTN).bounding_box()
     assert box and box["width"] >= 24 and box["height"] >= 24, box
-    assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-label')") == "Identify in library"
+    assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-label')").startswith("Identify in library")
     page.set_viewport_size({"width": 1500, "height": 900})
 
 
