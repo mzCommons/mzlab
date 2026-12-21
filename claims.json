@@ -16,6 +16,19 @@
     ],
     "seen": 1797880785
   },
+  "FLOW-LEVELS": {
+    "branch": "claude/flow-levels",
+    "created": 1797881819,
+    "expires": 1797896219,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_level",
+      "crates/mzlab-feat/src/steps/ident_annot.rs",
+      "crates/mzlab-feat/tests/flow_level_states.rs"
+    ],
+    "seen": 1797881819
+  },
   "FLOW-PLAN": {
     "branch": "claude/flow-plan-6263",
     "checkout": "89bfcc53c5d34100860cd79511bbcf02",
