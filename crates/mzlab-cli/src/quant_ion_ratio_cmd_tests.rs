@@ -69,8 +69,8 @@ fn a_sample_on_the_standards_ratio_passes_and_one_far_off_fails() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     let t = String::from_utf8(o.stdout).unwrap();
     let row = |n: &str| t.lines().find(|l| l.starts_with(n)).unwrap().to_string();
-    assert!(row("ok.mzML").ends_with(",pass,pass"), "{t}");
-    assert!(row("off.mzML").ends_with(",fail,fail"), "{t}");
+    assert!(row("ok.mzML").ends_with(",pass,pass,pass"), "{t}");
+    assert!(row("off.mzML").ends_with(",fail,fail,fail"), "{t}");
     assert!(row("s1.mzML").starts_with("s1.mzML,standard,"), "{t}");
 }
 
@@ -80,7 +80,7 @@ fn json_names_its_schema_and_without_standards_it_is_a_usage_error() {
     let o = go(&f, &["--json"]);
     let t = String::from_utf8(o.stdout).unwrap();
     assert!(
-        t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\""),
+        t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\"") && t.contains("\"ratio_ok_40\""),
         "{t}"
     );
     assert_eq!(run(f).code, 2);

@@ -54,17 +54,22 @@ fn a_qualifier_is_judged_against_the_median_of_the_standards() {
         ("std3.mzML", 0.5),
         ("sample_a.mzML", 0.52),
         ("sample_b.mzML", 0.8),
+        ("sample_c.mzML", 0.65),
     ]);
     let q: Vec<&Vec<String>> = r.iter().filter(|x| x[0] == "300.1>200.1").collect();
-    assert_eq!(q.len(), 5, "{r:?}");
-    let ok = |name: &str| q.iter().find(|x| x[1] == name).unwrap()[r[0].len() - 1].clone();
+    assert_eq!(q.len(), 6, "{r:?}");
+    let ok = |name: &str| q.iter().find(|x| x[1] == name).unwrap()[r[0].len() - 2].clone();
+    let ok40 = |name: &str| q.iter().find(|x| x[1] == name).unwrap()[r[0].len() - 1].clone();
     assert_eq!(ok("sample_a"), "pass");
     assert_eq!(ok("sample_b"), "fail");
+    // +30 % off the standards: outside the historic +-25 % band, inside the +-40 % of 2021/808
+    assert_eq!((ok("sample_c"), ok40("sample_c")), ("fail".into(), "pass".into()));
+    assert_eq!((ok40("sample_a"), ok40("sample_b")), ("pass".into(), "fail".into()));
     // the quantifier rows carry no ratio
     assert!(
         r.iter()
             .filter(|x| x[0] == "300.1>100.1")
-            .all(|x| x[x.len() - 4].is_empty()),
+            .all(|x| x[x.len() - 5].is_empty()),
         "{r:?}"
     );
 }
@@ -72,9 +77,9 @@ fn a_qualifier_is_judged_against_the_median_of_the_standards() {
 #[test]
 fn without_a_standard_there_is_a_ratio_and_no_verdict() {
     let r = table(&[("sample_a.mzML", 0.5)]);
-    let last = |x: &Vec<String>| x[x.len() - 4..].to_vec();
+    let last = |x: &Vec<String>| x[x.len() - 5..].to_vec();
     let q = r.iter().map(last).find(|c| !c[0].is_empty()).unwrap();
-    assert_eq!(q[1..], ["", "", ""]);
+    assert_eq!(q[1..], ["", "", "", ""]);
 }
 
 #[test]

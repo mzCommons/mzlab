@@ -5,6 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{round, Out};
+use mzlab_core::manint::TOL_2021_808;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::source::MzmlTraces;
 use mzlab_core::srm;
@@ -234,7 +235,8 @@ fn verdict(ok: &[Option<bool>]) -> &'static str {
     }
 }
 
-/// The `ratios` object of a sample and its two verdicts: `ratio_ok` (fixed `RATIO_TOL`) and `ratio_ok_eu` (`eu_tols`); closes the row.
+/// The `ratios` object of a sample and its three verdicts: `ratio_ok` (fixed `RATIO_TOL`), `ratio_ok_eu` (`eu_tols`, the historic 2002/657 bands) and `ratio_ok_40`
+/// (+-40 % of Regulation (EU) 2021/808, one band for all); closes the row.
 fn ratios_json(
     o: &mut Out,
     names: &[String],
@@ -243,7 +245,7 @@ fn ratios_json(
     ratio: &dyn Fn(&[Ion], usize) -> Option<f64>,
 ) {
     o.raw("},\"ratios\":{");
-    let (mut ok, mut ok_eu) = (Vec::new(), Vec::new());
+    let (mut ok, mut ok_eu, mut ok_40) = (Vec::new(), Vec::new(), Vec::new());
     for n in 1..names.len() {
         let v = ratio(row, n);
         o.raw(if n > 1 { "," } else { "" })
@@ -253,9 +255,11 @@ fn ratios_json(
         let off = |t: f64| refs[n - 1].zip(v).map(|(r, v)| (v - r).abs() / r <= t);
         ok.push(off(RATIO_TOL));
         ok_eu.push(tols[n - 1].and_then(off));
+        ok_40.push(off(TOL_2021_808));
     }
     o.raw("},\"ratio_ok\":").raw(verdict(&ok));
-    o.raw(",\"ratio_ok_eu\":").raw(verdict(&ok_eu)).raw("}");
+    o.raw(",\"ratio_ok_eu\":").raw(verdict(&ok_eu));
+    o.raw(",\"ratio_ok_40\":").raw(verdict(&ok_40)).raw("}");
 }
 
 /// Serialise the per-transition integration table.
@@ -323,6 +327,7 @@ fn emit(
             .raw(":")
             .opt(*t);
     }
-    o.raw("},\"calibration\":null}");
+    o.raw("},\"ratio_tol_40\":").num(TOL_2021_808);
+    o.raw(",\"calibration\":null}");
     o.0
 }
