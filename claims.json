@@ -192,6 +192,7 @@
   },
   "FLOW-LIBSET-DESKTOP": {
     "branch": "claude/project-thread-uelh3u",
+    "checkout": "a56412782f3749c79132381902c4ef34",
     "created": 1797896033,
     "expires": 1797910433,
     "lease": 14400,
