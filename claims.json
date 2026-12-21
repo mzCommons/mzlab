@@ -163,6 +163,29 @@
     ],
     "seen": 1797850987
   },
+  "RAW-SILENT-READS": {
+    "branch": "claude/project-thread-x9j44h",
+    "created": 1797852193,
+    "expires": 1797880993,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/file_index_cmd.rs",
+      "crates/mzlab-cli/src/items_cmd.rs",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/src/partial_read_tests.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/src/rawreader/extra_tests.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/recovery-cases.md",
+      "tests/test_recovery_cases.py",
+      "tools/recovery_cases.py",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/robust.rs",
+      "vendor/opentfraw/src/scan_event.rs"
+    ],
+    "seen": 1797852193
+  },
   "SESSION-RECOVERY-MATRIX": {
     "branch": "codex/notebook-recovery",
     "checkout": "0d2dfb487ded432cb508e71e4a6182ca",
