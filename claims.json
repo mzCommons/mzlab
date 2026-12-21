@@ -168,6 +168,22 @@
     ],
     "seen": 1797844463
   },
+  "THREADS-CORES-MEASURE": {
+    "branch": "claude/threads-cap-4",
+    "created": 1797851165,
+    "expires": 1797872765,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/budget_auto.rs",
+      "crates/mzlab-core/src/budget_auto/tests.rs",
+      "docs/agenti/flow-live.md",
+      "docs/agenti/measurements-speed-raw.md",
+      "docs/agenti/measurements-speed.md",
+      "docs/agenti/rust-desktop.md"
+    ],
+    "seen": 1797851165
+  },
   "UI-FOCUS-RING": {
     "branch": "claude/ui-focus-ring",
     "checkout": "6e879dc6c4b64aeb822cbc309c28b6c7",
