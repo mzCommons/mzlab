@@ -143,4 +143,4 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .msn sup{font-size:.72em}
 .pnl .ovb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border:1px solid transparent;border-radius:4px;color:var(--muted);cursor:pointer}
 .pnl .ovb.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--tint)}
-.pnl .ovb.dis{opacity:.3;cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.pnl .ovb.dis{opacity:var(--off);cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}

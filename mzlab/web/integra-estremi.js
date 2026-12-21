@@ -153,7 +153,7 @@ function sync(/** @type {Bag} */ p) {
   st.textContent = ".iep{position:absolute;z-index:3;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:ew-resize;transition:background-color .12s}" +
     ".iep::after{content:\"\";position:absolute;left:7px;top:7px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);background:var(--panel)}" +
     ".iep:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.iep.on{background:color-mix(in srgb,var(--accent) 25%,transparent)}" +
-    ".iep.anc{cursor:move}.iep[data-m=man]::after{border-style:dashed}.iep.sel::after{left:5px;top:5px;width:14px;height:14px;border-width:3px}" +
+    ".iep.anc{cursor:grab}.iep[data-m=man]::after{border-style:dashed}.iep.sel::after{left:5px;top:5px;width:14px;height:14px;border-width:3px}" +
     ".iep-menu{position:absolute;z-index:6;display:flex;flex-direction:column;padding:2px;background:var(--panel);border:1px solid var(--line);border-radius:4px}" +
     ".iep-menu button{min-height:24px;text-align:left;border:0;background:transparent;color:var(--ink);padding:2px 8px}.iep-menu button[aria-checked=true]{font-weight:bold}" +
     ".iep-menu button[aria-checked=true]::before{content:\"✓ \"}.iep-menu button:focus-visible{outline:2px solid var(--accent)}" +

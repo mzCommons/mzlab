@@ -6,7 +6,7 @@
 
 const CSS = `:is(#hri-body,.hri-body) .fi-kv{display:grid;grid-template-columns:minmax(9ch,34%) minmax(0,1fr);gap:2px 8px;margin:0}
 :is(#hri-body,.hri-body) .fi-kv dt{color:var(--muted);overflow-wrap:break-word}:is(#hri-body,.hri-body) .fi-kv dd{margin:0;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
-:is(#hri-body,.hri-body) .fi-nw{white-space:nowrap}:is(#hri-body,.hri-body) .fi-ph{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+:is(#hri-body,.hri-body) .fi-nw{white-space:nowrap}:is(#hri-body,.hri-body) .fi-ph{text-decoration:underline dotted;text-underline-offset:2px}
 :is(#hri-body,.hri-body) .fi-types{list-style:none;margin:0;padding:0}:is(#hri-body,.hri-body) .fi-types li{display:grid;grid-template-columns:minmax(6ch,1fr) auto;gap:0 8px;padding:2px 0;border-bottom:1px solid var(--line)}
 :is(#hri-body,.hri-body) .fi-tn{min-width:0}:is(#hri-body,.hri-body) .fi-w{display:inline-block;max-width:100%;overflow-wrap:anywhere}:is(#hri-body,.hri-body) .fi-c{white-space:nowrap;text-align:right;min-width:6ch;font-variant-numeric:tabular-nums;font-weight:600}
 :is(#hri-body,.hri-body) .fi-rt{grid-column:1/-1;white-space:nowrap;font-size:calc(11px*var(--tz,1));color:var(--muted);font-variant-numeric:tabular-nums}
