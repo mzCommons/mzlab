@@ -40,7 +40,9 @@ fn parent_json(o: &mut Out, p: &Parent) {
     match p {
         Parent::Found(c) => {
             o.raw(",\"name\":").str(&c.name).raw(",\"id\":").str(&c.id);
-            o.raw(",\"formula\":").str(&c.formula).raw(",\"structure\":");
+            o.raw(",\"formula\":")
+                .str(&c.formula)
+                .raw(",\"structure\":");
             o.raw(if c.smiles.is_empty() { "false" } else { "true" });
         }
         Parent::Formula(f) => {
@@ -49,8 +51,14 @@ fn parent_json(o: &mut Out, p: &Parent) {
         Parent::Ambiguous(list) => {
             o.raw(",\"candidates\":[");
             for (i, c) in list.iter().enumerate() {
-                o.raw(if i > 0 { "," } else { "" }).raw("{\"id\":").str(&c.id);
-                o.raw(",\"name\":").str(&c.name).raw(",\"formula\":").str(&c.formula).raw("}");
+                o.raw(if i > 0 { "," } else { "" })
+                    .raw("{\"id\":")
+                    .str(&c.id);
+                o.raw(",\"name\":")
+                    .str(&c.name)
+                    .raw(",\"formula\":")
+                    .str(&c.formula)
+                    .raw("}");
             }
             o.raw("]");
         }
@@ -63,7 +71,10 @@ fn parent_json(o: &mut Out, p: &Parent) {
 }
 
 fn group_tp(o: &mut Out, t: &GroupTp) {
-    o.raw(",\"tp\":{\"status\":").str(t.status).raw(",\"adduct\":").str(&t.adduct);
+    o.raw(",\"tp\":{\"status\":")
+        .str(t.status)
+        .raw(",\"adduct\":")
+        .str(&t.adduct);
     o.raw(",\"expected_mz\":");
     match t.expected_mz {
         Some(m) => o.raw(&format!("{m:.6}")),

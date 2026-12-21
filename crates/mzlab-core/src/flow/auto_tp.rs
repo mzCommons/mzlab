@@ -82,7 +82,7 @@ pub fn resolve(req: &TpRequest) -> Parent {
             !q.is_empty() && (norm(&c.name) == q || c.synonyms.iter().any(|s| norm(s) == q))
         })
         .collect();
-    hit.sort_by(|a, b| a.id.cmp(&b.id));
+    crate::sortc::any_by(&mut hit, |a, b| a.id.cmp(&b.id));
     hit.dedup_by(|a, b| a.id == b.id);
     match hit.as_slice() {
         [one] => return Parent::Found((*one).clone()),
@@ -129,7 +129,11 @@ pub fn adduct_of(want: &str, pol: i8) -> Option<(String, f64)> {
     ];
     let neg = |a: &str| a.ends_with('-');
     let pick = if want.is_empty() {
-        if pol < 0 { "[M-H]-" } else { "[M+H]+" }
+        if pol < 0 {
+            "[M-H]-"
+        } else {
+            "[M+H]+"
+        }
     } else {
         want
     };
@@ -159,7 +163,11 @@ pub struct Chain {
 }
 
 fn step(o: &mut Out, id: &str, name: &str, ins: &[(&str, &str)], params: &[(&str, String)]) {
-    o.raw(",{\"id\":").str(id).raw(",\"step\":").str(name).raw(",\"in\":{");
+    o.raw(",{\"id\":")
+        .str(id)
+        .raw(",\"step\":")
+        .str(name)
+        .raw(",\"in\":{");
     for (k, (port, r)) in ins.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).str(port).raw(":[");
         for (i, one) in r.split(',').enumerate() {
@@ -178,56 +186,110 @@ fn step(o: &mut Out, id: &str, name: &str, ins: &[(&str, &str)], params: &[(&str
     o.raw("}");
 }
 
-/// The chain for one group, or why it has none.
-pub fn chain(req: &TpRequest, parent: &Parent, f: &Facts, pol: i8, parent_sha: &str, time_known: bool) -> Chain {
-    let none = |status: &'static str, note: String| Chain {
-        input: String::new(),
-        steps: String::new(),
-        info: GroupTp { status, adduct: String::new(), expected_mz: None, kinetics: "off", steps: vec![] },
-        notes: vec![note],
-    };
-    let Some(formula) = parent.formula() else {
-        return none("no_parent", "TP search left out: the molecule is not resolved".into());
-    };
-    if f.acquisition == "mrm" {
-        return none("not_acquired", "TP search not planned in MRM: a product whose transition is not in the method is \"not acquired\", never \"no peak\"".into());
-    }
-    let Some((adduct, delta)) = adduct_of(&req.adduct, pol) else {
-        return none("polarity", format!("adduct {} does not fit the polarity of the group", req.adduct));
-    };
-    let mass = elements::parse_formula(formula).map(|f| elements::mass(&f)).unwrap_or(0.0);
-    let cap = if req.max_per_generation == 0 { 100 } else { req.max_per_generation };
-    let hr = f.resolution == "hr";
-    let mut o = Out::default();
-    let mut ids: Vec<String> = vec![];
-    let polarity = if pol < 0 { "-1" } else { "1" };
+/// The chain of a group: the parent file's hash and whether the samples hold more than one time come from the group's own sample list.
+pub fn chain_of(
+    req: &TpRequest,
+    parent: &Parent,
+    f: &Facts,
+    pol: i8,
+    list: &[crate::samples::Sample],
+) -> Chain {
+    let sha =
+        parent_json(parent).map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
+    let times: std::collections::BTreeSet<u64> = list
+        .iter()
+        .filter_map(|s| s.time_min.map(f64::to_bits))
+        .collect();
+    chain(req, parent, f, pol, &sha, times.len() > 1)
+}
+
+fn hr_steps(
+    o: &mut Out,
+    req: &TpRequest,
+    polarity: &str,
+    cap: u32,
+    time_known: bool,
+) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
-    if hr {
-        let params = [
-            ("polarity", polarity.to_string()),
-            ("max_steps", "1".into()),
-            ("max_per_generation", cap.to_string()),
-            ("generation_log", "true".into()),
-            ("formula_filter", "true".into()),
-            ("filter_steps", "1".into()),
-        ];
-        step(&mut o, "tpg", "tp.generate@1", &[("parent", parent_ref), ("index", idx)], &params);
-        step(&mut o, "tpl", "tp.link@2", &[("table", table), ("samples", "file:samples.json"), ("parent", parent_ref), ("index", idx), ("hypotheses", "tpg.hypotheses")], &[("polarity", polarity.to_string())]);
-        step(&mut o, "tpf", "tp.filter@2", &[("tp", "tpl.tp"), ("hypotheses", "tpg.hypotheses")], &[]);
-        step(&mut o, "tps", "tp.suspects@1", &[("hypotheses", "tpg.hypotheses")], &[]);
-        step(&mut o, "tpu", "features.union@1", &[("table", "tps.table,gap.table")], &[]);
-        step(&mut o, "tpq", "quant.targets@1", &[("raw", idx), ("targets", "tpu.targets")], &[]);
-        ids = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"].map(String::from).to_vec();
-        if req.roles_confirmed && time_known {
-            step(&mut o, "tpk", "quant.kinetics@1", &[("areas", "tpq.table"), ("samples", "file:samples.json")], &[]);
-            ids.push("tpk".into());
-        }
-    } else {
-        step(&mut o, "tpd", "tp.dig_lr@1", &[("table", table), ("samples", "file:samples.json"), ("parent", parent_ref), ("index", idx)], &[("max_steps", "1".into())]);
-        ids.push("tpd".into());
+    let params = [
+        ("polarity", polarity.to_string()),
+        ("max_steps", "1".into()),
+        ("max_per_generation", cap.to_string()),
+        ("generation_log", "true".into()),
+        ("formula_filter", "true".into()),
+        ("filter_steps", "1".into()),
+    ];
+    step(
+        o,
+        "tpg",
+        "tp.generate@1",
+        &[("parent", parent_ref), ("index", idx)],
+        &params,
+    );
+    step(
+        o,
+        "tpl",
+        "tp.link@2",
+        &[
+            ("table", table),
+            ("samples", "file:samples.json"),
+            ("parent", parent_ref),
+            ("index", idx),
+            ("hypotheses", "tpg.hypotheses"),
+        ],
+        &[("polarity", polarity.to_string())],
+    );
+    step(
+        o,
+        "tpf",
+        "tp.filter@2",
+        &[("tp", "tpl.tp"), ("hypotheses", "tpg.hypotheses")],
+        &[],
+    );
+    step(
+        o,
+        "tps",
+        "tp.suspects@1",
+        &[("hypotheses", "tpg.hypotheses")],
+        &[],
+    );
+    step(
+        o,
+        "tpu",
+        "features.union@1",
+        &[("table", "tps.table,gap.table")],
+        &[],
+    );
+    step(
+        o,
+        "tpq",
+        "quant.targets@1",
+        &[("raw", idx), ("targets", "tpu.targets")],
+        &[],
+    );
+    let mut ids: Vec<String> = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"]
+        .map(String::from)
+        .to_vec();
+    if req.roles_confirmed && time_known {
+        step(
+            o,
+            "tpk",
+            "quant.kinetics@1",
+            &[("areas", "tpq.table"), ("samples", "file:samples.json")],
+            &[],
+        );
+        ids.push("tpk".into());
     }
-    let kinetics = if !req.roles_confirmed { "needs_confirmation" } else if !time_known { "no_times" } else { "ready" };
-    let mut notes = vec![format!("TP search: one generation, at most {cap} formulas; expected m/z {:.4} as {adduct}; the search runs even if the parent is absent from the files", mass + delta)];
+    ids
+}
+
+fn notes_of(
+    parent: &Parent,
+    (hr, kinetics): (bool, &str),
+    cap: u32,
+    (adduct, mz): (&str, f64),
+) -> Vec<String> {
+    let mut notes = vec![format!("TP search: one generation, at most {cap} formulas; expected m/z {mz:.4} as {adduct}; the search runs even if the parent is absent from the files")];
     if matches!(parent, Parent::Formula(_)) {
         notes.push("the parent is a formula only: rules that need a structure are not used".into());
     }
@@ -237,8 +299,103 @@ pub fn chain(req: &TpRequest, parent: &Parent, f: &Facts, pol: i8, parent_sha: &
     if kinetics != "ready" {
         notes.push("no kinetics: roles and times must be confirmed in the dialog, never taken from one file".into());
     }
-    let input = format!(",{{\"name\":\"parent.json\",\"type\":\"structure\",\"sha256\":{}}}", { let mut s = Out::default(); s.str(parent_sha); s.0 });
-    Chain { input, steps: o.0, info: GroupTp { status: if hr { "planned" } else { "weak" }, adduct, expected_mz: Some(mass + delta), kinetics, steps: ids }, notes }
+    notes
+}
+
+fn without(status: &'static str, note: String) -> Chain {
+    Chain {
+        input: String::new(),
+        steps: String::new(),
+        info: GroupTp {
+            status,
+            kinetics: "off",
+            ..GroupTp::default()
+        },
+        notes: vec![note],
+    }
+}
+
+fn lr_steps(o: &mut Out) -> Vec<String> {
+    let ins = [
+        ("table", "gap.table"),
+        ("samples", "file:samples.json"),
+        ("parent", "file:parent.json"),
+        ("index", "idx.index"),
+    ];
+    step(o, "tpd", "tp.dig_lr@1", &ins, &[("max_steps", "1".into())]);
+    vec!["tpd".to_string()]
+}
+
+/// The chain for one group, or why it has none.
+pub fn chain(
+    req: &TpRequest,
+    parent: &Parent,
+    f: &Facts,
+    pol: i8,
+    parent_sha: &str,
+    time_known: bool,
+) -> Chain {
+    let none = without;
+    let Some(formula) = parent.formula() else {
+        return none(
+            "no_parent",
+            "TP search left out: the molecule is not resolved".into(),
+        );
+    };
+    if f.acquisition == "mrm" {
+        return none("not_acquired", "TP search not planned in MRM: a product whose transition is not in the method is \"not acquired\", never \"no peak\"".into());
+    }
+    let Some((adduct, delta)) = adduct_of(&req.adduct, pol) else {
+        return none(
+            "polarity",
+            format!(
+                "adduct {} does not fit the polarity of the group",
+                req.adduct
+            ),
+        );
+    };
+    let mass = elements::parse_formula(formula)
+        .map(|f| elements::mass(&f))
+        .unwrap_or(0.0);
+    let cap = if req.max_per_generation == 0 {
+        100
+    } else {
+        req.max_per_generation
+    };
+    let hr = f.resolution == "hr";
+    let mut o = Out::default();
+    let ids = if hr {
+        let polarity = if pol < 0 { "-1" } else { "1" };
+        hr_steps(&mut o, req, polarity, cap, time_known)
+    } else {
+        lr_steps(&mut o)
+    };
+    let kinetics = if !req.roles_confirmed {
+        "needs_confirmation"
+    } else if !time_known {
+        "no_times"
+    } else {
+        "ready"
+    };
+    let notes = notes_of(parent, (hr, kinetics), cap, (&adduct, mass + delta));
+    let mut sha = Out::default();
+    sha.str(parent_sha);
+    let input = format!(
+        ",{{\"name\":\"parent.json\",\"type\":\"structure\",\"sha256\":{}}}",
+        sha.0
+    );
+    Chain {
+        input,
+        steps: o.0,
+        info: GroupTp {
+            status: if hr { "planned" } else { "weak" },
+            adduct,
+            expected_mz: Some(mass + delta),
+            kinetics,
+            steps: ids,
+        },
+        notes,
+    }
 }
 
 /// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`).
@@ -249,6 +406,12 @@ pub fn parent_json(p: &Parent) -> Option<String> {
         _ => return None,
     };
     let mut o = Out::default();
-    o.raw("{\"name\":").str(n).raw(",\"formula\":").str(f).raw(",\"smiles\":").str(s).raw("}\n");
+    o.raw("{\"name\":")
+        .str(n)
+        .raw(",\"formula\":")
+        .str(f)
+        .raw(",\"smiles\":")
+        .str(s)
+        .raw("}\n");
     Some(o.0)
 }

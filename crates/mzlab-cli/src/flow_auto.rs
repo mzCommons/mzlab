@@ -260,9 +260,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     }
     if let Some(t) = a.opts.tp.as_mut() {
         if t.query.is_empty() {
-            return Outcome::fail_error(
-                &Error::new("err.cli.usage").with("message", "--tp needs the molecule: name, synonym or formula"),
-            );
+            return Outcome::fail_error(&Error::new("err.cli.usage").with(
+                "message",
+                "--tp needs the molecule: name, synonym or formula",
+            ));
         }
         match candidates_of(&t.query) {
             Ok(c) => t.candidates = c,

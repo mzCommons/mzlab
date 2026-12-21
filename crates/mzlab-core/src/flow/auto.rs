@@ -305,8 +305,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
                 let n = groups.len() + 1;
                 groups.push(auto_plan::group(
                     &format!("g{n}"),
-                    def,
-                    &why,
+                    (def, &why),
                     members,
                     pol,
                     opts,
