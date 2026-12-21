@@ -78,6 +78,18 @@
     ],
     "seen": 1797890993
   },
+  "CLOSED-PANEL-CURSOR": {
+    "branch": "claude/closed-panel-cursor",
+    "created": 1797896619,
+    "expires": 1797911019,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_spettro.py"
+    ],
+    "seen": 1797896619
+  },
   "FILES-GROUP-INSTRUMENT": {
     "branch": "claude/project-thread-2xn6w8",
     "checkout": "4646e32aefb24ac89a848f98e072488a",
