@@ -113,6 +113,18 @@
     ],
     "seen": 1797886224
   },
+  "FLOW-RPT-PLAN": {
+    "branch": "codex/flow-reports",
+    "created": 1797893528,
+    "expires": 1797907928,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "strategia/LEGGIMI.md",
+      "strategia/flow-report/LEGGIMI.md"
+    ],
+    "seen": 1797893528
+  },
   "FLOW-TP": {
     "branch": "claude/flow-tp-6267",
     "checkout": "fbda2f56d6c843e1aabf1251764274c9",
