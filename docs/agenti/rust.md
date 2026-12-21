@@ -6,6 +6,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 
 ## What runs where
 - One engine, two targets: the site runs the crates as `.wasm` inside Web Workers (`static/wasm*/`); the desktop app and `mzlab-cli` run the same crates natively (mmap, threads, no wasm caps). Every function exists in both, with a byte-for-byte parity test (AGENTS.md).
+- Crate boundaries are checked from `Cargo.lock` (`tests/test_crate_boundaries.py`): only `mzlab-cli` and `mzlab-desktop` reach a network crate; `mzlab-core` uses only `mzlab-picchi`, `mzlab-rawsynth` and `opentfraw`; only `mzlab-desktop` builds on `mzlab-cli`; nothing builds on `mzlab-desktop`.
 - Python (`mzlab/`, `tools/*_reference.py`, `tools/golden.py`) is only the reference of the parity tests: a new computation is written in Rust; Python changes only to fix a bug the parity found.
 - Rust returns i18n keys and parameters (`error.rs`, JSON `{error, error_key, params}` at the bridge), never user text.
 
