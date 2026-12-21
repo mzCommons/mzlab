@@ -124,8 +124,8 @@ try:
                 assert isinstance(names, list) and all(isinstance(n, str) and n for n in names), sample
                 if sample["file"].startswith("MRM-Std-"):
                     assert names == [], sample
-            # the engine reads the infusion MSn of a file (`msn`, mzlab-core/src/infusion.rs); the Python reference does not
-            nomsn = lambda x: {k: nomsn(v) for k, v in x.items() if k not in ("msn", "scan_names")} if isinstance(x, dict) else [nomsn(v) for v in x] if isinstance(x, list) else x
+            # the engine reads the infusion MSn of a file (`msn`, mzlab-core/src/infusion.rs) and names the acquisition mode of a file (`mode`, acquisition.rs); the Python reference does neither
+            nomsn = lambda x: {k: nomsn(v) for k, v in x.items() if k not in ("msn", "scan_names") + (("mode",) if "scan_names" in x or "dda" in x else ())} if isinstance(x, dict) else [nomsn(v) for v in x] if isinstance(x, list) else x
             # `hr` (high-resolution flag of a file, `sniff.rs`) is the engine's alone, in every `files` list
             nohr = lambda x: {k: ([{a: b for a, b in f.items() if a != "hr"} if isinstance(f, dict) else f for f in nohr(v)] if k == "files" and isinstance(v, list) else nohr(v)) for k, v in x.items()} if isinstance(x, dict) else [nohr(v) for v in x] if isinstance(x, list) else x
             nofl = lambda x: [{a: b for a, b in f.items() if a != "hr"} if isinstance(f, dict) else f for f in x]
