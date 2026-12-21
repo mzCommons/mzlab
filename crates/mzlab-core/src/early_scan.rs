@@ -51,7 +51,7 @@ pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
 }
 
 /// The bytes of [`bytes`] for scan `k` of `scans`, its row `e` and its points `s`.
-pub(crate) fn bytes_of(
+pub fn bytes_of(
     e: &ScanEntry,
     k: usize,
     scans: usize,
