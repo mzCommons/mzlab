@@ -13,73 +13,7 @@ pub fn auto_json(a: &Auto) -> String {
         .num(a.files as f64)
         .raw(",\"groups\":[");
     for (k, g) in a.groups.iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" })
-            .raw("{\"id\":")
-            .str(&g.id)
-            .raw(",\"preset\":")
-            .str(&g.preset);
-        o.raw(",\"reason\":")
-            .str(&g.reason)
-            .raw(",\"count\":")
-            .num(g.files.len() as f64);
-        o.raw(",\"acquisition\":")
-            .str(&g.acquisition)
-            .raw(",\"resolution\":")
-            .str(&g.resolution);
-        o.raw(",\"polarity\":")
-            .num(f64::from(g.polarity))
-            .raw(",\"lc\":")
-            .str(&g.lc);
-        o.raw(",\"ok\":").raw(if g.problems.is_empty() {
-            "true"
-        } else {
-            "false"
-        });
-        o.raw(",\"files\":[");
-        for (i, f) in g.files.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).str(f);
-        }
-        o.raw("],\"roles\":[");
-        for (i, r) in g.roles.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .raw("{\"file\":")
-                .str(&r.file)
-                .raw(",\"role\":")
-                .str(&r.role);
-            o.raw(",\"doubtful\":")
-                .raw(if r.doubtful { "true" } else { "false" })
-                .raw("}");
-        }
-        o.raw("],\"decisions\":[");
-        for (i, d) in g.decisions.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .raw("{\"instance\":")
-                .str(&d.instance)
-                .raw(",\"param\":")
-                .str(&d.param);
-            o.raw(",\"value\":")
-                .str(&d.value)
-                .raw(",\"unit\":")
-                .str(&d.unit)
-                .raw(",\"origin\":")
-                .str(d.origin);
-            o.raw(",\"reason\":").str(&d.reason).raw("}");
-        }
-        o.raw("],\"notes\":[");
-        for (i, n) in g.notes.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).str(n);
-        }
-        o.raw("],\"problems\":[");
-        for (i, (inst, key)) in g.problems.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .raw("{\"instance\":")
-                .str(inst)
-                .raw(",\"error_key\":")
-                .str(key)
-                .raw("}");
-        }
-        o.raw("],\"samples\":").raw(g.samples_json.trim());
-        o.raw(",\"plan\":").raw(plan_json(&g.plan).trim()).raw("}");
+        group_json(&mut o, k, g);
     }
     o.raw("],\"skipped\":[");
     for (i, s) in a.skipped.iter().enumerate() {
@@ -92,4 +26,75 @@ pub fn auto_json(a: &Auto) -> String {
     }
     o.raw("]}\n");
     o.0
+}
+
+/// One group, `k` its position.
+fn group_json(o: &mut Out, k: usize, g: &super::auto::Group) {
+    o.raw(if k > 0 { "," } else { "" })
+        .raw("{\"id\":")
+        .str(&g.id)
+        .raw(",\"preset\":")
+        .str(&g.preset);
+    o.raw(",\"reason\":")
+        .str(&g.reason)
+        .raw(",\"count\":")
+        .num(g.files.len() as f64);
+    o.raw(",\"acquisition\":")
+        .str(&g.acquisition)
+        .raw(",\"resolution\":")
+        .str(&g.resolution);
+    o.raw(",\"polarity\":")
+        .num(f64::from(g.polarity))
+        .raw(",\"lc\":")
+        .str(&g.lc);
+    o.raw(",\"ok\":").raw(if g.problems.is_empty() {
+        "true"
+    } else {
+        "false"
+    });
+    o.raw(",\"files\":[");
+    for (i, f) in g.files.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(f);
+    }
+    o.raw("],\"roles\":[");
+    for (i, r) in g.roles.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"file\":")
+            .str(&r.file)
+            .raw(",\"role\":")
+            .str(&r.role);
+        o.raw(",\"doubtful\":")
+            .raw(if r.doubtful { "true" } else { "false" })
+            .raw("}");
+    }
+    o.raw("],\"decisions\":[");
+    for (i, d) in g.decisions.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"instance\":")
+            .str(&d.instance)
+            .raw(",\"param\":")
+            .str(&d.param);
+        o.raw(",\"value\":")
+            .str(&d.value)
+            .raw(",\"unit\":")
+            .str(&d.unit)
+            .raw(",\"origin\":")
+            .str(d.origin);
+        o.raw(",\"reason\":").str(&d.reason).raw("}");
+    }
+    o.raw("],\"notes\":[");
+    for (i, n) in g.notes.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(n);
+    }
+    o.raw("],\"problems\":[");
+    for (i, (inst, key)) in g.problems.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"instance\":")
+            .str(inst)
+            .raw(",\"error_key\":")
+            .str(key)
+            .raw("}");
+    }
+    o.raw("],\"samples\":").raw(g.samples_json.trim());
+    o.raw(",\"plan\":").raw(plan_json(&g.plan).trim()).raw("}");
 }

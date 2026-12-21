@@ -148,97 +148,137 @@ fn plan_text(
 fn decisions(plan: &Plan, reg: &[Step], def: &PresetDef, sets: &[String]) -> Vec<Decision> {
     let mut out = Vec::new();
     for inst in &plan.steps {
-        let Some(step) = reg
-            .iter()
-            .find(|s| s.id == inst.step && s.version == inst.version)
-        else {
-            continue;
-        };
-        let unit_of = |name: &str| {
-            step.params
-                .iter()
-                .chain(step.algorithms.iter().flat_map(|a| a.params.iter()))
-                .find(|p| p.name == name)
-                .and_then(|p| p.unit)
-                .unwrap_or("")
-                .to_string()
-        };
-        let edited = |name: &str| {
-            sets.iter()
-                .any(|s| s.starts_with(&format!("{}.{name}=", inst.id)))
-        };
-        if let Some(pid) = &inst.preset
-            && let Some(p) = step.presets.iter().find(|p| p.id == pid)
-        {
-            for (name, v) in &p.params {
-                let (origin, reason) = if edited(name) {
-                    ("edit", "set by the user".to_string())
-                } else {
-                    ("recipe", format!("preset {pid} of {}: {}; features.estimate proposes values from the files, a value you write wins", inst.step, p.evidence))
-                };
-                let value = inst
-                    .params
-                    .iter()
-                    .find(|(k, _)| k == name)
-                    .map_or_else(|| text(v), |(_, v)| text(v));
-                out.push(Decision {
-                    instance: inst.id.clone(),
-                    param: (*name).into(),
-                    value,
-                    unit: unit_of(name),
-                    origin,
-                    reason,
-                });
-            }
-        }
-        for (name, v) in &inst.params {
-            if out
-                .iter()
-                .any(|d| d.instance == inst.id && d.param == *name)
-            {
-                continue;
-            }
-            let (origin, reason) = if edited(name) {
-                ("edit", "set by the user".to_string())
-            } else if name == "polarity" {
-                ("group", "polarity of the files of the group".to_string())
-            } else {
-                ("recipe", format!("preset {} of flow auto", def.id))
-            };
-            out.push(Decision {
-                instance: inst.id.clone(),
-                param: name.clone(),
-                value: text(v),
-                unit: unit_of(name),
-                origin,
-                reason,
-            });
-        }
-        let measured: Vec<_> = step
-            .params
-            .iter()
-            .filter(|p| {
-                p.estimate
-                    && !out
-                        .iter()
-                        .any(|d: &Decision| d.instance == inst.id && d.param == p.name)
-            })
-            .collect();
-        for p in measured {
-            out.push(Decision {
-                instance: inst.id.clone(),
-                param: p.name.into(),
-                value: "measured at the run".into(),
-                unit: p.unit.unwrap_or("").into(),
-                origin: "estimate",
-                reason: format!(
-                    "{} measures it from each file; a value you write wins",
-                    inst.step
-                ),
-            });
-        }
+        instance_decisions(&mut out, inst, reg, def, sets);
     }
     out
+}
+
+fn decision(
+    inst: &str,
+    param: &str,
+    value: String,
+    unit: &str,
+    origin: &'static str,
+    reason: String,
+) -> Decision {
+    Decision {
+        instance: inst.into(),
+        param: param.into(),
+        value,
+        unit: unit.into(),
+        origin,
+        reason,
+    }
+}
+
+/// The values of one instance.
+fn instance_decisions(
+    out: &mut Vec<Decision>,
+    inst: &super::Instance,
+    reg: &[Step],
+    def: &PresetDef,
+    sets: &[String],
+) {
+    let Some(step) = reg
+        .iter()
+        .find(|s| s.id == inst.step && s.version == inst.version)
+    else {
+        return;
+    };
+    let unit_of = |name: &str| {
+        step.params
+            .iter()
+            .chain(step.algorithms.iter().flat_map(|a| a.params.iter()))
+            .find(|p| p.name == name)
+            .and_then(|p| p.unit)
+            .unwrap_or("")
+            .to_string()
+    };
+    let edited = |name: &str| {
+        sets.iter()
+            .any(|s| s.starts_with(&format!("{}.{name}=", inst.id)))
+    };
+    preset_decisions(out, inst, step, &unit_of, &edited);
+    for (name, v) in &inst.params {
+        if out
+            .iter()
+            .any(|d| d.instance == inst.id && d.param == *name)
+        {
+            continue;
+        }
+        let (origin, reason) = if edited(name) {
+            ("edit", "set by the user".to_string())
+        } else if name == "polarity" {
+            ("group", "polarity of the files of the group".to_string())
+        } else {
+            ("recipe", format!("preset {} of flow auto", def.id))
+        };
+        out.push(decision(
+            &inst.id,
+            name,
+            text(v),
+            &unit_of(name),
+            origin,
+            reason,
+        ));
+    }
+    let measured: Vec<_> = step
+        .params
+        .iter()
+        .filter(|p| {
+            p.estimate
+                && !out
+                    .iter()
+                    .any(|d: &Decision| d.instance == inst.id && d.param == p.name)
+        })
+        .collect();
+    for p in measured {
+        out.push(decision(
+            &inst.id,
+            p.name,
+            "measured at the run".into(),
+            p.unit.unwrap_or(""),
+            "estimate",
+            format!(
+                "{} measures it from each file; a value you write wins",
+                inst.step
+            ),
+        ));
+    }
+}
+
+/// The values the preset of a step writes.
+fn preset_decisions(
+    out: &mut Vec<Decision>,
+    inst: &super::Instance,
+    step: &Step,
+    unit_of: &dyn Fn(&str) -> String,
+    edited: &dyn Fn(&str) -> bool,
+) {
+    if let Some(pid) = &inst.preset
+        && let Some(p) = step.presets.iter().find(|p| p.id == pid)
+    {
+        for (name, v) in &p.params {
+            let (origin, reason) = if edited(name) {
+                ("edit", "set by the user".to_string())
+            } else {
+                ("recipe", format!("preset {pid} of {}: {}; features.estimate proposes values from the files, a value you write wins", inst.step, p.evidence))
+            };
+            let value = inst
+                .params
+                .iter()
+                .find(|(k, _)| k == name)
+                .map_or_else(|| text(v), |(_, v)| text(v));
+            out.push(decision(
+                &inst.id,
+                name,
+                value,
+                &unit_of(name),
+                origin,
+                reason,
+            ));
+        }
+    }
 }
 
 /// The group: plan, samples, roles, decisions and the problems of the check.
