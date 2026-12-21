@@ -41,8 +41,8 @@ try:
             pg.evaluate(f"(()=>{{const p={S2};p.zoom=null;draw(p)}})()"); frames(pg, 3)
             assert pg.evaluate(f"{S2}._a.ymax") == a["ymax"], "reset returns to the same axis"
         step("in %: the axis has the same headroom as in cps and its numbers stop at 100 (also after zoom and reset)", top_room)
-        SNAP = """(() => { const p = PANEL, a = p._a, cv = p.cv, s = cv.width / a.W, g = cv.getContext('2d'), d0 = a.data[0].d;
-          const x0 = Math.ceil((M.l + 2) * s), y0 = Math.floor(M.t * s), w = Math.floor((a.W - M.l - M.r - 2) * s), h = Math.floor((a.H - M.t - M.b) * s), px = g.getImageData(x0, y0, w, h).data;
+        SNAP = """(() => { const p = PANEL, a = p._a, cv = p.cv, s = cv.width / a.W, d0 = a.data[0].d;
+          const x0 = Math.ceil((M.l + 2) * s), y0 = Math.floor(M.t * s), w = Math.floor((a.W - M.l - M.r - 2) * s), h = Math.floor((a.H - M.t - M.b) * s), oc = document.createElement('canvas'); oc.width = w; oc.height = h; const og = oc.getContext('2d', { willReadFrequently: true }); og.drawImage(cv, x0, y0, w, h, 0, 0, w, h); const px = og.getImageData(0, 0, w, h).data;      // a copy of the plot area: reading the panel's own canvas warns in the console
           let hs = 2166136261; for (let i = 0; i < px.length; i++) hs = Math.imul(hs ^ px[i], 16777619) >>> 0;
           const bars = []; for (let j = 0; j < d0.mz.length; j++) if (d0.mz[j] >= a.x0 && d0.mz[j] <= a.x1) bars.push(a.Y(0) - a.Y(d0.y[j]));
           return { hs, bars, ymax: a.ymax, n: bars.length }; })()""".replace("PANEL", S2)
