@@ -1,6 +1,7 @@
 //! A Bruker timsTOF `.d` folder as a `Lettore` (docs/agenti/bruker.md): `analysis.tdf` + `analysis.tdf_bin` (TIMS on) and `analysis.tsf` + `analysis.tsf_bin` (TIMS off, MALDI).
 //! The tables come from `sqlite_min`, the peaks of a frame from `blocco` (TDF) or `tsf`, the cut of a frame into spectra from `spettri`.
 use super::block::{decode, read_block, Peaks};
+use super::guess;
 use super::header::BrukerHeader;
 use super::spectra::{build, summed, Desc};
 use super::sqlite_min::Sqlite;
@@ -82,11 +83,11 @@ impl BrukerReader {
         let mut header = BrukerHeader::read(&data, tsf);
         header.uncalibrated = uncalibrated;
         header.left_out = std::mem::take(&mut db.left_out);
-        let compression = data
-            .meta
-            .get("TimsCompressionType")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(2);
+        let (compression, guessed) = match tsf {
+            true => (2, None),
+            false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
+        };
+        header.compression_guess = guessed;
         let samples = vec![Sample {
             id: 0,
             name: cartella(&db_m.name).unwrap_or("").to_string(),
