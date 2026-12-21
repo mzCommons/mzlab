@@ -5,6 +5,13 @@
     "created": 1797844289,
     "expires": 1797873089,
     "lease": 28800,
+    "notes": [
+      {
+        "at": 1797844475,
+        "by": "unknown",
+        "text": "ident-pannello.js: please drop cursor:not-allowed on #idn-go[aria-disabled] (UI-CURSOR-RULES #6063) and remove the PENDING entry in tests/test_cursor_rules.py"
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "crates/mzlab-cli/src/spectrum_match.rs",
