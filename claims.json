@@ -129,6 +129,21 @@
     ],
     "seen": 1797881591
   },
+  "NIGHT-RED-21DEC-E": {
+    "branch": "claude/fix-nightly-reds",
+    "created": 1797884373,
+    "expires": 1797898773,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "mzlab/web/rust-nativo.js",
+      "tests/lettura_nativi_node.mjs",
+      "tests_e2e/e2e_amdis_export.py",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1797884373
+  },
   "OPEN-CHILD-PARITY": {
     "branch": "codex/child-parity",
     "checkout": "f8e5b54586144a84b3c73d11ef40cacb",
