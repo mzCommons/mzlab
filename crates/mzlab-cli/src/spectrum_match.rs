@@ -8,12 +8,13 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
 use super::export_cmd::{scan_at, spectrum_of};
+use super::At;
 use crate::extract::{self, Parsed};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
@@ -34,12 +35,17 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
   --set polymers=true  flag a polymer series in the query: peaks spaced by PEG (44.0262), PPG, PTMEG or PDMS; adds `polymer` {name,unit,delta,steps,mz}; `polymer_steps=N` (default 2) is the shortest chain
   --set compare=KEY1+KEY2[+KEY3]  the `inchikey14` of 2 or 3 compounds of the answer: adds `compare` with, per compound, the query peaks only it matches (`only`) and its strong library peaks the query lacks (`absent_mz`, `absent_it`); information only; a key not in the answer is refused
+  --set flags=true  warning flags under the best compound (`flags`: `checked` and `items`, information only): `lead` (ahead of the next structure by under 0.05),
+                and from FILE at high resolution `in_source` (a heavier co-eluting ion one neutral loss above the precursor) and `adduct` (another adduct of the same
+                neutral mass co-elutes), read from the survey scan nearest the MS2 scan; `--blank FILE` adds `blank` (the precursor is in the blank scan at the same time)
+  --spectrum documents may carry `ms1` and `blank` as {mz, it} for the same checks.
+  --blank FILE  with `flags=true`: the blank file read at the scan time (`--sample` does not apply to it; one sample or an mzML)
   --out PATH    write there instead of the standard output
 
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 19] = [
+const NAMES: [&str; 20] = [
     "mode",
     "adduct",
     "tol",
@@ -59,6 +65,7 @@ const NAMES: [&str; 19] = [
     "polymers",
     "polymer_steps",
     "compare",
+    "flags",
 ];
 
 /// `--set NAME=VALUE` as the members of the request; the engine refuses a value it cannot read.
@@ -159,13 +166,36 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
     if let Some(rt) = v.get("rt").and_then(Value::f64).filter(|t| *t > 0.0) {
         o.raw(",\"rt\":").num(rt);
     }
+    // the survey scan and the blank of a spectrum document (`flags=true`); those read from files come in `set` and win
+    for k in ["ms1", "blank"] {
+        let Some(d) = v.get(k).filter(|_| !set.iter().any(|(n, _)| n == k)) else {
+            continue;
+        };
+        let list = |m: &str| -> Result<Vec<f64>> {
+            d.get(m)
+                .map_or(&[][..], Value::arr)
+                .iter()
+                .map(|x| {
+                    x.f64()
+                        .ok_or_else(|| Error::new("err.spectrum.match.set").with("name", k))
+                })
+                .collect()
+        };
+        o.raw(",")
+            .str(k)
+            .raw(":{\"mz\":")
+            .floats(&list("mz")?)
+            .raw(",\"it\":")
+            .floats(&list("it")?)
+            .raw("}");
+    }
     for (k, x) in set {
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
             ("tol_unit" | "chrom" | "mode" | "adduct" | "compare", _) => o.str(x),
-            ("contaminants", _) => o.raw(x),
-            ("analogs" | "ei" | "polymers", "true" | "false") => o.raw(x),
-            ("analogs" | "ei" | "polymers", _) => {
+            ("contaminants" | "ms1" | "blank", _) => o.raw(x),
+            ("analogs" | "ei" | "polymers" | "flags", "true" | "false") => o.raw(x),
+            ("analogs" | "ei" | "polymers" | "flags", _) => {
                 return Err(Error::new("err.spectrum.match.set").with("name", k))
             }
             _ => match x.parse::<f64>() {
@@ -175,6 +205,82 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
         };
     }
     Ok(o.raw("}").0.clone())
+}
+
+/// `{"mz":[...],"it":[...]}` of the survey scan (MS level 1) nearest to `rt` minutes, from a file of one sample.
+fn survey(file: &std::path::Path, sample: Option<u32>, rt: f64) -> Result<String> {
+    extract::with_tmp("spectrum-match-ms1", |tmp| {
+        let mut s = extract::open_sample(file, sample, tmp)?;
+        let doc = parse(spectrum_of(&mut s, &At::Nearest(rt), 1)?.as_bytes())?;
+        let nums = |k: &str| -> Vec<f64> {
+            doc.get(k)
+                .map_or(&[][..], Value::arr)
+                .iter()
+                .filter_map(Value::f64)
+                .collect()
+        };
+        let mut o = Out::default();
+        o.raw("{\"mz\":")
+            .floats(&nums("mz"))
+            .raw(",\"it\":")
+            .floats(&nums("it"));
+        Ok(o.raw("}").0.clone())
+    })
+}
+
+/// The `ms1` and `blank` members of the request when `flags=true`: the survey scan of FILE and of the blank at the time of the MS2 scan. A scan that cannot be read
+/// is said on stderr and its check is not run (the engine lists only the checks it ran in `flags.checked`).
+fn survey_members(
+    set: &[(String, String)],
+    spectrum: &str,
+    from: Option<(&std::path::Path, Option<u32>)>,
+    blank: Option<&str>,
+) -> (Vec<(String, String)>, String) {
+    let (mut items, mut warn) = (Vec::new(), String::new());
+    if !set.iter().any(|(k, x)| k == "flags" && x == "true") {
+        return (items, warn);
+    }
+    let rt = parse(spectrum.as_bytes())
+        .ok()
+        .and_then(|v| v.get("rt").and_then(Value::f64))
+        .filter(|t| *t > 0.0);
+    let Some(rt) = rt else {
+        return (
+            items,
+            "warning: flags: the scan has no time, so no survey scan was read\n".into(),
+        );
+    };
+    if let Some((file, sample)) = from {
+        match survey(file, sample, rt) {
+            Ok(t) => items.push(("ms1".to_string(), t)),
+            Err(e) => warn.push_str(&format!("warning: flags: no survey scan near {rt} min ({}), in-source and adduct checks not run\n", e.key)),
+        }
+    }
+    if let Some(b) = blank {
+        match survey(&PathBuf::from(b), None, rt) {
+            Ok(t) => items.push(("blank".to_string(), t)),
+            Err(e) => warn.push_str(&format!(
+                "warning: flags: blank {b} not read ({}), blank check not run\n",
+                e.key
+            )),
+        }
+    }
+    (items, warn)
+}
+
+/// `set` with the `ms1` and `blank` members added when `flags=true`, and the warnings about a scan that could not be read.
+fn with_survey(
+    mut set: Vec<(String, String)>,
+    spectrum: &Result<String>,
+    from: Option<&(PathBuf, Option<u32>)>,
+    blank: Option<&str>,
+) -> (Vec<(String, String)>, String) {
+    let Ok(sp) = spectrum else {
+        return (set, String::new());
+    };
+    let (items, warn) = survey_members(&set, sp, from.map(|(f, s)| (f.as_path(), *s)), blank);
+    set.extend(items);
+    (set, warn)
 }
 
 /// The stderr line: how many compounds were found in how many libraries.
@@ -214,6 +320,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         "--lib",
         "--set",
         "--contaminants",
+        "--blank",
         "--mode",
         "--out",
     ];
@@ -233,6 +340,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    let mut from = None;
     let spectrum = match (p.get("--spectrum"), p.pos.as_slice()) {
         (Some(f), []) => std::fs::read_to_string(f)
             .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
@@ -253,6 +361,7 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Ok(s) => s,
                 Err(e) => return Outcome::fail(&e),
             };
+            from = Some((file.clone(), sample));
             extract::with_tmp("spectrum-match", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
                 spectrum_of(&mut s, &at, level)
@@ -260,6 +369,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
         _ => return Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE"),
     };
+    let (set, warn) = with_survey(set, &spectrum, from.as_ref(), p.get("--blank"));
     let doc = spectrum.and_then(|sp| request(&sp, &set)).and_then(|req| {
         mzlab_lib::libmatch_req::match_files(&libs, &req).map_err(mzlab_lib::error::to_core)
     });
@@ -269,7 +379,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             let n = note(&t);
             let mut o = crate::emit(t, &p.out());
             if o.code == 0 {
-                o.stderr = n;
+                o.stderr = format!("{warn}{n}");
             }
             o
         }
