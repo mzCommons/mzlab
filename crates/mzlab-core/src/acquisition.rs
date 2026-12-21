@@ -123,6 +123,30 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
     (why, tied && !matches!(why, Some(("DIA" | "PRM", _))))
 }
 
+/// The acquisition mode of an item, one word the same for every maker, for the side list and `file items`: `full`, `sim`, `dda`, `dia`, `prm`,
+/// `mrm`, `ms2` (product ion, EPI), `scan` (precursor ion, neutral loss or gain), `msn`, `infusion`, `uv`, `analog`, `empty`.
+/// From the item's `kind`, the file's `dda`, its `acq` list, whether every MS1 scan is SIM and whether its MS2 scans are high resolution; a DDA, DIA
+/// or PRM file has one mode for all its parts. PRM is a high-resolution technique: a cycling precursor list on a triple quadrupole is a product-ion scan.
+/// Scans with no isolation window (`AIF`) stay `ms2`.
+pub fn mode(kind: &str, dda: bool, acq: &[&str], sim_only: bool, hr2: bool) -> &'static str {
+    let has = |c: &str| acq.contains(&c);
+    match kind {
+        "mrm" => "mrm",
+        "infusion" => "infusion",
+        "pda" => "uv",
+        "analog" => "analog",
+        "full" | "ms2" if dda => "dda",
+        "full" | "ms2" if has("DIA") => "dia",
+        "full" | "ms2" if has("PRM") && hr2 => "prm",
+        "full" if sim_only => "sim",
+        "full" => "full",
+        "ms2" if has("PREC") || has("NL") || has("NG") => "scan",
+        "ms2" if has("MSn") || has("MS3") => "msn",
+        "ms2" => "ms2",
+        _ => "empty",
+    }
+}
+
 /// `"acq_why":{mode, reason}` of the file info, `null` when no rule applied.
 pub fn why_json(o: &mut crate::json::Out, why: Option<(&str, &str)>) {
     o.raw(",\"acq_why\":");

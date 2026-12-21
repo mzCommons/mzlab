@@ -689,6 +689,11 @@ pub fn item_info<R: ReadAt>(
         o.raw(if i > 0 { "," } else { "" }).str(a);
     }
     o.raw("]");
+    // one word for the acquisition mode, the same for every maker (the group of the side list)
+    let sim_only = !phys1.is_empty()
+        && phys1.iter().all(|s| s.filter.split_whitespace().any(|w| w.eq_ignore_ascii_case("sim")));
+    o.raw(",\"mode\":")
+        .str(crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr));
     crate::acquisition::why_json(&mut o, why);
     if let Some(u) = ims_unit {
         o.raw(",\"ims\":{\"unit\":").str(u);

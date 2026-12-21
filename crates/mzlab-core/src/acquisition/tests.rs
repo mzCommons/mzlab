@@ -82,3 +82,29 @@ fn srm_scans_of_a_triple_quadrupole_are_not_prm() {
     let all: Vec<&Scan> = v.iter().collect();
     assert_eq!(of_file(&[], &all), (None, false));
 }
+
+#[test]
+fn mode_is_one_word_for_every_part_of_a_file() {
+    // a DDA file: both parts are `dda`, a DIA or PRM file the same, whatever the part's kind
+    assert_eq!(mode("full", true, &["MS1", "DDA"], false, true), "dda");
+    assert_eq!(mode("ms2", true, &["MS1", "DDA"], false, true), "dda");
+    assert_eq!(mode("full", false, &["MS1", "DIA"], false, true), "dia");
+    assert_eq!(mode("ms2", false, &["MS1", "PRM"], false, true), "prm");
+    // a cycling precursor list on a low-resolution instrument is a product-ion scan; scans with no isolation window stay MS2
+    assert_eq!(mode("ms2", false, &["PRM"], false, false), "ms2");
+    assert_eq!(mode("ms2", false, &["MS1", "AIF"], false, true), "ms2");
+    // the parts of an ordinary mixed file stay what they are
+    assert_eq!(mode("full", false, &["MS1", "MS2"], false, true), "full");
+    assert_eq!(mode("ms2", false, &["MS1", "MS2"], false, true), "ms2");
+    assert_eq!(mode("ms2", false, &["EPI"], false, false), "ms2");
+    assert_eq!(mode("ms2", false, &["PREC"], false, false), "scan");
+    assert_eq!(mode("ms2", false, &["NL"], false, false), "scan");
+    assert_eq!(mode("ms2", false, &["MSn"], false, true), "msn");
+    // SIM only when every MS1 scan is SIM
+    assert_eq!(mode("full", false, &["MS1", "SIM"], true, false), "sim");
+    assert_eq!(mode("full", false, &["MS1", "SIM"], false, false), "full");
+    // kinds without MS scans
+    for (k, m) in [("mrm", "mrm"), ("infusion", "infusion"), ("pda", "uv"), ("analog", "analog"), ("empty", "empty")] {
+        assert_eq!(mode(k, false, &[], false, false), m);
+    }
+}
