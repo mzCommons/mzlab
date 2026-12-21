@@ -13,6 +13,7 @@
   },
   "FLOW-CX": {
     "branch": "codex/flow-cx",
+    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797870917,
     "expires": 1797885317,
     "lease": 14400,
