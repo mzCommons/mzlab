@@ -407,9 +407,10 @@ PARALLEL = get_env("E2E_PARALLEL") == "1"
 class Run:
     def __init__(s, port=8811, wd="/tmp/wd1", fresh=True):
         s._hold = None
-        if PARALLEL:          # the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
+        if PARALLEL and os.name != "nt":          # Windows has no pass_fds: there every test keeps free_port(); the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
             import socket
             s._hold = socket.socket(); s._hold.bind(("127.0.0.1", 0)); s._hold.listen(256); port = s._hold.getsockname()[1]; wd = f"{wd}_{port}"
+        if PARALLEL and os.name == "nt": port = free_port(); wd = f"{wd}_{port}"
         s.port, s.wd, s.errs = port, wd, []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
