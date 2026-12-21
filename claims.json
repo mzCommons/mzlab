@@ -112,6 +112,7 @@
   },
   "NIGHT-RED-21DEC-RC": {
     "branch": "claude/project-thread-ilzexc",
+    "checkout": "e75c6457c7ec4651b9e7e756951a8b0b",
     "created": 1797877712,
     "expires": 1797892112,
     "lease": 14400,
