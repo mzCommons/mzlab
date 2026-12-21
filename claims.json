@@ -179,6 +179,7 @@
   },
   "OPEN-SCAN-EXACT": {
     "branch": "claude/scan-exact-lookup",
+    "checkout": "1dad4f9c738849d492b01ddafa2e63c8",
     "created": 1797873411,
     "expires": 1797880611,
     "lease": 7200,
