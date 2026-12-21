@@ -17,18 +17,21 @@ const DROP = (() => {
   /** file handles of a picked or dropped .wiff / .wiff.scan (Chromium), by lower-case name: the folder dialog of wiff-pair.js opens in their folder */
   const handles = /** @type {Map<string, any>} */ (new Map());
   const keep = (/** @type {DataTransfer} */ dt) => { for (const i of [...dt.items || []]) { const n = i.kind === "file" && /\.wiff(\.scan)?$/i.test((i.getAsFile() || { name: "" }).name) && /** @type {any} */ (i).getAsFileSystemHandle ? i : null; if (n) /** @type {any} */ (n).getAsFileSystemHandle().then((/** @type {any} */ h) => { if (h) handles.set(h.name.toLowerCase(), h); }, () => {}); } };
-  /** @type {((state: string) => void) | null} */ let overlay = null;
+  /** @type {((state: string, held?: boolean) => void) | null} */ let overlay = null;
   /** @type {((on: boolean) => void) | null} */ let active = null;
   let state = "";
-  const show = (/** @type {string} */ next) => {
-    if (overlay) overlay(next);
+  /** @param {string} next @param {boolean} [held] the app's native drag: no dragover keeps it, only drag-leave or the drop ends it */
+  const show = (next, held = false) => {
+    if (overlay) overlay(next, held);
     else if (next && !state) loadScript("drop-ovunque.js").catch(() => {
       if (state === "none") window.toast(I18N.t("drop.all.none"));
       state = "";
     });
     state = next;
   };
-  const reset = () => { if (active) active(false); active = null; show(""); };
+  // a local target only drops its own state: the page-wide overlay stays up between two parts of the window
+  const release = () => { if (active) active(false); active = null; };
+  const reset = () => { release(); show(""); };
   /** @param {DragEvent} e @param {boolean} anywhere */
   function take(e, anywhere) {
     const dt = e.dataTransfer;
@@ -68,23 +71,25 @@ const DROP = (() => {
     ["dragenter", "dragover"].forEach(t => el.addEventListener(t, (/** @type {DragEvent} */ e) => {
       if (e.defaultPrevented || !has(e) || !ready(e)) return;
       e.preventDefault();
-      if (active !== set) { reset(); active = set; set(true); }
+      if (active !== set) { release(); active = set; set(true); }
     }, true));
-    el.addEventListener("dragleave", (/** @type {DragEvent} */ e) => { if (active === set && !el.contains(/** @type {Node | null} */ (e.relatedTarget))) reset(); }, true);
+    el.addEventListener("dragleave", (/** @type {DragEvent} */ e) => { if (active === set && !el.contains(/** @type {Node | null} */ (e.relatedTarget))) release(); }, true);
     el.addEventListener("drop", (/** @type {DragEvent} */ e) => { if (ready(e)) take(e, false); }, true);
   }
-  // Internal rows and groups carry text, not files. Leave their events to the reorder handlers.
-  addEventListener("dragover", e => {
-    if (e.defaultPrevented || !has(e)) return;
-    e.preventDefault(); show("over");
-  });
+  // One overlay for the whole window, shown by the first dragenter and kept by every dragover under any element (internal rows and groups carry text: not files).
+  // The app (shim/drop-hint.js) has no HTML drag events: the shell calls hint() when files enter and leave the window.
+  const kind = () => (typeof ST !== "undefined" && ST.files?.length ? "add" : "over");
+  const hint = (/** @type {boolean} */ on) => { if (on) show(kind(), true); else reset(); };
+  const enter = (/** @type {DragEvent} */ e) => { if (has(e)) { e.preventDefault(); show(kind()); } };
+  ["dragenter", "dragover"].forEach(t => addEventListener(/** @type {"dragover"} */ (t), enter));
   addEventListener("drop", reset, true);
   addEventListener("drop", e => {
     if (has(e)) take(e, true);
     else if (e.dataTransfer?.types?.includes("text/uri-list")) e.preventDefault();
   });
-  addEventListener("dragleave", e => { if (!e.relatedTarget) reset(); });
+  // Safari reports no relatedTarget on any dragleave: only a pointer at the window edge (or outside it) ends the drag; the overlay's own timer covers a missed one
+  addEventListener("dragleave", e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) reset(); });
   addEventListener("dragend", reset);
   addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
-  return { has, target, handles, keep, bind: (/** @type {(state: string) => void} */ render) => { overlay = render; render(state); } };
+  return { has, target, handles, keep, hint, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state); } };
 })();

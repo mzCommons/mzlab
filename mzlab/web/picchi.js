@@ -389,11 +389,11 @@ async function drawSpec(p, snapped) {
   const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
-  let ymax = relY ? 100 : inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // in %: exactly 0-100, the base peak touches the top (its label overflows into the card margin above the plot)
-  const yfull = ymax;                                     // automatic top of the intensity axis (y zoom is relative to it)
+  let ymax = inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // the same top in % and in cps (the data are already in %): switching the unit changes only the numbers on the axis, never the height of a peak
+  const yfull = ymax; if (p._relShown != null && p._relShown !== rel && p._a) { const r = ymax / p._a.yfull[1]; if (p.zoomY) p.zoomY = p.zoomY.map((/** @type {number} */ v) => v * r); if (p.ymaxFix) p.ymaxFix *= r; if (p.lock && p.lock.ymax) p.lock.ymax *= r; } p._relShown = rel;   // yfull: automatic top of the intensity axis (y zoom is relative to it); when the unit (% <-> cps) was switched a y zoom and a typed top follow the change of that top, so every peak keeps its pixel height
   const lk = p.zoomY || relY || p.ymaxFix > 0 ? null : lockSync(p, files[0].k, x0, x1, ymax, inRange, one);   // the lock freezes ONLY the intensity axis while walking over the scans
   if (lk) ymax = lk.ymax;
-  else if (p.ymaxFix > 0 && !relY) ymax = p.ymaxFix;                       // typed top of the axis (Parameters): it survives zoom of m/z and reload
+  else if (p.ymaxFix > 0) ymax = p.ymaxFix;                                // typed top of the axis (Parameters), in the unit shown: it survives zoom of m/z and reload
   let ymin = 0, negMax = 0;
   if (isDiff) { data.forEach(x => x.d.y.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (v < negMax && x.d.mz[i] >= x0 && x.d.mz[i] <= x1) negMax = v; })); if (negMax < 0) { ymin = negMax * 1.12; ymax = Math.max(ymax, -negMax * 0.3); } }
   if (isoFit && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis

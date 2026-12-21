@@ -101,6 +101,11 @@ fn real_qtrap_files_open_with_the_tic_of_the_index_or_are_refused() {
                         .unwrap()
                 };
                 let rec = &w.records[(field("cycle=") - 1) * n_exp + field("experiment=") - 1];
+                // the index TIC of a TOF scan is not the sum of its points (nor is the one msconvert writes): `wiff_tof_reference` holds TOF to msconvert
+                let code = w.experiments[field("experiment=") - 1].code;
+                if code.is_some_and(mzlab_core::wiff::modes::is_tof) {
+                    continue;
+                }
                 let sum: f64 = (0..sp.mz.len()).map(|k| sp.intensity_f64(k)).sum();
                 scans += 1;
                 off += usize::from(

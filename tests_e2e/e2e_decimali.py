@@ -23,17 +23,17 @@ try:
             assert pg.input_value("#lb-dec") == "auto"
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')")
             expect("exact mass 151.0633")
-            pg.select_option("#lb-dec", "5"); expect("exact mass 151.06333")
-            pg.select_option("#lb-dec", "0"); expect("rounded exact mass 151")
+            open_labels(pg); pg.select_option("#lb-dec", "5"); expect("exact mass 151.06333")
+            open_labels(pg); pg.select_option("#lb-dec", "0"); expect("rounded exact mass 151")
         step("No file uses four decimals and manual precision overrides it", five)
         def ion():
-            pg.select_option("#lb-dec", "5"); pg.evaluate(KQ + ".setMolecule('CC(=O)[NH2+]c1ccc(O)cc1')")
+            open_labels(pg); pg.select_option("#lb-dec", "5"); pg.evaluate(KQ + ".setMolecule('CC(=O)[NH2+]c1ccc(O)cc1')")
             expect("m/z 152.07060")
         step("Ion m/z with five decimals", ion)
         def profiles():
             pg.evaluate(KQ + ".setMolecule('C'.repeat(35))")
-            pg.select_option("#lb-dec", "nominal"); expect("nominal mass 492")
-            pg.focus("#lb-dec"); pg.keyboard.press("Home"); expect("exact mass 492.5634")
+            open_labels(pg); pg.select_option("#lb-dec", "nominal"); expect("nominal mass 492")
+            open_labels(pg); pg.focus("#lb-dec"); pg.keyboard.press("Home"); expect("exact mass 492.5634")
             assert pg.input_value("#lb-dec") == "auto"
             # Inject the reader's two level profiles without introducing any measured samples.
             pg.evaluate("""() => {
@@ -48,7 +48,7 @@ try:
                   STATO.pannelli([panel],'open'); STATO.attiva(panel,'activate')}""")
                 expect("exact mass 492.56")
                 assert pg.inner_text("#lb-source") == "Ion trap · MS2"
-                pg.select_option("#lb-dec", "0"); expect("rounded exact mass 493")
+                open_labels(pg); pg.select_option("#lb-dec", "0"); expect("rounded exact mass 493")
             finally:
                 pg.evaluate("STATO.attiva(null,'activate'); STATO.pannelli([],'clear'); STATO.file(0,'file'); E.files=[]")
             expect("rounded exact mass 493")

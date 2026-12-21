@@ -88,9 +88,8 @@ function syncWork(/** @type {boolean} */ force = false) {
   const ga = workQ("#g-add"); if (none) ga.tabIndex = 0; else ga.removeAttribute("tabindex");
   TOOLS_OFF.forEach(q => { const b = workQ(q); b.disabled = none; b.setAttribute("aria-disabled", String(none || !!b.dataset.why)); });      // data-why: the files cannot fill it (explore.js toolbar)
   NAV_OFF.forEach(q => { const b = workQ(q); if (none) b.disabled = true; b.setAttribute("aria-disabled", String(b.disabled)); });
-  // the empty side list shows a plain hint (it still takes a drop: the dashed box of #fl-dz appears only while a drag is over it)
+  // the empty side list shows a plain hint (it still takes a drop: the page-wide overlay of drop-ovunque.js shows while a drag is over the window)
   syncLeaf(none && !up);
-  if (!workQ("#sb-pane").classList.contains("dz-over")) workQ("#fl-dz").hidden = true;
   // the content fades in once in place of the landing (opacity only, transizioni.css)
   // the class leaves when the fade ends (a long task on a slow machine must not remove it before the first frame, or the fade never starts); the timer is only the fallback
   if ((was === "landing" || was === "add") && w === "panels") {

@@ -23,7 +23,7 @@ try:
         def drawing_back():
             pg.click("#nav [data-v=draw]"); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
             pg.evaluate(f"{KJ}.addFragment('CCO')"); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===3", timeout=90000)
-            open_editor(pg); pg.uncheck("#lb-m"); pg.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.labM===false}")                   # only the formula stays on
+            open_labels(pg); pg.uncheck("#lb-m"); pg.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.labM===false}")                   # only the formula stays on
             pg.reload(); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===3 && " + LAB + "===1", timeout=90000)  # Ketcher boots again in the reloaded page: slow on a shared runner
             assert pg.evaluate("S.view") == "draw" and not pg.evaluate("document.querySelector('#v-draw').hidden")
             assert pg.is_checked("#lb-f") and not pg.is_checked("#lb-m"), "the saved options are applied at start"
@@ -32,7 +32,7 @@ try:
         step("reload on #/draw: editor, drawing, saved options and labels are back", drawing_back)
         def quick_draw_labels():
             pg.evaluate(f"{KJ}.setMolecule('')"); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===0")
-            open_editor(pg); pg.check("#lb-m"); pg.fill("#ex-smi", "CCO"); pg.click("#ex-load"); pg.wait_for_function(LAB + "===2")
+            open_labels(pg); pg.check("#lb-m"); pg.fill("#ex-smi", "CCO"); pg.click("#ex-load"); pg.wait_for_function(LAB + "===2")
             assert pg.evaluate(LAB) == 2, pg.evaluate(LAB)                   # formula and mass appear at once, without clicking the options again
         step("Quick draw: the labels under the new structure appear by themselves", quick_draw_labels)
         # the vendored sketcher throws this one while its page is replaced by the next reload (its own mount, not our code): ignored by message AND script
@@ -60,7 +60,7 @@ try:
             a, q = ctx.new_page(), ctx.new_page()
             for t in (a, q): t.goto(f"http://127.0.0.1:{r.port}/#/draw"); t.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
             a.click("#ex-open"); a.fill("#ex-name", "tab_a"); a.dispatch_event("#ex-name", "change"); a.click("#ex-cancel"); a.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.drawName==='tab_a'}")
-            q.click("#draw-editor"); q.select_option("#lb-dec", "2"); q.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.labDec===2}")       # the second tab never saw the name written by the first
+            open_labels(q); q.select_option("#lb-dec", "2"); q.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.labDec===2}")       # the second tab never saw the name written by the first
             nb = a.evaluate("fetch('api/notebook').then(r=>r.json())")
             assert nb.get("drawName") == "tab_a" and nb.get("labDec") == 2, nb
             ctx.close()
