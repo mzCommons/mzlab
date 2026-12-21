@@ -48,18 +48,6 @@
     ],
     "seen": 1797881995
   },
-  "FLOW-LEVELS": {
-    "branch": "claude/flow-levels",
-    "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
-    "created": 1797883817,
-    "expires": 1797898217,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/schemi/steps-attributio-1.json"
-    ],
-    "seen": 1797883817
-  },
   "FLOW-PLAN-SITE": {
     "branch": "claude/flow-plan-site",
     "checkout": "89bfcc53c5d34100860cd79511bbcf02",
