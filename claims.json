@@ -44,6 +44,7 @@
   },
   "REF-6048-6049": {
     "branch": "claude/ref-compare-fixes",
+    "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
     "created": 1797844126,
     "expires": 1797858526,
     "lease": 14400,
