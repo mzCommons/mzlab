@@ -25,6 +25,23 @@
     ],
     "seen": 1797882050
   },
+  "CLI-CATALOG-SLIM": {
+    "branch": "claude/cli-catalog-shorten",
+    "created": 1797890993,
+    "expires": 1797905393,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog",
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/catalog_restore_tests.rs",
+      "crates/mzlab-cli/src/cmd/db.rs",
+      "docs/agenti/cli-catalog.md",
+      "docs/agenti/serve.md",
+      "docs/schemi/commands-2.json"
+    ],
+    "seen": 1797890993
+  },
   "COVERAGE-MORE-FILES": {
     "branch": "claude/coverage-msconvert",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
