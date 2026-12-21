@@ -197,6 +197,7 @@
   },
   "NOTEBOOK-RETRY-BASE": {
     "branch": "codex/notebook-retry-base",
+    "checkout": "83f7786bc9564a71b2644fec7d56243e",
     "created": 1797845047,
     "expires": 1797873847,
     "lease": 28800,
