@@ -56,7 +56,7 @@ const ricContaminants = () => ricContP || (ricContP = fetch("api/contaminants").
   .catch(() => { ricContP = null; return "[]"; }));
 /** @type {Promise<string> | null} */
 let ricCatP = null;
-/** The compound catalogue as one JSON string of its CSV text: only asked for by a conversion that names a compound. */
+/** The compound catalogue as one JSON string of its CSV text: asked for by a text that may name a compound. */
 const ricCatalogue = () => ricCatP || (ricCatP = fetch("static/molecules/catalogue.csv").then(r => r.text()).then(t => JSON.stringify(t)).catch(() => { ricCatP = null; return '""'; }));
 /** @type {{idx: any, text: string}} */
 let ricNames = { idx: null, text: "" };
