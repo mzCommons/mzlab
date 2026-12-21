@@ -86,6 +86,7 @@
   },
   "DRAW-SECTIONS-TEST": {
     "branch": "claude/draw-sections-test",
+    "checkout": "7260b26b1b0046c399f79c0f65ac815f",
     "created": 1797854787,
     "expires": 1797861987,
     "lease": 7200,
