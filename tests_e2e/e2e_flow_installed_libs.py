@@ -98,8 +98,9 @@ RUN = """async () => {
 }"""
 KEPT = """async (name) => {
   const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow'), msn = await d.getDirectoryHandle('msn');
-  for await (const [n, h] of msn.entries()) if (n !== 'index.json') { const j = JSON.parse(await (await h.getFile()).text()); if (j.name === name) return j.text; }
-  return null;
+  const all = [];                                        // the results of an earlier set of libraries stay in the cache: the newest one is the one of this run
+  for await (const [n, h] of msn.entries()) if (n !== 'index.json') { const f = await h.getFile(), j = JSON.parse(await f.text()); if (j.name === name) all.push([f.lastModified, j.text]); }
+  return all.sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }"""
 ROW = """() => [...document.querySelectorAll('.fl-results button')].filter(b => /library file|installed/i.test(b.title)).map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent, w: r.width, h: r.height, x: r.left, r: r.right, vw: innerWidth }; })"""
 SHOTS = os.environ.get("MZLAB_SHOTS")
@@ -140,7 +141,7 @@ try:
             r = pg.evaluate(RUN); assert (r.get("err") or {}).get("key") == key and r["err"]["params"].get("input") == name, (r.get("err"), r["ev"][-4:])
         def same(kind):
             for f, nat in NAT[kind].items():
-                web = pg.evaluate(KEPT, f); assert web == nat, (kind, f, "site", (web or "")[:300], "native", nat[:300])
+                web = pg.evaluate(KEPT, f); assert web and web[0] == nat, (kind, f, "position of the native text", web.index(nat) if nat in web else None, "site", (web or [""])[0][:300], "native", nat[:300])
 
         pg.evaluate(SET, [plan(), SAMPLES]); select()
         def nothing():
