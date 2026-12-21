@@ -127,6 +127,7 @@
   },
   "RAW-EVENTS-UI": {
     "branch": "claude/project-thread-cx19r2",
+    "checkout": "8b5233b67e0046ce9a24cb1b20ffeb84",
     "created": 1797856887,
     "expires": 1797885687,
     "lease": 28800,
