@@ -7,13 +7,57 @@ use mzlab_core::json::{round, Out};
 
 pub const SCHEMA: &str = "background/1";
 
+/// What the run says about its inputs besides the rows.
+pub struct Notes {
+    pub has_blank: bool,
+    /// Table columns the `samples/1` document does not know: they are neither blank nor sample.
+    pub unmatched: usize,
+    /// Chosen lists left out because they are not background lists.
+    pub skipped: Vec<String>,
+}
+
+/// Every automatic choice of the run, in words.
+fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<String> {
+    let mut choices = vec![if unit {
+        "unit resolution: an m/z hit alone gives no verdict; a blank fold or a series of at least min_series members does"
+    } else {
+        "high resolution: an m/z hit is a possible background ion; a blank fold below blank_fold or a series of at least min_series members raises it"
+    }
+    .to_string()];
+    choices.push(match (p.polarity, table_pol) {
+        (0, None) => "polarity not known: both polarities of the lists are searched".into(),
+        (0, Some(s)) => format!("polarity {s:+} read from the table"),
+        (s, _) => format!("polarity {s:+} from the parameter"),
+    });
+    choices.push(if notes.has_blank {
+        "blank files found: the blank fold is judged on every matched row that is in the blanks"
+            .into()
+    } else {
+        "no blank files: the blank fold is not judged".into()
+    });
+    if notes.unmatched > 0 {
+        choices.push(format!(
+            "{} table file(s) are not in the samples document: they are neither blank nor sample",
+            notes.unmatched
+        ));
+    }
+    if !notes.skipped.is_empty() {
+        choices.push(format!(
+            "list(s) {} left out: marked as not background (a residue to look for, not a background ion)",
+            notes.skipped.join(", ")
+        ));
+    }
+    choices.push("no row is removed or renamed; a row that matches nothing is not listed; identities are not consulted".into());
+    choices
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn to_json(
     t: &Aligned,
     p: &Params,
     unit: bool,
     table_pol: Option<i8>,
-    has_blank: bool,
+    notes: &Notes,
     n_ions: usize,
     hits: &[Hit],
 ) -> String {
@@ -33,7 +77,7 @@ pub fn to_json(
     o.raw(",\"table_polarity\":")
         .int(i64::from(table_pol.unwrap_or(0)));
     o.raw(",\"blank_files\":")
-        .raw(if has_blank { "true" } else { "false" });
+        .raw(if notes.has_blank { "true" } else { "false" });
     o.raw(",\"summary\":{\"rows\":").int(t.len() as i64);
     o.raw(",\"ions\":").int(n_ions as i64);
     o.raw(",\"matched\":").int(hits.len() as i64);
@@ -44,24 +88,7 @@ pub fn to_json(
     o.raw(",\"no_verdict\":")
         .int(hits.iter().filter(|h| h.level.is_empty()).count() as i64);
     o.raw("},\"choices\":[");
-    let mut choices = vec![if unit {
-        "unit resolution: an m/z hit alone gives no verdict; a blank fold or a series of at least min_series members does"
-    } else {
-        "high resolution: an m/z hit is a possible background ion; a blank fold below blank_fold or a series of at least min_series members raises it"
-    }
-    .to_string()];
-    choices.push(match (p.polarity, table_pol) {
-        (0, None) => "polarity not known: both polarities of the lists are searched".into(),
-        (0, Some(s)) => format!("polarity {s:+} read from the table"),
-        (s, _) => format!("polarity {s:+} from the parameter"),
-    });
-    choices.push(if has_blank {
-        "blank files found: the blank fold is judged on every matched row that is in the blanks"
-            .into()
-    } else {
-        "no blank files: the blank fold is not judged".into()
-    });
-    choices.push("no row is removed or renamed; a row that matches nothing is not listed; identities are not consulted".into());
+    let choices = choices(p, unit, table_pol, notes);
     for (k, c) in choices.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).str(c);
     }

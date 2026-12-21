@@ -4,27 +4,25 @@
 use crate::aligned::Aligned;
 use crate::filters_blank::{blank_level, BlankOpts};
 use crate::norm::measured;
+use crate::samples::{columns, samples_of};
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{parse, Value};
 
-/// The columns of the blank files and of the sample files of `samples` (`samples/1`, one entry per file of the table, matched by position).
-pub fn roles(samples: &[u8], n_files: usize) -> Result<(Vec<usize>, Vec<usize>)> {
+/// The blank columns, the sample columns and the number of columns the samples do not know. A column takes its role from the file it holds (its name, else its
+/// SHA-256, as everywhere in the statistics), never from its position: the order of the files in `samples/1` does not change the verdict. `inputs` are the
+/// `(name, SHA-256)` of the table columns; a document that knows none of them is `error.badSamples`.
+pub fn roles(
+    samples: &[u8],
+    inputs: &[(String, String)],
+) -> Result<(Vec<usize>, Vec<usize>, usize)> {
     let bad = || Error::new("error.badSamples");
-    let doc = parse(samples).map_err(|_| bad())?;
-    if doc.get("schema").and_then(Value::str) != Some("samples/1") {
+    let all = samples_of(samples).map_err(|_| bad())?;
+    let cols = columns(inputs, &all);
+    let unknown = cols.iter().filter(|c| c.kind == "other").count();
+    if inputs.is_empty() || unknown == cols.len() {
         return Err(bad());
     }
-    let kinds: Vec<&str> = doc
-        .get("samples")
-        .map_or(&[][..], Value::arr)
-        .iter()
-        .map(|c| c.get("kind").and_then(Value::str).unwrap_or(""))
-        .collect();
-    if kinds.len() != n_files {
-        return Err(bad());
-    }
-    let of = |kind: &str| (0..kinds.len()).filter(|&k| kinds[k] == kind).collect();
-    Ok((of("blank"), of("sample")))
+    let of = |kind: &str| (0..cols.len()).filter(|&k| cols[k].kind == kind).collect();
+    Ok((of("blank"), of("sample"), unknown))
 }
 
 /// The blank and sample columns of a table that has blank files.

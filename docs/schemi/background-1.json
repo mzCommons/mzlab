@@ -7,7 +7,7 @@
  "required": ["schema", "params", "resolution", "table_polarity", "blank_files", "summary", "choices", "rows"],
  "properties": {
   "schema": {"const": "background/1"},
-  "params": {"type": "object", "description": "ppm, da, polarity (1, -1 or 0 = from the table), blank_fold, min_series and lists (empty = every background list)."},
+  "params": {"type": "object", "description": "ppm, da, polarity (1, -1 or 0 = from the table), blank_fold, min_series and lists (empty = every background list; a list marked background:false is left out even when chosen)."},
   "resolution": {"enum": ["high", "unit"]},
   "table_polarity": {"enum": [-1, 0, 1], "description": "The polarity the table was detected in; 0 = not known."},
   "blank_files": {"type": "boolean", "description": "Whether the samples file marks at least one blank file."},

@@ -89,12 +89,14 @@ fn table(unit: bool) -> Vec<u8> {
     write_table(&t, &recipe, &origin)
 }
 
-fn samples() -> Vec<u8> {
-    let c: Vec<Sample> = ["blank.mzML", "s1.mzML", "s2.mzML"]
+/// The `samples/1` of the files of `table`; `order` lists the files as the document names them (the table keeps its own order).
+fn samples_in(order: &[usize]) -> Vec<u8> {
+    let names = ["blank.mzML", "s1.mzML", "s2.mzML"];
+    let c: Vec<Sample> = order
         .iter()
         .enumerate()
-        .map(|(i, n)| {
-            let mut c = Sample::new(n, &format!("{i:064x}"), i as u32 + 1);
+        .map(|(pos, &i)| {
+            let mut c = Sample::new(names[i], &format!("{i:064x}"), pos as u32 + 1);
             if i == 0 {
                 c.kind = "blank".into();
             }
@@ -102,6 +104,10 @@ fn samples() -> Vec<u8> {
         })
         .collect();
     core_samples::to_json(&c).into_bytes()
+}
+
+fn samples() -> Vec<u8> {
+    samples_in(&[0, 1, 2])
 }
 
 fn rows_of(text: &str) -> Vec<Value> {
@@ -186,4 +192,65 @@ fn a_polarity_or_a_list_outside_the_choice_is_refused() {
     assert_eq!(e.key, "error.stats.param");
     let none = background_text(&p("lists", "environment"), &table(false), &[], LISTS).unwrap();
     assert!(!none.contains("diethyl phthalate"), "{none}");
+}
+
+#[test]
+fn the_order_of_the_samples_document_does_not_change_the_verdict() {
+    // same files, listed in the reverse order in `samples/1`: the roles come from the file, not from the position
+    let straight = background_text(&[], &table(false), &samples(), LISTS).unwrap();
+    for order in [[2, 1, 0], [1, 0, 2], [1, 2, 0]] {
+        let text = background_text(&[], &table(false), &samples_in(&order), LISTS).unwrap();
+        assert_eq!(text, straight, "order {order:?}");
+    }
+    assert_eq!(
+        level_of(&rows_of(&straight), "diethyl phthalate"),
+        "mass+blank"
+    );
+}
+
+#[test]
+fn a_file_the_samples_do_not_know_is_neither_blank_nor_sample() {
+    // the blank is absent from the document: no blank rule, said in the choices
+    let text = background_text(&[], &table(false), &samples_in(&[1, 2]), LISTS).unwrap();
+    assert!(text.contains("\"blank_files\":false"), "{text}");
+    assert!(
+        text.contains("1 table file(s) are not in the samples document"),
+        "{text}"
+    );
+    assert_eq!(level_of(&rows_of(&text), "diethyl phthalate"), "mass");
+    // a document that names none of the files is refused, not read by position
+    let other = core_samples::to_json(&[Sample::new("other.mzML", &format!("{:064x}", 9), 1)]);
+    let e = background_text(&[], &table(false), other.as_bytes(), LISTS).unwrap_err();
+    assert_eq!(e.key, "error.badSamples");
+}
+
+/// One positive-mode row on the m/z of an ion of the built-in lists.
+fn one_row(mz: f64) -> Vec<u8> {
+    let mut t = Aligned::with_capacity(1, 1);
+    t.mz.push(mz);
+    t.rt.push(5.0);
+    t.area.push(1e6);
+    t.height.push(1e5);
+    t.apex_rt.push(5.0);
+    t.width.push(0.1);
+    t.state.push(CELL_DETECTED);
+    let origin = Origin {
+        inputs: vec![("a.mzML".into(), String::new())],
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
+}
+
+#[test]
+fn a_chosen_list_that_is_not_background_stays_out() {
+    // chlorpyrifos [M+H]+ is a pesticide residue: not a background candidate by default, and not by choosing its list either
+    let table = one_row(349.93356);
+    let p = |v: &str| vec![("lists".to_string(), Value::Str(v.into()))];
+    for params in [vec![], p("pesticides"), p("pesticides,environment")] {
+        let text = background_text(&params, &table, &[], LISTS).unwrap();
+        assert!(rows_of(&text).is_empty(), "{text}");
+        assert!(!text.contains("chlorpyrifos {"), "{text}");
+    }
+    let text = background_text(&p("pesticides"), &table, &[], LISTS).unwrap();
+    assert!(text.contains("list(s) pesticides left out"), "{text}");
 }

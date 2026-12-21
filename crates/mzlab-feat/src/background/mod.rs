@@ -8,11 +8,11 @@ use crate::aligned::Aligned;
 use crate::blank_fold::{roles, BlankCheck};
 use crate::recipe::{is_unit_text, polarity_text};
 use crate::sortc::SortC;
-use crate::store::read_table;
+use crate::store::{origin_from_meta, read_table};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 
-pub use text::{to_json, SCHEMA};
+pub use text::{to_json, Notes, SCHEMA};
 
 /// Default blank fold: a row whose best sample area is under this many times its blank level is background.
 pub const DEFAULT_FOLD: f64 = 3.0;
@@ -31,7 +31,7 @@ pub struct Params {
     pub polarity: i8,
     pub blank_fold: f64,
     pub min_series: usize,
-    /// List ids; empty = every list of the file that is not marked `background: false`.
+    /// List ids; empty = every list of the file. A list marked `background: false` (pesticides: a residue, not a background) is never searched, chosen or not.
     pub lists: Vec<String>,
 }
 
@@ -85,6 +85,31 @@ pub struct Ion<'a> {
     pub series: Option<(&'a str, i64)>,
 }
 
+/// A list is a background list when it is not marked `background: false`; a chosen list is searched only if it is one.
+fn is_background(l: &Value) -> bool {
+    l.get("background").and_then(Value::bool) != Some(false)
+}
+
+fn is_wanted(l: &Value, id: &str, p: &Params) -> bool {
+    is_background(l) && (p.lists.is_empty() || p.lists.iter().any(|w| w == id))
+}
+
+/// The ids of the lists the parameters chose that are not background lists, so they are left out (said in `choices`).
+pub fn skipped_lists(doc: &Value, p: &Params) -> Vec<String> {
+    let lists = doc.get("lists").map_or(&[][..], Value::arr);
+    lists
+        .iter()
+        .filter_map(|l| l.get("id").and_then(Value::str))
+        .filter(|id| p.lists.iter().any(|w| w == id))
+        .filter(|id| {
+            lists
+                .iter()
+                .any(|l| l.get("id").and_then(Value::str) == Some(*id) && !is_background(l))
+        })
+        .map(String::from)
+        .collect()
+}
+
 /// The ions of the lists the parameters pick, sorted by m/z; an unreadable file is `error.badStatInput`.
 pub fn ions<'a>(doc: &'a Value, p: &Params) -> Result<Vec<Ion<'a>>> {
     let lists = doc.get("lists").map_or(&[][..], Value::arr);
@@ -94,12 +119,7 @@ pub fn ions<'a>(doc: &'a Value, p: &Params) -> Result<Vec<Ion<'a>>> {
     let mut out = Vec::new();
     for l in lists {
         let id = l.get("id").and_then(Value::str).unwrap_or("");
-        let wanted = if p.lists.is_empty() {
-            l.get("background").and_then(Value::bool) != Some(false)
-        } else {
-            p.lists.iter().any(|w| w == id)
-        };
-        if !wanted {
+        if !is_wanted(l, id, p) {
             continue;
         }
         for i in l.get("items").map_or(&[][..], Value::arr) {
@@ -236,10 +256,16 @@ pub fn background_text(
     let ions = ions(&doc, &p)?;
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
     let unit = is_unit_text(recipe);
+    let mut unmatched = 0;
     let blank = if samples.is_empty() {
         None
     } else {
-        let (blank, sample) = roles(samples, t.n_files)?;
+        let inputs = origin_from_meta(&meta).inputs;
+        if inputs.len() != t.n_files {
+            return Err(Error::new("error.badSamples"));
+        }
+        let (blank, sample, unknown) = roles(samples, &inputs)?;
+        unmatched = unknown;
         (!blank.is_empty()).then(|| BlankCheck::new(blank, sample))
     };
     let hits = find(&t, &ions, &p, unit, polarity_text(recipe), blank.as_ref());
@@ -248,7 +274,11 @@ pub fn background_text(
         &p,
         unit,
         polarity_text(recipe),
-        blank.is_some(),
+        &Notes {
+            has_blank: blank.is_some(),
+            unmatched,
+            skipped: skipped_lists(&doc, &p),
+        },
         ions.len(),
         &hits,
     ))
