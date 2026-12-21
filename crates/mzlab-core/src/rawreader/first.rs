@@ -135,6 +135,72 @@ impl Warm {
         let k = pick(which, &self.rt, &self.tic, &self.rows)?;
         scan(&self.raw, &mut self.src, self.rows.len(), k)
     }
+
+    /// The first MS2 of this survey when its immediate successor proves the link. A gap, a different master, a missing event or
+    /// ambiguous isolation waits for the full scan table. Only one extra packet is read, even when the file has thousands of cycles.
+    pub fn child(&mut self, parent: usize) -> Option<Vec<u8>> {
+        let k = parent.checked_add(1)?;
+        if self.rows.get(parent)?.1 != 1 || self.rows.get(k)?.1 != 2 {
+            return None;
+        }
+        let raw = &self.raw;
+        if raw.flat_peaks || crate::raw::events_refused(raw) {
+            return None;
+        }
+        let pol = raw.scan_event(parent)?.preamble.polarity()?;
+        let event = raw.scan_event(k)?;
+        if !event.preamble.is_dependent() || event.preamble.polarity()? != pol {
+            return None;
+        }
+        let (s, (m, params)) = decoded(raw, &mut self.src, k)?;
+        let p = m.precursor.as_ref()?;
+        if (params.is_none() && raw.scan_parameters.width() != 0)
+            || m.is_dia
+            || m.is_wideband
+            || m.event_by_class
+            || m.ms_level != Some(2)
+            || p.reactions.len() > 1
+            || p.reactions.iter().any(|r| r.multiple)
+            || !p.sps_mz.is_empty()
+            || s.mz.is_empty()
+        {
+            return None;
+        }
+        // Match rawreader::extra::scan_extra: "Master Index" is not a scan number. Without a named master the previous MS1
+        // is the parent. Here the two rows are adjacent and the child has an explicit dependent event.
+        let master = params
+            .as_ref()
+            .and_then(|t| t.0.get_i32("Master Scan Number:"));
+        let first = raw.run_header.sample_info.first_scan_number;
+        let expected = first.checked_add(u32::try_from(parent).ok()?)?;
+        let source = match master {
+            None | Some(0) => "dependent",
+            Some(n) if u32::try_from(n).ok()? == expected => "master",
+            _ => return None,
+        };
+        let row = super::entry(raw, &m);
+        let prec = row.precursore.filter(|x| x.is_finite() && *x > 0.0)?;
+        let isolation = match (p.target_mz, p.isolation_width) {
+            (Some(t), Some(w)) if t.is_finite() && w.is_finite() && w > 0.0 && t > w / 2.0 => {
+                Some((t - w / 2.0, t + w / 2.0))
+            }
+            (None, _) | (_, None) => None,
+            _ => return None,
+        };
+        let product = early_scan::Product {
+            parent,
+            source,
+            prec,
+            isolation,
+        };
+        Some(early_scan::packet(
+            &row,
+            k,
+            self.rows.len(),
+            &s,
+            Some(product),
+        ))
+    }
 }
 
 /// The time of the first highest point of the TIC (`apex` of tic-provvisorio.js).
@@ -156,17 +222,26 @@ fn opened(head: opentfraw::ScanHead, src: &mut Stream, n: usize) -> Option<RawFi
 
 /// Scan `k` as `early_scan::bytes` of the reader gives it: its row (`entry` of its metadata, the trailer of this scan alone) and its points.
 fn scan(raw: &RawFileReader, src: &mut Stream, n: usize, k: usize) -> Option<Vec<u8>> {
-    let idx = u32::try_from(k).ok()?;
     if k >= n {
         return None;
     }
-    let meta = opentfraw::mzml::scan_metadata(raw, &mut *src, idx)?;
-    let row = super::entry(raw, &meta);
-    let (s, bad) = crate::raw::scan_or_row(raw, &mut *src, idx, false)?;
+    let (s, (meta, _)) = decoded(raw, src, k)?;
+    Some(early_scan::bytes_of(&super::entry(raw, &meta), k, n, &s))
+}
+
+/// Read the trailer once. Its master number is needed for a dependent scan.
+fn decoded(
+    raw: &RawFileReader,
+    src: &mut Stream,
+    k: usize,
+) -> Option<(crate::mzml::Spectrum, crate::raw::Kept)> {
+    let idx = u32::try_from(k).ok()?;
+    let (s, bad, kept) = crate::raw::scan_or_row_kept(raw, src, idx, false)?;
+    let (meta, params) = kept?;
     let s = crate::mzidx_reader::cut(s).ok()?;
-    let finite = row.rt.is_finite()
-        && row.tic.is_finite()
+    let finite = meta.retention_time_min.is_finite()
+        && meta.total_ion_current.is_finite()
         && s.mz.iter().all(|v| v.is_finite())
         && (0..s.mz.len()).all(|i| s.intensity_f64(i).is_finite());
-    (!bad && finite).then(|| early_scan::bytes_of(&row, k, n, &s))
+    (!bad && finite).then_some((s, (meta, params)))
 }

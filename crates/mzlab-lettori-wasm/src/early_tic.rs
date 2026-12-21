@@ -101,6 +101,17 @@ pub fn early_warm_scan(k: i32, rt: f64) -> Vec<u8> {
         .unwrap_or_default()
 }
 
+/// First verified dependent MS2 of physical scan row `parent` in the same open reader, or no bytes.
+#[wasm_bindgen]
+pub fn early_warm_child(parent: u32) -> Vec<u8> {
+    WARM.with(|s| {
+        s.borrow_mut()
+            .as_mut()
+            .and_then(|w| w.child(parent as usize))
+    })
+    .unwrap_or_default()
+}
+
 /// Lets the kept `.raw` go (its memory goes back with the worker that ends after it).
 #[wasm_bindgen]
 pub fn early_warm_close() {
