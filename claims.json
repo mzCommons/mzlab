@@ -382,24 +382,5 @@
       "tests_e2e/e2e_cursor_rules.py"
     ],
     "seen": 1797845340
-  },
-  "UI-PANEL-SHARED-4896": {
-    "branch": "claude/panels-shared-4896",
-    "checkout": "4efda22300734c10875d5e52de8fd825",
-    "created": 1797844657,
-    "expires": 1797859057,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/INDICE.md",
-      "docs/agenti/index/web-modern.md",
-      "mzlab/web/carica.js",
-      "mzlab/web/panel-header.js",
-      "mzlab/web/panel-names.js",
-      "mzlab/web/pannelli.js",
-      "tools/soglie_base.json",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797844657
   }
 }
