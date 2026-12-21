@@ -56,6 +56,7 @@
   },
   "CI-WIN-FDS": {
     "branch": "claude/ci-win-fds-zero-egress",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797851140,
     "expires": 1797872740,
     "lease": 21600,
