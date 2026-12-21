@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{compile, Auto, Facts, Library, Options};
+use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
 use mzlab_core::json::{self, Value};
 
 use crate::Outcome;
@@ -18,13 +19,18 @@ usage: mzlab-cli flow auto FILE... [--preset P] [--lib FILE]... [--set INSTANCE.
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
+  --tp MOLECULE  also search the transformation products of one molecule (name, synonym or formula; the local catalog only, no network): HR groups get tp.generate,
+                 tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
+  --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
+  --tp-max N     formulas kept per generation (default 100)
+  --tp-roles-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --out FOLDER   write GROUP.mzflow.json and GROUP.samples.json per group there (run one with: flow run FOLDER/g1.mzflow.json)
   --dry-run      write nothing (the default without --out); the answer is the same
   --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
 
 Files are split by LC method, polarity, resolution and acquisition; incompatible files are never aligned together. Roles come from the file names.
 No network. Nothing is started.
-exit codes: 0 done, 2 usage, 3 a plan fails the step check, 4 a file is unreadable, 6 cannot write, 1 no file could be planned";
+exit codes: 0 done, 2 usage, 3 a plan fails the step check, 4 a file is unreadable, 5 the molecule of --tp is ambiguous, unknown or impossible (plans are still made, without TP), 6 cannot write, 1 no file could be planned";
 
 /// One value of `file info` of a file, as the facts the compiler needs.
 fn facts_of(path: &Path) -> Result<Facts, Outcome> {
@@ -107,6 +113,36 @@ struct Args {
     dry: bool,
 }
 
+fn tp_mut(o: &mut Options) -> &mut TpRequest {
+    o.tp.get_or_insert_with(TpRequest::default)
+}
+
+/// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.
+fn candidates_of(query: &str) -> Result<Vec<Candidate>, Outcome> {
+    let o = crate::plain::mol_find_cmd::run(vec![query.into(), "--set".into(), "limit=50".into()]);
+    if o.code != 0 {
+        return Err(o);
+    }
+    let doc = json::parse(&o.stdout).map_err(|e| Outcome::fail_error(&e))?;
+    let text = |h: &Value, k: &str| h.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
+    let typed: String = query.chars().filter(|c| !c.is_whitespace()).collect();
+    Ok(doc
+        .get("hits")
+        .map(|h| h.arr())
+        .unwrap_or_default()
+        .iter()
+        .filter(|h| matches!(h.get("score"), Some(Value::Num(n)) if *n == 0.0))
+        .filter(|h| text(h, "formula") != typed)
+        .map(|h| Candidate {
+            id: text(h, "id"),
+            name: text(h, "name"),
+            formula: text(h, "formula"),
+            smiles: text(h, "smiles"),
+            synonyms: vec![query.to_string()],
+        })
+        .collect())
+}
+
 fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     let usage = |m: String| Outcome::fail_error(&Error::new("err.cli.usage").with("message", m));
     let mut a = Args {
@@ -131,6 +167,17 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
             "--preset" => a.opts.preset = value(&mut it)?,
             "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
+            "--tp" => tp_mut(&mut a.opts).query = value(&mut it)?,
+            "--tp-adduct" => tp_mut(&mut a.opts).adduct = value(&mut it)?,
+            "--tp-max" => {
+                let v = value(&mut it)?;
+                tp_mut(&mut a.opts).max_per_generation = v
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|n| (1..=1000).contains(n))
+                    .ok_or_else(|| usage("--tp-max needs a whole number from 1 to 1000".into()))?;
+            }
+            "--tp-roles-confirmed" => tp_mut(&mut a.opts).roles_confirmed = true,
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
             s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
             _ => a.files.push(PathBuf::from(x)),
@@ -158,6 +205,9 @@ fn text_of(a: &Auto) -> String {
             }
         );
     }
+    if let Some(p) = &a.tp {
+        t += &format!("tp  {}\n", p.key());
+    }
     for s in &a.skipped {
         t += &format!("left out  {}  {} {}\n", s.file, s.reason, s.detail);
     }
@@ -180,6 +230,9 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
         )
         .map_err(io)?;
         std::fs::write(dir.join(format!("{}.samples.json", g.id)), &g.samples_json).map_err(io)?;
+    }
+    if let Some(t) = a.tp.as_ref().and_then(parent_json) {
+        std::fs::write(dir.join("parent.json"), t).map_err(io)?;
     }
     Ok(())
 }
@@ -205,6 +258,18 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             Err(o) => return o,
         }
     }
+    if let Some(t) = a.opts.tp.as_mut() {
+        if t.query.is_empty() {
+            return Outcome::fail_error(&Error::new("err.cli.usage").with(
+                "message",
+                "--tp needs the molecule: name, synonym or formula",
+            ));
+        }
+        match candidates_of(&t.query) {
+            Ok(c) => t.candidates = c,
+            Err(o) => return o,
+        }
+    }
     let auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
@@ -222,6 +287,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut o = Outcome::ok(body.into_bytes());
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
+    } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) {
+        o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
         o.code = crate::exit::INTEGRITY;
     }
@@ -231,3 +298,6 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 #[cfg(test)]
 #[path = "flow_auto_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "flow_auto_tp_tests.rs"]
+mod tp_tests;
