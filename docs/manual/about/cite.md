@@ -12,6 +12,6 @@ The DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) is th
 
 State the version you used (shown under the "i" button and by `mzlab-cli --version`) so that others can repeat your analysis.
 
-## Licence
+## License
 
-mzLab is free software under the MIT licence. Its source code is at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab). Third-party components (Ketcher, OpenChemLib) keep their own licences, listed in [THIRD-PARTY-LICENSES.md](https://github.com/mzCommons/mzlab/blob/main/THIRD-PARTY-LICENSES.md).
+mzLab is free software under the MIT license. Its source code is at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab). Third-party components (Ketcher, OpenChemLib) keep their own licenses, listed in [THIRD-PARTY-LICENSES.md](https://github.com/mzCommons/mzlab/blob/main/THIRD-PARTY-LICENSES.md).

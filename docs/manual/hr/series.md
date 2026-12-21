@@ -21,7 +21,7 @@ A file counts as a blank when its "Type" in the sample metadata says so. Without
 
 An overview of the samples, not a test: without replicates it says nothing "significant". The filters come first (above the blank, above the intensity threshold, present in at least k samples), then the transform (log2 or none) and the scaling (Pareto, auto or none). "Auto" gives every feature the same variance and, with few samples, inflates the noise.
 
-At least 5 samples that are not blanks or dark files are needed. "Compute the PCA" shows the features left after each filter, the variance explained, the sample scores and the feature loadings. Replicates share a colour and a 95 % ellipse, and a line joins the samples in time order. Missing values are replaced by 1/5 of the feature minimum, and the count is shown.
+At least 5 samples that are not blanks or dark files are needed. "Compute the PCA" shows the features left after each filter, the variance explained, the sample scores and the feature loadings. Replicates share a color and a 95 % ellipse, and a line joins the samples in time order. Missing values are replaced by 1/5 of the feature minimum, and the count is shown.
 
 ## Kendrick mass defect
 
@@ -39,7 +39,7 @@ The plot shows the Kendrick mass against the KMD, and the table lists each candi
 For every ion of the feature table, the view looks for a candidate formula with fluorine (at least 3 F; C 1-30, H 0-10, O 0-6, N 0-1, S 0-1), computes the mass per carbon (m/C) and the mass defect per carbon (MD/C), and searches the MS2 for fragments and neutral losses typical of PFAS.
 
 - "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances; "Smallest peak (%)" drops weak MS2 peaks.
-- The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the colour is the series of the Kendrick plot.
+- The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot.
 - The table gives the candidate formula with the smallest mass error and how many candidates are left (at high resolution several formulas can fit), the fragments, the losses (Δm) and the CF2 pairs. Evidence is the diagnostic fragments plus the neutral losses, plus 1 if there are peaks a CF2 apart.
 - A table of more ions than the view takes is cut at the first rows, and a note says how many.
 

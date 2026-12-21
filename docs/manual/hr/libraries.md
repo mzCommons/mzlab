@@ -16,4 +16,4 @@ From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compar
 
 ## Where the mzLab libraries come from
 
-The libraries that mzLab offers for download are built from free public sources. [How the mzLab libraries are built](library-build.md) lists the sources, the licences and the counts.
+The libraries that mzLab offers for download are built from free public sources. [How the mzLab libraries are built](library-build.md) lists the sources, the licenses and the counts.

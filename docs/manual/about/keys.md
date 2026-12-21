@@ -45,4 +45,4 @@ Ctrl on Windows and Linux is ⌘ on a Mac.
 | Shift+click on the box | tick a range of files |
 | Ctrl+click | add or remove from the visible files |
 | double click on the name | show only this file |
-| right click | rename, change colour |
+| right click | rename, change color |

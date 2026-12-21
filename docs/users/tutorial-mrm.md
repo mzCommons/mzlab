@@ -11,7 +11,7 @@ You need a recent browser and nothing else. Your files, and these, never leave y
 1. Open <https://mzcommons.github.io/mzlab/>.
 2. Click "Try example files" and pick the low-resolution MRM group. The nine files load together: four standards (0.6, 2.4, 7.2 and 18 ppm) and five samples taken from 0 to 30 minutes of treatment.
 3. Look at the file table. The concentration of each standard and the time of each sample come from the file names. If a value is wrong, correct it before you go on.
-4. Click "+ MRM transitions". The quantifier and the qualifier of every file are drawn, one colour per file.
+4. Click "+ MRM transitions". The quantifier and the qualifier of every file are drawn, one color per file.
 
    ![MRM traces of the example standards](../manual/img/mrm.png)
 

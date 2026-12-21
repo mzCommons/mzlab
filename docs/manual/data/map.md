@@ -1,6 +1,6 @@
 # RT-m/z map
 
-The map draws every ion of a file as an image: retention time across, m/z up, intensity as colour. Compounds appear as spots. The map shows the data; it does not identify anything.
+The map draws every ion of a file as an image: retention time across, m/z up, intensity as color. Compounds appear as spots. The map shows the data; it does not identify anything.
 
 ![RT-m/z map of an example Full Scan file](../img/map.png)
 

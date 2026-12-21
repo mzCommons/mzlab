@@ -1,6 +1,6 @@
 # Common questions
 
-Short answers to the questions people ask before they open mzLab, each with the page that gives the detail. mzLab is free and open source (MIT licence). It runs in the browser, as a desktop app and from the command line, and your files stay on your computer.
+Short answers to the questions people ask before they open mzLab, each with the page that gives the detail. mzLab is free and open source (MIT license). It runs in the browser, as a desktop app and from the command line, and your files stay on your computer.
 
 ## How do I open a Thermo `.raw` file without Xcalibur?
 

@@ -1,4 +1,4 @@
-# Substructure search and evidence colours
+# Substructure search and evidence colors
 
 ## Substructure search
 
@@ -12,7 +12,7 @@ The card looks for the drawn moiety in a list of structures. A hit is a candidat
 
 Command line: `mzlab-cli mol search`; `mzlab-cli mol find` looks up a compound by name, formula or mass.
 
-## Evidence colours
+## Evidence colors
 
 The card paints on the drawing the parts that other results point to:
 
@@ -20,6 +20,6 @@ The card paints on the drawing the parts that other results point to:
 - green: reactive sites;
 - vermilion: cuts supported by peaks.
 
-A layer that cannot be applied is skipped, with the reason. "Data table" lists each colour with its label and its atoms or bonds. "Remove colours" clears them.
+A layer that cannot be applied is skipped, with the reason. "Data table" lists each color with its label and its atoms or bonds. "Remove colors" clears them.
 
 Command line: `mzlab-cli mol hilite`.

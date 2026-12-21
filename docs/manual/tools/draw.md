@@ -22,5 +22,5 @@ Structures can also be checked and labelled from the command line (`mzlab-cli mo
 The cards beside the editor work on the structure on the canvas, and each has a command in `mzlab-cli mol`:
 
 - [Check and stereodescriptors](draw-check.md): "Drawing check" and "Stereodescriptors (CIP)".
-- [Substructure search and evidence colours](draw-search.md): "Substructure search" and "Evidence colours".
+- [Substructure search and evidence colors](draw-search.md): "Substructure search" and "Evidence colors".
 - [Cuts, mechanism and formula](draw-pieces.md): "Bond cuts", "Mechanism" and "Formula analysis".
