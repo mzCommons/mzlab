@@ -344,9 +344,16 @@ impl<'a> Run<'a> {
         if let Some(why) = &why {
             self.note(a, s, "excluded", "excluded_by_user", why);
         }
+        // two concentrations match (the vertex of a quadratic lies in the range): the value stays, the note and the log say it
+        let both = (f.zip(y.ok())).filter(|_| back.is_ok() && t.role != "standard");
+        let both = both.and_then(|(f, y)| f.both_roots_in(y, range.0, range.1));
+        if let Some((x1, x2)) = both {
+            self.note(a, s, "kept", "ambiguous_root", &format!("{x1} | {x2}"));
+        }
         let note = match back {
             Err(r) => r,
             Ok(_) if why.is_some() => "excluded_by_user",
+            Ok(_) if both.is_some() => "ambiguous_root",
             Ok(_) if t.role == "standard" => left_out.unwrap_or("ok"),
             Ok(b) if b < range.0 => "below_range",
             Ok(b) if b > range.1 => "above_range",
@@ -458,6 +465,7 @@ fn warnings(run: &Run<'_>) -> Vec<String> {
         "warn.flow.curve.notPositive",
         "warn.flow.curve.edge",
         "warn.flow.curve.unit",
+        "warn.flow.curve.ambiguous",
     ];
     let on = [
         run.warn[0],
@@ -469,6 +477,7 @@ fn warnings(run: &Run<'_>) -> Vec<String> {
         not_positive,
         edge,
         unit,
+        reason("ambiguous_root"),
     ];
     keys.iter()
         .zip(on)
