@@ -1,6 +1,7 @@
 {
   "UI-CURSOR-RULES": {
     "branch": "claude/project-thread-knue10",
+    "checkout": "63d2e48b7a554d12849b573d62114692",
     "created": 1797844465,
     "expires": 1797873265,
     "lease": 28800,
