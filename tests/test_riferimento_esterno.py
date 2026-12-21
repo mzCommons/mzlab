@@ -293,3 +293,40 @@ def test_an_expected_difference_may_not_get_worse(tmp_path, monkeypatch):
         r = re_.run_dataset(d, TOL, tmp_path / "cli", None)
         assert r["failed"]["level"] == n_bad
         assert (r["status"] == "fail") is fails and (r["unexpected"] == ["level"]) is fails
+
+def _ch(time, y):
+    return {"id": "t", "ms": True, "polarity": "+", "q1": 100.0, "q3": 50.0, "time": time, "intensity": y}
+
+
+def test_the_same_intensities_on_another_time_axis_fail():
+    res = re_.Result()
+    re_.compare_chromatograms([_ch([1.0, 2.0], [1.0, 2.0])], [_ch([3.0, 5.0], [1.0, 2.0])], TOL, res)
+    assert res.failed() == {"chrom_time"}
+    res = re_.Result()
+    re_.compare_chromatograms([_ch([1.0, 2.0], [1.0, 2.0])], [_ch([1.0, 2.0], [1.0, 2.0])], TOL, res)
+    assert not res.failed()
+
+
+def _sp(**more):
+    return {"id": "a", "level": 2, "polarity": "+", "representation": "centroid", "rt": 1.0,
+            "precursors": [], "mz": [1.0, 2.0], "intensity": [10.0, 20.0], **more}
+
+
+def test_a_truncated_intensity_array_fails():
+    res = re_.Result()
+    re_.compare_spectra([_sp(intensity=[10.0])], [_sp()], TOL, res, arrays=True)
+    assert res.failed() == {"points"}
+
+
+def test_a_different_precursor_charge_fails():
+    def pre(z):
+        return {"target": 5.0, "low": None, "high": None, "selected": [5.0], "charge": z, "activation": [], "ce": None}
+    res = re_.Result()
+    re_.compare_spectra([_sp(precursors=[pre(2)])], [_sp(precursors=[pre(3)])], TOL, res, arrays=False)
+    assert res.failed() == {"charge"}
+
+
+def test_milliseconds_are_minutes_after_conversion():
+    assert re_._minutes("90000", re_.UO_MS) == 1.5
+    assert re_._minutes("90", re_.UO_SEC) == 1.5
+    assert re_._minutes("1.5", re_.UO_MIN) == 1.5
