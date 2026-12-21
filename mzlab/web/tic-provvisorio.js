@@ -172,6 +172,16 @@ function apex() {
   }
   return b < 0 ? null : t.rt[b];
 }
+// This total comes from the file. The indexed TIC can instead sum the decoded peaks.
+function traceSource() {
+  const label = document.createElement("span"), note = document.createElement("span");
+  label.className = "pre-source sm muted";
+  label.textContent = T("load.tprov.source", {});
+  label.title = T("load.tprov.note", {});
+  note.className = "sr-only"; note.textContent = " " + label.title;
+  label.append(note);
+  return label;
+}
 function create() {
   // the time chosen on an earlier panel of this same file stays (the panel is made again when the loading list changes)
   if (handed && handed.name !== shownKey) handed = null;
@@ -181,6 +191,8 @@ function create() {
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
   if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
+  const hd = pre.el.querySelector(".hd");
+  hd.insertBefore(traceSource(), hd.querySelector(".ctl"));
   lock(true); XP.wire(pre);
   syncWork(); fitWidth();      // the panels take the place of the landing; the width is the real one from now on
 }
@@ -229,6 +241,7 @@ function take(/** @type {object} */ panel) {
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
+  p.el.querySelector(".pre-source")?.remove();
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
   if (scan && p.cur === lastCur) {
@@ -246,9 +259,20 @@ function usableTic(/** @type {any} */ t) {
   const y = t?.y || t?.tic;
   return !!(t?.rt?.length > 1 && y?.length === t.rt.length && y.some((/** @type {number} */ v) => Number.isFinite(v) && v > 0));
 }
+// A native reader can publish the trace before its first pass reaches the survey.
+// Only retry on the same live panel, once, while the cursor is still automatic.
+const retried = new WeakSet();
 function onIndex(/** @type {any} */ d) {
-  if (d?.name && usableTic(d.early_tic)) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
-  if (d && d.name && (d.early_tic || shownKey === d.name)) sync();
+  if (!d?.name || (!d.early_tic && shownKey !== d.name)) return;
+  const panel = pre, trace = usableTic(d.early_tic);
+  if (trace) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
+  sync();
+  if (!trace || !panel || panel !== pre || d.name !== shownKey || S.sess || scan || chosen != null ||
+      pre.cur !== lastCur || retried.has(panel) || !E.panels.includes(panel)) return;
+  const rt = W.MZLAB_LR?.earlyTic?.(shownKey)?.apex?.rt;
+  if (rt !== lastCur || rt !== apex()) return;
+  retried.add(panel);
+  askScan(rt);
 }
 /** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
 function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f) {

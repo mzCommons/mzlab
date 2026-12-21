@@ -30,18 +30,13 @@ for (const n of [2,3]) {
 def test_early_child_view():
     web = Path(__file__).resolve().parents[1] / "mzlab/web"
     src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
-    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}});'
+    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}, sync() {}, drop() {}});'
     src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
     subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
 pre = {tab:"pre",y:0,h:120,w:640,cur:1,el:{classList:{toggle() {}},removeAttribute() {},
   removeEventListener() {},querySelectorAll: () => [],querySelector: () => null}};
 E.panels.push(pre,{tab:"pre",y:126,h:120},{tab:"other",y:400,h:300});
 shownKey = "sample"; lastCur = pre.cur;
-function packet(k, fields = {}) {
-  const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
-  const text = new TextEncoder().encode(JSON.stringify(h)), b = new Uint8Array(4+text.length+32);
-  new DataView(b.buffer).setUint32(0,text.length,true); b.set(text,4); return b.buffer;
-}
 const product = (parent, fields) => packet(parent+1, {level:2,parent,prec:250,parentSource:"master",...fields});
 let reply = {}, release;
 window.MZLAB_LR = {earlyScan: (_,q) => {
@@ -97,7 +92,54 @@ assert.equal(usableTic({rt:[1,2],tic:new Float64Array([0,5])}),true);
 """)
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_late_survey():
+    web = Path(__file__).resolve().parents[1] / "mzlab/web"
+    src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
+    stub = 'const createXicProv = () => ({panel: () => null, sync() {}, drop() {}});'
+    src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
+const panel = {y:0,h:120,w:640};
+let release;
+const UPBUSY = 1, CONVROWS = {rows:[{name:"sample"}]}, closePanel = () => {}, syncWork = () => {};
+const late = {name:"sample", early_tic:{rt:[1,2,3], y:[0,9,4]}};
+panel.tab = "pre"; E.panels = [panel]; pre = panel; shownKey = "sample";
+panel.cur = lastCur = 2;
+const calls = [];
+let cached;
+window.MZLAB_LR = {earlyTic: () => cached, earlyScan: (_,q) => {
+  calls.push(q); return new Promise(r => {release=r;});
+}};
+onIndex(late); // trace only
+cached = {apex:{rt:1}}; onIndex(late);
+cached.apex.rt = 2;
+chosen = 2; onIndex(late); chosen = null;
+panel.cur = 1; onIndex(late); panel.cur = 2;
+S.sess = true; onIndex(late); S.sess = false;
+onIndex({...late,name:"other"});
+assert.deepEqual(calls,[]);
+onIndex(late); onIndex(late);
+assert.deepEqual(calls,[{rt:2}]);
+panel.cur = 3; release(packet(1)); await Promise.resolve();
+assert.equal(scan,null);
+panel.cur = 2; onIndex(late);
+assert.equal(calls.length,1);
+pre = {...panel}; E.panels = [pre];
+onIndex(late); release(packet(1,{polarity:0})); await Promise.resolve();
+assert.equal(scan.h.k,1); assert.equal(calls.length,2);
+onIndex(late); assert.equal(calls.length,2);
+CONVROWS.rows[0].state = "cancel"; onIndex(late);
+assert.equal(pre,null); assert.equal(scan,null);
+assert.equal(calls.length,2);
+""")
+
+
 BROWSER = r"""
+function packet(k, fields = {}) {
+  const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
+  const text = new TextEncoder().encode(JSON.stringify(h)), b = new Uint8Array(4+text.length+32);
+  new DataView(b.buffer).setUint32(0,text.length,true); b.set(text,4); return b.buffer;
+}
 import assert from "node:assert/strict";
 const addEventListener = () => {}, S = {}, E = {panels:[]}, pnlGap = () => 6;
 const window = {ticSpecHeights: () => [120,140]}, I18N = {fix: String, t: (_, v = {}) => v.prec ?? v.rt};
