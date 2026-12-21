@@ -412,33 +412,6 @@
     ],
     "seen": 1797884270
   },
-  "SCI-REFERENCE-REVIEW": {
-    "branch": "claude/project-thread-8od3yr",
-    "checkout": "bbcd20f0032e4a91a084ac06fb554039",
-    "created": 1797894600,
-    "expires": 1797909000,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/reference-review.yml",
-      "docs/agenti/INDICE.md",
-      "docs/agenti/index/org-move.md",
-      "docs/agenti/index/reference-diff.md",
-      "docs/agenti/issue-workflow.md",
-      "docs/agenti/mzdraw-competitors.md",
-      "docs/agenti/mzdraw-formats.md",
-      "docs/agenti/mzdraw-plan.md",
-      "docs/agenti/org-move.md",
-      "docs/agenti/reference-diff.md",
-      "docs/agenti/study-security.md",
-      "tests/test_pr_reference_review.py",
-      "tools/controlla_pip.py",
-      "tools/pr_reference_review.py",
-      "tools/reference_diff.py",
-      "tools/verifica_aree.py"
-    ],
-    "seen": 1797894600
-  },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
     "checkout": "19fc649cd8b743f2a842e374baa123fb",
