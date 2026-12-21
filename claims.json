@@ -67,6 +67,21 @@
     ],
     "seen": 1797856138
   },
+  "OPEN-FIRST-CLI": {
+    "branch": "codex/early-cli",
+    "created": 1797857841,
+    "expires": 1797901041,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/raw_cmd.rs",
+      "crates/mzlab-cli/src/raw_tic_cmd.rs",
+      "crates/mzlab-cli/tests/raw_scan_cli.rs",
+      "docs/schemi/raw-tic-1.json"
+    ],
+    "seen": 1797857841
+  },
   "OPEN-READERS": {
     "branch": "codex/reader-capabilities",
     "checkout": "a2dde4344b404b2db9738ad7caff4f74",
