@@ -13,6 +13,7 @@
   },
   "AGENT-DELIVERY-CHECK": {
     "branch": "codex/delivery-check",
+    "checkout": "19126fc824fa4824bcaa041fd9a73484",
     "created": 1797850978,
     "expires": 1797879778,
     "lease": 28800,
