@@ -7,24 +7,25 @@ mod filter;
 mod json;
 mod lookup;
 mod resolution;
+mod set;
 
 use self::evidence::{self as ev, Pair};
 use self::filter::Filters;
-pub use self::json::{error_json, match_json, params_of_json};
+pub use self::json::{error_json, match_json, match_json_set, params_of_json};
 pub use self::lookup::{lookup_json, lookup_text};
 pub use self::resolution::HR_FRAG_DA;
+use self::set::Libs;
 use crate::build::{build_in_memory, complete_bytes, BuildOpts};
 use crate::contrib::{cosine_contributions, entropy_contributions, modified_cosine_contributions};
 use crate::decoy::{
-    best_scores_with, fdr_note, is_decoy, lib_fdr, with_decoys, Best, DecoyKind, LibFdr,
-    DEFAULT_SEED,
+    fdr_note, is_decoy, lib_fdr, with_decoys, Best, DecoyKind, LibFdr, DEFAULT_SEED,
 };
 use crate::frag_tol::FragTol;
 use crate::matchres::delta;
 use crate::parse::{detect, parse_all};
 use crate::read::{Library, CACHE_BYTES};
 use crate::scores::modified_cosine;
-use crate::search::{analogs, identity_with, AnalogOpts, IdentityOpts, Query, Tol};
+use crate::search::{AnalogOpts, IdentityOpts, Query, Tol};
 use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
@@ -146,6 +147,9 @@ pub fn num(job: &MatchJob, name: &str) -> f64 {
 
 /// One candidate of the `candidates` record: the hit of a library spectrum with its score.
 pub(crate) struct Cand {
+    /// the library of the set it comes from, and the mask of the libraries that hold the same spectrum (itself alone without duplicates)
+    pub(crate) lib: u16,
+    pub(crate) libs: u16,
     pub(crate) index: u32,
     pub(crate) score: f64,
     pub(crate) shared: usize,
@@ -190,7 +194,7 @@ fn exact_tol(job: &MatchJob, alg: &str) -> Tol {
     )
 }
 
-fn exact(lib: &Lib, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Result<Vec<Cand>> {
+fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Result<Vec<Cand>> {
     let tol = exact_tol(job, alg);
     let o = IdentityOpts {
         prec_tol: tol,
@@ -204,9 +208,13 @@ fn exact(lib: &Lib, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Result
         num(job, "min_score"),
         num(job, "min_shared"),
     );
-    let hits = identity_with(lib, q, &o, frag).map_err(|_| Error::new("err.flow.match.library"))?;
+    let hits = set
+        .set
+        .identity(q, &o, frag, set.set.all())
+        .map_err(|_| Error::new("err.flow.match.library"))?;
     let mut out = Vec::new();
-    for h in hits {
+    for sh in hits {
+        let h = sh.hit;
         // the pairs of the modified cosine are listed from the very alignment that scored them
         let mut matched = None;
         let (score, shared, pairs, t) = match alg {
@@ -242,6 +250,8 @@ fn exact(lib: &Lib, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Result
         }
         let matched = matched.or_else(|| peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs)));
         out.push(Cand {
+            lib: sh.lib,
+            libs: sh.libs,
             index: h.index,
             score,
             shared,
@@ -269,7 +279,7 @@ fn want_peaks(job: &MatchJob) -> bool {
     flag(job, "matched_peaks", |v| v.bool() == Some(true))
 }
 
-fn analogues(lib: &Lib, q: &Query, job: &MatchJob, terms: bool) -> Result<Vec<Cand>> {
+fn analogues(set: &Libs, q: &Query, job: &MatchJob, terms: bool) -> Result<Vec<Cand>> {
     let o = AnalogOpts {
         frag_da: num(job, "tol_da"),
         frag_ppm: num(job, "tol_ppm"),
@@ -280,10 +290,16 @@ fn analogues(lib: &Lib, q: &Query, job: &MatchJob, terms: bool) -> Result<Vec<Ca
         top: usize::MAX,
         ..AnalogOpts::default()
     };
-    let hits = analogs(lib, q, &o).map_err(|_| Error::new("err.flow.match.library"))?;
+    let hits = set
+        .set
+        .analogs(q, &o, set.set.all())
+        .map_err(|_| Error::new("err.flow.match.library"))?;
     Ok(hits
         .into_iter()
-        .map(|h| Cand {
+        .map(|sh| (sh.lib, sh.libs, sh.hit))
+        .map(|(lib, libs, h)| Cand {
+            lib,
+            libs,
             index: h.index,
             score: h.mc.cosine,
             shared: h.mc.matched,
@@ -309,7 +325,7 @@ pub(crate) struct Fdr {
 }
 
 /// The identity search of every query of the batch against the library with decoys (the score of the algorithm, entropy as `decoy::search_fdr`), one `Fdr` per query.
-fn batch_fdr(lib: &Lib, queries: &[Option<Query>], job: &MatchJob, alg: &str) -> Result<Vec<Fdr>> {
+fn batch_fdr(set: &Libs, queries: &[Option<Query>], job: &MatchJob, alg: &str) -> Result<Vec<Fdr>> {
     let mut best = Vec::with_capacity(queries.len());
     // the window of the candidates the q-values are read on
     let tol = exact_tol(job, alg);
@@ -323,12 +339,11 @@ fn batch_fdr(lib: &Lib, queries: &[Option<Query>], job: &MatchJob, alg: &str) ->
                     top: usize::MAX,
                 };
                 let frag = frag_tol(job);
-                best_scores_with(lib, q, &o, frag, |h| match alg {
+                set.best(q, &o, frag, |h| match alg {
                     "cosine" => h.cosine,
                     "modified_cosine" => modified_cosine(&q.spec, &h.spec, frag).cosine,
                     _ => h.entropy,
-                })
-                .map_err(|_| Error::new("err.flow.match.library"))?
+                })?
             }
             None => Best::default(),
         });
@@ -387,6 +402,12 @@ fn flag(job: &MatchJob, name: &str, is: fn(&Value) -> bool) -> bool {
 /// Runs the step of `job` on the query and library files and returns the text of the `candidates` file: one object per candidate, queries in file order,
 /// each query's candidates best score first, at most `top_n` of them.
 pub fn match_text(job: &MatchJob, query: Named, library: Named) -> Result<String> {
+    match_text_set(job, query, &[library])
+}
+
+/// `match_text` against several libraries at once (`table.match`, at most `libset::MAX_LIBS`): the same spectrum found in more than one file is one candidate,
+/// named after the first file that holds it, with the others in `also_in`. With one file the text is the one of `match_text`.
+pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Result<String> {
     let params = resolution::follow(job.params, resolution::is_unit_query(query.1));
     let job = &MatchJob {
         params: &params,
@@ -402,7 +423,7 @@ pub fn match_text(job: &MatchJob, query: Named, library: Named) -> Result<String
         // the tree search reads msn-lib/1 texts, not spectra: it is the wrapper's (`mzlab-cli`)
         return Err(Error::new("err.flow.match.algorithm"));
     }
-    let lib = open_library(library, decoys)?;
+    let lib = Libs::open(libraries, decoys)?;
     let filters = Filters::from_job(job);
     let top = num(job, "top_n").max(1.0) as usize;
     let mut o = Out::default();
@@ -437,7 +458,11 @@ pub fn match_text(job: &MatchJob, query: Named, library: Named) -> Result<String
         let rt_delta = filters.apply(&lib, &mut c, s.rt);
         if decoys {
             // the decoys are scored to count the errors, never listed
-            c.retain(|h| lib.meta(h.index).is_ok_and(|m| !is_decoy(&m.accession)));
+            c.retain(|h| {
+                lib.lib(h.lib)
+                    .meta(h.index)
+                    .is_ok_and(|m| !is_decoy(&m.accession))
+            });
         }
         by_score(&mut c, top);
         annotate_deltas(job, &alg, &mut c);
@@ -453,7 +478,7 @@ pub fn match_text(job: &MatchJob, query: Named, library: Named) -> Result<String
                 &alg,
                 h,
                 fdr.as_ref().map(|f| &f[k]),
-                rt_delta.get(&h.index).copied(),
+                rt_delta.get(&(h.lib, h.index)).copied(),
             )?;
         }
     }

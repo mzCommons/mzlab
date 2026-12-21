@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 aperti = ["lettura", "mzlab-lettori/aperti"]
 andi = ["lettura", "mzlab-lettori/andi"]
 hdf5 = ["lettura", "mzlab-lettori/hdf5"]
+mzpeak = ["lettura", "mzlab-lettori/mzpeak"]
 thermo = ["lettura", "mzlab-lettori/thermo"]
 # the Thermo reader again, with the whole-file conversion to mzML (`to_mzml`, `to_mzml_with`, `last_report`): the module `thermo-cold` of the page, loaded by lettori-worker.js when «Download .mzML» of a `.raw` asks. The module `thermo` (the sessions of the engine's external reader) does not carry them
 thermo-cold = ["thermo", "mzlab-lettori/thermo-cold"]

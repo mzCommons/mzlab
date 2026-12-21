@@ -18,7 +18,7 @@ pub use wiff_method::{wiff_metodo, wiff_needs2};
 mod validate;
 #[cfg(feature = "wiffwrite")]
 mod wiffwrite;
-#[cfg(all(feature = "aperti", not(feature = "zstd")))]
+#[cfg(all(any(feature = "aperti", feature = "mzpeak"), not(feature = "zstd")))]
 mod zstd_call;
 #[cfg(all(feature = "zstd", not(feature = "lettura")))]
 mod zstd_decoder;

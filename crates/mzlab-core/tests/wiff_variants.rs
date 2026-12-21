@@ -136,7 +136,7 @@ fn a_qtrap_5500_reads_its_scan_types() {
             g.id
         );
     }
-    // a TIC and a BPC for the survey, precursor-ion and neutral-loss experiments, none for the product ions
+    // a TIC and a BPC for the survey, enhanced product-ion, precursor-ion and neutral-loss experiments
     let ch = r["chromatograms"].as_array().unwrap();
     let ids: Vec<&str> = run.chromatograms.iter().map(|c| c.id.as_str()).collect();
     let want_ids: Vec<&str> = ch.iter().map(|c| c["id"].as_str().unwrap()).collect();

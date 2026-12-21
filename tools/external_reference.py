@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_percorsi  # noqa: E402
+from external_convert import convert, report_items  # noqa: E402,F401
 
 MANIFEST = ROOT / "tools" / "external_reference.json"
 
@@ -25,9 +26,9 @@ MS_MZ_ARR, MS_INT_ARR, MS_TIME_ARR = "MS:1000514", "MS:1000515", "MS:1000595"
 MS_F32, MS_F64, MS_ZLIB = "MS:1000521", "MS:1000523", "MS:1000574"
 NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747", "MS:1002748"}
 MS_TIC_CHROM, MS_SRM_CHROM, MS_SIM_CHROM = "MS:1000235", "MS:1001473", "MS:1001472"
-UO_MIN, UO_SEC = "UO:0000031", "UO:0000010"
+UO_MIN, UO_SEC, UO_MS = "UO:0000031", "UO:0000010", "UO:0000028"
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "isolation", "selected_ion", "activation",
-          "collision_energy", "scan_terms", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
+          "collision_energy", "scan_terms", "charge", "array_length", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_time", "chrom_q1q3", "chrom_polarity")
 
 
 def banner(text: str) -> None:
@@ -65,7 +66,11 @@ def _array(bda, groups: dict):
     if MS_ZLIB in p and data:
         data = zlib.decompress(data)
     w, f = (4, "f") if MS_F32 in p else (8, "d")
-    return kind, list(struct.unpack(f"<{len(data) // w}{f}", data[: len(data) // w * w]))
+    vals = list(struct.unpack(f"<{len(data) // w}{f}", data[: len(data) // w * w]))
+    if kind == MS_TIME_ARR:  # the time axis is compared in minutes, whatever unit the file states
+        div = 60.0 if any(u == UO_SEC for _, u in p.values()) else 60000.0 if any(u == UO_MS for _, u in p.values()) else 1.0
+        vals = [v / div for v in vals]
+    return kind, vals
 
 
 def _minutes(val: str, unit: str) -> float | None:
@@ -73,7 +78,7 @@ def _minutes(val: str, unit: str) -> float | None:
         v = float(val)
     except ValueError:
         return None
-    return v / 60.0 if unit == UO_SEC else v
+    return v / 60.0 if unit == UO_SEC else v / 60000.0 if unit == UO_MS else v
 
 
 def _polarity(p: dict) -> str | None:
@@ -217,32 +222,43 @@ def _ppm_ok(a: float, b: float, ppm: float) -> bool:
 
 
 _SCAN = re.compile(r"(?:^|\s)scan=(\d+)$")
+_FULL = re.compile(r"(?:^|\s)controllerType=(\d+) controllerNumber=(\d+) scan=(\d+)$")
+
+
+def pair_spectra_how(mine: list, ref: list) -> tuple:
+    """(pairs, how). Pairs by the whole native id when both sides share ids (how "id"); else by controllerType,
+    controllerNumber and scan when every spectrum on both sides has the full Thermo id ("controller+scan"); else by
+    the bare vendor scan number (`scan=N` at the end of the id) when every spectrum has one ("scan number": a numeric
+    match, not proof that the ids agree); else by position ("position"). A scan on one side only then fails `paired`."""
+    by = {s["id"]: s for s in mine}
+    if len(by) == len(mine) and any(b["id"] in by for b in ref):
+        return [(by[b["id"]], b) for b in ref if b["id"] in by], "id"
+
+    def keys(lst, rx, n):
+        out = [rx.search(s["id"] or "") for s in lst]
+        return None if not all(out) else [tuple(int(m.group(i)) for i in range(1, n + 1)) for m in out]
+    for rx, n, how in ((_FULL, 3, "controller+scan"), (_SCAN, 1, "scan number")):
+        ka, kb = keys(mine, rx, n), keys(ref, rx, n)
+        if ka is None or kb is None:
+            continue
+        if len(set(ka)) != len(ka):
+            break
+        by = dict(zip(ka, mine))
+        return [(by[k], b) for k, b in zip(kb, ref) if k in by], how
+    return list(zip(mine, ref)), "position"
 
 
 def pair_spectra(mine: list, ref: list) -> list:
-    """Pairs by the whole native id when both sides share ids, else by the vendor scan number (`scan=N` at the end
-    of the id) when every spectrum has one, else by position; a scan on one side only then fails `paired`."""
-    by = {s["id"]: s for s in mine}
-    if len(by) == len(mine) and any(b["id"] in by for b in ref):
-        return [(by[b["id"]], b) for b in ref if b["id"] in by]
-
-    def nums(lst):
-        out = [_SCAN.search(s["id"] or "") for s in lst]
-        return None if not all(out) else [int(m.group(1)) for m in out]
-    na, nb = nums(mine), nums(ref)
-    if na is None or nb is None or len(set(na)) != len(na):
-        return list(zip(mine, ref))
-    by = dict(zip(na, mine))
-    return [(by[k], b) for k, b in zip(nb, ref) if k in by]
+    return pair_spectra_how(mine, ref)[0]
 
 
 def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool, nonzero: bool = False) -> None:
     """Header checks against `ref`; with `arrays`, also representation and points (the zeros of both sides dropped
     first with `nonzero`, for readers that do not keep zero-intensity records)."""
     res.add("count", len(mine) == len(ref), f"mzLab {len(mine)} vs reference {len(ref)}")
-    pairs = pair_spectra(mine, ref)
+    pairs, how = pair_spectra_how(mine, ref)
     got = {id(x) for p in pairs for x in p}  # equal counts can hide a scan on one side only: every spectrum must pair
-    res.pairing = {"paired": len(pairs), "only_reference": [b["id"] for b in ref if id(b) not in got],
+    res.pairing = {"paired": len(pairs), "by": how, "only_reference": [b["id"] for b in ref if id(b) not in got],
                    "only_mzlab": [a["id"] for a in mine if id(a) not in got]}
     for side, lst in (("the reference", ref), ("mzLab", mine)):
         for x in lst:
@@ -267,16 +283,23 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
                 abs(x - y) <= tol["precursor_mz"] for x, y in zip(pa["selected"], pb["selected"]))
             res.add("selected_ion", sel, f"{w}: {pa['selected']} vs {pb['selected']}")
             res.add("activation", pa["activation"] == pb["activation"], f"{w}: {pa['activation']} vs {pb['activation']}")
+            if pb["charge"] is not None:
+                res.add("charge", pa["charge"] == pb["charge"], f"{w}: {pa['charge']} vs {pb['charge']}")
             if pb["ce"] is not None:
                 res.add("collision_energy", _close(pa["ce"], pb["ce"], tol["collision_energy"]), f"{w}: {pa['ce']} vs {pb['ce']}")
         if not arrays or b["mz"] is None or b["intensity"] is None:
             continue
         am, ai = a["mz"] or [], a["intensity"] or []
+        ok = len(am) == len(ai) and len(b["mz"]) == len(b["intensity"])  # before the zeros go: the filter can hide a short array
+        res.add("array_length", ok, f"{where}: mzLab {len(am)} m/z, {len(ai)} intensities; reference {len(b['mz'])}, {len(b['intensity'])}")
+        if not ok:
+            continue
         if nonzero:
             am, ai = _drop_zeros(am, ai)
             b = dict(b, **dict(zip(("mz", "intensity"), _drop_zeros(b["mz"], b["intensity"]))))
-        res.add("points", len(am) == len(b["mz"]), f"{where}: {len(am)} vs {len(b['mz'])} points")
-        if len(am) != len(b["mz"]):
+        same = len(am) == len(b["mz"]) and len(ai) == len(b["intensity"])
+        res.add("points", same, f"{where}: {len(am)} m/z and {len(ai)} intensities vs {len(b['mz'])} and {len(b['intensity'])}")
+        if not same:
             continue
         bad_mz = next((k for k, (x, y) in enumerate(zip(am, b["mz"])) if not _ppm_ok(x, y, tol["mz_ppm"])), None)
         res.add("mz", bad_mz is None, f"{where} point {bad_mz}: {am[bad_mz] if bad_mz is not None else ''} vs "
@@ -332,6 +355,9 @@ def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None
         # Among traces with equal data, the one whose labels are closest.
         a = min(cands, key=lambda c: abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0)))
         cands.remove(a)
+        ta, tb = a["time"] or [], b["time"] or []
+        res.add("chrom_time", len(ta) == len(tb) and all(abs(x - y) <= tol["rt_min"] for x, y in zip(ta, tb)),
+                f"{b['id']}: time axis {ta[:3]}.. ({len(ta)}) vs {tb[:3]}.. ({len(tb)}) min")
         k1, k3 = _q_class(a["q1"], b["q1"], tol), _q_class(a["q3"], b["q3"], tol)
         res.add("chrom_q1q3", k1 == "exact" and k3 == "exact",
                 f"{b['id']}: Q1 {a['q1']} vs {b['q1']} ({k1}), Q3 {a['q3']} vs {b['q3']} ({k3})")
@@ -351,25 +377,6 @@ def find_cli(given: str | None) -> Path:
     return ROOT / "target" / "release" / "mzlab-cli"
 
 
-def convert(cli: Path, src: Path, sample: str | None, peaks: str, out: Path) -> Path:
-    one = ["--sample", str(sample)] if sample else []
-    rep = out / "report.json"
-    p = subprocess.run([str(cli), "file", "convert", str(src), *one, "--out", str(out), "--compression", "none", "--peaks", peaks,
-                        "--fresh", "--workers", "1", "--report", str(rep)], capture_output=True, text=True, timeout=1800)
-    rows = report_items(json.loads(rep.read_text())) if rep.exists() else []
-    good = [r for r in rows if r.get("output")]
-    # exit 3 is a declared partial read (the output exists and the loss is in the report): it is compared, not refused
-    if p.returncode not in (0, 3) or not good:
-        cause = "; ".join(f"{r.get('error')} {r.get('cause') or ''}".strip() for r in rows if r.get("error"))
-        raise RuntimeError(f"convert exit {p.returncode}: {cause or p.stderr.strip()[-400:]}")
-    return Path(good[0]["output"])
-
-
-def report_items(rep) -> list:
-    """The items of a `--report` file: `convert/1` is an object with `items`; a bare array is accepted too."""
-    rows = rep.get("items", []) if isinstance(rep, dict) else rep
-    return [r for r in rows if isinstance(r, dict)]
-
 
 def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
     src, ref = dati_percorsi.percorso(d["input"]), dati_percorsi.percorso(d["reference"])
@@ -381,9 +388,10 @@ def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
         out = Path(keep or tmp) / d["name"].replace(" ", "_")
         out.mkdir(parents=True, exist_ok=True)
         try:
-            mine = read_mzml(convert(cli, src, d.get("sample"), d.get("peaks", "file"), out))
+            path, conversion = convert(cli, src, d.get("sample"), d.get("peaks", "file"), out)
+            mine = read_mzml(path)
         except (RuntimeError, subprocess.TimeoutExpired) as e:
-            mine = None
+            mine, conversion = None, None
             err = str(e)
         refd = read_mzml(ref)
     res = Result()
@@ -405,10 +413,13 @@ def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
     expected = d.get("expected", {})
     failed = res.failed()
     unexpected = sorted(failed - expected.keys())
+    # an expected difference may not get worse: `expected_max` caps how many items fail
+    unexpected += sorted(k for k, cap in d.get("expected_max", {}).items() if res.bad.get(k, 0) > cap and k not in unexpected)
     fixed = sorted(k for k in expected if k not in failed and k in res.n)
     return {"name": d["name"], "status": "fail" if unexpected or fixed else "ok", "checked": res.n, "failed": res.bad,
             "examples": res.ex, "expected": expected, "unexpected": unexpected, "now_passing": fixed,
-            "ignored": d.get("ignore", {}), "pairing": res.pairing}
+            "ignored": d.get("ignore", {}), "pairing": res.pairing, "expected_max": d.get("expected_max", {}),
+            "partial": bool(conversion and conversion["partial"]), "conversion": conversion}
 
 
 def validate_manifest(m: dict) -> list[str]:
@@ -429,6 +440,8 @@ def validate_manifest(m: dict) -> list[str]:
         errs += [f"{n}: expected {c}: {why!r} is not a review ID or a listed observation"
                  for c, why in d.get("expected", {}).items()
                  if not (re.fullmatch(r"[A-Z]{2}-\d{2}", why or "") or why in m.get("observations", {}))]
+        errs += [f"{n}: expected_max {c} is not an expected check or not a count" for c, cap in d.get("expected_max", {}).items()
+                 if c not in d.get("expected", {}) or isinstance(cap, bool) or not isinstance(cap, int) or cap < 0]
         errs += [f"{n}: ignored check {c} unknown or without a reason" for c, why in d.get("ignore", {}).items()
                  if c not in CHECKS or not why]
         errs += [f"{n}: tolerance override {k} unknown or without a reason" for k in d.get("tolerances", {})
@@ -440,20 +453,27 @@ def validate_manifest(m: dict) -> list[str]:
 
 def report(r: dict) -> None:
     head = {"ok": "OK  ", "fail": "FAIL", "missing": "MISS"}[r["status"]]
-    print(f"{head} {r['name']}")
+    print(f"{head} {r['name']}" + (" (partial conversion)" if r.get("partial") else ""))
     if r["status"] == "missing":
         print(f"     {r['detail']}")
         return
+    if r.get("partial"):
+        c = r.get("conversion") or {}
+        print(f"     partial: exit {c.get('exit')}, {c.get('read', '?')} of {c.get('declared', '?')} read ({c.get('loss') or 'cause not stated'})")
     for c, why in r.get("ignored", {}).items():
         print(f"     {c}: not compared ({why})")
+    if (pr := r.get("pairing")) and pr.get("by") in ("scan number", "position"):
+        print(f"     spectra paired by {pr['by']} only: a numeric match, not proof that the ids agree")
     if (pr := r.get("pairing")) and (pr["only_reference"] or pr["only_mzlab"]):
         print(f"     spectra paired {pr['paired']}, only in reference {len(pr['only_reference'])}, only in mzLab {len(pr['only_mzlab'])}")
     for c in CHECKS:
         if c not in r["checked"]:
             continue
         bad = r["failed"].get(c, 0)
-        tag = "expected " + r["expected"][c] if c in r["expected"] and bad else "UNEXPECTED" if bad else \
-            "now passing: remove from expected" if c in r["expected"] else ""
+        cap = r.get("expected_max", {}).get(c)
+        tag = f"UNEXPECTED: more than the {cap} expected" if bad and c in r["unexpected"] and c in r["expected"] else \
+            "expected " + r["expected"][c] + (f", at most {cap}" if cap is not None else "") if c in r["expected"] and bad else \
+            "UNEXPECTED" if bad else "now passing: remove from expected" if c in r["expected"] else ""
         if bad or tag:
             print(f"     {c}: {bad}/{r['checked'][c]} differ  [{tag}]")
             for e in r["examples"].get(c, []):

@@ -66,6 +66,14 @@ try:
             got = {x[j]: x[i] for x in rows if x[i]}
             need(got == {"std1": lab("canali.manint.ir.pass"), "std2": lab("canali.manint.ir.pass"), "ok": lab("canali.manint.ir.pass"), "off": lab("canali.manint.ir.fail")}, got)
         step("a sample on the ratio of the standards passes the historic band, the one far off fails", verdicts)
+        def verdicts40():
+            heads, rows = pg.evaluate(HEADS), pg.evaluate(ROWS)
+            lab = lambda k: pg.evaluate("k => I18N.t(k)", k)
+            need(lab("canali.manint.h.ir40") in heads, heads)
+            i, j = heads.index(lab("canali.manint.h.ir40")), heads.index(lab("canali.manint.h.sample"))
+            got = {x[j]: x[i] for x in rows if x[i]}
+            need(got.get("ok") == lab("canali.manint.ir.pass") and got.get("off") == lab("canali.manint.ir.fail"), got)
+        step("the separate +-40 % check of 2021/808 has its own column", verdicts40)
         def parity():
             st = pg.evaluate("MANINT.state()")
             order = [n[:-5] for n in st["names"]]

@@ -20,17 +20,17 @@ The button at the far left (Ctrl/⌘+B) shows or hides the side panel. The tools
 
 ## The file list
 
-Each row is a file, with its colour in the plots. The list has one group per experiment type (Full Scan, MS², MRM, SIM): plots never mix different experiments, and each type has its own block of plots.
+Each row is a file, with its color in the plots. The list has one group per experiment type (Full Scan, MS², MRM, SIM): plots never mix different experiments, and each type has its own block of plots.
 
 - The tick shows or hides a file in the plots (Shift+click ticks a range).
 - A click on the row makes it the active file, the one used by the spectrum, the scan list and the map.
 - Ctrl/⌘+click adds or removes a file from the visible ones; a double click on the name shows only that file.
-- A right click renames the file or changes its colour.
+- A right click renames the file or changes its color.
 - The arrows next to the file menu, or ← and →, move to the previous or next file.
 
 ## Panels
 
-The row above the plots opens new panels below the others: «+ Chromatogram», «+ Spectrum», «+ RT-m/z map» and, with MRM files, «+ MRM transitions». «XIC» in the panel bar extracts an ion. «Method» at the right shows the acquisition method. Each panel closes with ×.
+The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
 - The panel bar holds smoothing, background correction, integration, Download (image, or data for Excel) and full screen.
@@ -38,8 +38,8 @@ The row above the plots opens new panels below the others: «+ Chromatogram», �
 
 ## Settings
 
-The gear opens Settings: light or dark theme and its colour tint, text size, accessibility options, the ppm window of high-resolution XICs, spectral libraries, and the guided tour.
+The gear opens Settings: light or dark theme and its color tint, text size, accessibility options, the ppm window of high-resolution XICs, spectral libraries, and the guided tour.
 
 ## The information button
 
-The «i» in the header shows the version, a link to this documentation, the download of the desktop app and «How to cite», which copies the citation with its DOI.
+The "i" in the header shows the version, a link to this documentation, the download of the desktop app and "How to cite", which copies the citation with its DOI.

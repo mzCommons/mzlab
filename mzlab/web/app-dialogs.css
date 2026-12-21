@@ -120,7 +120,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 #calcdlg.sb-docked .cpad{gap:4px;margin:4px 0}
 #calcdlg.sb-docked .cpad button{min-height:34px;font-size:calc(17px*var(--z,1))}
 #calcdlg.sb-docked #calctape{max-height:5.5em;overflow:auto}
-#al-find{margin:2px 0 4px}#al-find .sb-search-box{flex:1}#al-find input{width:100%;box-sizing:border-box;min-height:28px}#al-find input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}#al-find .sb-search-box:focus-within{border-color:transparent}
+#al-find{margin:2px 0 4px}#al-find .sb-search-box{flex:1}#al-find input{width:100%;box-sizing:border-box;min-height:28px}
 #al-ctl .cq-ctl{margin:2px 0 6px;align-items:center;flex-wrap:nowrap;gap:3px}#al-ctl .cq-ctl .seg button{padding:2px 5px;min-width:0}#al-ctl .cq-tolf{gap:4px!important}#al-ctl .cq-tolf input{width:4ch!important;padding-left:2px;padding-right:2px}#al-ctl .cq-tl{font-size:calc(12px*var(--tz,1))}
 .cq-tolf{flex-direction:row!important;align-items:center;gap:6px!important;flex:none!important}
 .cq-tolf input{width:6ch!important;min-width:0;text-align:right;margin:0!important;min-height:32px;box-sizing:border-box;font-variant-numeric:tabular-nums}
@@ -143,4 +143,4 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .msn sup{font-size:.72em}
 .pnl .ovb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border:1px solid transparent;border-radius:4px;color:var(--muted);cursor:pointer}
 .pnl .ovb.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--tint)}
-.pnl .ovb.dis{opacity:.3;cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.pnl .ovb.dis{opacity:var(--off);cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}

@@ -4,6 +4,9 @@
 //! with their relative response and range, the calibration levels and the curve settings; every name/value of the files goes to `fields` with `mapped` where the section
 //! carries it. What the file does not say is absent (a target ion of 0 is «not set», never an m/z).
 
+#[path = "quant_check.rs"]
+pub mod check;
+
 use super::meta::{self, text_of, tree, Node};
 use crate::method::{self, num, obj, text, Source, SrcFile, V};
 use crate::method_fields::Field;

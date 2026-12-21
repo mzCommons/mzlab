@@ -132,6 +132,13 @@ impl BrukerHeader {
             "analysis.tdf"
         };
         let mut out: Vec<V> = nondec.filter(|_| !self.tsf).into_iter().collect();
+        let guess = self.compression_guess.iter().filter_map(|g| {
+            obj(vec![
+                ("key", Some(V::s("meta.versionGuessed"))),
+                ("place", text(g)),
+            ])
+        });
+        out.extend(guess);
         let damaged = self.damaged.iter().map(|t| format!("{db}: table {t}"));
         let pages = self.left_out.iter().map(|(t, p, r)| {
             format!("{db}: table {t}, {p} damaged pages and {r} damaged records left out")
@@ -216,6 +223,8 @@ pub struct BrukerHeader {
     pub uncalibrated: usize,
     /// (table, pages, records) of the database left out because they are damaged (`Sqlite::left_out`): counted in `warnings` as `meta.damaged`.
     pub left_out: Vec<(String, usize, usize)>,
+    /// The compression a `TimsCompressionType` this program does not know was read with (`guess.rs`): told as `meta.versionGuessed`.
+    pub compression_guess: Option<String>,
 }
 
 fn identity(name: &str) -> bool {

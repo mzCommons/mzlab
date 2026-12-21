@@ -234,6 +234,47 @@ fn the_layout_comes_from_the_xsd_of_the_folder() {
     );
 }
 
+/// One field of a type the program does not know is skipped by the bytes the record leaves, when the folder announces its scan count (`MSTS.xml`):
+/// the spectra open and the note says what was skipped. Two unknown fields, or no announced count, keep the error that names the field.
+#[test]
+fn one_unknown_field_is_skipped_by_the_record_length_of_the_file() {
+    let (idx, peak) = encode_for_xsd();
+    let xsd = XSD.replace("xs:short", "xs:dateTime");
+    let n = sample().len();
+    let ts = format!(
+        "<TimeSegments><TimeSegment><StartTime>0</StartTime><EndTime>1</EndTime><NumOfScans>{n}</NumOfScans></TimeSegment></TimeSegments>"
+    );
+    let files = |xsd: &'static str, ts: Option<&'static [u8]>| Files {
+        ms_scan: Box::leak(idx.clone().into_boxed_slice()),
+        ms_scan_xsd: Some(xsd.as_bytes()),
+        ms_peak_len: peak.len() as u64,
+        ms_ts: ts,
+        ..Default::default()
+    };
+    let xsd: &'static str = Box::leak(xsd.into_boxed_str());
+    let ts: &'static [u8] = Box::leak(ts.into_bytes().into_boxed_slice());
+    let d = AgilentD::open("x.D", &files(xsd, Some(ts))).unwrap();
+    let run = d.run(&mut peak.clone()).unwrap();
+    assert_eq!(d.records.len(), n);
+    assert_eq!(run.spectra.len(), n);
+    assert!(d.records.iter().all(|r| r.extra.is_empty()));
+    let method = d.method(&mzlab_core::method::Source::default());
+    assert!(
+        method.contains("meta.notDecoded") && method.contains("dateTime"),
+        "{method}"
+    );
+    // no announced count: the error of today
+    let e = AgilentD::open("x.D", &files(xsd, None)).err().unwrap();
+    assert!(e.to_string().contains("dateTime"));
+    // two unknown fields: the error names the first one
+    let two = xsd.replace(
+        "name=\"TIC\" type=\"xs:double\"",
+        "name=\"TIC\" type=\"xs:duration\"",
+    );
+    let e = Layout::from_xsd_sized(&two, Some(60)).err().unwrap();
+    assert!(e.to_string().contains("TIC"));
+}
+
 /// Compressed points are refused by name; an unknown type and a missing field are errors that say which.
 #[test]
 #[cfg_attr(feature = "estesi", allow(unused_variables, unused_mut))]

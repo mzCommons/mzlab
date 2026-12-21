@@ -1,6 +1,7 @@
 //! The JSON face of the matcher for the `.wasm` of the site: parameters in as JSON, errors out as `{error_key, params}` texts; the same `match_text` the CLI calls.
 
-use super::{evidence as ev, match_text, Cand, Fdr, Lib, MatchJob, Named};
+use super::set::Libs;
+use super::{evidence as ev, match_text_set, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
@@ -32,25 +33,37 @@ pub fn match_json(
     query: Named,
     library: Named,
 ) -> std::result::Result<String, String> {
+    match_json_set(step, algorithm, params_json, query, &[library])
+}
+
+/// `match_json` against several libraries (`table.match`).
+pub fn match_json_set(
+    step: &str,
+    algorithm: &str,
+    params_json: &str,
+    query: Named,
+    libraries: &[Named],
+) -> std::result::Result<String, String> {
     let params = params_of_json(params_json).map_err(|e| error_json(&e))?;
     let job = MatchJob {
         step,
         algorithm: Some(algorithm).filter(|a| !a.is_empty()),
         params: &params,
     };
-    match_text(&job, query, library).map_err(|e| error_json(&e))
+    match_text_set(&job, query, libraries).map_err(|e| error_json(&e))
 }
 
 /// Serializes one candidate hit to JSON (`candidates/1` schema).
 pub(crate) fn write_cand(
     o: &mut Out,
-    lib: &Lib,
+    libs: &Libs,
     qid: &str,
     alg: &str,
     c: &Cand,
     fdr: Option<&Fdr>,
     rt_delta: Option<f64>,
 ) -> Result<()> {
+    let lib = libs.lib(c.lib);
     let m = lib
         .meta(c.index)
         .map_err(|_| Error::new("err.flow.match.library"))?;
@@ -93,6 +106,15 @@ pub(crate) fn write_cand(
         o.raw(",\"rt_delta_min\":").num(round(d, 3));
     }
     o.raw(",\"source\":\"library\",\"algorithm\":").str(alg);
+    // with several libraries: the file of the candidate and the other files that hold the same spectrum
+    if libs.many() {
+        o.raw(",\"library_file\":").str(libs.name(c.lib));
+        o.raw(",\"also_in\":[");
+        for (i, n) in libs.also_in(c).iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(n);
+        }
+        o.raw("]");
+    }
     // only the best target of the query carries a q-value (the score the decoys were counted on)
     if let Some(f) = fdr {
         if f.best.index.is_some() && quantize(c.score) == f.best.target {

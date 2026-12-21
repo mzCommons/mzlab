@@ -55,9 +55,8 @@ fn known_sha1(path: &std::path::Path, dim: u64) -> Option<String> {
 pub(crate) fn fileset(members: &[(String, PathBuf)]) -> Result<FileSet> {
     let mut out = Vec::new();
     for (name, path) in members {
-        let map = Mapped::open(path)
-            .map_err(|e| Error::new("err.file.raw").with("detail", e.to_string()))?;
-        let dim = map.bytes().len() as u64;
+        let map = Mapped::open_reads(path).map_err(|e| crate::rpc::io_error(&e))?;
+        let dim = map.len();
         out.push(Member {
             name: name.clone(),
             dim,

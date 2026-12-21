@@ -16,14 +16,14 @@ pub const HELP: &str = "mzlab-cli quant ion-ratio: the ion-ratio check of MRM fi
 usage: mzlab-cli quant ion-ratio FILE.mzML... --standards NAME[,NAME...] [--rt-tol MIN] [--json] [--out PATH]
 
   FILE.mzML...     MRM files (plain mzML with SRM chromatograms); the quantifier is the transition named quant..., else the first by Q1 and Q3
-  --standards      the files that are standards, by file name (comma-separated); the reference ratio is the median of their ratios
+  --standards      the files that are standards, by file name (comma-separated), or by path when two files share a name; the reference ratio is the median of their ratios
   --rt-tol MIN     half-window around the quantifier's time, minutes (default 0.25)
-  --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu), with the citation
+  --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu, ratio_tol_40), with the citation
   --out PATH       write the output there instead of the standard output
 
 For each qualifier, `fixed` is the verdict with +-30 % and `eu` the verdict with the historic band of Decision 2002/657/EC for its relative intensity (above 50 % +-20 %, 20-50 % +-25 %,
-10-20 % +-30 %, 10 % or less +-50 %). It is not the +-40 % of Regulation (EU) 2021/808 and does not show compliance. `n/a` means a ratio could not be judged (no peak or no reference). No concentration is computed.
-Output: CSV file,type,transition,ratio,reference,tolerance_eu,fixed,eu (one row per file and qualifier).
+10-20 % +-30 %, 10 % or less +-50 %). It is not the +-40 % of Regulation (EU) 2021/808 and does not show compliance. `eu40` is a separate verdict with that +-40 % relative deviation from the reference (Annex I, point 1.2.4.1); it alone does not show compliance and is not a general threshold for environmental water. `n/a` means a ratio could not be judged (no peak or no reference). No concentration is computed.
+Output: CSV file,type,transition,ratio,reference,tolerance_eu,fixed,eu,eu40 (one row per file and qualifier).
 Exit codes: 0 ok; 2 usage; 3 no MRM transition in the files; 4 a file missing; 6 --out cannot be written.";
 
 fn usage(msg: &str) -> Outcome {
@@ -36,11 +36,10 @@ fn base(p: &str) -> String {
         .map_or_else(|| p.to_string(), |n| n.to_string_lossy().into_owned())
 }
 
-/// One CSV row per file and qualifier from the `analyse` JSON; the file-level `ratio_ok` is the verdict of the whole sample, the per-qualifier one is recomputed from the numbers the table gives.
+/// One CSV row per file and qualifier from the `analyse` JSON; the file-level `ratio_ok` is the verdict of the whole sample, the per-qualifier ones are the verdicts the engine decided (`ratio_ok_each`).
 fn csv(doc: &Value) -> String {
-    let mut s = String::from("file,type,transition,ratio,reference,tolerance_eu,fixed,eu\n");
+    let mut s = String::from("file,type,transition,ratio,reference,tolerance_eu,fixed,eu,eu40\n");
     let (rf, te) = (doc.get("ratio_ref"), doc.get("ratio_tol_eu"));
-    let tol = doc.get("ratio_tol").and_then(Value::f64).unwrap_or(0.3);
     for r in doc.get("rows").map_or(&[][..], Value::arr) {
         let (Some(name), Some(ratios)) = (r.get("file").and_then(Value::str), r.get("ratios"))
         else {
@@ -51,31 +50,49 @@ fn csv(doc: &Value) -> String {
             let ratio = v.f64();
             let reference = rf.and_then(|x| x.get(q)).and_then(Value::f64);
             let t = te.and_then(|x| x.get(q)).and_then(Value::f64);
-            let judge = |t: Option<f64>| match (ratio, reference, t) {
-                (Some(a), Some(b), Some(t)) if b > 0.0 => {
-                    if (a - b).abs() / b <= t {
-                        "pass"
-                    } else {
-                        "fail"
-                    }
-                }
-                _ => "n/a",
+            // the verdicts the engine decided on the unrounded ratio, not recomputed from the rounded numbers of the table
+            let each = r.get("ratio_ok_each").and_then(|x| x.get(q));
+            let judge = |k: &str| match each.and_then(|x| x.get(k)).and_then(Value::bool) {
+                Some(true) => "pass",
+                Some(false) => "fail",
+                None => "n/a",
             };
             let n = |x: Option<f64>| x.map_or(String::new(), |x| format!("{x}"));
             s += &format!(
-                "{},{},{},{},{},{},{},{}\n",
+                "{},{},{},{},{},{},{},{},{}\n",
                 name.replace(',', " "),
                 r.get("type").and_then(Value::str).unwrap_or(""),
                 q,
                 n(ratio),
                 n(reference),
                 n(t),
-                judge(Some(tol)),
-                judge(t)
+                judge("fixed"),
+                judge("eu"),
+                judge("eu40")
             );
         }
     }
     s
+}
+
+/// The name a file is shown and matched by: its file name, or its path when another input has the same file name (two folders), so the rows can be told apart.
+fn shown(all: &[String], path: &str) -> String {
+    let b = base(path);
+    if all.iter().filter(|x| base(x) == b).count() > 1 {
+        path.to_string()
+    } else {
+        b
+    }
+}
+
+/// A `--standards` name that is the file name of several inputs cannot say which one is the standard: the error asks for the path.
+fn same_name(all: &[String], std_names: &[&str]) -> Option<String> {
+    let n = std_names
+        .iter()
+        .find(|n| all.iter().filter(|x| base(x) == **n).count() > 1)?;
+    Some(format!(
+        "--standards {n} matches more than one file: give the path of the standard (the files have the same name in different folders)"
+    ))
 }
 
 pub(crate) fn run(args: Vec<String>) -> Outcome {
@@ -103,13 +120,16 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .collect();
+    if let Some(e) = same_name(&p.pos, &std_names) {
+        return usage(&e);
+    }
     let mut files = Vec::new();
     for path in &p.pos {
         let Ok(f) = File::open(path) else {
             return Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path));
         };
         let size = f.metadata().map_or(0, |m| m.len());
-        let name = base(path);
+        let name = shown(&p.pos, path);
         let meta = FileLr {
             name: name.clone(),
             label: name.clone(),

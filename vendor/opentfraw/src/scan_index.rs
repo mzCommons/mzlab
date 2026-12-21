@@ -2,7 +2,7 @@ use crate::error::Result;
 use crate::reader::BinaryReader;
 use std::io::{Read, Seek};
 
-/// One entry in the scan index array (v66: 92 bytes).
+/// One entry in the scan index array (v66: 88 bytes).
 #[derive(Debug)]
 pub struct ScanIndexEntry {
     pub index: u32,

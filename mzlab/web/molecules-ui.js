@@ -130,7 +130,8 @@ function row(/** @type {{ id: string, name: string, formula: string, mass?: numb
   const button = (/** @type {string} */ text, /** @type {string} */ aria, /** @type {() => void} */ fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-label", aria); b.onclick = fn; act.appendChild(b); };
   button(t("mol.edit"), t("mol.edit.aria", { name: m.name }), () => openForm(m.id));
   if (lvl !== "catalog") button(t("mol.delete"), t("mol.delete.aria", { name: m.name }), () => askDelete(m.id, m.name));
-  tr.append(name, cell(m.formula), cell(m.mass ? m.mass.toFixed(4) : "", "mol-n"), cell(t(`mol.level.${lvl}`)), act);
+  const fcell = cell(""); fcell.innerHTML = window.fmtFormula(m.formula); fcell.title = m.formula;   // counts as subscripts
+  tr.append(name, fcell, cell(m.mass ? m.mass.toFixed(4) : "", "mol-n"), cell(t(`mol.level.${lvl}`)), act);
   return tr;
 }
 

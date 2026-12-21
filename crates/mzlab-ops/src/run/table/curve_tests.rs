@@ -493,3 +493,6 @@ fn files_and_parameters_that_cannot_be_read_fail() {
         "err.flow.curve.row"
     );
 }
+
+#[path = "curve_ambiguous_tests.rs"]
+mod ambiguous;

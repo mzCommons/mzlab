@@ -48,7 +48,7 @@
  #tools:has(>#g-add.adaptive) .tbx+.tbx{padding-left:3px}
 }
 /* the tick boxes of the side list (file, precursor row, group header) are one control: a 24 px target (WCAG 2.2 target size) that draws a 14 px box (checked, indeterminate, hover and focus included) */
-#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall){appearance:none;-webkit-appearance:none;position:relative;width:24px;height:24px;margin:0;flex:none;border:0;background:none;cursor:pointer}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall)::before{content:"";position:absolute;inset:5px;box-sizing:border-box;border:2.5px solid var(--fc,var(--muted));border-radius:3px;background:var(--panel)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::before{background:var(--fc,var(--accent));border-color:var(--fc,var(--accent))}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::after{content:"";position:absolute;inset:calc(50% - 7px)!important;width:auto!important;height:auto!important;background:var(--fc-on,var(--on-accent));clip-path:polygon(14% 52%,27% 39%,41% 53%,73% 21%,86% 34%,41% 79%)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled{cursor:default}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled::before{opacity:.5}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):not(:disabled):hover::before{border-color:var(--ink)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::before{background:var(--accent);border-color:var(--accent)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::after{content:"";position:absolute;left:7px;top:11px;width:10px;height:2px;background:var(--on-accent)}
+#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall){appearance:none;-webkit-appearance:none;position:relative;width:24px;height:24px;margin:0;flex:none;border:0;background:none;cursor:pointer}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall)::before{content:"";position:absolute;inset:5px;box-sizing:border-box;border:2.5px solid var(--fc,var(--muted));border-radius:3px;background:var(--panel)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::before{background:var(--fc,var(--accent));border-color:var(--fc,var(--accent))}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::after{content:"";position:absolute;inset:calc(50% - 7px)!important;width:auto!important;height:auto!important;background:var(--fc-on,var(--on-accent));clip-path:polygon(14% 52%,27% 39%,41% 53%,73% 21%,86% 34%,41% 79%)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled{cursor:default}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled::before{opacity:var(--off)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):not(:disabled):hover::before{border-color:var(--ink)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::before{background:var(--accent);border-color:var(--accent)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::after{content:"";position:absolute;left:7px;top:11px;width:10px;height:2px;background:var(--on-accent)}
 /* narrow screens: tighter tab padding so the tabs plus the tools still fit two header rows; #nav keeps one fixed width (min width 178 px) */
 @media (max-width:600px){html:not(.phone) #nav button{padding:6px 7px}html:not(.phone) #nav{min-width:calc(178px*var(--z,1));order:1}html:not(.phone) header .hq{order:2}html:not(.phone) header #fs-btn{order:3}html:not(.phone) header #sb-toggle{order:1}html:not(.phone) header #np-set{order:5}html:not(.phone) #stbar{flex-basis:80px;min-width:140px}html:not(.phone) #g-tools button{min-height:24px}}
 .tp-pop{display:flex;flex-direction:column;gap:6px;padding:8px 10px;max-width:min(520px,calc(100% - 12px));z-index:40;overflow:hidden}.tp-pop>*{flex:none}.tp-pop>.tp-sc{flex:0 1 auto;min-height:48px}.tp-facts{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:calc(12px*var(--tz,1))}.tp-ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.tp-ctl label{display:inline-flex;gap:4px;align-items:center}.tp-ctl input[type=number],.tp-ctl input[data-num]{width:5em;min-height:24px}.tp-ctl select{min-height:24px}.tp-chk input{min-width:24px;min-height:24px}@media (pointer:coarse){.tp-pop .tp-chk input{width:24px;height:24px;min-width:24px;min-height:24px}}   /* as the other pop-ups: a 40 px box would sit far from its label */.tp-sc{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px}.tp-sc table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1))}.tp-sc th,.tp-sc td{padding:2px 8px;text-align:right;white-space:nowrap}.tp-sc th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line)}.tp-ft{display:flex;gap:8px;align-items:center}.it-pop{max-width:min(640px,calc(100% - 12px))}.it-body{display:flex;flex-direction:column;gap:6px}.it-pop .tp-sc tbody th{text-align:left;font-weight:600}.it-pop tr[data-mz]{cursor:pointer}.it-pop tr[data-mz]:hover,.it-pop tr[data-mz]:focus-visible{background:var(--hover,var(--line));outline:none}.tp-ft .bt,.tpb{min-height:24px;min-width:24px}.tp-sc:focus-visible,.tpb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.tpb,.tp-ft .bt,.tp-ctl input,.tp-ctl select{min-height:40px;min-width:40px}}
@@ -57,7 +57,7 @@
 #v-draw input[type=radio]{width:24px;height:24px;margin:0 4px 0 0;vertical-align:middle}
 /* the tick is a clip-path polygon filling the same box as the square (50% centred; !important beats the touch left/top offsets in app-landing.css), so it is centred at every size */
 /* a Draw checkbox is a 24 px target (WCAG 2.5.8) that paints a 16 px box, like the side list; the native box stretched to 24 px looked huge */
-#v-draw input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:24px;height:24px;margin:0 4px 0 0;vertical-align:middle;border:0;background:none;cursor:pointer}#v-draw input[type=checkbox]::before{content:"";position:absolute;inset:4px;box-sizing:border-box;border:1.5px solid var(--muted);border-radius:3px;background:var(--panel)}#v-draw input[type=checkbox]:checked::before{background:var(--accent);border-color:var(--accent)}#v-draw input[type=checkbox]:checked::after{content:"";position:absolute;inset:4px;background:var(--on-accent);clip-path:polygon(14% 52%,27% 39%,41% 53%,73% 21%,86% 34%,41% 79%)}#v-draw input[type=checkbox]:disabled{cursor:default;opacity:.5}#v-draw input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#v-draw input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:24px;height:24px;margin:0 4px 0 0;vertical-align:middle;border:0;background:none;cursor:pointer}#v-draw input[type=checkbox]::before{content:"";position:absolute;inset:4px;box-sizing:border-box;border:1.5px solid var(--muted);border-radius:3px;background:var(--panel)}#v-draw input[type=checkbox]:checked::before{background:var(--accent);border-color:var(--accent)}#v-draw input[type=checkbox]:checked::after{content:"";position:absolute;inset:4px;background:var(--on-accent);clip-path:polygon(14% 52%,27% 39%,41% 53%,73% 21%,86% 34%,41% 79%)}#v-draw input[type=checkbox]:disabled{cursor:default;opacity:var(--off)}#v-draw input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #v-draw #ex-smi{min-width:0;min-height:32px;box-sizing:border-box;padding:6px 8px;font:inherit}#v-draw .card>.rq-h{margin:0}#v-draw .rq-b{margin-top:6px}#v-draw .rq-tg,#v-draw .rq-s{display:flex;align-items:center;gap:6px;width:100%;min-height:24px;box-sizing:border-box;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;list-style:none}#v-draw .rq-s::-webkit-details-marker{display:none}#v-draw .rq-chev{margin-left:auto;flex:none}#v-draw .rq-tg[aria-expanded=false] .rq-chev,#v-draw details.card:not([open])>.rq-s .rq-chev{transform:rotate(-90deg)}#v-draw .rq-tg:focus-visible,#v-draw .rq-s:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (pointer:coarse){#v-draw .rq-tg,#v-draw .rq-s{min-height:40px}}   /* Draw cards fold one by one (disegno-riquadri.js) */
 #v-draw aside>.card:not(#exp-card){border-color:transparent;background:none;padding-inline:2px}#v-draw .rq-grp{border:1px solid var(--line);border-radius:8px;margin-bottom:var(--sp-4);overflow:hidden}#v-draw .rq-gh{padding:8px 10px 6px;font-size:calc(11px*var(--tz,1));font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}#v-draw .rq-grp>.card{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:7px 10px;background:none}   /* Draw column: few cards in view, the analysis tools and the editor settings as compact lists */
 #v-draw summary{min-height:24px;display:list-item}
@@ -67,8 +67,8 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 .pnl .pre-ix{flex:none;font-variant-numeric:tabular-nums;margin:0 8px;white-space:nowrap}.pnl.pre .tbs{opacity:.5}
 /* Keep the inert controls out of sight until indexing replaces the status with the live toolbar. */
 .pnl.pre .ctl{visibility:hidden}
-.dw-pop{max-height:260px;overflow:auto;gap:0;padding:4px}.dw-pop [role=option]{padding:3px 8px;min-height:24px;display:flex;align-items:center;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}.dw-pop [role=option][aria-selected=true]{background:var(--sel);outline:1px solid var(--accent)}.dw-pop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.pnl .ddaw[aria-disabled=true]{opacity:.5;cursor:default}@media (pointer:coarse){.dw-pop [role=option]{min-height:40px}}
-.pnl .ddanav{display:inline-flex;align-items:center;gap:2px;margin-right:4px}.pnl .ddanb{min-width:24px;min-height:24px;padding:0 6px}.pnl .ddanb[aria-disabled=true]{opacity:.5}.pnl .ddann{font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--muted);min-width:2.6em;text-align:center}
+.dw-pop{max-height:260px;overflow:auto;gap:0;padding:4px}.dw-pop [role=option]{padding:3px 8px;min-height:24px;display:flex;align-items:center;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}.dw-pop [role=option][aria-selected=true]{background:var(--sel);outline:1px solid var(--accent)}.dw-pop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.pnl .ddaw[aria-disabled=true]{opacity:var(--off);cursor:default}@media (pointer:coarse){.dw-pop [role=option]{min-height:40px}}
+.pnl .ddanav{display:inline-flex;align-items:center;gap:2px;margin-right:4px}.pnl .ddanb{min-width:24px;min-height:24px;padding:0 6px}.pnl .ddanb[aria-disabled=true]{opacity:var(--off)}.pnl .ddann{font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--muted);min-width:2.6em;text-align:center}
 #cut-layer,#mech-layer{position:absolute;z-index:5;cursor:crosshair;touch-action:none}#cut-layer line,#mech-layer line{stroke:var(--accent)}#cut-layer .cut-hit line{stroke-width:9;stroke-linecap:round;stroke-dasharray:none;opacity:.35}#cut-line[aria-pressed=true],#mech-card [aria-pressed=true]{background:var(--tint);color:var(--accent)}
 .tb-pop input{width:100%;min-height:24px;box-sizing:border-box}.tb-pop select{min-height:24px}.tb-pop .tb-rt{display:flex;gap:6px}.tb-pop [hidden]{display:none}.tb-pop [data-t=table]{align-self:flex-start}
 
@@ -99,11 +99,12 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 .ds-row{justify-content:space-between;font-variant-numeric:tabular-nums}
 #draw-summary .ds-row{min-height:36px}
 #draw-summary .ds-row:last-child{margin-top:16px;justify-content:start}
-#ds-name,#ds-source,#ds-unit{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-#ds-formula{font-size:24px;overflow-wrap:break-word;line-height:1.3}#ds-formula .ds-grp{white-space:nowrap}
+#ds-name{font-size:13px;color:var(--muted);overflow-wrap:anywhere;flex:1;min-width:0}
+/* the formula stays on one line: disegno-riepilogo.js shrinks --ds-fs (24px down to 11px) until it fits the room the mass leaves */
+.ds-identity{flex:1 1 0}
+#ds-formula{display:block;min-width:0;font-size:var(--ds-fs,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 #ds-formula sub{font-size:.67em}
-.ds-weight,#ds-source{text-align:right;margin-left:auto}
-#ds-mass{font-size:16px;white-space:nowrap}
+#ds-mass{font-size:16px;white-space:nowrap;margin-left:auto;flex:none}
 #v-draw #ds-precision{min-height:36px;color:var(--accent);width:98px;max-width:48%}
 #v-draw #an-grp,#v-draw #cut-grp,#v-draw #mech-grp{border:0;overflow:visible}
 #v-draw aside [role=tabpanel]>.card{padding:0;border:0}
@@ -112,6 +113,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #draw-sections button{min-height:36px;font-size:13px}
 #v-draw :is(#ds-copy,#ds-status,#ds-adducts,#draw-editor,#sub-open,[data-draw-tool="electrons"]){color:var(--accent);background:none;border:0;display:inline-flex;align-items:center;gap:6px;padding:4px;min-height:32px;flex-shrink:0}
 #v-draw #ds-status{min-width:24px}
+#v-draw #ds-status[data-state=check]{display:none}   /* «not checked yet» says nothing: the icon appears with the result of a check */
 #v-draw #ds-status[data-state=warn]{color:var(--bad)}
 #v-draw aside [role=tabpanel] :is(.rq-tg,.rq-s,#sub-open,[data-draw-tool="electrons"]){display:flex;gap:12px;padding:6px 9px;width:100%;min-height:39px;font-size:15px;font-weight:400;border-radius:6px;color:var(--ink);justify-content:flex-start}
 #v-draw aside [role=tabpanel] :is(.rq-tg[aria-expanded=true],details[open]>.rq-s,.rq-tg:hover,.rq-s:hover),#v-draw aside :is(#sub-open,#ds-copy,#ds-status,#ds-adducts,#draw-editor,[data-draw-tool]):hover{background:var(--bg);color:var(--accent)}
@@ -127,12 +129,12 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #draw-footer{display:flex;position:sticky;bottom:0;z-index:3;align-items:center;justify-content:space-between;background:var(--panel);border-top:1px solid var(--line);padding:9px;margin:auto -13px 0;gap:4px}
 #v-draw #draw-footer>:is(.card,#ed-grp){border:0;padding:0;margin:0;overflow:visible;background:none}
 #v-draw #draw-footer #exp-card-b{margin:0}
-#v-draw #draw-footer :is(#draw-editor,#lb-card .rq-tg,#ex-open){display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;min-height:36px;padding:4px 6px;border-radius:6px}
+#v-draw #draw-footer :is(#draw-editor,#ex-open){display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;min-height:36px;padding:4px 6px;border-radius:6px}
 #v-draw #draw-editor{color:var(--ink)}
 #v-draw #ex-open{color:var(--accent)}
-#draw-editor-body,#lb-card-b{position:absolute;inset:auto 6px 100%;max-height:55vh;overflow:auto;border:1px solid var(--line);background:var(--panel);padding:10px;border-radius:6px;box-shadow:0 4px 16px color-mix(in srgb,var(--ink) 10%,transparent)}
+#draw-editor-body{position:absolute;inset:auto 6px 100%;max-height:55vh;overflow:auto;border:1px solid var(--line);background:var(--panel);padding:10px;border-radius:6px;box-shadow:0 4px 16px color-mix(in srgb,var(--ink) 10%,transparent)}
 #v-draw aside [hidden]{display:none!important}
-@media(pointer:coarse){#v-draw #draw-sections button,#v-draw #draw-footer :is(#draw-editor,#lb-card .rq-tg,#ex-open),#v-draw aside [role=tabpanel] :is(.rq-tg,.rq-s,button){min-height:42px}}
+@media(pointer:coarse){#v-draw #draw-sections button,#v-draw #draw-footer :is(#draw-editor,#ex-open),#v-draw aside [role=tabpanel] :is(.rq-tg,.rq-s,button){min-height:42px}}
 #v-draw :is(#quick-card .bar,#ex-load,#ds-copy,#ds-status,#ds-status[data-state=ok],#ds-ions summary,#anal-card summary,#prop-card .rq-tg,#sub-open,#sub-card .rq-tg,#cip-card .rq-tg,#chk-card .rq-tg,#draw-editor,#lb-card .rq-tg,#ex-open,#cut-card .rq-tg,#mech-card .rq-tg,[data-draw-tool="electrons"])::before{content:"";display:inline-block;width:16px;height:16px;flex:none;background:var(--accent);-webkit-mask:var(--draw-icon,linear-gradient(transparent,transparent)) center/contain no-repeat;mask:var(--draw-icon,linear-gradient(transparent,transparent)) center/contain no-repeat}
 #quick-card .bar::before{margin-left:6px}
 #ds-status[data-state=warn]::before{background:var(--bad)}
@@ -141,9 +143,9 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #quick-card .molc{min-width:0;flex:1}
 #v-draw #quick-card .molc li{font-size:14px}
 #v-draw aside [role=tabpanel] .rq-tg[aria-expanded=true]::after,#v-draw aside [role=tabpanel] details[open]>.rq-s::after{transform:rotate(45deg)}
-#draw-footer:has(:is(#draw-editor-body,#lb-card-b):not([hidden])){flex-wrap:wrap;position:relative}
-#v-draw #draw-footer #ed-grp:has(#draw-editor-body:not([hidden])),#v-draw #draw-footer #lb-card:has(#lb-card-b:not([hidden])){order:-1;flex:0 0 100%;max-width:100%}
-#draw-editor-body,#lb-card-b{position:static;order:-1;flex:0 0 100%;box-sizing:border-box}
+#draw-footer:has(#draw-editor-body:not([hidden])){flex-wrap:wrap;position:relative}
+#v-draw #draw-footer #ed-grp:has(#draw-editor-body:not([hidden])){order:-1;flex:0 0 100%;max-width:100%}
+#draw-editor-body{position:static;order:-1;flex:0 0 100%;box-sizing:border-box}
 @media(pointer:coarse){
  #v-draw #quick-card #ex-smi{font-size:16px}
  #v-draw #ds-precision{font-size:16px;width:110px}
@@ -153,8 +155,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
  #v-draw:not(.noside){grid-template-columns:284px minmax(0,1fr)}
  #v-draw:not(.noside) aside{position:sticky;top:var(--hh,48px);height:calc(100svh - var(--hh,48px));order:-1;border-right:1px solid var(--line)}
  #v-draw #draw-sections button{padding-inline:3px;font-size:12px}
- #v-draw #draw-footer :is(#draw-editor,#lb-card .rq-tg,#ex-open){padding-inline:3px}
- #v-draw #ds-source{font-size:12px}
+ #v-draw #draw-footer :is(#draw-editor,#ex-open){padding-inline:3px}
 }
 @media(min-width:1251px) and (pointer:coarse){
  #v-draw:not(.noside){grid-template-columns:330px minmax(0,1fr)}
@@ -172,3 +173,6 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #ds-caption .italic{font-style:italic}
 #ds-caption button[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
 #ds-caption{padding-bottom:6px;border-bottom:1px solid var(--line)}
+/* the substructure search is a row of the Editor menu like its neighbours */
+#v-draw #draw-editor-body #sub-open{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:42px;margin:8px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left}
+#v-draw #draw-editor-body #sub-open::after{content:none}

@@ -25,7 +25,7 @@ The page holds no calculation of its own, so a result never depends on how it wa
 
 - Automatic choices (the parameters of a feature table, a peak edge, a centroiding decision) are logged with their reason, and the command line writes them beside the result.
 - mzML written by mzLab is always indexed and complete, the same bytes from the site, the app and the CLI.
-- The program is open source (MIT licence): the code at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab) is what runs on the site.
+- The program is open source (MIT license): the code at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab) is what runs on the site.
 
 ## Privacy
 
@@ -34,3 +34,7 @@ Nothing leaves your computer ([Privacy](privacy.md)): the engine runs where the 
 ## For agents
 
 `mzlab-cli` is built to be driven by programs: stable JSON keys, distinct exit codes, data on stdout, and a machine-readable catalog of commands. See [mzlab-cli](../cli/index.md) and [AI assistants (MCP)](../cli/mcp.md).
+
+## For contributors
+
+The [architecture decisions and reader exercise](https://github.com/mzCommons/mzlab/blob/main/docs/adr/README.md) trace an ANDI-MS file from the browser and command line to the Rust reader. They explain how to check units, local storage and reproducibility with public examples.

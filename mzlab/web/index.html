@@ -68,9 +68,9 @@
  <div class="card" id="quick-card"><div class="rq-b" id="quick-card-b"><div class="bar"><input id="ex-smi" data-i18n-placeholder="draw.quick.placeholder" placeholder="Name, SMILES or InChI" data-i18n-aria-label="draw.quick.label" aria-label="Name, SMILES or InChI" style="flex:1" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="ex-load" data-i18n-aria-label="draw.quick.button" aria-label="Draw"></button></div>
    <div id="smi-warn" class="sm" role="status" style="color:var(--bad);margin-top:4px" hidden></div></div></div>
  <div id="draw-summary" hidden>
-  <div class="ds-row"><span id="ds-name"></span><button type="button" id="ds-copy" data-i18n="draw.copy.button">Copy</button></div>
-  <div class="ds-row"><div class="ds-identity"><strong id="ds-formula"></strong><button type="button" hidden id="ds-status"></button></div><div class="ds-weight"><strong id="ds-mass"></strong><div id="ds-unit"></div></div></div>
-  <div class="ds-row"><label for="ds-precision" data-i18n="draw.summary.precision">Decimals</label><select id="ds-precision"></select><span id="ds-source"></span></div>
+  <div class="ds-row"><span id="ds-name"></span><button type="button" hidden id="ds-status"></button><button type="button" id="ds-copy" data-i18n="draw.copy.button">Copy</button></div>
+  <div class="ds-row"><div class="ds-identity"><strong id="ds-formula"></strong></div><strong id="ds-mass"></strong></div>
+  <div class="ds-row"><label for="ds-precision" data-i18n="draw.summary.precision">Decimals</label><select id="ds-precision"></select></div>
  </div>
  <div id="draw-sections" role="tablist" aria-label="Analyse the structure" data-i18n-aria-label="draw.group.analyse">
   <button type="button" role="tab" id="draw-structure" tabindex="0" aria-selected="true" aria-controls="an-grp" data-i18n="draw.props.structure">Structure</button>
@@ -85,7 +85,6 @@
  </details>
  <details class="card" id="anal-card"><summary class="rq-s"><span data-i18n="draw.anal.heading">Formula analysis</span><svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg></summary><div id="anal-body" style="margin-top:4px"></div></details>
  <div class="card" id="prop-card"><h2 class="rq-h"><button type="button" class="rq-tg" aria-expanded="false" aria-controls="prop-card-b"><span data-i18n="draw.props.heading">Predicted properties</span><svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg></button></h2><div class="rq-b" id="prop-card-b" hidden><div id="prop-body"><div class="muted sm" data-i18n="draw.props.select">Select a molecule</div></div></div></div>
- <button type="button" id="sub-open" data-draw-tool="sub" data-i18n="draw.sub.heading">Substructure search</button>
  </div>
  <div class="rq-grp" id="cut-grp" role="tabpanel" aria-labelledby="draw-fragments" hidden>
  <div id="ds-preview" hidden>
@@ -143,11 +142,12 @@
  <div class="rq-grp" id="ed-grp" role="group" aria-labelledby="ed-grp-h"><button type="button" id="draw-editor" aria-controls="draw-editor-body" aria-expanded="false" data-i18n="draw.group.editor">Editor</button><div id="draw-editor-body" hidden><div class="rq-gh" id="ed-grp-h" data-i18n="draw.group.editor">Editor</div>
  <details class="card" id="keys-card"><summary class="rq-s"><span data-i18n="draw.keys.heading">Shortcuts</span><svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg></summary><div id="keys-body"></div></details>
  <details class="card" id="tools-card"><summary class="rq-s"><span data-i18n="draw.tools.heading">Editor tools</span><svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg></summary><div id="tools-body"></div><div id="font-body" style="margin-top:8px"></div></details>
- </div></div>
  <div class="card" id="lb-card"><h2 class="rq-h"><button type="button" class="rq-tg" aria-expanded="false" aria-controls="lb-card-b"><span data-i18n="draw.labels.heading">Labels</span><svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg></button></h2><div class="rq-b" id="lb-card-b" hidden>
    <div style="margin:3px 0"><label><input type="checkbox" autocomplete="off" id="lb-f" checked> <span data-i18n="draw.labels.formula">Formula</span></label></div>
    <div style="margin:3px 0"><label><input type="checkbox" autocomplete="off" id="lb-m" checked> <span data-i18n="draw.labels.mass">Mass</span></label> <label class="muted sm" style="margin-left:8px"><span data-i18n="draw.labels.decimals">decimals</span> <select id="lb-dec" autocomplete="off"><option value="0" selected data-i18n="draw.labels.decimals0">0 (to the unit)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label></div>
    <div style="margin:3px 0"><label data-i18n-title="draw.labels.arrows.title" title="Writes neutral loss and Δm above each arrow"><input type="checkbox" autocomplete="off" id="lb-a"> <span data-i18n="draw.labels.arrows">Δm on arrows</span></label></div></div></div>
+ <button type="button" id="sub-open" data-draw-tool="sub" data-i18n="draw.sub.heading">Substructure search</button>
+ </div></div>
  <div class="card" id="exp-card"><h2 class="rq-h"><button type="button" class="rq-tg" aria-expanded="true" aria-controls="exp-card-b"><span data-i18n="draw.export.heading">Export the canvas</span><svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg></button></h2><div class="rq-b" id="exp-card-b"><div class="bar"><button type="button" id="ex-open" aria-haspopup="dialog" aria-controls="ex-dlg" data-i18n="draw.export.open">Export</button></div>
    <dialog id="ex-dlg" class="tdati exdlg" aria-labelledby="ex-dlg-h"><form method="dialog" id="ex-form"><h3 id="ex-dlg-h" data-i18n="draw.export.heading">Export the canvas</h3>
     <label class="exf"><span data-i18n="draw.export.format">Format</span> <select id="ex-fmt"><option value="ket" selected data-i18n="draw.export.fmt.ket">Drawing (.ket)</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="svg">SVG</option><option value="mol">MOL</option><option value="sdf">SDF</option></select></label>

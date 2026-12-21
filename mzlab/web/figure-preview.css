@@ -35,7 +35,7 @@ dialog.figure-preview {
 }
 .figure-preview footer {justify-content:flex-end; gap:10px; border-top:1px solid var(--line)}
 .figure-preview button[type=button] {background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
-.figure-preview button:disabled {opacity:.55}
+.figure-preview button:disabled {opacity:var(--off)}
 .figure-preview :focus-visible {outline:2px solid var(--accent); outline-offset:2px}
 .figure-preview .figure-paper:focus-visible {outline-offset:-3px}
 @media (pointer:coarse) {

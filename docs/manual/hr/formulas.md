@@ -1,6 +1,6 @@
 # Formulas and isotopes
 
-Search lists both tools under «Formulas»; a right click on a spectrum peak opens them with that m/z.
+Search lists both tools under "Formulas"; a right click on a spectrum peak opens them with that m/z.
 
 ## Elemental composition
 

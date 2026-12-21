@@ -1,6 +1,7 @@
-"""Disegno: the «Formula analysis» card (closed by default) gives formula, exact, nominal and average mass and the mass % of the drawn molecule from the
-Rust `analysis/1`; «Show isotope pattern» draws the theoretical sticks (keyboard-reachable, with their TDATI table) titled as theory for the formula; an ion
-shows its m/z; two molecules without a selection ask for one; the right-click row opens the card on the selection. Draw -> card -> pattern = 2 clicks. Needs site/static/wasm-feat/grafo; SKIP without it."""
+"""Disegno: the «Formula analysis» card (closed by default) gives the average mass, the theoretical isotope pattern (always drawn once the card is open:
+keyboard-reachable sticks with their TDATI table, titled as theory for the formula with subscripts) and the mass % in a folded box, from the Rust `analysis/1`;
+the formula and the exact masses are not repeated (they are in the summary); an ion has m/z sticks; two molecules without a selection ask for one; the right-click
+row opens the card on the selection. Draw -> card = 1 click. Needs site/static/wasm-feat/grafo; SKIP without it."""
 # covers: mzlab/web/disegno-analisi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -23,24 +24,23 @@ try:
             assert pg.locator("#anal-body *").count() == 0, "nothing is computed before the card is opened"
         step("the card is closed and empty until it is opened", closed)
         def numbers():
-            pg.click("#anal-card summary")                                                        # click 1
-            pg.wait_for_selector("#anal-formula", timeout=15000)
-            assert pg.inner_text("#anal-formula").replace("\n", "") == "C8H9NO2", pg.inner_text("#anal-formula")
+            pg.click("#anal-card summary")                                                        # the one click
+            pg.wait_for_selector("#anal-chart .an-st", timeout=15000)
             t = pg.inner_text("#anal-nums")
-            assert "151.06333" in t and "151" in t and "151.16" in t, t                            # paracetamol: monoisotopic, nominal, average
+            assert "151.16" in t and "151.06" not in t, t                                          # paracetamol: only the average mass; the exact one is in the summary
+            assert pg.locator("#anal-formula, #anal-copy, #anal-show").count() == 0, "nothing repeated, no button for the pattern"
+            assert pg.evaluate("!document.querySelector('#anal-comp-box').open"), "the composition table is folded"
+            pg.click("#anal-comp-box summary")
             rows = pg.locator("#anal-comp tr").all_inner_texts()
             assert len(rows) == 5 and rows[1].split()[0] == "C" and "63.5" in rows[1], rows       # header + C, H, N, O; C 63.56 % by mass
-            assert pg.locator("#anal-pattern").count() == 0, "the pattern opens only on a click"
-        step("opening the card gives formula, masses and composition", numbers)
+        step("opening the card gives the average mass, the pattern and a folded composition", numbers)
         def pattern():
-            pg.click("#anal-show")                                                                # click 2
-            pg.wait_for_selector("#anal-chart .an-st", timeout=5000)
-            assert pg.get_attribute("#anal-show", "aria-expanded") == "true"
             assert "Theoretical" in pg.inner_text("#anal-title") and "C8H9NO2" in pg.inner_text("#anal-title"), pg.inner_text("#anal-title")
+            assert pg.locator("#anal-title sub").count() == 3, "the counts of the formula are subscripts"
             labels = [pg.get_attribute(f"#anal-chart .an-st >> nth={i}", "aria-label") for i in range(pg.locator("#anal-chart .an-st").count())]
             assert len(labels) >= 3 and labels[0].startswith("M:") and "151.06333" in labels[0] and labels[1].startswith("M+1:"), labels
             box = pg.locator("#anal-chart .an-st rect").first.bounding_box(); assert box["width"] >= 24, box
-        step("«Show isotope pattern» draws the sticks, titled as theory for the formula", pattern)
+        step("the sticks are drawn at once, titled as theory for the formula", pattern)
         def keys():
             pg.focus("#anal-chart .an-st >> nth=0"); pg.keyboard.press("ArrowRight")
             assert pg.evaluate("document.activeElement.dataset.i") == "1", pg.evaluate("document.activeElement.outerHTML.slice(0,80)")
@@ -55,10 +55,10 @@ try:
         step("the data table of the chart lists every stick", table)
         def ion():
             pg.evaluate(f"{KJ}.setMolecule('C[NH3+]')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 2")
-            pg.wait_for_function("(document.querySelector('#anal-formula')||{}).textContent === 'CH6N+'", timeout=15000)
-            t = pg.inner_text("#anal-nums"); assert "m/z" in t and "32.04948" in t, t               # CH6N+: (mass - e)
-            assert "32.04948" in pg.get_attribute("#anal-chart .an-st >> nth=0", "aria-label")
-        step("an ion shows its m/z and the sticks are m/z", ion)
+            pg.wait_for_function("(document.querySelector('#anal-title')||{}).textContent.includes('CH6N')", timeout=15000)
+            label = pg.get_attribute("#anal-chart .an-st >> nth=0", "aria-label")
+            assert "m/z" in label and "32.04948" in label, label                                   # CH6N+: (mass - e)
+        step("an ion has m/z sticks", ion)
         def two():
             pg.evaluate(f"{KJ}.setMolecule('CCO.CN')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 5")
             pg.wait_for_function("/Select a molecule/.test(document.querySelector('#anal-body').textContent)", timeout=15000)
@@ -69,7 +69,7 @@ try:
             OPEN = "(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"
             pg.evaluate(OPEN); wait_for_js(pg, "!!document.querySelector('#ctx:not([hidden]) div[data-row=analysis]')", timeout=10000)
             pg.click("#ctx div[data-row=analysis]")
-            pg.wait_for_function("document.querySelector('#anal-card').open && (document.querySelector('#anal-formula')||{}).textContent === 'CH5N'", timeout=15000)
+            pg.wait_for_function("document.querySelector('#anal-card').open && (document.querySelector('#anal-title')||{}).textContent.includes('CH5N')", timeout=15000)
         step("the right-click row opens the card on the selection", menu)
 finally:
     r.close()

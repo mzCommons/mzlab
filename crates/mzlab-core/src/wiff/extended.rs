@@ -2,7 +2,8 @@
 //! the reader does not know is read as a full scan. Known: Q1 full scan (0), MRM (4), precursor-ion scan (5), product-ion scan (6), neutral-loss scan (7), product-ion / EPI (11) and
 //! survey / full scan (15). The TOF codes and any other code are `err.file.wiffScanType`, a method of several periods `err.file.wiffPeriods`, a lone `.wiff` of SCIEX OS `err.file.wiffNeeds2`.
 
-use super::{bad, modes, Experiment, Wiff, HEADER_PRECURSOR};
+use super::experiments::{self, HEADER_PRECURSOR};
+use super::{bad, modes, Experiment, Wiff};
 
 use crate::error::{Error, Result};
 use crate::mzmlwrite::Header;
@@ -48,7 +49,7 @@ fn periods(ole: &Ole, sample: u32) -> usize {
 pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<Vec<Experiment>> {
     let m = method_no(ole, sample);
     if ex.is_empty() && m != sample {
-        ex = super::experiments(ole, m);
+        ex = experiments::experiments(ole, m);
     }
     let p = periods(ole, sample);
     if p > 1 {

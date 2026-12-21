@@ -12,7 +12,7 @@ const CSS = `.mmask{position:fixed;inset:0;z-index:6300;display:flex;align-items
 .mmask #mm-err{color:var(--bad,#b3261e)}
 .mmask .mm-fmt{display:flex;gap:8px;align-items:center;font-size:.9375rem}
 .mmask select{min-height:32px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
-.mmask button:disabled,.mmask select:disabled{opacity:.6;cursor:default}
+.mmask button:disabled,.mmask select:disabled{opacity:var(--off);cursor:default}
 .mmask .mm-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .mmask button{min-height:36px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
 .mmask button:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}`;

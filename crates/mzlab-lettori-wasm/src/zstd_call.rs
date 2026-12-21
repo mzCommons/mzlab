@@ -1,4 +1,4 @@
-//! The `aperti` module has no zstd decoder: an mzML with zstd arrays calls `globalThis.mzlabZstd(packed, cap)`, which lettori-worker.js sets once the module `zstd` is loaded.
+//! The `aperti` and `mzpeak` modules have no zstd decoder: an mzML with zstd arrays, or an mzPeak with zstd pages, calls `globalThis.mzlabZstd(packed, cap)`, which lettori-worker.js sets once the module `zstd` is loaded.
 //! Without it the error `error.zstdModule` goes up, and the worker loads the module and reads the file again.
 use js_sys::{Function, Reflect, Uint8Array};
 use mzlab_core::error::{Error, Result};

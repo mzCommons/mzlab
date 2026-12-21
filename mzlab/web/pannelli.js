@@ -382,8 +382,8 @@ function plotCaption(/** @type {Pannello} */ p) {
   if (p.type === "spec") return specCaption(p);
   const a = p._a || {};
   const fs = plotFiles(p);
-  const fn = fs.map(f => f.label).join(", ");
-  const pol = [...new Set(fs.map(f => polLabel(f)).filter(x => x && x !== "ESI?"))].join(" ");
+  const fn = fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+  const pol = [...new Set(fs.map((/** @type {MzFile} */ f) => polLabel(f)).filter((/** @type {string} */ x) => x && x !== "ESI?"))].join(" ");
   const parts = [];
   if (fn) parts.push(fn + (pol ? ` (${pol})` : ""));
   if (p.type === "chrom") {
@@ -518,44 +518,6 @@ function afterDraw(/** @type {Pannello} */ p) {
   g.fillStyle = css("--accent"); const l = x + (a.x0 - f0) / (f1 - f0) * bw, r = x + (a.x1 - f0) / (f1 - f0) * bw; g.fillRect(l, y, Math.max(2, r - l), 6);
   g.restore();
 }
-// ---- names and metadata of the saved images / Excel files
-const fname = (/** @type {unknown} */ t) => String(t).replace(/[^\w.+\-]+/g, "_").replace(/^_+|_+$/g, "");
-function plotFiles(/** @type {Pannello} */ p) {
-  const a = p._a, seen = new Map();
-  (a && a.sr ? a.sr.map((/** @type {Bag} */ s) => E.files[s.k]) : a && a.data ? a.data.map((/** @type {Bag} */ x) => x.f) : a && a.f ? [a.f] : []).forEach((/** @type {MzFile} */ f) => { if (f) seen.set(f.k, f); });
-  return [...seen.values()];
-}
-function plotName(/** @type {Pannello} */ p) {
-  const fs = plotFiles(p), a = p._a;
-  const ft = fs.length === 1 ? (fs[0].type === "sample" && fs[0].time != null ? "t" + fs[0].time : fname(fs[0].label).slice(0, 18)) : fs.length ? I18N.t("export.file.files", { n: fs.length }) : "";
-  const mzs = a && a.sr ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.mz).filter((/** @type {number} */ v) => v != null))] : [];
-  const trs = a && a.sr && p.type === "mrm" ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.ion))] : [];
-  const lst = (/** @type {any[]} */ arr, /** @type {(v: any) => any} */ f) => arr.length <= 3 ? arr.map(f).join("+") : I18N.t("export.file.ions", { n: arr.length });
-  const rtm = p.r0 != null ? "RT" + ((p.r0 + p.r1) / 2).toFixed(1) : "";
-  let parts;
-  const pr = p.prec != null && p.prec !== "" ? "prec" + +(+p.prec).toFixed(2) : "";  // the ion a panel belongs to is in its file name too
-  if (p.type === "chrom") parts = [kindUp(p) + (p.kind === "pda" && p.mz0 != null ? "-" + p.mz0 + (p.mz1 != null && p.mz1 !== p.mz0 ? "-" + p.mz1 : "") + "nm" : ""), pr, ft];
-  else if (p.type === "xic") parts = ["XIC", mzs.length ? "m-z" + lst(mzs, (/** @type {number} */ v) => +v.toFixed(mzd(p))) : "", ft];
-  else if (p.type === "mrm") parts = ["MRM", trs.length ? lst(trs, (/** @type {string} */ v) => String(v).replace(">", "-")) : "", ft];
-  else if (p.type === "spec") parts = [p.uv ? "UV" : p.level > 1 ? I18N.t("export.file.spectrumMsn", { n: p.level }) : I18N.t("export.file.spectrum"), fs.length > 1 ? I18N.t("export.file.overlaid") + "_" + ft : ft, p.level > 1 ? pr : "", rtm];
-  else parts = [I18N.t("export.file.map"), ft];
-  if (p.title && p.title[0] !== "@") parts = [p.title, ft];  // a title typed by the student names the file; the default titles are codes
-  return fname(parts.filter(Boolean).join("_")).slice(0, 60) || I18N.t("export.file.chart");
-}
-function plotMeta(/** @type {Pannello} */ p) {
-  const a = p._a || {}, fs = plotFiles(p), d = [];
-  d.push({ chrom: I18N.t("export.desc.chrom", { kind: kindUp(p) }), xic: "XIC (" + p.traces.map((/** @type {Traccia} */ t) => t.w == null ? t.mz + " +-" + p.tol : (t.mz - t.w).toFixed(mzd(p)) + "-" + (t.mz + t.w).toFixed(mzd(p))).join("; ") + ")", mrm: I18N.t("export.desc.mrm"), spec: I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) }), map: I18N.t("export.desc.map") }[p.type] || p.type);
-  const mzs = a.sr ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.mz).filter((/** @type {number} */ v) => v != null))] : [];
-  if (mzs.length) d.push("m/z " + mzs.map(v => v.toFixed(mzd(p))).join(", "));
-  if (p.type === "spec" && p.r0 != null) d.push(`RT ${p.r0.toFixed(2)}-${/** @type {number} */ (p.r1).toFixed(2)} min`);
-  if (ibOf(p)) d.push(I18N.t("export.desc.ibk", { text: ibkText(ibOf(p)) }));
-  else if (p.fondo && (p.fondo.mode === "auto" || p.fondo.mode === "poly")) d.push(I18N.t("export.desc.fondoAuto", { text: fondoText(p) }));
-  if (window.SUBREF && SUBREF.text(p)) d.push(SUBREF.text(p));
-  if (window.AMPLI && AMPLI.text(p)) d.push(AMPLI.text(p));         // amplified stretches: the image says it, the data stay as measured
-  if (a.x0 != null) d.push(I18N.t("export.desc.axis", { a: a.x0.toFixed(p.type === "spec" ? 1 : 2), b: a.x1.toFixed(p.type === "spec" ? 1 : 2) }));
-  return [["Title", ptitleP(p) || I18N.t("export.meta.chart")], ["Description", d.join("; ")], ["Plot type", p.type + (p.kind ? " " + p.kind : "")], ["Source", fs.map(f => f.label).join(", ")]];
-}
-
 // ---- «Correzione» (spectrum, map), «Sottrazione» (chromatograms): one button, one menu; o = { files, cur: "" | "f<k>" | "tract" | "snip", snip, dis: why off }
 // o.grp: one labelled group per kind (file, background), each with its own state
 const ICN = (/** @type {string} */ d) => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -821,73 +783,6 @@ function ctl(/** @type {Pannello} */ p) {
 function rngIsOn(/** @type {Pannello} */ p) {
   const ms2c = ms2Chrom(p);
   return (p.type !== "mrm" && !(p.type === "chrom" && p.kind === "pda") && (p.mz0 != null || p.mz1 != null)) || !!p.zoom || (p.type === "chrom" && p.prec != null && /** @type {unknown} */ (p.prec) !== "" && !ms2c);
-}
-// ---- one header row: what does not fit goes into «⋯» (nodes moved with their handlers, put back when there is room); nothing wraps or is cut.
-// Order: the NL note, then the controls from the right. The tool buttons live in the panel bar (pbar.js): only the selectors of the header move into «⋯».
-function hdRestore(/** @type {Pannello} */ p) {
-  const l = p._hm || []; p._hm = [];
-  l.slice().reverse().forEach((/** @type {HTMLElement & Bag} */ n) => { if (n._ph) { n._ph.replaceWith(n); n._ph = null; } n.classList.remove("hd-ov"); });
-  const m = p.el && p.el.querySelector(".hmore"), b = p.el && p.el.querySelector('[data-a="more"]');
-  if (m) m.hidden = true; if (b) { b.hidden = true; b.setAttribute("aria-expanded", "false"); }
-  p.el?.querySelector(".hd")?.classList.remove("hd-tight");
-}
-// over-full header: the row, .ctl or a group whose in-flow children spill (not an open absolute pop-up)
-const hdSp = (/** @type {Element} */ e) => e.scrollWidth > e.clientWidth + 1;
-function hdOver(/** @type {Element} */ hd, /** @type {Element | null} */ c) {
-  return hdSp(hd) || !!c && (hdSp(c) || [...c.children].some(g => { const r = g.getBoundingClientRect().right + 1; return [...g.children].some(k => k instanceof HTMLElement && k.offsetWidth > 0 && k.getBoundingClientRect().right > r && getComputedStyle(k).position !== "absolute"); }));
-}
-function fitHd(/** @type {Pannello} */ p) {
-  const el = p.el; if (!el || !el.isConnected || p._fitBusy) return;
-  const hd = el.querySelector(".hd"), more = el.querySelector(".hmore"), mb = el.querySelector('[data-a="more"]'); if (!hd || !more || !mb) return;
-  p._fitBusy = true;
-  const top = p.cv && p.cv.offsetTop;
-  try {
-    const open = !more.hidden;
-    hdRestore(p);
-    if (!hd.offsetParent && getComputedStyle(el).position !== "fixed") return;  // tab not shown
-    const c = el.querySelector(".ctl");
-    const over = () => hdOver(hd, c);
-    if (!over()) return;
-    mb.hidden = false;
-    const cands = [...el.querySelectorAll(".bnl, .tbs > .xbp")], kids = c ? [...c.children].slice(1).reverse() : [];   // the lens toggles of the spectrum header fold into «⋯» (touch: 44 px each)
-    const list = [...cands, ...kids], w = list.map(n => n.hidden ? 0 : n.offsetWidth), gone = /** @type {HTMLElement[]} */ ([]);
-    const put = (/** @type {HTMLElement & Bag} */ n) => { p._hm.push(n); if (n.classList.contains("bnl")) return n.classList.add("hd-ov"); const ph = document.createComment(""); n._ph = ph; n.replaceWith(ph); more.appendChild(n); };
-    // a node frees at most its width + a gap: while the overflow is larger it moves with no reflow
-    let need = hd.scrollWidth - hd.clientWidth - 1, j = 0;
-    for (; j < list.length; j++) {
-      const n = list[j];
-      if (!w[j] || gone.some(g => g.contains(n))) continue;
-      if ((need -= w[j] + 32) <= 0) break;
-      gone.push(n); put(n);
-    }
-    for (const n of list.slice(j)) {
-      if (!over()) break;
-      if (!n.hidden && n.offsetWidth) put(n);
-    }
-    if (over()) hd.classList.add("hd-tight");  // last resort: title and selects shrink
-    // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
-    // not on a header that wraps (phone, app.css): there the X has its own row and the first control must stay in reach
-    const wraps = getComputedStyle(hd).flexWrap === "wrap";
-    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav"), hd.querySelector(":scope > .sl-host")])) {
-      if (wraps || !over()) break;
-      if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
-    }
-    if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
-    else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); }  // the header took or gave back a row: the legend follows the canvas (no new draw: the plot itself did not change)
-}
-function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
-// Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.
-function fitHdNow(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); fitHd(p); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }
-function hdMorePlace(/** @type {Pannello} */ p) { const hd = p.el.querySelector(".hd"), m = p.el.querySelector(".hmore"); if (hd && m) { m.style.top = hd.offsetTop + hd.offsetHeight + 2 + "px"; m.style.maxHeight = Math.max(80, p.el.clientHeight - hd.offsetHeight - 16) + "px"; } }
-function hdMoreInit(/** @type {Pannello} */ p) {
-  const mb = p.el.querySelector('[data-a="more"]'), m = p.el.querySelector(".hmore"); if (!mb || !m) return;
-  const close = (/** @type {boolean} */ back) => { m.hidden = true; mb.setAttribute("aria-expanded", "false"); if (back) mb.focus(); };
-  mb.onclick = (/** @type {MouseEvent} */ e) => { e.stopPropagation(); if (m.hidden) { m.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); } else close(false); };
-  m.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } });
-  p._moreAway = (/** @type {Event} */ e) => { if (!m.hidden && p.el.isConnected && !/** @type {Element} */ (e.target).closest(".hmore") && !/** @type {Element} */ (e.target).closest('[data-a="more"]') && !/** @type {Element} */ (e.target).closest(".corrm,.cpop,#fpop,#ctx")) close(false); };
-  document.addEventListener("pointerdown", p._moreAway, { capture: true, signal: p._ac.signal });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden && p.el.isConnected) { close(true); } }, { signal: p._ac.signal });
 }
 /** @param {Pannello} p @param {number} mz @param {string} [label] @param {number | null} [w] */
 function addTrace(p, mz, label, w) {

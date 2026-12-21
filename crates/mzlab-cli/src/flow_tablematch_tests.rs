@@ -125,3 +125,63 @@ fn every_row_finds_its_own_spectrum_by_the_id_of_the_row() {
     let _ = std::fs::remove_dir_all(&out);
     let _ = FORMULA;
 }
+
+/// Two library files with the same entries: every candidate names the first file and lists the second in `also_in`; the other order swaps them.
+#[test]
+fn two_libraries_with_the_same_entries_give_one_candidate_per_row() {
+    let Some(out) = series("tm2") else { return };
+    let dir = fixture(&out, "", &hypotheses());
+    std::fs::write(dir.join("lib.mgf"), "BEGIN IONS\nEND IONS\n").unwrap();
+    run(&dir, "");
+    let lib: String = rows_mgf(&dir, "")
+        .lines()
+        .map(|l| match l.strip_prefix("FEATURE_ID=") {
+            Some(id) => format!("NAME=Self{id}"),
+            None => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(dir.join("lib.mgf"), &lib).unwrap();
+    std::fs::write(dir.join("lib2.mgf"), &lib).unwrap();
+    let params =
+        r#""params":{"tol_da":0.02,"precursor_ppm":10,"top_n":50,"min_shared":1,"min_score":0.5}"#;
+    let hits_of = |libs: &str| {
+        let step = format!(
+            r#",{{"id":"tm","step":"table.match@1","in":{{"table":"gap.table","samples":"file:samples.json","index":["idx.index"],"library":[{libs}]}},{params}}}"#
+        );
+        let plan = plan(&step).replace(
+            r#"{"name":"lib.mgf","type":"library"}"#,
+            r#"{"name":"lib.mgf","type":"library"},{"name":"lib2.mgf","type":"library"}"#,
+        );
+        let (done, prov) =
+            crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 2, None).unwrap();
+        assert!(
+            done.skipped.is_empty() && !prov.contains("\"error\""),
+            "{prov}"
+        );
+        let v = parse(&std::fs::read(dir.join("work/tm.json")).unwrap()).unwrap();
+        v.get("hits").unwrap().arr().to_vec()
+    };
+    let one = hits_of(r#""file:lib.mgf""#);
+    assert!(!one.is_empty() && one.iter().all(|h| h.get("also_in").is_none()));
+    for (libs, first, second) in [
+        (r#""file:lib.mgf","file:lib2.mgf""#, "lib.mgf", "lib2.mgf"),
+        (r#""file:lib2.mgf","file:lib.mgf""#, "lib2.mgf", "lib.mgf"),
+    ] {
+        let two = hits_of(libs);
+        // entries with no InChIKey and the same precursor and six highest peaks are one group, within a file too: never more candidates than one file gives
+        assert!(!two.is_empty() && two.len() <= one.len(), "{libs}");
+        for h in &two {
+            assert_eq!(h.get("library_file").and_then(|x| x.str()), Some(first));
+            let also: Vec<_> = h
+                .get("also_in")
+                .unwrap()
+                .arr()
+                .iter()
+                .filter_map(|x| x.str())
+                .collect();
+            assert_eq!(also, [second]);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&out);
+}

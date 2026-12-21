@@ -4,7 +4,7 @@ mzLab converts instrument files (Thermo `.raw`, SCIEX `.wiff`, Agilent `.D` and 
 
 ## In the site and the app
 
-Load the instrument files, then use «Save converted mzML» on a file or «Download all the mzML files». Large files are converted in blocks; each row shows its progress.
+Load the instrument files, then use "Save converted mzML" on a file or "Download all the mzML files". Large files are converted in blocks; each row shows its progress.
 
 Every mzML mzLab writes is indexed (`indexedmzML`, with the offsets of every spectrum and its checksum), so other programs can jump to any scan without reading the whole file.
 
@@ -18,4 +18,4 @@ mzlab-cli file convert run.raw --out run.mzML
 
 ## Validate an mzML
 
-«Validate mzML» (and `mzlab-cli file validate FILE.mzML`) checks the structure, the PSI-MS vocabulary terms and units and, for indexed files, the offsets and the SHA-1 checksum. Each problem is one line with its place in the file; warnings do not stop the file from opening.
+"Validate mzML" (and `mzlab-cli file validate FILE.mzML`) checks the structure, the PSI-MS vocabulary terms and units and, for indexed files, the offsets and the SHA-1 checksum. Each problem is one line with its place in the file; warnings do not stop the file from opening.

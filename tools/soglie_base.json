@@ -31,7 +31,7 @@
   "mzlab/web/liste.js": 813,
   "mzlab/web/mappa.js": 984,
   "mzlab/web/mappa3d.js": 637,
-  "mzlab/web/pannelli.js": 980,
+  "mzlab/web/pannelli.js": 972,
   "mzlab/web/picchi.js": 504,
   "mzlab/web/tour.js": 719,
   "tools/attributio_reference.py": 720
@@ -113,7 +113,7 @@
   "mzlab/web/livelli.js::LIVELLI": 101,
   "mzlab/web/lr.js::createLr": 175,
   "mzlab/web/mappa3d.js::open": 449,
-  "mzlab/web/paletta.js::PALETTE": 118,
+  "mzlab/web/paletta.js::PALETTE": 108,
   "mzlab/web/pannelli.js::ctl": 126,
   "mzlab/web/pannelli.js::openXic": 87,
   "mzlab/web/pca.js::PCA": 182,

@@ -129,7 +129,7 @@ if __name__ == "__main__":
             def landing_first_paint():
                 pg3.wait_for_selector("#start:not([hidden])", timeout=60000); wait_for_js(pg3, "window.qqReady === true", 60000)
                 st = pg3.evaluate("""() => ({open: document.querySelector('#v-data').classList.contains('sb-open'), hint: !document.querySelector('#fl-hint').hidden, dz: !document.querySelector('#fl-dz').hidden,
-                  grey: getComputedStyle(document.querySelector('#np-chrom')).cursor === 'not-allowed',
+                  grey: getComputedStyle(document.querySelector('#np-chrom')).cursor === 'default',
                   big: document.querySelector('#dropwrap').getBoundingClientRect().height >= innerHeight * 0.4,
                   toolbar: getComputedStyle(document.querySelector('#tools')).display,
                   off: ['#np-chrom', '#np-closeall', '#np-method', '#fsel'].every(s => document.querySelector(s).disabled && document.querySelector(s).getAttribute('aria-disabled') === 'true'),

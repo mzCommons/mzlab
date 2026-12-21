@@ -69,8 +69,8 @@ fn a_sample_on_the_standards_ratio_passes_and_one_far_off_fails() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     let t = String::from_utf8(o.stdout).unwrap();
     let row = |n: &str| t.lines().find(|l| l.starts_with(n)).unwrap().to_string();
-    assert!(row("ok.mzML").ends_with(",pass,pass"), "{t}");
-    assert!(row("off.mzML").ends_with(",fail,fail"), "{t}");
+    assert!(row("ok.mzML").ends_with(",pass,pass,pass"), "{t}");
+    assert!(row("off.mzML").ends_with(",fail,fail,fail"), "{t}");
     assert!(row("s1.mzML").starts_with("s1.mzML,standard,"), "{t}");
 }
 
@@ -80,8 +80,42 @@ fn json_names_its_schema_and_without_standards_it_is_a_usage_error() {
     let o = go(&f, &["--json"]);
     let t = String::from_utf8(o.stdout).unwrap();
     assert!(
-        t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\""),
+        t.contains("\"schema\":\"ion-ratio/1\"")
+            && t.contains("\"ratio_tol_eu\"")
+            && t.contains("\"ratio_ok_40\""),
         "{t}"
     );
     assert_eq!(run(f).code, 2);
+}
+
+#[test]
+fn the_csv_prints_the_verdict_the_engine_decided_not_one_from_rounded_numbers() {
+    // rounded 0.5224 against 0.4018 is outside ±30 %, but the engine decided on the unrounded ratio and said pass
+    let doc = mzlab_core::json::parse(
+        br#"{"rows":[{"file":"x.mzML","type":"sample","ratios":{"300>200":0.5224},"ratio_ok_each":{"300>200":{"fixed":true,"eu":false,"eu40":null}}}],"ratio_ref":{"300>200":0.4018},"ratio_tol_eu":{"300>200":0.25}}"#,
+    )
+    .unwrap();
+    let t = super::csv(&doc);
+    assert!(t.lines().nth(1).unwrap().ends_with(",pass,fail,n/a"), "{t}");
+}
+
+#[test]
+fn two_files_with_one_name_in_two_folders_are_told_apart() {
+    let d = std::env::temp_dir().join(format!("mzlab_ionratio_dup_{}", std::process::id()));
+    let (a, b) = (d.join("standard"), d.join("sample"));
+    std::fs::create_dir_all(&a).unwrap();
+    std::fs::create_dir_all(&b).unwrap();
+    let std = mzml(&a, "run.mzML", 1.0e4, 5.0e3);
+    let smp = mzml(&b, "run.mzML", 1.5e4, 1.2e4);
+    let args = |s: &str| vec![std.clone(), smp.clone(), "--standards".into(), s.into()];
+    // the bare name would make both files standards: refused with a clear error
+    let o = run(args("run.mzML"));
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("more than one file"), "{}", o.stderr);
+    // the full path picks one of them; the rows carry the paths
+    let o = run(args(&std));
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(t.contains(&format!("{std},standard,")), "{t}");
+    assert!(t.contains(&format!("{smp},sample,")), "{t}");
 }

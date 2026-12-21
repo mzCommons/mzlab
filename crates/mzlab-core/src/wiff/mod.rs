@@ -29,6 +29,7 @@ pub mod idx;
 pub mod inventory;
 #[cfg(feature = "wiffwrite")]
 mod inventory_verify;
+mod experiments;
 pub mod listing;
 mod open_modes;
 mod losses;
@@ -49,14 +50,11 @@ mod window;
 
 use crate::error::{Error, Result};
 use crate::methodinfo::{self, Method};
+use experiments::{activation, dependent_scans};
 use crate::ole::Ole;
 
 pub(super) const SAMPLES: &str = "SampleSubtree/";
-/// Offsets inside `ExperimentHeader`: the precursor m/z (f64) and the scan-type code (u32).
-const HEADER_PRECURSOR: usize = 42;
-const HEADER_CODE: usize = 122;
-const HEADER_POLARITY: usize = 86; // the polarity in `ExperimentHeader`
-use modes::{Output, CODE_PRODUCT};
+use modes::Output;
 /// The method that holds the experiments of `sample`: its own `MethodN`, or, when the file stores fewer methods than it has samples (a batch run with one
 /// method), the nearest one before it if it acquires what the sample's own blocks hold (scans or MRM); otherwise none is borrowed.
 pub(crate) fn method_no(ole: &Ole, sample: u32) -> u32 {
@@ -91,7 +89,7 @@ fn borrow_agrees(ole: &Ole, sample: u32, k: u32) -> bool {
         return true;
     }
     let own_scans = rows.iter().any(|r| r.points > 0.0);
-    let method_scans = experiments(ole, k).iter().any(|e| {
+    let method_scans = experiments::experiments(ole, k).iter().any(|e| {
         e.code
             .and_then(modes::mode)
             .is_some_and(|m| m.output == Output::Spettro)
@@ -127,9 +125,6 @@ impl Wiff {
         Ok(())
     }
 }
-
-/// Half of the 0.7 m/z (FWHM) that Q1 transmits at unit resolution, the only setting the method is assumed to hold (the resolution is not read per experiment).
-const UNIT_HALF_WIDTH: f64 = 0.35;
 
 /// One acquisition experiment of the period (the scans of a cycle alternate between them).
 #[derive(Debug, Clone, Default)]
@@ -276,88 +271,6 @@ pub(crate) fn period_count(ole: &Ole, method: u32) -> usize {
     n
 }
 
-fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
-    let mut out = Vec::new();
-    while let Some(d) = ole.read(&format!(
-        "MethodSubtree/Method{sample}/DeviceMethod0/Period0/Experiment{}/ExperimentHeader",
-        out.len()
-    )) {
-        let code = d
-            .get(HEADER_CODE..HEADER_CODE + 4)
-            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
-        let prec = d
-            .get(HEADER_PRECURSOR..HEADER_PRECURSOR + 8)
-            .map(|b| f64::from_le_bytes(b.try_into().unwrap_or([0; 8])))
-            .filter(|p| p.is_finite() && *p > 0.0);
-        let product = code == Some(CODE_PRODUCT);
-        out.push(Experiment {
-            code,
-            level: if product { 2 } else { 1 },
-            precursor: if product { prec } else { None },
-            parent: None,
-            fixed: None,
-            ce: None,
-            ces: None,
-            dp: None,
-            iso_half: None,
-            window_s: None,
-            polarity: d
-                .get(HEADER_POLARITY..HEADER_POLARITY + 4)
-                .and_then(|b| <[u8; 4]>::try_from(b).ok())
-                .and_then(|b| match u32::from_le_bytes(b) {
-                    0 => Some(1),
-                    1 => Some(-1),
-                    _ => None,
-                }),
-        });
-    }
-    out
-}
-
-/// The product-ion experiments of a sample acquired by IDA (it has a `DDERealTimeData` stream) are dependent scans: the survey picks their precursor at
-/// every cycle, and the mass of their header is only the value the method was saved with: the header mass is dropped here and `Wiff::precursor_of` reads the
-/// real one from that stream (level 2 stays; the channels group them as `dd:2:EPI`). True for such a sample: its index rows hold no point count at +26.
-fn dependent_scans(ole: &Ole, sample: u32, experiments: &mut [Experiment]) -> bool {
-    if !ole.has(&format!("{SAMPLES}Sample{sample}/DDERealTimeData")) {
-        return false;
-    }
-    experiments
-        .iter_mut()
-        .filter(|e| e.code == Some(CODE_PRODUCT))
-        .for_each(|e| e.precursor = None);
-    true
-}
-
-/// The collision energy and the isolation window of the MS2 experiments: the method lists the energies of each scan experiment, and one value is the energy.
-/// The spread (`CES`) of a product-ion experiment and the declustering potential of any scan experiment follow the same rule.
-fn activation(experiments: &mut [Experiment], method: &Option<Method>) {
-    let Some(m) = method else { return };
-    let one = |v: &[f64]| match v {
-        [x] => Some(*x),
-        _ => None,
-    };
-    for (i, e) in experiments.iter_mut().enumerate() {
-        // a SWATH window is the method's (7.5 to 16 m/z, set by `extended::refine`); any other TOF MS/MS has ProteoWizard's half width
-        match (e.code, e.level >= 2) {
-            (Some(modes::CODE_TOF_MSMS), _) => {
-                e.iso_half.get_or_insert(tof::HALF_WIDTH);
-            }
-            (_, true) => e.iso_half = Some(UNIT_HALF_WIDTH),
-            _ => {}
-        }
-        let Some(methodinfo::Kind::Scan { ce, ces, dp, .. }) =
-            m.experiments.iter().find(|x| x.index == i).map(|x| &x.kind)
-        else {
-            continue;
-        };
-        e.dp = one(dp);
-        if e.level >= 2 {
-            e.ce = one(ce);
-            e.ces = one(ces);
-        }
-    }
-}
-
 /// A method of several periods, of any scan type, is `err.file.wiffPeriods` in the engine, as the readers module refuses it (`extended::refine`): only
 /// Period0 is read, so its cycles would be laid out wrong.
 #[cfg(not(feature = "estesi"))]
@@ -383,10 +296,10 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         .read(&format!("{SAMPLES}Sample{sample}/Idx"))
         .map(|b| idx::parse(&b))
         .unwrap_or_default();
-    let mut experiments = self::experiments(ole, method_no(ole, sample));
+    let mut experiments = experiments::experiments(ole, method_no(ole, sample));
     #[cfg(not(feature = "estesi"))]
     if experiments.is_empty() {
-        experiments = self::experiments(ole, sample);
+        experiments = experiments::experiments(ole, sample);
     }
     #[cfg(feature = "estesi")]
     {

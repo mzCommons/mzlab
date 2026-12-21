@@ -29,6 +29,11 @@ pub(crate) fn num(job: &Job, name: &str) -> f64 {
 /// Runs the step of `job` on the query and library files and returns the text of the `candidates` file: one object per candidate, queries in file order,
 /// each query's candidates best score first, at most `top_n` of them.
 pub fn match_text(job: &Job, query: Named, library: Named) -> Result<String> {
+    match_text_set(job, query, &[library])
+}
+
+/// `match_text` against several libraries (`table.match`); the `tree` algorithm takes one.
+pub fn match_text_set(job: &Job, query: Named, libraries: &[Named]) -> Result<String> {
     let alg = job
         .resolved
         .algorithm
@@ -40,14 +45,17 @@ pub fn match_text(job: &Job, query: Named, library: Named) -> Result<String> {
         .iter()
         .any(|(k, v)| k == "decoys" && v.str() == Some("spectrum"));
     if alg == "tree" && !decoys {
-        return crate::flow_match_tree::tree_text(job, query, library);
+        let [library] = libraries else {
+            return Err(mzlab_core::error::Error::new("err.flow.match.algorithm"));
+        };
+        return crate::flow_match_tree::tree_text(job, query, *library);
     }
     let m = MatchJob {
         step: job.step.id,
         algorithm: Some(alg),
         params: &job.resolved.params,
     };
-    mzlab_lib::flowmatch::match_text(&m, query, library)
+    mzlab_lib::flowmatch::match_text_set(&m, query, libraries)
 }
 
 #[cfg(test)]

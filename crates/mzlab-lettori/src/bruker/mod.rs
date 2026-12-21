@@ -1,6 +1,7 @@
 //! Bruker timsTOF `.d` folders (`analysis.tdf` + `analysis.tdf_bin`, `analysis.tsf` + `analysis.tsf_bin`): docs/agenti/bruker.md.
 pub mod block;
 pub mod calib;
+mod guess;
 pub mod header;
 pub mod spectra;
 pub mod sqlite_min;
