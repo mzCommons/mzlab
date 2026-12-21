@@ -11,26 +11,6 @@
     ],
     "seen": 1797867645
   },
-  "LIB-REVIEW-FOLLOWUP": {
-    "branch": "codex/lib-review-followup",
-    "checkout": "f75ee81689b54daca491661d106ef13c",
-    "created": 1797871617,
-    "expires": 1797914817,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/ident-assign.js",
-      "mzlab/web/lang/contesto/library-candidate.json",
-      "mzlab/web/lang/en/library-candidate.js",
-      "mzlab/web/libreria-registro.js",
-      "mzlab/web/libreria-review.js",
-      "mzlab/web/libreria-revisione.js",
-      "tests_e2e/e2e_libreria_registro.py",
-      "tests_e2e/e2e_libreria_revisione.py",
-      "tests_e2e/e2e_libreria_struttura.py"
-    ],
-    "seen": 1797871617
-  },
   "LIB-ZSTD-DELIVERY": {
     "branch": "codex/lib-zstd-delivery",
     "checkout": "ed65b87cefdf4947b76bf32b89738797",
