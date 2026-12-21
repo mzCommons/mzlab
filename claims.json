@@ -1,20 +1,4 @@
 {
-  "REAL-DATA-TESTS-RED": {
-    "branch": "claude/mac-real-data-tests",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797858277,
-    "expires": 1797879877,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/centroids/tests_pin.rs",
-      "crates/mzlab-core/tests/raw_early_tic.rs",
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "crates/mzlab-core/tests/wiff_reader.rs",
-      "crates/mzlab-core/tests/wiff_variants_real.rs"
-    ],
-    "seen": 1797858277
-  },
   "TEST-TAMPER-GUARD": {
     "branch": "claude/project-thread-50yi3m",
     "checkout": "7a97487fbab047d28c4d66f09c8cd968",
