@@ -17,7 +17,9 @@ const PRM_SPAN: f64 = 0.5;
 
 /// A selected-reaction scan: the filter says `SRM`.
 pub fn is_srm(s: &Scan) -> bool {
-    s.filter.split_whitespace().any(|w| w.eq_ignore_ascii_case("srm"))
+    s.filter
+        .split_whitespace()
+        .any(|w| w.eq_ignore_ascii_case("srm"))
 }
 
 /// An ordinary product-ion scan: no scan type of its own and not SRM.
