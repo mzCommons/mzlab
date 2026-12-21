@@ -39,6 +39,7 @@
   },
   "NIGHT-RED-21DEC-SPETTRO": {
     "branch": "claude/night-spettro-ruler",
+    "checkout": "c02aa91653994069be793afc0ac8339a",
     "created": 1797867510,
     "expires": 1797896310,
     "lease": 28800,
