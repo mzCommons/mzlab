@@ -278,9 +278,9 @@ fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_pro
         )
         .unwrap();
     }
-    std::fs::copy(plans.join("g1.samples.json"), work.join("samples.json")).unwrap();
-    std::fs::copy(plans.join("parent.json"), work.join("parent.json")).unwrap();
-    let plan = std::fs::read(plans.join("g1.mzflow.json")).unwrap();
+    std::fs::copy(plans.join("g1/samples.json"), work.join("samples.json")).unwrap();
+    std::fs::copy(plans.join("g1/parent.json"), work.join("parent.json")).unwrap();
+    let plan = std::fs::read(plans.join("g1/mzflow.json")).unwrap();
     let (done, prov) = crate::flow::run_plan(&plan, &work, &work.join("out"), 2, None).unwrap();
     assert!(
         done.skipped.is_empty() && !prov.contains("\"error\""),
