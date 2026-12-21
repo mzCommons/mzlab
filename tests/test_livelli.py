@@ -199,3 +199,24 @@ def test_a_candidate_that_links_two_groups_merges_them_in_both_orders():
       const ix = l => L.groupOf(l).map(g => g.map(m => l.indexOf(m)));
       return { ab: ix([A, C, B]), ba: ix([C, A, B]), apart: ix([A, C, D]) };""")
     assert d["ab"] == [[0, 1, 2]] and d["ba"] == [[0, 1, 2]] and d["apart"] == [[0], [1], [2]]
+
+
+
+def test_the_rows_of_a_table_below_the_gates_say_which_gate_fails():
+    """libreria-sotto-soglia.js (the «What is it?» window): the words come from the gates of `assess`, so the level and the row reason never disagree."""
+    code = f"""import {{ createRequire }} from 'node:module'; const require = createRequire(import.meta.url);
+globalThis.window = globalThis; const store = {{}};
+globalThis.localStorage = {{ getItem: k => (k in store ? store[k] : null), setItem: (k, v) => {{ store[k] = String(v); }} }};
+globalThis.NOMI = require({str(WEB / 'nomi.js')!r}); require({str(WEB / 'livelli-1.js')!r}); window.LIVELLI = require({str(WEB / 'livelli.js')!r});
+const cat = {{ 'lv.gate.ent': 'entropy', 'lv.gate.shared': 'shared peaks', 'lv.gate.prec': '|Δ precursor|', 'lw.below.gate': '{{label}} {{value}} (needs {{need}})', 'lw.below.tab': 'Below the gates ({{n}})', 'lw.tab.cand': 'Candidates ({{n}})', 'lw.below.row': 'Does not pass: {{why}}' }};
+window.I18N = {{ t: (k, a = {{}}) => (cat[k] ?? k).replace(/\\{{(\\w+)\\}}/g, (_, n) => a[n]), fix: (v, d) => v.toFixed(d) }};
+const m = await import({(WEB / 'libreria-sotto-soglia.js').as_uri()!r});
+const c = (ent, shared, dprec) => ({{ ent, cos: ent - 0.05, shared, dprec, name: 'A', ik: 'AAAAAAAAAAAAAA-X' }});
+const weak = [c(0.478, 2, -1.4), c(0.181, 2, -1.4)], mixed = [c(0.9, 8, 1), c(0.2, 1, 1)];
+console.log(JSON.stringify({{ why: m.whyBelow(weak[0]), tab: m.tabLabel(weak), row: m.rowWhy(weak[1]), none: m.noneAbove(weak), mixed: [m.noneAbove(mixed), m.tabLabel(mixed), m.whyBelow(mixed[0]), m.noneAbove([]), m.noneAbove(undefined)], prec: m.whyBelow(c(0.9, 8, -7.25)) }}));"""
+    p = subprocess.run(["node", "--input-type=module", "-e", code], check=True, capture_output=True, encoding="utf-8")
+    r = json.loads(p.stdout)
+    assert r["why"] == "entropy 0.48 (needs ≥ 0.75) · shared peaks 2 (needs ≥ 6)", r
+    assert r["tab"] == "Below the gates (2)" and r["none"] is True and r["row"].startswith("Does not pass: entropy 0.18")
+    assert r["mixed"] == [False, "Candidates (2)", "", False, False]        # one hit passes: the table stays «Candidates»
+    assert r["prec"] == "|Δ precursor| 7.3 ppm (needs ≤ 5.0 ppm)", r

@@ -202,7 +202,11 @@ try:
         cen = pg.evaluate(STEP, "spectra.centroid"); det = pg.evaluate(STEP, "features.detect")
         def mixed():
             assert cen and pg.evaluate(STEP, "index.mzidx"), "the base plan holds the centroid step"
-            until(pg, "([c]) => /2 of 3 files ready \\(1 centroided earlier, 1 already centroided\\)/.test((document.querySelector(c + ' .fln-lw') || {}).title || '')", [CARD % cen])
+            # tooltip.js moves the title to data-tip on hover, even while the card is updating.
+            until(pg, r"""(c) => {
+              const word = document.querySelector(c + ' .fln-lw');
+              return word && /2 of 3 files ready \(1 centroided earlier, 1 already centroided\)/.test(word.title || word.dataset.tip || '');
+            }""", CARD % cen)
             # the profile file without a centroid index stays with the computer: its detection does not run, the other two are detected
             jobs_until(pg, det, "j.filter(x => x[1] === 'done' || x[1] === 'reused').length >= 2")
             states = dict(pg.evaluate(JOBS, det))

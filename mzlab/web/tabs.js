@@ -106,35 +106,45 @@ async function goMs2(/** @type {Bag} */ t) {
   pushLinked(c, t.rt - dt / 2, t.rt + dt / 2, t.k2); draw(c); uiSave();
 }
 
-/** heights of the chromatogram and the spectrum of a starting layout: 330 + 310 px when the window has room, else its height shared 50/50 (never below 190 px each) */
-function ticSpecHeights() {
-  // (not laid out yet while the loading screen is up: header + tabs + toolbar)
-  const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84, avail = innerHeight - top - 42;
-  const g = pnlGap(); let hc = 330, hs = 310; if (avail < hc + hs + g) { hc = Math.max(190, Math.round((avail - g) * 0.5)); hs = Math.max(190, Math.round(avail - g - hc)); }
-  return [hc, hs];
+/** Share the available height across the TIC and its spectra, keeping each plot readable on short screens. */
+function firstPlotHeights(/** @type {number} */ available, /** @type {number} */ gap, trio = false) {
+  const count = trio ? 3 : 2, usable = Math.floor(available - (count - 1) * gap);
+  if (usable >= 330 + (count - 1) * 310) return [330, 310];
+  const hs = Math.max(190, Math.floor(usable / count));
+  return [Math.max(190, usable - (count - 1) * hs), hs];
+}
+function ticSpecHeights(trio = false) {
+  const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84;
+  return firstPlotHeights(innerHeight - top - 42, pnlGap(), trio);
 }
 function defaultLayoutTab(/** @type {string} */ t) {
   const w = hostWidth();
   if (ESP.voce(t)?.vista === "tic-spettro") {
     const nodi = !!ESP.voce(t)?.nodi, f0 = tabFiles(t)[0];
     // chromatogram + linked spectrum must both fit in the window (a laptop at 1280x720 would push the spectrum below the fold and the arrows need both in view)
-    const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights();
+    const trio = !nodi && !!window.DDA && DDA.trio(f0);
+    const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights(trio);
     // the chromatogram drawn from the provisional TIC while the file was indexed (tic-provvisorio.js) becomes this panel: same canvas, same zoom
     const c = (!nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc)) || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
-    const sp = addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
-    // a data-dependent file: the MS2 scans sit to the right of the Full Scan
-    if (window.DDA && DDA.trio(f0) && !nodi) DDA.make(c, sp);
+    const early = /** @type {any} */ (window).TICPROV?.take?.(c);
+    const sp = addPanel("spec", { cv: early?.survey, tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
+    const product = trio ? DDA.make(c, sp, early?.product) : null;
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
-    let tries = 0, h0 = [c.h, sp.h];
+    let tries = 0;
+    const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h);
     const fix = () => {
       // the student already resized them
-      if (!E.panels.includes(c) || !E.panels.includes(sp) || c.h !== h0[0] || sp.h !== h0[1]) return;
+      if (plots.some((p, i) => !E.panels.includes(p) || p.h !== initial[i])) return;
       if (!dp.offsetParent) { if (++tries < 60) FRAME.next(fix); return; }
       const av = innerHeight - (dp.getBoundingClientRect().top + scrollY) - 14;
-      const g = pnlGap(); if (c.h + sp.h + g <= av) return;
-      c.h = Math.max(190, Math.round((av - g) * 0.5)); sp.h = Math.max(190, Math.round(av - g - c.h)); sp.y = c.y + c.h + gapAfter(c, sp); apply(c); apply(sp); relayout(); fitHost(); draw(c); draw(sp);
+      const gap = pnlGap();
+      if (plots.reduce((sum, p) => sum + p.h, 0) + gap * (plots.length - 1) <= av) return;
+      const [chart, spectrum] = firstPlotHeights(av, gap, !!product);
+      c.h = chart; sp.h = spectrum;
+      if (product) product.h = spectrum;
+      relayout(); fitHost(); plots.forEach(p => draw(p));
     };
     FRAME.next(fix);
     // high-resolution bench: product ions that are not a DDA (infusion MSn, PRM) get their own cells under the survey

@@ -127,7 +127,9 @@ def check_list(pg, table):
     rows = table.locator("tbody tr")
     assert rows.count() == len(expected["ix"]) > 1
     assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == expected["ix"]
-    assert rows.evaluate_all("rs => rs.map(r => [...r.cells].map(c => c.textContent))") == expected["body"]
+    shown = pg.evaluate(f"TABPICCHI.indexedRows({SPEC}, 3).body")      # the list shows 3 decimals of the intensity; a copy keeps the 5 of the CSV (`expected`)
+    assert rows.evaluate_all("rs => rs.map(r => [...r.cells].map(c => c.textContent))") == shown
+    assert rows.evaluate_all("rs => rs.map(r => r.cells[1].dataset.full)") == [r[1] for r in expected["body"]]
     first = rows.first.get_by_role("button")
     first.click()
     first.press("ArrowDown")
@@ -177,7 +179,7 @@ def check_copy_click(pg, table):
     """A click on a value copies it, a click on the m/z copies the whole row for Excel, both with «Copied!»."""
     switch(pg, "both")
     row = table.locator("tbody tr").nth(2)
-    cells = row.evaluate("r => [...r.cells].filter(c => !c.hidden).map(c => c.textContent)")
+    cells = row.evaluate("r => [...r.cells].filter(c => !c.hidden).map(c => c.dataset.full ?? c.textContent)")      # what is copied: the intensity keeps its 5 decimals, the list shows 3
     assert len(cells) == 3, cells
     assert row.get_by_role("button").get_attribute("title")
     row.locator("td").nth(0).click()
@@ -478,7 +480,7 @@ try:
         wait_for_js(page, f"{SPEC}._a?.data?.[0]?.d?.i0 === {SPEC}.si && {SPEC}.si !== {initial_scan}")
         ready(page)
         assert page.evaluate(f"{SPEC}._pkhi.hidden"), "stale peak marker from previous scan"
-        expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC})")
+        expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC}, 3)")
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
         check_restore(page)

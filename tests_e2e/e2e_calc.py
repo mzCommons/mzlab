@@ -64,7 +64,7 @@ try:
         def keypad():
             pg.fill("#calcin", ""); frames(pg, 2)
             for k in ("1", "+", "2"): pg.click(f"#calcpad [data-k='{k}']")
-            assert pg.inner_text("#calcres").strip() == "3"
+            until(pg, "document.querySelector('#calcres').innerText.trim() === '3'"); assert pg.inner_text("#calcres").strip() == "3"
             pg.click("#calcpad [data-k='=']"); until(pg, "document.querySelector('#calcin').value === '3'")
             assert pg.input_value("#calcin") == "3" and pg.locator("#calctape div").count() == 1 and "1 + 2" in pg.inner_text("#calctape")
         step("keypad: 1 + 2 = 3 and the tape", keypad)

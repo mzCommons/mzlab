@@ -36,7 +36,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 
 /* landing: a big central drop zone; the empty side list says a plain sentence; the toolbar buttons that wait for data are plainly grey */
 #start{max-width:none}#backwork{margin-bottom:12px}#start #drop{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:baseline;gap:6px .35em;box-sizing:border-box}#start #drop b{font-size:calc(1.25em + 2px)}#start #drop .fmts{flex:0 0 100%;margin-top:14px}
-#fl-hint{position:relative;margin:4px 12px 14px;padding-top:104px;min-height:4.5em;width:0;min-width:calc(100% - 24px);box-sizing:border-box;text-align:center;line-height:1.5}#fl-hint[hidden]{display:none}#sb-pane.dz-over #fl-hint{display:none}
+#fl-hint{position:relative;margin:4px 12px 14px;padding-top:104px;min-height:4.5em;width:0;min-width:calc(100% - 24px);box-sizing:border-box;text-align:center;line-height:1.5}#fl-hint[hidden]{display:none}
 #tools :is(button,select):disabled,#g-add [data-why]{color:var(--muted);background:var(--soft);border-color:var(--line);cursor:default;opacity:1;box-shadow:none}#tools :is(button,select):disabled:hover,#g-add [data-why]:hover{border-color:var(--line);background:var(--soft)}
 /* landing: the progress box floats over the gap above the drop zone, so the zone never moves or resizes when it appears */
 #v-workspace[data-work=landing] #wdata{position:relative}#v-workspace[data-work=landing] #up{position:absolute;left:14px;right:14px;top:0;z-index:2}
@@ -98,8 +98,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
  .pnl .hd button.ppair::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 @media (pointer:coarse){.fl-x{opacity:1;min-width:40px;min-height:40px}}
-/* drop anywhere on the work area while files are open */
-#v-workspace{position:relative}#v-workspace.ws-drop::after{content:attr(data-dz);position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;border:3px dashed var(--accent);border-radius:8px;background:color-mix(in srgb,var(--sel) 88%,transparent);color:var(--ink);font-weight:600;pointer-events:none}
+#v-workspace{position:relative}
 #sb-by{display:inline-flex;align-items:center;gap:4px;flex:none;width:auto;padding:2px 8px;min-height:24px;white-space:nowrap}#sb-by[hidden],#sb-pane[data-tab]:not([data-tab=file]) #sb-by{display:none}#sb-by span{text-align:left}
 .gby-menu{position:fixed;z-index:10000;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(60,45,10,.18);padding:3px;width:272px;max-height:70vh;overflow:auto}
 .gby-menu [role=menuitemradio]{display:flex;flex-direction:column;padding:4px 10px 4px 26px;border-radius:4px;cursor:pointer;min-height:24px;position:relative}.gby-menu [role=menuitemradio] small{color:var(--muted)}

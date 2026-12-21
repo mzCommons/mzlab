@@ -25,8 +25,10 @@ def test_judge_reads_the_exit_code_and_the_key():
     assert rc.judge("info", (7, "err.run.internal", None), ref)["outcome"] == "crash"
 
 
-def test_a_case_fails_only_for_an_unknown_silent_read():
+def test_a_case_fails_only_for_an_unknown_silent_read(monkeypatch):
     row = {"case": "J1", "outcome": "silent", "by_op": {"info": "same", "convert": "silent"}}
+    assert rc.unexpected(row)                                      # no silent read is allowed now
+    monkeypatch.setitem(rc.KNOWN_SILENT, ("J1", "convert"), "a reason")
     assert not rc.unexpected(row)                                  # in KNOWN_SILENT
     assert rc.unexpected({**row, "case": "J9"})
     assert rc.unexpected({"case": "X", "outcome": "poisoned", "by_op": {"info": "poisoned"}})

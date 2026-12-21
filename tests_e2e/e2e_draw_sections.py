@@ -42,6 +42,11 @@ def exercise(page, touch):
     page.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#chk-card')}))")
     selected(page, "scheme")                                                                  # the check is in the Editor menu: it opens there, the tab stays
     assert page.is_visible("#chk-card-b") and page.is_visible("#draw-editor-body")
+    page.click("#ex-open")   # a press on another footer button closes the menu after its click: the click must not be lost
+    wait_for_js(page, "document.querySelector('#ex-dlg').open")
+    assert not page.is_visible("#draw-editor-body")
+    page.keyboard.press("Escape"); wait_for_js(page, "!document.querySelector('#ex-dlg').open")
+    page.click("#draw-editor"); assert page.is_visible("#draw-editor-body")
     page.click("#draw-editor"); assert not page.is_visible("#draw-editor-body")
     tool = page.frame_locator("#kframe").locator('[data-tp="bond-cuts"]')
     tool.click()

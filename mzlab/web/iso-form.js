@@ -35,16 +35,16 @@ function isoFormHtml(iso, hr, list) {
       <div class="row"><button type="button" data-k="go" class="go" title="${T("bn.iso.overTitle")}">${T("bn.iso.over")}</button><button type="button" data-k="new" title="${T("bn.iso.newTitle")}">${T("bn.iso.new")}</button>${hr ? `<button type="button" data-k="rep" title="${T("bn.iso.repTitle")}">${T("bn.iso.rep")}</button>` : ""}<button type="button" data-k="off">${T("lib.remove")}</button></div>
       <div data-k="msg" role="status" class="isomsg sm"></div>`;
 }
-/** The formula and the adduct a text of the formula field means: a name of the lists, «formula [adduct]», or a formula with its charge (C10H14N+: the ion as
- *  it is). The adduct is undefined when the text names none. @param {string} v */
+/** The formula and the adduct a text of the formula field means: a name of the lists, or what the reader (`read/1`, kind formula) makes of «formula [adduct]»,
+ *  «formula+Na» or a formula with its charge (C10H14N+: the ion as it is). The adduct is undefined when the text names none. @param {string} v */
 async function isoFormIon(v) {
   await loadScript("liste-nomi.js");
   const nm = await LISTENOMI.ready().then(() => LISTENOMI.byName(v), () => null);
-  const mm = nm ? [v, nm.formula, nm.adduct || undefined] : v.match(/^\s*(\S+)\s*(\[.*\].*)?$/) || [v, v.trim(), undefined];
-  let ftxt = mm[1], adt = mm[2];
-  const chg = ftxt.match(/^(.+?)([+\-−])$/);
-  if (chg) { ftxt = chg[1]; if (!adt) adt = chg[2] === "+" ? "[M]+" : "[M]-"; }
-  return { formula: (await getFormula(ftxt, "")).formula, ad: adt ? adt.trim() : undefined };
+  if (nm) return { formula: (await getFormula(nm.formula, "")).formula, ad: nm.adduct ? nm.adduct.trim() : undefined };
+  const a = await (await fetch("api/read", { method: "POST", body: JSON.stringify({ text: v, want: ["formula"] }) })).json();
+  const r = (a.readings || []).find((/** @type {Bag} */ x) => x.kind === "formula");
+  if (!r) throw new Error(a.error ? I18N.t(a.error.key, a.error.params) : I18N.t("err.read.unreadable", { text: v }));
+  return { formula: r.formula, ad: r.adduct || (r.polarity ? (r.polarity > 0 ? "[M]+" : "[M]-") : undefined) };
 }
 /** A notice inside the form (a modal window covers the notices of the page). @param {HTMLElement} b @param {string} t */
 function isoFormSay(b, t) { const m = b.querySelector("[data-k=msg]"); if (m) m.textContent = t; }

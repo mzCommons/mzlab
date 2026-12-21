@@ -19,7 +19,7 @@ const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the ph
 const SHOWN = { sha: "read", open: "open", scans: "scans", chrom: "chrom" };  // the name of the phase the page shows
 
 /** @typedef {{ name: string, store: string, size: number, mtime?: number, sha256?: string, sha1?: string, probe?: string }} StubMember (`mtime`: lastModified of the file given; the fingerprints taken during the copy; a stub without them gets them from the engine as before) */
-/** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean, mod?: string }} Stub (`mod`: the readers module the engine reads the dataset through, a SCIEX variant) */
+/** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean, mod?: string, rt?: ArrayLike<number> }} Stub (`mod`: the readers module the engine reads the dataset through, a SCIEX variant) */
 
 /** the stub in a File of the archive, or null when it is an ordinary file (an mzML, a member) */
 export async function readStub(/** @type {Blob} */ f) {
@@ -84,8 +84,20 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
   try {
+    // Phase zero supplies a snapshot of the already open reader. Hold it until
+    // scans begin: the page clears old previews on every "open" event.
+    /** @type {{rt: Float64Array, tic: Float64Array, y: Float64Array} | undefined} */
+    let trace;
+    const enter = (/** @type {number} */ p, /** @type {Float64Array} */ rt, /** @type {Float64Array} */ tic) => {
+      if (p === 0) { if (!j.st.rt && rt && tic) trace = { rt, tic, y: tic }; return; }
+      phase = PHASES[p] || phase; high.fill(0); from = done;
+      if (p === 2 && trace) {
+        postMessage({ op: "progress", frac: base(), phase: SHOWN[phase], done: 0, total, early_tic: trace });
+        trace = undefined;
+      } else tell(true);
+    };
     const stats = build_mzidx_native(j.st.members.map(x => x.name), Float64Array.from(sizes), rd, j.st.c, name, j.st.centroid, write, budget,
-      (/** @type {number} */ p) => { phase = PHASES[p] || phase; high.fill(0); from = done; tell(true); }, given, put, get, writeCen,
+      enter, given, put, get, writeCen,
       (/** @type {number} */ d, /** @type {number} */ n) => { done = d; total = n; tell(false); }, cap);
     return stats;
   } finally { fonti.forEach(f => f.close()); }

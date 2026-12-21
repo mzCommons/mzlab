@@ -24,9 +24,9 @@
       ctl: /** @type {HTMLElement} */ (root.querySelector(`#${id}-ctl`)), out: /** @type {HTMLElement} */ (root.querySelector(`#${id}-out`)), idp: id, quiet: true,
       groups: ["adducts", "diff"], catalogue: true, arg: () => ({ text: q.value, ans: 0 }),
     });
-    const upd = () => { loss.hidden = !numberOf(q.value); CALCQUI.later(view); };
+    const upd = async () => { await CALCQUI.read(q.value, 0); loss.hidden = !numberOf(q.value); CALCQUI.later(view); };
     q.addEventListener("input", upd);
-    loss.onclick = () => { const n = numberOf(q.value); if (n) CALCQUI.openLosses(n); };
+    loss.onclick = async () => { await CALCQUI.read(q.value, 0); const n = numberOf(q.value); if (n) CALCQUI.openLosses(n); };
     root.dataset.cqField = q.id;
     upd();
     if (opt.q != null) setTimeout(() => { q.focus(); q.select(); }, 50);
@@ -60,14 +60,20 @@
     const pg = ensurePage();
     if (!pg) return Promise.resolve();
     if (pg.warm) return pg.warm;
-    pg.warm = Promise.all(pg.views.map(v => CALCQUI.render(v))).catch(() => { /* the debounced render shows the error */ }).then(() => { if (pg.losses) pg.losses.setQ(lossQ(pg.q)); });
+    pg.warm = Promise.all(pg.views.map(v => CALCQUI.render(v))).catch(() => { /* the debounced render shows the error */ }).then(() => setLosses(pg));
     return pg.warm;
   }
   /** The tabs follow the field: called by the calculator at every change of its text (typed, keypad, tape, «=»). */
-  function refreshPage() { if (page) { page.views.forEach(v => CALCQUI.later(v)); if (page.losses) page.losses.setQ(lossQ(page.q)); } }
+  function refreshPage() { if (page) { page.views.forEach(v => CALCQUI.later(v)); setLosses(page); } }
+  let lossSeq = 0;
+  /** The Neutral losses list follows the field once the reader has read it (the newest text wins). @param {{ q: HTMLInputElement, losses: { setQ: (q: string) => void } | null }} pg */
+  async function setLosses(pg) {
+    const my = ++lossSeq, q = await lossQ(pg.q);
+    if (my === lossSeq && pg.losses) pg.losses.setQ(q);
+  }
   /** What the Neutral losses list reads: a calculation counts as its result, a number or a formula as typed. @param {HTMLInputElement} q */
-  function lossQ(q) {
-    const a = CALCQUI.arg(q.value, typeof CALC !== "undefined" ? CALC.ans : 0);
+  async function lossQ(q) {
+    const ans = typeof CALC !== "undefined" ? CALC.ans : 0, a = await CALCQUI.read(q.value, ans);
     return a.kind === "num" ? String(+a.v.toFixed(4)) : q.value;
   }
   const calcStored = () => { try { return localStorage.getItem(CALC_KEY()) !== "0"; } catch (_) { return true; } };

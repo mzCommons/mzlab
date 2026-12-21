@@ -179,11 +179,17 @@ fn user_params(
         .as_ref()
         .is_none_or(|p| p.record().values.len() <= ROW_TRAILER_MAX);
     if row && short {
-        return params
+        // a row reads one value, but a junk float among the fields it did read (`scan_params_known`) still says the trailer of this scan is damaged
+        let bad = params.as_ref().map(damaged_known).unwrap_or_default();
+        let mut out: Vec<(String, String)> = params
             .and_then(|p| p.orbitrap_resolution())
             .map(|v| ("opentfraw.resolution".to_string(), v.to_string()))
             .into_iter()
             .collect();
+        if !bad.is_empty() {
+            out.push((DAMAGED_HEADER.to_string(), bad.join(",")));
+        }
+        return out;
     }
     screen(scan_extras_with(raw, params, m, &ExtraFields::All).into_iter())
 }
@@ -191,10 +197,34 @@ fn user_params(
 /// Name of the userParam that lists the fields of a scan whose trailer value no instrument writes (`SILENT-DAMAGE-CHECKS`).
 pub(super) const DAMAGED_HEADER: &str = "mzLab damaged header";
 
-/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below 1e-30 (text that is no number is not judged).
+/// Smallest nonzero magnitude a trailer value can have. A real Orbitrap, ion trap or TSQ trailer gave 4e-6 at the lowest over 54 files from every
+/// family; junk bytes read as a 4-byte float give 1e-12 (a repeated 0xAB) or a power of two anywhere in the range, so this one limit finds about
+/// half of the junk floats of a record, and a record has dozens (`SILENT-DAMAGE-CHECKS`, `tools/recovery_cases.py` case J1).
+const TRAILER_MIN: f64 = 1e-9;
+
+/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN`.
+fn impossible_number(v: f64) -> bool {
+    !v.is_finite() || v.abs() > 1e30 || (v != 0.0 && v.abs() < TRAILER_MIN)
+}
+
+/// `impossible_number` of a trailer value written as text (text that is no number is not judged).
 pub(super) fn impossible(text: &str) -> bool {
-    text.parse::<f64>()
-        .is_ok_and(|v| !v.is_finite() || v.abs() > 1e30 || (v != 0.0 && v.abs() < 1e-30))
+    text.parse::<f64>().is_ok_and(impossible_number)
+}
+
+/// The labels, in file order, of the float fields of the trailer fields a row reads (`scan_params_known`) that hold a value no instrument writes.
+fn damaged_known(p: &ScanParams<'_>) -> Vec<String> {
+    use opentfraw::generic_data::GenericValue::{Float32, Float64};
+    p.record()
+        .values
+        .iter()
+        .filter(|(_, v)| match v {
+            Float32(x) => impossible_number(f64::from(*x)),
+            Float64(x) => impossible_number(*x),
+            _ => false,
+        })
+        .map(|(label, _)| format!("trailer.{}", label.trim_end_matches(':').replace(' ', "_")))
+        .collect()
 }
 
 /// The userParams of a scan without the values that cannot be real: each such field is left out and the scan carries `mzLab damaged header` with

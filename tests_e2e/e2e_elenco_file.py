@@ -20,7 +20,9 @@ def drop(pg, paths):
         const dt = new DataTransfer(); for (const [n, b] of data) dt.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n));
         const el = document.querySelector('#dfiles'); window.__dz = [];
         el.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true }));
-        window.__dz.push(!document.querySelector('#fl-dz').hidden);
+        const all = () => document.getElementById('drop-all');
+        for (let i = 0; i < 100 && !(all() && !all().hidden); i++) await new Promise(r => setTimeout(r, 50));
+        window.__dz.push(!!all() && !all().hidden && !document.querySelector('#sb-pane').classList.contains('dz-over'));
         const seen = new MutationObserver(() => { if (!document.querySelector('#loading').hidden) window.__ldSeen = true; }); window.__ldSeen = false;
         seen.observe(document.querySelector('#loading'), { attributes: true });
         el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
@@ -42,12 +44,12 @@ try:
         def drop_lr():
             n = pg.evaluate(LIVE)
             drop(pg, [D / "B_FullMass-t5.mzML"])
-            assert pg.evaluate("window.__dz")[0] is True, "drop zone visible while dragging"
+            assert pg.evaluate("window.__dz")[0] is True, "the page-wide overlay is visible while dragging, no local zone"
             wait_for_js(pg, f"{LIVE} === {n + 1}", timeout=60000); ready(pg)
             assert pg.evaluate("window.__ldSeen") is False, "no loading screen"
-            assert pg.get_attribute("#fl-note", "role") == "status" and pg.is_hidden("#fl-dz")
+            assert pg.get_attribute("#fl-note", "role") == "status" and pg.is_hidden("#drop-all")
             assert not pg.evaluate("document.querySelector('#v-data').hidden") and pg.evaluate("S.adding") is False
-        step("drop on the panel: the file joins the open ones, no loading screen, zone shown then hidden", drop_lr)
+        step("drop on the panel: the file joins the open ones, no loading screen, overlay shown then hidden", drop_lr)
         def drop_dup():
             n = pg.evaluate(LIVE); drop(pg, [D / "B_FullMass-t5.mzML"]); ready(pg)
             assert pg.evaluate(LIVE) == n, "the same file is not added twice"

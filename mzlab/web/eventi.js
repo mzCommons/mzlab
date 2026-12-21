@@ -651,17 +651,18 @@ document.addEventListener("keydown", e => {
   if (calcBox.hidden) return;
   const i = Q("#calcin"); if (i.value) { i.value = ""; CALC.fresh = false; calcRun(); } else calcBox.close();      // Esc: first clear the field, then close
 });
-const CALC = { ans: 0, tape: /** @type {{ e: any, r: any }[]} */ ([]), fresh: false };       // fresh: the field holds a result; a digit typed now starts a new calculation
+const CALC = { ans: 0, tape: /** @type {{ e: any, r: any }[]} */ ([]), fresh: false, expr: true };       // fresh: the field holds a result; a digit typed now starts a new calculation; expr: the last reading of the field was a calculation (or nothing yet)
 // the field holds a CALCULATION (digits and + - x / ( )) -> big result, keypad and tape; or a chemical FORMULA -> table of the adducts
 function calcTape() {
   const tp = Q("#calctape"); tp.hidden = !CALC.tape.length || !Q("#calcpad") || Q("#calcpad").hidden;
   tp.innerHTML = CALC.tape.map((r, i) => `<div data-i="${i}" title="${I18N.t("calc.tape.title")}">${EH(r.e)} = <b>${EH(r.r)}</b></div>`).join("");
   tp.querySelectorAll("div").forEach(d => d.onclick = () => { const r = CALC.tape[+d.dataset.i]; Q("#calcin").value = r.r; CALC.ans = parseFloat(r.r); CALC.fresh = true; calcRun(); Q("#calcin").focus(); });
 }
-function calcEquals() {
-  const t = Q("#calcin").value.trim(), r = calcEval(t, CALC.ans); if (r.v == null) return;
+async function calcEquals() {
+  const t = Q("#calcin").value.trim(), r = await CALCQUI.read(t, CALC.ans);
+  if (r.kind !== "num" || Q("#calcin").value.trim() !== t) return;                      // not a calculation, or typed on meanwhile
   const f = calcFmt(r.v); CALC.tape.unshift({ e: calcPretty(t.replace(/ans/gi, "Ans")), r: f }); CALC.tape.length = Math.min(CALC.tape.length, 10);
-  CALC.ans = r.v; Q("#calcin").value = f; CALC.fresh = true; calcRun();
+  CALC.ans = r.v; Q("#calcin").value = f; CALC.fresh = true; calcTape(); calcRun();      // the tape shows the new line at once; the rest waits for the reader
 }
 function calcKey(k) {
   const i = Q("#calcin");
@@ -673,16 +674,18 @@ function calcKey(k) {
 }
 Q("#calcpad").querySelectorAll("button").forEach(b => { b.onmousedown = ev => ev.preventDefault(); b.onclick = () => calcKey(b.dataset.k); });      // the field keeps the focus
 Q("#calcin").onkeydown = ev => {
-  if ((ev.key === "Enter" && calcIsExpr(ev.target.value)) || ev.key === "=") { ev.preventDefault(); calcEquals(); return; }          // "=" typed is the = key of the keypad
+  if ((ev.key === "Enter" && CALC.expr) || ev.key === "=") { ev.preventDefault(); calcEquals(); return; }          // "=" typed is the = key of the keypad
   if (CALC.fresh && /^[0-9(,.]$/.test(ev.key)) ev.target.value = "";
   if ((ev.key || "").length === 1 || ev.key === "Backspace") CALC.fresh = false;
 };
 // the groups under the floating calculator («what can this number be?», calc-qui*.js) follow the field; docked in the Adducts & losses page the field is the page's,
 // and «Cerca» only picks the tab: a difference goes to the Neutral losses, a formula to the Adducts
-function calcRun() {
+async function calcRun() {
   const t = Q("#calcin").value.trim(), sum = Q("#calcsum"), res = Q("#calcres"), pad = Q("#calcpad"), nlBtn = Q("#calc-nl");
-  const ex = !t || calcIsExpr(t), docked = calcBox.classList.contains("sb-docked");
-  pad.hidden = !ex; res.hidden = !ex;                    // the result well stays (empty) while the field is empty or only unfinished
+  const r = await CALCQUI.read(t, CALC.ans);                                       // the one reader says whether the field holds a calculation or a formula
+  if (Q("#calcin").value.trim() !== t) return;                                     // typed on meanwhile: the newer run draws
+  const ex = r.kind !== "formula", docked = calcBox.classList.contains("sb-docked");
+  CALC.expr = ex; pad.hidden = !ex; res.hidden = !ex;                    // the result well stays (empty) while the field is empty or only unfinished
   if (nlBtn) nlBtn.hidden = true; calcTape();
   if (CALCQUI.calc) CALCQUI.later(CALCQUI.calc);
   if (CALCQUI.refreshPage) CALCQUI.refreshPage();
@@ -691,11 +694,12 @@ function calcRun() {
     if (docked && nlBtn) calcSearch(nlBtn, t, "adducts");
     return;
   }
-  const r = calcEval(t, CALC.ans); res.textContent = r.v != null ? calcFmt(r.v) : "";
+  const num = r.kind === "num";
+  res.textContent = num ? calcFmt(r.v) : "";
   // a difference picks Neutral losses, also after «=» when the field holds the result of the last line of the tape
   const diff = (/** @type {string} */ e) => /[0-9.,)]\s*[-−–]/.test(e);
   const isDiff = diff(t) || (CALC.fresh && CALC.tape.length > 0 && CALC.tape[0].r === t && diff(CALC.tape[0].e));
-  if (nlBtn && r.v != null && Math.abs(r.v) > 0.0001) calcSearch(nlBtn, calcFmt(Math.abs(r.v)), isDiff ? "losses" : null);
+  if (nlBtn && num && Math.abs(r.v) > 0.0001) calcSearch(nlBtn, calcFmt(Math.abs(r.v)), isDiff ? "losses" : null);
   sum.innerHTML = r.err ? EH(r.err) : "";
 }
 /** The «Cerca» button of the calculator for value `v`, toward the tab `sub` of the Adducts & losses page (null: the tab shown). */

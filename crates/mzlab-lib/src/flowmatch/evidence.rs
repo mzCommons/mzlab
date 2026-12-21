@@ -59,3 +59,9 @@ pub(crate) fn write(o: &mut Out, v: &[Pair]) {
     }
     o.raw("]");
 }
+
+/// The share of the total intensity `it` that the peaks at `idx` hold; none for an empty or all-zero spectrum.
+pub(super) fn share_of(it: &[f64], idx: impl Iterator<Item = usize>) -> Option<f64> {
+    let total: f64 = it.iter().sum();
+    (total > 0.0).then(|| idx.filter_map(|i| it.get(i)).sum::<f64>() / total)
+}

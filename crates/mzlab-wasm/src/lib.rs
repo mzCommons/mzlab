@@ -29,6 +29,7 @@ mod blocks;
 mod gunzip;
 mod peak_area;
 mod parent_ms2;
+mod first_mzml;
 pub use peak_area::{blank_ratio, noise_floor, peak_area, window_end};
 pub(crate) use blocks::{js_blocks, BLOCK};
 

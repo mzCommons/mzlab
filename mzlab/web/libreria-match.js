@@ -11,7 +11,7 @@ export async function runMatch(m, h) {
   const { ids, wIds, pending, byId } = await h.selection(m);
   if (!wIds.length && !pending) return { text: "", libs: 0 };
   const w = await h.wasm(); if (!w) throw h.needWasm();
-  const cont = await contaminants();
+  const cont = m.noCont ? null : await contaminants();      // `noCont`: the quick first answer of the spectrum header flags nothing and fetches nothing
   /** @type {Blob[]} */ const blobs = []; for (const id of wIds) blobs.push(await h.mzlibBlob(id));
   const readers = blobs.map((b, k) => (h.CARTELLA.isFolderId(wIds[k]) ? h.FOLD.dir.reader(b) : h.blobReader(b)));
   const set = w.MatchSet.open(readers, Float64Array.from(blobs, b => b.size), w.total_cache_budget(h.smallDevice()) / Math.max(1, wIds.length)), [mz, it] = h.arrays(m.peaks);

@@ -118,14 +118,15 @@ try:
             ref["py"] = PyRef([str(EX / n.split("#")[0]) for n in dict.fromkeys(ref["names"])], nb)
             py = {"state": ref["py"].get("api/state")["j"], "session": ref["py"].get("api/session")["j"]}
             st = pg.evaluate(JSON, "api/state")["j"]
-            # The Python reference lacks maker names. Check the native field before comparing shared metadata.
+            # The Python reference lacks maker names and the acquisition mode. Check the native fields before comparing shared metadata.
             for sample in sess["session"]:
+                assert isinstance(sample["mode"], str) and sample["mode"], sample
                 names = sample["scan_names"]
                 assert isinstance(names, list) and all(isinstance(n, str) and n for n in names), sample
                 if sample["file"].startswith("MRM-Std-"):
                     assert names == [], sample
-            # the engine reads the infusion MSn of a file (`msn`, mzlab-core/src/infusion.rs) and names the acquisition mode of a file (`mode`, acquisition.rs); the Python reference does neither
-            nomsn = lambda x: {k: nomsn(v) for k, v in x.items() if k not in ("msn", "scan_names") + (("mode",) if "scan_names" in x or "dda" in x else ())} if isinstance(x, dict) else [nomsn(v) for v in x] if isinstance(x, list) else x
+            # the engine reads the infusion MSn of a file (`msn`, mzlab-core/src/infusion.rs); the Python reference does not
+            nomsn = lambda x: {k: nomsn(v) for k, v in x.items() if k not in ("msn", "scan_names") and not (k == "mode" and "scan_names" in x)} if isinstance(x, dict) else [nomsn(v) for v in x] if isinstance(x, list) else x
             # `hr` (high-resolution flag of a file, `sniff.rs`) is the engine's alone, in every `files` list
             nohr = lambda x: {k: ([{a: b for a, b in f.items() if a != "hr"} if isinstance(f, dict) else f for f in nohr(v)] if k == "files" and isinstance(v, list) else nohr(v)) for k, v in x.items()} if isinstance(x, dict) else [nohr(v) for v in x] if isinstance(x, list) else x
             nofl = lambda x: [{a: b for a, b in f.items() if a != "hr"} if isinstance(f, dict) else f for f in x]
@@ -186,6 +187,24 @@ try:
             assert pg.evaluate("S.view") == "data" and pg.evaluate("window.__SPY[0][1]") == "data", pg.evaluate("[S.view, window.__SPY]")
             pg.evaluate("window.upload = (f, into) => {}; window.__DROP({ payload: { paths: [] } })")           # an empty drop does nothing
         step("a drop on the window after loading opens the files in the Data view", dropped_anywhere)
+        def drag_overlay():                                      # no HTML dragenter in the webview: the native drag events show the same page-wide overlay as the site
+            pg.evaluate("setView('draw')")
+            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: [] } })")
+            assert pg.evaluate("!document.getElementById('drop-all') || document.getElementById('drop-all').hidden"), "no files: no overlay"
+            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
+            pg.wait_for_function("() => document.getElementById('drop-all') && !document.getElementById('drop-all').hidden", timeout=30000)
+            pg.evaluate("window.__LISTEN['tauri://drag-over']({ payload: { position: { x: 5, y: 5 } } })")
+            lib.frames(pg, 60)                                   # still there after the 700 ms of a web drag: nothing in the app sends a dragover while the pointer rests
+            assert pg.evaluate("!document.getElementById('drop-all').hidden") and "Release to" in pg.inner_text("#drop-all")
+            pg.evaluate("window.__LISTEN['tauri://drag-leave']({ payload: {} })")
+            assert pg.evaluate("document.getElementById('drop-all').hidden")
+            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
+            pg.mouse.move(40, 40)
+            assert pg.evaluate("document.getElementById('drop-all').hidden"), "a pointer move means the drag ended (its drag-leave was missed)"
+            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
+            pg.evaluate("window.upload = (f, into) => {}; window.__LISTEN['tauri://drag-drop']({ payload: { paths: [] } })")
+            assert pg.evaluate("document.getElementById('drop-all').hidden"), "the drop ends the overlay"
+        step("a native drag over the window shows the page-wide overlay until drag-leave or the drop", drag_overlay)
         def demo():                                              # «Try example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
             c3 = b.new_context(user_agent=ctx_ua); c3.add_init_script(FAKE_TAURI); c3.route(re.compile(r"http://mzlab\.localhost/.*"), native)
             c3.add_init_script("window.__RECENT = new Promise(done => window.releaseRecent = () => done([{i:0,name:'run.mzML',n:1,kind:'file',opened:1}]))")

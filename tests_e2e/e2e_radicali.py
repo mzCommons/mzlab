@@ -19,7 +19,7 @@ try:
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         wait_for_js(pg, "!!document.querySelector('#kframe').contentDocument.querySelector('#tp-bar [data-tp=charge] ~ [role=menu] [data-tp-own]')", 60000)
-        pg.select_option("#lb-dec", "4")
+        open_labels(pg); pg.select_option("#lb-dec", "4")
         fr = pg.frame_locator("#kframe")
         def atom_pt(i):                                                   # page point of the i-th atom of the drawing
             return pg.evaluate(f"""(()=>{{const K={KJ},R=K.editor.render,o1=R.page2obj({{clientX:0,clientY:0}}),o2=R.page2obj({{clientX:100,clientY:100}});

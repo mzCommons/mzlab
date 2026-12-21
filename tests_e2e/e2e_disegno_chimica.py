@@ -45,7 +45,7 @@ try:
         step("the selection SMILES of the ethyl radical keeps the radical", lambda: selection_smiles(mf, "['C[CH2]', '[CH2]C'].includes(s)"))
         LBL = f"[...{KJ}.editor.render.paper.canvas.querySelectorAll('#mzlab-labels text')].map(t => t.textContent)"
         def labels(mol, want, dec="nominal"):                                 # draw, pick the decimals, wait for exactly these label lines
-            pg.select_option("#lb-dec", dec); pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
+            open_labels(pg); pg.select_option("#lb-dec", dec); pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
             try: pg.wait_for_function(f"JSON.stringify({LBL}) === {json.dumps(json.dumps(want, ensure_ascii=False, separators=(',', ':')))}", timeout=30000)
             except Exception: raise AssertionError(pg.evaluate(LBL))
         def methane():
@@ -55,7 +55,7 @@ try:
         step("CD3OH: exact mass 35.0450", lambda: labels("[2H]C([2H])([2H])O", ["CHD3O", "exact mass 35.0450"], "4"))
         step("cisplatin: H4Cl2N2Pt 296.9399 (an element outside the old table)", lambda: labels("N[Pt](N)(Cl)Cl", ["H4Cl2N2Pt", "exact mass 296.9399"], "4"))
         def isotopologue():
-            pg.check("#lb-a"); pg.select_option("#lb-dec", "0"); pg.evaluate(f"{KJ}.setMolecule('c1ccccc1>>[13cH]1ccccc1')")
+            open_labels(pg); pg.check("#lb-a"); pg.select_option("#lb-dec", "0"); pg.evaluate(f"{KJ}.setMolecule('c1ccccc1>>[13cH]1ccccc1')")
             try: pg.wait_for_function(f"{LBL}.includes('+13C \u2212C isotopologue \u0394m +1')", timeout=30000)
             except Exception: raise AssertionError(pg.evaluate(LBL))
             pg.uncheck("#lb-a")

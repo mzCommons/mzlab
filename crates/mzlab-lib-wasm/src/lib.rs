@@ -471,7 +471,7 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}));
+        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained}));
         let key = |h: &Hit| {
             let m = self.inner.meta(h.index).unwrap_or_default();
             identity_key::key(&m.inchikey, &m.name)

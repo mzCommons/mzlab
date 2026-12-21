@@ -144,6 +144,14 @@ pub(super) fn looks_like(text: &str) -> bool {
         && t.iter().any(|(c, _)| c.is_ascii_digit() || *c == ANS)
 }
 
+/// True when the text is only expression characters without a digit or `Ans` yet (`(`, `+`, `x`, `,`): an expression the user has barely begun.
+pub(super) fn only_signs(text: &str) -> bool {
+    let t = tokens(text);
+    !t.is_empty()
+        && t.iter().all(|(c, _)| is_expr_char(*c))
+        && !t.iter().any(|(c, _)| c.is_ascii_digit())
+}
+
 /// True when the expression is more than a signed number: an operator after the first token, a bracket or `Ans`.
 pub(super) fn is_compound(text: &str) -> bool {
     let t = tokens(text);

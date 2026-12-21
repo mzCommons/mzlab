@@ -1,52 +1,178 @@
-"""Times the first window on a maker's file in the site: from the drop to the provisional TIC drawn, to the scan read before the index drawn under it, and to the
-file open (the session, with its engine TIC); and, before the index, a click at a third of the run to the scan read there. Any .raw: a synthetic one (crates/mzlab-lettori/examples/thermo_synthetic) or a file of the reference library
-(tools/library.py fetch). A persistent profile (a normal window) keeps a big file's copy in OPFS. Each round reloads the page after the file was removed.
-Needs the site with the readers modules (tools/prepara_sito.py).
+"""Measure the first rendered frame of each provisional plot and its handoff to the session.
+Run on the built site with FILE [COMPANION] or FOLDER. Add --cursor in a separate run:
+moving the cursor can cancel the first survey's child. Times are milliseconds from input change.
+"""
+import argparse
+from collections import Counter
+import json
+import math
+import os
+from pathlib import Path
+import statistics
+import tempfile
 
-    python3 tests_e2e/misura_raw_primo.py FILE.raw [--rounds 3] [--out run.json]"""
-import argparse, json, os, shutil, statistics, sys, tempfile
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import *
+COMPLETED = {"preview", "tic_only", "indexed_only"}
 
-CHROME = {"executable_path": "/opt/pw-browsers/chromium", "args": ["--headless=new"]} if os.path.isfile("/opt/pw-browsers/chromium") else {}
-# every frame notes the first time the provisional TIC has points on its canvas, the provisional scan is drawn, and the session is open
-WATCH = """() => { const t = window.__t = {}; const t0 = window.__t0;
-  const look = () => { const now = performance.now() - t0, tp = window.TICPROV, p = tp && tp.panel();
-    if (t.tic == null && p && p._a && p._a.sr && p._a.sr[0] && p._a.sr[0].x.length > 1) t.tic = now;
-    if (t.scan == null && tp && tp.scan() && document.querySelector('#scanprov canvas')) { t.scan = now; t.scanK = tp.scan().k; t.scanN = tp.scan().n; }
-    // then a click on the panel at a third of the run: the time to the scan there
-    if (t.scan != null && t.tic != null && t.asked == null && p && !S.sess) { const s = p._a.sr[0]; t.asked = now; p.cur = s.x[Math.floor(s.x.length / 3)]; p.el.dispatchEvent(new Event('keyup')); }
-    if (t.asked != null && t.click == null && tp && tp.scan() && tp.scan().k !== t.scanK) t.click = now - t.asked;
-    if (t.sess == null && S.sess) t.sess = now;
-    if (t.ready == null && S.sess && UPBUSY === 0 && OPENNOW.busy() === 0) { t.ready = now; return; }
-    requestAnimationFrame(look); };
-  requestAnimationFrame(look); }"""
+# Only the application's validated product gets #scanprov-ms2. A worker reply alone is not a draw.
+WATCH = """({selector, cursor}) => {
+  const t = window.__t = {};
+  document.querySelector(selector).addEventListener('change', () => {
+    const start = performance.now();
+    let tic, survey, product, target, original;
+    const visible = cv => cv && cv.isConnected && cv.width && cv.height && cv.clientWidth && cv.clientHeight;
+    const overflow = () => Math.max(0, document.documentElement.scrollWidth - innerWidth);
+    const frame = () => {
+      const now = Math.round(performance.now() - start);
+      const tp = window.TICPROV, p = tp?.panel(), h = tp?.scan();
+      const states = CONVROWS.rows.map(r => r.state);
+      const stop = states.find(s => ['fail', 'cancel', 'choose'].includes(s));
+      if (stop) { t.status = stop; return; }
+      const idle = !UPBUSY && !OPENNOW.busy() && !PROGRESSO.busy();
+      t.loadedWithoutSession = !S.sess && idle && states.length > 0 && states.every(s => s === "done");
+      if (!S.sess && p) {
+        const s = p._a?.sr?.[0], cv = document.querySelector('#scanprov canvas');
+        if (visible(p.cv) && s?.x.length && s.y?.length === s.x.length) {
+          if (!tic) {
+            tic = p.cv;
+            original = p.cur;
+            t.tic = now;
+            t.positive = s.y.some(y => Number.isFinite(y) && y > 0);
+          }
+          t.earlyOverflow = Math.max(t.earlyOverflow || 0, overflow());
+        }
+        if (h?.level === 1 && h.n > 0 && visible(cv)) {
+          if (!survey) { t.scan = now; t.scanK = h.k; t.scanN = h.n; }
+          survey = cv;
+          const child = document.querySelector('#scanprov-ms2 canvas');
+          if (visible(child) && t.asked == null) { product = child; t.child ??= now; }
+          if (t.asked != null && h.k !== t.scanK && h.rt === target) t.click ??= now - t.asked;
+          if (cursor && tic === p.cv && t.asked == null && s?.x.length > 1) {
+            const third = s.x[Math.floor(s.x.length / 3)];
+            target = third !== h.rt ? third : s.x.find(x => x !== h.rt);
+            if (Number.isFinite(target)) {
+              t.asked = now;
+              p.cur = target;
+              p.el.dispatchEvent(new Event('keyup'));
+            }
+          }
+        }
+      }
+      if (S.sess) {
+        t.sess ??= now;
+        if (idle && E.panels.some(q => visible(q.cv))) {
+          t.ready = now;
+          t.finalOverflow = overflow();
+          const adopted = cv => E.panels.find(q => q.cv === cv);
+          if (tic) t.ticReused = !!adopted(tic);
+          if (survey) t.scanReused = !!adopted(survey);
+          if (product && t.asked == null) t.childReused = !!adopted(product);
+          const expected = t.asked != null ? target : original;
+          if (tic && Number.isFinite(expected)) {
+            const current = adopted(tic)?.cur;
+            t.cursorHeld = Number.isFinite(current) && Math.abs(current - expected) < 0.000051;
+          }
+          t.status = survey ? 'preview' : tic ? 'tic_only' : 'indexed_only';
+          return;
+        }
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }, {capture:true, once:true});
+}"""
+
+
+def inputs(paths):
+    paths = [Path(p).resolve(strict=True) for p in paths]
+    folder = len(paths) == 1 and paths[0].is_dir()
+    if not folder and not all(p.is_file() for p in paths):
+        raise ValueError("Supply a folder alone or files together")
+    files = paths[0].rglob("*") if folder else paths
+    size = sum(p.stat().st_size for p in files if p.is_file())
+    return ("#pickdir", str(paths[0]), size) if folder else ("#pick", list(map(str, paths)), size)
+
+
+def summary(runs, size):
+    out = {"file_bytes": size, "n": len(runs), "outcomes": dict(Counter(r["status"] for r in runs))}
+    for key in ("tic", "scan", "child", "click", "sess", "ready"):
+        times = sorted(r[key] for r in runs if r["status"] in COMPLETED and r.get(key) is not None)
+        out[key + "_n"] = len(times)
+        out[key + "_ms"] = statistics.median(times) if times else None
+        out[key + "_p95_ms"] = times[math.ceil(0.95 * len(times)) - 1] if times else None
+    return out
+
+
+def measure(pg, url, selector, files, cursor, timeout):
+    from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout
+
+    stage = "reset"
+    try:
+        if pg.url != "about:blank":
+            pg.evaluate("removeAllFiles()")
+            pg.wait_for_function("ST.files.length === 0 && !UPBUSY", timeout=timeout)
+        stage = "startup"
+        pg.goto(url, timeout=timeout)
+        pg.wait_for_function("window.qqReady === true && !S.sess", timeout=timeout)
+        pg.evaluate(WATCH, {"selector": selector, "cursor": cursor})
+        stage = "input"
+        # Page.set_input_files in lib also fills in sample metadata. Measure the actual picker.
+        pg.locator(selector).set_input_files(files, timeout=timeout)
+        stage = "open"
+        pg.wait_for_function("window.__t.status", timeout=timeout)
+        return pg.evaluate("window.__t")
+    except (TimeoutError, PlaywrightTimeout, Error) as exc:
+        status = "timeout" if isinstance(exc, (TimeoutError, PlaywrightTimeout)) else "browser_error"
+        partial = {}
+        if stage == "open" and status == "timeout":
+            try:
+                partial = pg.evaluate("window.__t || {}")
+            except Error:
+                pass
+        return {**partial, "status": status, "stage": stage}
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("file"); ap.add_argument("--rounds", type=int, default=3); ap.add_argument("--out")
+    from lib import Run, sync_playwright
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--timeout", type=int, default=120, help="Seconds per stage")
+    ap.add_argument("--cursor", action="store_true")
+    ap.add_argument("--width", type=int, default=1500)
+    ap.add_argument("--height", type=int, default=1200)
+    ap.add_argument("--out", type=Path)
     a = ap.parse_args()
-    r = Run(port=8983, wd="/tmp/wd_misura_primo"); runs = []; d = tempfile.mkdtemp(prefix="mzlab-profilo-")
-    try:
-        with sync_playwright() as p:
-            pg = p.chromium.launch_persistent_context(d, viewport={"width": 1500, "height": 1200}, reduced_motion="reduce", **CHROME).new_page()
+    if min(a.rounds, a.timeout, a.width, a.height) < 1:
+        ap.error("Rounds, timeout and viewport dimensions must be positive")
+    selector, files, size = inputs(a.files)
+    viewport = {"width": a.width, "height": a.height}
+    timeout = a.timeout * 1000
+    runs = []
+    chrome = os.environ.get("MZLAB_CHROMIUM", "/opt/pw-browsers/chromium")
+    options = {"executable_path": chrome, "args": ["--headless=new"]} if os.path.isfile(chrome) else {}
+    with tempfile.TemporaryDirectory(prefix="mzlab-first-") as work, sync_playwright() as pw:
+        server = Run(port=8983, wd=str(Path(work) / "server"))
+        try:
+            ctx = pw.chromium.launch_persistent_context(work, viewport=viewport, reduced_motion="reduce", **options)
+            pg = ctx.new_page()
             pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
-            pg.goto(f"http://127.0.0.1:{r.port}/")
-            for i in range(a.rounds):
-                pg.reload(); wait_for_js(pg, "window.qqReady === true", 60000)
-                pg.evaluate("window.__t0 = performance.now()"); pg.evaluate(WATCH)
-                pg.set_input_files("#pick", [a.file])
-                wait_for_js(pg, "window.__t.ready != null", 900000)
-                t = {k: (round(v) if isinstance(v, float) else v) for k, v in pg.evaluate("window.__t").items()}
-                runs.append(t); print(json.dumps(t), flush=True)
-                pg.evaluate("removeAllFiles()"); wait_for_js(pg, "ST.files.length === 0 && UPBUSY === 0", 600000)
-    finally:
-        r.close(); shutil.rmtree(d, ignore_errors=True)
-    med = lambda k: statistics.median([x[k] for x in runs if x.get(k) is not None]) if any(x.get(k) is not None for x in runs) else None
-    out = {"file_bytes": os.path.getsize(a.file), "n": len(runs), **{k + "_ms": med(k) for k in ("tic", "scan", "click", "sess", "ready")}}
+            url = f"http://127.0.0.1:{server.port}/"
+            for _ in range(a.rounds):
+                run = measure(pg, url, selector, files, a.cursor, timeout)
+                runs.append(run)
+                print(json.dumps(run), flush=True)
+                if run["status"] not in COMPLETED:
+                    break
+            ctx.close()
+        finally:
+            server.close()
+    out = {**summary(runs, size), "viewport": viewport, "cursor": a.cursor}
     print(json.dumps(out, indent=1))
-    if a.out: open(a.out, "w").write(json.dumps({"summary": out, "runs": runs}, indent=1))
+    if a.out:
+        a.out.write_text(json.dumps({"summary": out, "runs": runs}, indent=1), encoding="utf-8")
+    return int(any(run["status"] not in COMPLETED for run in runs))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

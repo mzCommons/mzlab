@@ -83,7 +83,7 @@ mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links 
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
-| `--iso` | bool | with --traces: print only the spectra of an isotope batch, {"spectra":[..]}: the MS1 at the apex of each row in each file with a peak, labelled `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv\|xlsx`) |
+| `--iso` | bool | with --traces: print only the spectra of an isotope batch, {"spectra":[..]}: the MS1 at the apex of each row in each file with a peak, labeled `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv\|xlsx`) |
 
 Output: JSON, schema `row/2`.
 

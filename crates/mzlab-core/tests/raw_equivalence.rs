@@ -66,25 +66,24 @@ impl std::io::Write for Sha256Sink {
     }
 }
 
-/// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #4429 with the per-scan terms of the Thermo mzML (resolving
-/// power, preset scan configuration, observed m/z range, fileContent, energy term); BAF pinned on main after #3129.
-/// NOTE: #4519 changes the Thermo filter and MSn precursor text, so the LAB-A and PXD077492 pins below must be refreshed with the files at hand (not available in the cloud).
+/// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #6107 (Thermo mzML as msconvert writes it: per-scan terms,
+/// filter and MSn precursor text, collision energy, ion-trap widths); BAF pinned on main after #3129 and not checked since: its file was not at hand.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
-            "47f07e3758db2ae6f899499de616f07f8030d78e57609610e6adef622c7d38f8",
-            "3a8f03432ea6d1b8848dbe35baf97924f27c04fe43b6239ae3e59ba7454f24a1",
-            "fb610e9e39282ddf363ee8056079b93373a76a99846a3cd3382fbe8a20aeffb9",
+            "94099f567a23bc78bcb28b24ad7f5564880db6557da3ad26f9db55f3c1d85e77",
+            "c06c1f8b90af7cf6b062556432039b62ea4775e36ab8b92d0b8653b43de249cb",
+            "c5ff1f46267bde1583337b8bc0e95f70491f5f260f08a1d8b7c445cfa3bc5c7d",
             "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
     ),
     (
         "PXD077492",
         [
-            "6da1aa146085a94d0afb003ba11e5eba1836ba28c07765b675ae82343cc15e2b",
-            "618cf6648da157a9f9ce378d4428acd698029efc5cb0b77324b59c11a03976fc",
-            "120614842ba50a6e5d935473ab24995783fac9c65871e23e4628ba5d89d2454c",
+            "d620893005fcb5ec5a48d8b19cc23bff43372d55757cd17e2b83abedf1ff40e8",
+            "b0712ae888db78fe403dcb7a44fe7d2442088db3a3c88f4338b92d163c638525",
+            "defaa5647471a87cc9a477f3a99096d239610bad2f5017d677363e19f2e9f0d0",
             "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
         ],
     ),

@@ -22,7 +22,7 @@ floor, Currie levels, an upper limit for `nothing`); `provenance` names the file
 usage: mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--ions [--scan-type ems|epi|q1|sim|other]] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   FILE        an mzML, or any file the app reads; several files give one row per file and mass, in order
-  --mz LIST   masses, comma separated; each is the centre of a window of +-D Da (default 0.5)
+  --mz LIST   masses, comma separated; each is the center of a window of +-D Da (default 0.5)
   --rt A,B    the retention-time window, min; the sides of it (the background) are read from the same trace
   --set       min_sn=3 (S/N on the one-ion floor), min_points=3 (scans in a row with an ion), alpha=0.05 (error of the Currie levels),
               side_min=0.3 (shortest side window, min), gap_min=0.05 (gap to a side, min); every value used is in `provenance.params`

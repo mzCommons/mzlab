@@ -146,3 +146,35 @@ fn every_cause_of_a_reader_comes_back_from_the_cache_sidecar() {
     }
     assert_eq!(static_cause("warn.not.known"), "warn.file.truncated");
 }
+
+/// A read of whole spectra with damaged headers (and one with damaged chromatograms) comes back from the sidecar of a cached index with its counts and its
+/// line: the second read says the same as the first (`tools/recovery_cases.py` case J1 found a cached `file info` that said "complete").
+#[test]
+fn the_damaged_headers_of_a_read_come_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, restore, since, to_text, Partial};
+    use mzlab_core::readers::{Losses, HEADER_DAMAGED};
+    let lost = Losses::complete(400).with_headers(64);
+    let p = Partial {
+        declared: 400,
+        read: 400,
+        cause: lost.cause.to_string(),
+        losses: lost,
+        message: String::new(),
+        printed: false,
+    };
+    assert_eq!(p.cause, HEADER_DAMAGED);
+    let text = to_text(Some(&p));
+    let back = from_text(&text).unwrap().partial.unwrap();
+    assert_eq!(
+        (back.losses.headers, back.losses.cause),
+        (64, HEADER_DAMAGED)
+    );
+    let n = crate::partial_read::count();
+    restore(back, "a.raw");
+    let said = since(n).pop().unwrap().message;
+    assert_eq!(said, lost.report(std::path::Path::new("a.raw")).unwrap());
+    assert!(said.ends_with("damaged headers: 64"), "{said}");
+    // a sidecar of the old form (three lines) still reads, and a fourth line that is no pair is none
+    assert!(from_text("10\n4\nwarn.file.truncated\n").is_some());
+    assert!(from_text("10\n4\nwarn.file.truncated\nx\n").is_none());
+}
