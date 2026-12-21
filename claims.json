@@ -75,6 +75,7 @@
   },
   "DOWNLOAD-ONE-PAGE": {
     "branch": "claude/download-one-page",
+    "checkout": "3b8012f41bc84d3e9d3a3c1cac103750",
     "created": 1797893806,
     "expires": 1797922606,
     "lease": 28800,
