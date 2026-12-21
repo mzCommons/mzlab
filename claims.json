@@ -69,48 +69,6 @@
     ],
     "seen": 1797882888
   },
-  "FLOW-PLAN": {
-    "branch": "claude/flow-plan-6263",
-    "checkout": "89bfcc53c5d34100860cd79511bbcf02",
-    "created": 1797875642,
-    "expires": 1797962042,
-    "lease": 86400,
-    "notes": [
-      {
-        "at": 1797876308,
-        "by": "unknown",
-        "text": "PR 6286 open; site wasm parity of flow auto still to do"
-      }
-    ],
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/docs.rs",
-      "crates/mzlab-cli/src/cmd/features.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/cmd/flow.rs",
-      "crates/mzlab-cli/src/cmd/ion.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/cmd/msn.rs",
-      "crates/mzlab-cli/src/cmd/peak.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/data/flow-presets-1.json",
-      "crates/mzlab-core/src/flow/auto.rs",
-      "crates/mzlab-core/src/flow/auto_json.rs",
-      "crates/mzlab-core/src/flow/auto_plan.rs",
-      "crates/mzlab-core/src/flow/mod.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli-flow.md",
-      "docs/agenti/cli.md",
-      "docs/schemi/flowauto-1.json",
-      "mzlab/web/lang/contesto/errors-flow.json",
-      "mzlab/web/lang/en/errors-flow.js"
-    ],
-    "seen": 1797875642
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
