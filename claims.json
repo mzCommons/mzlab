@@ -98,26 +98,6 @@
     ],
     "seen": 1797844638
   },
-  "FILE-RESPONSE-EVIDENCE": {
-    "branch": "claude/file-response-evidence",
-    "checkout": "ee7729258510457e996b641ed3e0a294",
-    "created": 1797845027,
-    "expires": 1797873827,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_fileresp_tests.rs",
-      "crates/mzlab-cli/src/flow_tablecmp.rs",
-      "crates/mzlab-cli/src/table_compare_cmd.rs",
-      "crates/mzlab-core/src/statcmp",
-      "crates/mzlab-core/src/statcmp.rs",
-      "crates/mzlab-core/src/statcmp_plan.rs",
-      "crates/mzlab-feat/src/flow_compare.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/steps/stats.rs"
-    ],
-    "seen": 1797845027
-  },
   "LIBSET-TABLE-MATCH": {
     "branch": "claude/libset-table-match",
     "checkout": "72928109b00e4c80ae9657c7b3e034fe",
