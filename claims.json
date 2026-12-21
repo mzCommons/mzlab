@@ -147,26 +147,6 @@
     ],
     "seen": 1797845676
   },
-  "NB-DOUBLE-FAILURE": {
-    "branch": "claude/nb-double-failure",
-    "checkout": "193b9f3a25954208a8c90140a80c361e",
-    "created": 1797846581,
-    "expires": 1797875381,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/quit-results.md",
-      "mzlab/web/errori.js",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/update-chip.js",
-      "mzlab/web/nb-non-salvato.js",
-      "mzlab/web/nb-pendiente.js",
-      "tests/nb_lost_node.mjs",
-      "tests/test_nb_lost.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797846581
-  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
