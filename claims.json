@@ -41,6 +41,23 @@
     ],
     "seen": 1797844854
   },
+  "HELP-CENTROID-DESC": {
+    "branch": "claude/help-centroid-desc",
+    "created": 1797849839,
+    "expires": 1797878639,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/steps/detect.rs",
+      "docs/agenti/mzfeat-lr.md",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/test_flow_tooltip.py"
+    ],
+    "seen": 1797849839
+  },
   "NIGHT-RED-21DEC-PORT": {
     "branch": "claude/night-port-windows",
     "checkout": "ada7ddf6741341f69ee3064d481bd469",
