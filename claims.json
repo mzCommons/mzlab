@@ -121,6 +121,22 @@
     ],
     "seen": 1797844649
   },
+  "PUBLIC-ENTRY-POINTS": {
+    "branch": "codex/public-entry",
+    "created": 1797850987,
+    "expires": 1797879787,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      ".github/CONTRIBUTING.md",
+      "DOWNLOAD.md",
+      "README.md",
+      "docs/download-app.md",
+      "tests/test_note_app_main.py",
+      "tools/note_app_main.py"
+    ],
+    "seen": 1797850987
+  },
   "RAW-SRM-NOT-PRM": {
     "branch": "claude/srm-not-prm",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
