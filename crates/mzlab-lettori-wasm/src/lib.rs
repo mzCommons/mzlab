@@ -13,7 +13,11 @@ pub use open_part::{native_samples, open_part, sample_ranges};
 #[cfg(feature = "sciex")]
 mod wiff_method;
 #[cfg(feature = "sciex")]
-pub use wiff_method::{wiff_metodo, wiff_needs2};
+pub use wiff_method::wiff_needs2;
+#[cfg(any(feature = "wiffwrite", feature = "sciexmetodo"))]
+mod jsmember;
+#[cfg(feature = "sciexmetodo")]
+mod sciexmetodo;
 #[cfg(feature = "valida")]
 mod validate;
 #[cfg(feature = "wiffwrite")]
