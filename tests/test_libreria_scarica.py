@@ -198,27 +198,45 @@ const p4 = await S.auto.plan(dir, c, NOW + 7 * DAY, S.READER);
 await have(dir, v2);
 const p5 = await S.auto.plan(dir, c, NOW + 14 * DAY, S.READER);
 return { p1, s1, p2: p2.skipped, p3: p3.skipped, hitsInside, p4: p4.ids, p5, hits: HITS };""")
-    assert r["p1"]["ids"] == ["massbank-pos"] and r["p1"]["skipped"] == "" and r["s1"] == {"v": 1, "on": True, "checked": 1.8e12}
+    assert r["p1"]["ids"] == ["massbank-pos"] and r["p1"]["skipped"] == "" and r["s1"] == {"v": 2, "checked": 1.8e12}
     assert (r["p2"], r["p3"], r["hitsInside"]) == ("recent", "recent", 1)
     assert r["p4"] == ["massbank-pos"] and r["p5"]["ids"] == [] and r["p5"]["skipped"] == "" and r["hits"] == 3
 
 
-def test_the_switch_off_an_empty_folder_and_a_dead_connection_make_no_catalog_request():
+def test_an_empty_folder_and_a_dead_connection_make_no_catalog_request_or_use_up_the_week():
     r = run(AUTO + """
 const v1 = mk(1, "1"), v2 = mk(9, "2"), dir = dirMem(), c = catalog(v2);
-const none = await S.auto.plan(dir, c, NOW, S.READER), noneFile = !!dir.files[".mzlab/autoupdate.json"];
+const none = await S.auto.plan(dir, c, NOW, S.READER), noneFile = !!dir.files[".mzlab/autoupdate.json"], hitsNone = HITS;
 await have(dir, v1);
-await S.auto.setOn(dir, false);
-const off = await S.auto.plan(dir, c, NOW, S.READER), hitsOff = HITS;
-await S.auto.setOn(dir, true);
 const down = async () => { throw Object.assign(new Error("offline"), { key: "lib.dl.err.offline" }); };
-const offline = await S.auto.plan(dir, down, NOW, S.READER), checkedAfterOffline = st(dir).checked;
+const offline = await S.auto.plan(dir, down, NOW, S.READER), checkedAfterOffline = dir.files[".mzlab/autoupdate.json"] ? st(dir).checked : 0;
 const broken = async () => { throw Object.assign(new Error("http"), { key: "lib.dl.err.http" }); };
 const bad = await S.auto.plan(dir, broken, NOW, S.READER);
-return { none: none.skipped, noneFile, off, hitsOff, offline: offline.skipped, checkedAfterOffline, bad: [bad.skipped, bad.ids], checked: st(dir).checked };""")
-    assert r["none"] == "none" and not r["noneFile"]
-    assert (r["off"]["skipped"], r["off"]["on"], r["hitsOff"]) == ("off", False, 0)
+return { none: none.skipped, noneFile, hitsNone, offline: offline.skipped, checkedAfterOffline, bad: [bad.skipped, bad.ids], checked: st(dir).checked };""")
+    assert r["none"] == "none" and not r["noneFile"] and r["hitsNone"] == 0
     assert (r["offline"], r["checkedAfterOffline"]) == ("offline", 0) and r["bad"] == ["error", []] and r["checked"] == 1.8e12
+
+
+def test_an_off_switch_saved_by_an_earlier_version_is_ignored_and_not_saved_again():
+    r = run(AUTO + """
+const v1 = mk(1, "1"), v2 = mk(9, "2"), dir = dirMem(); await have(dir, v1);
+dir.files[".mzlab/autoupdate.json"] = new TextEncoder().encode(JSON.stringify({ v: 1, on: false, checked: 5 }));
+const before = await S.auto.readState(dir), p = await S.auto.plan(dir, catalog(v2), NOW, S.READER);
+return { before, p, saved: st(dir), noSwitch: typeof S.auto.setOn, command: typeof S.auto.commands({ FOLD: {}, setFolder() {}, catalogCmd() {}, reader: 1 }).autoset };""")
+    assert r["before"] == {"checked": 5} and r["p"]["ids"] == ["massbank-pos"] and r["p"]["skipped"] == ""
+    assert r["saved"] == {"v": 2, "checked": 1.8e12} and "on" not in r["p"]
+    assert (r["noSwitch"], r["command"]) == ("undefined", "undefined")
+
+
+def test_the_update_asks_only_the_site_the_page_came_from():
+    r = run(AUTO + """
+const v1 = mk(1, "1"), v2 = mk(9, "2"), dir = dirMem(); await have(dir, v1);
+const urls = [], srv = server(v2);
+const spy = async (u, o) => { urls.push(String(u)); return srv.fetchFn(u, o); };
+const p = await S.auto.plan(dir, async () => ({ format: "libraries/2", libraries: [v2.pkg], external: [{ id: "x", url: "https://elsewhere.example/x.msp" }] }), NOW, S.READER);
+await S.downloadPackage({ dir, pkg: v2.pkg, base: "http://x/", fetchFn: spy });
+return { ids: p.ids, urls };""")
+    assert r["ids"] == ["massbank-pos"] and r["urls"] and all(u.startswith("http://x/") for u in r["urls"])
 
 
 def test_a_failed_update_keeps_the_old_file_and_is_not_tried_again_inside_the_week():

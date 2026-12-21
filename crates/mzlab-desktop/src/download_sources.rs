@@ -9,6 +9,9 @@ pub struct CatalogSource {
     pub group: String,
     #[serde(default)]
     pub name: String,
+    /// The one line the Libraries window shows under the name.
+    #[serde(default)]
+    pub description: String,
     #[serde(default)]
     pub url: String,
     #[serde(default)]
