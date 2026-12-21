@@ -10,14 +10,18 @@ globalThis.FileReaderSync = class { readAsArrayBuffer(b) { fileReads++; return b
 const mkBlob = (u, name) => { const f = new File([u], name); f.__bytes = u; f.slice = (a, b) => { const x = new Blob([u.slice(a, b)]); x.__bytes = u.slice(a, b); return x; }; return f; };
 const filesDir = { getFileHandle: async n => { if (!bytes.has(n)) throw new Error("NotFound"); return { createSyncAccessHandle: async o => { handleOpens++; modes.push(o && o.mode); const u = bytes.get(n); let closed = false; return { getSize: () => u.length, read: (buf, { at }) => { if (closed) throw new Error("closed"); handleReads++; const k = Math.min(buf.length, u.length - at); buf.set(u.subarray(at, at + k)); return k; }, close: () => { closed = true; } }; } }; } };
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { storage: { getDirectory: async () => ({ getDirectoryHandle: async n => { if (n === "mzlab") return { getDirectoryHandle: async k => { if (k === "files") return filesDir; throw new Error("no " + k); } }; throw new Error("no " + n); } }) } } });
-// a .wiff sample is written by the `sciex` readers module (carica-modulo.js): a stand-in module in wasm-lettori/ whose to_mzml_with is the fake engine below, served by a file fetch
+// a .wiff sample is written by the `sciex-cold` readers module (carica-modulo.js): a stand-in module in wasm-lettori/ whose to_mzml_with is the fake engine below, served by a file fetch
 const { mkdirSync, writeFileSync, readFileSync } = await import("fs");
 const { fileURLToPath } = await import("url");
-const modDir = process.argv[2] + "/wasm-lettori/sciex", modWasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
-mkdirSync(modDir, { recursive: true });
-writeFileSync(modDir + "/mzlab_lettori_wasm_bg.wasm", modWasm);
-writeFileSync(process.argv[2] + "/wasm-lettori/manifest.json", JSON.stringify({ sciex: { sha256: createHash("sha256").update(modWasm).digest("hex") } }));
-writeFileSync(modDir + "/mzlab_lettori_wasm.js", "globalThis.sciexLoads = (globalThis.sciexLoads || 0) + 1;\nexport default async () => {};\nexport const to_mzml_with = (...a) => globalThis.fakeModule(...a);\n");
+const modWasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), man = {};
+for (const fam of ["sciex", "sciex-cold"]) {      // `sciex` reads the session (SRM), `sciex-cold` writes the mzML with the text of the method document
+  const modDir = process.argv[2] + "/wasm-lettori/" + fam;
+  mkdirSync(modDir, { recursive: true });
+  writeFileSync(modDir + "/mzlab_lettori_wasm_bg.wasm", modWasm);
+  man[fam] = { sha256: createHash("sha256").update(modWasm).digest("hex") };
+  writeFileSync(modDir + "/mzlab_lettori_wasm.js", "globalThis.sciexLoads = (globalThis.sciexLoads || 0) + 1;\nexport default async () => {};\nexport const to_mzml_with = (...a) => globalThis.fakeModule(...a);\n");
+}
+writeFileSync(process.argv[2] + "/wasm-lettori/manifest.json", JSON.stringify(man));
 globalThis.fetch = async u => { const b = readFileSync(fileURLToPath(u)); return { json: async () => JSON.parse(b.toString()), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 let dads = [];
 globalThis.fakeModule = (names, sizes, rd, c, dad, _comp, _delay, sink) => { dads.push(dad); return run(names, sizes, rd, c, false, sink); };
