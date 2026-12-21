@@ -1,6 +1,6 @@
 //! The entries of `SampleN/Log` that say something happened, for `method/1.log`: the start and end states of the mass spectrometer and of the LC modules, and plain
-//! sentences («Aborting acquisition.»). The descriptions of the modules (firmware, driver settings) stay in `raw`. Layout (every sample log of 32 SCIEX files
-//! agrees): a u32 count at 36, then per record u32 number from 1, u32 milliseconds, u32 8, u16 byte length, UTF-16 text; a text of 2048 bytes goes on in the next.
+//! sentences («Aborting acquisition.»). The descriptions of the modules (firmware, driver settings) stay in `raw`. Layout, the same in every sample log seen:
+//! a u32 count at 36, then per record u32 number from 1, u32 milliseconds, u32 8, u16 byte length, UTF-16 text; a text of 2048 bytes goes on in the next.
 //! The milliseconds run on the clock of the log, which starts before the scans do (seconds to minutes, other in each file): `clock_min`, never `t_min`.
 
 use crate::method::{num, obj, text, V};
