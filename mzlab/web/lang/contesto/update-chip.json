@@ -23,6 +23,8 @@
   "quit.areas.failed": "Message in the unsaved-work question when one area could not be saved. {area} = its name.",
   "nb.lost.area": "Name of the notebook (the saved labels, roles and options) in the unsaved-work question when neither the engine nor the browser storage took its last change.",
   "nb.lost.text": "Notice at the bottom right when neither the engine nor the browser storage took the last change to the notebook. The change is still in the page; a reload would lose it.",
+  "nb.lost.copy": "Download the notebook as a local JSON file without raw data.",
+  "nb.lost.copyFailed": "Download could not start. Do not close this tab.",
   "nb.lost.retry": "Button in that notice: writes the notebook again.",
   "nb.lost.still": "Line in that notice after Try again failed once more.",
   "selfupdate.busy": "Update box text when the app is converting, indexing or running something. {n} = number of jobs, {what} = their kinds, such as '2 conversions, 1 flow run'.",
