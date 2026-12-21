@@ -1,6 +1,7 @@
 {
   "ROOT-COMMUNITY-FILES": {
     "branch": "claude/root-community-files",
+    "checkout": "c294ede22e0441d19707497fe0b8ea2d",
     "created": 1797843807,
     "expires": 1797858207,
     "lease": 14400,
