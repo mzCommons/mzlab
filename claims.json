@@ -80,6 +80,7 @@
   },
   "CLOSED-PANEL-CURSOR": {
     "branch": "claude/closed-panel-cursor",
+    "checkout": "8b86ba31453e4d5496e9e134604a0f4b",
     "created": 1797896619,
     "expires": 1797911019,
     "lease": 14400,
