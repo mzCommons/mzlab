@@ -128,11 +128,16 @@ def test_the_report_comes_from_two_fetched_commits_and_runs_nothing(origin, tmp_
     assert not (tmp_path / "ran").exists()
 
 
-def test_a_blob_that_cannot_be_fetched_is_an_error_not_a_quiet_pass(origin, monkeypatch):
-    repo, base, head = origin
-    monkeypatch.delenv("GIT_ALLOW_PROTOCOL")
+def test_a_blob_that_cannot_be_fetched_is_an_error_not_a_quiet_pass(origin, tmp_path):
+    repo, _, head = origin
+    partial = tmp_path / "partial"
+    git(tmp_path, "init", "-q", "--bare", str(partial))
+    git(partial, "remote", "add", "origin", f"file://{repo}")
+    git(partial, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", head)
+    repo.rename(tmp_path / "gone")                               # the server stops answering before the blob is read
     with pytest.raises(rd.GitError):
-        rr.fetch_report(f"file://{repo}", base, head, "")
+        rd.read_blob(partial, head, "tests/golden/a.json")
+    assert rd.read_blob(partial, head, "tests/golden/absent.json") is None
 
 
 def test_cli_posts_on_the_judged_head_and_keeps_pr_content_out_of_the_log(origin, tmp_path, monkeypatch, capsys):

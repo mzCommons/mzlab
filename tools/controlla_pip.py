@@ -2,7 +2,7 @@
 """Fails when a workflow that builds or publishes release output installs a Python package without hashes.
 
 Release workflows: release.yml and every workflow it calls (`uses: ./.github/workflows/X.yml`). In them every `pip install`
-must read `--require-hashes -r tools/requirements-ci.txt` (docs/agenti/study-security.md, Workflows). Standard library only.
+must read `--require-hashes -r tools/requirements-ci.txt` (security study C4, docs/agenti/study-security.md). Standard library only.
 
     python3 tools/controlla_pip.py      exit 0 clean, 1 with the offending lines printed
 """
