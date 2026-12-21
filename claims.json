@@ -18,19 +18,6 @@
     ],
     "seen": 1797853404
   },
-  "CLI-DISCOVERY-4732": {
-    "branch": "claude/cli-discovery-4732",
-    "checkout": "57d1c7824da94aeba483266c1276fae3",
-    "created": 1797852975,
-    "expires": 1797867375,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/find.rs",
-      "crates/mzlab-cli/src/catalog/find_ions_tests.rs"
-    ],
-    "seen": 1797852975
-  },
   "DRAW-SECTIONS-TEST": {
     "branch": "claude/draw-sections-test",
     "checkout": "7260b26b1b0046c399f79c0f65ac815f",
