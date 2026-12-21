@@ -29,18 +29,6 @@
     ],
     "seen": 1797876452
   },
-  "COVERAGE-MORE-FILES": {
-    "branch": "claude/coverage-msconvert",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797867645,
-    "expires": 1797896445,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reader-coverage.md"
-    ],
-    "seen": 1797867645
-  },
   "FLOW-PLAN": {
     "branch": "claude/flow-plan-6263",
     "checkout": "89bfcc53c5d34100860cd79511bbcf02",
