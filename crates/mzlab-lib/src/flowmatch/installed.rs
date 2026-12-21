@@ -33,21 +33,45 @@ pub struct Offer<'a> {
 
 /// Whether the library serves a liquid-chromatography run in `mode`: it is not a GC-EI library and holds spectra of that polarity (a library that states no polarity
 /// at all is kept for both, it is never silently left out).
-fn serves(info: &LibInfo, mode: Mode) -> bool {
-    if info.tech == Some(Tech::GcEi) {
+fn serves(gc_ei: bool, pos: u32, neg: u32, mode: Mode) -> bool {
+    if gc_ei {
         return false;
     }
     let own = match mode {
-        Mode::Pos => info.pos,
-        Mode::Neg => info.neg,
+        Mode::Pos => pos,
+        Mode::Neg => neg,
     };
-    own > 0 || (info.pos == 0 && info.neg == 0)
+    own > 0 || (pos == 0 && neg == 0)
+}
+
+/// `choose` over the items of a `lib-manifest/1` list (the CLI and the app read libraries as items).
+pub fn choose_items(items: &[&crate::manifest::Item], mode: Mode) -> Vec<usize> {
+    let mut k: Vec<usize> = (0..items.len())
+        .filter(|&i| {
+            serves(
+                items[i].tech == Tech::GcEi.as_str(),
+                items[i].pos,
+                items[i].neg,
+                mode,
+            )
+        })
+        .collect();
+    k.sortc_by(|&a, &b| items[a].name.cmp(&items[b].name).then(a.cmp(&b)));
+    k.truncate(MAX_LIBS);
+    k
 }
 
 /// The positions in `offers` of the libraries to search, in the order of their names (ties by position), at most `MAX_LIBS`.
 pub fn choose(offers: &[Offer], mode: Mode) -> Vec<usize> {
     let mut k: Vec<usize> = (0..offers.len())
-        .filter(|&i| serves(offers[i].info, mode))
+        .filter(|&i| {
+            serves(
+                offers[i].info.tech == Some(Tech::GcEi),
+                offers[i].info.pos,
+                offers[i].info.neg,
+                mode,
+            )
+        })
         .collect();
     k.sortc_by(|&a, &b| offers[a].name.cmp(offers[b].name).then(a.cmp(&b)));
     k.truncate(MAX_LIBS);
@@ -60,10 +84,13 @@ pub fn to_json(offers: &[Offer], picked: &[usize], mode: Mode) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"installed-libs/1\",\"mode\":")
         .str(if mode == Mode::Pos { "pos" } else { "neg" });
-    o.raw(",\"none\":").raw(if picked.is_empty() { "true" } else { "false" });
+    o.raw(",\"none\":")
+        .raw(if picked.is_empty() { "true" } else { "false" });
     o.raw(",\"libraries\":[");
     for (n, &i) in picked.iter().enumerate() {
-        o.raw(if n > 0 { "," } else { "" }).raw("{\"name\":").str(offers[i].name);
+        o.raw(if n > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(offers[i].name);
         o.raw(",\"version\":").str(&offers[i].info.version);
         o.raw(",\"sha256\":").str(&offers[i].info.sha256).raw("}");
     }
@@ -71,55 +98,75 @@ pub fn to_json(offers: &[Offer], picked: &[usize], mode: Mode) -> String {
     o.0
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn info(pos: u32, neg: u32, tech: Option<Tech>) -> LibInfo {
-        LibInfo { pos, neg, tech, version: "2026.1".into(), sha256: "ab".into(), ..LibInfo::default() }
-    }
-
-    #[test]
-    fn the_polarity_and_the_technique_decide_and_the_names_order() {
-        let (b, a, ei, both, none) = (
-            info(0, 9, Some(Tech::LcMsms)),
-            info(7, 0, Some(Tech::LcMsms)),
-            info(5, 5, Some(Tech::GcEi)),
-            info(3, 3, Some(Tech::LcMsms)),
-            info(0, 0, None),
-        );
-        let offers = [
-            Offer { name: "z-both.mzlib", info: &both },
-            Offer { name: "b-neg.mzlib", info: &b },
-            Offer { name: "a-pos.mzlib", info: &a },
-            Offer { name: "ei.mzlib", info: &ei },
-            Offer { name: "m-unstated.mzlib", info: &none },
-        ];
-        let names = |m| choose(&offers, m).iter().map(|&i| offers[i].name).collect::<Vec<_>>();
-        assert_eq!(names(Mode::Pos), ["a-pos.mzlib", "m-unstated.mzlib", "z-both.mzlib"]);
-        assert_eq!(names(Mode::Neg), ["b-neg.mzlib", "m-unstated.mzlib", "z-both.mzlib"]);
-    }
-
-    #[test]
-    fn an_empty_choice_is_the_no_library_state() {
-        let t = info(0, 4, Some(Tech::LcMsms));
-        let offers = [Offer { name: "n.mzlib", info: &t }];
-        let picked = choose(&offers, Mode::Pos);
-        assert!(picked.is_empty());
-        let j = to_json(&offers, &picked, Mode::Pos);
-        assert_eq!(j, r#"{"schema":"installed-libs/1","mode":"pos","none":true,"libraries":[]}"#);
-        let j = to_json(&offers, &choose(&offers, Mode::Neg), Mode::Neg);
-        assert_eq!(
-            j,
-            r#"{"schema":"installed-libs/1","mode":"neg","none":false,"libraries":[{"name":"n.mzlib","version":"2026.1","sha256":"ab"}]}"#
-        );
-    }
-
-    #[test]
-    fn at_most_sixteen_libraries_are_searched() {
-        let t = info(1, 0, Some(Tech::LcMsms));
-        let names: Vec<String> = (0..20).map(|k| format!("l{k:02}.mzlib")).collect();
-        let offers: Vec<Offer> = names.iter().map(|n| Offer { name: n, info: &t }).collect();
-        assert_eq!(choose(&offers, Mode::Pos).len(), MAX_LIBS);
-    }
+/// What the page knows of one installed library.
+struct Row {
+    id: String,
+    name: String,
+    version: String,
+    sha256: String,
+    gc_ei: bool,
+    pos: u32,
+    neg: u32,
 }
+
+fn rows_of(offers: &str) -> Option<Vec<Row>> {
+    use mzlab_core::json::{parse, Value};
+    let v = parse(offers.as_bytes()).ok()?;
+    let text = |o: &Value, k: &str| o.get(k).and_then(Value::str).unwrap_or("").to_string();
+    let n = |o: &Value, k: &str| o.get(k).and_then(Value::f64).unwrap_or(0.0) as u32;
+    Some(
+        v.arr()
+            .iter()
+            .map(|o| Row {
+                id: text(o, "id"),
+                name: text(o, "name"),
+                version: text(o, "version"),
+                sha256: text(o, "sha256"),
+                gc_ei: text(o, "tech") == Tech::GcEi.as_str(),
+                pos: n(o, "pos"),
+                neg: n(o, "neg"),
+            })
+            .collect(),
+    )
+}
+
+/// The choice for the page: `offers` is a JSON array of `{id, name, version, sha256, tech, pos, neg}` (what the library worker knows of each installed library) and the answer is
+/// `installed-libs/1` with the `id` of each chosen library, so the page maps it back. The error is the JSON of `error_json`.
+pub fn choose_json(offers: &str, mode: &str) -> std::result::Result<String, String> {
+    let bad = || super::error_json(&mzlab_core::error::Error::new("err.flow.match.library"));
+    let mode = Mode::parse(mode).ok_or_else(bad)?;
+    let rows = rows_of(offers).ok_or_else(bad)?;
+    let mut k: Vec<usize> = (0..rows.len())
+        .filter(|&i| serves(rows[i].gc_ei, rows[i].pos, rows[i].neg, mode))
+        .collect();
+    k.sortc_by(|&a, &b| rows[a].name.cmp(&rows[b].name).then(a.cmp(&b)));
+    k.truncate(MAX_LIBS);
+    Ok(doc_of(&rows, &k, mode))
+}
+
+/// `installed-libs/1` of the chosen rows (each with its `id`).
+fn doc_of(rows: &[Row], k: &[usize], mode: Mode) -> String {
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"installed-libs/1\",\"mode\":")
+        .str(if mode == Mode::Pos { "pos" } else { "neg" });
+    o.raw(",\"none\":")
+        .raw(if k.is_empty() { "true" } else { "false" });
+    o.raw(",\"libraries\":[");
+    for (j, &i) in k.iter().enumerate() {
+        let r = &rows[i];
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("{\"id\":")
+            .str(&r.id);
+        o.raw(",\"name\":")
+            .str(&r.name)
+            .raw(",\"version\":")
+            .str(&r.version);
+        o.raw(",\"sha256\":").str(&r.sha256).raw("}");
+    }
+    o.raw("]}");
+    o.0
+}
+
+#[cfg(test)]
+#[path = "installed_tests.rs"]
+mod tests;

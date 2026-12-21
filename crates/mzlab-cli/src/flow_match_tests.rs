@@ -469,12 +469,24 @@ fn spectra_match_searches_several_libraries_as_one_set() {
         let h = alpha_of(&dir);
         assert_eq!(h.get("name").unwrap().str(), Some("Alpha"), "{libs}");
         assert_eq!(h.get("library_file").and_then(|x| x.str()), Some(first));
-        let also: Vec<_> = h.get("also_in").unwrap().arr().iter().filter_map(|x| x.str()).collect();
+        let also: Vec<_> = h
+            .get("also_in")
+            .unwrap()
+            .arr()
+            .iter()
+            .filter_map(|x| x.str())
+            .collect();
         assert_eq!(also, [second], "{libs}");
-        assert_eq!(h.get("score").unwrap().f64(), one.get("score").unwrap().f64());
+        assert_eq!(
+            h.get("score").unwrap().f64(),
+            one.get("score").unwrap().f64()
+        );
     }
     run_with(r#""file:lib.msp","file:empty.msp""#, "").unwrap();
-    assert_eq!(alpha_of(&dir).get("score").unwrap().f64(), one.get("score").unwrap().f64());
+    assert_eq!(
+        alpha_of(&dir).get("score").unwrap().f64(),
+        one.get("score").unwrap().f64()
+    );
     let bad = run_with(r#""file:lib.msp","file:bad.mzlib""#, "");
     // the corrupt file is named in the error of the step: the other libraries are not searched alone in its place
     assert!(bad.map_or(true, |(_, prov)| prov.contains("\"error\"")));

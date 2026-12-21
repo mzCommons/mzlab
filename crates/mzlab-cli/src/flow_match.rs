@@ -11,11 +11,14 @@ use mzlab_lib::flowmatch::MatchJob;
 pub use mzlab_lib::flowmatch::{library_spectra, Named};
 
 pub(crate) fn match_job(r: &crate::flow::FileRunner, job: &Job) -> Result<Artifact> {
-    use crate::flow::{read_one, write_made};
     use crate::flow::read_all;
+    use crate::flow::{read_one, write_made};
     let query = read_one(r, job, "query")?;
     let libraries = read_all(r, job, "library")?;
-    let named: Vec<Named> = libraries.iter().map(|l| (l.0.as_str(), l.1.as_slice())).collect();
+    let named: Vec<Named> = libraries
+        .iter()
+        .map(|l| (l.0.as_str(), l.1.as_slice()))
+        .collect();
     let text = match_text_set(job, (&query.0, &query.1), &named)?;
     write_made(r, job, text, DataType::Candidates)
 }

@@ -41,3 +41,10 @@ impl Finder {
         mzlab_lib::manifest::manifest_json(&self.cats, against).map_err(|e| JsValue::from_str(&e))
     }
 }
+
+/// The installed libraries a Flow match searches in an ion mode (`mzlab_lib::flowmatch::installed::choose_json`, the rule `mzlab-cli lib manifest --pol` applies): `offers` is a
+/// JSON array of `{id, name, version, sha256, tech, pos, neg}`, `mode` is `pos` or `neg`; the answer is `installed-libs/1`. The error is the JSON `{"error_key", "params"}` text.
+#[wasm_bindgen]
+pub fn flow_installed_choose(offers: &str, mode: &str) -> std::result::Result<String, JsValue> {
+    mzlab_lib::flowmatch::installed::choose_json(offers, mode).map_err(|e| JsValue::from_str(&e))
+}

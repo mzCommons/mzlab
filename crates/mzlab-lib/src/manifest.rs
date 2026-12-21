@@ -20,6 +20,9 @@ pub struct Item {
     pub fingerprint: String,
     pub spectra: usize,
     pub licenses: Vec<String>,
+    /// Spectra per polarity (not written in the list): what `flowmatch::installed::choose` reads.
+    pub pos: u32,
+    pub neg: u32,
 }
 
 impl Item {
@@ -42,6 +45,8 @@ impl Item {
             fingerprint: hex(&fingerprint),
             spectra: cat.entries.len(),
             licenses,
+            pos: info.pos,
+            neg: info.neg,
         }
     }
 
@@ -176,6 +181,26 @@ pub fn manifest_named(libs: &[crate::flowmatch::Named], against: Option<&str>) -
         .map(|l| Catalog::from_named(*l))
         .collect::<Result<Vec<_>>>()?;
     manifest_text(&cats, against)
+}
+
+/// `manifest_named` for the libraries a Flow match would search in `mode` (`flowmatch::installed::choose`: the same choice, the same order); a list with none is
+/// still a valid document with no library.
+pub fn manifest_named_for(
+    libs: &[crate::flowmatch::Named],
+    against: Option<&str>,
+    mode: crate::flowmatch::installed::Mode,
+) -> Result<String> {
+    let cats = libs
+        .iter()
+        .map(|l| Catalog::from_named(*l))
+        .collect::<Result<Vec<_>>>()?;
+    let picked = {
+        let items: Vec<&Item> = cats.iter().map(|c| &c.item).collect();
+        crate::flowmatch::installed::choose_items(&items, mode)
+    };
+    let mut slots: Vec<Option<Catalog>> = cats.into_iter().map(Some).collect();
+    let chosen: Vec<Catalog> = picked.into_iter().filter_map(|i| slots[i].take()).collect();
+    manifest_text(&chosen, against)
 }
 
 /// `manifest_text` for the browser: the error as the JSON of `error_json`; an empty `against` is no comparison.
