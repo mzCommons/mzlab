@@ -250,22 +250,5 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1797844657
-  },
-  "VERSION-NEAREST-OTHERS": {
-    "branch": "claude/version-nearest-bruker",
-    "checkout": "f7847396144f4193b6a43e71cf0ae55a",
-    "created": 1797844753,
-    "expires": 1797873553,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/bruker/guess.rs",
-      "crates/mzlab-lettori/src/bruker/header.rs",
-      "crates/mzlab-lettori/src/bruker/mod.rs",
-      "crates/mzlab-lettori/src/bruker/tdf.rs",
-      "crates/mzlab-lettori/tests/bruker_compression_guess.rs",
-      "docs/agenti/bruker.md"
-    ],
-    "seen": 1797844753
   }
 }
