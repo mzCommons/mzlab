@@ -200,6 +200,7 @@
   },
   "LAYOUT-PILOT": {
     "branch": "claude/project-thread-0svgdg",
+    "checkout": "fa02b1878a894c858703768e25f52d98",
     "created": 1797894284,
     "expires": 1797915884,
     "lease": 21600,
