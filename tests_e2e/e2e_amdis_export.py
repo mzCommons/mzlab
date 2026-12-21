@@ -42,7 +42,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
         pg.set_input_files("#pickdir", str(top / "gcsynth.D"))
-        pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= 1 && {CHROM} && {CHROM}._a && {CHROM}._a.sr && {CHROM}._a.sr.length", timeout=120000)
+        pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= 1 && {CHROM} && {CHROM}._a && {CHROM}._a.sr && {CHROM}._a.sr.length && E.files.some(f => f && !f.gone)", timeout=120000)      # the chart is drawn from the engine's session before the page's file list holds the file
         ctx = f"(()=>{{const p={CHROM};return {{view:'chrom',p,k:p._a.sr[0].k,x:0}}}})()"
         why = lambda: pg.evaluate(f"(()=>{{const c={ctx};return AZIONI.why(AZIONI.get('chrom.exportAmdis'),c)}})()")
         def grey_without_peaks():
