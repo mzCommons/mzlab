@@ -36,7 +36,14 @@ def test_early_child_view():
 import assert from "node:assert/strict";
 const addEventListener = () => {}, S = {}, E = {panels:[]}, pnlGap = () => 6;
 const window = {ticSpecHeights: () => [120,140]}, I18N = {fix: String, t: (_, v = {}) => v.prec ?? v.rt};
-const getComputedStyle = () => ({getPropertyValue: () => ""}), devicePixelRatio = 1;
+const M = {l:66,r:14,t:14,b:40}, PAL = ["blue"], ecss = () => "red", fz = () => 1;
+const fmt = String, YT_I = "Intensity", setup = () => ({g:context,W:640,H:140});
+const axes = (g,w,h,x0,x1,ymax,fmt,o) => {
+  assert.equal(o.xt,"m/z"); assert.equal(o.yt,YT_I);
+  return {X:x=>x,Y:y=>y};
+};
+const plots = [];
+const drawSpec = {sticks(g,d,v) {plots.push([d.h.level,v.color,v.vis1]);}};
 const context = new Proxy({}, {get: () => () => {}});
 function el(tag) {
   return {tag, style:{}, addEventListener, removeEventListener() {}, removeAttribute() {}, setAttribute() {}, append(...nodes) {this.nodes = nodes;},
@@ -66,6 +73,7 @@ window.MZLAB_LR = {earlyScan: (_,q) => {
 }};
 await askScan(0);
 assert.equal(child.h.parent,0);
+assert.deepEqual(plots.slice(-2),[[1,"blue",2],[2,"red",2]]);
 assert.equal(childBox.querySelector("h3").textContent,"MS² · m/z 250 · 2");
 assert.equal(sbox.style.top,"252px"); assert.equal(childBox.style.top,"398px");
 assert.equal(host.style.minHeight,"554px");
