@@ -136,6 +136,7 @@
   },
   "OPEN-SPEC-RENDER": {
     "branch": "codex/first-render",
+    "checkout": "59661341a71a4bc0b46b8620dd2fd99f",
     "created": 1797862176,
     "expires": 1797905376,
     "lease": 43200,
