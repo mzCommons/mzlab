@@ -20,7 +20,7 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
   --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
-  --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labelled
+  --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labeled
                 `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv|xlsx`)
   --dry-run     with --traces: print row_traces_plan/1 (the ids, the `.mzidx` of every file and its bytes, `missing`, `est_bytes` of the traces) and read no trace; write nothing
   --json        accepted: the answer is always JSON

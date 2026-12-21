@@ -34,7 +34,7 @@ const NAMES: [&str; 7] = [
 
 pub const HELP: &str = "mzlab-cli raw masscal: the lock mass (background ion) check of one high-resolution file, as JSON (massacc/1): each ion of the lab list
 (contaminanti.json) found in the MS1 scans with its theoretical and observed m/z, error in ppm, scans, intensity and RT, and the offset and spread of the file.
-The bytes the site and the app give for «Check calibration» on the TIC menu. Numbers only, no verdict.
+The bytes the site and the app give for \"Check calibration\" on the TIC menu. Numbers only, no verdict.
 
 usage: mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]
 

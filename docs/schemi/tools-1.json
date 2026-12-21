@@ -1787,12 +1787,12 @@
                   {
                     "enum":["svg","html","png"],
                     "default":"svg",
-                    "description":"svg: the static figure, colours written in the file; html: one file with no external resource, two views, data table and downloads; png: the SVG rasterised (only in a build with the cargo feature `png`)"
+                    "description":"svg: the static figure, colors written in the file; html: one file with no external resource, two views, data table and downloads; png: the SVG rasterized (only in a build with the cargo feature `png`)"
                   },
                   {
                     "enum":["tree","radial"],
                     "default":"tree",
-                    "description":"tree: columns by MS level; radial: the precursor in the centre, one ring per step of the best path (the HTML has both and opens on this one)"
+                    "description":"tree: columns by MS level; radial: the precursor in the center, one ring per step of the best path (the HTML has both and opens on this one)"
                   }
                 ]
               }

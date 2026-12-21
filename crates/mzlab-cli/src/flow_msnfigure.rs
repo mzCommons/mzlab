@@ -23,10 +23,10 @@ pub fn figure_step() -> Step {
         params: vec![
             Param::choice("format", "Format", &["svg", "html", "png"])
                 .default_str("svg")
-                .doc("svg: the static figure, colours written in the file; html: one file with no external resource, two views, data table and downloads; png: the SVG rasterised (only in a build with the cargo feature `png`)"),
+                .doc("svg: the static figure, colors written in the file; html: one file with no external resource, two views, data table and downloads; png: the SVG rasterized (only in a build with the cargo feature `png`)"),
             Param::choice("view", "View", &["tree", "radial"])
                 .default_str("tree")
-                .doc("tree: columns by MS level; radial: the precursor in the centre, one ring per step of the best path (the HTML has both and opens on this one)"),
+                .doc("tree: columns by MS level; radial: the precursor in the center, one ring per step of the best path (the HTML has both and opens on this one)"),
         ],
         runs_in: RunsIn {
             wasm: Some("msnfigura"),
@@ -56,7 +56,7 @@ fn figure_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         param(job, "format").unwrap_or("svg"),
         param(job, "view").unwrap_or("tree"),
     );
-    // png is rasterised here (resvg, feature `png`); svg and html are the text the `.wasm` `msnfigura` writes too
+    // png is rasterized here (resvg, feature `png`); svg and html are the text the `.wasm` `msnfigura` writes too
     let bytes = if format == "png" {
         let text = String::from_utf8(graph).map_err(|_| Error::new("err.msnfigura.bad"))?;
         let view = View::from_name(view).ok_or_else(|| bad_param("view", view))?;
