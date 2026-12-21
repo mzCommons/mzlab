@@ -140,6 +140,18 @@
     ],
     "seen": 1797852849
   },
+  "OPEN-READERS": {
+    "branch": "codex/reader-capabilities",
+    "created": 1797857590,
+    "expires": 1797900790,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "docs/progressive-readers.md",
+      "tests/test_progressive_readers.py"
+    ],
+    "seen": 1797857590
+  },
   "RAW-EVENTS-UI": {
     "branch": "claude/project-thread-cx19r2",
     "checkout": "8b5233b67e0046ce9a24cb1b20ffeb84",
