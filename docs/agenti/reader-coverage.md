@@ -41,9 +41,15 @@
 - Missing from the corpus: SCIEX 3200 QTRAP (public), enhanced resolution, MS3, multiple periods; Waters small DDA; Shimadzu with a reference mzML. The owner's own 3200 QTRAP files (Q1 scan, MRM, product ion, EMS, EPI) are converted and compared with msconvert privately, never in the table: same spectra, times, intensities and precursors, with findings 1 and 2 above.
 
 ## New msconvert references (2026-12-21)
-- msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF). The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
-- Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert; that MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
-- Open, seen on public runs: Waters and Shimadzu SRM traces do not say positive polarity (Thermo ones do); Agilent All Ions runs, AG-01 again (MTBLS599); Bruker TSF `.d`, msconvert writes the profile and mzLab the stored lines, so points need a centroided reference, and MS/MS says "dissociation" where msconvert says CID; Shimadzu triple quadrupole (MTBLS2376), the msconvert traces look smoothed next to the stored counts (not proved); Shimadzu single quadrupole (MTBLS1960), msconvert writes MS level 0; Agilent GC/MS (MTBLS7740), msconvert writes a round m/z where `MSPeak.bin` and mzLab have a small offset.
+- msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF).
+- The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
+- Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
+- That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
+- Open: Waters and Shimadzu SRM traces do not say positive polarity (Thermo ones do).
+- Open: Agilent All Ions runs, AG-01 again (MTBLS599).
+- Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
+- Seen, not proved: Shimadzu triple quadrupole (MTBLS2376), the msconvert traces look smoothed next to the stored counts.
+- msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.
 - timsTOF references must be made with `--combineIonMobilitySpectra`, else msconvert writes one spectrum per mobility scan and the counts cannot be compared.
 
 ## Tolerance (files read only in part)
