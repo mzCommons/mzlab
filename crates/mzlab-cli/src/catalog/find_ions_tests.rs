@@ -43,6 +43,8 @@ fn the_ions_of_a_trace_and_its_noise_are_found_from_the_task() {
 fn neutral_loss_and_fragmentation_words_reach_their_commands() {
     for (q, want) in [
         ("neutral loss of a number", "ion match"),
+        ("neutral losses of a number", "ion match"),
+        ("fragmentation trees of an infusion", "msn graph"),
         ("fragmentation tree of an infusion", "msn graph"),
     ] {
         let hits = search(&words(q));
