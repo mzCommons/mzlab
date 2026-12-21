@@ -97,9 +97,10 @@ try:
             pg.evaluate("() => { window.__up = []; window.upload = (f, into) => { window.__up.push([f.length, into]); }; }")
             pg.evaluate("""() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'new.mzML'));
                 window.__dt = dt; document.getElementById('v-workspace').dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true })); }""")
-            assert pg.evaluate("document.getElementById('v-workspace').classList.contains('ws-drop')"), "overlay over the work area"
+            wait_for_js(pg, "document.getElementById('drop-all') && !document.getElementById('drop-all').hidden")
+            assert pg.evaluate("document.getElementById('drop-all').textContent") == "Release to add the files"
             pg.evaluate("document.getElementById('v-workspace').dispatchEvent(new DragEvent('drop', { dataTransfer: window.__dt, bubbles: true, cancelable: true }))")
-            assert not pg.evaluate("document.getElementById('v-workspace').classList.contains('ws-drop')")
+            assert pg.evaluate("document.getElementById('drop-all').hidden")
             assert pg.evaluate("window.__up") == [[1, "data"]], pg.evaluate("window.__up")
         step("a drop anywhere on the work area shows an overlay and uploads", drop_overlay)
         def f8():
