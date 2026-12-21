@@ -130,8 +130,6 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.card.uv",
     "err.tags.read",
     "err.tags.word",
-    "err.attrib.read",
-    "err.attrib.level",
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
