@@ -47,7 +47,7 @@
     addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("img, a, svg, canvas, button")) e.preventDefault(); });
   }
 
-  import("./export-saved.js").then(m => m.mount(T)).catch(() => { /* exports still save: only the line is lost */ });          // every export says where the file went
+  import("./export-saved.js").then(m => m.mount(T)).catch(() => { /* exports still save: only the line is lost */ }); import("./drop-hint.js").then(m => m.mount(T)).catch(() => { /* only the drag overlay is lost */ });          // every export says where the file went
   import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
 
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
@@ -95,7 +95,8 @@
 
   // files dropped on the window arrive as paths (the webview does not give File objects)
   if (T.event) T.event.listen("tauri://drag-drop", async ev => {
-    // the webview swallows the HTML drop, so this is the only drop the app gets: anywhere in the window, as on the site (drop-ovunque.js)
+    // the webview swallows the HTML drop, so this is the only drop the app gets: anywhere in the window, as on the site (drop-ovunque.js); it ends the overlay of drop-hint.js
+    if (typeof DROP !== "undefined") DROP.hint(false);
     const paths = (ev.payload && ev.payload.paths) || [];
     if (!paths.length) return;
     const files = await T.core.invoke("register_paths", { paths });
