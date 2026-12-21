@@ -264,6 +264,19 @@
     ],
     "seen": 1797844649
   },
+  "RAW-SRM-NOT-PRM": {
+    "branch": "claude/srm-not-prm",
+    "created": 1797845258,
+    "expires": 1797874058,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "docs/agenti/raw-ms2.md"
+    ],
+    "seen": 1797845258
+  },
   "REF-6048-6049": {
     "branch": "claude/ref-compare-fixes",
     "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
