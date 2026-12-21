@@ -181,6 +181,7 @@
   },
   "PR-ISSUE-LINK": {
     "branch": "claude/project-thread-50yi3m",
+    "checkout": "7a97487fbab047d28c4d66f09c8cd968",
     "created": 1797860516,
     "expires": 1797874916,
     "lease": 14400,
