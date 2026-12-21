@@ -101,42 +101,6 @@
     ],
     "seen": 1797845027
   },
-  "LIB-RED-FLAGS": {
-    "branch": "claude/lib-red-flags",
-    "checkout": "2155f9d569bc4d7592068bf3df9cc095",
-    "created": 1797844289,
-    "expires": 1797873089,
-    "lease": 28800,
-    "notes": [
-      {
-        "at": 1797844475,
-        "by": "unknown",
-        "text": "ident-pannello.js: please drop cursor:not-allowed on #idn-go[aria-disabled] (UI-CURSOR-RULES #6063) and remove the PENDING entry in tests/test_cursor_rules.py"
-      }
-    ],
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-desktop/tests/parity_libmatch.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/ei.rs",
-      "crates/mzlab-lib/src/matchres/flags.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/matchres_flags.rs",
-      "docs/agenti/spectral-match.md",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/ident-flags.js",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/contesto/bn.json",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/libreria-match.js",
-      "tests_e2e/e2e_ident_flags.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797844289
-  },
   "LIBSET-TABLE-MATCH": {
     "branch": "claude/libset-table-match",
     "checkout": "72928109b00e4c80ae9657c7b3e034fe",
