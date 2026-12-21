@@ -1,17 +1,4 @@
 {
-  "FILES-DDA-BEFORE-DIA": {
-    "branch": "claude/dda-before-dia",
-    "checkout": "40729f7fe2ff4a46ab19fa81e362799a",
-    "created": 1797860210,
-    "expires": 1797874610,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs"
-    ],
-    "seen": 1797860210
-  },
   "LIB-ANALOG-EXPORT": {
     "branch": "codex/lib-analog-export",
     "checkout": "3b7b42bd00d44e69a8d4a2113ff52b78",
