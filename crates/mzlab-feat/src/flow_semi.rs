@@ -222,7 +222,7 @@ fn leave_one_out(s: &[Std]) -> Option<(usize, f64, f64)> {
 }
 
 /// The mean area of each row over the files that measured it, without overflowing the sum.
-fn row_areas(t: &crate::aligned::Aligned) -> Vec<Option<f64>> {
+pub(crate) fn row_areas(t: &crate::aligned::Aligned) -> Vec<Option<f64>> {
     (0..t.len())
         .map(|r| {
             let v: Vec<f64> = (0..t.n_files)

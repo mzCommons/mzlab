@@ -405,11 +405,11 @@ fn without_links_the_bytes_are_those_of_before_and_another_tables_links_are_refu
 fn semi_csv() -> String {
     let h = "id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n";
     let rows = [
-        "1,200,3,1e5,,,,,standard,,ng/mL",
-        "2,212.5,4,2e5,12.5,6.25,25,2,rt-line,inside,ng/mL",
-        "3,225,5,3e5,30,10,90,3,rt-line,outside,ng/mL",
-        "4,237.5,6,4e5,40,20,80,2,rt-line,inside,ng/mL",
-        "5,250,7,,,,,,,,ng/mL",
+        "1,200,3,3e5,,,,,standard,,ng/mL",
+        "2,212.5,4,3e5,12.5,6.25,25,2,rt-line,inside,ng/mL",
+        "3,225,5,5e5,30,10,90,3,rt-line,outside,ng/mL",
+        "4,237.5,6,7e5,40,20,80,2,rt-line,inside,ng/mL",
+        "5,250,7,7e5,,,,,,,ng/mL",
     ];
     format!("{h}{}\n", rows.join("\n"))
 }
@@ -500,8 +500,23 @@ fn a_semi_csv_of_another_table_is_refused() {
         "err.semi.table"
     );
     assert_eq!(
-        key(&semi_csv().replace("\n5,250,7,,,,,,,,ng/mL", "")),
+        key(&semi_csv().replace("\n5,250,7,7e5,,,,,,,ng/mL", "")),
         "err.semi.table"
     );
     assert_eq!(key("a,b\n1,2\n"), "err.semi.table");
+    // The same ids and m/z but the area of an older table (100 became 200 in the table): refused.
+    assert_eq!(
+        key(&semi_csv().replace("3,225,5,5e5", "3,225,5,2.5e5")),
+        "err.semi.table"
+    );
+    assert_eq!(
+        key(&semi_csv().replace("3,225,5,5e5", "3,225,5.5,5e5")),
+        "err.semi.table"
+    );
+    // Id 1 twice and id 5 missing: the count is right, the ids are not.
+    let twice = semi_csv().replace(
+        "\n5,250,7,7e5,,,,,,,ng/mL",
+        "\n1,200,3,3e5,,,,,standard,,ng/mL",
+    );
+    assert_eq!(key(&twice), "err.semi.table");
 }

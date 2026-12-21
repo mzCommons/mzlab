@@ -286,13 +286,10 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
 
 
 def semi_text(table, s, rows):
-    """The CSV of quant.semi_estimate for a table of `rows` rows with ids 1..rows: the first row a standard, the rest estimated (written by hand: the slot only reads it)."""
-    head = "id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n"
-    lines = []
-    for i in range(1, rows + 1):
-        mz = json.loads(cli("table", "slots", str(table), "--id", str(i), "--samples", s).stdout)["mz"]
-        lines.append(f"{i},{mz!r},1,1e5,,,,,standard,,ng/mL" if i == 1 else f"{i},{mz!r},1,1e5,10,5,20,2,median,inside,ng/mL")
-    return head + "\n".join(lines) + "\n"
+    """The CSV of quant.semi_estimate of the table, written by the CLI from two standards (the first row and the last): the slot reads only what the step wrote."""
+    std = Path(table).with_name("semi_standards.csv")
+    std.write_text(f"id,conc\n1,1\n{rows},4\n")
+    return cli("quant", "semi", str(table), "--standards", str(std)).stdout
 
 
 def test_the_semi_slot_reads_the_estimates_with_the_same_bytes_in_the_wasm_the_app_and_the_cli(built, tmp_path):
@@ -317,7 +314,7 @@ def test_the_semi_slot_reads_the_estimates_with_the_same_bytes_in_the_wasm_the_a
     out = cli("table", "slots", str(table), "--id", "3", "--samples", s, "--estimates", str(csv)).stdout
     assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
     semi = next(x for x in json.loads(nat)["slots"] if x["slot"] == "semi")
-    assert semi["state"] == "filled" and semi["source"]["step"] == "quant.semi_estimate" and semi["evidence"]["estimate"] == 10 and semi["evidence"]["calibrated"] is False
+    assert semi["state"] == "filled" and semi["source"]["step"] == "quant.semi_estimate" and semi["evidence"]["estimate"] > 0 and semi["evidence"]["calibrated"] is False
     # another table's CSV: err.semi.table in the .wasm, exit 3 on the CLI
     csv.write_text("\n".join(csv.read_text().splitlines()[:-1]) + "\n")
     assert json.loads(node()["e"])["error_key"] == "err.semi.table"
