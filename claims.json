@@ -13,6 +13,17 @@
     ],
     "seen": 1797866928
   },
+  "COVERAGE-MORE-FILES": {
+    "branch": "claude/coverage-msconvert",
+    "created": 1797867645,
+    "expires": 1797896445,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reader-coverage.md"
+    ],
+    "seen": 1797867645
+  },
   "LIB-MATCH-VIEW": {
     "branch": "codex/lib-match-view",
     "checkout": "997549eec7b8402ca0dfd321be7a454f",
