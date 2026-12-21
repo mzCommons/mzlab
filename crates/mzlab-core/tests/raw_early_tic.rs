@@ -199,6 +199,11 @@ fn head_reads_inside(name: &str, bytes: &[u8]) {
             rh.scan_params_addr.max(rh.scan_trailer_addr + 4),
         ),
     ];
+    // a first record under 100 bytes: its first 40 are read to tell a sparse packet from a flat TSQ record
+    if let Some(e) = raw.scan_index.first().filter(|e| e.data_size < 100) {
+        let at = raw.data_addr + e.offset;
+        allowed.push((at, at + 40));
+    }
     // a run header and its sample info (a few KB) wherever the file puts it
     for &a in &raw.raw_file_info.preamble.run_header_addrs {
         allowed.push((a, a + 8192));
