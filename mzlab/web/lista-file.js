@@ -367,6 +367,8 @@ const noExt = (/** @type {string} */ s) => String(s).replace(/\.(mzml|mzxml|wiff
 // labels without extension and unique: the later twins get « (2)»…
 const uniqueLabels = (/** @type {{ label: string }[]} */ fs) => { const n = /** @type {Record<string, number>} */ ({}); fs.forEach(f => { n[f.label] = (n[f.label] || 0) + 1; if (n[f.label] > 1) f.label += " (" + n[f.label] + ")"; }); };
 const noFullScan = (/** @type {string} */ label, /** @type {any} */ dda) => dda ? String(label).replace(/ · Full Scan(?=[+−-]?$)/, "") : label;
+// the name the engine adds to a part of a mixed file (« · Full Scan», « · DDA», « · MS2», « · Precursor ion»...) is left out of a list row: the group header already says the mode
+const noPart = (/** @type {string} */ label) => String(label).replace(/ · (?:Full Scan|DDA|MRM|MS\d|Precursor ion|Neutral loss|Neutral gain|EMC|TDF|ER)(?=[+−-]?$)/, "");
 
 // the live spectrum of a chromatogram shows the file the user picked in the list (unless the spectrum's own file menu was used)
 function followSpectra(/** @type {any} */ f) {

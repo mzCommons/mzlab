@@ -114,7 +114,7 @@ const LIB = (() => {
   /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = async (p, q0) => (await win()).whatIs(p, q0);
   const identifyAll = async (/** @type {number} */ k) => (await win()).identifyAll(k);
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2,
+  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level >= 2 && !c.p.uv,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
   // a file opened after the one-click download whose polarity has no package yet: one notice (libreria-pick.js), only for users who used the button
   if (typeof addEventListener === "function") addEventListener("mzlab-index", (/** @type {any} */ e) => {

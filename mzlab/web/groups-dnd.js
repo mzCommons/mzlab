@@ -155,7 +155,7 @@ window.GDND = (() => {
   const openFor = (/** @type {string[]} */ bases, /** @type {string} */ g) => {
     E._grpOpen = E._grpOpen || {};
     if (g) { E._grpOpen["u:" + g] = true; return; }
-    for (const f of E.files) if (!f.gone && bases.includes(fileBase(f.file))) E._grpOpen[lrTog() ? f.kind : E.tab] = true;
+    for (const f of E.files) if (!f.gone && bases.includes(fileBase(f.file))) E._grpOpen[lrTog() ? grpOf({ ...f, ugrp: undefined }).slice(2) : E.tab] = true;
   };
   /** Puts the files of the table just before / after the row `target`: they take its group, the new order is kept (ST.order, the session) and the open files follow in the list, the legends and the exports; one undo step. @param {string[]} bases @param {string} target @param {boolean} after */
   function place(bases, target, after) {

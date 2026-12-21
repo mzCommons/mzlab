@@ -101,6 +101,8 @@ const ELEM = (() => {
       run: c => generate({ mz: c.m, sp: c.p, spec: c.a.data[0].d, polarity: c.pol }) });
     AZIONI.register({ id: "spec.fmClear", group: "gen", order: 2, views: ["spec"], visible: c => !!c.a?.hrp, available: c => !!c.p?.fm?.length, name: () => I18N.t("cx.clear"), run: c => { c.p.fm = []; draw(c.p); } });
   }
-  return { generate, takeCtx, hasCtx, copyText, bindEls, bindPeriodic, DEFAULT_ELS, parse, ser, applyTo, peakFor };
+  // the table of the elements (elements.js) is read the first time a form shows the elements in use, not at start-up
+  const data = () => typeof ELEMENTS !== "undefined" ? Promise.resolve() : loadScript("elements.js").then(() => {}, () => {});
+  return { data, generate, takeCtx, hasCtx, copyText, bindEls, bindPeriodic, DEFAULT_ELS, parse, ser, applyTo, peakFor };
 })();
 window.ELEM = ELEM;

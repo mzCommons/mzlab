@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // «Formule compatibili»: elemental composition of an ion from its exact m/z (Rust engine, /api/composition). High-resolution world only.
-// The answer is a list of CANDIDATES with their errors and checks, never an identification. Classic script, loaded after hr.js.
+// The answer is a list of CANDIDATES with their errors and checks, never an identification. Classic script, read on its first use (loadScript from composizione-voci.js).
 const COMP = (() => {
   // saved presets of the elements in use (localStorage, this browser only)
   const KEY = NOMI.KEY("comp");
@@ -84,7 +84,7 @@ const COMP = (() => {
       $("#cmp-ms2get").onclick = () => { const t = ms2Text(); if (t) $("#cmp-ms2").value = t; else toast(I18N.t("comp.sc.ms2none")); };
       $("#cmp-load").onclick = () => { $("#cmp-els").value = presets[$("#cmp-pre").value] || $("#cmp-els").value; $("#cmp-els").dispatchEvent(new Event("input")); };
       $("#cmp-save").onclick = async () => { const n = await ask(I18N.t("comp.presetName"), ""); if (!n) return; const s = rd(); s.presets = { ...(s.presets || {}), [n]: $("#cmp-els").value }; wr(s); toast(I18N.t("comp.saved")); };
-      if (window.ELEM) { ELEM.bindEls($("#cmp-elt"), $("#cmp-els")); ELEM.bindPeriodic($("#cmp-ptb"), $("#cmp-els")); }
+      if (window.ELEM) ELEM.data().then(() => { if (!document.body.contains($("#cmp-elt"))) return; ELEM.bindEls($("#cmp-elt"), $("#cmp-els")); ELEM.bindPeriodic($("#cmp-ptb"), $("#cmp-els")); });
       // «representative elements»: the usual set of organic molecules
       $("#cmp-rep").onchange = () => { if ($("#cmp-rep").checked) { $("#cmp-els").value = presets[P_CHNO]; $("#cmp-els").dispatchEvent(new Event("input")); } };
       const go = async () => {
@@ -173,12 +173,6 @@ const COMP = (() => {
       if (dda) import("./msn-elenco.js").then(m => m.tabs(f, go)).catch(() => { Q("#mt-ptree").hidden = false; go(); }); else go();
     });
   }
-  // the chromatogram menu: the fragmentation tree of a high-resolution MS2 file
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.tree", group: "lib", order: 2, views: ["chrom"], name: () => I18N.t("ctx.chrom.tree"),
-    visible: c => !!window.HR && HR.isHr(E.files[c.k], 2) && E.files[c.k].kind === ESP.ms2, run: c => tree(c.k) });
-  // the chromatogram menu: the mass error of the contaminant ions of a high-resolution MS1 file (masscal.js, loaded on first use)
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.masscal", group: "lib", order: 3, views: ["chrom"], name: () => I18N.t("ctx.chrom.masscal"),
-    visible: c => !!window.HR && HR.isHr(E.files[c.k], 1) && E.files[c.k].kind !== ESP.ms2, run: c => import("./masscal.js").then(m => m.open(c.k)) });
   return { open, tree, rd, wr, num, IONS, BUILTIN, qs, scoreParams };
 })();
 window.COMP = COMP;

@@ -23,6 +23,10 @@ window.LIVELLI_DATI = {
     "margin_min": 0.05,
     "entropy_provisional": 0.60,
     "analog_mcos_min": 0.60,
+    "few_peaks_max": 6,
+    "few_shared_min": 2,
+    "few_share_min": 0.5,
+    "few_explained_min": 0.6,
     "std_rt_max": 0.1,
     "std_entropy_min": 0.8,
     "std_ppm_max": 5

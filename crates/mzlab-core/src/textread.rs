@@ -124,6 +124,11 @@ fn readings(typed: &str, ctx: &Ctx) -> (Vec<Reading>, Vec<&'static str>, Option<
             Err(f) if before == 0 => fails.push(f),
             Err(_) => {}
         }
+    } else if before == 0 && expr::only_signs(typed) {
+        // `(`, `+` or `)` alone: still an expression (the calculator keeps its keypad); the failure says what is missing
+        if let Err(f) = expr::eval(typed, ctx.ans) {
+            fails.push(f);
+        }
     }
     formula::read(typed, ctx, &mut all, &mut fails);
     structure::read(typed, &mut all, &mut fails);

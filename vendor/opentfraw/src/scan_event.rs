@@ -120,6 +120,52 @@ impl ScanEventTable {
         self.get(0)
     }
 
+    /// The positions of the events that hold what no instrument writes: a preamble whose polarity, mode, MS power, scan type and ionization bytes are
+    /// mostly codes nobody defines (one unknown code is an acquisition mode this reader does not name; three of five is junk), or a reaction with a
+    /// precursor or an energy that is not a finite number in a mass range. Each distinct preamble is judged once. Layouts before the Thermo 57 files
+    /// put these bytes elsewhere: none is judged there (`min_version`).
+    pub fn implausible(&self, min_version: u32, version: u32) -> Vec<usize> {
+        if version < min_version {
+            return Vec::new();
+        }
+        let bad_preset: Vec<bool> = self
+            .presets
+            .iter()
+            .map(|p| {
+                [
+                    p.polarity().is_none(),
+                    p.scan_mode().is_none(),
+                    p.ms_power_unknown(),
+                    p.scan_type().is_none(),
+                    p.ionization().is_none(),
+                ]
+                .iter()
+                .filter(|&&unknown| unknown)
+                .count()
+                    >= 3
+            })
+            .collect();
+        let bad_reaction = |r: &Reaction| {
+            !(r.precursor_mz.is_finite()
+                && (0.0..=1e5).contains(&r.precursor_mz)
+                && r.energy.is_finite()
+                && r.energy.abs() <= 1e5)
+        };
+        (0..self.len())
+            .filter(|&i| {
+                let from = if i == 0 {
+                    0
+                } else {
+                    self.reactions_end[i - 1] as usize
+                };
+                bad_preset[self.preset_of[i] as usize]
+                    || self.reactions[from..self.reactions_end[i] as usize]
+                        .iter()
+                        .any(bad_reaction)
+            })
+            .collect()
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = ScanEvent> + '_ {
         (0..self.len()).filter_map(|i| self.get(i))
     }
@@ -1042,5 +1088,53 @@ pub(crate) mod counted_tests {
             (50.0, 340.0)
         );
         assert_eq!(ms8.coefficients, vec![1.5]);
+    }
+}
+
+#[cfg(test)]
+mod implausible_tests {
+    use super::*;
+
+    fn event(bytes: Vec<u8>, precursors: &[f64]) -> ScanEvent {
+        ScanEvent {
+            preamble: ScanEventPreamble { bytes },
+            reactions: precursors
+                .iter()
+                .map(|&p| Reaction {
+                    precursor_mz: p,
+                    unknown_double: 0.0,
+                    energy: 30.0,
+                    unknown_long1: 0,
+                    unknown_long2: 0,
+                })
+                .collect(),
+            fraction_collectors: Vec::new(),
+            coefficients: Vec::new(),
+            voltages: Vec::new(),
+        }
+    }
+
+    /// A positive, centroid, MS2, full scan, ESI preamble.
+    fn sound() -> Vec<u8> {
+        let mut b = vec![0u8; 136];
+        b[4] = 1;
+        b[6] = 2;
+        b[11] = 3;
+        b
+    }
+
+    #[test]
+    fn junk_events_are_found_and_the_odd_real_codes_are_not() {
+        let mut t = ScanEventTable::with_capacity(5);
+        t.push(event(sound(), &[445.12])); // 0 sound
+        t.push(event(vec![0xAB; 136], &[])); // 1 junk preamble
+        t.push(event(sound(), &[f64::from_bits(0xABAB_ABAB_ABAB_ABAB)])); // 2 junk precursor
+        let mut one_code = sound();
+        one_code[6] = 9; // MS9 and above: a real order this reader does not name
+        t.push(event(one_code, &[])); // 3 one unknown code: not junk
+        t.push(event(sound(), &[-3.0])); // 4 negative precursor
+        assert_eq!(t.implausible(57, 66), vec![1, 2, 4]);
+        // the layouts before 57 put the codes elsewhere: nothing is judged
+        assert!(t.implausible(57, 50).is_empty());
     }
 }

@@ -40,9 +40,21 @@ function fileComparator(list, conc = concMgL) {
 // a sorted copy (stable; the input is not changed)
 function orderFiles(list) { const c = fileComparator(list); return list.map((f, i) => [f, i]).sort((x, y) => c(x[0], y[0]) || x[1] - y[1]).map(x => x[0]); }
 
-// group of a high-resolution file in the file list (one place): a single scan or constant RT -> infusion; MS1 + the MS2 it triggered in the same
-// file (both parts of the file) -> dda; only scans with a precursor -> ms2; otherwise (no MS2, scans without precursor) -> full
-function hrGroup(f) { return f.ugrp ? "u:" + f.ugrp : f.infusion ? "infusion" : f.kind === "ms2" && !f.dda ? "ms2" : "full"; }
+// acquisition mode of a file, the group it takes in the file list (one place): the engine's `mode` (same word for every maker: full, sim, dda, dia, prm,
+// mrm, ms2, scan, msn, infusion, uv, analog, empty); the kind the student set by hand wins, an infusion stays one, and a session saved before
+// `mode` existed falls back to its kind (a DDA file is `dda`)
+function modeOf(f) {
+  if (f.manual) return f.kind;
+  if (f.infusion) return "infusion";
+  return f.mode || (f.dda ? "dda" : f.kind === "pda" ? "uv" : f.kind);
+}
+// the acquisition modes of the engine (`info.mode`) are also the groups of the file list: their labels, "hr.<mode>" keys and the levels of the product-ion one
+const MODES = ["full", "sim", "dda", "dia", "prm", "mrm", "ms2", "scan", "msn", "infusion", "uv", "analog", "empty"];
+const msLv = (/** @type {any[]} */ fs) => [...new Set(fs.map(f => "MS" + (f.lv || 2)))].sort().join("/");
+const modeLabel = (/** @type {string} */ m, /** @type {any[]} */ fs = []) => m === "ms2" ? I18N.t("files.group.ms2", { ms: msLv(fs) }) : I18N.t(`files.mode.${m}`);
+const GRP_HR = /** @type {Record<string, (fs: any[]) => string>} */ (Object.fromEntries(MODES.map(m => ["hr." + m, (/** @type {any[]} */ fs) => modeLabel(m, fs)])));
+const grpLabel = (/** @type {string} */ g, /** @type {any[]} */ fs = []) => g.startsWith("u:") ? g.slice(2) : /^(m|hr)\./.test(g) ? modeLabel(g.replace(/^(m|hr)\./, ""), fs) : ["standard", "sample", "blank"].includes(g) ? I18N.t(`files.group.${g}`) : g; // group of a high-resolution file in the file list: its user group, else its acquisition mode
+function hrGroup(f) { return f.ugrp ? "u:" + f.ugrp : modeOf(f); }
 // the physical file of an entry of the session ("x.mzML#MS2" is a part of "x.mzML")
 const fileBase = name => String(name).split("#")[0];
 
@@ -99,4 +111,4 @@ const fmtTimeList = min => min == null ? "" : timeShown(min, listUnit(min)) + " 
 // the tag beside the name of a file in the list, for a file whose type has no time text of its own (SIM, MRM, MS2...): only when the name or the table gave a time
 const timeBadge = min => { const tag = timeTagUnit(min), ttl = EH(I18N.t("files.time.title", { t: tag })); return tag ? `<abbr class="ftag" title="${ttl}" aria-label="${ttl}">${EH(tag)}</abbr>` : ""; };
 
-if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, hrGroup, fileBase, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, timeTagUnit, timeBadge };
+if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, timeTagUnit, timeBadge };
