@@ -266,30 +266,5 @@
       "tests/test_dda_trio_layout.py"
     ],
     "seen": 1797852839
-  },
-  "RAW-SILENT-READS": {
-    "branch": "claude/project-thread-x9j44h",
-    "checkout": "d89559f023ea42e28a05b56a1df5db28",
-    "created": 1797853623,
-    "expires": 1797882423,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/file_index_cmd.rs",
-      "crates/mzlab-cli/src/items_cmd.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/recovery-cases.md",
-      "tests/test_recovery_cases.py",
-      "tools/recovery_cases.py",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/robust.rs",
-      "vendor/opentfraw/src/scan_event.rs"
-    ],
-    "seen": 1797853623
   }
 }
