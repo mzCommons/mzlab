@@ -17,7 +17,8 @@ usage: mzlab-cli file index FILE... [--sample ID] [--threads N] [--out PATH]
   --threads N threads one index takes (a Thermo .raw decodes its scans on N - 2 of them from 4 up; fewer: one); default the cores; the bytes do not change
   --out PATH  write there instead of the standard output
 the cache is the global flag `--cache DIR` or the variable MZLAB_CACHE (one of them is required); the other file commands reuse the entries with it,
-and say `index reused` or `index built` on the standard error";
+and say `index reused` or `index built` on the standard error
+exit 3: a file was read only in part (cut, or scans left out); the index is kept and the answer is whole, stderr says how many spectra were read";
 
 /// The `files[]` member of one file.
 fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Result<String> {
