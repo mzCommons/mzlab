@@ -153,133 +153,137 @@ class Audit:
             return False
         return True
 
-    def mgf(self, path, kind, source):
-        sha = source["sha256"]
-        if not self.check_file(path, sha, kind):
-            return
-        match = extra.MSNLIB_FILE.search(path.name) if kind == "msnlib" else None
-        counts = Counter()
-        with path.open("rb") as stream:
-            for ordinal, (offset, raw, complete) in enumerate(mgf_records(stream)):
-                lines = [extra.decode_line(line) for line in raw.splitlines()]
-                fields = extra.fields(lines if complete else lines + [""])
-                pol = match.group(1) if match else extra.polarity(fields)
-                peaks = sum(s[:1].isdigit() for s in lines[1:])
-                if complete:
-                    gate, reason, group = classify(kind, pol, fields, lines)
-                    counts["raw"] += 1
-                    counts[gate] += 1
-                    counts["skipped"] += gate in ("skipped_polarity", "skipped_filter")
-                else:
-                    reason, group = "incomplete", None
-                    counts["incomplete"] += 1
-                self.record(kind, pol, reason, group, peaks, fields, raw,
-                            {"source_sha256": sha, "ordinal": ordinal, "offset": offset, "length": len(raw)})
-        self.files[-1]["baseline"] = counts
-        for key in (*extra.COUNT_KEYS, "kept"):
-            if counts[key] != source.get(key):
-                self.errors.append(f"{kind}: {key} mismatch for {sha}")
 
-    def massbank(self, path):
-        if not self.check_file(path, packages.ZIP_SHA256, "massbank"):
-            return
-        with zipfile.ZipFile(path) as archive:
-            for i, member in enumerate(archive.infolist()):
-                name = member.filename.rsplit("/", 1)[-1]
-                if member.is_dir() or not (name.startswith("MSBNK-") and name.endswith(".txt")):
-                    continue
-                raw = archive.read(member)
-                text = raw.decode("utf-8", "replace")
-                kept = packages.keep(text)
-                mode = packages._ms(text, "ION_MODE") or ""
-                pol = {"POSITIVE": "pos", "NEGATIVE": "neg"}.get(mode.upper())
-                if kept:
-                    reason = "ei" if kept[0] == "ei" else "baseline"
-                elif packages.licence_of(text) not in packages.KEEP_LICENSES:
-                    reason = "terms"
-                else:
-                    reason = "technical"
-                fields = {"ACCESSION": packages._field(text, "ACCESSION:"), "INCHI": packages._field(text, "CH$IUPAC:")}
-                key = re.search(r"^CH\$LINK:\s*INCHIKEY\s+(\S+)", text, re.M)
-                if key:
-                    fields["INCHIKEY"] = key.group(1)
-                peaks = sum(line.lstrip()[:1].isdigit() for line in text.partition("PK$PEAK:")[2].splitlines())
-                self.record("massbank", pol, reason, "massbank" if reason == "baseline" else None, peaks,
-                            fields, raw, {"source_sha256": packages.ZIP_SHA256, "member": i})
+def mgf(audit, path, kind, source):
+    sha = source["sha256"]
+    if not audit.check_file(path, sha, kind):
+        return
+    match = extra.MSNLIB_FILE.search(path.name) if kind == "msnlib" else None
+    counts = Counter()
+    with path.open("rb") as stream:
+        for ordinal, (offset, raw, complete) in enumerate(mgf_records(stream)):
+            lines = [extra.decode_line(line) for line in raw.splitlines()]
+            fields = extra.fields(lines if complete else lines + [""])
+            pol = match.group(1) if match else extra.polarity(fields)
+            peaks = sum(s[:1].isdigit() for s in lines[1:])
+            if complete:
+                gate, reason, group = classify(kind, pol, fields, lines)
+                counts["raw"] += 1
+                counts[gate] += 1
+                counts["skipped"] += gate in ("skipped_polarity", "skipped_filter")
+            else:
+                reason, group = "incomplete", None
+                counts["incomplete"] += 1
+            audit.record(kind, pol, reason, group, peaks, fields, raw,
+                        {"source_sha256": sha, "ordinal": ordinal, "offset": offset, "length": len(raw)})
+    audit.files[-1]["baseline"] = counts
+    for key in (*extra.COUNT_KEYS, "kept"):
+        if counts[key] != source.get(key):
+            audit.errors.append(f"{kind}: {key} mismatch for {sha}")
 
-    def inputs(self, manifest, directory):
-        if manifest["pin"] != extra.pin() or manifest.get("profile") not in (None, expanded.PROFILE):
-            self.errors.append("unknown source policy or profile")
-            return
-        entries = manifest["packages"]
-        for kind in ("msnlib", "gnps"):
-            pos, neg = (entries.get(f"{kind}-{pol}", {}) for pol in ("pos", "neg"))
-            files = pos.get("sources")
-            if not files or files != neg.get("sources"):
-                self.errors.append(f"{kind}: missing or inconsistent source list")
+
+def read_massbank(audit, path):
+    if not audit.check_file(path, packages.ZIP_SHA256, "massbank"):
+        return
+    with zipfile.ZipFile(path) as archive:
+        for i, member in enumerate(archive.infolist()):
+            name = member.filename.rsplit("/", 1)[-1]
+            if member.is_dir() or not (name.startswith("MSBNK-") and name.endswith(".txt")):
                 continue
-            self.sources[kind] = files
-            seen = set()
-            for source in files:
-                name = source["file"]
-                if not name or Path(name).name != name or name in seen or not re.fullmatch("[a-f0-9]{64}", source["sha256"]):
-                    self.errors.append(f"{kind}: invalid or duplicate source entry")
-                    continue
-                seen.add(name)
-                path = directory / name
-                if path.is_symlink() or not path.is_file():
-                    self.errors.append(f"{kind}: missing or unsafe input {source['sha256']}")
-                    continue
-                self.mgf(path, kind, source)
-        groups = (*MEASURED[1:], PSEUDO) if manifest.get("profile") else BASE[1:]
-        for group in groups:
-            for pol in ("pos", "neg"):
-                key = f"{group}-{pol}"
-                entry = entries.get(key, {})
-                if entry and entry.get("sources") != self.sources.get(group.split("-")[0]):
-                    self.errors.append(f"{key}: inconsistent provenance")
-                if entry.get("records", 0) != self.groups.get((group, pol), {}).get("records", 0):
-                    self.errors.append(f"{key}: record count mismatch")
+            raw = archive.read(member)
+            text = raw.decode("utf-8", "replace")
+            kept = packages.keep(text)
+            mode = packages._ms(text, "ION_MODE") or ""
+            pol = {"POSITIVE": "pos", "NEGATIVE": "neg"}.get(mode.upper())
+            if kept:
+                reason = "ei" if kept[0] == "ei" else "baseline"
+            elif packages.licence_of(text) not in packages.KEEP_LICENSES:
+                reason = "terms"
+            else:
+                reason = "technical"
+            fields = {"ACCESSION": packages._field(text, "ACCESSION:"), "INCHI": packages._field(text, "CH$IUPAC:")}
+            key = re.search(r"^CH\$LINK:\s*INCHIKEY\s+(\S+)", text, re.M)
+            if key:
+                fields["INCHIKEY"] = key.group(1)
+            peaks = sum(line.lstrip()[:1].isdigit() for line in text.partition("PK$PEAK:")[2].splitlines())
+            audit.record("massbank", pol, reason, "massbank" if reason == "baseline" else None, peaks,
+                        fields, raw, {"source_sha256": packages.ZIP_SHA256, "member": i})
 
-    def compare(self, catalog, massbank):
-        """Report net differences only. Contributor totals cannot attribute individual parser or merge losses."""
-        rows = []
+
+def inputs(audit, manifest, directory):
+    if manifest["pin"] != extra.pin() or manifest.get("profile") not in (None, expanded.PROFILE):
+        audit.errors.append("unknown source policy or profile")
+        return
+    entries = manifest["packages"]
+    for kind in ("msnlib", "gnps"):
+        pos, neg = (entries.get(f"{kind}-{pol}", {}) for pol in ("pos", "neg"))
+        files = pos.get("sources")
+        if not files or files != neg.get("sources"):
+            audit.errors.append(f"{kind}: missing or inconsistent source list")
+            continue
+        audit.sources[kind] = files
         seen = set()
-        for pkg in catalog["libraries"]:
-            key = pkg["id"]
-            group, _, pol = key.rpartition("-")
-            if pol not in ("pos", "neg") or group not in ("mzlab", "mzlab-expanded", *MEASURED[3:]):
+        for source in files:
+            name = source["file"]
+            if not name or Path(name).name != name or name in seen or not re.fullmatch("[a-f0-9]{64}", source["sha256"]):
+                audit.errors.append(f"{kind}: invalid or duplicate source entry")
                 continue
-            if key in seen:
-                self.errors.append(f"{key}: duplicate package")
-            seen.add(key)
-            counts = pkg["contributors"]
-            if sum(counts.values()) != pkg["spectra"]:
-                self.errors.append(f"{key}: contributor sum mismatch")
-            for label, src in LABELS.items():
-                if src == "massbank" and not massbank:
+            seen.add(name)
+            path = directory / name
+            if path.is_symlink() or not path.is_file():
+                audit.errors.append(f"{kind}: missing or unsafe input {source['sha256']}")
+                continue
+            mgf(audit, path, kind, source)
+    groups = (*MEASURED[1:], PSEUDO) if manifest.get("profile") else BASE[1:]
+    for group in groups:
+        for pol in ("pos", "neg"):
+            key = f"{group}-{pol}"
+            entry = entries.get(key, {})
+            if entry and entry.get("sources") != audit.sources.get(group.split("-")[0]):
+                audit.errors.append(f"{key}: inconsistent provenance")
+            if entry.get("records", 0) != audit.groups.get((group, pol), {}).get("records", 0):
+                audit.errors.append(f"{key}: record count mismatch")
+
+
+def compare(audit, catalog, massbank):
+    """Report net differences only. Contributor totals cannot attribute individual parser or merge losses."""
+    rows = []
+    seen = set()
+    for pkg in catalog["libraries"]:
+        key = pkg["id"]
+        group, _, pol = key.rpartition("-")
+        if pol not in ("pos", "neg") or group not in ("mzlab", "mzlab-expanded", *MEASURED[3:]):
+            continue
+        if key in seen:
+            audit.errors.append(f"{key}: duplicate package")
+        seen.add(key)
+        counts = pkg["contributors"]
+        if sum(counts.values()) != pkg["spectra"]:
+            audit.errors.append(f"{key}: contributor sum mismatch")
+        for label, src in LABELS.items():
+            if src == "massbank" and not massbank:
+                continue
+            if group.startswith("msnlib-"):
+                if src != "msnlib":
                     continue
-                if group.startswith("msnlib-"):
-                    if src != "msnlib":
-                        continue
-                    src = group
-                before = self.groups.get((src, pol), {}).get("records", 0)
-                after = counts.get(label, 0)
-                if after > before or after < 0 or (before and label not in counts):
-                    self.errors.append(f"{key}: inconsistent contributor {label}")
-                rows.append({"package": key, "source": src, "before_build": before, "published": after,
-                             "net_removed": before - after})
-        if not rows:
-            self.errors.append("no comparable packages")
-        return rows
+                src = group
+            before = audit.groups.get((src, pol), {}).get("records", 0)
+            after = counts.get(label, 0)
+            if after > before or after < 0 or (before and label not in counts):
+                audit.errors.append(f"{key}: inconsistent contributor {label}")
+            rows.append({"package": key, "source": src, "before_build": before, "published": after,
+                         "net_removed": before - after})
+    if not rows:
+        audit.errors.append("no comparable packages")
+    return rows
 
 
 def audit(manifest, directory, *, ledger=None, massbank=None, catalog=None):
     a = Audit(ledger)
     if massbank:
-        a.massbank(massbank)
-    a.inputs(manifest, directory)
-    comparison = a.compare(catalog, massbank) if catalog is not None else None
+        read_massbank(a, massbank)
+    inputs(a, manifest, directory)
+    comparison = compare(a, catalog, massbank) if catalog is not None else None
     return {"schema": "library-source-audit/1", "policy": manifest["pin"], "profile": manifest.get("profile"),
             "msnlib_release": extra.MSNLIB_DOI, "massbank_release": packages.VERSION if massbank else None,
             "files": a.files,
