@@ -14,6 +14,8 @@ pub struct Notes {
     pub unmatched: usize,
     /// Chosen lists left out because they are not background lists.
     pub skipped: Vec<String>,
+    /// The run was given library hits: the rows carry the spectrum evidence.
+    pub ms2: bool,
 }
 
 /// Every automatic choice of the run, in words.
@@ -47,6 +49,12 @@ fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<
             notes.skipped.join(", ")
         ));
     }
+    if notes.ms2 {
+        choices.push(format!(
+            "library hits given: a matched row whose best hit is in the contaminant set and has an entropy of at least {} and {} shared peaks is mass+spectrum; a hit under the cut leaves the level and shows its numbers; a hit outside the set is shown as the identity of the row",
+            p.ms2_entropy, p.ms2_peaks
+        ));
+    }
     choices.push("no row is removed or renamed; a row that matches nothing is not listed; identities are not consulted".into());
     choices
 }
@@ -68,6 +76,10 @@ pub fn to_json(
     o.raw(",\"polarity\":").int(i64::from(p.polarity));
     o.raw(",\"blank_fold\":").num(p.blank_fold);
     o.raw(",\"min_series\":").int(p.min_series as i64);
+    if notes.ms2 {
+        o.raw(",\"ms2_entropy\":").num(p.ms2_entropy);
+        o.raw(",\"ms2_peaks\":").int(p.ms2_peaks as i64);
+    }
     o.raw(",\"lists\":[");
     for (k, l) in p.lists.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).str(l);
@@ -81,7 +93,12 @@ pub fn to_json(
     o.raw(",\"summary\":{\"rows\":").int(t.len() as i64);
     o.raw(",\"ions\":").int(n_ions as i64);
     o.raw(",\"matched\":").int(hits.len() as i64);
-    for level in ["mass", "mass+blank", "mass+series"] {
+    let levels: &[&str] = if notes.ms2 {
+        &["mass", "mass+blank", "mass+series", "mass+spectrum"]
+    } else {
+        &["mass", "mass+blank", "mass+series"]
+    };
+    for &level in levels {
         let n = hits.iter().filter(|h| h.level == level).count();
         o.raw(",").str(level).raw(":").int(n as i64);
     }
@@ -105,7 +122,11 @@ pub fn to_json(
         o.raw(",\"bg_ppm\":").num(round(h.ppm, 3));
         o.raw(",\"bg_da\":").num(round(h.da, 5));
         o.raw(",\"bg_level\":").str(h.level);
-        o.raw(",\"bg_reason\":").str(&h.reason).raw("}");
+        o.raw(",\"bg_reason\":").str(&h.reason);
+        if let Some(e) = &h.ms2 {
+            e.write(&mut o);
+        }
+        o.raw("}");
     }
     o.raw("]}");
     o.0

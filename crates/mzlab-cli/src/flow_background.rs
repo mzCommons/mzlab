@@ -5,6 +5,7 @@ use crate::flow::{read_one, write_made, Exec, FileRunner};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
+use mzlab_feat::background::Ms2;
 
 /// The lab list of background ions (one file for the page and the program).
 const LISTS: &[u8] = include_bytes!("../../../mzlab/web/contaminanti.json");
@@ -13,8 +14,13 @@ pub(crate) const EXECUTORS: &[(&str, Exec)] =
     &[("table.background", Exec::File("report", background_job))];
 
 /// The `background/1` text of `table` under the parameters of the job; `samples` empty = no blank rule.
-pub fn background_text(job: &Job, table: &[u8], samples: &[u8]) -> Result<String> {
-    mzlab_feat::background::background_text(&job.resolved.params, table, samples, LISTS)
+pub fn background_text(
+    job: &Job,
+    table: &[u8],
+    samples: &[u8],
+    ms2: Option<Ms2>,
+) -> Result<String> {
+    mzlab_feat::background::background_text_ms2(&job.resolved.params, table, samples, LISTS, ms2)
 }
 
 fn background_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
@@ -25,10 +31,19 @@ fn background_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     } else {
         Vec::new()
     };
+    let file = |port: &str| -> Result<Vec<u8>> {
+        if has(port) {
+            Ok(read_one(r, job, port)?.1)
+        } else {
+            Ok(Vec::new())
+        }
+    };
+    let (hits, keys) = (file("hits")?, file("keys")?);
+    let ms2 = Ms2::of(&hits, &keys)?;
     write_made(
         r,
         job,
-        background_text(job, &table.1, &samples)?,
+        background_text(job, &table.1, &samples, ms2)?,
         DataType::Report,
     )
 }
