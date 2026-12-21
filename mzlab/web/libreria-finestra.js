@@ -86,7 +86,11 @@ function thrBind(/** @type {HTMLElement} */ root, /** @type {() => void} */ agai
 }
 async function copyTable(/** @type {string[]} */ h, /** @type {any[][]} */ rs, /** @type {any} */ meta, /** @type {(s: string) => void} */ msg) {
   if (!rs.length) return msg(t("lib.nothingCopy"));
-  const f = (/** @type {unknown} */ v) => (typeof v === "number" ? String(+v.toFixed(3)) : String(v ?? ""));
+  const f = (/** @type {unknown} */ v) => {
+    if (typeof v === "number") return String(v);
+    const text = String(v ?? "").replace(/[\t\r\n]/g, " ");
+    return /^\s*[=+@-]/.test(text) ? "'" + text : text;
+  };
   const tsv = PROV.tsv(h.join("\t") + "\n" + rs.map(r => r.map(f).join("\t")).join("\n"), meta);      // not awaited: Safari takes the clipboard only while the click runs
   const html = `<table><tr>${h.map(x => `<th>${EHt(x)}</th>`).join("")}</tr>${rs.map(r => `<tr>${r.map(v => `<td>${EHt(f(v))}</td>`).join("")}</tr>`).join("")}</table>`;
   try {
@@ -288,13 +292,20 @@ function dlBind(/** @type {View} */ V) {
   const p = ctx.p, file = p ? undefined : String((q.f && (q.f.label || q.f.file)) || ""), meta = { p, table: "library-analogs", file };
   const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided")];
   const rowsOf = () => { const [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", i === 0 ? pr : "", i === 0 ? de : ""]) : []; };
-  $("#lw-copy").onclick = () => { $("#lw-dl").removeAttribute("open"); copyTable(hd, rowsOf(), meta, msg); };
+  const analogHead = ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")];
+  const analogRows = () => st.an && st.res?.libs ? st.an.results.map((/** @type {any} */ r, /** @type {number} */ i) =>
+    [i + 1, r.name, +r.delta.toFixed(4), deltaKnown(r.delta) || "", r.mcos, r.matched, r.shifted, r.lib]) : [];
+  $("#lw-copy").onclick = () => {
+    $("#lw-dl").removeAttribute("open");
+    if (st.tab === "an") copyTable(analogHead, analogRows(), meta, msg);
+    else copyTable(hd, rowsOf(), meta, msg);
+  };
   $("#lw-xlsx").onclick = () => {
     $("#lw-dl").removeAttribute("open");
-    const rs = rowsOf(); if (!rs.length) return msg(t("lib.nothingSave"));
-    const an = st.an ? st.an.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, +r.delta.toFixed(4), deltaKnown(r.delta) || "", r.mcos, r.matched, r.shifted, r.lib]) : [];
+    const rs = rowsOf(), an = analogRows();
+    if (!rs.length && !an.length) return msg(t("lib.nothingSave"));
     dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
-      { name: t("lib.what.sheetAn"), head: ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")], rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file });
+      { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], meta);
   };
 }
 
@@ -339,7 +350,7 @@ function showQuery(q, ctx) {
     try {
       const [a, b] = await Promise.all([L.call("search", { peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
       if (id !== search || !detail.isConnected) return;
-      st.res = a; st.an = b; msg(a.libs ? t("lib.results", { n: a.results.length, ms: Math.round(performance.now() - t0) }) : "");
+      st.res = a; st.an = b; msg(a.libs ? `${t("lw.result.spectra")} ${a.results.length} · ${t("lib.what.sheetAn")} ${b.results.length} · ${Math.round(performance.now() - t0)} ms` : "");
       // no identity candidate: the analogs open first
       if (a.libs && (!a.results.length || st.tab === "an") && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
     } catch (e) { if (id !== search || !detail.isConnected) return; st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }

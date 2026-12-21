@@ -33,6 +33,8 @@ def export_matrix(pg):
             pg.click("#lw-go")
             pg.wait_for_function("""() => document.querySelector('#lw-list').childElementCount > 0 &&
               document.querySelector('#lw-msg').textContent !== I18N.t('lib.searching')""")
+            status = pg.inner_text("#lw-msg")
+            assert f"Candidate spectra {identities} · Analogs {analogs} · " in status, status
             if not identities and not analogs:
                 pg.click("#lw-dl summary")
                 pg.click("#lw-xlsx")
@@ -60,7 +62,9 @@ def export_matrix(pg):
             pg.click("#lw-copy")
             pg.wait_for_function("() => typeof window.libraryExportText === 'string'", timeout=5000)
             copied = pg.evaluate("window.libraryExportText")
-            assert ("Analog sample" in copied) == bool(analogs), (identities, analogs, copied)
+            assert ("Analog sample" in copied) == bool(analogs), (identities, analogs)
+            if analogs:
+                assert "\t-12.1234\t" in copied
             assert ("Voce di prova" in copied or "Gemella di prova" in copied) == (not analogs)
     finally:
         pg.evaluate("() => { restoreLibraryExport(); delete window.restoreLibraryExport; delete window.libraryExportText; delete window.libraryTestLimits; }")

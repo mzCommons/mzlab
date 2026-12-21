@@ -167,6 +167,7 @@ I18N.add("en", {
   "lib.an.noFormula": "(no simple formula)",
   "lib.checkTol": "Check the precursor and the tolerances.",
   "lib.searching": "searching…",
+  "lw.result.spectra": "Candidate spectra",
   "lib.results": "{n, plural, one {# result} other {# results}} in {ms} ms",
   "lib.error": "Error: {message}",
   "lib.nothingCopy": "Nothing to copy.",
