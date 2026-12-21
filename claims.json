@@ -252,20 +252,6 @@
     ],
     "seen": 1797852839
   },
-  "PBAR-CHIP-NAME": {
-    "branch": "claude/project-thread-yr2x86",
-    "checkout": "49d65abc3cb34f35b288475febed48d3",
-    "created": 1797854470,
-    "expires": 1797883270,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-pbar.css",
-      "mzlab/web/pbar.js",
-      "tests_e2e/e2e_pbar.py"
-    ],
-    "seen": 1797854470
-  },
   "RAW-SILENT-READS": {
     "branch": "claude/project-thread-x9j44h",
     "checkout": "d89559f023ea42e28a05b56a1df5db28",
