@@ -172,6 +172,28 @@
     ],
     "seen": 1797852828
   },
+  "OPEN-PROGRESS": {
+    "branch": "codex/sidebar-progress",
+    "created": 1797852849,
+    "expires": 1797896049,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/tic-provisional.md",
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/conversione.js",
+      "mzlab/web/tic-provvisorio.js",
+      "mzlab/web/upload-rows.js",
+      "mzlab/web/xic-provvisorio.js",
+      "tests/test_carica_chiaro.py",
+      "tests/test_conversione.py",
+      "tests/test_righe_carico.py",
+      "tests_e2e/e2e_progresso.py",
+      "tests_e2e/e2e_tic_provvisorio.py",
+      "tests_e2e/e2e_xic_provvisorio.py"
+    ],
+    "seen": 1797852849
+  },
   "OPEN-TRIO": {
     "branch": "codex/dda-trio",
     "created": 1797852839,
