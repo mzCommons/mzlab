@@ -173,6 +173,7 @@
   },
   "OPEN-FIRST-SCAN": {
     "branch": "codex/early-child",
+    "checkout": "400ea8d220134a3c82676aa2074aaeeb",
     "created": 1797852828,
     "expires": 1797896028,
     "lease": 43200,
