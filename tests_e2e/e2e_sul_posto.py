@@ -52,9 +52,11 @@ try:
             try: wait_for_js(a, DONE, 240000)
             except Exception as e: raise AssertionError((a.evaluate(WALK), str(e)[:80], a.evaluate(WHY)))
             assert not a.evaluate("document.getElementById('quotadlg')?.open === true"), "the question was asked though the index fits"
+            try: wait_for_js(a, "(" + WALK + ").then(o => 'idx/grande.mzML.sul' in o)", 20000)       # the marker is written before the notice: if it is not there in 20 s it is lost, not late
+            except Exception: pass
             o = a.evaluate(WALK)
             assert "files/grande.mzML" not in o, ("a copy was written", o)
-            assert "idx/grande.mzML.mzidx" in o and "idx/grande.mzML.sul" in o, o
+            assert "idx/grande.mzML.mzidx" in o and "idx/grande.mzML.sul" in o, (o, a.evaluate(WHY), a.evaluate("window.__notes"))
             assert not [k for k in o if k.endswith(".part")], o
             assert a.evaluate("document.querySelectorAll('#unopen .fail, #unopen .quota-note, #flst .fl.up.err').length") == 0, a.evaluate("document.getElementById('unopen')?.innerText || ''")
             want = a.evaluate("I18N.t('load.sulPosto', { name: 'grande.mzML' })")
