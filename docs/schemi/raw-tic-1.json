@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "raw-tic/1",
-  "title": "raw-tic/1: the TIC a file declares, without an index or a hash, `mzlab-cli raw tic`",
-  "description": "Per file: the retention times (min) and TIC of its MS1 scans in order (every scan when none is MS1), the trace the site and the app draw while the file loads. `source` scan_head: a Thermo .raw read from its scan index and scan events alone (no trailer, log or scan data); index: the reader's index of any other file, or a .raw whose head cannot say the levels. The file is not hashed: `provenance.files[].sha256` is empty. Code: crates/mzlab-cli/src/raw_tic_cmd.rs, crates/mzlab-core/src/rawreader/early.rs.",
+  "title": "raw-tic/1: the TIC a file declares, without an index or a hash, `mzlab-cli raw info --tic`",
+  "description": "Per file: the retention times (min) and TIC of its MS1 scans in order (every scan when none is MS1), the trace the site and the app draw while the file loads. `source` scan_head: a Thermo .raw read from its scan index and scan events alone (no trailer, log or scan data); index: the reader's index of any other file, or a .raw whose head cannot say the levels. The file is not hashed: `provenance.files[].sha256` is empty. Code: crates/mzlab-cli/src/raw_tic_cmd.rs, crates/mzlab-core/src/rawreader/early.rs. With --scan child:apex, child:K or child:@RT the selected scan is the parent candidate. Only its immediate dependent MS2 with a verified link and matching polarity is returned. A null child gives exit 5 with the document in error/1.report or --out unless another error takes precedence.",
   "type": "object",
   "required": [
     "schema",
@@ -64,9 +64,40 @@
                     "null"
                   ]
                 }
+              },
+              "scan_source": {
+                "enum": [
+                  "scan_head",
+                  "reader"
+                ]
+              },
+              "scan": {
+                "$ref": "#/$defs/scan",
+                "unevaluatedProperties": false
+              },
+              "child": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/child"
+                  }
+                ]
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "dependentRequired": {
+              "scan": [
+                "scan_source"
+              ],
+              "scan_source": [
+                "scan"
+              ],
+              "child": [
+                "scan"
+              ]
+            }
           },
           {
             "type": "object",
@@ -205,5 +236,127 @@
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "scan": {
+      "type": "object",
+      "required": [
+        "schema",
+        "k",
+        "scans",
+        "rt",
+        "level",
+        "polarity",
+        "profile",
+        "filter",
+        "id",
+        "n",
+        "mz",
+        "intensity"
+      ],
+      "properties": {
+        "schema": {
+          "const": "early_scan/1"
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scans": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rt": {
+          "type": "number"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "polarity": {
+          "type": "integer"
+        },
+        "profile": {
+          "type": "boolean"
+        },
+        "filter": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mz": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "intensity": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "child": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/scan"
+        },
+        {
+          "type": "object",
+          "required": [
+            "parent",
+            "parentSource",
+            "prec",
+            "lo",
+            "hi"
+          ],
+          "properties": {
+            "parent": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "parentSource": {
+              "enum": [
+                "dependent",
+                "master"
+              ]
+            },
+            "prec": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "lo": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hi": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "level": {
+              "const": 2
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
 }
