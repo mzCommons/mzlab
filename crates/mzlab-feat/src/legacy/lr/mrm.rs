@@ -129,9 +129,12 @@ fn ion_of(f: Option<Found>) -> Ion {
     }
 }
 
+/// The transitions, the quantifier index of each one and the reference time of that quantifier.
+type Plan = (Vec<Trace>, Vec<usize>, Vec<Option<f64>>);
+
 /// The transitions (quantifier first: those named `quant...`, then by Q1 and Q3), the quantifier index of each one (the first transition of its precursor,
 /// so a series with several Q1 gets one quantifier per precursor) and the reference time of that quantifier.
-fn plan(files: &[MrmFile], rt_tol: f64) -> Option<(Vec<Trace>, Vec<usize>, Vec<Option<f64>>)> {
+fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
     let mut head: Vec<Trace> = Vec::new();
     for t in files.iter().flat_map(|f| &f.traces) {
         if !head.iter().any(|h| h.q1 == t.q1 && h.q3 == t.q3) {
