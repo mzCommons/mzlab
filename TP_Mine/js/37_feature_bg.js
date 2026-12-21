@@ -19,7 +19,7 @@
   /** a text broken into lines of at most `n` characters @param {string} s @param {number} n */
   const wrap = (s, n) => { const out = []; let line = ""; for (const w of String(s).split(/\s+/)) { if (line && line.length + 1 + w.length > n) { out.push(line); line = w; } else line = line ? line + " " + w : w; } if (line) out.push(line); return out; };
   /** the tooltip of a cell: class and ion, list and error, then the reason (lines of at most 60 characters) @param {(k: string, p?: any) => string} gt @param {any} e */
-  const tip = (gt, e) => [gt("bg.tip.ion", { cls: e.bg_class, ion: e.bg_ion }), gt("bg.tip.err", { list: e.bg_list, ppm: e.bg_ppm }), ...wrap(e.bg_reason, 60)].flatMap(l => wrap(l, 60)).join("\n");
+  const tip = (gt, e) => [gt("bg.tip.ion", { cls: e.bg_class, ion: e.bg_ion }), gt("bg.tip.err", { list: e.bg_list, ppm: e.bg_ppm }), ...(e.bg_predicted ? [gt("bg.tip.predicted")] : []), ...wrap(e.bg_reason, 60)].flatMap(l => wrap(l, 60)).join("\n");
 
   /** the column and the tab for PIPET.mount (`extraCols`, `extraTabs`) @param {any} bg @param {(k: string, p?: any) => string} gt */
   function hooks(bg, gt) {
@@ -30,7 +30,7 @@
       extraTabs: [{ key: "bg", label: gt("bg.tab"), fill: (/** @type {HTMLElement} */ panel, /** @type {any} */ r) => {
         const e = bg.entry(r.id), line = (/** @type {string} */ t) => { const p = document.createElement("p"); p.textContent = t; panel.append(p); };
         if (!e) { line(gt("bg.tab.none")); return; }
-        line(gt("bg.tab.level", { level: label(r) })); line(gt("bg.tab.ion", { ion: e.bg_ion, cls: e.bg_class })); line(gt("bg.tab.list", { list: e.bg_list }));
+        line(gt("bg.tab.level", { level: label(r) })); line(gt("bg.tab.ion", { ion: e.bg_ion, cls: e.bg_class })); line(gt("bg.tab.list", { list: e.bg_list })); if (e.bg_predicted) line(gt("bg.tab.predicted"));
         line(gt("bg.tab.err", { ppm: e.bg_ppm, da: e.bg_da })); line(gt("bg.tab.reason", { reason: e.bg_reason }));
       } }],
     };

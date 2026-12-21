@@ -2,6 +2,7 @@
 //! the engine of this crate (`search::identity`, `search::analogs`, `scores`), as the Library tab does. The `candidates` file it writes is JSON. One implementation
 //! for `flow run` (`mzlab-cli`, which wraps it with files and a `Job`) and for the browser (`mzlab-lib-wasm`); behind the feature `flow` (it needs `mzlab-core`).
 
+mod analogue;
 mod evidence;
 mod filter;
 pub mod installed;
@@ -10,6 +11,7 @@ mod lookup;
 mod resolution;
 mod set;
 
+use self::analogue::analogues;
 use self::evidence::{self as ev, Pair};
 use self::filter::Filters;
 pub use self::json::{error_json, match_json, match_json_set, params_of_json};
@@ -22,11 +24,12 @@ use crate::decoy::{
     fdr_note, is_decoy, lib_fdr, with_decoys, Best, DecoyKind, LibFdr, DEFAULT_SEED,
 };
 use crate::frag_tol::FragTol;
+use crate::libset::Keep;
 use crate::matchres::delta;
 use crate::parse::{detect, parse_all};
 use crate::read::{Library, CACHE_BYTES};
 use crate::scores::modified_cosine;
-use crate::search::{AnalogOpts, IdentityOpts, Query, Tol};
+use crate::search::{IdentityOpts, Query, Tol};
 use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
@@ -196,7 +199,14 @@ fn exact_tol(job: &MatchJob, alg: &str) -> Tol {
     )
 }
 
-fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Result<Vec<Cand>> {
+fn exact(
+    set: &Libs,
+    q: &Query,
+    job: &MatchJob,
+    alg: &str,
+    terms: bool,
+    keep: Keep,
+) -> Result<Vec<Cand>> {
     let tol = exact_tol(job, alg);
     let o = IdentityOpts {
         prec_tol: tol,
@@ -212,7 +222,7 @@ fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Resul
     );
     let hits = set
         .set
-        .identity(q, &o, frag, set.set.all())
+        .identity_where(q, &o, frag, set.set.all(), keep)
         .map_err(|_| Error::new("err.flow.match.library"))?;
     let mut out = Vec::new();
     for sh in hits {
@@ -280,46 +290,6 @@ fn frag_tol(job: &MatchJob) -> FragTol {
 /// Whether the step lists the matched peaks of each candidate (`matched_peaks`).
 fn want_peaks(job: &MatchJob) -> bool {
     flag(job, "matched_peaks", |v| v.bool() == Some(true))
-}
-
-fn analogues(set: &Libs, q: &Query, job: &MatchJob, terms: bool) -> Result<Vec<Cand>> {
-    let o = AnalogOpts {
-        frag_da: num(job, "tol_da"),
-        frag_ppm: num(job, "tol_ppm"),
-        pol: q.pol,
-        max_delta: num(job, "analog_window_da"),
-        min_delta: num(job, "analog_min_shift_da"),
-        candidates: num(job, "analog_prefilter") as usize,
-        top: usize::MAX,
-        ..AnalogOpts::default()
-    };
-    let hits = set
-        .set
-        .analogs(q, &o, set.set.all())
-        .map_err(|_| Error::new("err.flow.match.library"))?;
-    Ok(hits
-        .into_iter()
-        .map(|sh| (sh.lib, sh.libs, sh.hit))
-        .map(|(lib, libs, h)| Cand {
-            lib,
-            libs,
-            index: h.index,
-            score: h.mc.cosine,
-            shared: h.mc.matched,
-            mass_ppm: (q.prec - h.prec) / h.prec * 1e6,
-            delta: h.mc.delta,
-            delta_formula: None,
-            explained: h
-                .mc
-                .pairs
-                .iter()
-                .filter_map(|&(i, _, _)| h.mc.a_top.mz.get(i).copied())
-                .collect(),
-            explained_share: None,
-            matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
-            terms: terms.then(|| mod_terms(&h.mc)),
-        })
-        .collect())
 }
 
 /// The target-decoy numbers of one query: its best target and decoy and the q-value of the best target within the batch.
@@ -455,9 +425,10 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
         let Some(q) = &queries[k] else {
             continue;
         };
-        let mut c = exact(&lib, q, job, &alg, terms)?;
+        let keep = |l, i| filters.admits(&lib, l, i, s.rt);
+        let mut c = exact(&lib, q, job, &alg, terms, &keep)?;
         if alg == "modified_cosine" {
-            c.extend(analogues(&lib, q, job, terms)?);
+            c.extend(analogues(&lib, q, job, terms, &keep)?);
         }
         let rt_delta = filters.apply(&lib, &mut c, s.rt);
         if decoys {

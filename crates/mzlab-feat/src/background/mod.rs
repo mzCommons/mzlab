@@ -21,6 +21,9 @@ pub const DEFAULT_FOLD: f64 = 3.0;
 /// Default window of a high-resolution table (ppm) and of a unit-resolution one (Da).
 pub const DEFAULT_PPM: f64 = 5.0;
 pub const DEFAULT_DA: f64 = 0.5;
+/// What the reason says about an ion that is a predicted adduct (the same words as the lists).
+pub const PREDICTED_NOTE: &str =
+    "predicted adduct (computed from the formula, not observed in a paper)";
 /// Members a homologous series needs in the table to count as a ladder.
 pub const DEFAULT_MIN_SERIES: usize = 3;
 /// Default cut of the spectrum level: the entropy similarity and the shared peaks of the best library hit (the cut of `libmatch/1` `contaminant.level`).
@@ -92,6 +95,8 @@ pub struct Ion<'a> {
     pub adduct: &'a str,
     /// The homologous series of the ion and its repeat count.
     pub series: Option<(&'a str, i64)>,
+    /// An adduct computed from the formula, not observed in a paper (`"predicted": true` in the lists): it counts as evidence but is said to be predicted.
+    pub predicted: bool,
 }
 
 /// A list is a background list when it is not marked `background: false`; a chosen list is searched only if it is one.
@@ -150,6 +155,7 @@ pub fn ions<'a>(doc: &'a Value, p: &Params) -> Result<Vec<Ion<'a>>> {
                 name: s("name"),
                 adduct: s("adduct"),
                 series,
+                predicted: i.get("predicted").and_then(Value::bool) == Some(true),
             });
         }
     }
@@ -249,7 +255,11 @@ pub fn find<'a>(
             ("mass", format!("{base}{tail}"))
         };
         h.level = level;
-        h.reason = why;
+        h.reason = if h.ion.predicted {
+            format!("{why}; {PREDICTED_NOTE}")
+        } else {
+            why
+        };
     }
     hits
 }
