@@ -18,6 +18,7 @@
   },
   "FLOW-LEVELS": {
     "branch": "claude/flow-levels",
+    "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
     "created": 1797881819,
     "expires": 1797896219,
     "lease": 14400,
