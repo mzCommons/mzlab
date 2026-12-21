@@ -25,7 +25,7 @@ The page holds no calculation of its own, so a result never depends on how it wa
 
 - Automatic choices (the parameters of a feature table, a peak edge, a centroiding decision) are logged with their reason, and the command line writes them beside the result.
 - mzML written by mzLab is always indexed and complete, the same bytes from the site, the app and the CLI.
-- The program is open source (MIT licence): the code at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab) is what runs on the site.
+- The program is open source (MIT license): the code at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab) is what runs on the site.
 
 ## Privacy
 

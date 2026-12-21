@@ -4,7 +4,7 @@ mzLab aims at WCAG 2.2 level AA for Data and Drawing. Not everything is guarante
 
 ## What is provided
 - Keyboard: the controls can be reached by keyboard; buttons have names for screen readers (`aria-label`). In charts, zoom and pan also work without dragging (buttons and shortcuts; Backspace returns to the full view).
-- Colours: only theme colours, light and dark theme, text contrast checked in both themes; charts use a palette readable by people with colour-vision deficiency (Okabe-Ito).
+- Colors: only theme colors, light and dark theme, text contrast checked in both themes; charts use a palette readable by people with color-vision deficiency (Okabe-Ito).
 - Every chart has its data table, for those who cannot read the drawing.
 - Targets: controls are at least 24×24 px (40 px on touch screens).
 - Motion: if the system asks to reduce motion, animations are reduced.

@@ -4,7 +4,7 @@ You integrate on an XIC or an MRM trace. The TIC, the BPC and PDA traces cannot 
 
 ## Automatic
 
-Click the automatic integration icon in the panel bar, or right click and choose «Integrate: automatic». First choose the file in the menu next to the icons: the trace you clicked, all files, or one file. mzLab proposes the edges of the peak; drag the bars to move them.
+Click the automatic integration icon in the panel bar, or right click and choose "Integrate: automatic". First choose the file in the menu next to the icons: the trace you clicked, all files, or one file. mzLab proposes the edges of the peak; drag the bars to move them.
 
 ![An XIC peak integrated: the two edge bars and the area above the peak](../img/integration.png)
 
@@ -20,6 +20,6 @@ This is not the peak-to-peak definition. Compare S/N values only when they use t
 
 ## The table of areas
 
-The table icon in the panel header opens the integrations: file, RT, area, height, S/N and, for standards, the concentration read from the file name. «Download» saves it as an Excel file (.xlsx) for kinetics or calibration curves.
+The table icon in the panel header opens the integrations: file, RT, area, height, S/N and, for standards, the concentration read from the file name. "Download" saves it as an Excel file (.xlsx) for kinetics or calibration curves.
 
 Every area is computed on the raw signal, whatever smoothing the plot shows. Ctrl/⌘+Z undoes the last integration.

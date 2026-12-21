@@ -1,6 +1,6 @@
 # Common questions
 
-Short answers to the questions people ask before they open mzLab, each with the page that gives the detail. mzLab is free and open source (MIT licence). It runs in the browser, as a desktop app and from the command line, and your files stay on your computer.
+Short answers to the questions people ask before they open mzLab, each with the page that gives the detail. mzLab is free and open source (MIT license). It runs in the browser, as a desktop app and from the command line, and your files stay on your computer.
 
 ## How do I open a Thermo `.raw` file without Xcalibur?
 
@@ -16,11 +16,11 @@ Not every SCIEX file opens. The [reader coverage](https://github.com/mzCommons/m
 
 ## Can it open GC-MS files?
 
-Yes. An Agilent ChemStation GC/MS `.D` folder opens through its `DATA.MS` file, and Shimadzu GCMS `.qgd` files open through the Shimadzu reader. `DATA.MS` stores each m/z in steps of 0.05, so the masses are coarser than in the calibrated files of newer MassHunter folders. «Try example files» includes a GC-EI run, and the libraries window offers a GC-EI library. See [File formats](../files/formats.md) and [Spectral libraries](../hr/libraries.md).
+Yes. An Agilent ChemStation GC/MS `.D` folder opens through its `DATA.MS` file, and Shimadzu GCMS `.qgd` files open through the Shimadzu reader. `DATA.MS` stores each m/z in steps of 0.05, so the masses are coarser than in the calibrated files of newer MassHunter folders. "Try example files" includes a GC-EI run, and the libraries window offers a GC-EI library. See [File formats](../files/formats.md) and [Spectral libraries](../hr/libraries.md).
 
 ## How do I convert vendor files to mzML?
 
-Load the files and use «Save converted mzML», or from the command line:
+Load the files and use "Save converted mzML", or from the command line:
 
 ```
 mzlab-cli file convert run.raw --out run.mzML
@@ -34,7 +34,7 @@ mzLab integrates MRM peaks, builds calibration curves and writes a reproducible 
 
 ## How do I search MS² spectra in a spectral library?
 
-Open «Spectral libraries» in Search. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. The results are candidates by spectral similarity, with their scores and matched peaks. See [Spectral libraries](../hr/libraries.md).
+Open "Spectral libraries" in Search. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. The results are candidates by spectral similarity, with their scores and matched peaks. See [Spectral libraries](../hr/libraries.md).
 
 ## Can an AI assistant use mzLab?
 

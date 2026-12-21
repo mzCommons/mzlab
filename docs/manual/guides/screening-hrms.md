@@ -4,10 +4,10 @@ Goal: find the compounds that appear, grow or disappear along a series of high-r
 
 1. Convert if needed. Centroided data are the right input. Instrument files can be converted by mzLab itself ([Convert to mzML](../files/convert.md)); for MSConvert settings see [High-resolution files](../hr/files.md).
 2. Load the series. Drop the files in time order. Large files stay on disk and are read in blocks.
-3. Map the run. «+ RT-m/z map» shows every ion over time as spots; the map can subtract one file from another, for example time zero, so that what changed stands out ([RT-m/z map](../data/map.md)).
+3. Map the run. "+ RT-m/z map" shows every ion over time as spots; the map can subtract one file from another, for example time zero, so that what changed stands out ([RT-m/z map](../data/map.md)).
 4. Pick the candidates. Right click a spot of the map and choose to extract its XIC. A peak that grows then falls over the series is a product candidate.
-5. Name it. Open the spectrum, then «Formulas»: the candidate compositions come with the mass error and the evidence for each. Hover a peak to see whether it matches a [known contaminant](../tools/contaminants.md).
-6. Use the fragments. With MS² scans, «Libraries» searches the spectrum in MSP, MGF, JSON or MassBank libraries ([Spectral libraries](../hr/libraries.md)).
+5. Name it. Open the spectrum, then "Formulas": the candidate compositions come with the mass error and the evidence for each. Hover a peak to see whether it matches a [known contaminant](../tools/contaminants.md).
+6. Use the fragments. With MS² scans, "Libraries" searches the spectrum in MSP, MGF, JSON or MassBank libraries ([Spectral libraries](../hr/libraries.md)).
 7. Tabulate the whole series. For a table of all features across all files, use the command line:
 
 ```

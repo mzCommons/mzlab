@@ -9,9 +9,9 @@ You need a recent browser and nothing else. Your files, and these, never leave y
 ## In the browser
 
 1. Open <https://mzcommons.github.io/mzlab/>.
-2. Click «Try example files» and pick the low-resolution MRM group. The nine files load together: four standards (0.6, 2.4, 7.2 and 18 ppm) and five samples taken from 0 to 30 minutes of treatment.
+2. Click "Try example files" and pick the low-resolution MRM group. The nine files load together: four standards (0.6, 2.4, 7.2 and 18 ppm) and five samples taken from 0 to 30 minutes of treatment.
 3. Look at the file table. The concentration of each standard and the time of each sample come from the file names. If a value is wrong, correct it before you go on.
-4. Click «+ MRM transitions». The quantifier and the qualifier of every file are drawn, one colour per file.
+4. Click "+ MRM transitions". The quantifier and the qualifier of every file are drawn, one color per file.
 
    ![MRM traces of the example standards](../manual/img/mrm.png)
 
@@ -23,10 +23,10 @@ You need a recent browser and nothing else. Your files, and these, never leave y
    ![An integrated peak and the table of areas](../manual/img/integration.png)
 
 9. Check the apex RT of each standard. A shift of a few seconds is normal; a jump of half a minute is a wrong peak.
-10. Click «Download» in the table. You get an Excel file.
+10. Click "Download" in the table. You get an Excel file.
 11. In Excel (or R, or Python), plot the area of the four standards against their concentration and fit a line. Report the slope, the intercept and R². Look at the residuals before you trust the line: at the lowest standard a curve can bend.
 12. Apply the line to the sample areas. Keep only results inside the range of the standards (0.6 to 18 ppm here) and say so in the report.
-13. Write down what a reader needs to repeat the work: the mzLab version (the «i» button), the transitions, the integration window, the S/N definition, and that areas come from the raw signal, whatever smoothing you chose for the drawing.
+13. Write down what a reader needs to repeat the work: the mzLab version (the "i" button), the transitions, the integration window, the S/N definition, and that areas come from the raw signal, whatever smoothing you chose for the drawing.
 14. [Cite mzLab](../manual/about/cite.md).
 
 ## From the command line
@@ -64,16 +64,16 @@ Use the same files and the same window. Each command writes data on stdout and p
 
 One line per scene, in order.
 
-1. 0:00. The start page: «Try example files», MRM group. Say that nothing is uploaded.
+1. 0:00. The start page: "Try example files", MRM group. Say that nothing is uploaded.
 2. 0:15. The nine files in the table; point at the concentration read from the file name.
-3. 0:30. «+ MRM transitions»: quantifier and qualifier, same apex.
+3. 0:30. "+ MRM transitions": quantifier and qualifier, same apex.
 4. 0:50. Drag over the peak; all files integrate at once. Undo and redo with Ctrl/⌘+Z.
 5. 1:15. Drag a stretch of baseline: the S/N column.
 6. 1:30. Open the table; show the apex RT column and the areas.
-7. 1:50. «Download»; open the Excel file, plot area against concentration, fit the line.
+7. 1:50. "Download"; open the Excel file, plot area against concentration, fit the line.
 8. 2:20. Apply the line to a sample; show that it falls inside the standards.
 9. 2:35. The same job in a terminal with `peak table --windows`: same areas.
-10. 2:50. The «i» button: the version and «How to cite». End on the citation.
+10. 2:50. The "i" button: the version and "How to cite". End on the citation.
 
 ## Check yourself
 

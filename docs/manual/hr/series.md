@@ -1,6 +1,6 @@
 # Series views for high resolution
 
-These views work on a feature table and on several files, and they are in «Series statistics» (command «Series statistics» in [Search](../tools/search.md)). They appear in high-resolution mode. Every result is a candidate with its evidence; the program does not say what an ion is.
+These views work on a feature table and on several files, and they are in "Series statistics" (command "Series statistics" in [Search](../tools/search.md)). They appear in high-resolution mode. Every result is a candidate with its evidence; the program does not say what an ion is.
 
 ## Feature table
 
@@ -13,15 +13,15 @@ Threshold = blank level × factor. A feature is kept if at least N non-blank fil
 - Factor: the multiplier of the blank level.
 - Blank level: the maximum or the mean of the blanks.
 - Minimum detections: N.
-- «Apply» writes the summary, for example «12 features kept, 4 discarded».
+- "Apply" writes the summary, for example "12 features kept, 4 discarded".
 
-A file counts as a blank when its «Type» in the sample metadata says so. Without a blank the section asks you to mark one.
+A file counts as a blank when its "Type" in the sample metadata says so. Without a blank the section asks you to mark one.
 
 ## Exploratory PCA
 
-An overview of the samples, not a test: without replicates it says nothing «significant». The filters come first (above the blank, above the intensity threshold, present in at least k samples), then the transform (log2 or none) and the scaling (Pareto, auto or none). «Auto» gives every feature the same variance and, with few samples, inflates the noise.
+An overview of the samples, not a test: without replicates it says nothing "significant". The filters come first (above the blank, above the intensity threshold, present in at least k samples), then the transform (log2 or none) and the scaling (Pareto, auto or none). "Auto" gives every feature the same variance and, with few samples, inflates the noise.
 
-At least 5 samples that are not blanks or dark files are needed. «Compute the PCA» shows the features left after each filter, the variance explained, the sample scores and the feature loadings. Replicates share a colour and a 95 % ellipse, and a line joins the samples in time order. Missing values are replaced by 1/5 of the feature minimum, and the count is shown.
+At least 5 samples that are not blanks or dark files are needed. "Compute the PCA" shows the features left after each filter, the variance explained, the sample scores and the feature loadings. Replicates share a color and a 95 % ellipse, and a line joins the samples in time order. Missing values are replaced by 1/5 of the feature minimum, and the count is shown.
 
 ## Kendrick mass defect
 
@@ -30,7 +30,7 @@ Ions that differ by a whole number of repeating units (CF2 in the PFAS, CH2, C2F
 1. Load the feature table.
 2. Choose the repeating unit or type its exact mass.
 3. Set the KMD window in mDa and the minimum number of members.
-4. Press «Compute».
+4. Press "Compute".
 
 The plot shows the Kendrick mass against the KMD, and the table lists each candidate series with its members, the steps (1 is consecutive units, 2 means a member is missing), the KMD span and the Spearman ρ between mass and RT. Click a point or a row to open the XIC and the time profile.
 
@@ -38,8 +38,8 @@ The plot shows the Kendrick mass against the KMD, and the table lists each candi
 
 For every ion of the feature table, the view looks for a candidate formula with fluorine (at least 3 F; C 1-30, H 0-10, O 0-6, N 0-1, S 0-1), computes the mass per carbon (m/C) and the mass defect per carbon (MD/C), and searches the MS2 for fragments and neutral losses typical of PFAS.
 
-- «Formulas (ppm)» and «MS2 (ppm)» are the two tolerances; «Smallest peak (%)» drops weak MS2 peaks.
-- The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the colour is the series of the Kendrick plot.
+- "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances; "Smallest peak (%)" drops weak MS2 peaks.
+- The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot.
 - The table gives the candidate formula with the smallest mass error and how many candidates are left (at high resolution several formulas can fit), the fragments, the losses (Δm) and the CF2 pairs. Evidence is the diagnostic fragments plus the neutral losses, plus 1 if there are peaks a CF2 apart.
 - A table of more ions than the view takes is cut at the first rows, and a note says how many.
 

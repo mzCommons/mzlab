@@ -12,8 +12,8 @@ Hover a peak to read its m/z and intensity; a click copies the m/z. Drag to zoom
 
 - Extract its XIC, or add it to an existing XIC panel.
 - Annotate it.
-- «Isotope pattern of formula…»: compare the peak with the pattern of a formula you propose (circles mark M, M+1, M+2 and so on).
-- «Search contaminant lists…»: look the m/z up in the [known contaminants](../tools/contaminants.md).
+- "Isotope pattern of formula…": compare the peak with the pattern of a formula you propose (circles mark M, M+1, M+2 and so on).
+- "Search contaminant lists…": look the m/z up in the [known contaminants](../tools/contaminants.md).
 
 ## Options
 
