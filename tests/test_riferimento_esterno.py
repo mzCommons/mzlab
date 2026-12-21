@@ -162,7 +162,7 @@ def test_spectra_pair_by_the_whole_id_when_the_two_sides_share_ids():
     res = re_.Result()
     re_.compare_spectra(mine, ref, TOL, res, arrays=False)
     assert res.failed() == {"count", "rt", "paired"} and res.bad["rt"] == 1
-    assert res.pairing == {"paired": 2, "only_reference": ["sample=1 cycle=2"], "only_mzlab": []}
+    assert res.pairing == {"paired": 2, "by": "id", "only_reference": ["sample=1 cycle=2"], "only_mzlab": []}
 
 
 def test_equal_counts_with_different_scans_are_not_parity():
@@ -214,3 +214,24 @@ def test_scan_terms_compare_where_the_reference_writes_them():
     re_.compare_spectra([_s("a", terms={"MS:1000800": 60000.0}), _s("b", terms={})],
                         [_s("a", terms={"MS:1000800": 60000.0, "MS:1000616": 2.0}), _s("b", terms={})], TOL, res, arrays=False)
     assert res.bad == {"scan_terms": 1} and res.n["scan_terms"] == 2
+
+
+def test_two_scan_7_of_different_controllers_do_not_pair():
+    mine = [_s("controllerType=0 controllerNumber=1 scan=7")]
+    ref = [_s("controllerType=0 controllerNumber=2 scan=7")]
+    pairs, how = re_.pair_spectra_how(mine, ref)
+    assert pairs == [] and how == "controller+scan"
+    res = re_.Result()
+    re_.compare_spectra(mine, ref, TOL, res, arrays=False)
+    assert res.failed() == {"paired"} and res.pairing["paired"] == 0
+
+
+def test_the_bare_scan_number_is_reported_as_a_numeric_match():
+    mine = [_s("scan=7")]
+    ref = [_s("controllerType=0 controllerNumber=2 scan=7")]
+    pairs, how = re_.pair_spectra_how(mine, ref)
+    assert len(pairs) == 1 and how == "scan number"
+    res = re_.Result()
+    re_.compare_spectra(mine, ref, TOL, res, arrays=False)
+    assert res.pairing["by"] == "scan number"
+    assert re_.pair_spectra_how([_s("a")], [_s("b")])[1] == "position"
