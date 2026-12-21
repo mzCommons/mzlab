@@ -35,5 +35,6 @@
   "method.val.C": "A temperature with its unit in the Method window; {v} = the number (two decimals).",
   "method.val.unit": "A value with its unit in the diode-array rows; {v} = the number or range, {unit} = nm, min, Hz or °C.",
   "method.file.acq.sum": "Summary of the closed table of the precursors the scans hold, in the Method window; {n} = number of precursors (with thousands separator), {ce} = the collision energy, or its lowest–highest range, without unit.",
-  "method.file.acq.sumNoCe": "Same summary when no precursor has a collision energy; {n} = number of precursors."
+  "method.file.acq.sumNoCe": "Same summary when no precursor has a collision energy; {n} = number of precursors.",
+  "method.m.nofolder": "Notice when the folder picked in the Method window holds no Agilent .m method folder; {name} = name of the picked folder (escaped)."
 }

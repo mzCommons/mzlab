@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json method`. Every command also has `--jso
 
 ## `method check`
 
-A method against a data file.
+A method (.dam, .meth or a .m folder) against a data file.
 
 ```
 mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]

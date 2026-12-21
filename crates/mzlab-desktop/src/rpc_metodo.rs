@@ -1,4 +1,4 @@
-//! The ops `lr_metodo`, `lr_metodo_wiff` and `lr_metodo_m` of `rpc`: the native twin of `rust-metodo.js`, so the Method window of the app shows the method recorded in the file.
+//! The ops `lr_metodo`, `lr_metodo_wiff`, `lr_metodo_m` and `lr_metodo_m_check` of `rpc`: the native twin of `rust-metodo.js`, so the Method window of the app shows the method recorded in the file.
 //! Same documents as the site (`mzlab-wasm/src/method.rs`, `mzlab-lettori-wasm/src/wiff_method.rs`): a reader's own method, the one an mzML carries, a `.wiff` matched by SHA-1, a `.dam`.
 
 use std::collections::HashMap;
@@ -46,6 +46,11 @@ impl State {
                 }
                 text(mzlab_core::agilent::quant::metodo_m(s("name"), &files))
             }
+            "lr_metodo_m_check" => text(mzlab_core::agilent::quant::check::check_json(
+                s("name"),
+                s("m_doc"),
+                s("run_doc"),
+            )?),
             _ => Err(Error::new("rpc.unknown")),
         }
     }
