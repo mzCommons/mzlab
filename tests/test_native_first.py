@@ -23,7 +23,7 @@ const TICK=Infinity;
 """ + build + """
 for (const mode of ['index', 'old', 'already', 'survey']) {
   const events = [];
-  globalThis.postMessage = (p,transfer) => events.push(structuredClone(p,{transfer}));
+  globalThis.postMessage = (p,options) => events.push(structuredClone(p,options));
   const rt = Float64Array.of(1,2), tic = Float64Array.of(5,7);
   const st = { members:[{name:'a'}], c:3, rt: mode === 'already' ? rt : undefined };
   let builds = 0;

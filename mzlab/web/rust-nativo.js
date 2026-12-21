@@ -101,11 +101,11 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
       enter, given, put, get, writeCen,
       (/** @type {number} */ d, /** @type {number} */ n, /** @type {number} */ rt, /** @type {Uint8Array} */ packet) => {
         done = d; total = n;
-        if (phase === "scans" && sent && trace && packet?.byteLength && Number.isFinite(rt)) {
+        if (phase === "scans" && sent && trace && packet?.byteLength && packet.buffer instanceof ArrayBuffer && Number.isFinite(rt)) {
           // wasm-bindgen copies this one packet into a dedicated JS array.
           const buf = packet.buffer, early_tic = { ...trace, apex: { rt, buf } };
           trace = undefined;
-          postMessage({ op: "progress", frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: done - from, total, early_tic }, [buf]);
+          postMessage({ op: "progress", frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: done - from, total, early_tic }, { transfer: [buf] });
         } else tell(false);
       }, cap);
     return stats;
