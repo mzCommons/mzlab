@@ -6,6 +6,68 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 from lib import *
 from lib_hr import synth, load
 from pathlib import Path
+
+
+def export_matrix(pg):
+    """Reuse the synthetic search, limiting each family independently at the worker boundary."""
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+
+    pg.evaluate("""() => {
+      const call = LIB.call, copy = window.clipboardCopy;
+      window.restoreLibraryExport = () => { LIB.call = call; window.clipboardCopy = copy; };
+      LIB.call = async (op, ...args) => {
+        const answer = await call(op, ...args);
+        if (!['search','analogs'].includes(op)) return answer;
+        const rows = answer.results.slice(0, window.libraryTestLimits[op]);
+        if (op === 'analogs' && rows.length)
+          rows[0] = {...rows[0], name:'Analog sample', delta:-12.1234, shifted:2};
+        return {...answer, results: rows};
+      };
+      window.clipboardCopy = async parts => { window.libraryExportText = await parts['text/plain']; };
+    }""")
+    try:
+        for identities, analogs in [(1, 0), (0, 0), (1, 1), (0, 1)]:
+            pg.evaluate("limits => { window.libraryTestLimits = limits; window.libraryExportText = null; }",
+                        {"search": identities, "analogs": analogs})
+            pg.click("#lw-go")
+            pg.wait_for_function("""() => document.querySelector('#lw-list').childElementCount > 0 &&
+              document.querySelector('#lw-msg').textContent !== I18N.t('lib.searching')""")
+            if not identities and not analogs:
+                pg.click("#lw-dl summary")
+                pg.click("#lw-xlsx")
+                assert pg.inner_text("#lw-msg") == pg.evaluate("I18N.t('lib.nothingSave')")
+                continue
+            if identities and analogs:
+                pg.click("#lw-tab-an")
+            tab = "an" if analogs else "id"
+            assert pg.get_attribute("#lw-tab-" + tab, "aria-selected") == "true"
+            pg.click("#lw-dl summary")
+            with pg.expect_download(timeout=5000) as dl:
+                pg.click("#lw-xlsx")
+            with ZipFile(dl.value.path()) as book:
+                sheets = ET.fromstring(book.read("xl/workbook.xml")).findall(".//{*}sheet")
+                assert [s.get("name") for s in sheets[:2]] == ["Results", "Analogs"]
+                for i, count in enumerate([identities, analogs], 1):
+                    rows = ET.fromstring(book.read(f"xl/worksheets/sheet{i}.xml")).findall(".//{*}row")
+                    assert len(rows) == count + 1
+                if analogs:
+                    cells = {c.get("r"): c for c in rows[1]}
+                    assert cells["B2"].findtext(".//{*}t") == "Analog sample"
+                    assert float(cells["C2"].findtext("{*}v")) == -12.1234
+                    assert cells["G2"].findtext("{*}v") == "2"
+            pg.click("#lw-dl summary")
+            pg.click("#lw-copy")
+            pg.wait_for_function("() => typeof window.libraryExportText === 'string'", timeout=5000)
+            copied = pg.evaluate("window.libraryExportText")
+            assert ("Analog sample" in copied) == bool(analogs), (identities, analogs, copied)
+            assert ("Voce di prova" in copied or "Gemella di prova" in copied) == (not analogs)
+    finally:
+        pg.evaluate("() => { restoreLibraryExport(); delete window.restoreLibraryExport; delete window.libraryExportText; delete window.libraryTestLimits; }")
+        pg.click("#lw-go")
+        pg.wait_for_selector("#lw-list tr.row[data-k=id]")
+
+
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -193,6 +255,7 @@ try:
               .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))""")
             assert not v, v
         step("axe-core: no serious or critical violation in the window", axe)
+        step("Excel exports either result family and Copy uses the active tab", lambda: export_matrix(pg))
         def shot():
             out = os.environ.get("MZLAB_SHOT")
             if out:
