@@ -65,6 +65,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `cell_snr` of features.align)
   // (the filter spec accepted by the nearest-feature step)
   // (the parameter `response_band` of table.compare and table.kinetic_class)
+  // (the step table.background)
+  if (tools.includes("8b3f2a27b477edfa3af268ec89c095228c9cd13fe986ee98c906384dea1e74ac")) {
+    tools.push("adf0d7e3313e23b9dee4fa5123b778044bee071d41ebf3c420c9cacd3032b6a3");
+  }
   if (tools.includes("adf0d7e3313e23b9dee4fa5123b778044bee071d41ebf3c420c9cacd3032b6a3")) {
     tools.push("94165a6f8aef33a763c2e82c093dcb27fb11bca6315c7caefa5ce23cbd29c37b");
   }
