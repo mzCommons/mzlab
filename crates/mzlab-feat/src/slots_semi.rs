@@ -1,6 +1,6 @@
 //! The `semi` slot of `feature-slots/1`: the semi-quantitative estimate of one row, read from the CSV of `quant.semi_estimate` given beside the table. The
 //! estimate is copied as the step wrote it (`conc_estimate*`) and is always marked `calibrated: false`; nothing is recomputed here. A CSV of another table
-//! (another row count, an id it lacks, another m/z) is `err.semi.table`, never ignored.
+//! (another row count, an id it lacks or repeats, another m/z, RT or area) is `err.semi.table`, never ignored.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Out;
@@ -30,7 +30,7 @@ fn bad(field: &str, detail: String) -> Error {
         .with("detail", detail)
 }
 
-/// The rows of the CSV text, checked against the table: one line per row of the table and every id at its m/z. An empty text is `None`: no standards were given.
+/// The rows of the CSV text, checked against the table: one line per row of the table, each id once, at its m/z, RT and mean area. An empty text is `None`: no standards were given.
 pub fn read<'a>(text: &'a str, t: &Aligned) -> Result<Option<Vec<Row<'a>>>> {
     if text.trim().is_empty() {
         return Ok(None);
@@ -46,6 +46,11 @@ pub fn read<'a>(text: &'a str, t: &Aligned) -> Result<Option<Vec<Row<'a>>>> {
     let (Some(ci), Some(cm)) = (at("id"), at("mz")) else {
         return Err(bad("header", head.join(",")));
     };
+    let (Some(cr), Some(ca)) = (at("rt_min"), at("area")) else {
+        return Err(bad("header", head.join(",")));
+    };
+    let areas = crate::flow_semi::row_areas(t);
+    let mut seen = vec![false; t.len()];
     let mut cols = [0usize; 7];
     for (k, n) in COLS.iter().enumerate() {
         cols[k] = at(n).ok_or_else(|| bad("header", (*n).to_string()))?;
@@ -58,9 +63,26 @@ pub fn read<'a>(text: &'a str, t: &Aligned) -> Result<Option<Vec<Row<'a>>>> {
         let (Some(id), Some(mz)) = (id, mz) else {
             return Err(bad("row", l.to_string()));
         };
-        match t.row_of_id(id) {
-            Some(r) if (mz - t.mz[r]).abs() <= 1e-4 => {}
+        let r = match t.row_of_id(id) {
+            Some(r) if (mz - t.mz[r]).abs() <= 1e-4 => r,
             _ => return Err(bad("row", id.to_string())),
+        };
+        if std::mem::replace(&mut seen[r], true) {
+            return Err(bad("duplicate", id.to_string()));
+        }
+        // The RT and the area are the ones of this table: a CSV of an older table with the same ids and m/z is refused.
+        let rt = c.get(cr).and_then(|v| v.parse::<f64>().ok());
+        if !rt.is_some_and(|v| (v - t.rt[r]).abs() <= 1e-4) {
+            return Err(bad("rt", id.to_string()));
+        }
+        let cell = c.get(ca).copied().unwrap_or("");
+        let same = match (areas[r], cell.parse::<f64>().ok()) {
+            (None, None) => cell.is_empty(),
+            (Some(a), Some(b)) => (a - b).abs() <= 1e-6 * a.abs().max(b.abs()),
+            _ => false,
+        };
+        if !same {
+            return Err(bad("area", id.to_string()));
         }
         let mut cells = [""; 7];
         for (k, i) in cols.iter().enumerate() {
