@@ -149,6 +149,7 @@
   },
   "FLOW-EXCHANGE": {
     "branch": "claude/flow-exchange-6268",
+    "checkout": "6595202fe55e4b66b876892654765a53",
     "created": 1797894987,
     "expires": 1797923787,
     "lease": 28800,
