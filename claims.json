@@ -1,6 +1,7 @@
 {
   "FLOW-QUALITY": {
     "branch": "claude/project-thread-23t7k2",
+    "checkout": "3bdc70ef04274f62bcc6abbd2d6b7ed1",
     "created": 1797894995,
     "expires": 1797981395,
     "lease": 86400,
