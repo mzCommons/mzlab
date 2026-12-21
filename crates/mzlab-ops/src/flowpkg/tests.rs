@@ -13,6 +13,8 @@ const ATTRIB: &str = r#"{"schema":"attrib/1","files":[{"file":"a.mzML","file_uid
 "decisions":{"decisions":[{"actor":"user","before":"L2","date":"2026-12-21","evidence":"e1","level":"L3","proposed":"L2","reason":"two\nlines","row_uid":"r1-2"}],"schema":"attrib-decisions/1"},
 "keys":{"schema":"attrib-keys/1","rows":[{"id":1,"row_uid":"r1"},{"id":2,"row_uid":"r1-2"}]}}"#;
 
+type Files = Vec<(String, Vec<u8>)>;
+
 fn part(role: Role, name: &str, bytes: &[u8]) -> Part {
     Part {
         role,
@@ -135,7 +137,7 @@ fn what_would_not_open_again_is_not_written() {
 #[test]
 fn a_damaged_or_later_package_is_refused() {
     let good = unzip_stored(&write(parts()).unwrap()).unwrap();
-    let again = |edit: &dyn Fn(&mut Vec<(String, Vec<u8>)>)| {
+    let again = |edit: &dyn Fn(&mut Files)| {
         let mut f = good.clone();
         edit(&mut f);
         let l: Vec<(&str, &[u8])> = f.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
@@ -159,7 +161,7 @@ fn a_damaged_or_later_package_is_refused() {
         }),
         "err.pack.flowRead"
     );
-    let later = |f: &mut Vec<(String, Vec<u8>)>| {
+    let later = |f: &mut Files| {
         let t = String::from_utf8(f[0].1.clone()).unwrap();
         f[0].1 = t.replace("flowpkg/1", "flowpkg/2").into_bytes();
     };
