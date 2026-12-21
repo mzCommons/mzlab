@@ -247,6 +247,7 @@
   },
   "NIGHT-RED-21DEC-E": {
     "branch": "claude/night-red-21dec-e",
+    "checkout": "471372b6bb594686a5c299fad5351a7f",
     "created": 1797897323,
     "expires": 1797911723,
     "lease": 14400,
