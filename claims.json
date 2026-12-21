@@ -11,26 +11,6 @@
     ],
     "seen": 1797867645
   },
-  "LIB-ZSTD-CODEC": {
-    "branch": "codex/lib-zstd",
-    "checkout": "f573ee11400d43818bf1125982ad91cf",
-    "created": 1797869538,
-    "expires": 1797912738,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "crates/mzlab-lib-wasm/src/transport.rs",
-      "crates/mzlab-lib/src/lib.rs",
-      "crates/mzlab-lib/src/transport.rs",
-      "crates/mzlab-lib/tests/transport.rs",
-      "docs/agenti/libraries.md",
-      "tests/test_librerie_zstd.py",
-      "tests/test_librerie_zstd_wasm.py",
-      "tools/librerie_zstd.py"
-    ],
-    "seen": 1797869538
-  },
   "LIB-ZSTD-DELIVERY": {
     "branch": "codex/lib-zstd-delivery",
     "checkout": "ed65b87cefdf4947b76bf32b89738797",
