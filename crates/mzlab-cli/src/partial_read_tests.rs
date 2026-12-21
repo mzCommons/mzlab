@@ -119,3 +119,30 @@ fn file_info_carries_the_read_report_of_a_cut_and_a_whole_file() {
     assert_eq!(r.get("read_percent").and_then(|v| v.f64()), Some(100.0));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Every cause a reader gives survives the sidecar of a cached index: the cause a second read reports is the one the first read named (a cause the list of
+/// `static_cause` lacked read back as a cut file, `warn.file.truncated`).
+#[test]
+fn every_cause_of_a_reader_comes_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, static_cause, to_text, Partial};
+    use mzlab_core::readers::{Losses, EVENTS_REFUSED, RECORD_WIDTH};
+    for cause in [
+        EVENTS_REFUSED,
+        RECORD_WIDTH,
+        "warn.wiff.damaged",
+        "warn.file.truncated",
+    ] {
+        let lost = Losses::of(10, 4, static_cause(cause));
+        let p = Partial {
+            declared: 10,
+            read: 4,
+            cause: cause.to_string(),
+            losses: lost,
+            message: String::new(),
+            printed: false,
+        };
+        let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+        assert_eq!((back.cause.as_str(), back.losses.cause), (cause, cause));
+    }
+    assert_eq!(static_cause("warn.not.known"), "warn.file.truncated");
+}
