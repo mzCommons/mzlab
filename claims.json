@@ -1,4 +1,17 @@
 {
+  "ALIGN-SNR-BUDGET": {
+    "branch": "claude/align-snr-budget",
+    "created": 1797844854,
+    "expires": 1797859254,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/slab_route.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/tests/slab_snr_budget.rs"
+    ],
+    "seen": 1797844854
+  },
   "BENCH-COLD-MACOS": {
     "branch": "claude/bench-cold-macos",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
