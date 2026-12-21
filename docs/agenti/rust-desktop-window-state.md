@@ -20,8 +20,9 @@ Current state of how the app window is sized and placed (`crates/mzlab-desktop`)
 - **Tests**: `crates/mzlab-desktop/src/window_state_tests.rs` (first start, off-screen, too small, two screens, scale, states, file);
   `crates/mzlab-desktop/tests/e2e_window_state.py` in `desktop.yml` `build (Linux)`: real window under xvfb and openbox, first start,
   resize and reopen, maximised and reopen, a kept place on no screen.
-- **Not run in CI**: macOS and Windows windows (same rules; the traffic-light position and the page's maximise icon are set by the
-  code that was there before and read the state at start).
+- **macOS and Windows**: `tests/e2e_smoke.py` starts the app twice and checks that a normal window written in `window.json` comes back
+  with its size (passed on a Mac, 21 December 2026). Not checked there: the place, maximised and full screen; the traffic-light position
+  and the page's maximise icon are set by the code that was there before and read the state at start.
 
 ## First frame colours
 - The shim sends the page's computed background (`window_look`, after a change of `data-theme`/`data-tone`, of the system scheme, and at load); `window_look.rs` keeps it
