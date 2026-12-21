@@ -110,6 +110,18 @@
     ],
     "seen": 1797875642
   },
+  "NIGHT-RED-21DEC-RC": {
+    "branch": "claude/project-thread-ilzexc",
+    "created": 1797877643,
+    "expires": 1797892043,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/index.html",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ],
+    "seen": 1797877643
+  },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
     "created": 1797873611,
