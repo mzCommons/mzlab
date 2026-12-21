@@ -6,7 +6,7 @@ const TRACE_LW = 1.6, TRACE_LW_DENSE = 1.3, lwk = () => !EXPORTING && (window.de
 // gives one level or a line (p.fondo.ib = { mode: "mean" | "median" | "line", a: [t0, t1], b: second stretch of a line }), subtracted from each trace on its own.
 const ibkRange = (a, d = 1) => `${+a[0].toFixed(d)}-${+a[1].toFixed(d)} min`;
 const ibkRanges = ib => ib.mode === "line" && ib.b ? I18N.t("ibk.and", { a: ibkRange(ib.a), b: ibkRange(ib.b) }) : ibkRange(ib.a);
-const fondoText = p => (ibOf(p) ? ibkText(ibOf(p)) : p.fondo && p.fondo.mode === "auto" ? I18N.t("fondo.auto.text", { w: p.fondo.w }) : FONDOPOLY.is(p.fondo) ? I18N.t("fondo.poly.text", p.fondo) : ibkText(null));
+const fondoText = p => (ibOf(p) ? ibkText(ibOf(p)) : p.fondo && p.fondo.mode === "auto" ? I18N.t("fondo.auto.text", { w: p.fondo.w }) : FONDOPOLY.is(p.fondo) ? FONDOPOLY.text(p.fondo) : ibkText(null));
 const corrText = p => { const r = window.SUBREF ? SUBREF.text(p) : "", f = p.fondo && p.fondo.mode !== "none"; return r ? (f ? fondoText(p) + " · " : "") + r : fondoText(p); };
 const ibkStat = ib => I18N.t(`ibk.${ib.mode}`);
 const ibkText = ib => !ib ? I18N.t("ibk.no") : I18N.t("ibk.yes", { ranges: ibkRanges(ib), stat: ibkStat(ib), clip: "" });
@@ -47,7 +47,7 @@ async function corrected(p, all) {
       if (d && d.rt.length) { x = d.rt; y = d.y; note.push(I18N.t(p.bk !== "" && p.bk != null && E.files[+p.bk] ? "corr.note.blank" : "corr.note.sub")); cb = true; }
     }
     if (!out.length && FONDOP.wants(fo)) await FONDOP.auto(fo, x, y); const r = window.QUALITA && QUALITA.fondoOn(fo) ? await QUALITA.fondo(x, y, fo) : null, yraw = y;
-    const fit = r && fo.mode === "poly" && fo.show ? yraw.map((v, i) => v - r.y[i]) : null; if (r) { y = fit ? yraw : r.y; note.push(I18N.t(fo.mode === "tract" ? "corr.note.ibk" : fo.mode === "poly" ? "corr.note.poly" : "corr.note.baseline")); }   // «show fit»: the raw trace stays, the fitted line is drawn over it
+    const fit = r && FONDOPOLY.is(fo) && fo.show ? yraw.map((v, i) => v - r.y[i]) : null; if (r) { y = fit ? yraw : r.y; note.push(FONDOPOLY.is(fo) ? FONDOPOLY.note(fo) : I18N.t(fo.mode === "tract" ? "corr.note.ibk" : "corr.note.baseline")); }   // «show fit»: the raw trace stays, the fitted line is drawn over it
     out.push({ ...s, x, y, corr: note.join(" "), ibl: r ? r.ibl : null, bl: r && r.bl || null, yraw: r ? yraw : null, ze: r ? FONDO.zoneEnd(x, fo) : -Infinity, cb, cf: !!r && !fit, fit });
   }
   return out;
@@ -213,7 +213,7 @@ function setFondo(p, v) {
     if (f.ib) { pushFields(p, "history.background"); f.mode = "tract"; }
     else if (p.sel && p.sel[1] > p.sel[0]) { ibkSet(p, "mean", [...p.sel]); p.sel = null; }      // ibkSet records its own step
     else { p._pickIbk = true; info(I18N.t("ibk.pick")); }
-  } else if (v === "flat") FONDOP.on(p); else if (v === "poly") FONDOPOLY.on(p); else { pushFields(p, "history.background"); p.fondo = { ...f, mode: v === "snip" ? "auto" : "none", w: f.w || 1, ib: null }; }
+  } else if (v === "flat") FONDOP.on(p); else if (FONDOPOLY.has(v)) FONDOPOLY.on(p, v); else { pushFields(p, "history.background"); p.fondo = { ...f, mode: v === "snip" ? "auto" : "none", w: f.w || 1, ib: null }; }
   ctl(p); draw(p); uiSave();
 }
 const ibOf = p => (p.fondo && p.fondo.mode === "tract" ? p.fondo.ib : null);       // the stretch chosen by the student, if the background is «tratto»

@@ -177,7 +177,7 @@ pub fn flat_window(y: &[f64], win_frac: f64, min_pts: u32, out: &mut [f64]) -> u
     }
 }
 
-/// Background correction of a chromatogram trace (`trace_fondo::apply`): `params` = `[mode, w, zd (NaN = default), a0, a1, b0, b1]` (mode 1 auto, 2 mean, 3 median, 4 line; mode 5 polynomial reads `[5, order, percent below, tolerance]`).
+/// Background correction of a chromatogram trace (`trace_fondo::apply`): `params` = `[mode, w, zd (NaN = default), a0, a1, b0, b1]` (mode 1 auto, 2 mean, 3 median, 4 line; mode 5 polynomial reads `[5, order, percent below, tolerance]`, mode 6 arPLS `[6, lam, ratio]`).
 /// `out` = 8 header values, then the corrected `y` (never clipped): `[has levels, level, level 2 (NaN), has baseline, baseline min, baseline max, zone end (NaN), 0]`.
 /// Returns 1, or 0 when no background applies (mode none, trace too short, `out` too small).
 pub fn trace_fondo(x: &[f64], y: &[f64], params: &[f64], out: &mut [f64]) -> u32 {

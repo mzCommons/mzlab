@@ -6,11 +6,9 @@ use mzlab_core::trace_fondo_spec::{correct_samples, parse_spec};
 
 /// The SPEC after `--background`.
 pub fn parse(it: &mut impl Iterator<Item = String>) -> std::result::Result<Fondo, String> {
-    parse_spec(
-        &it.next().ok_or(
-            "--background needs a SPEC (auto | poly | mean:A-B | median:A-B | line:A-B,C-D)",
-        )?,
-    )
+    parse_spec(&it.next().ok_or(
+        "--background needs a SPEC (auto | poly | arpls | mean:A-B | median:A-B | line:A-B,C-D)",
+    )?)
 }
 
 /// `--background` of a trace command: the correction, or none. It cannot go with `--ions` (the ion scale is of the raw intensities).
