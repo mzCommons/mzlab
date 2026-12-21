@@ -344,5 +344,28 @@
       "tests/test_dda_trio_layout.py"
     ],
     "seen": 1797852839
+  },
+  "SEARCH-ROW-ACTIONS": {
+    "branch": "claude/search-row-actions",
+    "created": 1797855570,
+    "expires": 1797884370,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/combobox.md",
+      "docs/agenti/index/search-actions.md",
+      "docs/agenti/search-actions.md",
+      "mzlab/web/combobox.js",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/paletta.js",
+      "mzlab/web/ricerca.js",
+      "mzlab/web/search-actions.js",
+      "tests/test_search_actions.py",
+      "tests_e2e/e2e_search_actions.py",
+      "tools/controlla_i18n.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797855570
   }
 }
