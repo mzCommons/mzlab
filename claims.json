@@ -13,6 +13,18 @@
     ],
     "seen": 1797890229
   },
+  "6311": {
+    "branch": "claude/fix-e2e-files-mode-lettori-modulo",
+    "created": 1797892580,
+    "expires": 1797906980,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_files_mode.py",
+      "tests_e2e/e2e_lettori_modulo.py"
+    ],
+    "seen": 1797892580
+  },
   "APP-PORTABLE-WINDOW-CHECK": {
     "branch": "claude/portable-window-check",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
