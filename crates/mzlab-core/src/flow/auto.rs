@@ -281,6 +281,15 @@ fn fold_blanks(keyed: &mut BTreeMap<String, Vec<&Facts>>) {
     }
 }
 
+/// The file that stands for its group (mode, resolution, polarity): a folded blank (mode `full`) never decides it, the first file that is not a full scan does.
+pub(super) fn lead<'a>(members: &[&'a Facts]) -> &'a Facts {
+    members
+        .iter()
+        .find(|f| f.acquisition != "full")
+        .copied()
+        .unwrap_or(members[0])
+}
+
 /// Compiles the plans of `files` (any order: the result does not depend on it).
 pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let defs = presets()?;
@@ -324,7 +333,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let tp = opts.tp.as_ref().map(auto_tp::resolve);
     let mut groups = Vec::new();
     for members in keyed.values() {
-        let first = members[0];
+        let first = lead(members);
         let windows = members.iter().all(|f| f.windows_ok);
         let pol = plannable(first).unwrap_or(0);
         match pick(&defs, want, &first.acquisition, &first.resolution, windows) {

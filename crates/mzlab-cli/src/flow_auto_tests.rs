@@ -376,3 +376,40 @@ fn a_full_scan_sample_is_not_pulled_into_a_dda_group_and_two_dda_groups_keep_the
         "a full scan that is not a blank stays in its own group"
     );
 }
+
+#[test]
+fn the_name_of_a_folded_blank_never_changes_the_mode_of_the_group() {
+    let lib = Library {
+        name: "lib.mzlib".into(),
+        sha256: "ab".repeat(32),
+        bytes: Some(5),
+    };
+    let opts = Options {
+        preset: "auto".into(),
+        libraries: vec![lib],
+        ..Options::default()
+    };
+    let steps_of = |blank: &str| {
+        let files = vec![
+            f(blank, "full", "hr", 1),
+            f("SIN_t0.mzML", "dda", "hr", 1),
+            f("SIN_t10min.mzML", "dda", "hr", 1),
+        ];
+        let a = compile(&files, &opts, &crate::flow::steps()).unwrap();
+        assert_eq!(a.groups.len(), 1, "{blank}");
+        a.groups[0]
+            .plan
+            .steps
+            .iter()
+            .map(|s| s.step.clone())
+            .collect::<Vec<_>>()
+    };
+    let (early, late) = (steps_of("SIN_blank.mzML"), steps_of("ZZZ_blank.mzML"));
+    assert_eq!(early, late);
+    assert!(
+        early.iter().any(|s| s == "table.match")
+            && early
+                .iter()
+                .any(|s| s.starts_with("features.link") || s.contains("link"))
+    );
+}

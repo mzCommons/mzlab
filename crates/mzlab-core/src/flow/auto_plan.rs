@@ -90,7 +90,7 @@ fn plan_text(
     opts: &Options,
     tp: &auto_tp::Chain,
 ) -> String {
-    let acq = members[0].acquisition.as_str();
+    let acq = super::auto::lead(members).acquisition.as_str();
     let mut o = Out::default();
     o.raw("{\"format\":\"mzflow/2\",\"inputs\":")
         .raw(&inputs(members, samples_sha, opts, pol, &tp.input))
@@ -297,7 +297,13 @@ pub(super) fn group(
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
     let chain = match (tp, &opts.tp) {
-        (Some(p), Some(req)) => Some(auto_tp::chain_of(req, p, members[0], pol, &list)),
+        (Some(p), Some(req)) => Some(auto_tp::chain_of(
+            req,
+            p,
+            super::auto::lead(members),
+            pol,
+            &list,
+        )),
         _ => None,
     };
     let none = auto_tp::Chain::default();
@@ -319,7 +325,10 @@ pub(super) fn group(
         .collect();
     let mut notes = Vec::new();
     if def.id == "hrms"
-        && matches!(members[0].acquisition.as_str(), "dda" | "ms2-targeted")
+        && matches!(
+            super::auto::lead(members).acquisition.as_str(),
+            "dda" | "ms2-targeted"
+        )
         && opts.libraries.is_empty()
     {
         notes.push("no library given: the match of the spectra is left out".to_string());
@@ -340,7 +349,7 @@ pub(super) fn group(
         notes.extend(c.notes.iter().cloned());
     }
     let decisions = decisions(&plan, reg, def, &opts.sets);
-    let first = members[0];
+    let first = super::auto::lead(members);
     Ok(Group {
         id: id.into(),
         files: members.iter().map(|f| f.name.clone()).collect(),
