@@ -254,6 +254,18 @@
     ],
     "seen": 1797857616
   },
+  "SEARCH-ROW-ACTIONS": {
+    "branch": "claude/peaks-modeall-keys",
+    "created": 1797859042,
+    "expires": 1797869842,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/tools/search.md",
+      "mzlab/web/lang/en/commands.js"
+    ],
+    "seen": 1797859042
+  },
   "STARTUP-WEIGHT-TRIM": {
     "branch": "claude/startup-weight-trim",
     "checkout": "34df9b248b624e48871f2d82e0f8b4a5",
