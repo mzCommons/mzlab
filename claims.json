@@ -43,6 +43,7 @@
   },
   "HELP-CENTROID-DESC": {
     "branch": "claude/help-centroid-desc",
+    "checkout": "6fd387c2b567423aa59a0e5163389ce8",
     "created": 1797850615,
     "expires": 1797865015,
     "lease": 14400,
