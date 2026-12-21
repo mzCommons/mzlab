@@ -1,4 +1,31 @@
 {
+  "LIB-RED-FLAGS": {
+    "branch": "claude/lib-red-flags",
+    "created": 1797843785,
+    "expires": 1797872585,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/src/spectrum_match_tests.rs",
+      "crates/mzlab-desktop/tests/parity_libmatch.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/flags.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/matchres_flags.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-flags.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-match.js",
+      "tests_e2e/e2e_ident_flags.py"
+    ],
+    "seen": 1797843785
+  },
   "ROOT-COMMUNITY-FILES": {
     "branch": "claude/root-community-files",
     "checkout": "c294ede22e0441d19707497fe0b8ea2d",
