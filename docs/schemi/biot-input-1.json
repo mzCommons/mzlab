@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "biot-input/1",
-  "title": "biot-input/1: the BioTransformer input file of a parent",
-  "description": "The answer of `mzlab-cli mol biot SPEC --json`: `input` is the CSV text (ID,SMILES) to give to BioTransformer; without `--json` the CSV itself is written. mzLab runs nothing and calls no network. Code: crates/mzlab-feat/src/hypo/biot.rs.",
+  "title": "biot-input/1: the BioTransformer input of a parent",
+  "description": "The answer of `mzlab-cli mol biot SPEC --json`: `input` is the text to give to BioTransformer, the SMILES on one line (its site takes one SMILES, its program `-ismi SMILES`); without `--json` that line itself is written. mzLab runs nothing and calls no network. Code: crates/mzlab-feat/src/hypo/biot.rs.",
   "type": "object",
   "additionalProperties": false,
   "required": [
