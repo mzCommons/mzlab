@@ -285,6 +285,7 @@
   },
   "RECOVERY-CASES": {
     "branch": "claude/recovery-cases",
+    "checkout": "7f7a9deaa923485fbab72e50ac1949cc",
     "created": 1797846161,
     "expires": 1797874961,
     "lease": 28800,
