@@ -46,7 +46,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
-       mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
+       mzlab-cli file list DIR [--json] [--out PATH]   what "Open folder" lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
@@ -233,7 +233,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
-       mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
+       mzlab-cli file list DIR [--json] [--out PATH]   what "Open folder" lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
@@ -420,7 +420,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
-       mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
+       mzlab-cli file list DIR [--json] [--out PATH]   what "Open folder" lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
@@ -773,7 +773,7 @@ mzlab-cli ion pattern: the unit-resolution isotope pattern of a formula with an 
 usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
 
   FORMULA     the neutral formula, e.g. C9H8O4; groups nest, e.g. (ZnO)5
-  ADDUCT      an adduct of the catalogue, e.g. "[M+H]+"
+  ADDUCT      an adduct of the catalog, e.g. "[M+H]+"
   --mass MZ   the monoisotopic m/z of the whole ion: FORMULA is its known part (ZnO --mass 400), the rest is
               filled with an average organic composition (averagine) and the sticks are moved onto MZ
   --out PATH  write there instead of the standard output
