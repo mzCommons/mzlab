@@ -58,6 +58,7 @@
   },
   "MZPEAK-FUZZ": {
     "branch": "claude/mzpeak-fuzz",
+    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
     "created": 1797871593,
     "expires": 1797900393,
     "lease": 28800,
