@@ -59,10 +59,8 @@ const NBP = (() => {
       } catch (_) { return panel; }
     },
     /** Keeps `body` (the JSON of the notebook just sent) until the engine says it has it. */
-    keep(/** @type {string} */ body) {
-      try { localStorage.setItem(KEY, body); if (unsafe) watch("safe", body); }
-      catch (_) { unsafe = true; watch("lost", body); }       // private mode or full storage: the engine write alone, and the page says so while it is not confirmed
-    },
+    // private mode or full storage: the engine write alone, and the page says so while it is not confirmed
+    keep(/** @type {string} */ body) { try { localStorage.setItem(KEY, body); if (unsafe) watch("safe", body); } catch (_) { unsafe = true; watch("lost", body); } },
     /** The engine has `body`: nothing to keep any more. */
     done(/** @type {string} */ body) { try { if (localStorage.getItem(KEY) === body) localStorage.removeItem(KEY); } catch (_) { /* nothing */ } if (unsafe) watch("safe", body); },
     /** The same copy as `take` (newer than `stored`, else null) without removing it: the engine boot (lr.js) reopens its files before the notebook is read. */
