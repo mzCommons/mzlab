@@ -92,6 +92,7 @@
   },
   "NIGHT-RED-21DEC-PORT": {
     "branch": "claude/night-port-windows",
+    "checkout": "ada7ddf6741341f69ee3064d481bd469",
     "created": 1797849583,
     "expires": 1797878383,
     "lease": 28800,
