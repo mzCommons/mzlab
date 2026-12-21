@@ -32,8 +32,8 @@
   }
   /** the m/z window of a zoomed spectrum, else null @param {any} p */
   const zoomed = p => (p.zoom && p._a && p._a.x0 != null && p._a.x1 != null ? [p._a.x0, p._a.x1] : null);
-  /** the rows to show (strings, already formatted) and the header @param {any} p */
-  function indexedRows(p) {
+  /** the rows to show (strings, already formatted) and the header; `digits` of the intensity (the list shows 3, clipboard and CSV keep 5) @param {any} p @param {number} [digits] */
+  function indexedRows(p, digits = 5) {
     const a = p._a, s = st(p), d = a.data[0].d, ms2 = p.level >= 2 && p.prec != null, dec = a.hrp ? a.dec : (p.dec ?? 2), y = d.y0 || d.y;
     const z = zoomed(p), inz = (/** @type {number} */ j) => !z || (d.mz[j] >= z[0] && d.mz[j] <= z[1]);   // zoomed: the peaks in view, the base peak of that window is 100
     const top = PEAKINFO.top(p);
@@ -43,7 +43,7 @@
     ix.sort((u, v) => y[v] - y[u]); ix = ix.slice(0, Math.max(1, s.max));                       // most intense first, then the cut
     if (s.sort === "mz") ix.sort((u, v) => d.mz[u] - d.mz[v]);
     const head = ["m/z", T("tabp.c.int"), T("tabp.c.rel"), ...(ms2 ? [T("tabp.c.dmz"), T("tabp.c.nl")] : [])];
-    const body = ix.map(j => [I18N.num(d.mz[j], dec), I18N.sciE(y[j], 5), I18N.num(y[j] / top * 100, 1), ...(ms2 ? [I18N.num(PEAKINFO.dmz(d.mz[j], p.prec), dec), I18N.num(PEAKINFO.nl(d.mz[j], p.prec), dec)] : [])]);
+    const body = ix.map(j => [I18N.num(d.mz[j], dec), I18N.sciE(y[j], digits), I18N.num(y[j] / top * 100, 1), ...(ms2 ? [I18N.num(PEAKINFO.dmz(d.mz[j], p.prec), dec), I18N.num(PEAKINFO.nl(d.mz[j], p.prec), dec)] : [])]);
     return { head, body, ix };
   }
   /** Preserve the clipboard and export contract. @param {any} p */
