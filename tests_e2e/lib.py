@@ -409,7 +409,9 @@ class Run:
         s._hold = None
         if PARALLEL:          # the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
             import socket
-            h = socket.socket(); h.bind(("127.0.0.1", 0)); h.listen(256); port = h.getsockname()[1]; wd = f"{wd}_{port}"
+            h = socket.socket()
+            if os.name != "nt": h.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)       # the server's connections of the test leave TIME_WAIT entries on this port: without it a test that binds the port again (e2e_impronta_lenta) gets 'Address already in use'
+            h.bind(("127.0.0.1", 0)); h.listen(256); port = h.getsockname()[1]; wd = f"{wd}_{port}"
             if os.name == "nt": h.close()          # Windows cannot hand a socket to a child (no pass_fds): the port is released at once, as before the socket was kept
             else: s._hold = h
         s.port, s.wd, s.errs = port, wd, []
