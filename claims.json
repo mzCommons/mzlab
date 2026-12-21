@@ -179,6 +179,21 @@
     ],
     "seen": 1797859604
   },
+  "PR-ISSUE-LINK": {
+    "branch": "claude/project-thread-50yi3m",
+    "created": 1797860516,
+    "expires": 1797874916,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pr-issue-link.yml",
+      "docs/agenti/issue-workflow.md",
+      "tests/test_pr_issue_link.py",
+      "tools/pr_issue_link.py",
+      "tools/verifica_aree.py"
+    ],
+    "seen": 1797860516
+  },
   "REAL-DATA-TESTS-RED": {
     "branch": "claude/mac-real-data-tests",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
