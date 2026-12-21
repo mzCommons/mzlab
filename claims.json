@@ -125,6 +125,7 @@
   },
   "UI-PANEL-SHARED-4896": {
     "branch": "claude/panels-shared-4896",
+    "checkout": "4efda22300734c10875d5e52de8fd825",
     "created": 1797844657,
     "expires": 1797859057,
     "lease": 14400,
