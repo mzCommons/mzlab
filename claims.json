@@ -288,6 +288,7 @@
   },
   "SCI-REFERENCE-REVIEW": {
     "branch": "claude/sci-reference-review",
+    "checkout": "da891edc22424dc898c326d1df9d517f",
     "created": 1797845522,
     "expires": 1797874322,
     "lease": 28800,
