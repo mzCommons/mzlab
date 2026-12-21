@@ -104,7 +104,13 @@ fn mode_is_one_word_for_every_part_of_a_file() {
     assert_eq!(mode("full", false, &["MS1", "SIM"], true, false), "sim");
     assert_eq!(mode("full", false, &["MS1", "SIM"], false, false), "full");
     // kinds without MS scans
-    for (k, m) in [("mrm", "mrm"), ("infusion", "infusion"), ("pda", "uv"), ("analog", "analog"), ("empty", "empty")] {
+    for (k, m) in [
+        ("mrm", "mrm"),
+        ("infusion", "infusion"),
+        ("pda", "uv"),
+        ("analog", "analog"),
+        ("empty", "empty"),
+    ] {
         assert_eq!(mode(k, false, &[], false, false), m);
     }
 }
@@ -115,15 +121,27 @@ fn mode_is_one_word_for_every_part_of_a_file() {
 fn a_sparse_dda_run_is_dda_like_its_rich_twin() {
     let flag = |mut v: Vec<Scan>, d: bool| {
         for s in &mut v {
-            s.filter = format!("FTMS + p ESI {}Full ms2 {}@hcd30.00 [50.0000-400.0000]", if d { "d " } else { "" }, s.precursor.unwrap_or(0.0));
+            s.filter = format!(
+                "FTMS + p ESI {}Full ms2 {}@hcd30.00 [50.0000-400.0000]",
+                if d { "d " } else { "" },
+                s.precursor.unwrap_or(0.0)
+            );
         }
         v
     };
-    let rich: Vec<Scan> = (0..60).map(|i| ms2(i as f64 * 0.05, 300.0 + 7.3 * i as f64, 1.2, true)).collect();
+    let rich: Vec<Scan> = (0..60)
+        .map(|i| ms2(i as f64 * 0.05, 300.0 + 7.3 * i as f64, 1.2, true))
+        .collect();
     let sparse = cycle(&[301.1, 455.3, 512.8, 689.4], 1.2, 40, true);
     for run in [rich, sparse.clone()] {
-        assert_eq!(kind(true, &flag(run, true)), Some(("DDA", "tied_to_survey")));
+        assert_eq!(
+            kind(true, &flag(run, true)),
+            Some(("DDA", "tied_to_survey"))
+        );
     }
     // the same scans with no flag keep the structural rule: a cycling list is PRM
-    assert_eq!(kind(true, &flag(sparse, false)), Some(("PRM", "precursor_list_cycling")));
+    assert_eq!(
+        kind(true, &flag(sparse, false)),
+        Some(("PRM", "precursor_list_cycling"))
+    );
 }

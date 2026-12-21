@@ -128,11 +128,28 @@ fn modes(tied: bool, tag: &str) -> Vec<String> {
     let xml = format!("<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\"><run id=\"r\"><spectrumList count=\"{}\">{}</spectrumList></run></mzML>", v.len(), v.concat());
     let p = std::env::temp_dir().join(format!("items-{}-{tag}.mzML", std::process::id()));
     std::fs::write(&p, xml).unwrap();
-    let o = execute(&["file".to_string(), "items".to_string(), p.to_string_lossy().into_owned()]);
+    let o = execute(&[
+        "file".to_string(),
+        "items".to_string(),
+        p.to_string_lossy().into_owned(),
+    ]);
     let _ = std::fs::remove_file(&p);
     assert_eq!(o.code, 0, "{}", o.stderr);
-    parse(&o.stdout).unwrap().get("items").unwrap().arr().iter()
-        .map(|it| it.get("info").unwrap().get("mode").unwrap().str().unwrap().to_string())
+    parse(&o.stdout)
+        .unwrap()
+        .get("items")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|it| {
+            it.get("info")
+                .unwrap()
+                .get("mode")
+                .unwrap()
+                .str()
+                .unwrap()
+                .to_string()
+        })
         .collect()
 }
 
@@ -142,5 +159,8 @@ fn the_mode_is_one_word_per_file_for_dda_and_per_part_otherwise() {
     let dda = modes(true, "dda");
     assert!(!dda.is_empty() && dda.iter().all(|m| m == "dda"), "{dda:?}");
     let mixed = modes(false, "mixed");
-    assert!(mixed.contains(&"full".to_string()) && mixed.contains(&"ms2".to_string()), "{mixed:?}");
+    assert!(
+        mixed.contains(&"full".to_string()) && mixed.contains(&"ms2".to_string()),
+        "{mixed:?}"
+    );
 }
