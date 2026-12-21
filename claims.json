@@ -71,20 +71,6 @@
     ],
     "seen": 1797854644
   },
-  "DDA-FLAG-HOVER-REACH": {
-    "branch": "claude/dda-flag-hover-reach",
-    "checkout": "cf3682e0e888403c82d3f97fc8457caa",
-    "created": 1797854327,
-    "expires": 1797868727,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/dda-marcatori.js",
-      "mzlab/web/picchi.js",
-      "tests_e2e/e2e_dda_flag_hover.py"
-    ],
-    "seen": 1797854327
-  },
   "DOCS-SHOTS-ALL": {
     "branch": "claude/docs-shots-4795",
     "checkout": "6fd387c2b567423aa59a0e5163389ce8",
