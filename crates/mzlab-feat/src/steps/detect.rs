@@ -104,7 +104,9 @@ pub(super) fn detect() -> Step {
         Param::number("min_height", "Minimum height")
             .min(0.0)
             .default_num(200_000.0)
-            .unit("counts"),
+            .unit("counts")
+            .estimate()
+            .doc("Lowest apex of a feature; left empty, it is 10 times the noise of the file"),
         axis(),
         Param::pair("rt_range", "RT range", 0.0)
             .unit("min")

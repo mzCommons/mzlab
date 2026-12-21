@@ -255,6 +255,7 @@ pub fn align_to_spilling<R: ReadAt, W: WriteAt>(
         Some(f) => f,
         None => facts_of(src.count(), &mut open)?,
     };
+    let r = &mzlab_feat::mztol::resolved(src, r.clone())?;
     let (table, _) = align_and_fill_progress(src, budget, r, open, spill, fill, progress)?;
     write_table_to(sink, &table, r, &origin, &mut (&[][..]))
 }

@@ -58,6 +58,10 @@ pub struct Recipe {
     pub screen: crate::lrscreen::Screen,
     /// The named profile the user asked for (`nominal`, even when a high-resolution recipe left it unapplied); not part of the text, only reported.
     pub preset: Option<&'static str>,
+    /// The m/z tolerances the files decide (`mztol::resolved`, a Flow run at high resolution) and what they were measured from; not part of the text, which
+    /// holds the tolerances themselves.
+    pub mz_auto: crate::mztol::Auto,
+    pub mz_basis: Option<crate::mztol::Measured>,
 }
 
 /// The weak tier goes down to this fraction of the minimum height (3 times the noise when the minimum is 10 times).
@@ -106,6 +110,8 @@ impl Default for Recipe {
             peak_finder: None,
             screen: crate::lrscreen::Screen::default(),
             preset: None,
+            mz_auto: Default::default(),
+            mz_basis: None,
         }
     }
 }

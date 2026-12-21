@@ -144,8 +144,9 @@ impl Recipe {
         Ok(())
     }
 
-    /// `for_index` with the minimum height of a high-resolution file estimated from its noise (10 times the mode of the noise lump, to two figures, never
-    /// below the default; `min_height_basis` keeps the lump). Used by the Flow steps; an explicit value of the plan replaces it afterwards.
+    /// `for_index` with the floor and the minimum height of a high-resolution file estimated from its noise, upwards or downwards
+    /// (`params_height::high_levels`; `min_height_basis` and `floor_basis` keep the lump), and its m/z tolerances left to the files of the series (`mztol`).
+    /// Used by the Flow steps; an explicit value of the plan replaces it afterwards.
     pub fn for_index_estimated<R: ReadAt>(index: &mut Index<R>) -> Result<Recipe> {
         Recipe::for_index_estimated_in(index, Recipe::default().detect.polarity)
     }
@@ -173,15 +174,26 @@ impl Recipe {
 
     fn finish_estimated<R: ReadAt>(&mut self, index: &mut Index<R>) -> Result<()> {
         let r = self;
-        if index.hr1()
-            && let Some(si) = index.section_of(1, r.detect.polarity)
-            && let Some((h, n)) = crate::params_height::estimated_min_height(index, si)?
-            && h != r.detect.min_height
+        if !index.hr1() {
+            return Ok(());
+        }
+        r.mz_auto = crate::mztol::Auto::ALL;
+        if let Some(si) = index.section_of(1, r.detect.polarity)
+            && let Some(l) = crate::params_height::high_levels(index, si)?
         {
-            r.detect.min_height = h;
-            r.min_height_basis = Some((n.mode, n.sigma));
+            r.set_high_levels(&l);
         }
         Ok(())
+    }
+
+    /// The measured levels of a high-resolution file, with the noise lump they come from.
+    pub(crate) fn set_high_levels(&mut self, l: &crate::params_height::UnitLevels) {
+        self.detect.floor = l.floor;
+        self.fill.floor = l.floor;
+        self.detect.min_height = l.min_height;
+        self.rt.min_height = l.min_height;
+        self.min_height_basis = Some((l.noise.mode, l.noise.sigma));
+        self.floor_basis = Some((l.noise.mode, l.noise.sigma, l.sigmas));
     }
 }
 

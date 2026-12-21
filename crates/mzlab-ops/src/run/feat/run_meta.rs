@@ -43,7 +43,7 @@ fn file_floors<R: ReadAt>(
     layers: &[Layer],
     measured: bool,
 ) -> Result<()> {
-    if n < 2 || !r.detect.axis.is_da() {
+    if n < 2 || !(r.detect.axis.is_da() || r.floor_basis.is_some()) {
         return Ok(());
     }
     let floors = (0..n)
@@ -101,6 +101,11 @@ fn measured_on(step: &str) -> (&'static str, &'static str) {
 fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
     let basis = || ("basis".to_string(), Value::Str(lump.into()));
     let num = |k: &str, v: f64| (k.to_string(), Value::Num(v));
+    if matches!(k, "ppm" | "max_ppm_span")
+        && let Some(m) = &base.mz_basis
+    {
+        return m.proof();
+    }
     match (k, base.min_height_basis, base.floor_basis) {
         ("floor", _, Some((mode, sigma, sigmas))) => Value::Obj(vec![
             basis(),
@@ -290,10 +295,12 @@ pub fn job_meta_series<R: ReadAt>(
         with_file_floors(&mut r, n, open, &l.layers)?;
         r
     };
-    // a detection reads the floor and the axis its file adjusts (`lrscreen::adjusted`), as `flow run` does
-    let adjust = |r| match detect {
-        true => lrscreen::adjusted(own, r),
-        false => Ok(r),
+    let mut stored = stored;
+    // a detection reads the floor and the axis its file adjusts (`lrscreen::adjusted`), an alignment the m/z tolerances its files give (`mztol`), as `flow run`
+    let adjust = |r| match (detect, stored.as_deref_mut()) {
+        (true, _) => lrscreen::adjusted(own, r),
+        (false, Some(src)) => mzlab_feat::mztol::resolved(src, r),
+        (false, None) => Ok(r),
     };
     let (mut recipe, estimates) =
         recipe_of(&l.step, &l.params, (&l.resolved, &l.noresult), base, adjust)?;

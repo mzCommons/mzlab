@@ -381,9 +381,9 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
     };
     r.screen.centroided = true;
     let mut c = c.index;
-    let pol = r.detect.polarity;
+    let (pol, was_fill) = (r.detect.polarity, r.fill.floor);
     // a recipe with measured levels is compared with the measured ones of the file and of its centroids; the Dig keeps the constants
-    let measured = r.floor_basis.is_some() || r.min_height_basis.is_some();
+    let measured = r.is_lr() && (r.floor_basis.is_some() || r.min_height_basis.is_some());
     let (was, now) = if measured {
         (
             Recipe::for_index_measured_in(index, pol)?,
@@ -409,20 +409,37 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
     if r.fill.floor == was.fill.floor {
         r.fill.floor = now.fill.floor;
     }
-    // high resolution: a minimum height estimated on the profile noise is estimated again on the centroids, like the levels of the unit axis above
-    if !r.is_lr()
-        && r.min_height_basis.is_some()
-        && let Some(si) = c.section_of(1, pol)
-        && let Some((h, n)) = crate::params_height::estimated_min_height(&mut c, si)?
-        && Recipe::for_index_estimated_in(index, pol)?
-            .detect
-            .min_height
-            == r.detect.min_height
-    {
-        r.detect.min_height = h;
-        r.min_height_basis = Some((n.mode, n.sigma));
+    if !r.is_lr() {
+        again_on_centroids(&mut r, &mut c, was_fill)?;
     }
     Ok(r)
+}
+
+/// High resolution: the levels estimated on the profile noise (those with a basis: a written one has none) are estimated again on the centroids `c`.
+/// `fill` is the gap-filling floor the recipe had: one that differs from the floor of the detection was written, and stays.
+fn again_on_centroids<R: ReadAt>(r: &mut Recipe, c: &mut Index<R>, fill: f64) -> Result<()> {
+    if r.floor_basis.is_none() && r.min_height_basis.is_none() {
+        return Ok(());
+    }
+    let Some(si) = c.section_of(1, r.detect.polarity) else {
+        return Ok(());
+    };
+    let Some(l) = crate::params_height::high_levels(c, si)? else {
+        return Ok(());
+    };
+    let own = r.clone();
+    r.set_high_levels(&l);
+    if own.floor_basis.is_none() {
+        (r.detect.floor, r.floor_basis) = (own.detect.floor, None);
+    }
+    if own.floor_basis.is_none() || fill != own.detect.floor {
+        r.fill.floor = fill;
+    }
+    if own.min_height_basis.is_none() {
+        (r.detect.min_height, r.min_height_basis) = (own.detect.min_height, None);
+        r.rt.min_height = own.rt.min_height;
+    }
+    Ok(())
 }
 
 /// The reason logged when `auto` leaves a profile-labelled file as it is: the numbers, the cut-offs they were judged by, and what the user can do instead.

@@ -68,7 +68,7 @@ fn sink(out: &str, name: &str) -> Hashing<FileSink> {
 /// (`Screen::file_floors`), as `series_recipe` of the `.wasm` does.
 fn series_recipe(recipe: &str, files: &[String]) -> mzlab_feat::recipe::Recipe {
     let mut r = run::recipe_for(recipe, &mut open(&files[0])).expect("recipe");
-    if r.detect.axis.is_da() {
+    if r.detect.axis.is_da() || r.floor_basis.is_some() {
         let floors = files
             .iter()
             .map(|p| {

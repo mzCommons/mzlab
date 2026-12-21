@@ -59,7 +59,8 @@ pub(super) fn align() -> Step {
             .min(0.0)
             .default_num(5.0)
             .unit("ppm")
-            .doc("At unit resolution the engine reads a negative value as Da"),
+            .estimate()
+            .doc("Left empty, at least 5 ppm and wider when the files are offset or scatter more; at unit resolution the engine reads a negative value as Da"),
         tol_da(),
         Param::number("rt_gap", "RT gap")
             .min(0.0)
@@ -70,6 +71,8 @@ pub(super) fn align() -> Step {
             .min(0.0)
             .default_num(10.0)
             .unit("ppm")
+            .estimate()
+            .doc("Left empty, at least 10 ppm and wider when the files are offset or scatter more")
             .advanced(),
         Param::boolean("drop_artefacts", "Drop artefacts")
             .default_bool(true)
@@ -166,7 +169,8 @@ pub(super) fn gapfill() -> Step {
             .min(0.0)
             .default_num(5.0)
             .unit("ppm")
-            .doc("At unit resolution the engine reads a negative value as Da"),
+            .estimate()
+            .doc("Left empty, at least 5 ppm and wider when the files are offset or scatter more; at unit resolution the engine reads a negative value as Da"),
         tol_da(),
         Param::number("rt_tol", "RT tolerance")
             .min(0.0)

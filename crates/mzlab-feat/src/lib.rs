@@ -118,6 +118,7 @@ pub mod mrm;
 pub mod ms2links;
 pub mod ms2;
 pub mod ms2spec;
+pub mod mztol;
 #[cfg(feature = "figura")]
 pub mod msnfigure;
 pub mod nature;
