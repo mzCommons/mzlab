@@ -32,6 +32,7 @@ pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>
                 opentfraw::Warning::Truncated { .. } => "meta.truncated",
                 opentfraw::Warning::VersionGuessed { .. } => "meta.versionGuessed",
                 opentfraw::Warning::HeaderChecksum { .. } => "meta.headerChecksum",
+                opentfraw::Warning::RunHeaderRebuilt { .. } => "meta.headerRebuilt",
                 opentfraw::Warning::Skipped { .. } => "meta.notDecoded",
             };
             obj(vec![

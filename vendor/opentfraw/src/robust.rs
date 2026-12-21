@@ -71,6 +71,9 @@ pub enum Warning {
     /// The Adler-32 of the head of the file (`head_checksum`) is not the one the header stores: the first 10 MiB were changed or cut after the file was written.
     /// The file is read as usual.
     HeaderChecksum { stored: u32, computed: u32 },
+    /// The run header does not fit the scan index, which is whole: the scan numbers, times and m/z range come from the index (`scans`), not from the
+    /// header (`declared` scans).
+    RunHeaderRebuilt { declared: u32, scans: u32 },
     /// A structure that is not needed to list and read the scans could not be read; the file opens without it.
     Skipped {
         stage: &'static str,
@@ -107,6 +110,9 @@ impl Warning {
             ),
             Self::HeaderChecksum { stored, computed } => format!(
                 "Header checksum: the file stores {stored:#010x}, its first 10 MiB give {computed:#010x}; the head of the file was changed or cut, the scans are read as usual"
+            ),
+            Self::RunHeaderRebuilt { declared, scans } => format!(
+                "Run header damaged: it declares {declared} scans and the scan index holds {scans}; the scan numbers, the times and the m/z range of the run come from the index"
             ),
             Self::Skipped {
                 stage,
