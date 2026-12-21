@@ -107,6 +107,19 @@
     ],
     "seen": 1797858858
   },
+  "NIGHT-RED-21DEC-TESTS": {
+    "branch": "claude/night-tests-misc",
+    "created": 1797865014,
+    "expires": 1797893814,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_integra_noise_parity.py",
+      "tests_e2e/e2e_lr.py",
+      "tests_e2e/e2e_needs.py"
+    ],
+    "seen": 1797865014
+  },
   "OPEN-MZML-FIRST": {
     "branch": "codex/mzml-first",
     "checkout": "f8a1587fbfb1451f819da3e8bae6b34e",
