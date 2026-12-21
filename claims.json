@@ -1,6 +1,7 @@
 {
   "FILES-GROUP-MODE-TESTS": {
     "branch": "claude/files-mode-test-fixes",
+    "checkout": "40729f7fe2ff4a46ab19fa81e362799a",
     "created": 1797861576,
     "expires": 1797868776,
     "lease": 7200,
