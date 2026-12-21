@@ -2,7 +2,7 @@
 
 use mzlab_desktop::libraries::{read_config, write_config, Config};
 use mzlab_desktop::opening::{
-    answer_notice, ask_again, paths_from_args, record_opening, NoticeAnswer, Pending,
+    answer_notice, ask_again, paths_from_args, record_launch, record_opening, NoticeAnswer, Pending,
 };
 
 fn s(x: &std::path::Path) -> String {
@@ -303,4 +303,20 @@ fn several_pairs_and_repeats_open_each_pair_once_and_say_one_refusal_each() {
     p.push_refused(plan.refused);
     assert_eq!(p.take_refused(), vec!["x.wiff.scan"]);
     assert!(p.take_refused().is_empty());
+}
+
+#[test]
+fn question_at_start_comes_at_the_second_and_the_eighth_start_only() {
+    let mut c = Config::default();
+    let seq: Vec<bool> = (0..10).map(|_| record_launch(&mut c)).collect();
+    assert_eq!(
+        seq,
+        [false, true, false, false, false, false, false, true, false, false]
+    );
+    let mut done = Config::default();
+    answer_notice(&mut done, Some(NoticeAnswer::Never));
+    assert!(
+        (0..10).all(|_| !record_launch(&mut done)),
+        "an answer for good stops it"
+    );
 }

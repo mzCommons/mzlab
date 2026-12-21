@@ -48,6 +48,9 @@ pub struct Config {
     pub aperture: u32,
     #[serde(default)]
     pub risposta: Option<crate::opening::NoticeAnswer>,
+    /// starts of the app so far: the question is also asked at a start, not only after a file opened from outside (`opening::record_launch`)
+    #[serde(default)]
+    pub launches: u32,
 }
 
 pub fn read_config(data_dir: &Path) -> Config {
