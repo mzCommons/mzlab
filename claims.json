@@ -160,22 +160,6 @@
     ],
     "seen": 1797844649
   },
-  "PRIVACY-LOCAL-CANARY": {
-    "branch": "claude/privacy-local-canary",
-    "checkout": "20fc88b261da4418a90edaf149026325",
-    "created": 1797847651,
-    "expires": 1797876451,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/llm/llm-sezione.js",
-      "tests/test_local_canary.py",
-      "tests_e2e/e2e_zero_egress.py",
-      "tests_e2e/local_canary.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797847651
-  },
   "RAW-SRM-NOT-PRM": {
     "branch": "claude/srm-not-prm",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
