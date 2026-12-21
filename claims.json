@@ -144,6 +144,31 @@
     ],
     "seen": 1797857616
   },
+  "SEARCH-ROW-ACTIONS": {
+    "branch": "claude/search-row-actions",
+    "created": 1797858546,
+    "expires": 1797872946,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/combobox.md",
+      "docs/agenti/index/search-actions.md",
+      "docs/agenti/search-actions.md",
+      "docs/manual/tools/search.md",
+      "mzlab/web/combobox.js",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/paletta.js",
+      "mzlab/web/ricerca.js",
+      "mzlab/web/search-actions.js",
+      "tests/test_search_actions.py",
+      "tests_e2e/e2e_search_actions.py",
+      "tools/controlla_i18n.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797858546
+  },
   "SPEC-Y-UNIT-PARITY": {
     "branch": "claude/project-thread-uaheh0",
     "checkout": "e2e0a88138a54b74b42386e8d291f5e5",
