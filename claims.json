@@ -49,6 +49,25 @@
     ],
     "seen": 1797865886
   },
+  "LIB-ZSTD-CODEC": {
+    "branch": "codex/lib-zstd",
+    "created": 1797869538,
+    "expires": 1797912738,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lib-wasm/src/lib.rs",
+      "crates/mzlab-lib-wasm/src/transport.rs",
+      "crates/mzlab-lib/src/lib.rs",
+      "crates/mzlab-lib/src/transport.rs",
+      "crates/mzlab-lib/tests/transport.rs",
+      "docs/agenti/libraries.md",
+      "tests/test_librerie_zstd.py",
+      "tests/test_librerie_zstd_wasm.py",
+      "tools/librerie_zstd.py"
+    ],
+    "seen": 1797869538
+  },
   "MZPEAK-FORMATS-TABLE": {
     "branch": "claude/mzpeak-formats-table",
     "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
