@@ -102,32 +102,5 @@
       "vendor/opentfraw/src/scan_index.rs"
     ],
     "seen": 1797846067
-  },
-  "WIFF-EPI-TIC": {
-    "branch": "claude/wiff-epi-tic",
-    "checkout": "f97810c7f2e0415e9bdada13a1486274",
-    "created": 1797849194,
-    "expires": 1797863594,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/bpc.rs",
-      "crates/mzlab-core/src/wiff/chromatograms.rs",
-      "crates/mzlab-core/src/wiff/experiments.rs",
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "crates/mzlab-core/src/wiff/run_extended.rs",
-      "crates/mzlab-core/tests/wiff_epi_tic.rs",
-      "crates/mzlab-core/tests/wiff_modes.rs",
-      "crates/mzlab-core/tests/wiff_same_mzml.rs",
-      "crates/mzlab-core/tests/wiff_variants.rs",
-      "docs/agenti/wiff-variants.md",
-      "tests/test_wiff_cromatogrammi.py",
-      "tests_e2e/e2e_wiff.py",
-      "tools/wiff_modes.py",
-      "tools/wiff_riferimento.py"
-    ],
-    "seen": 1797849194
   }
 }
