@@ -1,6 +1,6 @@
 # Instrument parameters and events in the channel selector
 
-What the Data view calls what a Thermo `.raw` recorded besides the scans, and how the TIC rows are named. Selector code: `canali.js`; log code: `registro-serie.js`, `metodo-registro.js`. Test: `tests_e2e/e2e_canali_selettore.py`, `tests_e2e/e2e_registro.py`.
+What the Data view calls what a Thermo `.raw` recorded besides the scans, and how the TIC rows are named. Selector code: `canali.js`; log code: `registro-serie.js`; `registro-eventi.js` and `metodo-registro.js` (the table of timed entries) load on first use (start-up weight, `tests/test_peso_avvio.py`). Test: `tests_e2e/e2e_canali_selettore.py`, `tests_e2e/e2e_registro.py`.
 
 ## Names
 - The page composes the names. The ids and the engine `label` of `file channels` and `api/channels` do not change (`tic`, `bpc`, `ms:…`, `dd:N`; `TIC`, `MS¹`, `MS² DDA`), so CLI and MCP keep their words.

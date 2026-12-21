@@ -40,7 +40,6 @@ I18N.add("en", {
   "canali.col.rt": "Time (min)",
   "canali.kind.aria": "Chromatogram: {v}",
   "canali.tip.tic": "Total ion current: every scan added, all MS levels together",
-  "canali.tip.ms1": "TIC of the MS¹ scans only",
   "canali.tip.level": "TIC of the {name} scans only",
   "canali.tip.dd": "TIC of the MS² scans chosen by the instrument during the run (data-dependent)",
   "canali.row.scans": "{n} scans",

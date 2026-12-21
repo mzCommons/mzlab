@@ -126,10 +126,10 @@
     return tree.filter(n => ["tic", "bpc", "ms", "dd", "srm"].includes(n.family))
       .map(n => n.group === "tic" ? { ...n, kids: [] } : n.up === "tic" ? { ...n, up: null } : n);
   }
-  /** the one row of scans of the tree when it is the whole of TIC (one level, same points and span), so «all scans» and that row would draw the same line; null otherwise @param {Nodo[]} tree @returns {Nodo | null} */
+  /** the one row of scans that is the whole of TIC (one level, same points and span), so «all scans» and that row would draw the same line; null otherwise @param {Nodo[]} tree @returns {Nodo | null} */
   function soleLevel(tree) {
-    const tic = tree.find(n => n.group === "tic"), lv = tree.filter(n => (n.family === "ms" || n.family === "dd") && !isTr(n)), k = lv.length === 1 ? lv[0] : null;
-    return tic && k && tic.scans && Number.isFinite(tic.n) && tic.n === k.n && tic.rt_start_min === k.rt_start_min && tic.rt_end_min === k.rt_end_min ? k : null;
+    const t = tree.find(n => n.group === "tic"), l = tree.filter(n => (n.family === "ms" || n.family === "dd") && !isTr(n)), k = l[0];
+    return t && t.scans && l.length === 1 && t.n === k.n && t.rt_start_min === k.rt_start_min && t.rt_end_min === k.rt_end_min ? k : null;
   }
   /** the row's name: «TIC · all scans» when levels sit beside it, plain «TIC» when it stands alone; a level row says it is that level only @param {Nodo} n @param {boolean} [plain] */
   function signal(n, plain = false) {
@@ -158,7 +158,7 @@
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
   }
   /** the hover text of a row: what the channel is (time range and points have their own columns) @param {Nodo} n */
-  const tip = n => n.family === "dd" ? T("canali.tip.dd") : n.family === "ms" && n.level === 1 ? T("canali.tip.ms1") : n.family === "ms" && n.level > 1 ? T("canali.tip.level", { name: bare(n) }) : n.group === "tic" && n.scans ? T("canali.tip.tic") : n.group === "bpc" ? T("ctl.kind.bpc.title") : "";
+  const tip = n => n.family === "dd" ? T("canali.tip.dd") : n.family === "ms" ? T("canali.tip.level", { name: bare(n) }) : n.group === "tic" && n.scans ? T("canali.tip.tic") : n.group === "bpc" ? T("ctl.kind.bpc.title") : "";
   /** @param {Nodo} n */
   const hasTime = n => Number.isFinite(n.rt_start_min) && Number.isFinite(n.rt_end_min);
   /** @param {Nodo} n */

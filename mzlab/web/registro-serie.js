@@ -23,7 +23,7 @@ async function ask(f) {
   /** @type {Voce[] | null} */ let list = null;
   try {
     const d = ((await J(`api/metodo?k=${f.k}`)) || {}).method;
-    EVENTS.set(f, d && Array.isArray(d.log) && /** @type {any} */ (window).METODO_REGISTRO ? /** @type {any} */ (window).METODO_REGISTRO.timed(d.log) : []);
+    EVENTS.set(f, (d && Array.isArray(d.log) ? d.log : []).filter((/** @type {Evento} */ x) => typeof x.t_min === "number" && x.text));
     const l = d && Array.isArray(d.log_series) ? d.log_series : [];
     if (l.length) {
       // the list is in the document of any file that came from a .raw; the series are served only when the file is read by the engine as such: one request tells
@@ -42,20 +42,13 @@ const listOf = (/** @type {any} */ f) => {
 };
 
 /** how many events the error logs of the files of a tab hold (0 while they are still being asked: the selector is drawn again when they arrive) @param {any[]} files */
-function eventCount(files) {
-  let n = 0;
-  for (const f of files.slice(0, MAX_FILES)) { listOf(f); n += (EVENTS.get(f) || []).length; }
-  return n;
-}
+const eventCount = files => files.slice(0, MAX_FILES).reduce((n, f) => (listOf(f), n + (EVENTS.get(f) || []).length), 0);
 
-/** the list of events of the files of a tab in the big dialog: a table per file (its name above it when there are several), each time a button that moves the cursor of the first chromatogram there
- * @param {any[]} files */
-function events(files) {
-  const shown = files.slice(0, MAX_FILES).filter(f => (EVENTS.get(f) || []).length);
-  if (!shown.length) return;
-  const body = shown.map(f => (shown.length > 1 ? `<h4>${EH(f.label || f.file || "")}</h4>` : "") + /** @type {any} */ (window).METODO_REGISTRO.html(/** @type {Evento[]} */ (EVENTS.get(f)), f)).join("");
-  big(I18N.t("ctl.kind.events"), `<div class="muted sm" style="margin-bottom:6px">${EH(I18N.t("ctl.kind.events.title"))}</div>${body}`);
-}
+/** the events of the files of a tab as a table per file in the big dialog (registro-eventi.js, loaded on the first click) @param {any[]} files */
+const events = files => {
+  const s = files.slice(0, MAX_FILES).map(f => [f, EVENTS.get(f) || []]).filter(x => x[1].length);
+  if (s.length) Promise.all([loadScript("m:metodo-registro.js"), loadScript("registro-eventi.js")]).then(() => /** @type {any} */ (window).REGISTRO_EVENTI(s));
+};
 
 /** true: some file of `files` has series; false: none has; undefined: some are still being asked */
 function has(/** @type {any[]} */ files) {
