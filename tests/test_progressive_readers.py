@@ -1,0 +1,81 @@
+"""Check the first-view matrix offline, across all reader features, without building Rust."""
+from collections import Counter
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "mzlab/web"
+READERS = ROOT / "crates/mzlab-lettori/src"
+CORE = ROOT / "crates/mzlab-core/src"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def entry_id(binding):
+    """Follow a registry binding to its ReaderEntry, including a module re-export."""
+    *parts, symbol = binding.split("::")
+    directory = CORE if parts[0] == "mzlab_core" else READERS
+    if directory == CORE:
+        parts.pop(0)
+    module = directory.joinpath(*parts)
+    source = read(module / "mod.rs" if (module / "mod.rs").is_file() else module.with_suffix(".rs"))
+    alias = re.search(rf"pub use (\w+)::{symbol};", source)
+    if alias:
+        source = read(module / (alias[1] + ".rs"))
+    entry = re.search(rf"\b{symbol}:\s*ReaderEntry\s*=\s*ReaderEntry\s*\{{([^}}]*)\}}", source)
+    if not entry or not (identifier := re.search(r'\bid:\s*"([^"]+)"', entry[1])):
+        raise AssertionError(f"Check the reader binding for {binding}")
+    return identifier[1]
+
+
+class ProgressiveReaders(unittest.TestCase):
+    def test_registered_readers_have_one_route_each(self):
+        lib = read(READERS / "lib.rs")
+        bindings = dict(re.findall(r"static (ENTRY_\w+):\s*ReaderEntry\s*=\s*([\w:]+);", lib))
+        registry = lib.split("pub fn registry()", 1)[1].split("\n}", 1)[0]
+        names = re.findall(r"Some\(\s*&(ENTRY_\w+)\s*\)", registry)
+        self.assertCountEqual(names, bindings.keys())
+        core = read(CORE / "readers.rs").split("pub static LETTORI:", 1)[1].split("];", 1)[0]
+        direct = re.findall(r"crate::([\w:]+::ENTRY\w*)", core)
+        self.assertTrue(direct)
+        self.assertEqual({"mzlab_core::" + path for path in direct},
+                         {path for path in bindings.values() if path.startswith("mzlab_core::")})
+        ids = [entry_id(bindings[name]) for name in names]
+        self.assertTrue(ids)
+        self.assertEqual(len(ids), len(set(ids)))
+        rows = [line.strip("|").split("|") for line in read(ROOT / "docs/progressive-readers.md").splitlines()
+                if line.startswith("| ") and not line.startswith("| Reader ID")]
+        families = set(re.findall(r"^\s*(\w+):\s*\{\s*ext:", read(WEB / "lettori-famiglie.js"), re.M))
+        self.assertTrue(families)
+        self.assertEqual(Counter(row[0].strip() for row in rows), Counter(ids))
+        self.assertEqual({row[1].strip() for row in rows}, families | {"native"})
+        for row in rows:
+            name, family, web, desktop, note = map(str.strip, row)
+            with self.subTest(reader=name):
+                self.assertIn(web, {"H", "I", "T", "–"})
+                self.assertIn(desktop, {"H", "R", "T", "–"})
+                self.assertTrue(note)
+                if family == "native":
+                    self.assertEqual(web, "–")
+
+    @unittest.skipUnless(shutil.which("node"), "node unavailable")
+    def test_table_prefers_survey_scans_and_keeps_ms2_only_data(self):
+        subprocess.run(["node", "--input-type=module"], check=True, text=True,
+                       input=read(WEB / "idx-aiuti.js") + r"""
+import assert from "node:assert/strict";
+const trace = levels => earlyTicInputs([new Uint8Array(levels), null,
+    new Float64Array([1,1,2]), new Float64Array([3,400,5])]);
+assert.deepEqual(trace([1,2,1]), {rt:[1,2], tic:[3,5], y:[3,5]});
+assert.deepEqual(trace([2,2,2]), {rt:[1,1,2], tic:[3,400,5], y:[3,400,5]});
+assert.equal(earlyTicInputs(null), null);
+""")
+
+
+if __name__ == "__main__":
+    unittest.main()
