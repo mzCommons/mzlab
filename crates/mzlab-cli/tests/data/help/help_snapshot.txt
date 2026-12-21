@@ -106,7 +106,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]
-       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method (.dam, .meth or a .m folder) against a data file
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -291,7 +291,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]
-       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method (.dam, .meth or a .m folder) against a data file
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -476,7 +476,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]
-       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method (.dam, .meth or a .m folder) against a data file
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
