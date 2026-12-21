@@ -36,3 +36,8 @@ def test_workflow_runs_check_after_zip_on_windows_only():
     assert m and m.start() > i_zip
     # the smoke script the check calls exists
     assert pz.SMOKE.is_file()
+
+
+def test_locked_files_in_the_temp_folder_do_not_fail_the_check():
+    # 20 Dec: WebView2 helpers still held data/webview files when the folder was removed; the check had passed and still went red
+    assert 'ignore_cleanup_errors=True' in (ROOT / "tools" / "portable_zip_check.py").read_text(encoding="utf-8")
