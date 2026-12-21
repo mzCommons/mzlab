@@ -1,9 +1,12 @@
 // @ts-strict
 // @ts-noany
-// Search box for a molecule (ARIA combobox with a listbox): types a name, a formula or a mass and shows the molecules of the database (the one search of the engine).
+// Search box for a molecule (the page's combobox, combobox.js): types a name, a formula or a mass and shows the molecules of the database (the one search of the engine).
 // The caller gives every text (`texts`), so a tool shows its own language; an optional «Manage» button opens the window «Molecules». Used by the tools that need a
 // molecule (Tabui, Infusion MSn, ...) and by tests/e2e_molecules_ui.py.
 import { search } from "./molecules-archive.js";
+
+// the one combobox of the page (combobox.js, classic script, lazy): top-level await, so `field` stays synchronous for its callers
+await /** @type {any} */ (window).loadScript("combobox.js");
 
 /** @typedef {import("./molecules-archive.js").Found} Found */
 /**
@@ -88,70 +91,29 @@ export function field(host, opts) {
   }
   if (!opts.input) host.appendChild(root);   // an input of the page is replaced in place by `build`
 
-  /** @type {Found[]} */ let found = [];
-  let active = -1, token = 0;
-  /** @type {ReturnType<typeof setTimeout> | undefined} */ let wait;
-
-  const setOpen = (/** @type {boolean} */ si) => {
-    list.hidden = !si;
-    input.setAttribute("aria-expanded", String(si));
-    if (!si) { active = -1; input.removeAttribute("aria-activedescendant"); }
-  };
-  const highlight = (/** @type {number} */ i) => {
-    active = i;
-    [...list.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === i)));
-    if (i >= 0) { input.setAttribute("aria-activedescendant", `${id}-o${i}`); list.children[i].scrollIntoView({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant");
-  };
-  const pick = (/** @type {number} */ i) => {
-    const m = found[i];
-    if (!m) return;
-    input.value = display(m.name);
-    setOpen(false);
-    status.textContent = "";
-    opts.onPick(m);
-  };
-  const draw = () => {
-    list.replaceChildren(...found.map((m, i) => {
-      const li = document.createElement("li");
-      li.id = `${id}-o${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+  // the keys, the list, the status line and the history are the page's one combobox (combobox.js); this file gives the rows and what a pick does
+  const combo = /** @type {any} */ (window).COMBO.attach(input, {
+    list, status, optionId: (/** @type {number} */ i) => `${id}-o${i}`, kind: "molecule", min: 2, delay: 120,
+    skip: opts.skip, count: texts.count, none: texts.none,
+    query: async (/** @type {string} */ v) => {
+      const t = v.trim();
+      /** @type {Found[]} */ let r;
+      try { r = await search(opts.prepare ? await opts.prepare(t) : t, opts.limit || 8, opts.ppm || 10, !!opts.wide); } catch (_) { r = []; }
+      return r;
+    },
+    render: (/** @type {Found} */ m, /** @type {HTMLElement} */ li) => {
       const n = document.createElement("span"), f = document.createElement("span"), z = document.createElement("span");
       n.textContent = display(m.name); n.className = "molc-n"; li.title = display(m.name); f.className = "molc-f"; f.innerHTML = subFormula(m.formula); f.title = m.formula; z.className = "molc-m"; z.textContent = m.mass.toFixed(4);
       li.append(n, f, z);
       originChip(li, m, texts);
-      li.onmousedown = ev => ev.preventDefault();
-      li.onclick = () => pick(i);
-      return li;
-    }));
-    setOpen(found.length > 0);
-    status.textContent = found.length ? texts.count(found.length) : texts.none;
-  };
-  const searchNow = async () => {
-    const run = ++token, t = input.value.trim();
-    if (t.length < 2 || (opts.skip && opts.skip(t))) { found = []; list.replaceChildren(); setOpen(false); status.textContent = ""; return; }   // the old rows go too: they must not outlive the search that made them
-    /** @type {Found[]} */ let r;
-    try { r = await search(opts.prepare ? await opts.prepare(t) : t, opts.limit || 8, opts.ppm || 10, !!opts.wide); } catch (_) { r = []; }
-    if (run !== token) return;
-    found = r;
-    draw();
-  };
-
-  input.addEventListener("input", () => { clearTimeout(wait); const t = input.value.trim(); if (t.length < 2 || (opts.skip && opts.skip(t))) searchNow(); else wait = setTimeout(searchNow, 120); });   // nothing to search: the old rows and status go at once
-  input.addEventListener("keydown", ev => {
-    const n = found.length;
-    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-      ev.preventDefault();
-      if (list.hidden) { if (n) setOpen(true); else { clearTimeout(wait); searchNow(); } return; }
-      const step = ev.key === "ArrowDown" ? 1 : -1;
-      highlight(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n);
-    } else if (ev.key === "Enter" && !list.hidden && active >= 0) { ev.preventDefault(); pick(active); }
-    else if (ev.key === "Escape" && !list.hidden) { ev.preventDefault(); ev.stopPropagation(); setOpen(false); }
-    else if (ev.key === "Tab") setOpen(false);
+    },
+    text: (/** @type {Found} */ m) => display(m.name),
+    pick: (/** @type {Found} */ m) => { input.value = display(m.name); opts.onPick(m); },
   });
-  input.addEventListener("blur", () => setOpen(false));
 
   return {
     input,
     set: (/** @type {string} */ v) => { input.value = v; },
-    destroy: () => { clearTimeout(wait); token++; root.remove(); },
+    destroy: () => { combo.detach(); root.remove(); },
   };
 }
