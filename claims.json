@@ -83,25 +83,6 @@
     ],
     "seen": 1797869538
   },
-  "LIB-ZSTD-DELIVERY": {
-    "branch": "codex/lib-zstd-delivery",
-    "checkout": "ed65b87cefdf4947b76bf32b89738797",
-    "created": 1797869547,
-    "expires": 1797912747,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/src/download.rs",
-      "crates/mzlab-desktop/tests/download.rs",
-      "mzlab/web/libreria-scarica.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_libreria_scarica.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/librerie_pacchetti.py",
-      "tools/tipi/manuale.d.ts"
-    ],
-    "seen": 1797869547
-  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
