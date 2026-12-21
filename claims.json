@@ -1,6 +1,7 @@
 {
   "CONT-TABLE-MS2": {
     "branch": "claude/cont-table-ms2",
+    "checkout": "a3fbffa909204717ab500e4c19801268",
     "created": 1797878073,
     "expires": 1797906873,
     "lease": 28800,
