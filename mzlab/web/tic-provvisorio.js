@@ -213,12 +213,35 @@ function sync() {
     shownKey = r.name; create();
   } finally { busy = false; }
 }
+// Only the layout adopting this exact chromatogram may take the two canvases.
+// Transfer synchronously before addPanel installs its listeners and ResizeObserver.
+const earlyCanvases = new WeakMap();
+/** @param {HTMLElement | null} box */
+function releaseCanvas(box) {
+  const cv = box?.querySelector("canvas");
+  if (!cv) return;
+  cv.removeEventListener("click", peakXic);
+  cv.removeAttribute("style");
+  // The early data button and description belong to the outgoing section.
+  const chart = /** @type {any} */ (cv);
+  delete chart._tdBtn; delete chart._desc;
+  cv.removeAttribute("aria-describedby");
+  return cv;
+}
+function take(/** @type {object} */ panel) {
+  const pair = earlyCanvases.get(panel);
+  earlyCanvases.delete(panel);
+  return pair;
+}
 /** the first layout of `f0` takes the panel: the same object, canvas and zoom, on the file's tab and the layout's size; null when it is not this file's */
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
+  if (scan && p.cur === lastCur) {
+    earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
+  }
   dropScan();
   pre = null; shownKey = ""; delete p._pre;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
@@ -252,4 +275,4 @@ addEventListener("mzlab-index", (/** @type {any} */ e) => onIndex(e && e.detail)
 function detail(/** @type {string} */ name, /** @type {number} */ pc) {
   return pre && shownKey === name ? XP.detail() || (!scan ? T("load.tprov.ix", { pc: I18N.fix(pc, 0) }) : "") : "";
 }
-W.TICPROV = { detail, sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
+W.TICPROV = { take, detail, sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };

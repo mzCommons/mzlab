@@ -126,8 +126,9 @@ function defaultLayoutTab(/** @type {string} */ t) {
     const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights(trio);
     // the chromatogram drawn from the provisional TIC while the file was indexed (tic-provvisorio.js) becomes this panel: same canvas, same zoom
     const c = (!nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc)) || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
-    const sp = addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
-    const product = trio ? DDA.make(c, sp) : null;
+    const early = /** @type {any} */ (window).TICPROV?.take?.(c);
+    const sp = addPanel("spec", { cv: early?.survey, tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
+    const product = trio ? DDA.make(c, sp, early?.product) : null;
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then

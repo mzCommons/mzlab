@@ -39,7 +39,7 @@ const window = {ticSpecHeights: () => [120,140]}, I18N = {fix: String, t: (_, v 
 const getComputedStyle = () => ({getPropertyValue: () => ""}), devicePixelRatio = 1;
 const context = new Proxy({}, {get: () => () => {}});
 function el(tag) {
-  return {tag, style:{}, addEventListener, setAttribute() {}, append(...nodes) {this.nodes = nodes;},
+  return {tag, style:{}, addEventListener, removeEventListener() {}, removeAttribute() {}, setAttribute() {}, append(...nodes) {this.nodes = nodes;},
     querySelector(t) {return this.nodes.find(x => x.tag === t);}, getContext: () => context,
     remove() {this.isConnected = false;}, appendChild(e) {e.isConnected = true;}};
 }
@@ -91,10 +91,19 @@ const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:12, ms1:6, ms2:6};
 const panel = adopt("full",file,640,120), sp = {};
 frame(); release(product(2)); await closing;
 assert.equal(child,null); assert.equal(sbox,null); assert.equal(host.style.minHeight,"");
+assert.equal(take(panel),undefined);
 assert.equal(spectrumAt(panel,sp,file),true);
 assert.equal(panel.cur,4); assert.equal((sp.r0+sp.r1)/2,4);
 assert.equal(spectrumAt(panel,sp,file),false);
 tics.set("sample",{rt:[1,2,3],y:[NaN,4,4]}); shownKey = "sample"; assert.equal(apex(),2);
+reply = {}; pre = panel; lastCur = pre.cur;
+await askScan(4);
+const survey = sbox.querySelector("canvas"), ms2 = childBox.querySelector("canvas");
+adopt("full",file,640,120);
+assert.equal(take({}),undefined);
+const pair = take(panel);
+assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+assert.equal(take(panel),undefined);
 assert.equal(usableTic({rt:[1,2],y:[0,0]}),false);
 assert.equal(usableTic({rt:[1,2],y:[NaN,Infinity]}),false);
 assert.equal(usableTic({rt:[1,2],tic:[1]}),false);
