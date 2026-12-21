@@ -286,6 +286,20 @@
     ],
     "seen": 1797844126
   },
+  "SCI-REFERENCE-REVIEW": {
+    "branch": "claude/sci-reference-review",
+    "created": 1797845522,
+    "expires": 1797874322,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/reference-diff.md",
+      "docs/agenti/reference-diff.md",
+      "tests/test_reference_diff.py",
+      "tools/reference_diff.py"
+    ],
+    "seen": 1797845522
+  },
   "SLOTS-ESTIMATES-BIND": {
     "branch": "claude/slots-estimates-bind",
     "checkout": "d9772422d729487890c251c56469de40",
