@@ -202,7 +202,9 @@ pub fn scan_metadata_with(
         event,
     );
     // an SRM run without scan events (older TSQ layouts) does not say its polarity: unknown, not positive
-    let polarity = event.and_then(|e| e.preamble.polarity());
+    let polarity = event
+        .and_then(|e| e.preamble.polarity())
+        .or(raw.method_scan.as_ref().map(|m| m.polarity));
     let scan_mode = if is_srm {
         Some(crate::ScanMode::Centroid)
     } else {
@@ -210,7 +212,9 @@ pub fn scan_metadata_with(
     };
     let filter = match event {
         Some(e) => raw.scan_filter_of(idx as usize, Some(e), params.as_ref()),
-        None => raw.scan_filter_with(scan_number, params.as_ref()),
+        None => raw
+            .scan_filter_with(scan_number, params.as_ref())
+            .or_else(|| raw.method_scan.as_ref().map(|m| m.filter())),
     };
     let is_ms1 = !is_srm && level == Some(1);
     let is_dia = event.is_some_and(|e| e.preamble.is_dia());
