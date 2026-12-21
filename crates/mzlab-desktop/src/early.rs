@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Sender};
 use std::time::SystemTime;
 
+use mzlab_core::rawreader::{Warm, Which as RawWhich};
 use mzlab_core::readers::{Limits, Reader};
 use mzlab_core::{early_scan, readers_centroids, Error, Result};
 use serde_json::Value;
@@ -32,9 +33,11 @@ pub(crate) fn pause() {
 }
 
 /// Which scan: its number in the index, or the one nearest to a time (minutes) among those of the provisional TIC.
+#[derive(Clone, Copy)]
 enum Which {
     K(usize),
     Rt(f64),
+    Child(usize),
 }
 
 struct Ask {
@@ -46,7 +49,56 @@ struct Ask {
 /// The members as they are now on the disk: a file written again under the same path is opened again.
 type Stamp = Vec<(PathBuf, u64, Option<SystemTime>)>;
 /// The reader kept open, with what it was opened for: dataset, sample, id, centroiding and the stamp of its files.
-type Kept = ((String, usize, u32, bool, Stamp), Box<dyn Reader>);
+type Kept = ((String, usize, u32, bool, Stamp), Source);
+
+enum Source {
+    Raw(Box<Warm>),
+    Full(Box<dyn Reader>),
+}
+
+impl Source {
+    fn new(nat: &Nat) -> Result<Self> {
+        if nat.c == 0
+            && nat.id == 1
+            && !nat.centroid
+            && nat
+                .members
+                .iter()
+                .any(|(n, _)| n.to_ascii_lowercase().ends_with(".raw"))
+        {
+            let fs = crate::in_order::fileset(&nat.members)?;
+            if let Some(w) = Warm::open(fs, &mut |_, _| {}) {
+                return Ok(Self::Raw(Box::new(w)));
+            }
+        }
+        open(nat).map(Self::Full)
+    }
+
+    fn read(&mut self, nat: &Nat, which: Which) -> Result<Vec<u8>> {
+        if let Self::Raw(w) = self {
+            let pick = match which {
+                Which::K(k) => RawWhich::K(k),
+                Which::Rt(t) => RawWhich::Rt(t),
+                Which::Child(p) => return Ok(w.child(p).unwrap_or_default()),
+            };
+            if let Some(b) = w.scan(pick) {
+                return Ok(b);
+            }
+            // A damaged packet keeps the reader's normal diagnostics and empty-row semantics.
+            *self = Self::Full(open(nat)?);
+        }
+        let Self::Full(l) = self else {
+            return Ok(Vec::new());
+        };
+        let k = match which {
+            Which::K(k) => k,
+            Which::Rt(rt) => early_scan::nearest(l.index(nat.c)?, rt)
+                .ok_or_else(|| Error::new("err.scan.outside"))?,
+            Which::Child(_) => return Ok(Vec::new()),
+        };
+        early_scan::bytes(&mut **l, nat.c, k)
+    }
+}
 
 fn stamp(nat: &Nat) -> Stamp {
     nat.members
@@ -95,7 +147,7 @@ impl Early {
                 );
                 if held.as_ref().is_none_or(|(k, _)| *k != key) {
                     held = None; // the old reader closes before the new one opens
-                    match open(&a.nat) {
+                    match Source::new(&a.nat) {
                         Ok(l) => held = Some((key, l)),
                         Err(e) => {
                             let _ = a.answer.send(Err(e));
@@ -106,14 +158,7 @@ impl Early {
                 let Some((_, l)) = held.as_mut() else {
                     continue;
                 };
-                let out = (|| {
-                    let k = match a.which {
-                        Which::K(k) => k,
-                        Which::Rt(rt) => early_scan::nearest(l.index(a.nat.c)?, rt)
-                            .ok_or_else(|| Error::new("err.scan.outside"))?,
-                    };
-                    early_scan::bytes(&mut **l, a.nat.c, k)
-                })();
+                let out = l.read(&a.nat, a.which);
                 let _ = a.answer.send(out);
             }
         });
@@ -128,7 +173,7 @@ impl Early {
 }
 
 impl State {
-    /// `natscan {name, k}` or `{name, rt}` (neither: the first scan of the provisional TIC): the bytes of `early_scan::bytes`.
+    /// `{name, parent}` returns no bytes when no child is verified. `natscan {name, k}` or `{name, rt}` (neither: the first scan of the provisional TIC): the bytes of `early_scan::bytes`.
     pub(crate) fn nat_scan(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
         let nat = self
@@ -138,10 +183,17 @@ impl State {
             .get(name)
             .and_then(|e| e.nat)
             .ok_or_else(|| Error::new("err.session.fileNotFound").with("name", name))?;
-        let which = match (p["k"].as_u64(), p["rt"].as_f64()) {
-            (Some(k), _) => Which::K(k as usize),
-            (None, Some(rt)) => Which::Rt(rt),
-            (None, None) => Which::Rt(f64::NEG_INFINITY),
+        let which = if let Some(parent) = p.get("parent") {
+            match parent.as_u64().and_then(|v| usize::try_from(v).ok()) {
+                Some(k) => Which::Child(k),
+                None => return Ok(Answer::Bytes(Vec::new())),
+            }
+        } else {
+            match (p["k"].as_u64(), p["rt"].as_f64()) {
+                (Some(k), _) => Which::K(k as usize),
+                (None, Some(rt)) => Which::Rt(rt),
+                (None, None) => Which::Rt(f64::NEG_INFINITY),
+            }
         };
         let (answer, got) = channel();
         let gone = || Error::new("err.file.raw").with("detail", "early reader");

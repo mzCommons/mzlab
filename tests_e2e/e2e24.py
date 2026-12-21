@@ -51,8 +51,8 @@ try:
         def no_control_erases():
             n0 = pg.evaluate(STATS)["atoms"]
             def same(why): n = pg.evaluate(STATS)["atoms"]; assert n == n0, (why, n0, n)
-            pg.uncheck("#lb-f"); pg.check("#lb-f"); pg.uncheck("#lb-m"); pg.check("#lb-m"); same("labels")
-            for v in ("1", "2", "0"): pg.select_option("#lb-dec", v); pg.wait_for_timeout(200)
+            open_editor(pg); pg.uncheck("#lb-f"); pg.check("#lb-f"); pg.uncheck("#lb-m"); pg.check("#lb-m"); same("labels")
+            for v in ("1", "2", "0"): open_editor(pg); pg.select_option("#lb-dec", v); pg.wait_for_timeout(200)
             same("decimals")
             pg.evaluate("(async()=>{const k=%s;const ids=[...k.editor.struct().atoms.keys()];k.editor.selection({atoms:ids.slice(0,4)})})()" % KQ); pg.wait_for_timeout(1500)
             same("selection"); pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(600)

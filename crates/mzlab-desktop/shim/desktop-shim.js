@@ -119,8 +119,8 @@
       try { W.onResized(fs); } catch (_) { /* optional */ }
       fs();
     }
-    // the empty parts of the header drag the window, also the free space of the tab strip (#nav) and of the toolbar (#stbar), which fill most of its width: only a control (or the window buttons) keeps its click
-    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,summary,[role=button],[role=tab],[contenteditable],#win-ctl"));
+    // the header drags the window and a double click zooms it, from the first second (header-drag.js)
+    if (W) import("./header-drag.js").then(m => m.mount(W, de)).catch(() => { /* the window buttons still work: only the drag is lost */ });
     const ico = {
       min: '<path d="M2.5 8h11"/>', max: '<rect x="3" y="3" width="10" height="10" rx="1"/>',
       res: '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V3h7.5v7.5h-2.5"/>', cls: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
@@ -131,8 +131,6 @@
       for (let i = 0; i < 200 && window.I18N && window.I18N.rest; i++) await new Promise(r => setTimeout(r, 50));      // the names are in the rest of the catalog: no key is asked for too early
       const h = document.querySelector("header");
       if (!h) return;
-      h.addEventListener("mousedown", e => { if (e.button === 0 && e.detail === 1 && bare(e)) W.startDragging().catch(() => {}); });
-      h.addEventListener("dblclick", e => { if (bare(e)) W.toggleMaximize().catch(() => {}); });
       if (mac) return;
       const c = document.createElement("div");
       c.id = "win-ctl"; c.setAttribute("role", "group"); c.setAttribute("aria-label", tr("win.group", "Window"));

@@ -215,6 +215,7 @@ fn with_inputs<T>(
         pseudo: number(params, "pseudocount"),
         floor: number(params, "floor"),
         rho_min: number(params, "rho_min"),
+        response_band: number(params, "response_band"),
         row_noise: None,
     };
     opts.row_noise = crate::presence_noise::from_params(params)?.filter(|_| opts.pseudo.is_none());

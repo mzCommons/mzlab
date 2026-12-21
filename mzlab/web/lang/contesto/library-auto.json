@@ -1,6 +1,4 @@
 {
   "lib.auto.job": "Title of the progress panel while the weekly automatic update of the installed library packages runs.",
-  "lib.auto.on": "Label of the switch in the Libraries window: when on, the libraries already downloaded are updated by themselves, at most once a week.",
-  "lib.auto.on.title": "Tooltip of that switch: what it checks, how often, and that the old file stays until the new one is verified.",
   "lib.auto.space": "Added to the headline of the Libraries window after the number of spectra; {mb} = disk space of the libraries in MB, already formatted."
 }

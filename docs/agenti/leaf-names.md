@@ -32,3 +32,13 @@ Ids `seed-0` to `seed-19`, table `SEEDS`: binomial, part drawn, common-name key.
 
 ## Name check
 Every binomial (60) was matched against the GBIF backbone (species/match, 18 Dec 2026: exact and accepted; Salix alba returned no match twice, so it was confirmed on Wikipedia instead) and the drawn form compared with the flora description. GBIF lists the fireweed as Chamaenerion angustifolium (Epilobium angustifolium is the older name): we use the accepted one. Hybrids are written with ×.
+
+## Landing and pile (`leaf-pile.js`)
+Every drawing lands with its real lowest point on the shadow: `footprint()` reads the bounding box, so the gap between the box
+and the 72 x 48 frame is no longer left as a floating gap.
+
+With motion allowed, about 2 s after a landing the next object starts. It is another kind, from another place:
+a free spot on the floor first, then on top of the ones before, 12 px higher and a little turned. The landed ones stay as still
+copies in `#fl-hint > .leaf-pile` (no tooltip, no events); an object that lies over another has a solid underlay, so it hides what is
+under its body. After 9 objects the pile fades out in 0.9 s and starts again. Only `transform` and `opacity` change, and the timer
+runs only while the box is visible and motion is allowed. Reduced motion keeps one still object. Test: `tests_e2e/e2e_foglia_pila.py`.

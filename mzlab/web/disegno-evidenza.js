@@ -40,7 +40,7 @@ function card() {
     + "#ev-legend .ev-sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);flex:none}"
     + "#ev-card button{min-height:24px;min-width:24px}";
   c.appendChild(css);
-  const after = document.querySelector("#cip-card") || document.querySelector("#chk-card") || document.querySelector("#anal-card");
+  const after = document.querySelector("#prop-card") || document.querySelector("#anal-card");
   if (after && after.parentNode) after.parentNode.insertBefore(c, after.nextSibling);
   else document.body.appendChild(c);
   /** @type {HTMLElement} */ (c.querySelector("#ev-clear")).onclick = () => { clear().catch(() => { /* the canvas went away */ }); };

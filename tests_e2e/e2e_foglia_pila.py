@@ -1,0 +1,56 @@
+"""Empty file list: every drawing rests with its lowest point on the floor (the shadow), and about 2 s after a landing the next object, of another kind and from another place, comes down and stays; a full pile fades out and starts again; reduced motion keeps one still object."""
+# covers: mzlab/web/leaf-pile.js, mzlab/web/leaf-wind.js
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+
+GAP = """(k) => { LEAFWIND.replay(k); const s = document.querySelector('#fl-hint svg.leaf'), b = s.getBBox(), r = s.getBoundingClientRect(),
+  sh = document.querySelector('#fl-hint .leaf-sh').getBoundingClientRect(); return sh.top + sh.height / 2 - (r.top + b.y + b.height); }"""
+PILE = """() => { const h = document.getElementById('fl-hint').getBoundingClientRect(), l = document.querySelector('#fl-hint > .leaf-pile');
+  const live = document.querySelector('#fl-hint > svg.leaf');
+  return { kinds: [...(l ? l.querySelectorAll('svg') : [])].map(s => s.dataset.kind).concat(document.getElementById('fl-hint').dataset.leafKind),
+    inside: [...(l ? l.querySelectorAll('svg') : [])].every(s => { const r = s.getBoundingClientRect(); return r.left >= h.left - 1 && r.right <= h.right + 1 && r.top >= h.top - 1; }),
+    tips: [...(l ? l.querySelectorAll('[data-tip]') : [])].length, hidden: l ? l.getAttribute('aria-hidden') : null, op: l ? l.style.opacity : null, n: l ? l.children.length : 0, live: !!live }; }"""
+r = Run(port=8984, wd="/tmp/wd_foglia_pila")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p, viewport={"width": 1280, "height": 900})
+        wait_for_js(pg, "window.LEAFWIND && document.querySelector('#fl-hint svg.leaf') && document.getElementById('fl-hint').dataset.leafLive === '1'")
+        gaps = {k: pg.evaluate(GAP, k) for k in pg.evaluate("[...LEAFWIND.species, ...LEAFWIND.guests]")}
+        bad = {k: g for k, g in gaps.items() if not -1.3 <= g <= 1.3}
+        assert len(gaps) == 87 and not bad, ("a drawing does not touch the floor", bad)
+        assert pg.evaluate("LEAFWIND.state().pile") == 0 and pg.evaluate(PILE)["n"] == 0, "reduced motion: one still object, no pile"
+        print("OK every drawing rests on the floor")
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.evaluate("QA11Y.apply(QA11Y.read())")
+        pg.clock.install()
+        pg.evaluate("LEAFWIND.replay('snow-3')")
+        seen, rest_at, next_at = {}, None, None
+        t = 0
+        for _ in range(900):
+            pg.clock.run_for(250); t += 250
+            s = pg.evaluate("LEAFWIND.state()")
+            if rest_at is None and s["pile"] == 0 and s["regime"] == "idle": rest_at = t
+            if next_at is None and s["pile"] == 1: next_at = t
+            if s["pile"] >= 3 and s["regime"] == "idle" and "three" not in seen: seen["three"] = pg.evaluate(PILE)
+            if "three" in seen and next_at: break
+        assert 1250 <= next_at - rest_at <= 2500, ("the next object starts about 2 s after the landing", rest_at, next_at)
+        v = seen["three"]
+        assert len(v["kinds"]) == 4 and len(set(v["kinds"])) == 4, ("each one is another kind", v)
+        assert v["inside"] and v["tips"] == 0 and v["hidden"] == "true", v
+        print("OK next object after about 2 s, another kind, inside the box")
+        faded = None
+        for _ in range(900):
+            pg.clock.run_for(500)
+            v = pg.evaluate(PILE)
+            if v["op"] == "0": faded = v; break
+        assert faded and faded["n"] >= 16, ("a full pile fades out softly", faded)
+        for _ in range(20):
+            pg.clock.run_for(100)
+            v = pg.evaluate(PILE)
+            if v["op"] == "": break
+        assert v["op"] == "" and v["live"] and pg.evaluate("LEAFWIND.state().pile") == 0 and v["n"] == 0, v
+        print("OK full pile fades and starts again")
+finally:
+    r.close()
+    r.report()

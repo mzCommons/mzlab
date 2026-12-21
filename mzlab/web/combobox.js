@@ -17,6 +17,8 @@ const CB_CSS = `.combo-line{display:flex;flex-wrap:wrap;align-items:center;gap:2
 .combo-bad{background:none;color:var(--bad);font-family:monospace;text-decoration:underline wavy}
 .combo-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .combo-hist{color:var(--muted)}
+.combo-hb{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;border-radius:4px;min-height:24px;padding:0 6px;text-transform:none;letter-spacing:0}
+.combo-hb:hover{background:var(--soft);color:var(--ink)}
 .combo-list{list-style:none;margin:2px 0 0;padding:2px;max-height:11.5em;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
 .combo-list[hidden]{display:none}
 .combo-list li{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;align-items:center;min-height:24px;padding:2px 8px;border-radius:4px;cursor:pointer}
@@ -64,13 +66,19 @@ function cbClose(/** @type {CbState} */ s) {
   s.input.setAttribute("aria-expanded", "false"); s.input.removeAttribute("aria-activedescendant");
 }
 /** The options in the list. `rs` may hold heading rows; `lead` is a node above the rows (a joke line, never an option); `pending`: more rows are coming. */
+/** A small button at the end of a heading row (`{heading, act: {label, run}}`): the mouse reaches it, the field keeps the focus; the keyboard has the same act in the row actions. */
+function cbHeadAct(/** @type {HTMLElement} */ li, /** @type {{ label: string, run: () => void }} */ a) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "combo-hb"; b.textContent = a.label; b.tabIndex = -1; b.setAttribute("aria-hidden", "true");      // mouse only: a listbox holds options, the keyboard and the screen reader have the act among the row actions
+  b.addEventListener("mousedown", e => e.preventDefault()); b.addEventListener("click", () => a.run());
+  li.append(b);
+}
 function cbShow(/** @type {CbState} */ s, /** @type {Bag[]} */ rs, /** @type {{ lead?: Node | null, pending?: boolean }} */ x = {}) {
   if (!s.alive) return;
   s.ul.textContent = ""; s.rows = [];
   if (x.lead) s.ul.append(x.lead);
   for (const r of rs) {
     const li = document.createElement("li");
-    if (r.heading != null) { li.setAttribute("role", "presentation"); li.className = s.o.headingClass || "combo-h"; li.textContent = r.heading; s.ul.append(li); continue; }
+    if (r.heading != null) { li.setAttribute("role", "presentation"); li.className = s.o.headingClass || "combo-h"; li.textContent = r.heading; if (r.act) cbHeadAct(li, r.act); s.ul.append(li); continue; }
     const i = s.rows.push(r) - 1;
     li.id = cbOptionId(s, i); li.dataset.i = String(i); li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
     if (r.dis) { li.setAttribute("aria-disabled", "true"); li.title = r.dis; } else if (r.title) li.title = r.title;

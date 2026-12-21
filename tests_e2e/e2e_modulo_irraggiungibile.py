@@ -33,8 +33,10 @@ def note_in(want, not_want):
                 assert want in t and not_want not in t, t
                 assert pg.evaluate("ST.files.length") == 0, pg.evaluate("ST.files.map(f => f.name)")
                 assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
-            finally:
-                pg.unroute_all(behavior="ignoreErrors")   # a handler still running when the page closes would print a Traceback (verifica counts it as FAIL)
+            finally:       # the route is on the context, so it is the context that must drop it, and wait for the answers in flight: a Playwright answer cancelled by the closing page prints a Traceback (verifica counts it as FAIL)
+                try: pg.goto("about:blank")        # the reader workers retry the module: no new request while the handlers finish
+                except Exception: pass
+                pg.context.unroute_all(behavior="wait")
     finally:
         r.close()
 step("module unreachable: the note names the reader that did not download, not the engine",

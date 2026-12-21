@@ -142,9 +142,8 @@ const tabFiles = (t = E.tab) => E.files.filter((/** @type {FileAperto} */ f) => 
 // every experiment type is on one page (blocks in low resolution, bench cells in high): tabPanels() = all the panels; a panel holds ONE type; E.tab = type of the current file
 const lrTog = () => !(window.BANCO && BANCO.on());
 /** @param {string} [t] */ const tabPanels = t => (t === undefined ? E.panels : E.panels.filter((/** @type {Bag} */ p) => p.tab === (t ?? E.tab)));
-// group of a file in the list: its user group (lista-file.js), else the experiment name in LR, a bench sub-group in HR
-const grpOf = (/** @type {FileAperto} */ f) => f.ugrp ? "u:" + f.ugrp : (window.BANCO && BANCO.on()) ? (f.kind === "mrm" ? (["standard", "sample", "blank"].includes(f.type) ? f.type : "sample") : "hr." + hrGroup(f)) : kindOf(f);
-const GRP_HR = /** @type {Record<string, (fs: any[]) => string>} */ ({ "hr.full": () => I18N.t("files.group.full"), "hr.ms2": fs => I18N.t("files.group.ms2", { ms: msLv(fs) }), "hr.infusion": () => I18N.t("files.group.infusion") }); const msLv = (/** @type {any[]} */ fs) => [...new Set(fs.map(f => "MS" + (f.lv || 2)))].sort().join("/"); const grpLabel = (/** @type {string} */ g, /** @type {any[]} */ fs = []) => g.startsWith("u:") ? g.slice(2) : GRP_HR[g] ? GRP_HR[g](fs) : g === KIND.ms2 ? g.replace("MS2", msLv(fs)) : ["standard", "sample", "blank"].includes(g) ? I18N.t(`files.group.${g}`) : g; const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))]; const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };   // the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand; in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
+// group of a file in the list: its user group (lista-file.js), else its acquisition mode (`modeOf`, ordine.js): "m.<mode>" in low resolution, "hr.<mode>" in the bench; the SIM channels of a file make it a SIM one
+const grpOf = (/** @type {FileAperto} */ f) => f.ugrp ? "u:" + f.ugrp : (window.BANCO && BANCO.on()) ? (f.kind === "mrm" ? (["standard", "sample", "blank"].includes(f.type) ? f.type : "sample") : "hr." + hrGroup(f)) : "m." + (window.SIMUI && SIMUI.n(f) > 0 ? "sim" : modeOf(f)); const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))]; const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };   // the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand; in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
 // the entries of a physical file that is open together (the Full Scan and the MS2 part of a DDA file)
 const sibsOf = (/** @type {FileAperto} */ f) => E.files.filter((/** @type {FileAperto} */ x) => fileBase(x.file) === fileBase(f.file));
 const TOL0 = 1.0;                                   // dated instrument: XIC window of +-1 Da
@@ -237,12 +236,12 @@ function nbSave(now = false) {
     let remote = nbRemote;
     if (!now) { await nbFlight; try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
-    // Keep edits and deletions relative to the last confirmed base until this write succeeds.
-    nbLast = ""; if (now) NBP.keep(body);
-    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).then(r => {
-      if (!r.ok || post !== nbPost || window.QQ_RESETTING) return;
+    nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
+    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
+      if (post !== nbPost || window.QQ_RESETTING) return;
+      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
       nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body);
-    }).catch(() => { /* retry on the next save */ });
+    });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
@@ -777,22 +776,22 @@ function renderFileList() {
     const role = sub(f), scan = mkMixed.has(f.k) ? EH(mkOf(f).join(", ")) : "";
     const trigger = scan ? `<button type="button" class="mk" aria-expanded="false" aria-controls="mk-${f.k}" data-tip="${scan}" style="min-width:24px;min-height:24px;max-inline-size:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;outline-offset:-2px">${scan}</button>` : "";
     const detail = scan ? `<small hidden class="mk-full" id="mk-${f.k}" style="order:1;flex:0 0 100%;min-width:0;white-space:normal;overflow-wrap:anywhere">${scan}</small>` : "";
-    return `<div class="fi"><b class="nm" data-k="${f.k}" style="flex-basis:0">${nmMid(f.label)}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${trigger}${partialChip(f)}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}${sign}</span></div>${detail}`;
+    return `<div class="fi"><b class="nm" data-k="${f.k}" style="flex-basis:0">${nmMid(noPart(f.label))}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${trigger}${partialChip(f)}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}${sign}</span></div>${detail}`;
   };
   const row = fileRowRenderer(fileInfo);
   const pre = window.DDA && DDA.listMode() ? DDA.listBlock() : "";
   E._grpOpen = E._grpOpen || {};
   // by default only the first group is expanded; a group the student opened or closed (E._grpOpen) keeps that choice
-  const firstKey = groups.length ? (groups[0].g.startsWith("u:") ? groups[0].g : lrTog() ? groups[0].fs[0].kind : E.tab) : "", firstOpen = groups.length > 1 && (lrTog() || groups.some(G => G.g.startsWith("u:")));
+  const firstKey = groups.length ? (groups[0].g.startsWith("u:") ? groups[0].g : lrTog() ? groups[0].g.slice(2) : E.tab) : "", firstOpen = groups.length > 1 && (lrTog() || groups.some(G => G.g.startsWith("u:")));
   const isExpOpen = (/** @type {string} */ t) => E._grpOpen[t] !== undefined ? E._grpOpen[t] : (ESP.voce(t) || {}).chiuso ? false : (firstOpen ? t === firstKey : (t === E.tab || lrTog() || t.startsWith("u:")));
   // the open/closed state of a group: one per experiment type in the low-resolution list (its files are of one type), one for the whole list in the bench
-  const gkOf = (/** @type {{ g: string, fs: FileAperto[] }} */ G) => G.g.startsWith("u:") ? G.g : lrTog() ? G.fs[0].kind : E.tab;
+  const gkOf = (/** @type {{ g: string, fs: FileAperto[] }} */ G) => G.g.startsWith("u:") ? G.g : lrTog() ? G.g.slice(2) : E.tab;   // open/closed key of a group: its mode in the low-resolution list, the tab in the bench
   // compact list (iPad, narrow window), high resolution: lower rows and groups that fold, remembered in qqq.flgrp
   const compact = !!(window.BANCO && BANCO.on() && flCompact());
   const grpClosed = (/** @type {string} */ g) => compact && flGrpGet()[g] === 1;
   const gh = (/** @type {{ g: string, fs: FileAperto[] }} */ G, /** @type {string} */ label) => {
     if (G.g.startsWith("u:")) return ugHead(G, isExpOpen(G.g));
-    const gk = gkOf(G), open = isExpOpen(gk), mk = mkNames(G.fs), tt = [lrTog() && ESP.voce(gk) ? I18N.t(`files.grp.tip.${gk}`) : "", mk.length ? I18N.t("files.grp.tip.maker", { names: mk.join(", ") }) : ""].filter(Boolean).join(" \u00b7 "), tip = tt ? ` title="${EH(tt)}"` : "";
+    const gk = gkOf(G), open = isExpOpen(gk), mk = mkNames(G.fs), tt = [/^(m|hr)\./.test(G.g) ? I18N.t(`files.grp.tip.${G.g.replace(/^(m|hr)\./, "")}`) : "", mk.length ? I18N.t("files.grp.tip.maker", { names: mk.join(", ") }) : ""].filter(Boolean).join(" \u00b7 "), tip = tt ? ` title="${EH(tt)}"` : "";
     if (compact && G.g.startsWith("hr.")) return `<div class="fgh" data-gg="${EH(G.g)}" style="cursor:pointer"${tip}><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every((/** @type {FileAperto} */ f) => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${grpClosed(G.g) ? "" : " on"}" role="button" tabindex="0" aria-expanded="${!grpClosed(G.g)}" aria-label="${I18N.t("files.grp.toggle")}"></span><span>${EH(label)}</span>${mkHead(G)}<em>${G.fs.length}</em></div>`;
     return `<div class="fgh" data-gt="${gk}" style="cursor:pointer"${tip}><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every((/** @type {FileAperto} */ f) => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${I18N.t("files.grp.toggle")}"></span><span>${EH(label)}</span>${mkHead(G)}<em>${G.fs.length}</em></div>`;
   };

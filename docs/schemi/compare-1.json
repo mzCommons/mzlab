@@ -4,7 +4,7 @@
   "title": "compare/1: every feature against the reference and the blank",
   "description": "The answer of `mzlab-cli table compare` and the output of the Flow step `table.compare@1`, byte for byte. Each feature of a time-course table against its reference columns (t0) and its blank columns: levels, ratios (x + pc) / (y + pc), log2 fold changes, the shape over time and the time course of the blank, and a class that only sorts and filters; every row is kept, in the order of the table. Class rules, the first that matches decides: 1 no_signal: max_treated <= pseudocount; 2 blank_artefact: ratio_blank < factor (reason blank_level) or blank_rho >= rho_min with the blank maximum above the pseudocount (reason blank_rises); 3 candidate: absent_in_reference or ratio_ref >= factor (reasons absent_in_reference, above_reference); 4 decreasing: ratio_ref <= 1/factor or shape falls (reasons below_reference, falls); 5 unchanged. no_signal carries the reason below_pseudocount. Code: crates/mzlab-core/src/statcmp.rs, crates/mzlab-feat/src/flow_compare.rs.",
   "type": "object",
-  "required": ["schema", "table", "roles", "params", "choices", "counts", "rows"],
+  "required": ["schema", "table", "roles", "params", "choices", "warnings", "counts", "rows"],
   "properties": {
     "schema": {"const": "compare/1"},
     "table": {
@@ -35,14 +35,15 @@
     "params": {
       "type": "object",
       "description": "The values used. The pseudocount is in the unit of the quantity; its origin is given (--pseudocount), blanks (3 x the median of the positive blank values), reference or floor.",
-      "required": ["quantity", "factor", "pseudocount", "pseudocount_origin", "floor", "rho_min"],
+      "required": ["quantity", "factor", "pseudocount", "pseudocount_origin", "floor", "rho_min", "response_band"],
       "properties": {
         "quantity": {"enum": ["area", "height"]},
         "factor": {"type": "number"},
         "pseudocount": {"type": "number"},
         "pseudocount_origin": {"enum": ["given", "blanks", "reference", "floor"]},
         "floor": {"type": "number"},
-        "rho_min": {"type": "number"}
+        "rho_min": {"type": "number"},
+        "response_band": {"type": "number", "description": "A file whose response is under this, or over its inverse, is named in warnings (default 0.5)."}
       }
     },
     "choices": {
@@ -52,6 +53,27 @@
         "type": "object",
         "required": ["key", "value", "reason"],
         "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "One message ({key: warn.fileResponse, params: {file, response, state, band}}) for every file of the series whose response is outside the band: the median, over the ions present in every file, of its value over the median of that ion across the files. Evidence only: nothing is normalised. The value of every file is in `choices` (key file_response).",
+      "items": {
+        "type": "object",
+        "required": ["key", "params"],
+        "properties": {
+          "key": {"const": "warn.fileResponse"},
+          "params": {
+            "type": "object",
+            "required": ["file", "response", "state", "band"],
+            "properties": {
+              "file": {"type": "string"},
+              "response": {"type": "number"},
+              "state": {"enum": ["low", "high"]},
+              "band": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+            }
+          }
+        }
       }
     },
     "counts": {

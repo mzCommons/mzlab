@@ -59,11 +59,23 @@
     if (!d) { d = document.createElement("span"); d.className = "pdots"; d.setAttribute("role", "group"); d.setAttribute("aria-label", T("pbar.dot.group")); hd.insertBefore(d, hd.querySelector(".tbs")); }
     if (d.dataset.sig !== sig) { d.dataset.sig = sig; d.innerHTML = l.map(([id, k, t]) => h`<span class="pdot" data-d="${id}" title="${T(t)}">${T(k)}</span>`).join(""); fitHdSoon(p); }
   }
+  /** Chip text in two parts: «2 · Spectrum» never shrinks; the file name takes the room left and, only when it does not fit, is cut in the MIDDLE (start … last TAIL characters: the end of a name tells files apart). CSS does the cut (.pbf-a ellipsis), so it follows the width of the bar with no measuring. textContent stays «head · name». @param {HTMLElement} c @param {string} head @param {string} file */
+  const TAIL = 10;
+  function chipText(c, head, file) {
+    const mk = (/** @type {string} */ cls, /** @type {string} */ t) => { const e = document.createElement("span"); e.className = cls; e.textContent = t; return e; };
+    const kids = [mk("pbk", head + (file ? " · " : ""))];
+    if (file) {
+      const cut = file.length > TAIL + 6 ? file.length - TAIL : 0;   // a short name is one piece
+      kids.push(cut ? mk("pbf-a", file.slice(0, cut)) : mk("pbf-a", file), ...(cut ? [mk("pbf-b", file.slice(cut))] : []));
+    }
+    c.replaceChildren(...kids);
+  }
   /** the chip: number, kind, file; the text is rewritten only when it changed @param {Pannello} p */
   function paintChip(p) {
     const b = host(), c = b && b.querySelector(".pbchip"); if (!b || !c) return;
     const l = label(p), txt = [l.n, l.kind, l.shown].filter(Boolean).join(" · "), name = [l.kind, l.file].filter(Boolean).join(" · ");
-    if (c.textContent !== txt) c.textContent = txt;
+    if (c.textContent !== txt || !c.firstElementChild) chipText(/** @type {HTMLElement} */ (c), [l.n, l.kind].filter(Boolean).join(" · "), l.shown);
+    /** @type {HTMLElement} */ (c).title = (l.file ? [l.n, l.kind, l.file].filter(Boolean).join(" · ") + "\n" : "") + T("pbar.chip.title");   // the whole name stays readable in the tooltip when the chip cuts it
     b.setAttribute("aria-label", T("pbar.aria", { n: l.n, name }));
     const pair = p.el.dataset.pair; if (pair) b.dataset.pair = pair; else delete b.dataset.pair;
     if (said !== txt) { if (said) live(T("pbar.say", { n: l.n, name })); said = txt; }

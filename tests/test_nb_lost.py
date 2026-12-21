@@ -19,3 +19,5 @@ def test_double_failure_arms_the_prompt_and_offers_a_retry():
     assert out["again"] == 2, "Try again calls the page save once per click"
     assert out["copy_only"] == {"calls": [], "dirty": [], "notice": []}, "the pending copy alone is enough: silent"
     assert out["late_ok"]["dirty"] == [] and out["late_ok"]["notice"] == [], "an engine confirmation clears the state"
+    assert out["copy"] == {"name": "mzLab-notebook.json", "data": {"_t": 200, "ui": {"files": []}, "ket": "current"}, "dirty": ["notebook"]}
+    assert out["downloadError"] == "nb.lost.copyFailed"

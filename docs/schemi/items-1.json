@@ -185,6 +185,11 @@
               "kind": {
                 "type": "string"
               },
+              "mode": {
+                "type": "string",
+                "enum": ["full", "sim", "dda", "dia", "prm", "mrm", "ms2", "scan", "msn", "infusion", "uv", "analog", "empty"],
+                "description": "The acquisition mode of the item, one word the same for every maker (the group of the side list). `dda`, `dia` and `prm` are one mode for all parts of the file (`prm` only for high-resolution MS2; a cycling precursor list on a triple quadrupole is `ms2`); `ms2` is a product-ion scan (EPI too, and MS2 with no isolation window), `scan` a precursor-ion or neutral-loss/gain scan, `sim` only when every MS1 scan is SIM, `uv` a PDA trace. A manual kind of the page wins over it."
+              },
               "scan_names": {
                 "type": "array",
                 "items": {

@@ -227,7 +227,6 @@ const CONVROWS = {
   onCancel: null,
   // files cancelled with × while they waited for the engine: upload() leaves them out
   skip: /** @type {Set<string>} */ (new Set()),
-  timer: /** @type {any} */ (0),
   liveN: "",
   pq: false,
   // order of arrival of the files (name -> number), the order of the rows of the loading table until the user edits a value (thaw)
@@ -245,7 +244,7 @@ const CONVROWS = {
     if (r) this.rows.splice(this.rows.indexOf(r), 1);
     if (!this.pos.has(name)) this.pos.set(name, this.pos.size);
     this.rows.push({ name, state, pc: null, sub: null, t0: now, seen: now, tr: [`0.0 s ${state}`], last: "", mem: mem || "" });
-    this.paint(); this.clock();
+    this.paint();
   },
   // `det` = bytes { done, total } of a download or a copy; `sub` = scans { done, total }. A row of a loading (`base`) never goes back; `pc` null (queued) shows no percent and the bar keeps `bar`, the last one
   set(/** @type {string} */ name, /** @type {string} */ state, /** @type {number | null | undefined} */ pc, /** @type {{ done: number, total: number } | null | undefined} */ sub, /** @type {{ done: number, total: number } | null | undefined} */ det) {
@@ -290,15 +289,6 @@ const CONVROWS = {
     Promise.resolve().then(() => { this.pq = false; this.draw(); });
   },
   draw() { if (typeof renderFiles === "function") renderFiles(); },
-  clock() {
-    if (this.timer || typeof setInterval === "undefined") return;
-    this.timer = setInterval(() => {
-      const run = this.running();
-      for (const r of run) this.fill(r);
-      if (run.length) this.head();
-      if (!run.length) { clearInterval(this.timer); this.timer = 0; }
-    }, 1000);
-  },
   label(/** @type {ConvRow} */ r) {
     if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (r.note === "conv.row.arrayWidth" && !r.missing ? " · " + I18N.t(r.note) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix((r.scans || 0) + r.missing, 0), n: I18N.fix(r.missing, 0) }) + " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round((r.scans || 0) * 1000 / ((r.scans || 0) + r.missing)) / 10, 1) }) : "");
     if (r.state === "fail") return r.msg || "";
@@ -308,7 +298,7 @@ const CONVROWS = {
     const lab = T(convRowKey(r.state), { pc: r.pc == null ? 0 : r.pc });
     return r.sub ? `${lab} · ${T("conv.row.scans", { done: I18N.fix(r.sub.done, 0), total: I18N.fix(r.sub.total, 0) })}` : lab;
   },
-  // the short state of a row, always the same size: a word for the phase, the percent (or the scans of a finished file) and the time. The long text (MB, scans, «no news for…») is the title and the aria-label
+  // the short state of a row, always the same size: a word for the phase, the percent (or the scans of a finished file). The long text (MB, scans, «no news for…») is the title and the aria-label
   short(/** @type {ConvRow} */ r) {
     const T = (/** @type {string} */ k) => I18N.t(k);
     if (r.state === "done") return { txt: T(r.cached ? "conv.st.cached" : "conv.st.done"), num: I18N.fix(r.scans || 0, 0) };
@@ -318,7 +308,7 @@ const CONVROWS = {
   },
   // a new percent of `r`: the side list redraws its row (upload-rows.js wraps this), here only the count and the buttons
   fill(/** @type {ConvRow} */ r) { void r; this.head(); },
-  // the count and clock of the side list (upload-rows.js) and the buttons that appear while the loading goes on: they only change what they show, the space is always there
+  // the count of the side list (upload-rows.js) and the buttons that appear while the loading goes on: they only change what they show, the space is always there
   head() {
     if (typeof document === "undefined") return;
     const h = document.querySelector("#fl-up [data-cvhead]"); if (h && this.running().length) { const t = this.ready(); if (h.textContent !== t) h.textContent = t; }
@@ -340,16 +330,16 @@ const CONVROWS = {
     });
     return L.join("\n");
   },
-  // the one summary of the loading: «3 of 5 ready · 0:12»; the screen readers hear it (a polite region of its own) only when the count of the ready files changes, never the clock
+  // Announce changed file counts, not every percent.
   ready() {
-    const n = this.rows.length, done = n - this.running().length, going = this.rows.filter(r => r.state !== "choose"), t0 = minOf(going.map(r => r.t0 || Date.now()));
+    const n = this.rows.length, done = n - this.running().length, going = this.rows.some(r => r.state !== "choose");
     if (typeof document !== "undefined" && this.liveN !== done + "/" + n) {
       this.liveN = done + "/" + n;
       let el = document.getElementById("cvlive");
       if (!el) { el = document.createElement("div"); el.id = "cvlive"; el.className = "sr-only"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       el.textContent = I18N.t("load.prog.count", { done, n });
     }
-    const ms = Date.now() - t0, left = going.length && typeof PROGRESSO !== "undefined" ? PROGRESSO.left(ms) : 0; return going.length ? I18N.t("conv.row.ready", { done, n, time: convElapsed(ms) }) + (left ? " · " + I18N.t("conv.row.left", { time: convElapsed(left) }) : "") : I18N.t("conv.row.choosing");      // the time left, once the model can tell it (progresso.js); every file waits for the user's choice: no count, no clock
+    return !going ? I18N.t("conv.row.choosing") : n > 1 ? I18N.t("load.prog.count", { done, n }) : "";
   },
   // the bar over the table: the buttons of the converted files and the options. It is always there while a table is, so nothing appears or goes away at the phases; what is not
   // needed is invisible (data-off) and cannot be reached
