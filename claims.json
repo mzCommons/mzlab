@@ -1,6 +1,7 @@
 {
   "ADR-LINK": {
     "branch": "claude/fix-adr-security-link",
+    "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
     "created": 1797846019,
     "expires": 1797860419,
     "lease": 14400,
