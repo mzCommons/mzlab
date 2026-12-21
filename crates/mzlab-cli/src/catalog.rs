@@ -125,6 +125,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--columns", "sn,fig,quality,state,auto"),
     ("--max-shift", "max shift, min"),
     ("--polarity", "+ or -"),
+    ("--pol", "pos or neg"),
     ("--mz", "m/z"),
     ("--mass", "whole-ion m/z"),
     ("--ions", "also in ions"),

@@ -11,9 +11,15 @@ use mzlab_lib::flowmatch::MatchJob;
 pub use mzlab_lib::flowmatch::{library_spectra, Named};
 
 pub(crate) fn match_job(r: &crate::flow::FileRunner, job: &Job) -> Result<Artifact> {
+    use crate::flow::read_all;
     use crate::flow::{read_one, write_made};
-    let (query, library) = (read_one(r, job, "query")?, read_one(r, job, "library")?);
-    let text = match_text(job, (&query.0, &query.1), (&library.0, &library.1))?;
+    let query = read_one(r, job, "query")?;
+    let libraries = read_all(r, job, "library")?;
+    let named: Vec<Named> = libraries
+        .iter()
+        .map(|l| (l.0.as_str(), l.1.as_slice()))
+        .collect();
+    let text = match_text_set(job, (&query.0, &query.1), &named)?;
     write_made(r, job, text, DataType::Candidates)
 }
 
@@ -26,13 +32,8 @@ pub(crate) fn num(job: &Job, name: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
-/// Runs the step of `job` on the query and library files and returns the text of the `candidates` file: one object per candidate, queries in file order,
-/// each query's candidates best score first, at most `top_n` of them.
-pub fn match_text(job: &Job, query: Named, library: Named) -> Result<String> {
-    match_text_set(job, query, &[library])
-}
-
-/// `match_text` against several libraries (`table.match`); the `tree` algorithm takes one.
+/// Runs the step of `job` on the query and library files (one or several: `spectra.match`, `table.match`) and returns the text of the `candidates` file: one object per
+/// candidate, queries in file order, each query's candidates best score first, at most `top_n` of them. The `tree` algorithm takes one library.
 pub fn match_text_set(job: &Job, query: Named, libraries: &[Named]) -> Result<String> {
     let alg = job
         .resolved

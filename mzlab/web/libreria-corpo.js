@@ -179,7 +179,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       <input type="file" id="lib-file" accept=".msp,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <details class="lib-more" id="lib-find"><summary>${I18N.t("lib.find.title")}</summary><div id="lib-find-box"></div></details>
-    <div id="lib-ff"></div><div id="lib-zip" class="lib-row"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
+    <div id="lib-ff"></div><div id="lib-coverage"></div><div id="lib-zip" class="lib-row"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
     </section><section class="lib-more" id="lib-cont-more" hidden role="tabpanel" aria-labelledby="lib-tab-cont"><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></section>
     <section class="lib-more" id="lib-reg-more" hidden role="tabpanel" aria-labelledby="lib-tab-reg"><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></section>
     <p class="sm muted" id="lib-fpersist" role="note" hidden>${I18N.t("lib.folder.persistNo")}</p>
@@ -218,6 +218,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     delete d.dataset.auto; refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog().then(autoUpdate); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
   /** @type {string[]} */ let toIndex = [];
+  let libraryCount = 0;
   async function refresh() {
     const d = /** @type {any} */ (document.getElementById("libdlg")); if (!d) return;
     const box = d.querySelector("#lib-list");
@@ -239,6 +240,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata") ? `<button data-idx="${EHt(v.nome)}">${I18N.t("lib.index")}</button> ` : "", v.stato === "danneggiata" ? I18N.t("lib.st.damagedHint") : "", v.info && v.info.dropped));
       const legacy = L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).map((/** @type {Bag} */ l) => row(l.name, l.file, l.n, l.size, polOf(l), l.legacyError ? "danneggiata" : "pronta", l.legacyError ? ` <span class="sm err">${EHt(I18N.t("lib.st.notConverted", { detail: l.legacyError.detail }))}</span>` : "", `<button data-rm="${EHt(l.id)}">${I18N.t("lib.remove")}</button>`, "", I18N.t("lib.droppedTitle", { prec: l.noPrec, peaks: l.noPeaks, broken: l.broken }), l.dropped));
       const nSp = V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + ((v.info && v.info.n) || 0), 0) + legacy.reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.n || 0), 0);
+      libraryCount = V.length + legacy.length;
       const nMb = fmtN(Math.round((V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + (v.size || 0), 0) + L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.size || 0), 0)) / 1e5) / 10);      // the Size column added up
       box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum">${I18N.t("lib.sum", { n: rows.length + legacy.length, spectra: fmtN(nSp) })} ${I18N.t("lib.auto.space", { mb: nMb })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
       box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = async () => { b.disabled = true; await call("remove", { id: b.dataset.rm }); refresh(); });
@@ -309,10 +311,11 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   async function renderAvail() {
     await loadLinks(avail.cat.libraries.map((/** @type {Bag} */ p) => p.id));
     const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list"), A = avail, st = new Map(A.avail.map((/** @type {Bag} */ a) => [a.id, a.stato]));
-    const tip = (/** @type {Bag} */ p) => [I18N.t("lib.avail.tip", { n: fmtN(p.spectra), mb: mb(p.size), v: p.version }), p.license, p.attribution, p.source_url].filter(Boolean).join("\n");
+    const transfer = (/** @type {Bag} */ p) => p.transport?.format === "mzlt/1" ? p.transport.size : p.size;
+    const tip = (/** @type {Bag} */ p) => [I18N.t("lib.avail.tip", { n: fmtN(p.spectra), mb: mb(transfer(p)), v: p.version }), p.license, p.attribution, p.source_url].filter(Boolean).join("\n");
     // each library once: what is already loaded is in the list above, so only what can still be downloaded is here; the badge says why a row is not plain «new»
     const rows = A.cat.libraries.filter((/** @type {Bag} */ p) => (st.get(p.id) || "new") !== "installed").map((/** @type {Bag} */ p) => { const s = st.get(p.id) || "new";
-      return `<tr title="${EHt(tip(p))}"><td>${EHt(p.name)}${descLine(p.description)}</td><td class="num">${mb(p.size)} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
+      return `<tr title="${EHt(tip(p))}"><td>${EHt(p.name)}${descLine(p.description)}${p.full ? descLine([p.source, I18N.t("lib.cover.disk", { n: fmtN(p.spectra), mb: mb(p.full.size) })].filter(Boolean).join(" · ")) : ""}</td><td class="num">${mb(transfer(p))} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
     const links = webLinks.map(linkRow);
     const ext = A.cfg && A.cfg.external ? A.cat.external : [];
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
@@ -326,6 +329,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
       b.onclick = () => downloadTicked([id || ""]);
     });
+    import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, busy: () => busy })).catch(() => {});
     import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
     import("./libreria-zip.js").then(m => m.mount(d.querySelector("#lib-zip"), { T, errText, refresh, reload: async () => { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } })).catch(() => {});      // «Install from file…» (app only)
     const xb = d.querySelector("#lib-ext");

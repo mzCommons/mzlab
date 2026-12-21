@@ -53,6 +53,7 @@ fn slim_package() -> (Package, Vec<Vec<u8>>, Vec<u8>) {
         spectra: 120,
         peaks: 1440,
         polarity: 1,
+        transport: None,
         index: Some("rebuild".into()),
         full: Some(Full {
             size: full.len() as u64,
@@ -127,4 +128,56 @@ fn a_catalog_with_a_wrong_full_hash_installs_nothing() {
     assert_eq!(e.key, "lib.dl.err.hash");
     assert!(!t2.path().join("L/mzlab-pos.mzlib").exists());
     assert!(!t2.path().join("L/.mzlab/mzlab-pos.new").exists());
+}
+
+#[test]
+fn transport_is_checked_before_the_same_index_is_built() {
+    use mzlab_lib::sha256::sha256;
+    let (mut pkg, pieces, full) = slim_package();
+    let slim = pieces.concat();
+    let len = (slim.len() as u32).to_le_bytes();
+    let hash = sha256(&[&slim]);
+    let recipe = [&[0u8][..], &len, &slim].concat();
+    let (method, frame) = mzlab_lib::codec::compress(&recipe);
+    assert_eq!(method, 1);
+    let bytes = [
+        b"MZLT\x01\0\0\0".as_slice(),
+        &len,
+        &hash,
+        &(frame.len() as u32).to_le_bytes(),
+        &(recipe.len() as u32).to_le_bytes(),
+        &len,
+        &hash,
+        &frame,
+    ]
+    .concat();
+    let size = bytes.len() as u64;
+    assert!(size < pkg.size);
+    let sha256 = sha256_hex(&bytes);
+    let mut wire = pkg.clone();
+    wire.pieces = vec![Piece {
+        file: format!("{}/zstd/000.bin", pkg.id),
+        size,
+        sha256: sha256.clone(),
+    }];
+    pkg.transport = Some(Transport {
+        format: "mzlt/1".into(),
+        size,
+        sha256,
+        pieces: wire.pieces.clone(),
+    });
+    let srv = serve(pieces_of(&wire, vec![bytes]));
+    let t = tempfile::tempdir().unwrap();
+    let folder = Folder::new(t.path().join("L"));
+    let src = Http::with_base(&format!("http://127.0.0.1:{}/", srv.port));
+    download_package(&folder, &src, &pkg, &no_cancel(), &mut |p| {
+        assert_eq!(p.total, size)
+    })
+    .unwrap();
+    pkg.sha256 = "0".repeat(64);
+    assert!(download_package(&folder, &src, &pkg, &no_cancel(), &mut |_| {}).is_err());
+    assert_eq!(
+        std::fs::read(t.path().join("L/mzlab-pos.mzlib")).unwrap(),
+        full
+    );
 }

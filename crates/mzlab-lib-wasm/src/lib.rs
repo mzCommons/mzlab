@@ -1,7 +1,6 @@
-//! wasm-bindgen bridge of `mzlab-lib`. It runs only inside the Web Worker of the libraries (`libreria-worker.js`), as a `.wasm` of its own that
-//! is fetched only when the libraries are opened or searched. Files are never held whole: the worker gives callbacks for the bytes it has
-//! (`read(offset, length) -> Uint8Array` on a Blob read synchronously, or on an OPFS sync handle) and for the ones the builder writes
-//! (`write(offset, Uint8Array)`). Errors are JSON `{"error_key": ..., "params": {...}}` strings (the page translates the key), never a text.
+//! On-demand library worker bridge. The worker reads a Blob or OPFS handle through
+//! read(offset, length) -> Uint8Array and writes through write(offset, Uint8Array).
+//! The page translates JSON errors with error_key and params.
 #![forbid(unsafe_code)]
 use js_sys::{Function, Uint8Array};
 use mzlab_lib::build::{BuildOpts, Builder};
@@ -20,6 +19,7 @@ mod fdr;
 mod finder;
 mod identity_key;
 mod matchset;
+mod transport;
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())

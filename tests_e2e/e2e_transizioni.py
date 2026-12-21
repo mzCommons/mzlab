@@ -14,7 +14,9 @@ BOX = """() => { const r = s => { const e = document.querySelector(s); if (!e) r
 SETTLED = "() => document.getAnimations().filter(a => a.effect && a.effect.getKeyframes().some(k => k.transform && k.transform !== 'none') && a.playState === 'running').length === 0"
 COUNT = """() => { window.__n = {fit: 0, draw: 0}; const f = window.fitWidth, d = window.draw;
   window.fitWidth = function () { window.__n.fit++; return f.apply(this, arguments); }; window.draw = function () { window.__n.draw++; return d.apply(this, arguments); }; }"""
-LONG = """() => { window.__long = []; try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__long.push(Math.round(e.duration)))).observe({type: 'long-animation-frame', buffered: false}); } catch (_) {} }"""
+# a frame over 100 ms also keeps what the browser says ran in it (script, function, style/layout time, render start), so a red names the cause
+LONG = """() => { window.__long = []; window.__lsrc = []; try { new PerformanceObserver(l => l.getEntries().forEach(e => { window.__long.push(Math.round(e.duration));
+  if (e.duration > 100) window.__lsrc.push({ms: Math.round(e.duration), render: Math.round(e.renderStart - e.startTime), style: Math.round(e.styleAndLayoutStart - e.startTime), scripts: e.scripts.map(s => [s.invoker, s.sourceFunctionName, s.sourceURL.split('/').pop(), Math.round(s.duration), Math.round(s.forcedStyleAndLayoutDuration)])}); })).observe({type: 'long-animation-frame', buffered: false}); } catch (_) {} }"""
 def cold(p, vw, vh, reduced, saved=None):
     r = Run(port=8873, wd="/tmp/wd_transizioni"); r.b = p.chromium.launch()
     ctx = r.b.new_context(viewport={"width": vw, "height": vh}, reduced_motion="reduce" if reduced else "no-preference")
@@ -56,7 +58,7 @@ try:
                 assert pg.evaluate("document.activeElement.id") == "sb-toggle"
                 assert pg.evaluate("!document.querySelector('#dfiles.sb-leaving')") and pg.evaluate("document.getAnimations().length") <= 2
                 print("long animation frames (ms) " + name + ":", pg.evaluate("window.__long"))
-                assert max(pg.evaluate("window.__long") or [0]) <= 150, pg.evaluate("window.__long")
+                assert max(pg.evaluate("window.__long") or [0]) <= 150, (pg.evaluate("window.__long"), pg.evaluate("window.__lsrc"))
                 assert not errs, errs
             finally: ctx.close(); r.close()
         step("left: slide, exact final geometry, one refit, focus kept", lambda: run(1440, None, "left"))

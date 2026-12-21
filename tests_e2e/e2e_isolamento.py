@@ -3,7 +3,12 @@ crossOriginIsolated and SharedArrayBuffer; a file opens, Ketcher opens, no COEP 
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, ready
+from lib import ROOT, free_port, ready, wait_for_js
+
+
+def calm(pg, ms):
+    """Loaded, then `ms` of page time with no reload to come. Not ready(settle=ms): the leaves of the empty file list move all the time, so the page is never DOM-quiet for seconds."""
+    ready(pg); wait_for_js(pg, f"() => performance.now() > {pg.evaluate('performance.now()') + ms}")
 
 PORT = free_port(); errs = []
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -31,7 +36,7 @@ try:
             assert pg.evaluate("typeof SharedArrayBuffer === 'function' && new WebAssembly.Memory({initial:1,maximum:1,shared:true}).buffer instanceof SharedArrayBuffer")
         step("first visit: one reload, then isolated", first)
         def once():
-            ready(pg); n = len(navs); ready(pg, settle=2000); assert len(navs) == n, "reloaded again"
+            ready(pg); n = len(navs); calm(pg, 2000); assert len(navs) == n, "reloaded again"
             assert pg.evaluate("window.CAPACITA && CAPACITA.snapshot().isolamento === true")
         step("no second reload; capacita.isolamento", once)
         def data_view():
@@ -51,7 +56,7 @@ try:
         step("Ketcher opens", ketcher)
         step("no COEP error in console", lambda: (_ for _ in ()).throw(AssertionError(msgs[:3])) if any("COEP" in m or "Cross-Origin-Embedder" in m or "ERR_BLOCKED_BY_RESPONSE" in m for m in msgs) else None)
         def capoff():
-            c = b.new_context(); q = c.new_page(); q.add_init_script(SKIP_TOUR); q.goto(URL + "?cap-off=isolamento"); ready(q, settle=3000)
+            c = b.new_context(); q = c.new_page(); q.add_init_script(SKIP_TOUR); q.goto(URL + "?cap-off=isolamento"); calm(q, 3000)
             assert not q.evaluate("crossOriginIsolated") and q.evaluate("!sessionStorage.getItem('mzlab.coiReload')"), "must not reload"
             c.close()
         step("?cap-off=isolamento: no reload", capoff)

@@ -111,6 +111,8 @@
   "llm.spend": "Demo spending counter in the panel; {spent} = spent, {cap} = cap, in dollars with two decimals.",
   "files.up.opening": "Progress row of the side list: the file is read and about to open.",
   "files.up.cancel": "× of a progress row: stops reading that file; {name} = file name.",
+  "files.up.retry": "Failed file in the sidebar: open the file picker again.",
+  "files.up.retryName": "Accessible name of Retry. {name} is the file that failed.",
   "files.up.close": "× of a failed progress row: removes the row; {name} = file name.",
   "int.refused": "Notice next to the pointer when a click integration is refused; {why} = the reasons (keys int.why.*), joined by semicolons.",
   "int.forced": "Notice next to the pointer when a refused click was kept anyway; {why} = the reasons that were overridden.",

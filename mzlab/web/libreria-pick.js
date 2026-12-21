@@ -24,7 +24,8 @@ async function planOf(/** @type {any} */ avail, /** @type {(cmd: string, p?: any
   const r = JSON.parse((await call("pick", { catalog: JSON.stringify(avail.cat), counts: JSON.stringify(counts) })).text);
   const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
   const todo = (r.packages || []).filter((/** @type {any} */ p) => state.get(p.id) !== "installed");
-  return { r, counts, todo, bytes: todo.reduce((/** @type {number} */ a, /** @type {any} */ p) => a + (p.size_bytes || 0), 0) };
+  const transfers = new Map((avail.cat.libraries || []).filter((/** @type {any} */ p) => p.transport?.format === "mzlt/1").map((/** @type {any} */ p) => [p.id, p.transport.size]));
+  return { r, counts, todo, bytes: todo.reduce((/** @type {number} */ a, /** @type {any} */ p) => a + (transfers.get(p.id) || p.size_bytes || 0), 0) };
 }
 const KEY = () => NOMI.KEY("lib.defaults");
 const told = new Set();
@@ -72,4 +73,43 @@ export async function mount(box, o) {
   box.replaceChildren(row);
   const b = /** @type {HTMLButtonElement | null} */ (box.querySelector("#lib-ff-go"));
   if (b) b.onclick = () => { b.disabled = true; try { localStorage.setItem(KEY(), "1"); } catch (_) { /* no storage */ } o.download(todo.map((/** @type {any} */ p) => p.id)); };
+}
+
+/** Explicit selection only. MoNA contains both polarities. Keep the compact library if it is already installed. */
+export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol) {
+  const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
+  const libs = /** @type {any[]} */ (avail.cat.libraries);
+  const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental").map(p => p.polarity));
+  const todo = libs.filter(p => {
+    if (state.get(p.id) === "installed" || state.get(p.id) === "local" || (pol && p.polarity !== pol)) return false;
+    if (p.id === "mzlab-mona") return !pol;
+    if (/^mzlab-(pos|neg)$/.test(p.id)) return !expanded.has(p.polarity);
+    return p.kind === "experimental" && ["expanded", "single", "same", "best"].includes(p.profile);
+  });
+  return { todo, slots: todo.filter(p => !state.has(p.id) || state.get(p.id) === "new").length,
+    bytes: todo.reduce((n, p) => n + (p.transport?.format === "mzlt/1" ? p.transport.size : p.size), 0),
+    disk: todo.reduce((n, p) => n + (p.full?.size || p.size), 0), spectra: todo.reduce((n, p) => n + (p.spectra || 0), 0) };
+}
+
+/** @param {HTMLElement} box
+ * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean}} o */
+export function coverage(box, o) {
+  box.replaceChildren();
+  if (!o.avail.cat.libraries.some((/** @type {any} */ p) => p.profile === "expanded")) return;
+  const row = document.createElement("div"), select = document.createElement("select"), info = document.createElement("span"), go = document.createElement("button");
+  row.className = "lib-ff"; info.className = "sm muted"; info.setAttribute("aria-live", "polite");
+  const title = document.createElement("b"); title.textContent = I18N.t("lib.cover.title");
+  select.setAttribute("aria-label", title.textContent);
+  select.add(new Option("ESI+ / ESI−", "0")); select.add(new Option("ESI+", "1")); select.add(new Option("ESI−", "-1"));
+  const update = () => {
+    const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, Number(select.value));
+    const limit = o.count + slots > 16;
+    info.textContent = !todo.length ? I18N.t("lib.pick.ready") : limit ? I18N.t("lib.cover.limit") : I18N.t("lib.cover.disk", {n: spectra.toLocaleString(), mb: o.mb(disk)});
+    go.textContent = I18N.t("lib.pick.go", {mb: o.mb(bytes)});
+    go.title = todo.map(p => p.name).join("\n");
+    go.disabled = !todo.length || limit || o.busy();
+    go.onclick = () => { go.disabled = true; o.download(todo.map(p => p.id)); };
+  };
+  select.onchange = update; update();
+  row.append(title, select, info, go); box.append(row);
 }

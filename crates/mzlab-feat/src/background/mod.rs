@@ -2,6 +2,7 @@
 //! environment). A row is matched on its m/z and the polarity of the table; the blank fold of the table and a homologous series that continues in the table
 //! raise the level. Nothing is removed, reordered or renamed: the verdict, the numbers and the rule go in the row (`background/1`, `text.rs`).
 
+mod ms2;
 mod text;
 
 use crate::aligned::Aligned;
@@ -12,6 +13,7 @@ use crate::store::{origin_from_meta, read_table};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 
+pub use ms2::Ms2;
 pub use text::{to_json, Notes, SCHEMA};
 
 /// Default blank fold: a row whose best sample area is under this many times its blank level is background.
@@ -21,6 +23,9 @@ pub const DEFAULT_PPM: f64 = 5.0;
 pub const DEFAULT_DA: f64 = 0.5;
 /// Members a homologous series needs in the table to count as a ladder.
 pub const DEFAULT_MIN_SERIES: usize = 3;
+/// Default cut of the spectrum level: the entropy similarity and the shared peaks of the best library hit (the cut of `libmatch/1` `contaminant.level`).
+pub const DEFAULT_MS2_ENTROPY: f64 = 0.75;
+pub const DEFAULT_MS2_PEAKS: usize = 3;
 
 /// The parameters of the step (descriptor `steps::background`).
 #[derive(Debug, Clone)]
@@ -31,6 +36,8 @@ pub struct Params {
     pub polarity: i8,
     pub blank_fold: f64,
     pub min_series: usize,
+    pub ms2_entropy: f64,
+    pub ms2_peaks: usize,
     /// List ids; empty = every list of the file. A list marked `background: false` (pesticides: a residue, not a background) is never searched, chosen or not.
     pub lists: Vec<String>,
 }
@@ -64,6 +71,8 @@ pub fn params_of(params: &[(String, Value)]) -> Result<Params> {
         polarity,
         blank_fold: num(params, "blank_fold", DEFAULT_FOLD).max(1.0),
         min_series: num(params, "min_series", DEFAULT_MIN_SERIES as f64).max(2.0) as usize,
+        ms2_entropy: num(params, "ms2_entropy", DEFAULT_MS2_ENTROPY).clamp(0.0, 1.0),
+        ms2_peaks: num(params, "ms2_peaks", DEFAULT_MS2_PEAKS as f64).max(1.0) as usize,
         lists: text("lists")
             .split(',')
             .map(str::trim)
@@ -156,6 +165,8 @@ pub struct Hit<'a> {
     pub da: f64,
     pub level: &'static str,
     pub reason: String,
+    /// The spectrum evidence of the row, when the run was given library hits (`ms2.rs`).
+    pub ms2: Option<ms2::Evidence>,
 }
 
 /// The nearest ion of `ions` (sorted by m/z) within `win` Da of `mz`, with the polarities in `pols`.
@@ -196,6 +207,7 @@ pub fn find<'a>(
             da: mz - ion.mz,
             level: "",
             reason: String::new(),
+            ms2: None,
         });
     }
     // a ladder is the rows that match members of one series with distinct repeat counts
@@ -250,6 +262,18 @@ pub fn background_text(
     samples: &[u8],
     lists: &[u8],
 ) -> Result<String> {
+    background_text_ms2(params, table, samples, lists, None)
+}
+
+/// `background_text` with the spectrum evidence: `ms2` holds the `candidates/1` of `table.match` (query = row id) and the `contaminants/1` set; the rows that
+/// match a listed ion by mass also say what the library found for their MS2.
+pub fn background_text_ms2(
+    params: &[(String, Value)],
+    table: &[u8],
+    samples: &[u8],
+    lists: &[u8],
+    ms2: Option<Ms2>,
+) -> Result<String> {
     let (t, meta) = read_table(table)?;
     let p = params_of(params)?;
     let doc = parse(lists)?;
@@ -268,7 +292,10 @@ pub fn background_text(
         unmatched = unknown;
         (!blank.is_empty()).then(|| BlankCheck::new(blank, sample))
     };
-    let hits = find(&t, &ions, &p, unit, polarity_text(recipe), blank.as_ref());
+    let mut hits = find(&t, &ions, &p, unit, polarity_text(recipe), blank.as_ref());
+    if let Some(m) = &ms2 {
+        ms2::apply(&t, &p, m, &mut hits)?;
+    }
     Ok(to_json(
         &t,
         &p,
@@ -278,6 +305,7 @@ pub fn background_text(
             has_blank: blank.is_some(),
             unmatched,
             skipped: skipped_lists(&doc, &p),
+            ms2: ms2.is_some(),
         },
         ions.len(),
         &hits,

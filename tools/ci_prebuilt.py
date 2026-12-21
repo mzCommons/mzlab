@@ -70,7 +70,7 @@ LANES = {
         _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "thermo", "thermo-cold"))],
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
 }
 # GROUP -> its builds, lane after lane
 GROUPS = {g: [line for lane in lanes for line in lane] for g, lanes in LANES.items()}

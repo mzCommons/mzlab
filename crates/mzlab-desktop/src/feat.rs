@@ -258,6 +258,7 @@ impl State {
             "qc" => t::qc_json(&mut at, size, s("samples"), s("spec"))?,
             "tp_table" => t::tp_table_json(&mut at, size, s("samples"), s("spec"))?,
             "diff" => crate::feat_held::diff(table, step, held, p)?,
+            "background" => crate::feat_background::text(table, p)?,
             "check" | "plausible" => Self::check_text(kind, &mut at, size, p, pol)?,
             "export" => {
                 return parts.write(table, s("samples"), s("spec"), &sha, pol, s("export_kind"))

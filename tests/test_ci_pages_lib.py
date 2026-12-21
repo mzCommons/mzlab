@@ -223,3 +223,15 @@ def test_release_saves_only_a_verified_bundle():
     save = text[text.index("- name: Save the packages in the cache"):]
     assert "steps.verified.outputs.complete == 'true'" in save[:400]
     assert "steps.libcache.outputs.cache-hit" not in text
+
+
+def test_optional_transport_requires_both_representations(tmp_path, libraries):
+    data = b"wire"
+    path = "mzlab-pos/zstd/000.bin"
+    (tmp_path / path).parent.mkdir()
+    (tmp_path / path).write_bytes(data)
+    libraries[0]["transport"] = {"format": "mzlt/1", **metadata(data), "pieces": [{"file": path, **metadata(data)}]}
+    save(tmp_path, libraries)
+    assert ci.valid(tmp_path)
+    (tmp_path / path).write_bytes(b"oops")
+    assert not ci.valid(tmp_path)

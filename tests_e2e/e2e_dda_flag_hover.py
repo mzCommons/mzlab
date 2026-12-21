@@ -1,7 +1,7 @@
 """DDA-FLAG-HOVER-REACH: the triangle of a peak can be reached with the mouse. With the markers off or at state 1, a ▼/▽ shows while the pointer is on its peak; when the
 neighbours push it aside, the pointer on the way to it must not hand the hover to the next peak (the triangle vanished under the pointer), and a short gap or a diagonal
 path does not drop it either. A finger (a tap is a move, then a click) on a triangle shows it."""
-# covers: mzlab/web/dda-marcatori.js, mzlab/web/picchi.js
+# covers: mzlab/web/dda-marcatori.js, mzlab/web/picchi.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -63,6 +63,27 @@ try:
             pg.evaluate("(()=>{const t=" + TRIO + ";t.s1.zoom=null;draw(t.s1)})()")
             wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1._a.iso==='guide'})()", 5000)
         step("the isolation window is a thin guide at the full range and a band with its edges when zoomed", iso)
+        def undo_product():
+            pg.evaluate("""() => {
+                const {s1} = """ + TRIO + """;
+                const primary = () => E.panels.find(p => p.id === s1.duo);
+                const check = (v, message) => { if (!v) throw new Error(message); };
+                const old = primary();
+                closePanelWithUndo(old);
+                check(s1.duo == null && !E.panels.includes(old), "product still linked after close");
+                check(HISTORY.undo(), "undo close");
+                const restored = primary();
+                check(restored && restored !== old && restored.dda === s1.id && restored.dock === s1.id && !restored.extra,
+                      "the survey and the restored primary must link both ways");
+                check(HISTORY.redo() && s1.duo == null && !E.panels.includes(restored), "redo must close the restored product");
+                DDA.ensure(s1);
+                const replacement = primary();
+                check(replacement && HISTORY.undo(), "undo with a replacement");
+                const extra = E.panels.find(p => p.dda === s1.id && p !== replacement);
+                check(primary() === replacement && extra?.extra, "undo displaced the new primary");
+                check(HISTORY.redo() && primary() === replacement && !E.panels.includes(extra), "redo detached the new primary");
+            }""")
+        step("undo and redo preserve the primary MS2 link even after a replacement", undo_product)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

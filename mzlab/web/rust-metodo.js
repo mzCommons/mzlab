@@ -8,7 +8,7 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
   const wiffDocs = new Map();               // mzML name -> method/1 JSON of the sample it was made from
   const base = n => String(n).split("#")[0];
   async function register(m) {
-    // the document of a sample comes from the `sciex` readers module (the extended metadata, as the CLI writes it); the engine .wasm has no room for it
+    // the document of a sample comes from the `sciexmetodo` module (the extended metadata, as the CLI writes it); the engine .wasm has no room for it
     let sciex = null;                       // loaded when a sample matches, not before
     const e = engine(), f = m.blob, rd = readerFor(f), sha = e.sha1_file(f.size, rd), found = [];
     for (const x of (await ARCH.list("files")).filter(x => /\.mzml$/i.test(x.name) && !/\.part$/.test(x.name))) {
@@ -16,15 +16,15 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
       if (!g) continue;
       const s = JSON.parse(e.mzml_sources(g.size, readerFor(g)));
       if (!s.sources.some(q => q.sha1 === sha) || !s.sample) continue;
-      sciex ??= await loadModulo("sciex");
+      sciex ??= await loadModulo("sciexmetodo");
       wiffDocs.set(x.name, sciex.wiff_metodo(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n), s.sample, sha));
       found.push({ name: x.name, sample: s.sample });
     }
     // no mzML matches: a SCIEX OS .wiff keeps its spectra in the .wiff2, and the page says so instead of waiting for a .scan
     let needs2 = false;
     if (!found.length) {
-      sciex ??= await loadModulo("sciex");
-      needs2 = sciex.wiff_needs2(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n));
+      const reader = await loadModulo("sciex");
+      needs2 = reader.wiff_needs2(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n));
     }
     return { info: JSON.stringify({ sha1: sha, matched: found, needs2 }) };
   }
@@ -39,7 +39,10 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
         await sync();
         const o = await open(m), e = engine();
         // a sample of a maker's file: from its reader
-        const emb = e.native_metodo(o.slot) || e.mzml_metodo(o.f.size, o.rd);
+        let nat = e.native_metodo(o.slot);
+        // the `sciex` module answers for a `.wiff` pair that the document is written by `sciexmetodo` (lettore-esterno.js): loaded now, at the first request, then asked again
+        if (nat.startsWith('{"defer":"sciexmetodo"')) { await loadModulo("sciexmetodo"); nat = e.native_metodo(o.slot); }
+        const emb = nat || e.mzml_metodo(o.f.size, o.rd);
         let doc = emb || wiffDocs.get(base(m.name)) || e.lab_metodo(o.slot, m.name, o.f.size, o.rd);
         let source = emb ? "mzml" : wiffDocs.has(base(m.name)) ? "wiff" : doc ? "dam" : "none";
         // an mzML written by another program: its header (a part of a DDA file, «name#MS1», reads the header of its file)

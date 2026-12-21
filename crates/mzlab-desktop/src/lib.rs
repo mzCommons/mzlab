@@ -30,6 +30,7 @@ pub mod engine;
 pub mod export_saved;
 mod feat;
 mod feat_attributio;
+mod feat_background;
 mod feat_estimate;
 mod feat_export;
 mod feat_finder;

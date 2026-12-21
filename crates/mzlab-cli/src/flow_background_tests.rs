@@ -5,7 +5,7 @@ use std::path::Path;
 
 use mzlab_core::json::Value;
 use mzlab_core::samples::{self as core_samples, Sample};
-use mzlab_feat::background::background_text;
+use mzlab_feat::background::{background_text_ms2, Ms2};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin};
 use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
@@ -106,11 +106,12 @@ fn by_hand(params: &[(&str, Value)], with_samples: bool) -> String {
     } else {
         Vec::new()
     };
-    background_text(
+    background_text_ms2(
         &p,
         &table(),
         &s,
         include_bytes!("../../../mzlab/web/contaminanti.json"),
+        None,
     )
     .unwrap()
 }
@@ -143,7 +144,12 @@ fn the_samples_port_is_optional_and_the_parameters_reach_the_engine() {
             false
         )
     );
-    assert!(neg.contains("\"matched\":0"), "{neg}");
+    // the polarity reaches the engine: the negative lists see fewer of these positive-mode rows (diethyl phthalate [M+H]+ is isobaric with the computed [M+HCOO]- of PEG n=3, so one row still matches)
+    assert!(plain.contains("\"matched\":2"), "{plain}");
+    assert!(
+        neg.contains("\"polarity\":-1") && neg.contains("\"matched\":1"),
+        "{neg}"
+    );
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -154,5 +160,65 @@ fn a_polarity_outside_the_choice_is_refused_by_the_check() {
         run(&d, false, r#"{"polarity":"both"}"#).unwrap_err(),
         "err.flow.check"
     );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// Hits for the ids 1..9 (all in the invented set, scored by entropy) and the set itself, written next to the table.
+fn write_ms2(d: &Path) -> (String, String) {
+    let items: Vec<String> = (1..10)
+        .map(|i| format!(r#"{{"query":"{i}","name":"Invented","inchikey":"AAAAAAAAAAAAAA-UHFFFAOYSA-N","score":0.9,"shared":5}}"#))
+        .collect();
+    let hits = format!(
+        r#"{{"format":"candidates/1","algorithm":"spectral_entropy","hits":[{}]}}"#,
+        items.join(",")
+    );
+    let keys =
+        r#"{"format":"contaminants/1","entries":[["AAAAAAAAAAAAAA",["environment"]]]}"#.to_string();
+    std::fs::write(d.join("hits.json"), &hits).unwrap();
+    std::fs::write(d.join("keys.json"), &keys).unwrap();
+    (hits, keys)
+}
+
+fn plan_ms2(wire: &str) -> String {
+    format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"table.mzfeat","type":"table"}},{{"name":"hits.json","type":"candidates"}},{{"name":"keys.json","type":"report"}}],"steps":[
+        {{"id":"b","step":"table.background@1","in":{{"table":"file:table.mzfeat"{wire}}}}}]}}"#
+    )
+}
+
+fn run_ms2(d: &Path, wire: &str) -> Result<String, String> {
+    let (run, prov) = crate::flow::run_plan(plan_ms2(wire).as_bytes(), d, &d.join("work"), 1, None)
+        .map_err(|e| e.key.to_string())?;
+    if !run.skipped.is_empty() || prov.contains("\"error\"") {
+        return Err(prov);
+    }
+    Ok(std::fs::read_to_string(d.join("work").join("b.json")).unwrap())
+}
+
+#[test]
+fn the_hits_and_the_keys_give_the_spectrum_evidence_of_the_engine() {
+    let d = dir("ms2");
+    let (hits, keys) = write_ms2(&d);
+    let both = r#","hits":"file:hits.json","keys":"file:keys.json""#;
+    let got = run_ms2(&d, both).unwrap();
+    let ms2 = Ms2::of(hits.as_bytes(), keys.as_bytes()).unwrap();
+    let by_hand = background_text_ms2(
+        &[],
+        &table(),
+        &[],
+        include_bytes!("../../../mzlab/web/contaminanti.json"),
+        ms2,
+    )
+    .unwrap();
+    assert_eq!(got, by_hand);
+    assert!(got.contains("\"bg_level\":\"mass+spectrum\""), "{got}");
+    assert_eq!(got, run_ms2(&d, both).unwrap());
+    // one without the other is refused, never a silent plain run
+    assert!(run_ms2(&d, r#","hits":"file:hits.json""#)
+        .unwrap_err()
+        .contains("err.flow.port.missing"));
+    assert!(run_ms2(&d, r#","keys":"file:keys.json""#)
+        .unwrap_err()
+        .contains("err.flow.port.missing"));
     let _ = std::fs::remove_dir_all(&d);
 }

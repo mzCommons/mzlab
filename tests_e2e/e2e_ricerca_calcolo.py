@@ -104,7 +104,11 @@ try:
         step("«scan 10», a scan out of range and a piece of a file name", jumps)
         def cmdargs():
             opn(); typ("spectrum 0.5", "Spectrum at 0.5 min"); pg.keyboard.press("Enter")
-            wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && Math.abs(p.cur - 0.5) < 1e-6) && E.panels.some(p => p.type === 'spec')")
+            # The file starts at 0.51365 min: the cursor sits at 0.5 only until the spectrum panel snaps it to the nearest scan, and a busy
+            # machine can finish that snap before the first poll. Both states are the answer of the command.
+            near = pg.evaluate("fetch('api/nearest_scan?k=' + E.cur + '&rt=0.5&level=1').then(r => r.json()).then(n => n.rt)")
+            wait_for_js(pg, f"""E.panels.some(p => p.type === 'chrom' && (Math.abs(p.cur - 0.5) < 1e-6 || Math.abs(p.cur - {near}) < 1e-6)) &&
+                E.panels.some(p => p.type === 'spec')""")
             opn(); typ("map 200-400", "m/z 200\u2013400"); pg.keyboard.press("Enter")
             # Opening a map leaves the chromatogram active. Zoom targets the selected panel.
             target = "E.panels.find(p => p.type === 'map' && p.zoomY?.[0] === 200 && p.zoomY[1] === 400)"

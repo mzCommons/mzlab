@@ -56,3 +56,30 @@ fn a_missing_file_or_a_wrong_list_is_exit_4_and_no_file_is_usage() {
     assert_eq!(run(&["lib", "manifest"]).code, 2);
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// `--pol` lists the libraries a Flow match searches in that ion mode, in name order: a text library states no polarity and stays for both; a wrong mode is usage.
+#[test]
+fn pol_lists_what_a_flow_match_would_search() {
+    let d = dir("libmanifest_pol");
+    let (a, b) = (d.join("b.mgf"), d.join("a.mgf"));
+    std::fs::write(&a, A).unwrap();
+    std::fs::write(&b, B).unwrap();
+    let (a, b) = (
+        a.to_string_lossy().into_owned(),
+        b.to_string_lossy().into_owned(),
+    );
+    let o = run(&["lib", "manifest", &a, &b, "--pol", "neg", "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(String::from_utf8(o.stdout).unwrap().trim().as_bytes()).unwrap();
+    let names: Vec<_> = v
+        .get("libraries")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|l| l.get("name").unwrap().str().unwrap().to_string())
+        .collect();
+    assert_eq!(names, [b.clone(), a.clone()]);
+    let o = run(&["lib", "manifest", &a, "--pol", "sideways", "--json"]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(d);
+}

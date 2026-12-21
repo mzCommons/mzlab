@@ -431,3 +431,64 @@ fn the_q_value_follows_the_exact_window_of_the_modified_cosine() {
     assert!(alpha.get("decoy_q").unwrap().f64().is_some());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `spectra.match` takes several library files as one set (FLOW-LIBSET): an entry held by two files is one candidate that names the other file in `also_in`, an empty
+/// file changes nothing, and a corrupt `.mzlib` stops the step with a library error instead of dropping the file in silence.
+#[test]
+fn spectra_match_searches_several_libraries_as_one_set() {
+    let dir = fixture("set");
+    let alpha = "Name: Alpha\nPrecursorMZ: 300.1234\nPrecursor_type: [M+H]+\nIon_mode: Positive\nFormula: C10H10O\nNum Peaks: 5\n100.05 400\n120.08 1000\n150.1 700\n180.12 300\n210.15 500\n\n";
+    std::fs::write(dir.join("lib2.msp"), alpha).unwrap();
+    std::fs::write(dir.join("empty.msp"), "").unwrap();
+    std::fs::write(dir.join("bad.mzlib"), b"MZLBnot a library").unwrap();
+    let run_with = |libs: &str, extra: &str| {
+        let plan = format!(
+            r#"{{"format":"mzflow/2","inputs":[{{"name":"q.mgf","type":"spectra"}},{{"name":"lib.msp","type":"library"}},{{"name":"lib2.msp","type":"library"}},{{"name":"empty.msp","type":"library"}},{{"name":"bad.mzlib","type":"library"}}],"steps":[
+            {{"id":"m","step":"spectra.match@1","in":{{"query":"file:q.mgf","library":[{libs}]}},"algorithm":"spectral_entropy","params":{{{extra}}}}}]}}"#
+        );
+        crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None)
+    };
+    let alpha_of = |dir: &std::path::Path| {
+        let h = crate::flow_ident_tests::hits(dir);
+        h.get("hits")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|x| x.get("query").and_then(|q| q.str()) == Some("q0"))
+            .cloned()
+            .unwrap()
+    };
+    run_with(r#""file:lib.msp""#, "").unwrap();
+    let one = alpha_of(&dir);
+    assert!(one.get("also_in").is_none());
+    for (libs, first, second) in [
+        (r#""file:lib.msp","file:lib2.msp""#, "lib.msp", "lib2.msp"),
+        (r#""file:lib2.msp","file:lib.msp""#, "lib2.msp", "lib.msp"),
+    ] {
+        run_with(libs, "").unwrap();
+        let h = alpha_of(&dir);
+        assert_eq!(h.get("name").unwrap().str(), Some("Alpha"), "{libs}");
+        assert_eq!(h.get("library_file").and_then(|x| x.str()), Some(first));
+        let also: Vec<_> = h
+            .get("also_in")
+            .unwrap()
+            .arr()
+            .iter()
+            .filter_map(|x| x.str())
+            .collect();
+        assert_eq!(also, [second], "{libs}");
+        assert_eq!(
+            h.get("score").unwrap().f64(),
+            one.get("score").unwrap().f64()
+        );
+    }
+    run_with(r#""file:lib.msp","file:empty.msp""#, "").unwrap();
+    assert_eq!(
+        alpha_of(&dir).get("score").unwrap().f64(),
+        one.get("score").unwrap().f64()
+    );
+    let bad = run_with(r#""file:lib.msp","file:bad.mzlib""#, "");
+    // the corrupt file is named in the error of the step: the other libraries are not searched alone in its place
+    assert!(bad.map_or(true, |(_, prov)| prov.contains("\"error\"")));
+    let _ = std::fs::remove_dir_all(&dir);
+}

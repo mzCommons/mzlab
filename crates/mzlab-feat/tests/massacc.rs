@@ -273,6 +273,18 @@ fn an_ion_of_a_series_keeps_its_listed_mz() {
 }
 
 #[test]
+fn a_predicted_adduct_is_never_a_reference_ion() {
+    // CONT-NEG-IONS: an adduct computed from the formula is for matching only, an observed one still calibrates
+    let doc = br#"{"lists":[{"id":"bg","items":[{"name":"A","adduct":"[M-H]-","formula":"C2H6O","z":1,"mz":45.03389,"pol":-1},
+        {"name":"A","adduct":"[M+Cl]-","formula":"C2H6O","z":1,"mz":81.01052,"pol":-1,"predicted":true}]}]}"#;
+    let ions = massacc::refs::background(doc).unwrap();
+    assert_eq!(
+        ions.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+        ["A [M-H]-"]
+    );
+}
+
+#[test]
 fn a_list_marked_not_background_gives_no_reference_ions() {
     let doc = br#"{"lists":[{"id":"bg","items":[{"name":"A","adduct":"[M+H]+","formula":"C2H6O","z":1,"mz":47.04914,"pol":1}]},
         {"id":"targets","background":false,"items":[{"name":"B","adduct":"[M+H]+","formula":"C8H14ClN5","z":1,"mz":216.10105,"pol":1}]}]}"#;
