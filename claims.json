@@ -296,30 +296,6 @@
     ],
     "seen": 1797894284
   },
-  "LIB-ALL-TRIAGE": {
-    "branch": "claude/all-triage",
-    "checkout": "55518a0cc2ce4c84bdd2170bf087a045",
-    "created": 1797895654,
-    "expires": 1797924454,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/identify-all.md",
-      "docs/agenti/index/identify-all.md",
-      "docs/agenti/spectral-match.md",
-      "mzlab/web/lang/contesto/library-triage.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/library-triage.js",
-      "mzlab/web/libreria-finestra-css.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-triage.js",
-      "mzlab/web/libreria-tutti-riga.js",
-      "mzlab/web/libreria-tutti.js",
-      "tests_e2e/e2e_ident_triage.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797895654
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
