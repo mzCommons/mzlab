@@ -83,6 +83,27 @@
     ],
     "seen": 1797884099
   },
+  "FLOW-PLAN-SITE": {
+    "branch": "claude/flow-plan-site",
+    "created": 1797884390,
+    "expires": 1797898790,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "Cargo.lock",
+      "Cargo.toml",
+      "crates/mzlab-core/src/step/read.rs",
+      "crates/mzlab-flowplan-wasm",
+      "flow/lazy/flow-plan-wasm.js",
+      "tests/flowplan_node.js",
+      "tests/test_flowplan_wasm.py",
+      "tools/ci_prebuilt.py",
+      "tools/moduli/flowplan.toml",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797884390
+  },
   "FLOW-TP": {
     "branch": "claude/flow-tp-6267",
     "checkout": "fbda2f56d6c843e1aabf1251764274c9",
