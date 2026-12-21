@@ -239,3 +239,71 @@ fn without_the_option_the_bytes_are_those_of_flow_auto() {
     let plain = compile(&hr_series(), &Options::default(), &crate::flow::steps()).unwrap();
     assert!(!auto_json(&plain).contains("\"tp\""));
 }
+
+/// End to end on the synthetic identity series (invented molecules, `tools/feat_synthetic.py`): `flow auto --tp` writes the plan, the plan runs, and the
+/// target list of the missing products holds every true product of the answer file. Skipped without python3 and numpy.
+#[test]
+fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_product() {
+    let Some(dir) = crate::flow_link_tests::series("autotp") else {
+        return;
+    };
+    let files = dir.join("identita");
+    let work = dir.join("run");
+    std::fs::create_dir_all(work.join("out")).unwrap();
+    std::fs::create_dir_all(&work).unwrap();
+    let mut args: Vec<String> = ["SIN_t0", "SIN_t05min", "SIN_t10min", "SIN_t20min"]
+        .iter()
+        .map(|n| {
+            files
+                .join(format!("{n}.mzML"))
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    let plans = dir.join("plans");
+    args.extend(
+        ["--tp", crate::flow_link_tests::FORMULA, "--out"]
+            .map(String::from)
+            .into_iter()
+            .chain([plans.to_string_lossy().into_owned(), "--json".into()]),
+    );
+    let o = super::run(args);
+    assert_eq!(o.code, 0, "{}", String::from_utf8_lossy(&o.stdout));
+    // the expected m/z of the dialog is the parent of the answer file (SIN-001, [M+H]+)
+    assert!(String::from_utf8_lossy(&o.stdout).contains("\"expected_mz\":434.210804"));
+    for n in ["SIN_t0", "SIN_t05min", "SIN_t10min", "SIN_t20min"] {
+        std::fs::copy(
+            files.join(format!("{n}.mzML")),
+            work.join(format!("{n}.mzML")),
+        )
+        .unwrap();
+    }
+    std::fs::copy(plans.join("g1.samples.json"), work.join("samples.json")).unwrap();
+    std::fs::copy(plans.join("parent.json"), work.join("parent.json")).unwrap();
+    let plan = std::fs::read(plans.join("g1.mzflow.json")).unwrap();
+    let (done, prov) = crate::flow::run_plan(&plan, &work, &work.join("out"), 2, None).unwrap();
+    assert!(
+        done.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    let targets = std::fs::read_to_string(work.join("out/tpu.csv")).unwrap();
+    let mz_of_targets: Vec<f64> = targets
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split(',').nth(1)?.parse().ok())
+        .collect();
+    let truth = std::fs::read_to_string(files.join("verita.csv")).unwrap();
+    let products: Vec<f64> = truth
+        .lines()
+        .skip(1)
+        .filter(|l| l.split(',').nth(1).is_some_and(|r| r.starts_with("tp")))
+        .filter_map(|l| l.split(',').nth(2)?.parse().ok())
+        .collect();
+    assert!(!products.is_empty());
+    for m in products {
+        assert!(
+            mz_of_targets.iter().any(|t| (t - m).abs() < 0.003),
+            "product {m} is not a target"
+        );
+    }
+}
