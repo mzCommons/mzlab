@@ -13,5 +13,6 @@ I18N.add("en", {
   "lw.below.gate": "{label} {value} (needs {need})",
   "lw.below.row": "Does not pass: {why}",
   "lw.below.detail5": "No library match, exact mass only. This hit does not pass: {why}",
+  "lw.below.detail3": "Below the gates of L2a, so only a tentative candidate. This hit does not pass: {why}",
   "lw.below.detail": "Below the gates, so not a match. This hit does not pass: {why}"
 });

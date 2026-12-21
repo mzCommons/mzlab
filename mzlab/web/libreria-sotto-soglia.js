@@ -17,5 +17,5 @@ export const noneAbove = (/** @type {any[] | undefined} */ results) => !!results
 export const tabLabel = (/** @type {any[] | undefined} */ results) => t(noneAbove(results) ? "lw.below.tab" : "lw.tab.cand", { n: results ? results.length : 0 });
 /** The line under the name of a row of a table without a winner (empty text otherwise). */
 export const rowWhy = (/** @type {any} */ r) => t("lw.below.row", { why: whyBelow(r) });
-/** The note of the detail pane for a hit under the gates: «Not identified: exact mass only» when the level of the query is L5. */
-export const detailNote = (/** @type {any} */ r, /** @type {string | undefined} */ level) => t(level === "5" ? "lw.below.detail5" : "lw.below.detail", { why: whyBelow(r) });
+/** The note of the detail pane for a hit under the gates, by the level of the query: «No library match, exact mass only» at L5, «only tentative» at L3a and L3b. */
+export const detailNote = (/** @type {any} */ r, /** @type {string | undefined} */ level) => t(level === "5" ? "lw.below.detail5" : level === "3a" || level === "3b" ? "lw.below.detail3" : "lw.below.detail", { why: whyBelow(r) });
