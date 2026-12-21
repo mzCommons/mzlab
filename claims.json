@@ -203,6 +203,7 @@
   },
   "VERSION-NEAREST-OTHERS": {
     "branch": "claude/version-nearest-bruker",
+    "checkout": "f7847396144f4193b6a43e71cf0ae55a",
     "created": 1797844753,
     "expires": 1797873553,
     "lease": 28800,
