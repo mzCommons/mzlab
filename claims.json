@@ -90,6 +90,7 @@
   },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
+    "checkout": "bcb3557eb5e148b7adb530eabcee5140",
     "created": 1797873611,
     "expires": 1797916811,
     "lease": 43200,
