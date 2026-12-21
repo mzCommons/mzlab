@@ -399,6 +399,7 @@
   },
   "WIFF-ONE-TIC": {
     "branch": "claude/wiff-ems-empty-rows",
+    "checkout": "f97810c7f2e0415e9bdada13a1486274",
     "created": 1797853982,
     "expires": 1797882782,
     "lease": 28800,
