@@ -2702,6 +2702,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-flowplan-wasm"
+version = "1.2.0"
+dependencies = [
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-ion-wasm"
 version = "1.2.0"
 dependencies = [
