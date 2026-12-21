@@ -1,4 +1,18 @@
 {
+  "DEPS-CARGO-MANUAL": {
+    "branch": "claude/deps-cargo-manual",
+    "created": 1797857197,
+    "expires": 1797867997,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "crates/mzlab-chem/Cargo.toml",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/chem.toml"
+    ],
+    "seen": 1797857197
+  },
   "FIELDS-USE-READER": {
     "branch": "claude/fields-read-calc",
     "checkout": "782d2682a388420e90be4db8d98467b7",
