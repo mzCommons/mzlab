@@ -26,5 +26,17 @@
       "tests_e2e/e2e_ident_flags.py"
     ],
     "seen": 1797843785
+  },
+  "REF-COMPARE": {
+    "branch": "claude/ref-compare-fixes",
+    "created": 1797843808,
+    "expires": 1797858208,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_riferimento_esterno.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1797843808
   }
 }
