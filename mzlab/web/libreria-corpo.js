@@ -37,8 +37,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   /** @param {string} cmd @param {Bag} [payload] @param {(m: Bag) => void} [prog] */ const call2 = (cmd, payload = {}, prog) => new Promise((ok, no) => { const reqId = ++seq; pend.set(reqId, { ok, no, prog }); try { w().postMessage({ cmd, reqId, ...payload }); } catch (e) { pend.delete(reqId); no(e); } });
   // a dead worker or an engine that did not start: one new worker and one more try; a second failure names the cause (also logged for Diagnostics) and the next call starts afresh
   const engineDown = (/** @type {Lanciato} */ e) => !!e && (!!e.fatal || e.key === "lib.err.needWasm");
+  const CHANGES = new Set(["add", "remove", "download"]);
   /** @param {string} cmd @param {Bag} [payload] @param {(m: Bag) => void} [prog] */ const call = async (cmd, payload = {}, prog) => {
-    try { return await call1(cmd, payload, prog); }
+    try { const r = await call1(cmd, payload, prog); if (CHANGES.has(cmd)) dispatchEvent(new Event("mzlab-libs")); return r; }      // the spectrum headers ask again (spettro-ident.js)
     catch (e_) {
       const e = /** @type {Lanciato} */ (e_); if (!engineDown(e)) throw e;
       restart();

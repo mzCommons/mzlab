@@ -38,7 +38,7 @@ def check_rows(page):
         const selected = ix.sort((i,j) => y[j]-y[i]).slice(0,12).sort((i,j) => d.mz[i]-d.mz[j]);
         const expected = selected.map(j => {
             const m = d.mz[j];
-            const cells = [I18N.num(m,dec), I18N.sciE(y[j],5), I18N.num(y[j]/top*100,1)];
+            const cells = [I18N.num(m,dec), I18N.sciE(y[j],3), I18N.num(y[j]/top*100,1)];
             if (p.level === 2 && p.prec != null)
                 cells.push(I18N.num(m-p.prec,dec), I18N.num(p.prec-m,dec));
             return [j, cells];
@@ -56,6 +56,19 @@ def check_rows(page):
         button(_pair[1]).focus();
         return _pair.every((p,i) => button(p).getAttribute('aria-pressed') === String(i === 1));
     }""")
+
+
+def check_look(page):
+    # the header row is neutral (not the tinted ground of a selected column), rows are compact with a mouse, the intensity shows 3 decimals and a copy keeps 5
+    look = page.evaluate("""() => {
+        const p = _pair[1], l = p.el.querySelector('.sl-list'), bg = e => getComputedStyle(e).backgroundColor;
+        const th = l.querySelector('thead th'), row = l.querySelector('tbody tr'), td = row.cells[1];
+        return {head: bg(th), ground: bg(l), headRow: bg(l.querySelector('thead')), h: row.getBoundingClientRect().height,
+          shown: td.textContent, full: td.dataset.full, digits: td.textContent.split('E')[0].split('.')[1].length};
+    }""")
+    assert look["head"] == look["ground"] and look["headRow"] == look["ground"], look
+    assert look["h"] <= 26, look
+    assert look["digits"] == 3 and look["full"] and len(look["full"].split("E")[0].split(".")[1]) == 5, look
 
 
 def remove_source(page):
@@ -85,6 +98,7 @@ try:
         page = run.page(pw, flow_hidden=True, viewport={"width": 1440, "height": 900})
         open_pair(page)
         check_rows(page)
+        check_look(page)
         print("OK independent MS1 and MS2 peak rows, raw intensities, percentages and selection")
         remove_source(page)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs

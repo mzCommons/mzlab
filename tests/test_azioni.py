@@ -201,7 +201,7 @@ TOOLS = {
     "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
     "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xblk dl more max close",
     "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
-    "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf tabp more max close",
+    "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf libid libidh tabp more max close",
     "map": "fit xic dl more max close",
 }
 # the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
@@ -230,7 +230,7 @@ def hidden(html):
 def test_header_keeps_only_download_expand_overflow_close_and_lens(view):
     r = bar(view)
     ids = re.findall(r'data-a="(\w+)"', r["html"]) + (["close"] if 'class="x"' in r["html"] else [])
-    assert ids == (["ms2mk", "xicp", "xicf"] if view == "spec" else []) + ["more", "dl", "max", "close"], "no hidden copy of a tool button in the header; download just left of expand (owner, 8 Dec); the MS2 flags switch (owner, 15 Dec), the lens switch and its scope in the spectrum header (owner, 11 Dec)"
+    assert ids == (["ms2mk", "xicp", "xicf", "libid", "libidh"] if view == "spec" else []) + ["more", "dl", "max", "close"], "no hidden copy of a tool button in the header; download just left of expand (owner, 8 Dec); the MS2 flags switch (owner, 15 Dec), the lens switch and its scope in the spectrum header (owner, 11 Dec), «Identify in library» with its first answer (owner, 21 Dec)"
     assert sorted(i[len("panel."):] for i in r["ids"]) == sorted(TOOLS[view].split() + BAR_ONLY.get(view, "").split())
     assert all(i.startswith("panel.") for i in r["ids"])
 

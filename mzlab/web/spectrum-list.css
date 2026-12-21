@@ -13,8 +13,9 @@
 .sl-list :is(th,td) {text-align:right;padding:0 7px;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sl-list th:has(button) {padding:0}
 .sl-list button {width:100%;text-align:right}
-.sl-list thead {position:sticky;top:0;z-index:2;background:var(--soft)}
-.sl-list thead th:first-child {position:sticky;left:0;background:var(--soft)}
+/* the header row is neutral (the panel's own ground, muted text): a tinted first cell read as a selected column */
+.sl-list thead {position:sticky;top:0;z-index:2;background:var(--panel);color:var(--muted)}
+.sl-list thead th:first-child {position:sticky;left:0;background:var(--panel)}
 .sl-list tbody th {font-weight:500;position:sticky;left:0;background:var(--panel)}
 .sl-list th[aria-sort="ascending"] button::before {content:"↑ ";content:"↑ " / ""}
 .sl-list th[aria-sort="descending"] button::before {content:"↓ ";content:"↓ " / ""}
@@ -29,6 +30,8 @@
 .sl-list footer > [role=status]:first-child {grid-column:3;grid-row:1;justify-self:end;white-space:nowrap}
 .sl-options label {min-height:30px}
 :is(.sl-list,.sl-modes,.sl-options) :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+/* mouse and pen: compact rows, more peaks in view; touch keeps its 44 px targets below */
+@media not (pointer:coarse) {.sl-list :is(thead,tbody) th button {min-height:22px;padding-block:1px}}
 @media (pointer:coarse) {.sl-list button,.sl-modes button,.sl-options label {min-height:44px;min-width:44px}}
 @media (max-width:740px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
 .pnl.spec {container:spectrum / inline-size}

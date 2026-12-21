@@ -9,7 +9,7 @@ function hdRestore(/** @type {Pannello} */ p) {
   l.slice().reverse().forEach((/** @type {HTMLElement & Bag} */ n) => { if (n._ph) { n._ph.replaceWith(n); n._ph = null; } n.classList.remove("hd-ov"); });
   const m = p.el && p.el.querySelector(".hmore"), b = p.el && p.el.querySelector('[data-a="more"]');
   if (m) m.hidden = true; if (b) { b.hidden = true; b.setAttribute("aria-expanded", "false"); }
-  p.el?.querySelector(".hd")?.classList.remove("hd-tight");
+  p.el?.querySelector(".hd")?.classList.remove("hd-tight", "hd-ico");
 }
 // over-full header: the row, .ctl or a group whose in-flow children spill (not an open absolute pop-up)
 const hdSp = (/** @type {Element} */ e) => e.scrollWidth > e.clientWidth + 1;
@@ -27,6 +27,8 @@ function fitHd(/** @type {Pannello} */ p) {
     if (!hd.offsetParent && getComputedStyle(el).position !== "fixed") return;  // tab not shown
     const c = el.querySelector(".ctl");
     const over = () => hdOver(hd, c);
+    if (!over()) return;
+    hd.classList.add("hd-ico");      // first the word of «Identify in library» goes (its icon stays); only then do controls move into «⋯»
     if (!over()) return;
     mb.hidden = false;
     const cands = [...el.querySelectorAll(".bnl, .tbs > .xbp")], kids = c ? [...c.children].slice(1).reverse() : [];   // the lens toggles of the spectrum header fold into «⋯» (touch: 44 px each)
