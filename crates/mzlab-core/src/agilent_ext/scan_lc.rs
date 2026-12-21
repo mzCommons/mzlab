@@ -50,6 +50,7 @@ impl Layout {
         }
         let mut layout = Layout::new(&flat, &[])?;
         layout.skipped = skipped;
+        layout.block = spectrum_block(&clean, &flat);
         Ok(layout)
     }
 
@@ -82,6 +83,14 @@ impl Layout {
             _ => self,
         }
     }
+}
+
+/// The fields of one `SpectrumParamValues` block in the flat list: from `SpectrumFormatID` for as many elements as `SpectrumParamsType` has.
+fn spectrum_block(xsd: &str, flat: &[(String, Kind)]) -> Option<(usize, usize)> {
+    let own = elements_of_type(xsd, "SpectrumParamsType")?;
+    let a = flat.iter().position(|(n, _)| n == "SpectrumFormatID")?;
+    let b = a + own.len();
+    (b <= flat.len() && flat[a].0 == own.first()?.0).then_some((a, b))
 }
 
 /// (name, type) of the elements of the complex type called `type_name` (`<xs:complexType name="…">`, not an element of that name).
