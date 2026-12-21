@@ -2,7 +2,7 @@
 //! is a point of its chromatogram only in the scans where it was acquired) and the experiments of a sample may be several (one TIC each). A row of size 0
 //! (a cycle that acquired nothing) is left out, so that the TIC and every transition of a dense experiment keep the same times.
 
-use super::super::chromatograms::Blocks;
+use super::super::chromatograms::{Blocks, Cycles, RowBase};
 use super::super::{scan, Record, Wiff};
 use super::block_count;
 use crate::error::Result;
@@ -18,39 +18,43 @@ impl Wiff {
     ) -> Result<Vec<Chromatogram>> {
         let mut blocks = Blocks::new(self.experiments.len().max(1));
         let (mut n, mut tally) = (0, scan::Tally::default());
-        for r in self.records.iter().filter(|r| !r.cut(self.scan_len)) {
+        for (i, r) in self
+            .records
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| !r.cut(self.scan_len))
+        {
             let block = scan::read_block(scan, self.scan_len, r, Some(&mut tally))?;
             if let scan::Block::Scan(p) = block {
                 if p.mz.is_empty() {
-                    if self.whole_rows(r.experiment) {
-                        blocks.add_empty(self.slot(r.experiment), r);
+                    if self.has_tic(r.experiment) {
+                        blocks.add_empty(i, r);
                     }
                     continue;
                 }
                 if self.has_tic(r.experiment) {
-                    blocks.add_tic(
-                        self.slot(r.experiment),
-                        r,
-                        p.intensity.iter().copied().reduce(f64::max),
-                    );
+                    blocks.add_row(i, r, p.intensity.iter().copied().reduce(f64::max));
                 }
                 on(self.spectrum_of(n, r, p))?;
                 n += 1;
             } else if r.tof.is_some() {
                 if r.size == 0 {
-                    blocks.add_empty(self.slot(r.experiment), r);
+                    blocks.add_empty(i, r);
                 }
-            } else if !matches!(block, scan::Block::Damaged)
-                && r.size > 0
-                && !self.scan_experiment(r.experiment)
-                && let Some(c) =
-                    blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
+            } else if matches!(block, scan::Block::Damaged) {
+                continue;
+            } else if r.size == 0 || self.scan_experiment(r.experiment) {
+                if r.size == 0 && self.gives_rows(r.experiment) {
+                    blocks.add_empty(i, r);
+                }
+            } else if let Some(c) =
+                blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
             {
-                blocks.add(r, c);
+                blocks.add(i, r, c);
             }
         }
         tally.check()?;
-        Ok(self.chromatograms_of(blocks))
+        Ok(self.chromatograms_of(blocks).0)
     }
 
     /// The chromatograms of the MRM blocks only (no scan is decoded), and the MRM cycles read and left out. `counts`: the point count of each record's
@@ -59,7 +63,7 @@ impl Wiff {
         &self,
         scan: &mut R,
         counts: Option<&[Option<u32>]>,
-    ) -> Result<(Vec<Chromatogram>, super::super::chromatograms::Cycles)> {
+    ) -> Result<(Vec<Chromatogram>, Cycles, RowBase)> {
         let mut blocks = Blocks::new(self.experiments.len().max(1));
         for (i, r) in self
             .records
@@ -74,41 +78,43 @@ impl Wiff {
             if r.tof.is_some() {
                 // a TOF block that cannot be counted is damaged and left out; one of size 0 is a cycle with no ion
                 match (count, r.size) {
-                    (Some(c), _) if c > 0 => blocks.add_tic(self.slot(r.experiment), r, None),
-                    (_, 0) => blocks.add_empty(self.slot(r.experiment), r),
+                    (Some(c), _) if c > 0 => blocks.add_row(i, r, None),
+                    (_, 0) => blocks.add_empty(i, r),
                     _ => {}
                 }
                 continue;
             }
             if let Some(count) = count {
                 if count > 0 && self.has_tic(r.experiment) {
-                    blocks.add_tic(self.slot(r.experiment), r, None);
-                } else if count == 0 && self.whole_rows(r.experiment) {
-                    blocks.add_empty(self.slot(r.experiment), r);
+                    blocks.add_row(i, r, None);
+                } else if count == 0 && self.has_tic(r.experiment) {
+                    blocks.add_empty(i, r);
                 }
                 continue;
             }
             if r.size == 0 || self.scan_experiment(r.experiment) {
+                if r.size == 0 && self.gives_rows(r.experiment) {
+                    blocks.add_empty(i, r);
+                }
                 continue;
             }
             if let Some(c) =
                 blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
             {
-                blocks.add(r, c);
+                blocks.add(i, r, c);
             }
         }
         let cycles = blocks.cycles;
-        Ok((self.chromatograms_of(blocks), cycles))
+        let (chroms, base) = self.chromatograms_of(blocks);
+        Ok((chroms, cycles, base))
     }
 }
 
 impl Blocks {
-    fn add(&mut self, r: &Record, c: scan::Cols) {
+    fn add(&mut self, rec: usize, r: &Record, c: scan::Cols) {
         let Some(e) = self.experiments.get_mut(r.experiment) else {
             return;
         };
-        e.time.push(r.time_min);
-        e.tic.push(r.tic);
         if e.cols.len() < c.width {
             e.cols.resize_with(c.width, Default::default);
         }
@@ -120,6 +126,6 @@ impl Blocks {
                 col.1.push(x);
             }
         }
-        e.bpc.push(if top.is_finite() { top } else { 0.0 });
+        self.add_row(rec, r, Some(if top.is_finite() { top } else { 0.0 }));
     }
 }
