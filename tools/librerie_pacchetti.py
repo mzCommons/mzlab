@@ -369,6 +369,24 @@ def merged_records(work: Path) -> dict[str, int]:
     return n
 
 
+def build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, completer, work, version, out_dir, transport, libs):
+    from librerie_ampliate import profiles
+    for key, title, tag, files, origins in profiles(pol, inputs, parts, extra_cache, prov["packages"]):
+        if key not in wire.PROFILES:  # no pseudo-MS2 in experimental search
+            continue
+        slim, full, rep = build_package(builder, completer, files, work, key, replicates=True)
+        for q, got in zip(origins, rep["inputs"], strict=True):
+            q["kept"] = got["kept"]
+        ver = version + "+" + sha256_file(slim)[:16]
+        lib = merged_entry(key, f"{title} · {label}", sign, ver, origins, slim, full, rep, out_dir, profile=tag)
+        lib.update(profile=tag, kind="experimental", description="Replicates retained without a peak cap." if tag == "expanded" else title + " with replicates retained.")
+        libs.append(lib)
+        if transport:
+            wire.attach(lib, slim, work, out_dir, example, split, sha256_file)
+        slim.unlink()
+        full.unlink()
+
+
 def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version: str = VERSION, extra_cache: Path | None = None,
         extra_sources: dict | None = None, completer: list[str] | None = None, *, expanded=False, transport=False) -> dict | None:
     with tempfile.TemporaryDirectory(prefix="mzlab-lib-") as tmp:
@@ -423,21 +441,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             for f in (slim, full):
                 f.unlink()
             if expanded:
-                from librerie_ampliate import profiles
-                for key, title, tag, files, origins in profiles(pol, inputs, parts, extra_cache, prov["packages"]):
-                    if key not in wire.PROFILES:  # no pseudo-MS2 in experimental search
-                        continue
-                    slim, full, rep = build_package(builder, completer, files, work, key, replicates=True)
-                    for q, got in zip(origins, rep["inputs"], strict=True):
-                        q["kept"] = got["kept"]
-                    ver = version + "+" + sha256_file(slim)[:16]
-                    lib = merged_entry(key, f"{title} · {label}", sign, ver, origins, slim, full, rep, out_dir, profile=tag)
-                    lib.update(profile=tag, kind="experimental", description="Replicates retained without a peak cap." if tag == "expanded" else title + " with replicates retained.")
-                    libs.append(lib)
-                    if transport:
-                        wire.attach(lib, slim, work, out_dir, example, split, sha256_file)
-                    slim.unlink()
-                    full.unlink()
+                build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, completer, work, version, out_dir, transport, libs)
         p = prov["packages"].get("mona-lc")
         if p and p["records"]:                                  # LC-MS/MS records of MoNA: optional, both polarities, never in the default pick
             print(f"mzLab MoNA LC-MS/MS: {p['records']} records")

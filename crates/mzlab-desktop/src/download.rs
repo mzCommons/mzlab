@@ -257,32 +257,7 @@ pub fn download_package(
     for (i, p) in pkg.pieces.iter().enumerate() {
         check_cancel(cancel)?;
         let rel = piece_rel(&pkg.id, i);
-        if !transport::piece_ok(folder, &rel, p) {
-            let mut tries = 0;
-            loop {
-                let data = src.get(&format!("{LIBS_DIR}{}", p.file)).map_err(|e| {
-                    DlError::new(
-                        if e.key == "update.error.offline" {
-                            "lib.dl.err.offline"
-                        } else {
-                            "lib.dl.err.http"
-                        },
-                        e.detail,
-                    )
-                })?;
-                if data.len() as u64 == p.size && sha256_hex(&data) == p.sha256 {
-                    folder
-                        .put(&rel, 0, data.len() as u64, &data)
-                        .map_err(|e| DlError::io(e.key))?;
-                    break;
-                }
-                tries += 1;
-                if tries >= 2 {
-                    return Err(DlError::new("lib.dl.err.hash", p.file.clone()));
-                }
-                check_cancel(cancel)?;
-            }
-        }
+        transport::fetch(folder, src, &rel, p, cancel)?;
         done += p.size;
         progress(Progress {
             id: pkg.id.clone(),

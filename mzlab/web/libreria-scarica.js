@@ -30,6 +30,10 @@ async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ p
 // The engine side of a slim package (the Flash index of the download is added by the worker's wasm; `mzlab_lib::build::complete_index`, same Rust function as in the app).
 // `make` takes what the worker owns: the engine, its error, the OPFS probe, the two kinds of working file and `root`.
 const SCARICA_ENGINE = {
+  async steps(/** @type {Parameters<typeof SCARICA_ENGINE.make>[0]} */ c, /** @type {LibPkg} */ pkg) {
+    const canRestore = pkg.transport?.format === "mzlt/1" && typeof FileReaderSync !== "undefined" && (await c.wasm())?.restore_transport;
+    return { complete: this.make(c), restore: canRestore ? this.make(c, true) : undefined };
+  },
   // A package imported by hand: completed in a working file of the folder (a file that has its index stays as it is), then it takes the place of the library of the same name (only then).
   importer(/** @type {any} */ c) {
     const complete = this.make(c);
@@ -123,6 +127,32 @@ const SCARICA_AUTO = (() => {
   return { WEEK, plan, sweep, changed, readState, commands };
 })();
 
+function validTransport(/** @type {LibPkg} */ p) {
+  const t = p.transport, hash = (/** @type {string} */ h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h);
+  return !(t?.format === "mzlt/1" && (p.index !== "rebuild" || !Number.isSafeInteger(p.size) || p.size > 512 * 1048576 ||
+        !(t.size > 0 && t.size < p.size) || !hash(p.sha256) || !hash(t.sha256) || !Array.isArray(t.pieces) || t.pieces.length > 999 ||
+        t.pieces.some((pc, i) => !pc || pc.file !== p.id + "/zstd/" + String(i).padStart(3, "0") + ".bin" || !hash(pc.sha256) ||
+          !Number.isSafeInteger(pc.size) || pc.size < 1 || pc.size > 4194304) || t.pieces.reduce((n, pc) => n + pc.size, 0) !== t.size));
+}
+
+// the catalog (`libraries/2`: the packages plus `sources`, the sources with their mode site|external|link): the same checks as the Rust side (`parse_catalog`): format, plain ids, pieces that belong to their package, sizes that add up
+function parseLibraryCatalog(/** @type {string} */ text) {
+  const err = (/** @type {string} */ key, /** @type {Record<string, unknown>} */ params) => Object.assign(new Error(key), {key, params});
+  /** @type {LibCatalog} */ let c; try { c = JSON.parse(text); } catch (e) { throw err("lib.dl.err.catalog", { detail: "json" }); }
+  if (!c || c.format !== "libraries/2" || !Array.isArray(c.libraries)) throw err("lib.dl.err.catalog", { detail: String(c && c.format) });
+  const plain = (/** @type {unknown} */ id) => typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id);
+  for (const p of c.libraries) {
+    if (!plain(p.id) || !Array.isArray(p.pieces) || !p.sha256 || !p.version) throw err("lib.dl.err.catalog", { detail: String(p.id) });
+    for (const pc of p.pieces) if (!String(pc.file).startsWith(p.id + "/") || pc.file.includes("..") || pc.file.includes("\\") || !pc.sha256) throw err("lib.dl.err.catalog", { detail: String(pc.file) });
+    if (p.pieces.reduce((s, x) => s + x.size, 0) !== p.size) throw err("lib.dl.err.catalog", { detail: "size of " + p.id });
+    if (!validTransport(p)) throw err("lib.dl.err.catalog", { detail: "transport of " + p.id });
+    if (p.index != null && (p.index !== "rebuild" || !p.full || !(p.full.size > 0) || !/^[0-9a-f]{64}$/.test(String(p.full.sha256)))) throw err("lib.dl.err.catalog", { detail: "index of " + p.id });
+  }
+  for (const e of c.external || []) if (!plain(e.id) || !/^https:\/\//.test(e.url || "")) throw err("lib.dl.err.catalog", { detail: String(e.id) });
+  c.external = c.external || []; c.sources = c.sources || [];
+  return c;
+}
+
 const SCARICA = (() => {
   // the highest .mzlib version this page reads (mzlab_lib::format::VERSION)
   const READER = 3;
@@ -132,28 +162,6 @@ const SCARICA = (() => {
   const sha256 = async (/** @type {Uint8Array<ArrayBuffer>} */ u8) => hex(await crypto.subtle.digest("SHA-256", u8));
   const META = ".mzlab";
   const pieceRel = (/** @type {string} */ id, /** @type {number} */ i) => `${META}/${id}.${String(i).padStart(3, "0")}.piece`;
-
-  // the catalog (`libraries/2`: the packages plus `sources`, the sources with their mode site|external|link): the same checks as the Rust side (`parse_catalog`): format, plain ids, pieces that belong to their package, sizes that add up
-  function parseCatalog(/** @type {string} */ text) {
-    /** @type {LibCatalog} */ let c; try { c = JSON.parse(text); } catch (e) { throw err("lib.dl.err.catalog", { detail: "json" }); }
-    if (!c || c.format !== "libraries/2" || !Array.isArray(c.libraries)) throw err("lib.dl.err.catalog", { detail: String(c && c.format) });
-    const plain = (/** @type {unknown} */ id) => typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id);
-    for (const p of c.libraries) {
-      if (!plain(p.id) || !Array.isArray(p.pieces) || !p.sha256 || !p.version) throw err("lib.dl.err.catalog", { detail: String(p.id) });
-      for (const pc of p.pieces) if (!String(pc.file).startsWith(p.id + "/") || pc.file.includes("..") || pc.file.includes("\\") || !pc.sha256) throw err("lib.dl.err.catalog", { detail: String(pc.file) });
-      if (p.pieces.reduce((s, x) => s + x.size, 0) !== p.size) throw err("lib.dl.err.catalog", { detail: "size of " + p.id });
-      const t = p.transport, hash = (/** @type {string} */ h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h);
-      if (t?.format === "mzlt/1" && (p.index !== "rebuild" || !Number.isSafeInteger(p.size) || p.size > 512 * 1048576 ||
-        !(t.size > 0 && t.size < p.size) || !hash(p.sha256) || !hash(t.sha256) || !Array.isArray(t.pieces) || t.pieces.length > 999 ||
-        t.pieces.some((pc, i) => !pc || pc.file !== p.id + "/zstd/" + String(i).padStart(3, "0") + ".bin" || !hash(pc.sha256) ||
-          !Number.isSafeInteger(pc.size) || pc.size < 1 || pc.size > 4194304) || t.pieces.reduce((n, pc) => n + pc.size, 0) !== t.size))
-        throw err("lib.dl.err.catalog", { detail: "transport of " + p.id });
-      if (p.index != null && (p.index !== "rebuild" || !p.full || !(p.full.size > 0) || !/^[0-9a-f]{64}$/.test(String(p.full.sha256)))) throw err("lib.dl.err.catalog", { detail: "index of " + p.id });
-    }
-    for (const e of c.external || []) if (!plain(e.id) || !/^https:\/\//.test(e.url || "")) throw err("lib.dl.err.catalog", { detail: String(e.id) });
-    c.external = c.external || []; c.sources = c.sources || [];
-    return c;
-  }
 
   // One piece: fetched, checked (size and SHA-256), fetched once more if it is wrong. An aborted request is a cancel, a refused connection is «offline».
   async function fetchPiece(/** @type {LibFetch} */ fetchFn, /** @type {string} */ url, /** @type {LibPiece} */ pc, /** @type {AbortSignal | undefined} */ signal) {
@@ -216,6 +224,6 @@ const SCARICA = (() => {
     if (!v) return "new";
     return v.stato === "pronta" && !v.versione ? "local" : v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
   }
-  return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
+  return { READER, parseCatalog: parseLibraryCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
 })();
 if (typeof module !== "undefined") module.exports = SCARICA;

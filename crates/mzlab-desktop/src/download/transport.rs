@@ -122,11 +122,48 @@ pub(super) fn restore(path: &Path, p: &Package, cancel: &AtomicBool) -> Result<V
 }
 
 /// True if the file of the folder is already the piece (size and SHA-256).
-pub(super) fn piece_ok(folder: &super::Folder, rel: &str, p: &Piece) -> bool {
+fn piece_ok(folder: &super::Folder, rel: &str, p: &Piece) -> bool {
     match folder.stat(rel) {
         Ok(e) if e.size == p.size => folder
             .read(rel, 0, p.size)
             .is_ok_and(|b| super::sha256_hex(&b) == p.sha256),
         _ => false,
     }
+}
+
+pub(super) fn fetch(
+    folder: &super::Folder,
+    src: &dyn super::Source,
+    rel: &str,
+    p: &Piece,
+    cancel: &AtomicBool,
+) -> Result<(), DlError> {
+    use super::{sha256_hex, LIBS_DIR};
+    if !piece_ok(folder, rel, p) {
+        let mut tries = 0;
+        loop {
+            let data = src.get(&format!("{LIBS_DIR}{}", p.file)).map_err(|e| {
+                DlError::new(
+                    if e.key == "update.error.offline" {
+                        "lib.dl.err.offline"
+                    } else {
+                        "lib.dl.err.http"
+                    },
+                    e.detail,
+                )
+            })?;
+            if data.len() as u64 == p.size && sha256_hex(&data) == p.sha256 {
+                folder
+                    .put(rel, 0, data.len() as u64, &data)
+                    .map_err(|e| DlError::io(e.key))?;
+                break;
+            }
+            tries += 1;
+            if tries >= 2 {
+                return Err(DlError::new("lib.dl.err.hash", p.file.clone()));
+            }
+            check_cancel(cancel)?;
+        }
+    }
+    Ok(())
 }
