@@ -17,4 +17,6 @@ pub use text::{
 pub use traces::{channels, Channel};
 
 #[cfg(test)]
+mod segments_tests;
+#[cfg(test)]
 mod tests;

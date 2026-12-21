@@ -329,11 +329,11 @@ fn srm_windows(c: &Chromatogram, q1: f64, q3: f64) -> String {
     format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation><cvParam cvRef=\"MS\" accession=\"MS:1000133\" name=\"collision-induced dissociation\" value=\"\"/>{ce}</activation></precursor><product><isolationWindow>{}</isolationWindow></product>", mz_cv("MS:1000827", "isolation window target m/z", q1), mz_cv("MS:1000827", "isolation window target m/z", q3))
 }
 
-/// The scan polarity of a chromatogram whose id spells it (`polarity=positive|negative`, the SRM and SIM ids of the `.wiff` reader), else nothing.
+/// The scan polarity of a chromatogram whose id spells it (`polarity=` or the sign of msconvert), else nothing.
 fn chromatogram_polarity(id: &str) -> &'static str {
-    match id.split_whitespace().find_map(|w| w.strip_prefix("polarity=")) {
-        Some("positive") => "<cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/>",
-        Some("negative") => "<cvParam cvRef=\"MS\" accession=\"MS:1000129\" name=\"negative scan\" value=\"\"/>",
+    match crate::mzmlhead::chromid::id_polarity(id) {
+        Some(1) => "<cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/>",
+        Some(-1) => "<cvParam cvRef=\"MS\" accession=\"MS:1000129\" name=\"negative scan\" value=\"\"/>",
         _ => "",
     }
 }
