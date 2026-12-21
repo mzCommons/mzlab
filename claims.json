@@ -241,20 +241,6 @@
     ],
     "seen": 1797846161
   },
-  "REF-6048-6049": {
-    "branch": "claude/ref-compare-fixes",
-    "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
-    "created": 1797844126,
-    "expires": 1797858526,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_riferimento_esterno.py",
-      "tools/external_convert.py",
-      "tools/external_reference.py"
-    ],
-    "seen": 1797844126
-  },
   "SLOTS-ESTIMATES-BIND": {
     "branch": "claude/slots-estimates-bind",
     "checkout": "d9772422d729487890c251c56469de40",
