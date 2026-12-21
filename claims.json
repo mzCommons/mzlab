@@ -160,20 +160,6 @@
     ],
     "seen": 1797844649
   },
-  "RAW-SRM-NOT-PRM": {
-    "branch": "claude/srm-not-prm",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797845258,
-    "expires": 1797874058,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/iteminfo.rs",
-      "docs/agenti/raw-ms2.md"
-    ],
-    "seen": 1797845258
-  },
   "SLOTS-ESTIMATES-BIND": {
     "branch": "claude/slots-estimates-bind",
     "checkout": "d9772422d729487890c251c56469de40",
