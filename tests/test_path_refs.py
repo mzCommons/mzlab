@@ -24,8 +24,8 @@ def test_a_real_path_has_hits_and_never_lists_itself():
 
 
 def test_a_path_that_climbs_with_dots_is_a_hit():
-    climbing = [t for f, _, t in path_refs.hits("TP_Mine") if f.startswith("crates/") and "../TP_Mine/" in t]
-    assert climbing      # include_bytes!("../../../TP_Mine/..."): a move that leaves it breaks the build
+    climbing = [t for f, _, t in path_refs.hits("tests") if f.startswith("crates/") and "../../tests/" in t]
+    assert climbing      # include_str!("../../../tests/..."): a move that leaves it breaks the build
 
 
 def test_plain_word_needs_the_word_flag():
