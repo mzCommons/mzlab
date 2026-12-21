@@ -102,14 +102,43 @@ try:
             c, s1, s2 = pg.evaluate(GEO); print(c, s1, s2)
             assert s2 is not None and s2[1] >= s1[1] + s1[3] and s2[0] == 0, (s1, s2)
         step("close the MS2 panel, then «Show MS2 under Full Scan» in the right-click menu brings it back", close_and_back)
+        def move_on_tablet():
+            pg.evaluate("""() => { const {c,s1,s2} = """ + TRIO + """;
+              window.__linked = {c,s1,s2};
+              window.__plots = [c,s1,s2].map(p => [p.id,p.cv]);
+              window.__extra = addPanel("chrom", {tab:c.tab, x:0, y:s2.y+s2.h+20, w:c.w, h:210, full:true});
+              relayout();
+            }""")
+            try:
+                for width, height, direction in [(820, 1180, 1), (1180, 820, -1)]:
+                    pg.set_viewport_size({"width":width, "height":height})
+                    wait_for_js(pg, "Math.abs((window.__linked).c.w-hostWidth()) < 3")
+                    pg.evaluate("movePanel((window.__linked).c," + str(direction) + ")")
+                    state = pg.evaluate("""() => { const {c,s1,s2} = window.__linked, other=window.__extra;
+                      return {above:other.y+other.h<=c.y, below:other.y>=s2.y+s2.h,
+                        linked:s1.link===c.id && s2.dda===s1.id && s1.duo===s2.id,
+                        distinct:new Set([c.cv,s1.cv,s2.cv]).size===3,
+                        same:[c,s1,s2].every((p,i)=>p.id===__plots[i][0] && p.cv===__plots[i][1] && p.cv.isConnected),
+                        joined:c.y+c.h===s1.y && s1.y+s1.h===s2.y,
+                        separate:!other.el.classList.contains("jt") && !other.el.classList.contains("jb")};
+                    }""")
+                    assert state.pop("above") == (direction == 1), state
+                    assert state.pop("below") == (direction == -1), state
+                    assert all(state.values()), state
+            finally:
+                pg.evaluate("closePanel(window.__extra); delete window.__extra; delete window.__plots; delete window.__linked")
+                pg.set_viewport_size({"width":1500, "height":2200})
+        step("the linked trio moves past an unrelated plot in both tablet orientations without replacing canvases", move_on_tablet)
         def reload():
             pg.evaluate("(async()=>{const t=" + TRIO + ";const D=await DDA.get(t.s1.k);await DDA.selectMs2(t.s2,D.sid[7])})()"); pg.wait_for_timeout(1500)
+            selected = pg.evaluate("(" + TRIO + ").s2.sid")
+            assert selected is not None
             saved(pg); pg.reload(); wait_for_js(pg, "typeof E !== 'undefined' && E.files.length > 0 && E.panels.length > 0", 90000); ready(pg)
             # the restored trio is laid out after ready(): wait for the geometry the asserts below check (a failure still ends in them)
             try: wait_for_js(pg, "(()=>{try{const t=" + TRIO + ";return !!t.s2&&t.s2.sid!=null&&t.s1.y===t.c.y+t.c.h&&t.s2.y>=t.s1.y+t.s1.h}catch(e){return false}})()", 20000)
             except Exception: pass
             c, s1, s2 = pg.evaluate(GEO); sid = pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2.sid})()"); print(c, s1, s2, sid)
-            assert s2 and s1[1] == c[1] + c[3] and s2[1] >= s1[1] + s1[3] and sid is not None
+            assert s2 and s1[1] == c[1] + c[3] and s2[1] >= s1[1] + s1[3] and sid == selected
         step("after a reload the trio and the chosen MS2 are back", reload)
     r.close()
     r = Run(port=8896, wd="/tmp/wdhr7")
