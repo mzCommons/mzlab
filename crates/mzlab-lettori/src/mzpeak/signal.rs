@@ -10,6 +10,7 @@ use mzlab_parquet::{Column, ParquetFile};
 
 use super::bad;
 use super::container::Part;
+use super::frames::{merge_equal_mz, mobility, sort_by_mz};
 use super::nulls;
 
 /// One entry of the array index.
@@ -341,14 +342,12 @@ impl Signal {
             .into_iter()
             .map(|v| v.unwrap_or(-1))
             .collect();
-        let by = |f: &str| {
-            self.defs
-                .iter()
-                .find(|d| d.format == f)
-                .map(|d| d.path.clone())
-        };
-        let (start_p, enc_p, main_p) =
-            (by("chunk_start"), by("chunk_encoding"), by("chunk_values"));
+        let n_rows = idx.len();
+        let (start_p, enc_p, main_p) = (
+            self.path_of("chunk_start"),
+            self.path_of("chunk_encoding"),
+            self.path_of("chunk_values"),
+        );
         let (Some(start_p), Some(main_p)) = (start_p, main_p) else {
             return Err(bad(
                 "the chunked layout lacks its chunk_start or chunk_values column",
@@ -367,43 +366,8 @@ impl Signal {
             None => vec![None; idx.len()],
         };
         let main = self.lists(g, &main_p)?;
-        let main_type = self
-            .defs
-            .iter()
-            .find(|d| d.format == "chunk_values")
-            .map(|d| d.array_type.clone());
-        let np_path = self
-            .defs
-            .iter()
-            .find(|d| {
-                d.format == "chunk_transform"
-                    && Some(&d.array_type) == main_type.as_ref()
-                    && d.transform.as_deref() == Some("MS:1002312")
-            })
-            .map(|d| d.path.clone());
-        let numpress = match np_path {
-            Some(p) => self
-                .lists(g, &p)?
-                .into_iter()
-                .map(|v| v.into_iter().map(|x| x as u8).collect())
-                .collect(),
-            None => vec![Vec::new(); idx.len()],
-        };
-        let mut second: Vec<Vec<Vec<f64>>> = vec![Vec::new(); idx.len()];
-        for (p, np) in self.extras() {
-            for (row, v) in self.lists(g, &p)?.into_iter().enumerate() {
-                let v = match np {
-                    Some(c) if !v.is_empty() => {
-                        numpress::decode(c, &v.iter().map(|x| *x as u8).collect::<Vec<u8>>(), 0)?
-                    }
-                    Some(_) => Vec::new(),
-                    None => v,
-                };
-                if let Some(r) = second.get_mut(row) {
-                    r.push(v);
-                }
-            }
-        }
+        let numpress = self.numpress_rows(g, n_rows)?;
+        let second = self.secondary_rows(g, n_rows)?;
         // a damaged file may give a column fewer rows than the index: every per-row vector is as long as the index
         let n = idx.len();
         let mut start = start;
@@ -422,6 +386,55 @@ impl Signal {
         })
     }
 
+    fn path_of(&self, format: &str) -> Option<String> {
+        self.defs
+            .iter()
+            .find(|d| d.format == format)
+            .map(|d| d.path.clone())
+    }
+
+    /// The numpress bytes of the main axis of each chunk (empty when the axis is not numpress).
+    fn numpress_rows(&mut self, g: usize, n: usize) -> Result<Vec<Vec<u8>>> {
+        let main_type = self
+            .defs
+            .iter()
+            .find(|d| d.format == "chunk_values")
+            .map(|d| d.array_type.clone());
+        let is_np = |d: &&ArrayDef| {
+            d.format == "chunk_transform"
+                && Some(&d.array_type) == main_type.as_ref()
+                && d.transform.as_deref() == Some("MS:1002312")
+        };
+        let Some(p) = self.defs.iter().find(is_np).map(|d| d.path.clone()) else {
+            return Ok(vec![Vec::new(); n]);
+        };
+        Ok(self
+            .lists(g, &p)?
+            .into_iter()
+            .map(|v| v.into_iter().map(|x| x as u8).collect())
+            .collect())
+    }
+
+    /// The secondary arrays of each chunk (the intensities), decoded when they are numpress.
+    fn secondary_rows(&mut self, g: usize, n: usize) -> Result<Vec<Vec<Vec<f64>>>> {
+        let mut second: Vec<Vec<Vec<f64>>> = vec![Vec::new(); n];
+        for (p, np) in self.extras() {
+            for (row, v) in self.lists(g, &p)?.into_iter().enumerate() {
+                let v = match np {
+                    Some(c) if !v.is_empty() => {
+                        numpress::decode(c, &v.iter().map(|x| *x as u8).collect::<Vec<u8>>(), 0)?
+                    }
+                    Some(_) => Vec::new(),
+                    None => v,
+                };
+                if let Some(r) = second.get_mut(row) {
+                    r.push(v);
+                }
+            }
+        }
+        Ok(second)
+    }
+
     /// The list column `path` of a row group: one vector of numbers per row (`NaN` for a null element).
     fn lists(&mut self, g: usize, path: &str) -> Result<Vec<Vec<f64>>> {
         let Some(c) = self.column(g, path)? else {
@@ -433,71 +446,6 @@ impl Signal {
             .into_iter()
             .map(|r| v.get(r).unwrap_or(&[]).to_vec())
             .collect())
-    }
-}
-
-/// A spectrum that is ordered by ion mobility first (a frame) has m/z that go up and down: all its arrays are put in m/z order (stable), as the readers of the other formats do.
-fn sort_by_mz(series: &mut [Series]) {
-    let Some(m) = series.iter().position(|s| s.array_type == "MS:1000514") else {
-        return;
-    };
-    if series[m].values.windows(2).all(|w| w[0] <= w[1]) {
-        return;
-    }
-    let mut order: Vec<usize> = (0..series[m].values.len()).collect();
-    let key = series[m].values.clone();
-    order.sort_by(|a, b| key[*a].total_cmp(&key[*b]));
-    for s in series.iter_mut() {
-        if s.values.len() == order.len() {
-            s.values = order.iter().map(|i| s.values[*i]).collect();
-        }
-    }
-}
-
-/// The arrays of ion mobility (raw, mean, deconvoluted, inverse reduced, drift time): mzLab has no mobility per point, so a frame is read as one spectrum.
-fn mobility(array_type: &str) -> bool {
-    matches!(
-        array_type,
-        "MS:1002893"
-            | "MS:1003007"
-            | "MS:1002816"
-            | "MS:1003154"
-            | "MS:1003008"
-            | "MS:1003006"
-            | "MS:1003155"
-            | "MS:1003153"
-            | "MS:1002477"
-            | "MS:1003156"
-    )
-}
-
-/// The points of one m/z (the same ion seen at several mobilities) become one: intensities add up, any other array keeps its first value.
-fn merge_equal_mz(series: &mut [Series]) {
-    let Some(m) = series.iter().position(|s| s.array_type == "MS:1000514") else {
-        return;
-    };
-    let n = series[m].values.len();
-    if n < 2 || series.iter().any(|s| s.values.len() != n) {
-        return;
-    }
-    let keep: Vec<usize> = (0..n)
-        .filter(|i| *i == 0 || series[m].values[*i] != series[m].values[i - 1])
-        .collect();
-    if keep.len() == n {
-        return;
-    }
-    for s in series.iter_mut() {
-        let sum = s.array_type == "MS:1000515";
-        let mut out = Vec::with_capacity(keep.len());
-        for (j, &a) in keep.iter().enumerate() {
-            let b = keep.get(j + 1).copied().unwrap_or(n);
-            out.push(if sum {
-                s.values[a..b].iter().sum()
-            } else {
-                s.values[a]
-            });
-        }
-        s.values = out;
     }
 }
 

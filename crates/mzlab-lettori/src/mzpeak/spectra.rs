@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use super::head::{esc, param_xml};
+use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::table::{PVal, Param, Table};
 
@@ -169,6 +169,17 @@ pub struct Spectra {
     pub models: Vec<Vec<f64>>,
 }
 
+/// The array list of a spectrum: placeholders when the data of `source` have `n` arrays per spectrum, else an empty list.
+fn array_list(source: &str, n: Option<usize>, k: usize) -> String {
+    match n {
+        Some(n) if !source.is_empty() => format!(
+            "<binaryDataArrayList count=\"{n}\">{}</binaryDataArrayList>",
+            placeholder(source, k)
+        ),
+        _ => "<binaryDataArrayList count=\"0\"/>".into(),
+    }
+}
+
 pub fn build(i: &Inputs) -> Spectra {
     let m = i.meta;
     let (ids, pol, repr) = (
@@ -212,21 +223,7 @@ pub fn build(i: &Inputs) -> Spectra {
         }
         xml.push('>');
         xml.push_str(&own[k]);
-        match pol[k] {
-            Some(1) => xml.push_str(&param_xml(&Param {
-                accession: Some("MS:1000130".into()),
-                name: "positive scan".into(),
-                value: None,
-                unit: None,
-            })),
-            Some(-1) => xml.push_str(&param_xml(&Param {
-                accession: Some("MS:1000129".into()),
-                name: "negative scan".into(),
-                value: None,
-                unit: None,
-            })),
-            _ => {}
-        }
+        xml.push_str(&polarity_xml(pol[k]));
         extra[k].iter().for_each(|p| xml.push_str(&param_xml(p)));
         scans_xml(
             &mut xml,
@@ -236,16 +233,7 @@ pub fn build(i: &Inputs) -> Spectra {
             &id,
         );
         precursors_xml(&mut xml, i, prec_rows.get(&(k as i64)), &ion_rows);
-        match source.2 {
-            Some(n) if !source.0.is_empty() => {
-                let _ = write!(
-                    xml,
-                    "<binaryDataArrayList count=\"{n}\">{}</binaryDataArrayList>",
-                    placeholder(source.0, k)
-                );
-            }
-            _ => xml.push_str("<binaryDataArrayList count=\"0\"/>"),
-        }
+        xml.push_str(&array_list(source.0, source.2, k));
         xml.push_str("</spectrum>");
     }
     xml.push_str("</spectrumList>");
@@ -329,6 +317,49 @@ fn scans_xml(
     xml.push_str("</scanList>");
 }
 
+/// The target and the offsets of an isolation window (m/z), each when the file gives it.
+fn isolation_terms(v: [Option<f64>; 3]) -> String {
+    let terms = [
+        ("MS:1000827", "isolation window target m/z"),
+        ("MS:1000828", "isolation window lower offset"),
+        ("MS:1000829", "isolation window upper offset"),
+    ];
+    let one = |(acc, name): (&str, &str), v: Option<f64>| {
+        v.map(|v| {
+            param_xml(&Param {
+                accession: Some(acc.into()),
+                name: name.into(),
+                value: Some(PVal::Text(num(v))),
+                unit: Some("MS:1000040".into()),
+            })
+        })
+        .unwrap_or_default()
+    };
+    terms.iter().zip(v).map(|(t, v)| one(*t, v)).collect()
+}
+
+/// The dissociation method and the collision energy of an activation.
+fn activation_terms(method: Option<&str>, energy: Option<f64>) -> String {
+    let mut o = String::new();
+    if let Some(d) = method {
+        o.push_str(&param_xml(&Param {
+            accession: Some(d.into()),
+            name: names::name(d).into(),
+            value: None,
+            unit: None,
+        }));
+    }
+    if let Some(e) = energy {
+        o.push_str(&param_xml(&Param {
+            accession: Some("MS:1000045".into()),
+            name: "collision energy".into(),
+            value: Some(PVal::Text(num(e))),
+            unit: Some("UO:0000266".into()),
+        }));
+    }
+    o
+}
+
 fn precursors_xml(
     xml: &mut String,
     i: &Inputs,
@@ -363,28 +394,8 @@ fn precursors_xml(
             let _ = write!(xml, " spectrumRef=\"{}\"", esc(p));
         }
         xml.push_str("><isolationWindow>");
-        let iw = |acc: &str, name: &str, v: Option<f64>| {
-            v.map(|v| {
-                param_xml(&Param {
-                    accession: Some(acc.into()),
-                    name: name.into(),
-                    value: Some(PVal::Text(num(v))),
-                    unit: Some("MS:1000040".into()),
-                })
-            })
-            .unwrap_or_default()
-        };
-        xml.push_str(&iw("MS:1000827", "isolation window target m/z", iso[0][r]));
-        xml.push_str(&iw(
-            "MS:1000828",
-            "isolation window lower offset",
-            iso[1][r],
-        ));
-        xml.push_str(&iw(
-            "MS:1000829",
-            "isolation window upper offset",
-            iso[2][r],
-        ));
+        let iso_r = [iso[0][r], iso[1][r], iso[2][r]];
+        xml.push_str(&isolation_terms(iso_r));
         iso_params[r]
             .iter()
             .for_each(|p| xml.push_str(&param_xml(p)));
@@ -393,22 +404,7 @@ fn precursors_xml(
             selected_ions(xml, i.ions, ions.get(&(s, p)));
         }
         xml.push_str("<activation>");
-        if let Some(d) = &dm[r] {
-            xml.push_str(&param_xml(&Param {
-                accession: Some(d.clone()),
-                name: names::name(d).into(),
-                value: None,
-                unit: None,
-            }));
-        }
-        if let Some(e) = ce[r] {
-            xml.push_str(&param_xml(&Param {
-                accession: Some("MS:1000045".into()),
-                name: "collision energy".into(),
-                value: Some(PVal::Text(num(e))),
-                unit: Some("UO:0000266".into()),
-            }));
-        }
+        xml.push_str(&activation_terms(dm[r].as_deref(), ce[r]));
         act_params[r]
             .iter()
             .for_each(|p| xml.push_str(&param_xml(p)));

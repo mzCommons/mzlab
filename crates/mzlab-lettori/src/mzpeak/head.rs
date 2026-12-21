@@ -66,6 +66,21 @@ pub fn param_xml(p: &Param) -> String {
 }
 
 /// The params of a JSON object (`parameters`: `[{accession, name, value, unit}]`).
+/// The polarity term of a scan (`scan_polarity`: 1 positive, -1 negative); nothing for another value.
+pub fn polarity_xml(p: Option<i64>) -> String {
+    let (acc, name) = match p {
+        Some(1) => ("MS:1000130", "positive scan"),
+        Some(-1) => ("MS:1000129", "negative scan"),
+        _ => return String::new(),
+    };
+    param_xml(&Param {
+        accession: Some(acc.into()),
+        name: name.into(),
+        value: None,
+        unit: None,
+    })
+}
+
 pub fn json_params(v: Option<&Value>) -> Vec<Param> {
     v.map_or(&[][..], Value::arr)
         .iter()
@@ -134,9 +149,9 @@ fn instrument(c: &Value) -> String {
     x
 }
 
-/// Everything before `<run>`. `meta` is the `metadata` object of the index;
-pub fn head(meta: &Value) -> String {
-    let mut o = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\">\n");
+/// `<cvList>`: the vocabularies of the index, or the PSI-MS one when it lists none.
+fn cv_list(meta: &Value) -> String {
+    let mut o = String::new();
     let cvs = meta.get("cv_list").map_or(&[][..], Value::arr);
     o.push_str("<cvList count=\"");
     let _ = write!(o, "{}\">", cvs.len().max(1));
@@ -154,7 +169,34 @@ pub fn head(meta: &Value) -> String {
             g("uri")
         );
     }
-    o.push_str("</cvList><fileDescription><fileContent>");
+    o.push_str("</cvList>");
+    o
+}
+
+/// One `<dataProcessing>` with its methods.
+fn data_processing(d: &Value) -> String {
+    let mut x = format!("<dataProcessing id=\"{}\">", id_of(d));
+    for m in d.get("methods").map_or(&[][..], Value::arr) {
+        let sw = m
+            .get("software_id")
+            .and_then(Value::str)
+            .map_or(String::new(), |s| format!(" softwareRef=\"{}\"", esc(s)));
+        let _ = write!(
+            x,
+            "<processingMethod order=\"{}\"{sw}>{}</processingMethod>",
+            esc(&m.get("order").map(scalar).unwrap_or_else(|| "1".into())),
+            params_xml(m.get("parameters"))
+        );
+    }
+    x.push_str("</dataProcessing>");
+    x
+}
+
+/// Everything before `<run>`. `meta` is the `metadata` object of the index.
+pub fn head(meta: &Value) -> String {
+    let mut o = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\">\n");
+    o.push_str(&cv_list(meta));
+    o.push_str("<fileDescription><fileContent>");
     let fd = meta.get("file_description");
     o.push_str(&params_xml(fd.and_then(|f| f.get("contents"))));
     o.push_str("</fileContent>");
@@ -206,23 +248,7 @@ pub fn head(meta: &Value) -> String {
         &mut o,
         "dataProcessing",
         get("data_processing_method_list"),
-        |d| {
-            let mut x = format!("<dataProcessing id=\"{}\">", id_of(d));
-            for m in d.get("methods").map_or(&[][..], Value::arr) {
-                let sw = m
-                    .get("software_id")
-                    .and_then(Value::str)
-                    .map_or(String::new(), |s| format!(" softwareRef=\"{}\"", esc(s)));
-                let _ = write!(
-                    x,
-                    "<processingMethod order=\"{}\"{sw}>{}</processingMethod>",
-                    esc(&m.get("order").map(scalar).unwrap_or_else(|| "1".into())),
-                    params_xml(m.get("parameters"))
-                );
-            }
-            x.push_str("</dataProcessing>");
-            x
-        },
+        data_processing,
     );
     o
 }

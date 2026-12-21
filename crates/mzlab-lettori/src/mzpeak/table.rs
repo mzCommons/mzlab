@@ -4,7 +4,6 @@ use std::ops::Range;
 
 use mzlab_parquet::{Column, ParquetFile, Values};
 
-use super::bad;
 use super::container::Part;
 use mzlab_core::error::Result;
 

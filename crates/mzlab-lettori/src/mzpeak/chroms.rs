@@ -1,7 +1,7 @@
 //! The chromatograms of the run as mzML (`chromatograms_metadata` and its precursor table); their arrays are placeholders like those of the spectra.
 use std::fmt::Write;
 
-use super::head::{esc, param_xml};
+use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::spectra::placeholder;
 use super::table::{PVal, Param, Table};
@@ -47,38 +47,14 @@ pub fn build(meta: &Table, prec: Option<&Table>, arrays: Option<usize>) -> Strin
                 unit: None,
             }));
         }
-        match pol[k] {
-            Some(1) => xml.push_str(&param_xml(&Param {
-                accession: Some("MS:1000130".into()),
-                name: "positive scan".into(),
-                value: None,
-                unit: None,
-            })),
-            Some(-1) => xml.push_str(&param_xml(&Param {
-                accession: Some("MS:1000129".into()),
-                name: "negative scan".into(),
-                value: None,
-                unit: None,
-            })),
-            _ => {}
-        }
+        xml.push_str(&polarity_xml(pol[k]));
         params[k].iter().for_each(|p| xml.push_str(&param_xml(p)));
         if let Some(q1) = src
             .iter()
             .position(|s| *s == Some(k as i64))
             .and_then(|r| target[r])
         {
-            let p = Param {
-                accession: Some("MS:1000827".into()),
-                name: "isolation window target m/z".into(),
-                value: Some(PVal::Text(q1.to_string())),
-                unit: Some("MS:1000040".into()),
-            };
-            let _ = write!(
-                xml,
-                "<precursor><isolationWindow>{}</isolationWindow></precursor>",
-                param_xml(&p)
-            );
+            xml.push_str(&isolation_xml(q1));
         }
         match arrays {
             Some(a) => {
@@ -94,4 +70,18 @@ pub fn build(meta: &Table, prec: Option<&Table>, arrays: Option<usize>) -> Strin
     }
     xml.push_str("</chromatogramList>");
     xml
+}
+
+/// The isolation window target of a chromatogram (SRM: the Q1 m/z).
+fn isolation_xml(q1: f64) -> String {
+    let p = Param {
+        accession: Some("MS:1000827".into()),
+        name: "isolation window target m/z".into(),
+        value: Some(PVal::Text(q1.to_string())),
+        unit: Some("MS:1000040".into()),
+    };
+    format!(
+        "<precursor><isolationWindow>{}</isolationWindow></precursor>",
+        param_xml(&p)
+    )
 }

@@ -11,9 +11,11 @@ mod meta;
 mod rle;
 mod snappy;
 mod thrift;
+mod values;
 
-pub use column::{Bytes, Column, Values};
+pub use column::Column;
 pub use meta::{ColumnChunk, FileMeta, Leaf, Phys, RowGroup, Stats};
+pub use values::{Bytes, Values};
 
 use std::fmt;
 

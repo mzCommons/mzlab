@@ -5,6 +5,7 @@
 mod chroms;
 mod container;
 mod fill;
+mod frames;
 mod head;
 mod names;
 mod nulls;
@@ -196,17 +197,100 @@ fn signal(a: &Archive, name: &str, entity: &str) -> Result<Option<Signal>> {
         .transpose()
 }
 
+/// The archive with its index: finds the member of each entity and kind and opens it.
+struct Ctx {
+    a: Archive,
+    index: Value,
+    rows: u64,
+}
+
+impl Ctx {
+    fn table(&self, entity: &str, kind: &str, default: &str) -> Result<Option<Table>> {
+        table(
+            &self.a,
+            &member(&self.index, entity, kind, default),
+            self.rows,
+        )
+    }
+
+    fn signal(&self, entity: &str, kind: &str, default: &str) -> Result<Option<Signal>> {
+        signal(&self.a, &member(&self.index, entity, kind, default), entity)
+    }
+
+    /// The spectra as mzML text, and the spacing model of each (null marking).
+    fn spectra(
+        &self,
+        data: Option<&Signal>,
+        peaks: Option<&Signal>,
+    ) -> Result<(String, Vec<Vec<f64>>)> {
+        let sm = member(
+            &self.index,
+            "spectrum",
+            "metadata",
+            "spectra_metadata.parquet",
+        );
+        let Some(m) = table(&self.a, &sm, self.rows)? else {
+            return Ok((String::new(), Vec::new()));
+        };
+        let scan_name = member(
+            &self.index,
+            "spectrum",
+            "scans",
+            "spectra_metadata_scans.parquet",
+        );
+        let scans = table(&self.a, &scan_name, self.rows)?;
+        let prec = self.table(
+            "spectrum",
+            "precursors",
+            "spectra_metadata_precursors.parquet",
+        )?;
+        let ions = self.table(
+            "spectrum",
+            "selected_ions",
+            "spectra_metadata_selected_ions.parquet",
+        )?;
+        let inputs = Inputs {
+            meta: &m,
+            scans: scans.as_ref(),
+            prec: prec.as_ref(),
+            ions: ions.as_ref(),
+            meta_cols: mappings(&self.index, &sm, spectra::standard_meta()),
+            scan_cols: mappings(&self.index, &scan_name, spectra::standard_scans()),
+            data_arrays: data.map(|s| s.kinds().len()),
+            peak_arrays: peaks.map(|s| s.kinds().len()),
+        };
+        let s = spectra::build(&inputs);
+        Ok((s.xml, s.models))
+    }
+
+    fn chromatograms(&self, chrom: Option<&Signal>) -> Result<String> {
+        let Some(m) = self.table("chromatogram", "metadata", "chromatograms_metadata.parquet")?
+        else {
+            return Ok(String::new());
+        };
+        let prec = self.table(
+            "chromatogram",
+            "precursors",
+            "chromatograms_metadata_precursors.parquet",
+        )?;
+        Ok(chroms::build(
+            &m,
+            prec.as_ref(),
+            chrom.map(|s| s.kinds().len()),
+        ))
+    }
+}
+
+fn file_name(fs: &FileSet) -> String {
+    let first = fs.members.first().map(|m| m.name.as_str());
+    first
+        .and_then(|n| n.rsplit(['/', '\\']).next())
+        .unwrap_or("x.mzPeak")
+        .to_string()
+}
+
 fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let name = fs.members.first().map_or_else(
-        || "x.mzPeak".to_string(),
-        |m| {
-            m.name
-                .rsplit(['/', '\\'])
-                .next()
-                .unwrap_or("x.mzPeak")
-                .to_string()
-        },
-    );
+    let name = file_name(&fs);
     let a = archive(fs)?;
     let mut idx = a
         .part("mzpeak_index.json")
@@ -214,119 +298,32 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let index =
         json::parse(&idx.bytes(64 << 20)?).map_err(|_| bad("mzpeak_index.json is not JSON"))?;
     let meta = index.get("metadata").cloned().unwrap_or(Value::Null);
-    let rows = limits.entries as u64;
     let mut xml = head::head(&meta);
     xml.push_str(&head::run_open(&meta, note_of(&meta).as_deref()));
-
-    let sm = member(&index, "spectrum", "metadata", "spectra_metadata.parquet");
-    let (data, peaks) = (
-        signal(
-            &a,
-            &member(&index, "spectrum", "data_arrays", "spectra_data.parquet"),
-            "spectrum",
-        )?,
-        signal(
-            &a,
-            &member(&index, "spectrum", "peaks", "spectra_peaks.parquet"),
-            "spectrum",
-        )?,
-    );
-    let mut models = Vec::new();
-    if let Some(m) = table(&a, &sm, rows)? {
-        let scan_name = member(
-            &index,
-            "spectrum",
-            "scans",
-            "spectra_metadata_scans.parquet",
-        );
-        let (scans, prec) = (
-            table(&a, &scan_name, rows)?,
-            table(
-                &a,
-                &member(
-                    &index,
-                    "spectrum",
-                    "precursors",
-                    "spectra_metadata_precursors.parquet",
-                ),
-                rows,
-            )?,
-        );
-        let ions = table(
-            &a,
-            &member(
-                &index,
-                "spectrum",
-                "selected_ions",
-                "spectra_metadata_selected_ions.parquet",
-            ),
-            rows,
-        )?;
-        let inputs = Inputs {
-            meta: &m,
-            scans: scans.as_ref(),
-            prec: prec.as_ref(),
-            ions: ions.as_ref(),
-            meta_cols: mappings(&index, &sm, spectra::standard_meta()),
-            scan_cols: mappings(&index, &scan_name, spectra::standard_scans()),
-            data_arrays: data.as_ref().map(|s| s.kinds().len()),
-            peak_arrays: peaks.as_ref().map(|s| s.kinds().len()),
-        };
-        let s = spectra::build(&inputs);
-        xml.push_str(&s.xml);
-        models = s.models;
-    }
-    let chrom = signal(
-        &a,
-        &member(
-            &index,
-            "chromatogram",
-            "data_arrays",
-            "chromatograms_data.parquet",
-        ),
-        "chromatogram",
-    )?;
-    if let Some(m) = table(
-        &a,
-        &member(
-            &index,
-            "chromatogram",
-            "metadata",
-            "chromatograms_metadata.parquet",
-        ),
-        rows,
-    )? {
-        let prec = table(
-            &a,
-            &member(
-                &index,
-                "chromatogram",
-                "precursors",
-                "chromatograms_metadata_precursors.parquet",
-            ),
-            rows,
-        )?;
-        xml.push_str(&chroms::build(
-            &m,
-            prec.as_ref(),
-            chrom.as_ref().map(|s| s.kinds().len()),
-        ));
-    }
+    let cx = Ctx {
+        a,
+        index,
+        rows: limits.entries as u64,
+    };
+    let data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
+    let peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
+    let (spectra_xml, models) = cx.spectra(data.as_ref(), peaks.as_ref())?;
+    xml.push_str(&spectra_xml);
+    let chrom = cx.signal("chromatogram", "data_arrays", "chromatograms_data.parquet")?;
+    xml.push_str(&cx.chromatograms(chrom.as_ref())?);
     xml.push_str("</run></mzML>\n");
     let dim = xml.len() as u64;
+    let fill = fill::Fill {
+        data,
+        peaks,
+        chrom,
+        models,
+    };
     open_data(
         name,
         Box::new(xml.into_bytes()),
         dim,
         limits,
-        Some((
-            Box::new(fill::Fill {
-                data,
-                peaks,
-                chrom,
-                models,
-            }),
-            "mzpeak",
-        )),
+        Some((Box::new(fill), "mzpeak")),
     )
 }
