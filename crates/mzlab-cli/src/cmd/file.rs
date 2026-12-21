@@ -11,7 +11,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals its sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
-    Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns of a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
+    Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
     Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
@@ -43,13 +43,13 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
     Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from name words", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names", |a| crate::samples_cmd::run(pre("preview", a))),
     Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
-    Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles proposed", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
+    Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   what a file holds per sample", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
     Entry::new("sample select", "mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks", |a| crate::samples_cmd::run(pre("select", a))).schema("sample-select/1").exits(&[0, 2, 4, 5]),
-    Entry::new("sample design propose", "mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names", |a| crate::design_cmd::run(pre("propose", a)))
+    Entry::new("sample design propose", "mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design", |a| crate::design_cmd::run(pre("propose", a)))
         .schema("design_proposal/1")
         .exits(&[0, 2, 3, 4, 6]),
-    Entry::new("sample design validate", "mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design, name bad keys", |a| crate::design_cmd::run(pre("validate", a)))
+    Entry::new("sample design validate", "mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design", |a| crate::design_cmd::run(pre("validate", a)))
         .schema("design_check/1")
         .exits(&[0, 2, 3, 4]),
     Entry::new("sample design canonical", "mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256", |a| crate::design_cmd::run(pre("canonical", a)))
@@ -84,8 +84,8 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),
-    Entry::new("spectrum header", "mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]   header parameters of one scan", crate::spectrum_cmd::header).schema("scaninfo/1").exits(&[0, 2, 4, 5, 6]),
-    Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor", crate::plain::dda_window_cmd::run),
+    Entry::new("spectrum header", "mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]   one scan's header", crate::spectrum_cmd::header).schema("scaninfo/1").exits(&[0, 2, 4, 5, 6]),
+    Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window", crate::plain::dda_window_cmd::run),
     Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
 ];
 

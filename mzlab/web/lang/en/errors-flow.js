@@ -36,6 +36,7 @@ I18N.add("en", {
   "err.flow.rtpredict.parent": "The parent SMILES could not be read.",
   "err.flow.rtpredict.standards": "The standards give too few readable structures with a retention time ({n} of at least {min}).",
   "err.flow.rtpredict.window": "“Drop outside” needs the logP window, not the forest.",
+  "err.flow.auto.preset": "The preset {preset} does not exist: use auto, q1, mrm, hrms or dia.",
   "err.flow.io": "A file or folder could not be read or written ({detail}).",
   "err.flow.export.view": "A filter view cannot be exported: its table is not part of this run. Run the filter and the export in the same plan.",
   "err.flow.param.axis": "{param} does not apply to a file on the {axis} axis: on the unit resolution axis set the m/z tolerance in Da (tol_da, dup_da), on the high-resolution axis in ppm (ppm, tol_ppm, max_ppm_span, dup_ppm).",

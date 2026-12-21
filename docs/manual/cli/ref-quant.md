@@ -43,7 +43,7 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 
 ## `quant union`
 
-Series tables as one target list.
+Series tables as targets.
 
 ```
 mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]

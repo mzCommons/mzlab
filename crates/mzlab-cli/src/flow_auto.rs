@@ -1,0 +1,233 @@
+//! `mzlab-cli flow auto FILES [--preset P] [--lib FILE]... [--set I.N=V]... [--out FOLDER] [--dry-run] [--json]`: the plan of the Flow button.
+//! Reads what each file is (`file info`), splits the files into groups that may be processed together, and writes one `mzflow/2` plan and one `samples/1`
+//! list per group (`mzlab_core::flow::auto`, presets in `crates/mzlab-core/data/flow-presets-1.json`). It reads no spectra beyond `file info`, uses no network
+//! and starts nothing: the user starts a plan with `flow run`.
+
+use std::path::{Path, PathBuf};
+
+use mzlab_core::error::Error;
+use mzlab_core::flow::auto::{compile, Auto, Facts, Library, Options};
+use mzlab_core::json::{self, Value};
+
+use crate::Outcome;
+
+const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
+
+usage: mzlab-cli flow auto FILE... [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--out FOLDER] [--dry-run] [--json]
+
+  --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
+  --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
+  --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
+  --out FOLDER   write GROUP.mzflow.json and GROUP.samples.json per group there (run one with: flow run FOLDER/g1.mzflow.json)
+  --dry-run      write nothing (the default without --out); the answer is the same
+  --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
+
+Files are split by LC method, polarity, resolution and acquisition; incompatible files are never aligned together. Roles come from the file names.
+No network. Nothing is started.
+exit codes: 0 done, 2 usage, 3 a plan fails the step check, 4 a file is unreadable, 6 cannot write, 1 no file could be planned";
+
+/// One value of `file info` of a file, as the facts the compiler needs.
+fn facts_of(path: &Path) -> Result<Facts, Outcome> {
+    let name = path
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let o = crate::file_info_cmd::run(vec![path.to_string_lossy().into_owned()]);
+    if o.code != 0 {
+        return Err(o);
+    }
+    let doc = json::parse(&o.stdout).map_err(|e| Outcome::fail_error(&e))?;
+    let sample = doc
+        .get("files")
+        .and_then(|f| f.arr().first())
+        .and_then(|f| f.get("samples"))
+        .and_then(|s| s.arr().first());
+    let info = sample
+        .and_then(|s| s.get("items"))
+        .and_then(|i| i.get("items"))
+        .and_then(|i| i.arr().first());
+    let at = |k: &str| info.and_then(|i| i.get("info")).and_then(|i| i.get(k));
+    let text = |k: &str| at(k).and_then(|v| v.str()).unwrap_or("").to_string();
+    let acquisition = match text("mode").as_str() {
+        "ms2" | "scan" => "epi".to_string(),
+        other => other.to_string(),
+    };
+    let polarity = match text("polarity").as_str() {
+        "positive" => vec![1],
+        "negative" => vec![-1],
+        "" | "unknown" => vec![],
+        _ => vec![1, -1],
+    };
+    let hr = matches!(info.and_then(|i| i.get("hr")), Some(Value::Bool(true)));
+    let kind = if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("mzml"))
+    {
+        "mzml"
+    } else {
+        "raw"
+    };
+    Ok(Facts {
+        name,
+        sha256: text("sha256"),
+        bytes: std::fs::metadata(path).ok().map(|m| m.len()),
+        kind: kind.into(),
+        acquisition,
+        resolution: if hr { "hr" } else { "lr" }.into(),
+        polarity,
+        lc: text("instrument"),
+        // a DIA file is recognised from windows that cycle, so a DIA file here has them
+        windows_ok: text("mode") == "dia",
+        samples: doc
+            .get("files")
+            .and_then(|f| f.arr().first())
+            .and_then(|f| f.get("samples"))
+            .map_or(1, |s| s.arr().len() as u32),
+    })
+}
+
+fn library_of(path: &Path) -> Result<Library, Outcome> {
+    let sha = std::fs::File::open(path)
+        .and_then(mzlab_core::budget::sha256_hex_read)
+        .map_err(|e| Outcome::fail(&format!("{}: {e}", path.display())))?;
+    Ok(Library {
+        name: path
+            .file_name()
+            .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+        sha256: sha,
+        bytes: std::fs::metadata(path).ok().map(|m| m.len()),
+    })
+}
+
+struct Args {
+    files: Vec<PathBuf>,
+    libs: Vec<PathBuf>,
+    opts: Options,
+    out: Option<PathBuf>,
+    json: bool,
+    dry: bool,
+}
+
+fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
+    let usage = |m: String| Outcome::fail_error(&Error::new("err.cli.usage").with("message", m));
+    let mut a = Args {
+        files: vec![],
+        libs: vec![],
+        opts: Options {
+            preset: "auto".into(),
+            ..Options::default()
+        },
+        out: None,
+        json: false,
+        dry: false,
+    };
+    let mut it = args.into_iter();
+    while let Some(x) = it.next() {
+        let value = |it: &mut std::vec::IntoIter<String>| {
+            it.next().ok_or_else(|| usage(format!("{x} needs a value")))
+        };
+        match x.as_str() {
+            "--json" => a.json = true,
+            "--dry-run" => a.dry = true,
+            "--preset" => a.opts.preset = value(&mut it)?,
+            "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
+            "--set" => a.opts.sets.push(value(&mut it)?),
+            "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
+            s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
+            _ => a.files.push(PathBuf::from(x)),
+        }
+    }
+    if a.files.is_empty() {
+        return Err(usage("flow auto needs at least one file".into()));
+    }
+    Ok(a)
+}
+
+fn text_of(a: &Auto) -> String {
+    let mut t = String::new();
+    for g in &a.groups {
+        t += &format!(
+            "{}  {}  {} files  {}{}\n",
+            g.id,
+            g.preset,
+            g.files.len(),
+            g.reason,
+            if g.problems.is_empty() {
+                ""
+            } else {
+                "  (the plan fails the check)"
+            }
+        );
+    }
+    for s in &a.skipped {
+        t += &format!("left out  {}  {} {}\n", s.file, s.reason, s.detail);
+    }
+    t
+}
+
+fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
+    let io = |e: std::io::Error| {
+        Outcome::fail_error(
+            &Error::new("err.cli.out")
+                .with("path", dir.display().to_string())
+                .with("message", e.to_string()),
+        )
+    };
+    std::fs::create_dir_all(dir).map_err(io)?;
+    for g in &a.groups {
+        std::fs::write(
+            dir.join(format!("{}.mzflow.json", g.id)),
+            mzlab_core::flow::plan_json(&g.plan),
+        )
+        .map_err(io)?;
+        std::fs::write(dir.join(format!("{}.samples.json", g.id)), &g.samples_json).map_err(io)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn run(args: Vec<String>) -> Outcome {
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        return Outcome::ok(format!("{HELP}\n").into_bytes());
+    }
+    let mut a = match args_of(args) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let mut facts = Vec::new();
+    for f in &a.files {
+        match facts_of(f) {
+            Ok(x) => facts.push(x),
+            Err(o) => return o,
+        }
+    }
+    for l in &a.libs {
+        match library_of(l) {
+            Ok(x) => a.opts.libraries.push(x),
+            Err(o) => return o,
+        }
+    }
+    let auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
+        Ok(x) => x,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    if let (Some(dir), false) = (&a.out, a.dry)
+        && let Err(o) = write_plans(&auto, dir)
+    {
+        return o;
+    }
+    let body = if a.json {
+        mzlab_core::flow::auto_json(&auto)
+    } else {
+        text_of(&auto)
+    };
+    let mut o = Outcome::ok(body.into_bytes());
+    if auto.groups.is_empty() {
+        o.code = crate::exit::DATA;
+    } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
+        o.code = crate::exit::INTEGRITY;
+    }
+    o
+}
+
+#[cfg(test)]
+#[path = "flow_auto_tests.rs"]
+mod tests;

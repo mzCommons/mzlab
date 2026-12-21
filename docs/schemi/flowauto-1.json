@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flowauto/1",
+  "title": "flowauto/1: the answer of `mzlab-cli flow auto FILE... --json`",
+  "description": "The plan of the Flow button: the files split into groups that may be processed together, one `mzflow/2` plan and one `samples/1` list per group, every value with its origin, and the files left out with the reason. Nothing is started. Code: crates/mzlab-core/src/flow/auto*.rs, crates/mzlab-cli/src/flow_auto.rs; presets: crates/mzlab-core/data/flow-presets-1.json.",
+  "type": "object",
+  "required": ["schema", "preset", "files", "groups", "skipped"],
+  "properties": {
+    "schema": {"const": "flowauto/1"},
+    "preset": {"type": "string", "description": "auto or the preset asked for"},
+    "files": {"type": "integer", "minimum": 0},
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "preset", "reason", "count", "acquisition", "resolution", "polarity", "lc", "ok", "files", "roles", "decisions", "notes", "problems", "samples", "plan"],
+        "properties": {
+          "id": {"type": "string"},
+          "preset": {"enum": ["q1", "mrm", "hrms", "dia"]},
+          "reason": {"type": "string"},
+          "count": {"type": "integer", "minimum": 1},
+          "acquisition": {"type": "string"},
+          "resolution": {"enum": ["hr", "lr"]},
+          "polarity": {"enum": [-1, 0, 1]},
+          "lc": {"type": "string"},
+          "ok": {"type": "boolean", "description": "the plan passes the step check"},
+          "files": {"type": "array", "items": {"type": "string"}},
+          "roles": {"type": "array", "items": {"type": "object", "required": ["file", "role", "doubtful"], "properties": {"file": {"type": "string"}, "role": {"type": "string"}, "doubtful": {"type": "boolean"}}}},
+          "decisions": {"type": "array", "items": {"type": "object", "required": ["instance", "param", "value", "unit", "origin", "reason"], "properties": {"instance": {"type": "string"}, "param": {"type": "string"}, "value": {"type": "string"}, "unit": {"type": "string"}, "origin": {"enum": ["recipe", "group", "estimate", "edit"]}, "reason": {"type": "string"}}}},
+          "notes": {"type": "array", "items": {"type": "string"}},
+          "problems": {"type": "array", "items": {"type": "object", "required": ["instance", "error_key"], "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}}},
+          "samples": {"type": "object", "description": "samples/1"},
+          "plan": {"type": "object", "description": "mzflow/2"}
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"enum": ["duplicate", "duplicate_name", "not_lc_ms", "unknown_acquisition", "unknown_resolution", "unknown_polarity", "both_polarities", "no_preset", "preset_mismatch", "preset_unknown"]}, "detail": {"type": "string"}}}
+    }
+  },
+  "additionalProperties": false
+}

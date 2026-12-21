@@ -1,0 +1,318 @@
+//! `flow auto`: the plan of the Flow button, compiled from the selected files. The files are split into groups that may be processed together (same LC method,
+//! polarity, resolution and acquisition), each group gets the preset of `data/flow-presets-1.json` that fits it, its roles come from the file names, and the
+//! result is one `mzflow/2` plan per group, checked against the step descriptors, with every value written and where it came from.
+//! Pure: the caller reads the files (`Facts`), the engine, the site and the CLI all call `compile` and get the same bytes.
+
+use std::collections::BTreeMap;
+
+use super::{auto_plan, Plan};
+use crate::error::{Error, Result};
+use crate::json::{self, Value};
+use crate::samples;
+use crate::step::Step;
+
+/// The presets file (`flow-presets/1`).
+pub const PRESETS: &str = include_str!("../../data/flow-presets-1.json");
+
+/// What is known about one file before the plan is made (the caller reads it from the file).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Facts {
+    pub name: String,
+    pub sha256: String,
+    pub bytes: Option<u64>,
+    /// `raw` (a vendor file) or `mzml`.
+    pub kind: String,
+    /// `full`, `dda`, `dia`, `mrm`, `sim`, `epi`, `ms2-targeted`; anything else is not planned (`msn`, `uv`, `empty`, ...).
+    pub acquisition: String,
+    /// `hr`, `lr` or empty when the file does not say.
+    pub resolution: String,
+    /// The polarities the file holds (1, -1).
+    pub polarity: Vec<i8>,
+    /// The LC method the file was acquired with (empty: not known, all such files count as one method).
+    pub lc: String,
+    /// The DIA isolation windows are known and do not overlap in a broken way.
+    pub windows_ok: bool,
+    /// How many samples the container holds (a `.wiff` can hold several; only the first is planned).
+    pub samples: u32,
+}
+
+/// A library file given to the compiler.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Library {
+    pub name: String,
+    pub sha256: String,
+    pub bytes: Option<u64>,
+}
+
+/// What the caller asks for.
+#[derive(Debug, Clone, Default)]
+pub struct Options {
+    /// `auto` or the id of a preset.
+    pub preset: String,
+    pub libraries: Vec<Library>,
+    /// `INSTANCE.NAME=VALUE` edits of the user (they win over every other value).
+    pub sets: Vec<String>,
+}
+
+/// A file left out, with the stable key of the reason.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Skipped {
+    pub file: String,
+    pub reason: &'static str,
+    pub detail: String,
+}
+
+/// The role of a file as the name gives it; `doubtful`: no word of the name decided it, the file is a sample by default.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Role {
+    pub file: String,
+    pub role: String,
+    pub doubtful: bool,
+}
+
+/// One value of the plan: where it comes from (`recipe`, `group`, `estimate` or `edit`) and why.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Decision {
+    pub instance: String,
+    pub param: String,
+    pub value: String,
+    pub unit: String,
+    pub origin: &'static str,
+    pub reason: String,
+}
+
+/// A set of files that are processed together.
+#[derive(Debug, Clone)]
+pub struct Group {
+    pub id: String,
+    pub files: Vec<String>,
+    pub acquisition: String,
+    pub resolution: String,
+    pub polarity: i8,
+    pub lc: String,
+    pub preset: String,
+    pub reason: String,
+    pub plan: Plan,
+    pub samples_json: String,
+    pub roles: Vec<Role>,
+    pub decisions: Vec<Decision>,
+    pub notes: Vec<String>,
+    /// `flow::check` against the descriptors: `instance`, `error_key`.
+    pub problems: Vec<(String, String)>,
+}
+
+/// The answer of `compile`.
+#[derive(Debug, Clone)]
+pub struct Auto {
+    pub preset: String,
+    pub files: usize,
+    pub groups: Vec<Group>,
+    pub skipped: Vec<Skipped>,
+}
+
+/// One preset of the file.
+pub struct PresetDef {
+    pub id: String,
+    pub auto: bool,
+    pub acquisition: Vec<String>,
+    pub resolution: Vec<String>,
+    pub needs_windows: bool,
+    pub steps: Vec<Value>,
+}
+
+/// The presets of `flow-presets/1`.
+pub fn presets() -> Result<Vec<PresetDef>> {
+    let doc = json::parse(PRESETS.as_bytes())?;
+    let words = |v: Option<&Value>| -> Vec<String> {
+        v.map(|a| {
+            a.arr()
+                .iter()
+                .filter_map(|x| x.str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default()
+    };
+    Ok(doc
+        .get("presets")
+        .map(|a| a.arr())
+        .unwrap_or_default()
+        .iter()
+        .map(|p| PresetDef {
+            id: p.get("id").and_then(|v| v.str()).unwrap_or("").to_string(),
+            auto: matches!(p.get("auto"), Some(Value::Bool(true))),
+            acquisition: words(p.get("acquisition")),
+            resolution: words(p.get("resolution")),
+            needs_windows: p.get("needs").and_then(|v| v.str()) == Some("windows"),
+            steps: p.get("steps").map(|a| a.arr().to_vec()).unwrap_or_default(),
+        })
+        .collect())
+}
+
+fn skip(file: &str, reason: &'static str, detail: &str) -> Skipped {
+    Skipped {
+        file: file.into(),
+        reason,
+        detail: detail.into(),
+    }
+}
+
+/// Why a file cannot be planned, or its polarity (0 for an MRM file, which has none to choose).
+fn plannable(f: &Facts) -> std::result::Result<i8, Skipped> {
+    match f.acquisition.as_str() {
+        "msn" | "uv" | "empty" | "infusion" => Err(skip(&f.name, "not_lc_ms", &f.acquisition)),
+        "full" | "dda" | "dia" | "sim" | "epi" | "ms2-targeted" => match f.polarity.as_slice() {
+            [p] if f.resolution.is_empty() => Err(skip(
+                &f.name,
+                "unknown_resolution",
+                &format!("polarity {p}"),
+            )),
+            [p] => Ok(*p),
+            [] => Err(skip(&f.name, "unknown_polarity", "")),
+            _ => Err(skip(
+                &f.name,
+                "both_polarities",
+                "one file holds both: split it or choose one",
+            )),
+        },
+        "mrm" => Ok(0),
+        other => Err(skip(&f.name, "unknown_acquisition", other)),
+    }
+}
+
+/// The preset of a group and the reason, or the reason it has none. `want` is `auto` or the id the user chose.
+fn pick<'a>(
+    defs: &'a [PresetDef],
+    want: &str,
+    acq: &str,
+    res: &str,
+    windows: bool,
+) -> std::result::Result<(&'a PresetDef, String), (&'static str, String)> {
+    let by = |id: &str| defs.iter().find(|d| d.id == id && !d.auto);
+    let named = if want == "auto" {
+        match (acq, res) {
+            ("mrm", _) => "mrm",
+            ("dia", _) => "dia",
+            (_, "lr") => "q1",
+            (_, "hr") => "hrms",
+            _ => return Err(("no_preset", format!("{acq} at unknown resolution"))),
+        }
+    } else {
+        want
+    };
+    let def = by(named).ok_or_else(|| ("preset_unknown", named.to_string()))?;
+    if def.needs_windows && !windows {
+        let hrms = by("hrms").ok_or(("preset_unknown", "hrms".to_string()))?;
+        return Ok((hrms, "DIA without valid isolation windows: MS1 only".into()));
+    }
+    let fits = def.acquisition.iter().any(|a| a == acq) && def.resolution.iter().any(|r| r == res);
+    if !fits {
+        return Err((
+            "preset_mismatch",
+            format!(
+                "preset {named} does not take {acq} at {} resolution",
+                if res.is_empty() { "unknown" } else { res }
+            ),
+        ));
+    }
+    let why = if want == "auto" {
+        format!("{acq} at {res} resolution")
+    } else {
+        format!("preset {named} chosen")
+    };
+    Ok((def, why))
+}
+
+/// Roles from the file names, never from the position: a name with no role word is a sample, marked doubtful.
+pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
+    let named: Vec<(String, String, String)> = files
+        .iter()
+        .map(|f| (f.name.clone(), f.sha256.clone(), String::new()))
+        .collect();
+    let mut list = Vec::new();
+    let mut roles = Vec::new();
+    for p in samples::propose_explained(&named) {
+        let decided = p
+            .positions
+            .iter()
+            .any(|x| matches!(x.field, "kind" | "blank_kind" | "time" | "concentration"));
+        let role = p.sample.role().to_string();
+        roles.push(Role {
+            file: p.sample.file.clone(),
+            doubtful: role == "sample" && !decided,
+            role,
+        });
+        list.push(p.sample);
+    }
+    (list, roles)
+}
+
+/// Compiles the plans of `files` (any order: the result does not depend on it).
+pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
+    let defs = presets()?;
+    let want = if opts.preset.is_empty() {
+        "auto"
+    } else {
+        opts.preset.as_str()
+    };
+    if !defs.iter().any(|d| d.id == want) {
+        return Err(Error::new("err.flow.auto.preset").with("preset", want));
+    }
+    let mut sorted: Vec<&Facts> = files.iter().collect();
+    crate::sortc::any_by(&mut sorted, |a, b| {
+        (&a.name, &a.sha256).cmp(&(&b.name, &b.sha256))
+    });
+    let (mut skipped, mut keyed) = (Vec::new(), BTreeMap::<String, Vec<&Facts>>::new());
+    let mut seen: Vec<&Facts> = Vec::new();
+    for f in sorted {
+        if let Some(o) = seen
+            .iter()
+            .find(|o| o.name == f.name || (!f.sha256.is_empty() && o.sha256 == f.sha256))
+        {
+            let reason = if o.name == f.name {
+                "duplicate_name"
+            } else {
+                "duplicate"
+            };
+            skipped.push(skip(&f.name, reason, &o.name));
+            continue;
+        }
+        seen.push(f);
+        match plannable(f) {
+            Err(s) => skipped.push(s),
+            Ok(p) => {
+                let key = format!("{}|{:+}|{}|{}", f.lc, p, f.resolution, f.acquisition);
+                keyed.entry(key).or_default().push(f);
+            }
+        }
+    }
+    let mut groups = Vec::new();
+    for members in keyed.values() {
+        let first = members[0];
+        let windows = members.iter().all(|f| f.windows_ok);
+        let pol = plannable(first).unwrap_or(0);
+        match pick(&defs, want, &first.acquisition, &first.resolution, windows) {
+            Err((reason, detail)) => {
+                skipped.extend(members.iter().map(|f| skip(&f.name, reason, &detail)));
+            }
+            Ok((def, why)) => {
+                let n = groups.len() + 1;
+                groups.push(auto_plan::group(
+                    &format!("g{n}"),
+                    def,
+                    &why,
+                    members,
+                    pol,
+                    opts,
+                    reg,
+                )?);
+            }
+        }
+    }
+    crate::sortc::any_by(&mut skipped, |a, b| a.file.cmp(&b.file));
+    Ok(Auto {
+        preset: want.into(),
+        files: files.len(),
+        groups,
+        skipped,
+    })
+}

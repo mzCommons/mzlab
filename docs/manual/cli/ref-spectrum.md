@@ -199,7 +199,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `spectrum header`
 
-Header parameters of one scan.
+One scan's header.
 
 ```
 mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]
@@ -226,7 +226,7 @@ See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `r
 
 ## `spectrum dda-window`
 
-MS2 of a window by precursor.
+MS2 in a window.
 
 ```
 mzlab-cli spectrum dda-window FILE --from MIN --to MIN
