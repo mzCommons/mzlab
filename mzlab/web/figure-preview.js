@@ -1,7 +1,7 @@
 // Snapshot the selected plot before opening the dialog. Never redraw the live panel.
 // Supply only identifier-free pixels and scientific labels. Pass identifiers separately.
 // Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
-import { captureSpectrum, checkDesktopFormats, desktopFigure, svgScene } from "./figure-scene.js";
+import { captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, svgScene } from "./figure-scene.js";
 import { pngWithMeta, softwareFields } from "./png-meta.js";
 
 /** @param {string} key
@@ -104,13 +104,40 @@ function vectorRenderer(desktop = false) {
       w.postMessage({pdf: !!pdfDpi, input});
     });
   }
-  return {render, dispose, interrupt() { if (cancel) dispose(); }};
+  // TIFF keeps its own worker. Ending it returns the WASM memory the 64 MiB raster needed.
+  /** @param {ArrayBuffer} rgba @param {number} width @param {number} height @param {number} dpi @returns {Promise<Blob>} */
+  async function tiff(rgba, width, height, dpi) {
+    if (desktop) {
+      const controller = new AbortController(), stop = () => controller.abort();
+      cancel = stop;
+      try {
+        return await desktopTiff(new Uint8Array(rgba), width, height, dpi, controller.signal);
+      } finally {
+        if (cancel === stop) cancel = null;
+      }
+    }
+    return new Promise((resolve, reject) => {
+      const w = new Worker(new URL("./figure-scene.js", import.meta.url), {type:"module"});
+      const end = (/** @type {Blob | null} */ blob) => {
+        w.terminate();
+        if (cancel === stop) cancel = null;
+        blob ? resolve(blob) : reject(new Error());
+      };
+      const stop = () => end(null);
+      cancel = stop;
+      w.onerror = w.onmessageerror = stop;
+      w.onmessage = ({ data }) => end(data?.tiff instanceof Blob && data.tiff.type === "image/tiff" ? data.tiff : null);
+      w.postMessage({tiff: {rgba, width, height, dpi}}, [rgba]);
+    });
+  }
+  return {render, tiff, dispose, interrupt() { if (cancel) dispose(); }};
 }
 
 /** @param {ReturnType<typeof snapshotPanel>} snap
  * @param {{scale?:number, transparent?:boolean} & Record<string, number|boolean>} [options]
- * @param {{source:NonNullable<ReturnType<typeof captureSpectrum>>, encoder:ReturnType<typeof vectorRenderer>, pdf:boolean}} [vector] */
-export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}, vector) {
+ * @param {{source:NonNullable<ReturnType<typeof captureSpectrum>>, encoder:ReturnType<typeof vectorRenderer>, pdf:boolean}} [vector]
+ * @param {ReturnType<typeof vectorRenderer>} [tiffEncoder] also encode the same pixels as TIFF */
+export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}, vector, tiffEncoder) {
   if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
   const keys = include.legend ? snap.keys : undefined;
   const separator = vector?.pdf ? " | " : "  ·  ";
@@ -165,10 +192,14 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
       }
     });
     snap.paint(g, top);
+    // The TIFF takes the pixels the PNG is made from. The canvas hands back straight alpha.
+    // The resolution tag keeps the size the panel has on screen: scale 2 doubles pixels, not inches.
+    const tiff = tiffEncoder && await tiffEncoder.tiff(g.getImageData(0, 0, width, height).data.buffer,
+      width, height, Math.round(96 * snap.ratio * scale));
     const raw = await new Promise(resolve => c.toBlob(resolve, "image/png"));
     if (!raw) throw new Error(t("error"));
     const blob = await pngWithMeta(raw, [...softwareFields(), ["Description", text]]);
-    return { blob, width, height, text };
+    return { blob, tiff, width, height, text };
   } finally {
     c.width = c.height = 1;
   }
@@ -214,10 +245,13 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   save.textContent = t("save");
   copy.textContent = t("copySvg");
   const options = el(".figure-options"), fields = el(".figure-fields");
-  const formats = vectorOnly ? [["svg", "SVG"]] : [["png", "PNG"], ["svg", "SVG"]];
+  const flags = new URLSearchParams(location.search);
+  const formats = vectorOnly ? [["svg", "SVG"]] : allowSvg ? [["png", "PNG"], ["svg", "SVG"]] : [["png", "PNG"]];
   // Study only until Unicode and embedded font support are validated (#4900).
-  if (new URLSearchParams(location.search).get("figurepdf") === "1") formats.push(["pdf", "PDF"]);
-  const format = allowSvg ? control(options, "format", formats) : null;
+  if (allowSvg && flags.get("figurepdf") === "1") formats.push(["pdf", "PDF"]);
+  // Study only until peak memory is measured on a physical tablet (#4901). The raster has no names beyond the caption.
+  if (!vectorOnly && flags.get("figuretiff") === "1") formats.push(["tiff", "TIFF"]);
+  const format = formats.length > 1 || allowSvg ? control(options, "format", formats) : null;
   const scale = control(options, "scale", [["1", "1×"], ["2", "2×"]]);
   scale.autofocus = true;
   const bg = control(options, "background", [["solid", t("solid")], ["transparent", t("transparent")]]);
@@ -355,8 +389,8 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
   }
   async function update() {
     invalidate();
-    const request = version, pdf = format?.value === "pdf", vector = source && (pdf || format?.value === "svg");
-    save.textContent = t(pdf ? "savePdf" : vector ? "saveSvg" : "save");
+    const request = version, pdf = format?.value === "pdf", tiff = format?.value === "tiff", vector = source && (pdf || format?.value === "svg");
+    save.textContent = t(pdf ? "savePdf" : tiff ? "saveTiff" : vector ? "saveSvg" : "save");
     copy.hidden = !(vector && !pdf);
     if (!vector) encoder.dispose();
     else output.textContent = t(pdf ? "pdfLoading" : "svgLoading");
@@ -368,23 +402,24 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
       if (annotation) flags.annotation = true;
       // Keep included identifiers visible even after collapsing the disclosure.
       disclosure.textContent = ["file", "sample", "annotation"].filter(k => flags[k]).map(k => t(k)).join(" · ");
-      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" }, vector ? {source, encoder, pdf} : undefined);
+      if (tiff) output.textContent = t("tiffLoading");
+      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" }, vector ? {source, encoder, pdf} : undefined, tiff ? encoder : undefined);
       if (request !== version || !d.open) return;
       url = URL.createObjectURL(result.blob);
       img.src = url;
       await img.decode();
       if (request !== version || !d.open) return;
-      current = ("pdf" in result && result.pdf) || result.blob;
-      img.alt = [t(pdf ? "pdfPreview" : vector ? "svgPreview" : "preview"), result.text].filter(Boolean).join(" · ");
+      current = ("tiff" in result && result.tiff) || ("pdf" in result && result.pdf) || result.blob;
+      img.alt = [t(pdf ? "pdfPreview" : tiff ? "tiffPreview" : vector ? "svgPreview" : "preview"), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
       paper.classList.toggle("alpha", bg.value === "transparent");
       output.textContent = "pdf" in result && result.pdf
         ? t("pdfSize", {w: Math.round(result.width*254/result.dpi)/10, h: Math.round(result.height*254/result.dpi)/10})
-        : t(vector ? "svgSize" : "size", { w: result.width, h: result.height });
+        : t(tiff ? "tiffSize" : vector ? "svgSize" : "size", { w: result.width, h: result.height, dpi: Math.round(96 * snap.ratio * Number(scale.value)) });
       save.disabled = false;
       copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
-      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : pdf ? (e instanceof PdfTextError ? "pdfText" : "pdfError") : vector ? "svgError" : "error");
+      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : pdf ? (e instanceof PdfTextError ? "pdfText" : "pdfError") : tiff ? "tiffError" : vector ? "svgError" : "error");
     }
   }
   // Invalidate any in-flight preview immediately, but avoid re-encoding on every keystroke.
@@ -399,7 +434,7 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
   };
   save.onclick = () => {
     if (!d.open || !current || save.disabled) return;
-    saveBlob(current, current.type === "application/pdf" ? "figure.pdf" : current.type === "image/svg+xml" ? "figure.svg" : "figure.png");
+    saveBlob(current, current.type === "application/pdf" ? "figure.pdf" : current.type === "image/svg+xml" ? "figure.svg" : current.type === "image/tiff" ? "figure.tiff" : "figure.png");
     d.close();
   };
   // No type attribute: the dialog's one type=button is Save. The click must not submit the form, which would close it.

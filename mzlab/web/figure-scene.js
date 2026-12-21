@@ -210,42 +210,76 @@ export async function desktopFigure(body, pdf, signal) {
   return data.slice(0, data.size, pdf ? "application/pdf" : "image/svg+xml");
 }
 
+// A 16.7 Mpixel raster is 64 MiB. The directory adds a few bytes.
+const tiffLimit = 67108864 + 65536;
+
+// Frozen straight RGBA8 pixels go to the app as the raw body. The reply is the whole TIFF.
+/** @param {Uint8Array<ArrayBuffer>} rgba @param {number} width @param {number} height @param {number} dpi @param {AbortSignal} signal */
+export async function desktopTiff(rgba, width, height, dpi, signal) {
+  if (typeof window === "undefined" || !window.MZLAB_DESKTOP) throw new Error();
+  const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+  const response = await fetch(`${base}figure/tiff?width=${width}&height=${height}&dpi=${dpi}`,
+    {method:"POST", signal, redirect:"error", body:rgba});
+  if (!response.ok || response.headers.get("content-type") !== "application/octet-stream") throw new Error();
+  const data = await response.blob();
+  const head = new Uint8Array(await data.slice(0, 4).arrayBuffer());
+  if (data.size > tiffLimit || head.join() !== "73,73,42,0") throw new Error();
+  return data.slice(0, data.size, "image/tiff");
+}
+
 // Web assets may be newer than the installed app. Probe with an anonymous line,
-// never the user's scene. Leave PNG available even if the probe fails.
+// never the user's scene. Leave PNG available even if the probe fails. Each
+// optional format stays only if its own probe passes.
 /** @param {HTMLSelectElement | HTMLInputElement} format @param {HTMLDialogElement} dialog */
 export function checkDesktopFormats(format, dialog) {
   const label = format.parentElement, next = label?.nextElementSibling;
   if (!label || !next) return;
   label.remove();
-  const controller = new AbortController();
+  const controller = new AbortController(), signal = controller.signal;
   dialog.addEventListener("close", () => controller.abort(), {once:true});
   const sample = JSON.stringify({dpi:96, scene:{width:16, height:16, background:null,
     primitives:[{Polyline:{points:[[1,1],[8,8]],width:1,color:[0,0,0]}}]}});
-  desktopFigure(sample, false, controller.signal).then(async () => {
-    const pdf = format.querySelector("option[value=pdf]");
-    if (pdf) await desktopFigure(sample, true, controller.signal).catch(() => pdf.remove());
-    if (dialog.open) next.before(label);
-  }).catch(() => {});
+  const option = (/** @type {string} */ value) => format.querySelector(`option[value=${value}]`);
+  const probe = async () => {
+    const vector = option("svg");
+    if (vector && !(await desktopFigure(sample, false, signal).then(() => true, () => false))) {
+      vector.remove();
+      option("pdf")?.remove();
+    } else if (option("pdf")) await desktopFigure(sample, true, signal).catch(() => option("pdf")?.remove());
+    if (option("tiff")) await desktopTiff(new Uint8Array(4), 1, 1, 96, signal).catch(() => option("tiff")?.remove());
+    if (dialog.open && (option("svg") || format.querySelectorAll("option").length > 1)) next.before(label);
+  };
+  probe().catch(() => {});
 }
 
 // This module doubles as the dialog's short-lived encoding worker. Never send
 // canvas pixels, live traces or unselected identifiers across the boundary.
 if (typeof document === "undefined" && typeof self !== "undefined") {
   const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "rotte"));
-  /** @param {any} encode @param {string} input @param {string} type */
-  function encodeBlob(encode, input, type) {
-    /** @type {BlobPart[]} */ const chunks = [];
+  /** @param {(write:(offset:number, bytes:Uint8Array)=>void)=>number} run @param {string} type @param {number} limit */
+  function collect(run, type, limit) {
+    /** @type {BlobPart[]} */
+    const chunks = [];
     let written = 0;
-    const total = encode(input, (/** @type {number} */ offset, /** @type {Uint8Array} */ bytes) => {
-      if (!(bytes.buffer instanceof ArrayBuffer) || offset !== written || written + bytes.length > 8388608) throw new RangeError();
+    const total = run((offset, bytes) => {
+      if (!(bytes.buffer instanceof ArrayBuffer) || offset !== written || written + bytes.length > limit) throw new RangeError();
       chunks.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)); written += bytes.length;
     });
     if (!written || written !== total) throw new Error();
     return new Blob(chunks, {type});
   }
+  /** @param {any} encode @param {string} input @param {string} type */
+  const encodeBlob = (encode, input, type) => collect(write => encode(input, write), type, 8388608);
   self.onmessage = async ({data}) => {
     try {
       const mod = await ready;
+      if (data.tiff) {
+        // The page transfers one frozen raster. Nothing else crosses the boundary.
+        const {rgba, width, height, dpi} = data.tiff;
+        const tiff = collect(write => mod.figure_tiff(new Uint8Array(rgba), width, height, dpi, write), "image/tiff", tiffLimit);
+        self.postMessage({tiff});
+        return;
+      }
       // SVG is only a visual proxy. Both encoders receive the same immutable input.
       const blob = encodeBlob(mod.figure_svg, data.input, "image/svg+xml");
       const pdf = data.pdf ? encodeBlob(mod.figure_pdf, data.input, "application/pdf") : null;
