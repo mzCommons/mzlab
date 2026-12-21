@@ -1,5 +1,5 @@
 // @ts-check
-// Progress rows of the side list: from the drop on, one grey row per file being read or converted (the state of CONVROWS: phase and percent; an error with «Details»;
+// Progress rows of the side list: from the drop on, one grey row per file being read or converted (the state of CONVROWS: phase and percent; an error with «Retry» and «Details»;
 // × cancels the file or closes its error), in the order of arrival, under the open files; a row goes when its file is open or set aside. While the loading runs, a line
 // over the rows gives the count for a batch (timing is on the file name) and «Cancel» for the whole loading (CONVROWS.onCancel).
 // renderFileList (explore.js) draws them with the list; every repaint and every new percent of CONVROWS refreshes them here.
@@ -29,7 +29,8 @@ const UPROWS = /** @type {any} */ ((() => {
   }
   function one(/** @type {ConvRow} */ r) {
     const fail = r.state === "fail", lab = EH(r.name), x = T(fail ? "files.up.close" : "files.up.cancel", { name: r.name });
-    return `<div class="fl pend up${fail ? " err" : ""}" data-up="${lab}" title="${EH(CONVROWS.label(r))}"${fail ? "" : ' aria-busy="true"'}><i></i><div class="fi"><b title="${EH(detail(r))}">${EH(r.name.replace(/\.(mzml|mzxml|wiff|raw|d)$/i, ""))}</b><small data-uptxt>${EH(txt(r))}</small>` +
+    const retry = fail ? `<button type="button" class="sec sm" style="min-height:24px" data-up-retry aria-label="${EH(T("files.up.retryName", { name: r.name }))}">${EH(T("files.up.retry"))}</button>` : "";
+    return `<div class="fl pend up${fail ? " err" : ""}" data-up="${lab}" title="${EH(CONVROWS.label(r))}"${fail ? "" : ' aria-busy="true"'}><i></i><div class="fi"${fail ? ' style="flex-wrap:wrap"' : ""}><b title="${EH(detail(r))}">${EH(r.name.replace(/\.(mzml|mzxml|wiff|raw|d)$/i, ""))}</b><small${fail ? ' style="white-space:normal;overflow-wrap:anywhere;flex-basis:100%"' : ""} data-uptxt>${EH(txt(r))}</small>${retry}` +
       (fail ? (r.diag && typeof DIAG !== "undefined" ? DIAG.html(r.diag, EH, T) : "") : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" ${r.state === "done" || r.pc != null || r.bar != null ? `aria-valuenow="${pcOf(r)}"` : ""} aria-label="${EH(r.name + ": " + CONVROWS.label(r))}"><i style="width:${pcOf(r)}%"></i></div>`) +
       `</div><button type="button" data-up-x="${lab}" aria-label="${EH(x)}" title="${EH(x)}">&times;</button></div>`;
   }
@@ -57,6 +58,8 @@ const UPROWS = /** @type {any} */ ((() => {
   function wire(/** @type {HTMLElement} */ box) {
     const all = /** @type {HTMLElement | null} */ (box.querySelector("[data-up-all]")); if (all) all.onclick = () => { if (CONVROWS.onCancel) CONVROWS.onCancel(); };
     box.querySelectorAll("[data-up-x]").forEach(b => { /** @type {HTMLElement} */ (b).onclick = () => cancel(/** @type {HTMLElement} */ (b).dataset.upX || ""); });
+    // Use the ordinary picker in the user gesture. Cancelling leaves the error and diagnostics intact.
+    box.querySelectorAll("[data-up-retry]").forEach(b => { /** @type {HTMLElement} */ (b).onclick = () => pickFiles(); });
     const v = window.MZLAB_VERSION;
     box.querySelectorAll(".fl.up.err").forEach(el => { const r = CONVROWS.find(/** @type {HTMLElement} */ (el).dataset.up || ""), d = el.querySelector(".diag"); if (r && r.diag && d) DIAG.cabla(d, r.diag, v, T); });
   }
@@ -78,6 +81,8 @@ const UPROWS = /** @type {any} */ ((() => {
   }
   /** a new percent: only its bar and its text */
   function fill(/** @type {ConvRow} */ r) {
+    // A failure can arrive via fill while other files are still running. Rebuild the row with its actions.
+    if (r.state === "fail") { paint(); return; }
     const el = document.querySelector(`#fl-up [data-up="${CSS.escape(r.name)}"]`); if (!el) { paint(); return; }
     fillRow(el, r);
   }
