@@ -43,7 +43,7 @@ try:
         def silent_quiet():
             run({"status": "uptodate"}, True); assert box() == "", box()
             run({"status": "error", "error_key": "update.error.offline"}, True); assert box() == "", box()
-            assert pg.evaluate("__calls") == ["update_check"]
+            calls = pg.evaluate("__calls"); assert calls == ["update_check"], calls
         step("the silent check says nothing when up to date or on error", silent_quiet)
         def manual_uptodate():
             run({"status": "uptodate"}, False); assert pg.query_selector("#updbox [data-a=close]")
