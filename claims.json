@@ -131,6 +131,7 @@
   },
   "NIGHT-RED-21DEC-E": {
     "branch": "claude/fix-nightly-reds",
+    "checkout": "8be748193a1e4e5e8855919b33922d30",
     "created": 1797884373,
     "expires": 1797898773,
     "lease": 14400,
