@@ -37,6 +37,17 @@
     ],
     "seen": 1797865886
   },
+  "NIGHT-RED-21DEC-SPETTRO": {
+    "branch": "claude/night-spettro-ruler",
+    "created": 1797867510,
+    "expires": 1797896310,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda.js"
+    ],
+    "seen": 1797867510
+  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
