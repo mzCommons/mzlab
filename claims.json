@@ -40,6 +40,7 @@
   },
   "NIGHT-RED-21DEC-OPENKIND": {
     "branch": "claude/night-open-kind",
+    "checkout": "c02aa91653994069be793afc0ac8339a",
     "created": 1797866303,
     "expires": 1797895103,
     "lease": 28800,
