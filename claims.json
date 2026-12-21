@@ -56,6 +56,7 @@
   },
   "CLI-DISCOVERY-4732": {
     "branch": "claude/cli-discovery-4732",
+    "checkout": "57d1c7824da94aeba483266c1276fae3",
     "created": 1797852975,
     "expires": 1797867375,
     "lease": 14400,
