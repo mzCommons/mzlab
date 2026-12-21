@@ -327,6 +327,7 @@
   },
   "SEARCH-CATALOGUE-NAMES": {
     "branch": "claude/search-catalogue-names",
+    "checkout": "8ea5911f2b3547868d68372a565f7ca3",
     "created": 1797896475,
     "expires": 1797925275,
     "lease": 28800,
