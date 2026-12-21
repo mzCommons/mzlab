@@ -113,6 +113,7 @@
   },
   "GUIDE-TEXT-FIXES": {
     "branch": "claude/guide-text-fixes",
+    "checkout": "df79c37fefe24fab8dbf2f6f2bf1187a",
     "created": 1797845484,
     "expires": 1797867084,
     "lease": 21600,
