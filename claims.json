@@ -1,6 +1,7 @@
 {
   "DEPS-CARGO-MANUAL": {
     "branch": "claude/deps-cargo-manual",
+    "checkout": "700e5335ccf946bc83271a7cc5290526",
     "created": 1797860096,
     "expires": 1797867296,
     "lease": 7200,
