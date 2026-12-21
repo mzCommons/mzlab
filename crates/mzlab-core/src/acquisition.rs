@@ -1,7 +1,7 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths);
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
-//! DDA: every MSn scan is tied to a survey scan (the Thermo data-dependent flag `d` of the filter wins over the PRM look of a sparse run). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
+//! DDA: every MSn scan is tied to a survey scan (the Thermo data-dependent flag `d` of the filter on every scan wins over the DIA look of a dense run and the PRM look of a sparse one). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
 
 use crate::idxread::Scan;
@@ -91,16 +91,20 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
         && uniq
             .windows(2)
             .all(|w| w[1] - w[0] <= TILED_GAP * width.max(0.1));
+    let linked = survey && sc2.iter().all(|s| s.parent.is_some());
+    // a dense DDA run can tile the mass range like DIA windows: the instrument's data-dependent flag on every scan settles it first
+    if linked && sc2.iter().all(|s| data_dependent(s)) {
+        return Some(("DDA", "tied_to_survey"));
+    }
     if per >= 3.0 && width >= DIA_WIDTH {
         return Some(("DIA", "wide_windows_cycling"));
     }
     if per >= 3.0 && tiled {
         return Some(("DIA", "tiled_windows_cycling"));
     }
-    let linked = survey && sc2.iter().all(|s| s.parent.is_some());
     if linked {
-        // a sparse DDA run (the same few ions picked every cycle) looks like a precursor list: the instrument's own flag settles it
-        return Some(if cycling(sc2) && !sc2.iter().all(|s| data_dependent(s)) {
+        // without the flag, a sparse DDA run (the same few ions picked every cycle) looks like a precursor list
+        return Some(if cycling(sc2) {
             ("PRM", "precursor_list_cycling")
         } else {
             ("DDA", "tied_to_survey")

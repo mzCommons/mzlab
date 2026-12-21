@@ -13,7 +13,7 @@ usage: mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --ste
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
   --end        the end being moved; --other the other end of the window
   --at         where the pointer is (the nearest point of the trace); --step N: N points from --end (negative = earlier), the keyboard
-  --min/--max  the borders of the neighbouring integrations: the end may touch them, never cross them
+  --min/--max  the borders of the neighboring integrations: the end may touch them, never cross them
   output       {\"t\":MIN,\"i\":INDEX}: a point of the trace, at least one point before (or after) --other";
 
 fn num(v: Option<String>, flag: &str) -> Result<f64, String> {

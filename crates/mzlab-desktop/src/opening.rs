@@ -223,6 +223,13 @@ pub fn record_opening(c: &mut Config) -> bool {
     ask
 }
 
+/// Counts one start of the app and says whether the question is due: at the second start and once more at the eighth, until the user answers for good.
+/// Nobody who never double-clicks a file from outside would be asked otherwise, and the first start is left alone.
+pub fn record_launch(c: &mut Config) -> bool {
+    c.launches = c.launches.saturating_add(1);
+    c.risposta.is_none() && matches!(c.launches, 2 | 8)
+}
+
 /// The answer of the user: `Some` ends the notice, `None` is «not now».
 pub fn answer_notice(c: &mut Config, r: Option<NoticeAnswer>) {
     if r.is_some() {

@@ -457,18 +457,17 @@ async function pickFiles(){const g=/** @type {any} */ (window);if(!g.showOpenFil
   try{const hs=await g.showOpenFilePicker({multiple:true,id:"mzlab-data",types:[{description:I18N.t("load.pick.types"),accept:{"application/octet-stream":[".mzml",".mzxml",".raw",".wiff",".scan",".gz",".json"]}}]});
     const files=await Promise.all(hs.map((/** @type {any} */ h)=>h.getFile()));hs.forEach((/** @type {any} */ h)=>DROP.handles.set(h.name.toLowerCase(),h));upload(files,"data")}catch(x){if(!x||/** @type {{ name?: string }} */ (x).name!=="AbortError")$("#pick").click()}}
 $("#drop").onclick=()=>pickFiles();$("#drop").onkeydown=(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#drop").click()}};$("#pick").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{upload(withoutSequences([...e.target.files]),"data");e.target.value=""};
-DROP.target($("#drop"),{});
+DROP.target($("#drop"),{over:()=>{}});
 // Files dropped on the side panel of the data view open as any other (OPENNOW): a progress row each in the list (UPROWS), a note at the end of the batch
 const DIRECT={tm:0};
 const dropReady=()=>!!(S.sess&&!$("#v-data").hidden);
 // a clean «added» is only announced and then fades away; warnings and failures stay 9 s
 /** @param {unknown} [p] */ function directNote(/** @type {string} */ key,p){const n=$("#fl-note");clearTimeout(DIRECT.tm);n.textContent=key?I18N.t(key,p):"";n.hidden=!key;n.style.opacity="";
   if(key)DIRECT.tm=setTimeout(()=>directNote(""),9000)}
-function dropZone(/** @type {boolean} */ on){$("#sb-pane").classList.toggle("dz-over",on);if(on)$("#fl-dz").hidden=false;else syncWork(true)}
-// one target for the side list (the session and the landing before it) and one for the work area, whose overlay shows while panels or the sample-table page are in view (the method zone keeps its own)
+// The side list (the session and the landing before it) and the work area take a drop of files; the only visible sign is the page-wide overlay of drop-ovunque.js, the same over every part of the window
 (()=>{const dz=$("#dfiles"),ws=$("#v-workspace"),ready=(/** @type {DragEvent} */ e)=>DROP.has(e)&&dropReady(),early=(/** @type {DragEvent} */ e)=>DROP.has(e)&&S.view==="data"&&!S.sess&&!S.opening;
-  DROP.target(dz,{ready:(/** @type {DragEvent} */ e)=>ready(e)||early(e),over:(/** @type {boolean} */ v)=>{if(v){dropZone(true);if(S.sess)loadScript("groups-dnd.js")}else dropZone(false)}});
-  DROP.target(ws,{ready:(/** @type {DragEvent} */ e)=>DROP.has(e)&&!!S.sess&&S.view==="data"&&(ws.dataset.work==="panels"||ws.dataset.work==="add"),over:(/** @type {boolean} */ v)=>{ws.classList.toggle("ws-drop",v);if(v)ws.dataset.dz=I18N.t("files.drop.zone")}});
+  DROP.target(dz,{ready:(/** @type {DragEvent} */ e)=>ready(e)||early(e),over:(/** @type {boolean} */ v)=>{if(v&&S.sess)loadScript("groups-dnd.js")}});
+  DROP.target(ws,{ready:(/** @type {DragEvent} */ e)=>DROP.has(e)&&!!S.sess&&S.view==="data"&&(ws.dataset.work==="panels"||ws.dataset.work==="add"),over:()=>{}});
   $("#addf").addEventListener("click",()=>directNote(""))})();
 // with a world open the button switches to the other one (OPENNOW.toWorld); before, it picks the world to open
 $("#hrmix-lr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(false);else{hrMixPick(false);renderFiles()}};$("#hrmix-hr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(true);else{hrMixPick(true);renderFiles()}};

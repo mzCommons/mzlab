@@ -56,7 +56,7 @@ fn figure_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         param(job, "format").unwrap_or("svg"),
         param(job, "view").unwrap_or("tree"),
     );
-    // png is rasterised here (resvg, feature `png`); svg and html are the text the `.wasm` `msnfigura` writes too
+    // png is rasterized here (resvg, feature `png`); svg and html are the text the `.wasm` `msnfigura` writes too
     let bytes = if format == "png" {
         let text = String::from_utf8(graph).map_err(|_| Error::new("err.msnfigura.bad"))?;
         let view = View::from_name(view).ok_or_else(|| bad_param("view", view))?;

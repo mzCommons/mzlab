@@ -37,7 +37,7 @@ PROBE = """(() => { if (window.__m) return; const W = %s, T0 = performance.timeO
   new PerformanceObserver(l => { for (const e of l.getEntries()) window.__m.ls.push([Math.round(T0 + e.startTime), +e.value.toFixed(5), e.hadRecentInput, e.sources.map(x => [who(x.node), [x.previousRect.y, x.previousRect.height].map(Math.round), [x.currentRect.y, x.currentRect.height].map(Math.round)])]); }).observe({ type: 'layout-shift', buffered: true });
 })()""" % json.dumps(WATCH)
 DROP = """async (names) => { const inp = document.getElementById('__probein'); const dt = new DataTransfer(); for (const f of inp.files) dt.items.add(f);
-  const tgt = document.querySelector('#start:not([hidden]) #drop') || document.querySelector('#fl-dz') || document.querySelector('#flst');
+  const tgt = document.querySelector('#start:not([hidden]) #drop') || document.querySelector('#flst');
   for (const k of ['dragenter', 'dragover']) tgt.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: dt }));
   await new Promise(r => setTimeout(r, 400)); window.__m.marks.push([Math.round(performance.timeOrigin + performance.now()), 'drop']);
   tgt.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); }"""
