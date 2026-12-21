@@ -1,5 +1,5 @@
 //! `mzlab-cli raw log FILE --series ID`: one series of the instrument log of a Thermo `.raw` (`status:<section>/<label>`, `trailer:<label>`, the ids of
-//! `method/1.log_series`), the Data view's «Instrument log» type. The same reader (`mzlab_lettori::open`) and writer (`mzlab_lettori::json::chromatogram_json`)
+//! `method/1.log_series`), the Data view's «Instrument parameters» type. The same reader (`mzlab_lettori::open`) and writer (`mzlab_lettori::json::chromatogram_json`)
 //! as the app (`natregistro`, `rpc_nat.rs`) and the site (`registroDi` of `rust-nativo.js`), so the bytes are theirs (`crates/mzlab-desktop/tests/natregistry.rs`,
 //! `tests/test_raw_log_wasm.py`).
 
@@ -12,9 +12,9 @@ use mzlab_core::readers::Limits;
 use crate::extract;
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli raw log: one series of the instrument log of a Thermo .raw (status log channels and scan trailer fields that change during the
+pub const HELP: &str = "mzlab-cli raw log: one instrument parameter of a Thermo .raw, a trace over the run (status log channels and scan trailer fields that change during the
 run: spray voltage, capillary temperature, pump pressure, injection time, ...), as JSON {id, kind, q1, q3, unit, time, intensity}: time in minutes, the
-values in `intensity`, in `unit`. The bytes the site and the app give for the «Instrument log» type of the Data view.
+values in `intensity`, in `unit`. The bytes the site and the app give for the «Instrument parameters» type of the Data view.
 
 usage: mzlab-cli raw log FILE --series ID [--out PATH]
 

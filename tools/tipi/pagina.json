@@ -142,6 +142,7 @@
     "../../mzlab/web/integra-base.js",
     "../../mzlab/web/area-etichette.js",
     "../../mzlab/web/canali-uv.js",
+    "../../mzlab/web/registro-eventi.js",
     "../../mzlab/web/integra-segue.js",
     "../../mzlab/web/noise-info.js",
     "../../mzlab/web/barre-maniglie.js",

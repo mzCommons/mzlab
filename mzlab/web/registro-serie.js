@@ -1,7 +1,8 @@
 // @ts-strict
-// The instrument log of a Thermo .raw as chromatogram kind «Registro dello strumento» (p.kind = "reg", p.reg = id of the series): the status log of the instrument (temperatures, voltages,
-// vacuum, gas) and the numeric fields of the scan trailer that change (injection time, AGC, lock mass), each one drawn like an analog trace. Loaded as a module after the classic scripts; pannelli.js
-// and grafici.js use window.REGISTRO. The list of the series comes in `method/1.log_series` (api/metodo); the points are asked one series at a time (api/registro, engine worker `natregistro`).
+// The instrument parameters of a Thermo .raw as chromatogram kind «Instrument parameters» (p.kind = "reg", p.reg = id of the series): what the status log sampled over time (temperatures,
+// voltages, spray current, vacuum, gas) and the numeric fields of the scan trailer that change (injection time, AGC, lock mass), each one drawn like an analog trace. The events the instrument
+// reported (error log: warnings, errors, calibrations) are a list, not a trace: `events` opens it. Loaded as a module after the classic scripts; pannelli.js and grafici.js use window.REGISTRO.
+// The list of the series comes in `method/1.log_series` (api/metodo), the events in `method/1.log`; the points are asked one series at a time (api/registro, engine worker `natregistro`).
 // A file with no such list (an mzML, a .wiff) has no entry: the kind is offered only when a file of the tab has series.
 
 /** @typedef {{ id: string, group?: string, name: string, unit?: string, n: number, min: number, max: number }} Voce */
@@ -11,6 +12,9 @@ const MAX_FILES = 8;
 const MAX_POINTS = 2000;                               // min/max pairs kept per series on screen
 /** @type {WeakMap<object, Voce[] | null | undefined>} file object (names can repeat) -> its list (null: none; undefined: being asked) */
 const LISTS = new WeakMap();
+/** @typedef {{ t_min: number, text: string, level?: string }} Evento */
+/** @type {WeakMap<object, Evento[]>} file object -> the entries of its error log that have a time (the instrument's events); absent until the file is asked */
+const EVENTS = new WeakMap();
 
 /** @param {{ k: number, file: string }} f */
 async function ask(f) {
@@ -19,6 +23,7 @@ async function ask(f) {
   /** @type {Voce[] | null} */ let list = null;
   try {
     const d = ((await J(`api/metodo?k=${f.k}`)) || {}).method;
+    EVENTS.set(f, (d && Array.isArray(d.log) ? d.log : []).filter((/** @type {Evento} */ x) => typeof x.t_min === "number" && x.text));
     const l = d && Array.isArray(d.log_series) ? d.log_series : [];
     if (l.length) {
       // the list is in the document of any file that came from a .raw; the series are served only when the file is read by the engine as such: one request tells
@@ -34,6 +39,15 @@ async function ask(f) {
 const listOf = (/** @type {any} */ f) => {
   if (!LISTS.has(f)) ask(f);
   return LISTS.get(f);
+};
+
+/** how many events the error logs of the files of a tab hold (0 while they are still being asked: the selector is drawn again when they arrive) @param {any[]} files */
+const eventCount = files => files.slice(0, MAX_FILES).reduce((n, f) => (listOf(f), n + (EVENTS.get(f) || []).length), 0);
+
+/** the events of the files of a tab as a table per file in the big dialog (registro-eventi.js, loaded on the first click) @param {any[]} files */
+const events = files => {
+  const s = files.slice(0, MAX_FILES).map(f => [f, EVENTS.get(f) || []]).filter(x => x[1].length);
+  if (s.length) Promise.all([loadScript("m:metodo-registro.js"), loadScript("registro-eventi.js")]).then(() => /** @type {any} */ (window).REGISTRO_EVENTI(s));
 };
 
 /** true: some file of `files` has series; false: none has; undefined: some are still being asked */
@@ -128,4 +142,4 @@ const title = (/** @type {any} */ p, /** @type {any[]} */ sr) => {
   return v ? label(v) : sr[0] && sr[0].unit || "";
 };
 
-/** @type {any} */ (window).REGISTRO = { has, picker, wire, series, title, union, temps };
+/** @type {any} */ (window).REGISTRO = { has, picker, wire, series, title, union, temps, eventCount, events };
