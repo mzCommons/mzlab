@@ -1,6 +1,7 @@
 //! The `flowauto/1` document of `flow auto`: the groups with their plans, the files left out and why, and the value of every decision.
 
 use super::auto::Auto;
+use super::auto_tp::{GroupTp, Parent};
 use super::plan_json;
 use crate::json::Out;
 
@@ -24,8 +25,66 @@ pub fn auto_json(a: &Auto) -> String {
             .str(s.reason);
         o.raw(",\"detail\":").str(&s.detail).raw("}");
     }
-    o.raw("]}\n");
+    o.raw("]");
+    if let Some(p) = &a.tp {
+        o.raw(",\"tp\":");
+        parent_json(&mut o, p);
+    }
+    o.raw("}\n");
     o.0
+}
+
+/// How the molecule of the TP option was read: `state`, and what was found or why not.
+fn parent_json(o: &mut Out, p: &Parent) {
+    o.raw("{\"state\":").str(p.key());
+    match p {
+        Parent::Found(c) => {
+            o.raw(",\"name\":").str(&c.name).raw(",\"id\":").str(&c.id);
+            o.raw(",\"formula\":")
+                .str(&c.formula)
+                .raw(",\"structure\":");
+            o.raw(if c.smiles.is_empty() { "false" } else { "true" });
+        }
+        Parent::Formula(f) => {
+            o.raw(",\"formula\":").str(f).raw(",\"structure\":false");
+        }
+        Parent::Ambiguous(list) => {
+            o.raw(",\"candidates\":[");
+            for (i, c) in list.iter().enumerate() {
+                o.raw(if i > 0 { "," } else { "" })
+                    .raw("{\"id\":")
+                    .str(&c.id);
+                o.raw(",\"name\":")
+                    .str(&c.name)
+                    .raw(",\"formula\":")
+                    .str(&c.formula)
+                    .raw("}");
+            }
+            o.raw("]");
+        }
+        Parent::Impossible(why) => {
+            o.raw(",\"reason\":").str(why);
+        }
+        Parent::Unknown => {}
+    }
+    o.raw("}");
+}
+
+fn group_tp(o: &mut Out, t: &GroupTp) {
+    o.raw(",\"tp\":{\"status\":")
+        .str(t.status)
+        .raw(",\"adduct\":")
+        .str(&t.adduct);
+    o.raw(",\"expected_mz\":");
+    match t.expected_mz {
+        Some(m) => o.raw(&format!("{m:.6}")),
+        None => o.raw("null"),
+    };
+    o.raw(",\"kinetics\":").str(t.kinetics).raw(",\"steps\":[");
+    for (i, s) in t.steps.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(s);
+    }
+    o.raw("]}");
 }
 
 /// One group, `k` its position.
@@ -86,7 +145,11 @@ fn group_json(o: &mut Out, k: usize, g: &super::auto::Group) {
     for (i, n) in g.notes.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
     }
-    o.raw("],\"problems\":[");
+    o.raw("]");
+    if let Some(t) = &g.tp {
+        group_tp(o, t);
+    }
+    o.raw(",\"problems\":[");
     for (i, (inst, key)) in g.problems.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"instance\":")

@@ -5,6 +5,7 @@
 pub mod auto;
 mod auto_json;
 mod auto_plan;
+pub mod auto_tp;
 mod canon;
 mod check;
 mod check_format;
