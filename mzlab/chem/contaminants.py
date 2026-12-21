@@ -31,6 +31,11 @@ EXTRA = {
     "[M+Na-2H]-": (_NA2H, 1),
     "[M+CF3COO]-": (_CF3COO, 1),
 }
+# negative-mode adducts computed by rule for entries that list none of them (CONT-NEG-IONS): polyether chains take formate, acetate and chloride; the other rows are by class.
+# These ions are predicted from the formula, not seen in a paper: they carry `predicted` and a note, and they never serve as calibration ions.
+PREDICT_UNIT = {"C2H4O": ["[M+HCOO]-", "[M+CH3COO]-", "[M+Cl]-"], "C3H6O": ["[M+HCOO]-", "[M+CH3COO]-", "[M+Cl]-"], "C2H6OSi": ["[M+HCOO]-", "[M+CH3COO]-"]}
+PREDICT_CLASS = {"fatty acids": ["[M+HCOO]-", "[M+CH3COO]-"], "bisphenols": ["[M+HCOO]-", "[M+Cl]-"], "parabens": ["[M+HCOO]-", "[M+Cl]-"]}
+PREDICTED_NOTE = "predicted adduct (computed from the formula, not observed in a paper)"
 PATH = Path(__file__).with_name("contaminants.json")
 PEST = Path(__file__).with_name("pesticides.csv")                # one row per compound: curated names, class, use, ions + PubChem columns
 PEST_META = Path(__file__).with_name("pesticides_meta.json")     # the list header and the closed vocabulary of classes and uses
@@ -58,11 +63,14 @@ def expand(entry: dict, list_id: str = "keller") -> list[dict]:
         return [{**base, "name": entry["name"], "formula": None, "adduct": None, "z": 1, "mz": mz, "pol": pol, "series": None, "mzonly": True}]
     ser = entry.get("series")
     units = [(n, n * _mass(ser["unit"]) + _mass(ser.get("end", "")), f"{ser['unit']}x{n}") for n in range(ser["n"][0], ser["n"][1] + 1)] if ser else [(None, _mass(entry["formula"]), entry["formula"])]
+    predicted = [a for a in (PREDICT_UNIT.get(ser["unit"], []) if ser else PREDICT_CLASS.get(entry.get("class", ""), [])) if a not in entry["ions"]]
+    pnote = f"{entry['note']}; {PREDICTED_NOTE}" if entry.get("note") else PREDICTED_NOTE
     for n, m, fm in units:
-        for ad in entry["ions"]:
+        for ad in [*entry["ions"], *predicted]:
             sh, z = ion_shift(ad)
+            guess = ad in predicted
             out.append({**base, "name": entry["name"] + (f" n={n}" if n is not None else ""), "formula": fm, "adduct": ad, "z": z, "mz": round((m + sh) / z, 5), "pol": pol_of(ad, 0),
-                        "series": {"id": entry["id"] + "|" + ad, "n": n} if ser else None, "mzonly": False})
+                        "series": {"id": entry["id"] + "|" + ad, "n": n} if ser else None, "mzonly": False, **({"predicted": True, "note": pnote} if guess else {})})
     return out
 
 
