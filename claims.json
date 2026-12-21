@@ -124,21 +124,6 @@
     ],
     "seen": 1797844710
   },
-  "MRM-MULTI-Q1": {
-    "branch": "claude/mrm-multi-q1",
-    "checkout": "83e8d5a0011e4e0fbeb33cb40cc8f749",
-    "created": 1797844024,
-    "expires": 1797872824,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-feat/src/legacy/lr/mrm.rs",
-      "crates/mzlab-feat/tests/lr_mrm.rs",
-      "docs/agenti/mzfinder-lr.md"
-    ],
-    "seen": 1797844024
-  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
