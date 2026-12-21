@@ -382,5 +382,22 @@
       "tests_e2e/e2e_cursor_rules.py"
     ],
     "seen": 1797845340
+  },
+  "UI-PANEL-SHARED-4896": {
+    "branch": "claude/panels-shared-4896",
+    "created": 1797845785,
+    "expires": 1797860185,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/panel-header.js",
+      "mzlab/web/panel-names.js",
+      "mzlab/web/pannelli.js",
+      "tools/esperimenti_base.json",
+      "tools/soglie_base.json",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797845785
   }
 }
