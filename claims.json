@@ -138,6 +138,7 @@
   },
   "FLOW-MRM-STEP": {
     "branch": "claude/project-thread-unao7y",
+    "checkout": "430bb1524958451fbe16e15a5152a242",
     "created": 1797897500,
     "expires": 1797926300,
     "lease": 28800,
