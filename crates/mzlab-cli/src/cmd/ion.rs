@@ -18,7 +18,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("ion formula", "mzlab-cli ion formula MZ   formulas of an m/z", crate::plain::ion_composition_cmd::run).exits(&[0, 2, 4, 6]),
     Entry::new("ms2 annotate", "mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json)   MS2 peak formulas", crate::plain::ms2_annotate_cmd::run_cmd).schema("ms2-annot/1").exits(&[0, 2, 4, 6]),
     Entry::new("ms2 checks", "mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity", crate::plain::ms2_checks_cmd::run_cmd).schema("querychecks/1").exits(&[0, 2, 4, 6]),
-    Entry::new("ion read", "mzlab-cli ion read TEXT [--set NAME=VALUE...]   readings of a text", crate::plain::ion_read_cmd::run).schema("read/1").exits(&[0, 2, 6]),
+    Entry::new("ion read", "mzlab-cli ion read TEXT [--set NAME=VALUE...]   readings of a text; row filter", crate::plain::ion_read_cmd::run).schema("read/1").exits(&[0, 2, 4, 6]),
     Entry::new("ion match", "mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be", crate::plain::match_mz_cmd::run).schema("mz-match/1").exits(&[0, 2, 4, 6]),
     Entry::new("search", "mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box", crate::plain::search_cmd::run).schema("search/1"),
     Entry::new("ion elements", "mzlab-cli ion elements   periodic table", crate::plain::elements_cmd::run).schema("elements/1").exits(&[0, 2, 6]),

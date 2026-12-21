@@ -92,10 +92,11 @@
   };
   // the polarity is the shared choice of «what can this number be?» (calc-qui.js: ESI+, ESI− or both)
   const polNow = () => (typeof CALCQUI !== "undefined" ? CALCQUI.pol() : 0), polOk = (/** @type {string} */ p) => (typeof CALCQUI !== "undefined" ? CALCQUI.polOk(polNow(), p) : true);
-  function lossList() {
+  /** @param {Set<string> | null} [keep] the formulas a text filter keeps (null: all) */
+  function lossList(keep) {
     const /** @type {Set<string>} */ hit = new Set(), q = numIt(NL.q);
     if (!LOSS_MASS.size) return "";
-    const vis = LOSSES.filter((/** @type {Bag} */ l) => polOk(l.pol)).sort((/** @type {Bag} */ a, /** @type {Bag} */ b) => massOf(a.f) - massOf(b.f));
+    const vis = LOSSES.filter((/** @type {Bag} */ l) => polOk(l.pol) && (!keep || keep.has(l.f))).sort((/** @type {Bag} */ a, /** @type {Bag} */ b) => massOf(a.f) - massOf(b.f));
     if (isFinite(q)) vis.forEach((/** @type {Bag} */ l) => { if (Math.abs(massOf(l.f) - q) <= NL_TOL(q)) hit.add(l.f); });
     const /** @type {{ n: number, ls: Bag[] }[]} */ groups = []; vis.forEach((/** @type {Bag} */ l) => { const n = Math.round(massOf(l.f)), g = groups[groups.length - 1]; if (g && g.n === n) g.ls.push(l); else groups.push({ n, ls: [l] }); });
     return groups.length ? groups.map(g => lossRow(g.ls, { hit })).join("") : /** @type {any} */ (window).EMPTYLEAF("empty.losses");
@@ -103,7 +104,7 @@
   /** shared: a tab of the Adducts & losses page, whose one field and choices row sit above the tabs (calc-qui-pannello.js); otherwise its own field and row. @param {boolean} [shared] */
   function lossTab(shared) {
     if (shared) return `<div id="nl-res" aria-live="polite"></div><div id="nl-list">${lossList()}</div>`;
-    return `<div class="nlbar"><div class="sb-search-box"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg><input id="nl-q" inputmode="decimal" autocomplete="off" placeholder="${I18N.t("tbl.loss.searchPh")}" value="${H(NL.q)}" title="${I18N.t("tbl.loss.searchTitle")}"></div></div>
+    return `<div class="nlbar"><div class="sb-search-box"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg><input id="nl-q" type="search" autocomplete="off" placeholder="${I18N.t("tbl.loss.searchPh")}" value="${H(NL.q)}" title="${I18N.t("tbl.loss.searchTitle")}"></div></div>
       <div id="nl-ctl"></div><div class="cq-links"><button type="button" class="cq-link" id="nl-to-ad" title="${H(I18N.t("cq.link.ad.tip"))}" hidden>${I18N.t("cq.link.ad")}</button></div><div id="nl-res" aria-live="polite"></div><div id="nl-list">${lossList()}</div>`;
   }
   // root is the host of the Neutral losses tab (any DOM container): its descendants are queried by selector, hence any
@@ -113,7 +114,14 @@
       ? { ctl: null, out: root.querySelector("#nl-res"), idp: "nlq", quiet: true, numOnly: true, flat: true, combos: true, arg: () => ({ text: NL.q, ans: 0 }) }
       : { ctl: root.querySelector("#nl-ctl"), out: root.querySelector("#nl-res"), idp: "nlq", quiet: true, numOnly: true, arg: () => ({ text: NL.q, ans: 0 }) });
     const toAd = root.querySelector("#nl-to-ad");
-    const list = async () => { await CALCQUI.read(NL.q, 0); root.querySelector("#nl-list").innerHTML = lossList(); wire(); if (toAd) toAd.hidden = !CALCQUI.numberOf(NL.q); CALCQUI.later(view); };
+    // the field of the window also filters by words and ranges; a plain number only lights its losses up, as in the page tab (whose field asks for more than losses)
+    let turn = 0;
+    const list = async () => {
+      const mine = ++turn, q = NL.q; await CALCQUI.read(q, 0);
+      const keep = shared || !q.trim() || isFinite(numIt(q)) ? null : await (await import("./row-filter.js")).filterRows(q, LOSSES.map((/** @type {Bag} */ l) => `${l.f} ${I18N.t(l.name)} ${I18N.t(l.short)}`), { dm: LOSSES.map((/** @type {Bag} */ l) => massOf(l.f)) });
+      if (mine !== turn) return;
+      root.querySelector("#nl-list").innerHTML = lossList(keep && new Set(LOSSES.filter((/** @type {Bag} */ _, /** @type {number} */ i) => keep.has(i)).map((/** @type {Bag} */ l) => l.f))); wire(); if (toAd) toAd.hidden = !CALCQUI.numberOf(NL.q); CALCQUI.later(view);
+    };
     if (toAd) { toAd.onclick = async () => { await CALCQUI.read(NL.q, 0); const n = CALCQUI.numberOf(NL.q); if (n) CALCQUI.openAdducts(n); }; toAd.hidden = !CALCQUI.numberOf(NL.q); }
     const wire = () => {
       root.querySelectorAll(".nlrow").forEach((/** @type {any} */ b) => b.onclick = () => { const id = b.dataset.d, d = b.closest(".nlr").querySelector(".nldet"); if (NL.open.has(id)) NL.open.delete(id); else NL.open.add(id); d.hidden = !NL.open.has(id); b.setAttribute("aria-expanded", NL.open.has(id)); });

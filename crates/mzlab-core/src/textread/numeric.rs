@@ -21,18 +21,18 @@ enum Shape {
     Shift(f64, f64),
 }
 
-struct Cur<'a> {
-    c: &'a [char],
-    i: usize,
+pub(super) struct Cur<'a> {
+    pub c: &'a [char],
+    pub i: usize,
 }
 
 impl Cur<'_> {
-    fn ws(&mut self) {
+    pub fn ws(&mut self) {
         while self.c.get(self.i).is_some_and(|c| c.is_whitespace()) {
             self.i += 1;
         }
     }
-    fn eat(&mut self, w: &str) -> bool {
+    pub fn eat(&mut self, w: &str) -> bool {
         let n = w.chars().count();
         let hit = self.c.len() >= self.i + n
             && self.c[self.i..self.i + n]
@@ -42,11 +42,11 @@ impl Cur<'_> {
         self.i += if hit { n } else { 0 };
         hit
     }
-    fn at_end(&self) -> bool {
+    pub fn at_end(&self) -> bool {
         self.i >= self.c.len()
     }
     /// An unsigned number (`.` or `,` decimal); `None` leaves the cursor.
-    fn number(&mut self) -> Option<f64> {
+    pub fn number(&mut self) -> Option<f64> {
         let a = self.i;
         while self.c.get(self.i).is_some_and(char::is_ascii_digit) {
             self.i += 1;
@@ -72,7 +72,7 @@ impl Cur<'_> {
             None
         }
     }
-    fn unit(&mut self) -> Option<&'static str> {
+    pub fn unit(&mut self) -> Option<&'static str> {
         self.ws();
         if self.eat("ppm") {
             Some("ppm")

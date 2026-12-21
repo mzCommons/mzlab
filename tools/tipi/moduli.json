@@ -305,6 +305,7 @@
     "../../mzlab/web/metodo-file.js",
     "../../mzlab/web/metodo-origine.js",
     "../../mzlab/web/registro-serie.js",
+    "../../mzlab/web/row-filter.js",
     "../../mzlab/web/sottrazione.js",
     "../../mzlab/web/tdati-pannelli.js",
     "../../mzlab/web/tdati.js",

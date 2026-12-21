@@ -75,12 +75,10 @@ const temps = files => union(files).filter(v => v.id.startsWith("status:") && v.
 const groupOf = (/** @type {Voce} */ v) => (v.id.startsWith("trailer:") ? I18N.t("reg.group.trailer") : v.group || I18N.t("reg.group.none"));
 const label = (/** @type {Voce} */ v) => v.name + (v.unit ? ` (${v.unit})` : "");
 
-/** the options of the select, in a group each (`<optgroup>`), keeping only those whose name has `q` */
-function options(/** @type {Voce[]} */ list, /** @type {string} */ cur, /** @type {string} */ q) {
-  const w = q.trim().toLowerCase();
+/** the options of the select, in a group each (`<optgroup>`) */
+function options(/** @type {Voce[]} */ list, /** @type {string} */ cur) {
   /** @type {Map<string, string[]>} */ const g = new Map();
   for (const v of list) {
-    if (w && !(`${groupOf(v)} ${label(v)}`.toLowerCase().includes(w))) continue;
     if (!g.has(groupOf(v))) g.set(groupOf(v), []);
     /** @type {string[]} */ (g.get(groupOf(v))).push(`<option value="${EH(v.id)}"${v.id === cur ? " selected" : ""}>${EH(label(v))}</option>`);
   }
@@ -94,7 +92,7 @@ function picker(/** @type {any} */ p, /** @type {any[]} */ files) {
   if (!list.some(v => v.id === p.reg) && !(p.reg && files.slice(0, MAX_FILES).some(f => LISTS.get(f) === undefined))) p.reg = list[0].id;
   const pending = !list.some(v => v.id === p.reg);
   return `<span class="regpick"><input type="search" data-regq class="mzf" style="width:9em" autocomplete="off" aria-label="${EH(I18N.t("reg.search"))}" placeholder="${EH(I18N.t("reg.search"))}">`
-    + `<select data-o="reg" style="max-width:18em" aria-label="${EH(I18N.t("reg.pick"))}" title="${EH(I18N.t("reg.pick"))}">${pending ? '<option disabled selected></option>' : ""}${options(list, p.reg, "")}</select></span>`;
+    + `<select data-o="reg" style="max-width:18em" aria-label="${EH(I18N.t("reg.pick"))}" title="${EH(I18N.t("reg.pick"))}">${pending ? '<option disabled selected></option>' : ""}${options(list, p.reg)}</select></span>`;
 }
 
 /** the search box filters the channels of the select without redrawing the row of controls (it would lose the focus) */
@@ -102,8 +100,11 @@ function wire(/** @type {any} */ p, /** @type {HTMLElement} */ c) {
   const q = /** @type {HTMLInputElement | null} */ (c.querySelector("[data-regq]")), s = /** @type {HTMLSelectElement | null} */ (c.querySelector('select[data-o="reg"]'));
   if (!q || !s) return;
   const list = union(tabFiles(p.tab || E.tab));
-  q.oninput = () => {
-    s.innerHTML = options(list, p.reg, q.value);
+  let turn = 0;
+  q.oninput = async () => {
+    const mine = ++turn, { filterRows } = await import("./row-filter.js"), keep = await filterRows(q.value, list.map(v => `${groupOf(v)} ${label(v)}`));
+    if (mine !== turn) return;
+    s.innerHTML = options(keep ? list.filter((_, i) => keep.has(i)) : list, p.reg);
     // A filter never switches the plotted channel. The first match must remain selectable.
     if (!s.querySelector("option:checked")?.hasAttribute("selected") && s.options[0]?.value) s.selectedIndex = -1;
   };

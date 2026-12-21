@@ -3,6 +3,8 @@
 //! a charge sign or a shift), a SMILES, an InChI. `CCO` is a SMILES and a formula; `co` is C + O and Co. Names and commands join as kinds `name` and `command`
 //! (their readers are other modules; `want` already accepts the words).
 //!
+//! With `rows` in the request the same text is a filter instead: `rowfilter.rs`, answer `rowfilter/1`.
+//!
 //! Ranking: higher `score` first, then the fixed order of `KINDS`. Scores: 100 the text says what it is (`m/z 305.1`, `4.2 min`, `InChI=`, a formula with its
 //! adduct is 90); 85-90 a shape that only one reading has (`305.12 5 ppm`, `250.8-251.5`, `288.2+16`); 80 an expression or SMILES with structure; 70 a bare
 //! number or a formula as typed; 60 and below the weaker second readings (a number as m/z, an expression that is also a shift, a formula from lower-case letters).
@@ -10,6 +12,7 @@
 mod expr;
 mod formula;
 mod numeric;
+mod rowfilter;
 mod structure;
 #[cfg(test)]
 mod tests;
@@ -230,12 +233,15 @@ pub fn route(req: &str) -> Result<String> {
     route_counted(req).map(|x| x.0)
 }
 
-/// `route` and the number of readings (0 = nothing valid: the CLI exits 2).
+/// `route` and the number of readings (0 = nothing valid: the CLI exits 2), or of rows kept by a filter.
 pub fn route_counted(req: &str) -> Result<(String, usize)> {
     let r = parse(req.as_bytes())?;
     let typed = r
         .get("text")
         .and_then(Value::str)
         .ok_or_else(|| Error::new("err.search.request").with("field", "text"))?;
+    if r.get("rows").is_some() {
+        return rowfilter::filter(typed, &r);
+    }
     Ok(read(typed, &context(&r)))
 }

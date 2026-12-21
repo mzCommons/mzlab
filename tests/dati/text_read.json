@@ -341,6 +341,56 @@
       "request": "{\"text\":\"CCO\",\"want\":[\"smiles\",\"name\"]}"
     },
     {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"\",\"terms\":[],\"rows\":3,\"keep\":[0,1,2]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"glycol poly\",\"terms\":[{\"kind\":\"word\",\"word\":\"glycol\"},{\"kind\":\"word\",\"word\":\"poly\"}],\"rows\":3,\"keep\":[0]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"glycol poly\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"BENZOIQUE\",\"terms\":[{\"kind\":\"word\",\"word\":\"benzoique\"}],\"rows\":3,\"keep\":[2]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"BENZOIQUE\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"mz > 300\",\"terms\":[{\"kind\":\"range\",\"col\":\"mz\",\"lo\":300,\"hi\":null,\"lo_open\":true,\"hi_open\":false}],\"rows\":3,\"keep\":[0]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"mz > 300\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"mz 300-310 peg\",\"terms\":[{\"kind\":\"range\",\"col\":\"mz\",\"lo\":300,\"hi\":310,\"lo_open\":false,\"hi_open\":false},{\"kind\":\"word\",\"word\":\"peg\"}],\"rows\":3,\"keep\":[0]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"mz 300-310 peg\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"rt 4-6\",\"terms\":[{\"kind\":\"range\",\"col\":\"rt\",\"lo\":4,\"hi\":6,\"lo_open\":false,\"hi_open\":false}],\"rows\":3,\"keep\":[0,2]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"rt 4-6\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"305.12 5 ppm\",\"terms\":[{\"kind\":\"range\",\"col\":\"mz\",\"lo\":305.1184744,\"hi\":305.1215256,\"lo_open\":false,\"hi_open\":false}],\"rows\":3,\"keep\":[0]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"305.12 5 ppm\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"195.1\",\"terms\":[{\"kind\":\"number\",\"word\":\"195.1\",\"col\":\"mz\",\"lo\":195.05,\"hi\":195.15,\"lo_open\":false,\"hi_open\":false}],\"rows\":3,\"keep\":[1]}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"195.1\"}"
+    },
+    {
+      "answer": "{\"schema\":\"rowfilter/1\",\"text\":\"mz >\",\"terms\":[],\"rows\":3,\"keep\":[0,1,2],\"error\":{\"key\":\"err.read.quantity\",\"params\":{\"text\":\"mz >\",\"from\":0,\"to\":4}}}",
+      "error": null,
+      "request": "{\"cols\":{\"mz\":[305.12,195.0877,null],\"rt\":[4.2,null,5.5]},\"rows\":[\"Polyethylene glycol PEG\",\"Caffeine\",\"Acide benzoïque\"],\"text\":\"mz >\"}"
+    },
+    {
+      "answer": null,
+      "error": "{\"error_key\":\"err.search.request\",\"params\":{\"field\":\"rows\"}}",
+      "request": "{\"rows\":3,\"text\":\"a\"}"
+    },
+    {
       "answer": null,
       "error": "{\"error_key\":\"err.search.request\",\"params\":{\"field\":\"text\"}}",
       "request": "{}"

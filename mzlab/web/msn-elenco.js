@@ -2,6 +2,7 @@
 // «Experiments» view of the MSn tree window (COMP.tree) for a data-dependent file: every MSn scan grouped by precursor, in one virtualised table
 // (only the rows in view are in the DOM). A scan opens in the DDA panels; a precursor opens its TIC (MS2 tab, `ptol` = the file's window) or its XIC.
 // Loaded on the first opening of the window by composizione.js; the data are /api/dda (dda.js) and /api/scanlist (base peak intensity).
+import { filterRows } from "./row-filter.js";
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 const H = 24;
 const phys = (/** @type {Bag | null | undefined} */ f) => String((f && f.file) || "").split("#")[0];
@@ -53,10 +54,8 @@ const COLS = () => [["no", T("msnl.col.no")], ["rt", T("msnl.col.rt")], ["lev", 
 /** The filters, the count and the empty grid with its header. @param {Vista} V @param {boolean} all */
 function headHtml(V, all) {
   const lvOpt = V.levels.length > 1 ? h`<label>${T("msnl.f.lev")} <select data-f="lv"><option value="0">${T("msnl.f.all")}</option>${V.levels.map(l => raw(h`<option value="${l}">MS${l}</option>`))}</select></label>` : "";
-  const inp = (/** @type {string} */ k, /** @type {string} */ ph, /** @type {string} */ lab, /** @type {number} */ w) => raw(h`<input data-f="${k}" data-num="${k[0] === "m" ? ">0 v" : "0: v"}" inputmode="decimal" placeholder="${T(ph)}" aria-label="${T(lab)}" style="width:${w}px">`);
   const hd = COLS().map(c => raw(c[0] ? h`<span role="columnheader" data-c="${c[0]}" aria-sort="none"><button type="button">${c[1]}</button></span>` : `<span role="columnheader"></span>`));
-  return h`<div class="cmp-grid msnl-f"><label>m/z ${inp("mz0", "msnl.f.min", "msnl.f.mz0", 80)}</label><label>– ${inp("mz1", "msnl.f.max", "msnl.f.mz1", 80)}</label>
-    <label>RT ${inp("rt0", "msnl.f.min", "msnl.f.rt0", 64)}</label><label>– ${inp("rt1", "msnl.f.max", "msnl.f.rt1", 64)}</label>${raw(lvOpt)}
+  return h`<div class="cmp-grid msnl-f"><input type="search" data-f="q" autocomplete="off" placeholder="${T("flt.ph")}" title="${T("flt.tip")}" aria-label="${T("flt.lab")}">${raw(lvOpt)}
     <label><input type="checkbox" data-f="all"${raw(all ? " checked" : "")}> ${T("msnl.expand")}</label></div>
     <div class="muted sm" style="margin:4px 0" aria-live="polite" data-n></div>
     <div class="msnl" role="treegrid" tabindex="0" aria-label="${T("msnl.grid")}" aria-description="${T("msnl.hint")}" aria-rowcount="0"><div class="msnl-r msnl-h" role="row" aria-rowindex="1">${hd}</div><div class="msnl-b" role="rowgroup"></div></div>
@@ -78,7 +77,6 @@ function rowHtml(V, x, r, cur, ex) {
   return h`<div class="msnl-r${c}" role="row" id="msnl-${r}" aria-rowindex="${r + 2}" data-r="${r}" style="top:${r * H}px">${cells([D.no[i], D.rt[i].toFixed(3), lev[i], pt, D.z ? D.z[i] ?? "" : "", ce, e(B[i]), ""])}</div>`;
 }
 
-const num = (/** @type {string} */ v, /** @type {number} */ d) => { const x = numIt(v); return Number.isFinite(x) ? x : d; };
 const closeDlg = () => { const d = /** @type {HTMLDialogElement | null} */ (Q("#bigdlg")); if (d && d.open) d.close(); };
 // the TIC of a precursor: a chromatogram of the MS2 tab whose precursor window holds every scan of the group, with its product-ion spectrum under it (a click on a point shows that scan)
 function openTic(/** @type {Vista} */ V, /** @type {Gruppo} */ g) {
@@ -113,16 +111,16 @@ function fitColumns(L, V) {
 export async function mount(host, f) {
   host.innerHTML = h`<div class="muted sm">${T("comp.calculating")}</div>`;
   const V = await load(f), { D, lev, G } = V, { sk, gk } = sorters(V);
-  const st = { col: "prec", dir: 1, all: G.length <= 200, cur: 0, mz0: -Infinity, mz1: Infinity, rt0: -Infinity, rt1: Infinity, lv: 0 };
+  const st = { col: "prec", dir: 1, all: G.length <= 200, cur: 0, hit: /** @type {Set<number> | null} */ (null), lv: 0 };
   /** @type {Set<Gruppo>} */ const open = new Set();
   host.innerHTML = headHtml(V, st.all);
   const L = /** @type {HTMLElement} */ (host.querySelector(".msnl")), R = /** @type {HTMLElement} */ (host.querySelector(".msnl-b")), nEl = /** @type {HTMLElement} */ (host.querySelector("[data-n]"));
   fitColumns(L, V);
   /** @type {{ g: Gruppo, i?: number }[]} */ let flat = [];
-  const pass = (/** @type {number} */ i) => D.rt[i] >= st.rt0 && D.rt[i] <= st.rt1 && (!st.lv || lev[i] === st.lv);
+  const pass = (/** @type {number} */ i) => (!st.hit || st.hit.has(i)) && (!st.lv || lev[i] === st.lv);
   function build() {
     const c = /** @type {keyof typeof sk} */ (st.col), d = st.dir, s1 = sk[c], g1 = gk[c];
-    const vis = G.filter(g => g.mz >= st.mz0 && g.mz <= st.mz1).map(g => ({ g, sc: g.idx.filter(pass) })).filter(x => x.sc.length);
+    const vis = G.map(g => ({ g, sc: g.idx.filter(pass) })).filter(x => x.sc.length);
     vis.sort((a, b) => d * (g1(a.g) - g1(b.g)) || a.g.mz - b.g.mz);
     flat = []; let n = 0;
     for (const { g, sc } of vis) {
@@ -166,13 +164,21 @@ export async function mount(host, f) {
     paint(true);
   };
   host.querySelectorAll("[role=columnheader][data-c] button").forEach(b => { /** @type {HTMLElement} */ (b).onclick = () => { const c = /** @type {HTMLElement} */ (b.parentElement).dataset.c || "prec"; st.dir = st.col === c ? -st.dir : 1; st.col = c; L.scrollTop = 0; build(); }; });
+  // the rows of the filter are the scans, with the precursor m/z of their group: `at` takes a row back to its scan
+  const at = G.flatMap(g => g.idx), of = G.flatMap(g => g.idx.map(() => g)), col = (/** @type {(i: number) => number | null} */ v) => at.map(v);
+  const cols = { mz: of.map(g => g.mz), rt: col(i => D.rt[i]), z: of.map(g => g.z), ce: col(i => D.ce[i]), int: col(i => V.B[i]) }, words = at.map(i => `MS${lev[i]} ${D.act[i] || ""}`);
+  let turn = 0;
+  const filter = async (/** @type {string} */ q) => {
+    const mine = ++turn, keep = await filterRows(q, words, cols); if (mine !== turn) return;
+    st.hit = keep && new Set([...keep].map(r => at[r])); L.scrollTop = 0; st.cur = 0; build();
+  };
   host.querySelectorAll("[data-f]").forEach(el_ => {
     const el = /** @type {HTMLInputElement} */ (el_);
     // `input` only: a `change` on blur would rebuild the rows under a click that has just started
     el.oninput = () => {
       const k = el.dataset.f;
+      if (k === "q") return void filter(el.value);
       if (k === "all") st.all = el.checked; else if (k === "lv") st.lv = +el.value;
-      else if (k === "mz0" || k === "rt0") st[k] = num(el.value, -Infinity); else if (k === "mz1" || k === "rt1") st[k] = num(el.value, Infinity);
       L.scrollTop = 0; st.cur = 0; build();
     };
   });
