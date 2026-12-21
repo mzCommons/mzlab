@@ -129,7 +129,7 @@ See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), `tp.di
 
 ## `sample pair`
 
-Sample pairs, roles proposed.
+Sample pairs, roles.
 
 ```
 mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
@@ -198,7 +198,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `sample design propose`
 
-Propose a design from names.
+Propose a design.
 
 ```
 mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]
@@ -219,7 +219,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `sample design validate`
 
-Check a design, name bad keys.
+Check a design.
 
 ```
 mzlab-cli sample design validate DESIGN.json [--samples S.json]

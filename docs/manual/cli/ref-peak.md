@@ -58,7 +58,7 @@ See also: `quant targets`, [`peak table`](#peak-table), `chrom.transitions`.
 
 ## `peak noise`
 
-One-ion noise floor, peak S/N.
+One-ion noise floor, S/N.
 
 ```
 mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]
@@ -83,7 +83,7 @@ See also: `trace xic`, `raw xic`, [`peak table`](#peak-table).
 
 ## `peak candidates`
 
-Peaks a real elution supports.
+Real-elution peaks.
 
 ```
 mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
@@ -182,7 +182,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `peak split`
 
-One peak split at its valleys.
+Split a peak at valleys.
 
 ```
 mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]
