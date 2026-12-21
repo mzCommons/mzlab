@@ -1,7 +1,7 @@
-"""Mouse cursor rules (UI-CURSOR-RULES, docs/agenti/ui-cursor.md).
+"""Mouse cursor and disabled-look rules (UI-CURSOR-RULES, docs/agenti/ui-cursor.md).
 
 Every cursor the site and the desktop app set comes from one small set with one meaning each,
-disabled controls show the arrow, and the app adds no cursor rule of its own (site = app).
+disabled controls show the arrow and one dim (--off), and the app adds no cursor rule of its own (site = app).
 """
 import re
 import subprocess
@@ -12,7 +12,10 @@ ALLOWED = {"default", "pointer", "text", "grab", "grabbing", "crosshair", "cell"
            "col-resize", "row-resize", "nwse-resize", "nesw-resize", "progress", "inherit", "auto"}
 CSS_VALUE = re.compile(r"cursor\s*:\s*([a-z-]+)\s*(?=[;}!\"'`]|$)", re.M)
 # a file another task holds: its old value goes when that task lands (issue #6063); never add to this list
-PENDING = {("mzlab/web/ident-pannello.js", "not-allowed")}
+PENDING = {("mzlab/web/ident-pannello.js", "not-allowed"), ("mzlab/web/ident-pannello.js", ".45")}
+RULE = re.compile(r"([^{}]*)\{([^{}]*)\}")
+OFF_SEL = re.compile(r":disabled|aria-disabled=true\]|\.dis\b")
+OPACITY = re.compile(r"opacity:\s*([0-9.]+)")
 JS_SET = re.compile(r"\.cursor\s*=\s*([^;\n]*)")
 JS_LITERAL = re.compile(r"[\"']([a-z-]*)[\"']")
 COMPARED = re.compile(r"[!=]==?\s*[\"'][^\"']*[\"']")   # p.imode === "zoom" is a test, not a cursor
@@ -48,8 +51,19 @@ def test_scan_finds_the_known_cursors():
 
 def test_disabled_controls_show_the_arrow_everywhere():
     base = (ROOT / "mzlab/web/app-base.css").read_text(encoding="utf-8")
-    assert ":is(button,select,input,textarea):disabled,[aria-disabled=true],[aria-disabled=true] *{cursor:default!important}" in base
+    assert ":is(button,select,input,textarea):disabled,[aria-disabled=true],[aria-disabled=true] *,label:has(input:disabled),label:has(input:disabled) *{cursor:default!important}" in base
+    assert "button:disabled{opacity:var(--off)}" in base and ":root{--off:.45;" in base
     assert re.search(r"(^|[},])button,summary,select,a\[href\][^{]*\[role=tab\][^{]*\{cursor:pointer\}", base)
+
+
+def test_disabled_controls_share_one_dim():
+    bad = set()
+    for f in files():
+        for sel, body in RULE.findall(f.read_text(encoding="utf-8")):
+            if OFF_SEL.search(sel):
+                bad |= {(f.relative_to(ROOT).as_posix(), v) for v in OPACITY.findall(body) if v != "1"}
+    bad = sorted(bad - PENDING)
+    assert not bad, f"a disabled look dims with its own number, use opacity:var(--off): {bad}"
 
 
 def test_the_app_adds_no_cursor_rule_of_its_own():

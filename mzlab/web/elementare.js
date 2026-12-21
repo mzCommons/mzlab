@@ -12,7 +12,7 @@ const ELEM = (() => {
 .cx-els th:nth-child(1){width:17%}.cx-els th:nth-child(2),.cx-els th:nth-child(3){width:19%}.cx-els th:nth-child(4){width:15%}.cx-els th:nth-child(5){width:21%}.cx-els th:last-child{width:calc(var(--cx-row) + 4px)}
 .cx-els input{width:100%!important;min-width:0;box-sizing:border-box;text-align:right}.cx-els td button{padding:0;width:var(--cx-row)}.cx-els td:last-child{text-align:center}
 .cx-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-3);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--line);align-items:center}
-.cx-pt{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;margin-top:4px}.cx-pt button{padding:1px 0;font-size:calc(11px*var(--tz,1));min-width:0;line-height:1.4}.cx-pt button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.cx-pt button:disabled{opacity:.3}
+.cx-pt{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;margin-top:4px}.cx-pt button{padding:1px 0;font-size:calc(11px*var(--tz,1));min-width:0;line-height:1.4}.cx-pt button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.cx-pt button:disabled{opacity:var(--off)}
 @media (pointer:coarse){.cx,.cx-els{--cx-row:40px}}`;
   document.head.appendChild(css0);
   const t = (k, p) => I18N.t(k, p);
