@@ -121,22 +121,10 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
     })
 }
 
-/// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file.
+/// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file. The list is the one of the
+/// readers (`cause_key`): a cause missing here would read back from a cached index as another cause than the first read named.
 pub(crate) fn static_cause(c: &str) -> &'static str {
-    use mzlab_core::readers as r;
-    [
-        r::TRUNCATED,
-        r::DAMAGED,
-        r::RAW_DAMAGED,
-        r::HEADER_DAMAGED,
-        r::AGILENT_DAMAGED,
-        r::WATERS_DAMAGED,
-        r::SPECTRUM_DAMAGED,
-        r::MEMBER_MISSING,
-    ]
-    .into_iter()
-    .find(|k| *k == c)
-    .unwrap_or(r::TRUNCATED)
+    mzlab_core::readers::cause_key(c).unwrap_or(mzlab_core::readers::TRUNCATED)
 }
 
 /// Makes `p` the partial read of this command (an index served from the cache).
