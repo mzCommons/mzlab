@@ -356,6 +356,7 @@
   },
   "STARTUP-WEIGHT-TRIM": {
     "branch": "claude/project-thread-fajgja",
+    "checkout": "2ab4260ab05b4297b129eaaf976c57c8",
     "created": 1797894345,
     "expires": 1797908745,
     "lease": 14400,
