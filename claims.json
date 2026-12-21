@@ -40,6 +40,7 @@
   },
   "BIOTRANSFORMER-FORMAT": {
     "branch": "claude/biotransformer-format",
+    "checkout": "e492b32996354781815f68fa236b9d6d",
     "created": 1797894390,
     "expires": 1797915990,
     "lease": 21600,
