@@ -2,5 +2,5 @@
 # Regenerate the hashed file: uv pip compile --universal --generate-hashes --python-version 3.13 tools/requirements-ci.in -o tools/requirements-ci.txt
 numpy
 playwright
-axe-playwright-python==0.1.9
-dmgbuild==1.6.5
+axe-playwright-python==0.1.10
+dmgbuild==2.0.0
