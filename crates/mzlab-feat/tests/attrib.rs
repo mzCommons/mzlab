@@ -14,7 +14,9 @@ fn samples(names: &[&str]) -> Vec<Sample> {
 }
 
 /// Rows `(mz, rt, [(state, area, apex)])`, one cell per file.
-fn table(rows: &[(f64, f64, Vec<(u8, f64, f32)>)]) -> Aligned {
+type Row = (f64, f64, Vec<(u8, f64, f32)>);
+
+fn table(rows: &[Row]) -> Aligned {
     let n = rows[0].2.len();
     let mut t = Aligned::with_capacity(n, rows.len());
     for (mz, rt, cells) in rows {
