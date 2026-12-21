@@ -179,6 +179,33 @@
     ],
     "seen": 1797845222
   },
+  "LIBSET-TABLE-MATCH": {
+    "branch": "claude/libset-table-match",
+    "created": 1797845304,
+    "expires": 1797859704,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_match.rs",
+      "crates/mzlab-cli/src/flow_tablematch.rs",
+      "crates/mzlab-cli/src/flow_tablematch_tests.rs",
+      "crates/mzlab-feat/src/steps/ident_spectra.rs",
+      "crates/mzlab-lib-wasm/src/matchset.rs",
+      "crates/mzlab-lib-wasm/src/matchset/flowset.rs",
+      "crates/mzlab-lib/src/flowmatch/filter.rs",
+      "crates/mzlab-lib/src/flowmatch/json.rs",
+      "crates/mzlab-lib/src/flowmatch/mod.rs",
+      "crates/mzlab-lib/src/flowmatch/set.rs",
+      "crates/mzlab-lib/tests/flowmatch_set.rs",
+      "docs/agenti/cli-passi.md",
+      "docs/agenti/flow-web.md",
+      "docs/agenti/rust-flow.md",
+      "docs/schemi/steps-cli-1.json",
+      "flow/lazy/flow-web-ident.js",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1797845304
+  },
   "METHOD-LOAD-AGILENT-M": {
     "branch": "claude/project-thread-9iqj5x",
     "checkout": "9d3a7e40c20b4422ae6bc00835938c8b",
