@@ -63,8 +63,9 @@ impl Sink for Target<'_> {
             return Err(mzlab_lib::Error::new("lib.dl.err.cancelled"));
         }
         if let Err(e) = self.file.write_all(data) {
+            let error = mzlab_lib::Error::new("lib.dl.err.io").with("detail", &e);
             self.io = Some(e);
-            return Err(mzlab_lib::Error::new("lib.dl.err.io"));
+            return Err(error);
         }
         self.hash.update(data);
         self.head.extend(data.iter().take(36 - self.head.len()));
