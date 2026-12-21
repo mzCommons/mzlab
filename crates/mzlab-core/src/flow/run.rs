@@ -188,6 +188,7 @@ fn error_record(e: &Error) -> ErrorRecord {
     ErrorRecord {
         error_key: e.key.to_string(),
         params: params.collect(),
+        files: Vec::new(),
     }
 }
 
@@ -234,10 +235,14 @@ fn settle(
             }
             Err(e) => {
                 act.cached = false;
-                act.error = Some(error_record(&e));
-                return (act, None);
+                // the first error is the one recorded; every failed input is named, so a caller can leave those files out
+                let err = act.error.get_or_insert_with(|| error_record(&e));
+                err.files.extend(item);
             }
         }
+    }
+    if act.error.is_some() {
+        return (act, None);
     }
     let (made, generated) = gather(inst, step, &outcomes, &names);
     act.generated = generated;
