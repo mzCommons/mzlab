@@ -3,6 +3,6 @@ pacchetto = "mzlab-flowplan-wasm"
 chiavi = { flowplan = 67 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 286720
-misura = 282830
-nota = "Flow plan compiler (flow auto: files, roles, presets, groups, decisions) as a module of its own, never in the page engine; the page fetches it in the background at low priority when idle and calls it only from the hidden Flow button"
+tetto = 344064
+misura = 341206
+nota = "Flow plan compiler (NEW module of 21 Dec 2026, #6287; 341,206 B after wasm-opt, cap = the smallest 4 KiB step above; nothing to move out: the size is the compiler itself, roles from names 27 kB, flow check 24 kB, plan group 22 kB, parse 12 kB, presets and texts 50 kB) (flow auto: files, roles, presets, groups, decisions) as a module of its own, never in the page engine; the page fetches it in the background at low priority when idle and calls it only from the hidden Flow button"
