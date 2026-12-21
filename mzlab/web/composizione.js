@@ -84,7 +84,7 @@ const COMP = (() => {
       $("#cmp-ms2get").onclick = () => { const t = ms2Text(); if (t) $("#cmp-ms2").value = t; else toast(I18N.t("comp.sc.ms2none")); };
       $("#cmp-load").onclick = () => { $("#cmp-els").value = presets[$("#cmp-pre").value] || $("#cmp-els").value; $("#cmp-els").dispatchEvent(new Event("input")); };
       $("#cmp-save").onclick = async () => { const n = await ask(I18N.t("comp.presetName"), ""); if (!n) return; const s = rd(); s.presets = { ...(s.presets || {}), [n]: $("#cmp-els").value }; wr(s); toast(I18N.t("comp.saved")); };
-      if (window.ELEM) { ELEM.bindEls($("#cmp-elt"), $("#cmp-els")); ELEM.bindPeriodic($("#cmp-ptb"), $("#cmp-els")); }
+      if (window.ELEM) ELEM.data().then(() => { if (!document.body.contains($("#cmp-elt"))) return; ELEM.bindEls($("#cmp-elt"), $("#cmp-els")); ELEM.bindPeriodic($("#cmp-ptb"), $("#cmp-els")); });
       // «representative elements»: the usual set of organic molecules
       $("#cmp-rep").onchange = () => { if ($("#cmp-rep").checked) { $("#cmp-els").value = presets[P_CHNO]; $("#cmp-els").dispatchEvent(new Event("input")); } };
       const go = async () => {

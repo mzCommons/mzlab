@@ -74,6 +74,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libdlg #lib-avail-list button{min-height:36px;color:var(--accent)}
     #libdlg .lib-ff{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0;padding:8px 0;border-bottom:1px solid var(--line)}#libdlg .lib-ff .go{margin-inline-start:auto;min-height:36px}
     @media(pointer:coarse){#libdlg .lib-ff .go{min-height:44px}}
+    #libdlg .lib-desc{display:block;max-inline-size:46ch;margin-top:1px;color:var(--muted);font-size:calc(11.5px*var(--tz,1));line-height:1.35;font-weight:400}
     #libdlg .lib-folder{margin-top:14px;color:var(--muted);font-size:calc(13px*var(--tz,1))}
     @media(pointer:coarse){#libdlg #lib-avail-list button{min-height:44px}}
     #libdlg :is(#lib-cont,#lib-reg){min-width:0;margin:0;padding:0;border:0;overflow:auto}
@@ -263,7 +264,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
   let /** @type {any} */ avail = null, busy = false;
-  let autoOn = true;       // the switch of the weekly update (LIB-UPDATE-AUTO), kept in the folder
   const active = new Set(), pending = new Set();   // ids being downloaded now / waiting for their turn   // the catalog from the worker: null until first loaded
   const mb = (/** @type {number} */ n) => fmtN(Math.round(n / 1e5) / 10);
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), local: I18N.t("lib.avail.st.local"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
@@ -289,18 +289,18 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       box.innerHTML = h`<p class="err">${e.message}</p>` + (links.length ? `<table>${links.join("")}</table>` : "");      // the links need no catalogue
     }
   }
-  const linkRow = (/** @type {Bag} */ l) => `<tr title="${EHt(l.tip)}"><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer">${EHt(l.name)} ${l.out}</a></td><td></td><td></td></tr>`;
+  const descLine = (/** @type {string | undefined} */ t) => t ? `<span class="lib-desc">${EHt(t)}</span>` : "";      // the one line of the catalogue under a name (nothing for an old catalogue without it)
+  const linkRow = (/** @type {Bag} */ l) => `<tr title="${EHt(l.tip)}"><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer">${EHt(l.name)} ${l.out}</a>${descLine(l.why)}</td><td></td><td></td></tr>`;
   async function loadLinks(/** @type {string[]} */ ids) { try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
   // no automatic catalogue (development server): the web links still show, they need no catalogue
   async function showLinksOnly() {
     const box = /** @type {any} */ (document.getElementById("libdlg")).querySelector("#lib-avail-list");
     await loadLinks([]); const rows = webLinks.map(linkRow); box.innerHTML = rows.length ? `<table>${rows.join("")}</table>` : "";
   }
-  // the weekly update of the libraries already installed: the plan only names the changed ones (once a week, never with the switch off), the download is the one of a click
+  // the weekly update of the libraries already installed (always on, no switch): the plan only names the changed ones (once a week), the download is the one of a click
   async function autoUpdate() {
     if (busy || !avail) return;
     let r; try { r = T() ? await nativeJson("lib_auto_plan") : await call("autoplan", { cached: true }); } catch (_) { return; }      // a failed check says nothing: the list above shows what can be updated
-    if (autoOn !== r.on) { autoOn = r.on; renderAvail(); }
     /** @type {any} */ (document.getElementById("libdlg")).dataset.auto = r.skipped || (r.ids.length ? "update" : "current");      // what the check decided (the tests wait on it)
     const ids = (r.ids || []).filter((/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id));
     if (ids.length) downloadTicked(ids, true);
@@ -311,15 +311,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const tip = (/** @type {Bag} */ p) => [I18N.t("lib.avail.tip", { n: fmtN(p.spectra), mb: mb(p.size), v: p.version }), p.license, p.attribution, p.source_url].filter(Boolean).join("\n");
     // each library once: what is already loaded is in the list above, so only what can still be downloaded is here; the badge says why a row is not plain «new»
     const rows = A.cat.libraries.filter((/** @type {Bag} */ p) => (st.get(p.id) || "new") !== "installed").map((/** @type {Bag} */ p) => { const s = st.get(p.id) || "new";
-      return `<tr title="${EHt(tip(p))}"><td>${EHt(p.name)}</td><td class="num">${mb(p.size)} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
+      return `<tr title="${EHt(tip(p))}"><td>${EHt(p.name)}${descLine(p.description)}</td><td class="num">${mb(p.size)} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
     const links = webLinks.map(linkRow);
     const ext = A.cfg && A.cfg.external ? A.cat.external : [];
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
     const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
-    const aon = `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.auto.on.title"))}"><input type="checkbox" id="lib-auto"${autoOn ? " checked" : ""}> ${I18N.t("lib.auto.on")}</label>`;
-    const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
+    const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || e.description || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
         box.innerHTML = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
-      + aon + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
+      + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
       if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
@@ -328,8 +327,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     });
     import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
     import("./libreria-zip.js").then(m => m.mount(d.querySelector("#lib-zip"), { T, errText, refresh, reload: async () => { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } })).catch(() => {});      // «Install from file…» (app only)
-    const ab = d.querySelector("#lib-auto");
-    if (ab) ab.onchange = async () => { try { autoOn = (T() ? await nativeJson("lib_auto_set", { on: ab.checked }) : await call("autoset", { on: ab.checked })).on; } catch (_) { ab.checked = !ab.checked; } };
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
       try { await T().invoke("lib_set_external", { on: xb.checked }); A.cfg = await T().invoke("lib_get_config"); } catch (_) { xb.checked = !xb.checked; return; }

@@ -1,6 +1,6 @@
 // @ts-check
-// «Formula analysis» card of Draw (`#anal-card`, a closed <details>): formula, exact, nominal and average mass, mass % and, on a click, the theoretical
-// isotope pattern of the drawn structure. Every number comes from the Rust `analysis/1` (`analysis` of the grafo .wasm, `feat/grafo` with kind "analysis" in
+// «Formula analysis» card of Draw (`#anal-card`, a closed <details>): average mass, the theoretical isotope pattern of the drawn structure (always shown
+// once the card is open) and the mass % in a folded box; the formula and the exact masses are in the summary above the tabs. Every number comes from the Rust `analysis/1` (`analysis` of the grafo .wasm, `feat/grafo` with kind "analysis" in
 // the app, `mzlab-cli mol anal`); this module only draws. The pattern is theory for the formula, never compared with a spectrum; Composition does the scoring.
 import { loadWasm } from "./disegno-frammenti.js";
 import { atomOf, formulaParts } from "./disegno-etichette.js";
@@ -53,28 +53,23 @@ function chartSvg(/** @type {Stick[]} */ p, /** @type {string} */ xl, /** @type 
 export function mount(/** @type {Helpers} */ h) {
   const card = /** @type {HTMLDetailsElement | null} */ (document.getElementById("anal-card")), body = document.getElementById("anal-body");
   if (!card || !body) return { refresh: () => {} };
-  let lastKey = "", run = 0, showPattern = false, /** @type {any} */ cur = null;
+  let lastKey = "", run = 0, /** @type {any} */ cur = null;
   const t = h.t;
   function render() {
     if (!body) return;
     if (!cur) return;
     if (cur.error) { body.innerHTML = note(cur.error); return; }
     const s = cur.structure, ion = s.charge !== 0, xl = ion ? "m/z" : t("draw.anal.mass");
-    const row = (/** @type {string} */ k, /** @type {string} */ v) => `<tr><th scope="row" style="text-align:left;font-weight:400">${esc(t(k))}</th><td class="num">${v}</td></tr>`;
-    let html = `<div style="display:flex;gap:6px;align-items:center;margin:2px 0 4px"><span id="anal-formula" style="flex:1;font-size:calc(15px*var(--tz,1))">${formulaHtml(s)}</span>`
-      + `<button type="button" class="sm" id="anal-copy" data-text="${esc(s.text)}" style="min-height:24px">${esc(t("draw.anal.copy"))}</button></div>`
-      + `<table class="sm" id="anal-nums">${row("draw.anal.monoisotopic", s.mass.toFixed(5))}${ion ? row("draw.anal.mz", s.mz.toFixed(5)) : ""}${row("draw.anal.nominal", String(s.nominal))}${row("draw.anal.average", cur.average.toFixed(4))}</table>`
-      + `<table class="sm" id="anal-comp" style="margin-top:4px"><caption style="text-align:left;font-weight:600">${esc(t("draw.anal.composition"))}</caption><tr><th scope="col">${esc(t("draw.anal.element"))}</th><th scope="col" class="num">${esc(t("draw.anal.count"))}</th><th scope="col" class="num">${esc(t("draw.anal.pct"))}</th></tr>`
-      + cur.composition.map((/** @type {any} */ c) => `<tr><td>${esc(c.el)}</td><td class="num">${c.count}</td><td class="num">${c.pct.toFixed(2)}</td></tr>`).join("") + "</table>"
-      + `<button type="button" id="anal-show" aria-expanded="${showPattern}" aria-controls="anal-pattern" style="margin-top:6px;min-height:24px">${esc(t(showPattern ? "draw.anal.hide" : "draw.anal.show"))}</button>`;
+    // What the summary above already says (formula, exact and nominal mass, m/z) is not repeated: only the average weight, the pattern and the composition.
     const W_ = /** @type {any} */ (window), hr = !!(W_.HR && W_.COMP && W_.E && W_.HR.anyHr(W_.E.files));
-    if (showPattern) {
-      const title = t("draw.anal.title", { formula: s.text });
-      html += `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(title)}</div>`
-        + chartSvg(cur.pattern, xl, t)
-        + `<div class="bar" style="margin-top:4px"><button type="button" class="sm" id="anal-table" style="min-height:24px">${esc(t("draw.anal.table"))}</button>`
-        + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>";
-    }
+    const comp = `<tr><th scope="col">${esc(t("draw.anal.element"))}</th><th scope="col" class="num">${esc(t("draw.anal.count"))}</th><th scope="col" class="num">${esc(t("draw.anal.pct"))}</th></tr>`
+      + cur.composition.map((/** @type {any} */ c) => `<tr><td>${esc(c.el)}</td><td class="num">${c.count}</td><td class="num">${c.pct.toFixed(2)}</td></tr>`).join("");
+    const html = `<table class="sm" id="anal-nums"><tr><th scope="row" style="text-align:left;font-weight:400">${esc(t("draw.anal.average"))}</th><td class="num">${cur.average.toFixed(4)}</td></tr></table>`
+      + `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(t("draw.anal.title", { formula: "\u0001" })).replace("\u0001", formulaHtml(s))}</div>`
+      + chartSvg(cur.pattern, xl, t)
+      + `<div class="bar" style="margin-top:4px"><button type="button" class="sm" id="anal-table" style="min-height:24px">${esc(t("draw.anal.table"))}</button>`
+      + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>"
+      + `<details id="anal-comp-box" style="margin-top:4px"><summary class="sm" style="font-weight:600;min-height:24px">${esc(t("draw.anal.composition"))}</summary><table class="sm" id="anal-comp">${comp}</table></details>`;
     body.innerHTML = html;
   }
   /** the data of the chart, for TDATI */
@@ -85,9 +80,7 @@ export function mount(/** @type {Helpers} */ h) {
   }
   body.addEventListener("click", e => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (!b || !cur || cur.error) return;
-    if (b.id === "anal-copy") h.copy(b.dataset.text || "");
-    else if (b.id === "anal-show") { showPattern = !showPattern; render(); const n = document.getElementById("anal-show"); if (n) n.focus(); }
-    else if (b.id === "anal-table") h.table(tableOf());
+    if (b.id === "anal-table") h.table(tableOf());
     else if (b.id === "anal-comp-go") { const io = cur.ions[0]; /** @type {any} */ (window).COMP.open({ mz: io.mz, ion: io.ion, polarity: /-$/.test(io.ion) ? "negative" : "positive" }); }
   });
   body.addEventListener("keydown", e => {

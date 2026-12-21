@@ -1,6 +1,6 @@
 """The chromatograms of a .wiff sample on the site equal those of `mzlab-cli file convert`, byte for byte (synthetic pairs of tools/wiff_cromatogrammi.py: Full Scan
-and MRM experiments in one sample, two MRM experiments, Full Scan alone): one TIC per experiment with data (`TIC sample=N period=1 experiment=E` when
-there are several), after an MRM TIC its BPC and SRM chromatograms, the BPC of each Full Scan experiment last. The engine (mzlab-wasm, `native_to_mzml`)
+and MRM experiments in one sample, two MRM experiments, Full Scan alone): one `TIC` and one `BPC` for the sample (a point for every index row of all
+its experiments), then the SRM chromatograms. The engine (mzlab-wasm, `native_to_mzml`)
 against the CLI, with the same compression; their data arrays (time, intensity) byte for byte. The readers module (`sciex`) against the CLI, whole mzML:
 the enhanced product-ion, precursor-ion and neutral-loss experiments with a TIC and a BPC, MS3 with a TIC only (`variante` of tools/wiff_riferimento.py, tools/wiff_modes.py).
 Skipped without cargo, wasm-bindgen or node."""
@@ -63,7 +63,7 @@ def test_the_chromatograms_are_those_of_convert_byte_for_byte(work, name):
         assert arrays(e) == arrays(c), (e[:600], c[:600])
 
 
-MODULE = {"variante": ["TIC", "TIC", "TIC", "TIC", "BPC", "BPC", "BPC", "BPC"], "MS3": ["TIC"], "NL": ["TIC", "BPC"], "MRM": ["TIC", "BPC", "SRM", "SRM", "SRM"]}
+MODULE = {"variante": ["TIC", "BPC"], "MS3": ["TIC"], "NL": ["TIC", "BPC"], "MRM": ["TIC", "BPC", "SRM", "SRM", "SRM"]}
 
 
 @pytest.fixture(scope="module")

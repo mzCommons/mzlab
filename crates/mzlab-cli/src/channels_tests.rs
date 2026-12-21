@@ -305,7 +305,7 @@ fn each_sample_of_a_wiff_has_the_channels_of_its_mzml() {
 }
 
 /// The device traces of a `.wiff` (`dispositivi` of `tools/wiff_riferimento.py`: two pressures, a flow, a temperature) are `an:` channels, the same the
-/// converted mzML lists; `trace chrom --id an:1` of the mzML gives the column pressure (2000 psi, shown in bar).
+/// converted mzML lists; `trace chrom --id an:2` of the mzML gives the column pressure (2000 psi, shown in bar).
 #[test]
 fn the_device_traces_of_a_wiff_are_the_analog_channels_of_its_mzml() {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_canali_dev_{}", std::process::id()));
@@ -343,7 +343,8 @@ fn the_device_traces_of_a_wiff_are_the_analog_channels_of_its_mzml() {
         );
     }
     assert!(!list.contains("Empty"), "{list}");
-    let one = fch_trace(&mzml, "an:1");
+    // the index of a trace is its place in the chromatogram list: after the TIC and the BPC
+    let one = fch_trace(&mzml, "an:2");
     assert_eq!(one.code, 0, "{}", one.stderr);
     let one = String::from_utf8(one.stdout).unwrap();
     assert!(

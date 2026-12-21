@@ -25,32 +25,30 @@ try:
             assert {"lb-card", "prop-card", "cut-card", "mech-card", "chk-card", "cip-card", "anal-card", "keys-card", "tools-card"} <= {s[0] for s in rest}, st
             assert all(s[2] < 60 for s in rest), st                                       # a folded card is its title row
             grp = pg.evaluate("[...document.querySelectorAll('#an-grp > .card:not([hidden])')].map(c => c.id)")
-            assert grp[:4] == ["anal-card", "prop-card", "cip-card", "chk-card"], grp
+            assert grp[:2] == ["anal-card", "prop-card"] and not {"cip-card", "chk-card", "sub-card"} & set(grp), grp   # the rare cards are in the Editor menu
             assert pg.get_by_role("tablist", name="Analyse the structure").is_visible()
             assert pg.get_by_role("tab", name="Structure", selected=True).is_visible()
-            assert pg.is_visible("#anal-card") and pg.is_visible("#lb-card")
+            assert pg.is_visible("#anal-card") and not pg.is_visible("#lb-card")
             assert not pg.is_visible("#cut-card") and not pg.is_visible("#mech-card")
-            assert ids[-4:] == ["keys-card", "tools-card", "lb-card", "exp-card"], ids   # footer in tab order
+            want = ["keys-card", "tools-card", "lb-card", "sub-card", "chk-card", "cip-card", "exp-card"]
+            assert [i for i in ids if i in want] == [i for i in want if i in ids] and ids[-1] == "exp-card", ids   # the Editor menu, then export, in tab order
             assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-open") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
             assert pg.locator("#quick-card .rq-tg, #quick-card h2").count() == 0 and "Quick draw" not in pg.inner_text("#quick-card"), "the compound search has no header and no fold"
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
         step("first visit: the compound search without a header, export visible, the analysis tools a folded list", defaults)
         def footer():
             pg.click("#draw-editor")
-            assert pg.is_visible("#tools-card summary") and not pg.is_visible("#lb-f")
+            assert pg.is_visible("#tools-card summary") and pg.is_visible("#lb-card .rq-tg") and not pg.is_visible("#lb-f")
+            assert all(pg.is_visible(s) for s in ("#chk-card .rq-tg", "#cip-card .rq-tg")), "the check and the stereodescriptors are in the menu"
             pg.focus("#tools-card summary"); pg.keyboard.press("Escape")
             assert pg.evaluate("document.activeElement.id") == "draw-editor"
             assert not pg.is_visible("#tools-card summary")
-            pg.click("#lb-card .rq-tg")
-            assert pg.is_visible("#lb-f")
-            pg.click("#draw-editor")
-            assert pg.is_visible("#keys-card summary") and not pg.is_visible("#lb-f")
-            pg.click("#draw-editor")
-            pg.click("#lb-card .rq-tg"); pg.focus("#lb-f"); pg.keyboard.press("Escape")
-            assert pg.evaluate("document.activeElement.matches('#lb-card .rq-tg')")
-            assert not pg.is_visible("#lb-f")
+            pg.click("#draw-editor"); pg.click("#lb-card .rq-tg")
+            assert pg.is_visible("#lb-f") and pg.is_visible("#keys-card summary"), "opening Labels keeps the menu"
+            pg.focus("#lb-f"); pg.keyboard.press("Escape")
+            assert pg.evaluate("document.activeElement.id") == "draw-editor" and not pg.is_visible("#lb-f")
             pg.evaluate("localStorage.removeItem('mzlab.draw.tabs')")
-        step("footer disclosures share space and Escape restores focus", footer)
+        step("the Editor menu holds the rare cards and Escape restores focus", footer)
         def no_prose():
             for cid, key in (("cut-card", "draw.cut.help"), ("mech-card", "draw.mech.help"), ("chk-card", "draw.check.intro"), ("cip-card", "draw.cip.intro")):
                 txt = pg.evaluate(f"I18N.t('{key}')")
@@ -109,7 +107,7 @@ try:
             pg.evaluate(f"{KJ}.setMolecule('CCO')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 3")
             pg.evaluate("import('./static/disegno-verifica.js').then(m => m.checkNow())")      # «Controlla»: its status line is the result
             wait_for_js(pg, "document.querySelector('#chk-card .rq-tg').getAttribute('aria-expanded') === 'true'", timeout=30000)
-            pg.click("#chk-card .rq-tg"); assert exp(pg, "chk-card") == "false"
+            open_editor(pg); pg.click("#chk-card .rq-tg"); assert exp(pg, "chk-card") == "false"
             pg.reload(); wait_for_js(pg, "!!document.querySelector('#v-draw aside[data-rq]')", timeout=60000)
             assert exp(pg, "chk-card") == "false"                                          # opened by a result, not by the student: not stored
         step("a result in a folded card opens it, without storing it", result)
@@ -152,11 +150,11 @@ try:
             pg.evaluate(f"{KJ}.setMolecule('CCO')")
             wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 3")
             pg.evaluate(f"{KJ}.editor.selection(null)")
-            pg.click("#sub-open")
+            open_editor(pg); pg.click("#sub-open")
             pg.wait_for_selector("#sub-run")
             assert "whole drawing (3 atoms)" in pg.inner_text("#sub-query")
             assert not pg.is_visible("#sub-open")
-            assert pg.evaluate("document.querySelector('#sub-card').nextElementSibling.id") == "cip-card"
+            assert pg.evaluate("document.querySelector('#sub-card').nextElementSibling.id") == "chk-card"
         step("substructure shortcut uses the current drawing and opens one search row", substructure)
 finally:
     r.close()

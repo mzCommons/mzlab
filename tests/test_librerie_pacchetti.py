@@ -194,6 +194,15 @@ def test_the_catalog_file_and_the_external_sources(tmp_path, zip_path):
     assert len(lp.ZIP_SHA256) == 64 and lp.VERSION in lp.ZIP_URL
 
 
+def test_every_source_and_every_package_has_the_one_line_of_the_window(tmp_path, zip_path):
+    _, out = go(tmp_path, zip_path)
+    cat = json.loads((out / "catalogo.json").read_text(encoding="utf-8"))
+    line = {f["id"]: f["description"] for f in cat["sources"]}
+    assert all(line.values()) and len(line) == len(cat["sources"])
+    # a package says the same as its source: the window, the app and `mzlab-cli lib default` all read the line from the package
+    assert cat["libraries"] and all(p["description"] == line[p["id"]] for p in cat["libraries"])
+
+
 def test_a_wrong_download_hash_stops_the_build(tmp_path, monkeypatch):
     def fake(url, dest, want):
         dest.write_bytes(b"not the release")
@@ -218,7 +227,8 @@ def test_the_hand_written_catalog_passes_its_check_and_the_check_catches_mistake
     assert lp.check_sources(sources) == []
     first = sources[0]
     for change, text in (({"mode": "site", "license": "CC-BY-NC-4.0"}, "free licence"), ({"mode": "external", "download": None}, "https download"),
-                         ({"verified": None}, "date"), ({"id": sources[1]["id"]}, "repeated"), ({"sha256": "abc"}, "malformed")):
+                         ({"verified": None}, "date"), ({"id": sources[1]["id"]}, "repeated"), ({"sha256": "abc"}, "malformed"),
+                         ({"description": ""}, "description"), ({"description": "Two lines.\nHere they are, really."}, "description"), ({"description": "No full stop at the end of this line"}, "description")):
         bad = lp.check_sources([{**first, **change}, *sources[1:]])
         assert any(text in b for b in bad), (change, bad)
     assert lp.check_sources([{k: v for k, v in first.items() if k != "kind"}]) != []

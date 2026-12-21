@@ -17,12 +17,12 @@ The component has no reading logic. The caller gives the rows; what a text means
 - ↑ ↓ move the mark and wrap round. With the list closed they open it.
 - Enter uses the marked row. With no marked row the key goes on to the page (the dialog, the Draw button).
 - Esc closes the list only. A second Esc clears the field. In a `<dialog>` the second Esc closes the dialog instead (owner's rule: everything closes with Esc; `clearOnEsc` overrides). The search box keeps its own Esc: it closes the whole box (`before` hook).
-- Tab accepts the marked row and the focus stays in the field. The search box uses `tab: "mark"`: Tab and Shift+Tab move the mark, because a pick there runs a command.
+- Tab accepts the marked row and the focus stays in the field. The search box uses `tab: "mark"`: Tab and Shift+Tab move the mark, because a pick there runs a command. On a result with actions Tab or → opens them instead (`search-actions.md`).
 - A click or a tap on a row picks it; the field keeps the focus.
 
 ## Options (all optional except one of `rows`, `query`)
 `rows(q)` rows for the trimmed text, with the part from `[` on cut away (the adduct). `query(text, api)` the free form: return the rows, or call `api.show(rows)` yourself.
-`render(row, li)` fills a row (default: `name` and `formula`). A row `{heading}` is a title, `{dis: "reason"}` a grey row that does nothing.
+`render(row, li)` fills a row (default: `name` and `formula`). A row `{heading, act: {label, run}}` is a title, with a small button at its end when `act` is there;  `{dis: "reason"}` a grey row that does nothing.
 `text(row)` what a pick writes. `pick(row, i)` replaces the default pick; return `"keep"` to keep the list open. `kind` names the history. `min`, `delay`, `skip(q)`.
 `count(n)` and `none` are what a screen reader hears. `list`, `status`, `optionId(i)`, `id`, `cls`, `label` reuse the elements and ids a page already has. `autoMark`, `tab`, `before(e)`, `blur` (a list the component made stays when the field loses the focus: closing it would move the buttons under the click; a list the page gave closes).
 

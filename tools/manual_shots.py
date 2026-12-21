@@ -16,6 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests_e2e"))
 from lib import Run, open_first, ready, sync_playwright, wait_for_js, stage  # noqa: E402
+from manual_shots_hr import SHOTS as HR_SHOTS  # noqa: E402  (series views and MS2 comparison)
+from manual_shots_draw import SHOTS as DRAW_SHOTS  # noqa: E402  (Draw cards)
 
 OUT = ROOT / "docs" / "manual" / "img"
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -23,6 +25,8 @@ FULL = sorted(EX.glob("FullScan-*.mzML"))
 MRM = sorted(EX.glob("MRM-Std-*.mzML"))
 HR = sorted(EX.glob("HRMS-*.mzML"))
 VIEW = {"width": 1400, "height": 900}
+# no transition or caret in a picture: a button caught half way through its hover fade made two runs differ by a few pixels
+STILL = "*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }"
 
 
 def panel(pg, kind: str, name: str) -> None:
@@ -172,7 +176,7 @@ def shot_draw(pg) -> None:
     pg.screenshot(path=str(OUT / "draw.png"))
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw}
+SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
 
 
 def main(names: list[str]) -> int:
@@ -183,6 +187,7 @@ def main(names: list[str]) -> int:
         try:
             with sync_playwright() as p:
                 pg = r.page(p, viewport=VIEW, flow_hidden=True)      # Flow stays hidden, as users see it
+                pg.add_style_tag(content=STILL)
                 SHOTS[name](pg)
                 print(f"{name}: ok", file=sys.stderr)
         except Exception as e:  # one picture failing leaves the others

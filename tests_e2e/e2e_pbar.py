@@ -2,7 +2,7 @@
 One toolbar with a chip (number, kind, file) that follows the selected panel (click or keys 1-9),
 the common buttons (fit, download, expand, ruler, log, smoothing, zoom link) work on that panel from the bar and leave the header (expand and close stay in both), a panel with a non-default state shows a dot chip in its header, a click on empty space keeps the selection, the first panel is selected when none is."""
 # covers: mzlab/web/pbar.js, mzlab/web/azioni-barra.js, tests_e2e/lib.py, mzlab/web/settings.js, mzlab/web/explore.js, mzlab/web/pannelli.js
-import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
@@ -48,6 +48,25 @@ try:
             assert aria.count(" · ") >= 1, aria
             pg.evaluate("E.files.forEach(f => { f.gone = false; })"); pg.evaluate("setActive(E.active)")
         step("the chip names the file only when several files are loaded; the accessible name keeps it", chip_file)
+        def chip_long():
+            # a long name: the chip takes the room the bar leaves it and cuts in the MIDDLE (the end of a name tells files apart); the tooltip has it whole
+            assert pg.evaluate("plotFiles(E.active).length === 1"), "needs a panel of one file"
+            long = "Po3_Gassi_Dilution3_AM_OA_ddaPOS_replicate_final_QC03_extra_run"
+            old = pg.evaluate("(()=>{const f=plotFiles(E.active)[0];const o=f.label;f.label=%s;setActive(E.active);return o})()" % json.dumps(long))
+            try:
+                wait_for_js(pg, "document.querySelector('#pbar .pbchip').textContent.endsWith(%s)" % json.dumps(long))
+                c = pg.evaluate("(()=>{const c=document.querySelector('#pbar .pbchip'),a=c.querySelector('.pbf-a'),b=c.querySelector('.pbf-b');return {w:c.getBoundingClientRect().width,cut:a.scrollWidth>a.clientWidth,tail:b&&b.textContent,tip:c.title,tools:document.querySelector('#pbar [data-a=fit]').getBoundingClientRect().x}})()")
+                assert c["cut"] and c["tail"] == long[-10:], c
+                assert long in c["tip"], ("the tooltip names the whole file", c["tip"])
+                assert c["w"] > 250, ("the chip uses the free room, not a fixed 20ch", c["w"])
+                pg.evaluate("plotFiles(E.active)[0].label = 'sample A'; setActive(E.active)")
+                wait_for_js(pg, "document.querySelector('#pbar .pbchip').textContent.endsWith('sample A')")
+                c2 = pg.evaluate("({cut:(a=>a.scrollWidth>a.clientWidth)(document.querySelector('#pbar .pbf-a')),b:!!document.querySelector('#pbar .pbf-b'),tools:document.querySelector('#pbar [data-a=fit]').getBoundingClientRect().x})")
+                assert not c2["cut"] and not c2["b"], c2
+                assert abs(c2["tools"] - c["tools"]) < 1, ("the tools do not move with the label", c, c2)
+            finally:
+                pg.evaluate("(()=>{plotFiles(E.active)[0].label=%s;setActive(E.active)})()" % json.dumps(old))
+        step("a long file name fills the chip and is cut in the middle, whole in the tooltip", chip_long)
         def buttons():
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
             kind = pg.evaluate("E.active.type"); assert kind in ("chrom", "xic", "mrm"), kind

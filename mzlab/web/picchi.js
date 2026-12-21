@@ -234,10 +234,8 @@ const lastMs2 = () => {
   const p = specHere((/** @type {Bag} */ a) => a.hrp && window.DDA), q = p && p._pm != null ? DDA.ms2For(p, p._pm)[0] : null;
   return q ? { p, j: q.j } : null;
 };
-function hoverMark(/** @type {Pannello} */ p, /** @type {number} */ px) {
-  if (!p._a || p._a.markN == null || markLvl(p) > 1) { if (p._mk != null) { p._mk = null; drawSoon(p); } return; }
-  const l = (p._a.lbls || []).find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && Math.abs(px - (b.peakX ?? b.x + b.w / 2)) <= 9), k = l ? (l.fl != null ? l.fl : "n" + l.nb[0]) : null;
-  if (k !== (p._mk ?? null)) { p._mk = k; drawSoon(p); }
+function hoverMark(/** @type {Pannello} */ p, /** @type {number} */ _px) {     // state 1 and off: the pointer listener of dda-marcatori.js (`hover`) shows the triangle
+  if (p._a && p._a.markN != null && markLvl(p) > 1 && p._mk != null) { p._mk = null; drawSoon(p); }
 }
 // The window of a spectrum holds no scan of the kind shown (DDA, MS1/MS2 filters): the window moves to the nearest scan of that kind (on a tie the earlier one)
 // and the cursor of the chromatogram it follows snaps to it. False only when the file has no such scan at all, or when a newer drawing (`tok`) moved the window meanwhile.

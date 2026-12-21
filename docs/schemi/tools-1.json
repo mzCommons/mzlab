@@ -3009,7 +3009,18 @@
             "properties":{
               "step":{"const":"table.compare@1"},
               "name":{
-                "enum":["ref","blank","quantity","factor","pseudocount","pseudocount_rule","floor","rho_min","states"]
+                "enum":[
+                  "ref",
+                  "blank",
+                  "quantity",
+                  "factor",
+                  "pseudocount",
+                  "pseudocount_rule",
+                  "floor",
+                  "rho_min",
+                  "response_band",
+                  "states"
+                ]
               },
               "value":{
                 "anyOf":[
@@ -3043,6 +3054,12 @@
                     "minimum":0,
                     "maximum":1,
                     "description":"Spearman rho over time that makes a rise or a fall (default 0.5)"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "description":"A file under this response, or over its inverse, is named in warnings (default 0.5)"
                   },
                   {
                     "type":"string",
@@ -3339,7 +3356,9 @@
           {
             "properties":{
               "step":{"const":"table.kinetic_class@1"},
-              "name":{"enum":["quantity","factor","pseudocount","pseudocount_rule","floor","drop","columns"]},
+              "name":{
+                "enum":["quantity","factor","pseudocount","pseudocount_rule","floor","drop","response_band","columns"]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -3370,6 +3389,13 @@
                     "maximum":1,
                     "default":0.5,
                     "description":"A course that peaks inside the series and ends at or below this fraction of its peak is a bell"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"A file under this response, or over its inverse, is named in warnings"
                   },
                   {
                     "enum":["off","on"],

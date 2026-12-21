@@ -1,0 +1,82 @@
+"""The header is the title bar, in Chromium without Tauri and without the engine: a press on any part of the header that is not a control (the free space of the tab strip and of the
+toolbar included, the first second after the start included) asks the window to drag, a press on a control, a menu or a window button does not, a double click zooms, and in full screen
+neither happens. Windows and macOS user agents, wide and narrow window. Dragging itself needs a real pointer in the real window (macOS, Windows): this checks what the header asks of the window. Run from the repository root:
+  python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_titlebar.py"""
+import re, sys, threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tests_e2e"))
+import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
+DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + (str(e) or repr(e))[:900]))
+if not (DIST / "index.html").exists():
+    print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+PORT = 8866
+page = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Quiet, directory=str(DIST)))
+threading.Thread(target=page.serve_forever, daemon=True).start()
+FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", "[]")
+# the fake window answers like the real one and writes down what the header asked of it
+RECORD = """(() => { const g = window.__TAURI__.window.getCurrentWindow; window.__WIN = [];
+  window.__TAURI__.window.getCurrentWindow = () => ({ ...g(), startDragging: async () => { window.__WIN.push('drag'); }, toggleMaximize: async () => { window.__WIN.push('zoom'); },
+    isMaximized: async () => false, minimize: async () => {}, onResized: () => {} }); })();"""
+# every point along the line of an element: what is there, and is it a control (a button, a menu...) or free space
+SCAN = """(sel) => { const e = document.querySelector(sel).getBoundingClientRect(), y = e.top + e.height / 2, out = [];
+  for (let x = Math.ceil(e.left) + 1; x < e.right - 1; x += 5) { const t = document.elementFromPoint(x, y);
+    out.push([x, y, !!(t && t.closest('button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],#win-ctl'))]); } return out; }"""
+CTL_AT = "([x, y]) => { const t = document.elementFromPoint(x, y); return !!(t && t.closest('button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],#win-ctl')); }"
+UA = {"windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+      "mac": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for system, ua in UA.items():
+            for width in (1440, 700):
+                ctx = b.new_context(user_agent=ua, viewport={"width": width, "height": 800})
+                ctx.add_init_script(FAKE); ctx.add_init_script(RECORD)
+                ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
+                ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
+                pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
+                pg.goto(f"http://127.0.0.1:{PORT}/index.html")
+                pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
+                # the toolbar is empty without the engine: give it controls and a free gap, as in the app
+                pg.evaluate("document.getElementById('stbar').innerHTML = '<button>Files</button><button>Libraries</button><span style=\"width:40px\"></span><button>Search</button>'")
+                tag = f"{system} {width}px: "
+                def points(sel, control, system=system):
+                    for x, y, is_ctl in pg.evaluate(SCAN, sel):
+                        if is_ctl != control: continue
+                        if pg.evaluate(CTL_AT, [x, y]) != control: continue                     # a click on a button can change the page (Data / Drawing): look again just before
+                        pg.evaluate("window.__WIN.length = 0"); pg.mouse.click(x, y)
+                        got = pg.evaluate("window.__WIN.slice()")
+                        assert (got == []) == control, f"{sel} at {x},{y}: control={control}, the window was asked for {got}"
+                for sel in ("#stbar", "#nav", "header"):
+                    step(tag + f"free space of {sel} drags, controls keep their click", partial(lambda s: (points(s, False), points(s, True)), sel))
+                def double():
+                    x, y, _ = next(q for q in pg.evaluate(SCAN, "#stbar") if not q[2])
+                    pg.evaluate("window.__WIN.length = 0"); pg.mouse.dblclick(x, y)
+                    assert "zoom" in pg.evaluate("window.__WIN"), "a double click on free space must zoom"
+                    bx, by, _ = next(q for q in pg.evaluate(SCAN, "#stbar") if q[2])
+                    pg.evaluate("window.__WIN.length = 0"); pg.mouse.dblclick(bx, by)
+                    assert "zoom" not in pg.evaluate("window.__WIN"), "a double click on a button must not zoom"
+                step(tag + "double click on free space zooms, not on a button", double)
+                def fullscreen():
+                    pg.evaluate("document.documentElement.classList.add('desk-fs')")
+                    x, y, _ = next(q for q in pg.evaluate(SCAN, "#stbar") if not q[2])
+                    pg.evaluate("window.__WIN.length = 0"); pg.mouse.click(x, y); pg.mouse.dblclick(x, y)
+                    assert pg.evaluate("window.__WIN") == [], "in full screen the header is no title bar"
+                step(tag + "in full screen the header neither drags nor zooms", fullscreen)
+                ctx.close()
+        b.close()
+finally:
+    page.shutdown()
+for n, s in steps: print("  ", (n, s))
+fails = [n for n, s in steps if s != "ok"]
+print("PASS" if not fails else "FAIL: " + ", ".join(fails)); sys.exit(1 if fails else 0)
