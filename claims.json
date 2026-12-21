@@ -48,27 +48,6 @@
     ],
     "seen": 1797881995
   },
-  "FLOW-LEVELS": {
-    "branch": "claude/flow-levels",
-    "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
-    "created": 1797882888,
-    "expires": 1797897288,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_level",
-      "crates/mzlab-feat/src/steps/ident_annot.rs",
-      "crates/mzlab-feat/tests/flow_level_states.rs",
-      "docs/agenti/levels.md",
-      "docs/schemi/tools-1.json",
-      "docs/schemi/tools-demo-1.json",
-      "proxy/build-allowlist.mjs",
-      "proxy/test/body.test.mjs",
-      "tests/data/assist/reg/fuori_tema.jsonl",
-      "tests/data/llm/demo/body.sha256"
-    ],
-    "seen": 1797882888
-  },
   "FLOW-TP": {
     "branch": "claude/flow-tp-6267",
     "checkout": "fbda2f56d6c843e1aabf1251764274c9",
