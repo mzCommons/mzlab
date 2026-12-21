@@ -218,6 +218,11 @@ export function acquisition(V, context) {
 export function molecule(V, r, controller, delta) {
   const { $, d } = V, mol = $("#lw-mol"), info = document.createElement("div");
   info.className = "lw-properties"; $(".lw-meta").append(info);
+  const actions = document.createElement("div");
+  actions.className = "lw-actions";
+  const annotate = $(".lw-meta [data-review=open]");
+  if (annotate) actions.append(annotate);
+  $(".lw-meta").append(actions);
   const panel = controller((/** @type {any} */ p) => {
     if (!mol.isConnected || !d.open) return;
     info.replaceChildren();
@@ -230,14 +235,14 @@ export function molecule(V, r, controller, delta) {
     }
     const a = p.calculated, e = p.estimates;
     for (const value of p.reported) add("lw.view.reported", [value.key + " " + value.value, value.unit, value.source, value.conditions]);
-    add("lw.view.reported", [p.reportedFormula, delta == null ? null : "ΔRT " + (delta > 0 ? "+" : "") + delta.toFixed(3) + " min"]);
-    if (a) add("lw.view.calculated", [!a.isotopes.length && !p.reportedFormula ? a.formula : null,
+    add("lw.view.reported", [$(".lw-meta [data-lw-copy=formula]") ? null : p.reportedFormula, delta == null ? null : "ΔRT " + (delta > 0 ? "+" : "") + delta.toFixed(3) + " min"]);
+    if (a) add("lw.view.calculated", [!a.isotopes.length && a.formula !== p.reportedFormula ? a.formula : null,
       a.neutralExactMassDa == null ? null : a.neutralExactMassDa.toFixed(5) + " Da", a.tpsaA2 == null ? null : "TPSA " + a.tpsaA2.toFixed(0) + " Å²"]);
     if (e) add("lw.view.estimated", [e.logP == null ? null : "logP " + e.logP.toFixed(2), e.logSMolPerL == null ? null : "logS (mol/L) " + e.logSMolPerL.toFixed(2)]);
     if (!p.svg) { mol.hidden = true; if (!p.smiles) info.append(t("lw.view.unknown")); return; }
     info.title = p.engine.name + " " + p.engine.version;
     mol.hidden = false; mol.innerHTML = p.svg;
-    if (typeof setView === "function" && window.TPDraw?.load) info.append(button(t("lw.view.draw"), async () => {
+    if (typeof setView === "function" && window.TPDraw?.load) actions.append(button(t("lw.view.draw"), async () => {
       if (await panel.openDraw() && mol.isConnected && d.open) { d.close(); setView("draw"); }
     }));
   });
@@ -251,13 +256,18 @@ export function reason(lv, analogs, limits) {
   const leading = analogs.reduce((value, row) => Math.max(value, row.mcos), -Infinity);
   const gates = lv.gates || [];
   const checks = gates.filter((/** @type {any} */ g) => !g.ok);
-  const show = checks.length ? checks : gates.filter((/** @type {any} */ g) => ["score", "shared", "distinct"].includes(g.id));
+  const show = checks.length ? checks : gates.filter((/** @type {any} */ g) => Number.isFinite(g.value) && ["score", "shared", "distinct"].includes(g.id));
   const evidence = show.map((/** @type {any} */ g) => g.txt).join(" · ");
   if (!best && lv.why === "empty" && Number.isFinite(leading) && Number.isFinite(limits.analog_mcos_min) && leading < limits.analog_mcos_min)
     return t("lw.view.limit", { score: leading.toFixed(3), limit: limits.analog_mcos_min });
   if (lv.why === "none" && best && evidence) return (best.name || "–") + " · " + evidence;
   if (lv.why === "2a" && evidence) return evidence;
-  if (lv.why === "few_peaks" && evidence) return lv.decisive + " · " + evidence;
+  if (lv.why === "few_peaks" && best && Number.isFinite(best.explained))
+    return t("lw.view.short", { n: best.shared, total: best.nlib, pct: Math.round(100 * best.explained) }) + " · " + evidence;
+  if (lv.why === "provvisorio" && Number.isFinite(limits.entropy_provisional))
+    return lv.decisive + " · " + t("lv.gate.ent") + " ≥ " + limits.entropy_provisional;
+  if (lv.why === "analogo" && Number.isFinite(limits.analog_mcos_min))
+    return lv.decisive + " · " + t("lib.an.mcos") + " ≥ " + limits.analog_mcos_min;
   return lv.decisive;
 }
 
@@ -318,9 +328,10 @@ export function explain(V, limits, tag) {
   const { st, $ } = V, lv = st.lv;
   const line = document.createElement("div");
   line.className = "lw-reason";
-  const label = lv.decided ? t("lw.view.saved") + " " + tag(lv.decided) + " · " + t("lw.view.proposal") + " " + tag(lv.proposed) : t("lw.view.proposal");
+  const label = lv.decided ? t("lw.view.proposal") + " " + tag(lv.proposed) : t("lw.view.proposal");
   const why = reason(lv, st.an?.results || [], limits);
   line.textContent = [label, why].filter(Boolean).join(" · ");
+  if (lv.decided) $(".lw-vd .lvb").after(" " + t("lw.view.saved") + " · ");
   $(".lw-why").before(line);
 }
 
@@ -335,5 +346,6 @@ export function intensity(V, r) {
     if (!Number.isFinite(r.explained)) return;
     text = t("lw.view.intensity") + " " + (100 * r.explained).toFixed(1) + "%";
   }
-  $(".lw-meta h4").nextElementSibling.append(" · ", text);
+  const row = $(".lw-meta h4").nextElementSibling;
+  row.append(" · ", text);
 }

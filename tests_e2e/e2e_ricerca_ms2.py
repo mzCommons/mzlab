@@ -176,6 +176,15 @@ try:
             assert "Evidence" in v and "Proposed level" in v and "Decided level" in v, v
             assert "entropy" in v and "vs" in v and ("✓" in v or "✗" in v), v
             n = pg.evaluate("[LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:0}).proposed]"); assert n == ["2a", "3a"], n      # one DDA scan is enough
+            paths = pg.evaluate("""() => {
+                const a = {name:'one',ent:.45,cos:.4,dprec:1,shared:2,nlib:4,explained:.8};
+                const b = {...a,ent:.9,shared:8,nlib:10};
+                return [[a],[{...a,nlib:10}],[{...b,ent:.65}],[b,{...b,name:'two'}]].map(rows => {
+                    const lv = LIB.assess(rows,{nScans:1});
+                    return [lv.proposed,lv.why];
+                });
+            }""")
+            assert paths == [["3a","few_peaks"],["5","none"],["3a","provvisorio"],["3a","confirm"]], paths
         step("one headline (badge + best candidate); evidence, proposed and decided level behind «Details»", level)
         def decision():
             lv = pg.evaluate("document.querySelector('#lw-verdict .lvb').textContent.replace('L','')")
@@ -259,6 +268,39 @@ try:
               .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))""")
             assert not v, v
         step("axe-core: no serious or critical violation in the window", axe)
+        def review():
+            pg.evaluate("document.querySelectorAll('#libwhat details[open]').forEach(d => d.open = false)")
+            pg.wait_for_selector("#lw-mol svg")
+            assert "logP" in pg.inner_text(".lw-properties")
+            assert "Scan proposal" in pg.inner_text(".lw-reason") and "∞" not in pg.inner_text(".lw-reason")
+            pg.wait_for_selector(".lw-quality canvas", timeout=10000)
+            assert pg.locator(".lw-quality canvas").count() == 2
+            if os.environ.get("MZLAB_SHOT"):
+                pg.screenshot(path="/tmp/match-integrated.png")
+            proposal = pg.inner_text("#lw-verdict")
+            pg.locator(".lw-tools input[type=search]").fill("not-in-this-library")
+            assert not pg.locator("#lw-list tr.row:visible").count()
+            assert pg.inner_text("#lw-verdict") == proposal
+            pg.get_by_role("button", name="Reset view").click()
+            assert pg.locator("#lw-list tr.row:visible").count()
+            for note in ["first", "second"]:
+                pg.locator("#lw-detail [data-review=open]").click()
+                pg.locator("dialog.exdlg[open] textarea").fill(note)
+                pg.locator("dialog.exdlg[open]").get_by_role("button", name="Save", exact=True).click()
+                pg.wait_for_selector("dialog.exdlg[open]", state="detached")
+            pg.get_by_role("button", name="Review history").click()
+            try:
+                assert pg.locator(".lw-ledger tbody tr").count() == 1
+                pg.locator(".lw-ledger select").select_option("all")
+                assert pg.locator(".lw-ledger tbody tr").count() == 2
+                with pg.expect_download() as download:
+                    pg.locator(".lw-ledger").get_by_role("button", name="JSON").click()
+                rows = json.loads(download.value.path().read_text())["rows"]
+                assert [r["note"] for r in rows] == ["first", "second"] and rows[1]["previous"] == rows[0]["id"]
+                assert rows[0]["name"] and rows[0]["proposalSubject"] and rows[0]["entropy"] is not None
+            finally:
+                pg.locator(".lw-ledger").get_by_role("button", name="Close", exact=True).last.click()
+        step("review filters preserve the proposal and only saved annotations enter the revision history", review)
         step("Excel exports either result family and Copy uses the active tab", lambda: export_matrix(pg))
         def shot():
             out = os.environ.get("MZLAB_SHOT")

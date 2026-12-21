@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "lw.view.short": "Short reference · {n}/{total} peaks · {pct}% matched intensity",
   "lw.view.expand": "Expand",
   "lw.view.reduce": "Collapse",
   "lw.view.center": "Center m/z",
