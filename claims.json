@@ -181,6 +181,7 @@
   },
   "LIBSET-TABLE-MATCH": {
     "branch": "claude/libset-table-match",
+    "checkout": "72928109b00e4c80ae9657c7b3e034fe",
     "created": 1797845304,
     "expires": 1797859704,
     "lease": 14400,
