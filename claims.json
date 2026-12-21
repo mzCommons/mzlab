@@ -171,6 +171,7 @@
   },
   "OPEN-READERS": {
     "branch": "codex/reader-capabilities",
+    "checkout": "a2dde4344b404b2db9738ad7caff4f74",
     "created": 1797857590,
     "expires": 1797900790,
     "lease": 43200,
