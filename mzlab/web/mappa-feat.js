@@ -2,11 +2,11 @@
 // @ts-noany
 // The rows of the feature table of the page as markers on the RT x m/z map (module, loaded the first time the switch «features» is turned on).
 // One marker per row that is detected or gap-filled in the file shown; only the rows inside the view are drawn, up to a cap, and the map says how many are hidden.
-// With the class columns of table.kinetic_class the shape says the trend against time 0; the filters of «Options» narrow what is drawn.
+// With the class columns of table.kinetic_class the shape says the trend against time 0; the filters of «Options» narrow what is drawn (the one for known background ions is the chip of the table: the markers are its rows).
 // The table is read through window.FEATMAP (published by TP_Mine/js/37_feature_table.js); nothing is computed here: rows, states and RT edges come from the engine.
 /**
  * @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, states: string[], cls?: string, grp?: number | null }} FeatRow
- * @typedef {{ names: string[], roles?: string[] | null, kin?: { ref: string } | null, groups?: boolean, rows: () => FeatRow[], open: (id: number) => boolean, openId: () => number | null, alive: () => boolean }} FeatBridge
+ * @typedef {{ names: string[], roles?: string[] | null, kin?: { ref: string } | null, groups?: boolean, bg?: { ready: boolean } | null, rows: () => FeatRow[], open: (id: number) => boolean, openId: () => number | null, alive: () => boolean }} FeatBridge
  * @typedef {{ row: FeatRow, x: number, y: number, filled: boolean, k: string, s: string }} FeatDot
  */
 /** @param {string} k @param {Record<string, any>} [o] */
@@ -18,7 +18,7 @@ const base = (/** @type {string} */ s) => String(s || "").replace(/\.(mzml|mzidx
 /** the marker of a class against time 0 (table.kinetic_class): up = more than the reference, down = less, bg = background, plain = no class */
 const KIND = /** @type {Record<string, string>} */ ({ rising: "up", bell: "up", decreasing: "down", background: "bg" });
 /** the filters of the options (remembered): absent at time 0, hide background, in a blank, in the dark control */
-const FILTERS = ["t0", "bg", "blank", "dark"];
+const FILTERS = ["t0", "bg", "kbg", "blank", "dark"];
 /** the shapes of the RT groups, in turn (none of them is a shape of a class) */
 const GSHAPE = ["square", "circle", "cross"];
 const flt = () => /** @type {Record<string, boolean>} */ (MAPPA.prefs.featF || {});
@@ -34,15 +34,15 @@ const roleCols = (/** @type {FeatBridge} */ b, /** @type {string} */ k) => (b.ro
 const seen = (/** @type {FeatRow} */ r, /** @type {number[]} */ cols) => cols.some(i => r.states[i] === "detected");
 /** the label, tooltip and «cannot act» reason of each filter */
 const FK = /** @type {Record<string, string[]>} */ ({ t0: ["mappa.feat.f.t0", "mappa.feat.f.t0.title", "mappa.feat.f.not0"], bg: ["mappa.feat.f.bg", "mappa.feat.f.bg.title", "mappa.feat.f.noclass"],
-  blank: ["mappa.feat.f.blank", "mappa.feat.f.blank.title", "mappa.feat.f.noblank"], dark: ["mappa.feat.f.dark", "mappa.feat.f.dark.title", "mappa.feat.f.nodark"] });
+  kbg: ["mappa.feat.f.kbg", "mappa.feat.f.kbg.title", "mappa.feat.f.nokbg"], blank: ["mappa.feat.f.blank", "mappa.feat.f.blank.title", "mappa.feat.f.noblank"], dark: ["mappa.feat.f.dark", "mappa.feat.f.dark.title", "mappa.feat.f.nodark"] });
 /** what each filter can act on now: the reason it cannot, or "" */
 function why(/** @type {FeatBridge} */ b, /** @type {string} */ f) {
-  return (f === "bg" ? b.kin : roleCols(b, f).length) ? "" : T(FK[f][2]);
+  return (f === "bg" ? b.kin : f === "kbg" ? b.bg && b.bg.ready : roleCols(b, f).length) ? "" : T(FK[f][2]);
 }
 /** the rows present in the file and inside the view, with their pixels; cached until the view, the file, the filters or the table change */
 function visible(/** @type {any} */ p) {
   const b = bridge(), a = p._a, s = MAPPA.st(p); if (!b || !a) return null;
-  const F = flt(), on = FILTERS.filter(f => F[f] && !why(b, f)), t0 = roleCols(b, "t0"), bl = roleCols(b, "blank"), dk = roleCols(b, "dark");
+  const F = flt(), on = FILTERS.filter(f => f !== "kbg" && F[f] && !why(b, f)), t0 = roleCols(b, "t0"), bl = roleCols(b, "blank"), dk = roleCols(b, "dark");
   const j = column(b, p), rows = b.rows(), key = [j, a.x0, a.x1, a.y0, a.y1, a.W, a.H, on.join(), !!b.kin, !!b.groups].join("|");
   if (s.fmc && s.fmc.key === key && s.fmc.rows === rows) return s.fmc;
   /** @type {FeatDot[]} */ const dots = []; let hidden = 0;
@@ -94,11 +94,12 @@ export function controls(/** @type {any} */ p, /** @type {HTMLElement} */ slot) 
   const b = bridge(); panels.add(p); MAPPA.st(p).fslot = slot; if (!b) { slot.textContent = ""; return; }
   const F = flt(), esc = (/** @type {string} */ t) => t.replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   // «in the blank» and «in the dark control» only when the sample list holds such files
-  const box = (/** @type {string} */ f) => { const w = why(b, f); return (f === "blank" || f === "dark") && w ? "" : `<label class="muted" title="${esc(w || T(FK[f][1]))}"><input type="checkbox" data-mzff="${f}"${F[f] && !w ? " checked" : ""}${w ? " disabled" : ""}> ${esc(T(FK[f][0]))}</label>`; };
+  const box = (/** @type {string} */ f) => { const w = why(b, f); return (f === "blank" || f === "dark") && w ? "" : `<label class="muted" title="${esc(w || T(FK[f][1]))}"><input type="checkbox" data-mzff="${f}"${(f === "kbg" ? F.kbg !== false : F[f]) && !w ? " checked" : ""}${w ? " disabled" : ""}> ${esc(T(FK[f][0]))}</label>`; };
   const ft = MAPPA.st(p).ft, can = !!(ft && ft.F && !ft.busy), kin = b.kin ? "" : `<button type="button" data-mzff="kin"${can ? "" : " disabled"} title="${esc(can ? T("mappa.feat.kin.title") : T("mappa.feat.kin.need"))}">${T("mappa.feat.kin")}</button>`;
   slot.innerHTML = h`<span class="mzff" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center" role="group" aria-label="${T("mappa.feat.f.grp")}">${raw(FILTERS.map(box).join("") + kin)}</span>`;   // every piece is a lang/ text or esc()aped
   slot.querySelectorAll("input[data-mzff]").forEach(i => i.addEventListener("change", () => {
     const e = /** @type {HTMLInputElement} */ (i); MAPPA.prefs.featF = { ...flt(), [/** @type {string} */ (e.dataset.mzff)]: e.checked }; MAPPA.prefSave(); MAPPA.st(p).fmc = null; MAPPA.redraw(p);
+    if (e.dataset.mzff === "kbg") dispatchEvent(new Event("featmap:kbg"));      // the table draws its rows again (37_feature_bg.js)
   }));
   const k = slot.querySelector('[data-mzff="kin"]'); if (k) k.addEventListener("click", () => import("./mappa-tabella-run.js").then(m => m.trends(p), console.error));
 }

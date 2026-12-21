@@ -1,0 +1,12 @@
+{
+  "bg.off": "Reason a background check cannot run (chip of the feature table); {why} = the engine message or a short cause.",
+  "bg.note.hidden": "Count under the feature table when the chip hides rows; {n} = rows hidden as known background ions.",
+  "bg.note.shown": "Count under the feature table when the chip is off; {n} = rows that are known background ions and are shown.",
+  "bg.tab.level": "Line of the tab Background of an open row; {level} = possible, likely, spectrum matches or no verdict.",
+  "bg.tab.ion": "Line of the tab Background; {ion} = ion name and adduct from the list, {cls} = its class (for example plasticiser).",
+  "bg.tab.list": "Line of the tab Background; {list} = the lab list that holds the ion.",
+  "bg.tab.err": "Line of the tab Background; {ppm} = error in ppm, {da} = error in Da.",
+  "bg.tab.reason": "Line of the tab Background; {reason} = the rule the engine used, in its words.",
+  "bg.tip.ion": "First line of the tooltip of a cell in the column Background; {cls} = class, {ion} = ion name and adduct.",
+  "bg.tip.err": "Second line of the tooltip; {list} = list name, {ppm} = error in ppm."
+}
