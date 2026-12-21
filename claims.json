@@ -46,36 +46,6 @@
     ],
     "seen": 1797869538
   },
-  "LIB-ZSTD-DELIVERY": {
-    "branch": "codex/lib-zstd-delivery",
-    "checkout": "ed65b87cefdf4947b76bf32b89738797",
-    "created": 1797870041,
-    "expires": 1797913241,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/src/download.rs",
-      "crates/mzlab-desktop/src/download/transport.rs",
-      "crates/mzlab-desktop/src/download/zip_source.rs",
-      "crates/mzlab-desktop/tests/download.rs",
-      "crates/mzlab-desktop/tests/download_auto.rs",
-      "crates/mzlab-desktop/tests/download_slim.rs",
-      "crates/mzlab-desktop/tests/download_zip.rs",
-      "crates/mzlab-lib/examples/verify_transport.rs",
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-pick.js",
-      "mzlab/web/libreria-scarica.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_libreria_scarica.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/librerie_pacchetti.py",
-      "tools/librerie_trasporto.py",
-      "tools/tipi/manuale.d.ts"
-    ],
-    "seen": 1797870041
-  },
   "MZPEAK-PREBUILT": {
     "branch": "claude/mzpeak-prebuilt",
     "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
