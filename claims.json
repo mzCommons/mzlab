@@ -93,6 +93,27 @@
     ],
     "seen": 1797788619
   },
+  "ION-RATIO-2021-808": {
+    "branch": "claude/ion-ratio-40",
+    "created": 1797837344,
+    "expires": 1797866144,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/quant_ion_ratio_cmd.rs",
+      "crates/mzlab-cli/src/quant_ion_ratio_cmd_tests.rs",
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_ionratio.rs",
+      "crates/mzlab-core/src/manint_ionratio_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/mrm.rs",
+      "docs/agenti/mzfinder-lr.md",
+      "mzlab/web/integrazioni-ir.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_ion_ratio.py"
+    ],
+    "seen": 1797837344
+  },
   "NIGHT-FLOW-INTEGRA": {
     "branch": "claude/night-flow-integra",
     "checkout": "28c61f53875b4605bac3238a2f51a099",
