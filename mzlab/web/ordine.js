@@ -48,7 +48,12 @@ function modeOf(f) {
   if (f.infusion) return "infusion";
   return f.mode || (f.dda ? "dda" : f.kind === "pda" ? "uv" : f.kind);
 }
-// group of a high-resolution file in the file list: its user group, else its acquisition mode
+// the acquisition modes of the engine (`info.mode`) are also the groups of the file list: their labels, "hr.<mode>" keys and the levels of the product-ion one
+const MODES = ["full", "sim", "dda", "dia", "prm", "mrm", "ms2", "scan", "msn", "infusion", "uv", "analog", "empty"];
+const msLv = (/** @type {any[]} */ fs) => [...new Set(fs.map(f => "MS" + (f.lv || 2)))].sort().join("/");
+const modeLabel = (/** @type {string} */ m, /** @type {any[]} */ fs = []) => m === "ms2" ? I18N.t("files.group.ms2", { ms: msLv(fs) }) : I18N.t(`files.mode.${m}`);
+const GRP_HR = /** @type {Record<string, (fs: any[]) => string>} */ (Object.fromEntries(MODES.map(m => ["hr." + m, (/** @type {any[]} */ fs) => modeLabel(m, fs)])));
+const grpLabel = (/** @type {string} */ g, /** @type {any[]} */ fs = []) => g.startsWith("u:") ? g.slice(2) : /^(m|hr)\./.test(g) ? modeLabel(g.replace(/^(m|hr)\./, ""), fs) : ["standard", "sample", "blank"].includes(g) ? I18N.t(`files.group.${g}`) : g; // group of a high-resolution file in the file list: its user group, else its acquisition mode
 function hrGroup(f) { return f.ugrp ? "u:" + f.ugrp : modeOf(f); }
 // the physical file of an entry of the session ("x.mzML#MS2" is a part of "x.mzML")
 const fileBase = name => String(name).split("#")[0];

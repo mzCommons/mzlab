@@ -143,12 +143,7 @@ const tabFiles = (t = E.tab) => E.files.filter((/** @type {FileAperto} */ f) => 
 const lrTog = () => !(window.BANCO && BANCO.on());
 /** @param {string} [t] */ const tabPanels = t => (t === undefined ? E.panels : E.panels.filter((/** @type {Bag} */ p) => p.tab === (t ?? E.tab)));
 // group of a file in the list: its user group (lista-file.js), else its acquisition mode (`modeOf`, ordine.js): "m.<mode>" in low resolution, "hr.<mode>" in the bench; the SIM channels of a file make it a SIM one
-const grpOf = (/** @type {FileAperto} */ f) => f.ugrp ? "u:" + f.ugrp : (window.BANCO && BANCO.on()) ? (f.kind === "mrm" ? (["standard", "sample", "blank"].includes(f.type) ? f.type : "sample") : "hr." + hrGroup(f)) : "m." + (window.SIMUI && SIMUI.n(f) > 0 ? "sim" : modeOf(f));
-const MODES = ["full", "sim", "dda", "dia", "prm", "mrm", "ms2", "scan", "msn", "infusion", "uv", "analog", "empty"];   // the acquisition modes of the engine (`info.mode`), also the groups of the list
-const msLv = (/** @type {any[]} */ fs) => [...new Set(fs.map(f => "MS" + (f.lv || 2)))].sort().join("/");
-const modeLabel = (/** @type {string} */ m, /** @type {any[]} */ fs = []) => m === "ms2" ? I18N.t("files.group.ms2", { ms: msLv(fs) }) : I18N.t(`files.mode.${m}`);
-const GRP_HR = /** @type {Record<string, (fs: any[]) => string>} */ (Object.fromEntries(MODES.map(m => ["hr." + m, (/** @type {any[]} */ fs) => modeLabel(m, fs)])));
-const grpLabel = (/** @type {string} */ g, /** @type {any[]} */ fs = []) => g.startsWith("u:") ? g.slice(2) : /^(m|hr)\./.test(g) ? modeLabel(g.replace(/^(m|hr)\./, ""), fs) : ["standard", "sample", "blank"].includes(g) ? I18N.t(`files.group.${g}`) : g; const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))]; const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };   // the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand; in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
+const grpOf = (/** @type {FileAperto} */ f) => f.ugrp ? "u:" + f.ugrp : (window.BANCO && BANCO.on()) ? (f.kind === "mrm" ? (["standard", "sample", "blank"].includes(f.type) ? f.type : "sample") : "hr." + hrGroup(f)) : "m." + (window.SIMUI && SIMUI.n(f) > 0 ? "sim" : modeOf(f)); const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))]; const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };   // the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand; in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
 // the entries of a physical file that is open together (the Full Scan and the MS2 part of a DDA file)
 const sibsOf = (/** @type {FileAperto} */ f) => E.files.filter((/** @type {FileAperto} */ x) => fileBase(x.file) === fileBase(f.file));
 const TOL0 = 1.0;                                   // dated instrument: XIC window of +-1 Da
@@ -786,12 +781,11 @@ function renderFileList() {
   const row = fileRowRenderer(fileInfo);
   const pre = window.DDA && DDA.listMode() ? DDA.listBlock() : "";
   E._grpOpen = E._grpOpen || {};
-  // the key of the open/closed state of a group: its acquisition mode in the low-resolution list, the current tab in the bench
-  const gkOf = (/** @type {{ g: string, fs: FileAperto[] }} */ G) => G.g.startsWith("u:") ? G.g : lrTog() ? G.g.slice(2) : E.tab;
   // by default only the first group is expanded; a group the student opened or closed (E._grpOpen) keeps that choice
-  const firstKey = groups.length ? gkOf(groups[0]) : "", firstOpen = groups.length > 1 && (lrTog() || groups.some(G => G.g.startsWith("u:")));
+  const firstKey = groups.length ? (groups[0].g.startsWith("u:") ? groups[0].g : lrTog() ? groups[0].g.slice(2) : E.tab) : "", firstOpen = groups.length > 1 && (lrTog() || groups.some(G => G.g.startsWith("u:")));
   const isExpOpen = (/** @type {string} */ t) => E._grpOpen[t] !== undefined ? E._grpOpen[t] : (ESP.voce(t) || {}).chiuso ? false : (firstOpen ? t === firstKey : (t === E.tab || lrTog() || t.startsWith("u:")));
   // the open/closed state of a group: one per experiment type in the low-resolution list (its files are of one type), one for the whole list in the bench
+  const gkOf = (/** @type {{ g: string, fs: FileAperto[] }} */ G) => G.g.startsWith("u:") ? G.g : lrTog() ? G.g.slice(2) : E.tab;   // open/closed key of a group: its mode in the low-resolution list, the tab in the bench
   // compact list (iPad, narrow window), high resolution: lower rows and groups that fold, remembered in qqq.flgrp
   const compact = !!(window.BANCO && BANCO.on() && flCompact());
   const grpClosed = (/** @type {string} */ g) => compact && flGrpGet()[g] === 1;
