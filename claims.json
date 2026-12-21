@@ -122,6 +122,19 @@
     ],
     "seen": 1797859592
   },
+  "OPEN-SPEC-RENDER": {
+    "branch": "codex/first-render",
+    "created": 1797862176,
+    "expires": 1797905376,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/picchi.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py"
+    ],
+    "seen": 1797862176
+  },
   "PR-ISSUE-LINK": {
     "branch": "claude/project-thread-50yi3m",
     "checkout": "7a97487fbab047d28c4d66f09c8cd968",
