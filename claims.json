@@ -94,6 +94,26 @@
     ],
     "seen": 1797852458
   },
+  "HELP-CENTROID-DESC": {
+    "branch": "claude/help-centroid-desc",
+    "created": 1797852594,
+    "expires": 1797866994,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/steps/detect.rs",
+      "docs/agenti/mzfeat-lr.md",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "proxy/build-allowlist.mjs",
+      "proxy/test/body.test.mjs",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256",
+      "tests/test_flow_tooltip.py"
+    ],
+    "seen": 1797852594
+  },
   "NIGHT-RED-21DEC-IDENT": {
     "branch": "claude/night-ident-title",
     "checkout": "52b90eb46c434fa9b24ad78bc84d53dc",
