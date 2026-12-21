@@ -112,6 +112,7 @@
   },
   "OPEN-PROGRESS-TABLET": {
     "branch": "codex/progress-tablet",
+    "checkout": "ecf177ff82c14a6c8656330ca4a2969a",
     "created": 1797881909,
     "expires": 1797925109,
     "lease": 43200,
