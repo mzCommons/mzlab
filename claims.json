@@ -1,16 +1,4 @@
 {
-  "DRAW-SECTIONS-TEST": {
-    "branch": "claude/draw-sections-test",
-    "checkout": "7260b26b1b0046c399f79c0f65ac815f",
-    "created": 1797854787,
-    "expires": 1797861987,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_draw_sections.py"
-    ],
-    "seen": 1797854787
-  },
   "DROP-OVERLAY-UNIFY": {
     "branch": "claude/drop-overlay-unify",
     "checkout": "03d7ab96e7d84b3aaa676ea2d373fbb8",
