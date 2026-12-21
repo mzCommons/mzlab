@@ -1,6 +1,7 @@
 {
   "LIB-RED-FLAGS": {
     "branch": "claude/lib-red-flags",
+    "checkout": "2155f9d569bc4d7592068bf3df9cc095",
     "created": 1797844289,
     "expires": 1797873089,
     "lease": 28800,
