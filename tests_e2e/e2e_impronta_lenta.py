@@ -22,7 +22,7 @@ class Slow(SimpleHTTPRequestHandler):
         super().do_GET()
     def log_message(self, *a): pass
 r = Run(port=8973, wd="/tmp/wd_impronta_lenta")
-r.srv.terminate(); r.srv.wait()
+r.srv.terminate(); r.srv.wait(); r.release_port()
 srv = servi.Server(("127.0.0.1", r.port), functools.partial(Slow, directory=str(ROOT / "site")))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 LOADED = "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).length === {}".format
