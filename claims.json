@@ -14,21 +14,6 @@
     ],
     "seen": 1797857197
   },
-  "LEAK-SCAN": {
-    "branch": "claude/project-thread-50yi3m",
-    "checkout": "7a97487fbab047d28c4d66f09c8cd968",
-    "created": 1797854981,
-    "expires": 1797869381,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/mcp.md",
-      "docs/agenti/public-private.md",
-      "tests/test_public_private.py",
-      "tools/public_private_base.txt"
-    ],
-    "seen": 1797854981
-  },
   "LIB-BELOW-GATES": {
     "branch": "claude/project-thread-2m5193",
     "checkout": "053a7324fb5c4012b41f5b471011470a",
