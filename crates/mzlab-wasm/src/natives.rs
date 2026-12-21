@@ -13,6 +13,8 @@ use mzlab_core::source::ReaderSource;
 use mzlab_core::{readers_centroids, readers_mzml, upload};
 use wasm_bindgen::prelude::*;
 
+#[path = "first_native.rs"]
+mod first_native;
 mod member;
 pub(crate) mod open;
 
@@ -322,6 +324,7 @@ pub fn build_mzidx_native(
         1 + both.is_some() as usize,
     )
     .map_err(|e| error_json(&e))?;
+    first_native::preview(&mut *l, c, &phase);
     if let Some(wc) = both {
         return index_both(l, c, &mut members, name, out, wc, budget_mb, spill, &tell);
     }
