@@ -1,4 +1,19 @@
 {
+  "CONT-NEG-IONS": {
+    "branch": "claude/cont-neg-ions",
+    "created": 1797874931,
+    "expires": 1797903731,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/massacc/refs.rs",
+      "crates/mzlab-feat/tests/massacc.rs",
+      "mzlab/chem/contaminants.py",
+      "mzlab/web/contaminanti.json",
+      "tests/test_contaminanti.py"
+    ],
+    "seen": 1797874931
+  },
   "COVERAGE-MORE-FILES": {
     "branch": "claude/coverage-msconvert",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
