@@ -8,6 +8,8 @@ I18N.add("en", {
   "err.flow.dig": "The Dig step could not run ({detail}).",
   "err.flow.input.missing": "The input “{input}” of the flow is not loaded: open it again, then run the flow.",
   "err.flow.input.sha": "The input “{input}” is not the file the flow was written for (its SHA-256 differs): choose the right file or update the flow.",
+  "err.flow.library.missing": "The library “{input}” of the flow is not in the Libraries folder: install it in Libraries, or choose the installed libraries again.",
+  "err.flow.library.changed": "The library “{input}” changed after the flow was written (its SHA-256 differs): choose the installed libraries again.",
   "err.flow.link.series": "The series has {peaks} peak tables but {index} indexed files: give one table per file, in the same order.",
   "err.flow.probe.miss": "This step has no saved result, and a check run computes nothing new: run the flow to compute it.",
   "err.flow.read.big": "The output {name} is too large to show here (over 4 MB): open it from the run folder.",

@@ -73,6 +73,8 @@
   "err.flow.dig": "Engine error message; {detail} = technical detail.",
   "err.flow.input.missing": "Engine error message; {input} = name of a flow input.",
   "err.flow.input.sha": "Engine error message; {input} = name of a flow input.",
+  "err.flow.library.changed": "Engine error message; {input} = name of a library input of the flow.",
+  "err.flow.library.missing": "Engine error message; {input} = name of a library input of the flow.",
   "err.flow.link.series": "Engine error message; {peaks} = number of peak tables, {index} = number of indexed files.",
   "err.flow.read.big": "Engine error message; {name} = output file name.",
   "err.flow.unknownStep": "Engine error message; {step} = step name."
