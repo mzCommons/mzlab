@@ -189,6 +189,25 @@
     ],
     "seen": 1797858869
   },
+  "OPEN-PANELS": {
+    "branch": "codex/adopt-spectra",
+    "created": 1797858890,
+    "expires": 1797902090,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/shim_first_window.py",
+      "mzlab/web/dda.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/tabs.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py",
+      "tests_e2e/e2e_scan_provvisorio.py",
+      "tests_e2e/misura_raw_primo.py"
+    ],
+    "seen": 1797858890
+  },
   "OPEN-READERS": {
     "branch": "codex/reader-capabilities",
     "checkout": "a2dde4344b404b2db9738ad7caff4f74",
