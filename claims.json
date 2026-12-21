@@ -1,1 +1,35 @@
-{}
+{
+  "FIELD-COMPONENT": {
+    "branch": "claude/field-component",
+    "created": 1797848291,
+    "expires": 1797877091,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/combobox.md",
+      "docs/agenti/data-tools.md",
+      "docs/agenti/index/combobox.md",
+      "docs/agenti/xic-discard.md",
+      "docs/inventories/TOOLTIP-drawing.md",
+      "docs/inventories/TOOLTIP-lists-1.md",
+      "docs/inventories/TOOLTIP-lists-2.md",
+      "docs/inventories/TOOLTIP-panels.md",
+      "docs/inventories/TOOLTIP-spectra.md",
+      "docs/inventories/TOOLTIP-tabui.md",
+      "mzlab/web/ask-suggerisci.js",
+      "mzlab/web/carica.js",
+      "mzlab/web/combobox.js",
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/iso-form.js",
+      "mzlab/web/molecules-field.js",
+      "mzlab/web/paletta.js",
+      "mzlab/web/xic-nomi.js",
+      "tests/test_close_inventory.py",
+      "tests_e2e/e2e_combobox.py",
+      "tools/soglie_base.json",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797848291
+  }
+}
