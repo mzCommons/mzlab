@@ -24,7 +24,7 @@ sciex-cold = ["sciex", "mzlab-core/wiff-method"]
 waters = ["lettura", "mzlab-lettori/waters"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
-# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets an mzML with zstd arrays; `aperti` calls it through `globalThis.mzlabZstd`
+# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti`, `mzpeak` or `hdf5` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); they call it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it
 lettura = []

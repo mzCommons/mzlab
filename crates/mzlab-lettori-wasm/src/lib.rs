@@ -22,7 +22,10 @@ mod sciexmetodo;
 mod validate;
 #[cfg(feature = "wiffwrite")]
 mod wiffwrite;
-#[cfg(all(any(feature = "aperti", feature = "mzpeak"), not(feature = "zstd")))]
+#[cfg(all(
+    any(feature = "aperti", feature = "mzpeak", feature = "hdf5"),
+    not(feature = "zstd")
+))]
 mod zstd_call;
 #[cfg(all(feature = "zstd", not(feature = "lettura")))]
 mod zstd_decoder;
