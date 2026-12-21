@@ -323,16 +323,5 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
-  },
-  "XIC-PROV-MARGINS": {
-    "branch": "claude/xic-prov-margins",
-    "created": 1797874880,
-    "expires": 1797889280,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_xic_provvisorio.py"
-    ],
-    "seen": 1797874880
   }
 }
