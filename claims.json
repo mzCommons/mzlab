@@ -166,6 +166,7 @@
   },
   "ROOT-PLACEMENT-TABLE": {
     "branch": "claude/project-thread-50yi3m",
+    "checkout": "7a97487fbab047d28c4d66f09c8cd968",
     "created": 1797865401,
     "expires": 1797879801,
     "lease": 14400,
