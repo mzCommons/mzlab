@@ -523,6 +523,17 @@
     ],
     "seen": 1797895008
   },
+  "REPO-GOVERNANCE-SENSORS": {
+    "branch": "claude/review-split-docs",
+    "created": 1797895249,
+    "expires": 1797909649,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/issue-workflow.md"
+    ],
+    "seen": 1797895249
+  },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
     "checkout": "19fc649cd8b743f2a842e374baa123fb",
