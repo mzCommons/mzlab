@@ -56,6 +56,11 @@ try:
             assert pg.evaluate("document.querySelector('#isodlg').open") and pg.evaluate(SPEC + ".iso") is None
             pg.click("#isodlg [data-k=x]")
         step("an ion written with its charge; Remove; the last pattern comes back; an error stays in the form", charged_and_last)
+        def adduct_after():
+            from_menu(); pg.fill(F, "C6H12O6+Na"); pg.click("#isodlg [data-k=go]"); wait_for_js(pg, "!document.querySelector('#isodlg').open"); ready(pg)
+            i = pg.evaluate(SPEC + ".iso"); assert i["formula"] == "C6H12O6" and i["ad"] == "[M+Na]+", i      # the reader splits formula and adduct
+            from_menu(); pg.click("#isodlg [data-k=off]"); wait_for_js(pg, f"!document.querySelector('#isodlg').open && !{SPEC}.iso")
+        step("an adduct written after the formula is read by the reader", adduct_after)
         def a11y():
             from_menu(); ax = axe_path()
             if ax:
