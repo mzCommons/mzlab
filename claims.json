@@ -84,6 +84,7 @@
   },
   "OPEN-PANELS": {
     "branch": "codex/adopt-spectra",
+    "checkout": "c97d2b76595b4164a265261ee77338b3",
     "created": 1797857629,
     "expires": 1797900829,
     "lease": 43200,
