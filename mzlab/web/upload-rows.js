@@ -21,7 +21,7 @@ const UPROWS = /** @type {any} */ ((() => {
   function one(/** @type {ConvRow} */ r) {
     const fail = r.state === "fail", lab = EH(r.name), x = T(fail ? "files.up.close" : "files.up.cancel", { name: r.name });
     return `<div class="fl pend up${fail ? " err" : ""}" data-up="${lab}" title="${EH(CONVROWS.label(r))}"${fail ? "" : ' aria-busy="true"'}><i></i><div class="fi"><b>${EH(r.name.replace(/\.(mzml|mzxml|wiff|raw|d)$/i, ""))}</b><small data-uptxt>${EH(txt(r))}</small>` +
-      (fail ? (r.diag && typeof DIAG !== "undefined" ? DIAG.html(r.diag, EH, T) : "") : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pcOf(r)}" aria-label="${EH(r.name + ": " + CONVROWS.label(r))}"><i style="width:${pcOf(r)}%"></i></div>`) +
+      (fail ? (r.diag && typeof DIAG !== "undefined" ? DIAG.html(r.diag, EH, T) : "") : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" ${r.state === "done" || r.pc != null ? `aria-valuenow="${pcOf(r)}"` : ""} aria-label="${EH(r.name + ": " + CONVROWS.label(r))}"><i style="width:${pcOf(r)}%"></i></div>`) +
       `</div><button type="button" data-up-x="${lab}" aria-label="${EH(x)}" title="${EH(x)}">&times;</button></div>`;
   }
   const head = () => CONVROWS.running().length && CONVROWS.onCancel ? `<div class="fl-uphead sm muted"><span class="cp-num" data-cvhead>${EH(CONVROWS.ready())}</span><button type="button" class="sec sm" data-up-all title="${EH(T("load.cancel.title", {}))}">${EH(T("conv.cancel", {}))}</button></div>` : "";
@@ -63,7 +63,7 @@ const UPROWS = /** @type {any} */ ((() => {
     else {
       const at = new Map([...box.children].map(e => [/** @type {HTMLElement} */ (e).dataset.up, e]));
       rs.forEach(r => { const el = at.get(r.name); if (el) fillRow(el, r); });
-      const c = box.querySelector("[data-cvhead]"), t = hd && CONVROWS.ready(); if (c && t && c.textContent !== t) c.textContent = t;
+      const c = box.querySelector("[data-cvhead]"), t = hd && CONVROWS.ready(); if (c && c.textContent !== t) c.textContent = t;
     }
     const fl = document.getElementById("flst"); if (fl) fl.setAttribute("aria-busy", String(!!box.querySelector("[aria-busy=true]")));
   }
@@ -77,7 +77,8 @@ const UPROWS = /** @type {any} */ ((() => {
     const t = el.querySelector("[data-uptxt]"), s = txt(r), l = CONVROWS.label(r), pc = String(pcOf(r)); if (t && t.textContent !== s) t.textContent = s;
     if (/** @type {HTMLElement} */ (el).title !== l) /** @type {HTMLElement} */ (el).title = l;
     const b = el.querySelector(".prog"), i = b && /** @type {HTMLElement | null} */ (b.querySelector("i")), al = r.name + ": " + l;
-    if (b && i && b.getAttribute("aria-valuenow") !== pc) { b.setAttribute("aria-valuenow", pc); i.style.width = pc + "%"; }
+    if (b && i && r.state !== "done" && r.pc == null) { b.removeAttribute("aria-valuenow"); i.style.width = pc + "%"; }
+    else if (b && i && b.getAttribute("aria-valuenow") !== pc) { b.setAttribute("aria-valuenow", pc); i.style.width = pc + "%"; }
     if (b && b.getAttribute("aria-label") !== al) b.setAttribute("aria-label", al);
   }
   // CONVROWS updates the cells of the loading table in place and repaints it on a new row: the side rows follow the same calls

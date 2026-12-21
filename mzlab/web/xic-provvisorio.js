@@ -44,7 +44,7 @@ const label = (/** @type {{ mz: number, tol: number, name: string }} */ w) => (w
 // the tools of the XIC panel wait for the index, as those of the provisional TIC do; zoom and pan work on the canvas
 function lock(/** @type {any} */ p, /** @type {boolean} */ on) {
   p.el.querySelectorAll(".tbs, .ctl, .ttl").forEach((/** @type {HTMLElement} */ e) => { e.inert = on; });
-  p.el.classList.toggle("pre", on); p.el.toggleAttribute("aria-busy", on);
+  p.el.classList.toggle("pre", on); if (on) p.el.setAttribute("aria-busy", "true"); else p.el.removeAttribute("aria-busy");
 }
 
 /** @typedef {{ mz: number, tol: number, name: string }} Win one ion: centre and half width in Da, the name it was typed as */
@@ -52,9 +52,6 @@ function lock(/** @type {any} */ p, /** @type {boolean} */ on) {
 function panelUnder(/** @type {any} */ pre, /** @type {{ mz: number, tol: number, name: string }[]} */ wins, /** @type {() => any} */ series) {
   const traces = wins.map(w => ({ id: E.seq++, mz: w.mz, w: w.tol, label: label(w) }));
   const p = addPanel("xic", { tab: "pre", traces, x: 0, y: pre.y + pre.h + pnlGap(), w: pre.w, h: pre.h, full: true, _pre: series });
-  const hd = p.el.querySelector(".hd"), n = document.createElement("span");
-  n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
-  hd.insertBefore(n, hd.querySelector(".ctl"));
   lock(p, true); fitHost();
   return p;
 }
@@ -73,7 +70,7 @@ function field(/** @type {(text: string) => Promise<boolean>} */ ask) {
 
 // the XIC panel becomes a plain panel of tab `t`, under the panels of the first layout; its traces are asked of the index
 function settle(/** @type {any} */ p, /** @type {string} */ t) {
-  lock(p, false); p.el.querySelector(".pre-ix")?.remove();
+  lock(p, false); delete p.el.dataset.traceComplete;
   delete p._pre; p.tab = t;
   FRAME.next(() => {
     if (!E.panels.includes(p)) return;
@@ -95,8 +92,7 @@ export function createXicProv(host) {
     return c.wins.map((w, i) => ({ x: c.traces[i]?.rt || [], y: c.traces[i]?.y || [], color: PAL[i % PAL.length], dash: [], name: noExt(c.name), k: 0, key: `x|0|${w.mz}`, ion: label(w), provvisorio: true }));
   }
   function mark() {
-    const n = xp && xp.el.querySelector(".pre-ix"), c = cur;
-    if (n && c) n.textContent = c.done ? T("load.xprov.done", {}) : T("load.xprov.reading", { pc: I18N.fix(c.total ? 100 * c.read / c.total : 0, 0) });
+    if (xp && cur) xp.el.dataset.traceComplete = String(cur.done);
   }
   async function poll() {
     timer = 0;

@@ -64,7 +64,7 @@
 header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #kframe{scroll-margin-top:var(--hh,48px)}
 /* the provisional TIC of a first loading (tic-provvisorio.js), below the drop area */
-.pnl .pre-ix{flex:none;font-variant-numeric:tabular-nums;margin:0 8px;white-space:nowrap}.pnl.pre .tbs{opacity:.5}
+.pnl.pre .tbs{opacity:.5}
 /* Keep the inert controls out of sight until indexing replaces the status with the live toolbar. */
 .pnl.pre .ctl{visibility:hidden}
 .dw-pop{max-height:260px;overflow:auto;gap:0;padding:4px}.dw-pop [role=option]{padding:3px 8px;min-height:24px;display:flex;align-items:center;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}.dw-pop [role=option][aria-selected=true]{background:var(--sel);outline:1px solid var(--accent)}.dw-pop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.pnl .ddaw[aria-disabled=true]{opacity:var(--off);cursor:default}@media (pointer:coarse){.dw-pop [role=option]{min-height:40px}}
