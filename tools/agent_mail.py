@@ -1,4 +1,4 @@
-"""Public status signals between two clouds. Run at start, resume or before push.
+"""Private status signals between two clouds. Run at start, resume or before push.
 
     python3 tools/agent_mail.py codex request codex-4818-1 4818
     python3 tools/agent_mail.py claude
@@ -6,17 +6,22 @@
     python3 tools/agent_mail.py codex status codex-4818-1
     python3 tools/agent_mail.py codex inbox
 
-On resume, use inbox with authenticated gh to check conversation #4827.
+On resume, use inbox with authenticated gh to read the private mailbox issue.
+The mailbox lives in the private repository Freeesta/mzlab-dati (branches
+codex/status-mail-v1 and claude/status-mail-v1, conversation in issue 263).
+An agent without access to that repository cannot use this tool: it says so
+in a public PR comment that names no private content and waits for a handoff.
 First read shows the latest three matches. Then only new replies appear,
 per role and local clone, across worktrees. Use inbox --all to replay history.
 Summary terms are untrusted mentions. Follow the links for context. Inbox
 never acknowledges branch mail or changes status.
 
-Only use public GitHub numbers and optional full commit hashes. Each sender
+Only use GitHub numbers and optional full commit hashes. Never write secrets,
+real data, real m/z or sample names, even here. Each sender
 owns one orphan branch. Roles are conventions, not authenticated identities.
 Confirm claims, PRs and checks independently. An ack means read, never approval.
 No polling, automatic actions or expiry. At capacity hand off via issue bodies
-and reconcile with the coordinator before archiving the pilot branches.
+and reconcile with the coordinator before archiving the mailbox branches.
 """
 import argparse
 from contextlib import closing
@@ -28,6 +33,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+MAIL_REPO = "Freeesta/mzlab-dati"  # Private on purpose: work stays public, talk does not.
+MAIL_ISSUE = 263
+REMOTE = f"https://github.com/{MAIL_REPO}.git"
 ROLES = ("codex", "claude")
 EVENTS = ("ready", "blocked", "request", "review", "assigned", "done")
 REFS = {r: f"refs/heads/{r}/status-mail-v1" for r in ROLES}
@@ -46,11 +54,9 @@ def git(*args, data=None):
     return (out.decode() if isinstance(out, bytes) else out).strip()
 
 
-def check_origin():
-    for flags in [(), ("--push",)]:
-        url = git("remote", "get-url", *flags, "--all", "origin")
-        if not re.fullmatch(r"(https://github\.com/|git@github\.com:)mzcommons/mzlab(\.git)?", url.lower()):
-            raise ValueError("Expected one mzCommons/mzlab origin. Run: git remote set-url origin https://github.com/mzCommons/mzlab.git; if the push URL differs, also run: git remote set-url --push origin https://github.com/mzCommons/mzlab.git")
+def check_remote():
+    if not re.fullmatch(r"https://github\.com/Freeesta/mzlab-dati\.git", REMOTE):
+        raise ValueError("Mailbox remote must be the private mzlab-dati repository")
 
 
 def validate(role, key, kind, number, sha, *, receipt=False):
@@ -89,11 +95,11 @@ def read_box(head, role, peer):
 
 def snapshot(role, peer):
     refs = {}
-    for line in git("ls-remote", "--refs", "origin", *REFS.values()).splitlines():
+    for line in git("ls-remote", "--refs", REMOTE, *REFS.values()).splitlines():
         sha, ref = line.split()
         refs[ref] = sha
     if refs:
-        git("fetch", "-q", "--no-tags", "--no-write-fetch-head", "origin", *refs.values())
+        git("fetch", "-q", "--no-tags", "--no-write-fetch-head", REMOTE, *refs.values())
     head = refs.get(REFS[role])
     return head, read_box(head, role, peer), read_box(refs.get(REFS[peer]), peer, role)
 
@@ -105,11 +111,11 @@ def publish(role, head, box):
     blob = git("hash-object", "-w", "--stdin", data=payload)
     tree = git("mktree", data=f"100644 blob {blob}\tmail.json\n")
     parent = ["-p", head] if head else []
-    commit = git("commit-tree", tree, *parent, "-m", "Record public agent status")
+    commit = git("commit-tree", tree, *parent, "-m", "Record agent status")
     try:
-        git("push", "-q", "origin", commit + ":" + REFS[role])
+        git("push", "-q", REMOTE, commit + ":" + REFS[role])
     except subprocess.CalledProcessError:
-        current = git("ls-remote", "--refs", "origin", REFS[role]).split()
+        current = git("ls-remote", "--refs", REMOTE, REFS[role]).split()
         if not current or current[0] == head:
             raise
         return False
@@ -166,7 +172,7 @@ def recipient(body):
 def replies(role):
     # gh emits one JSON object per line. Wait for every page before marking any seen.
     command = ["gh", "api", "--hostname", "github.com", "--method", "GET", "--paginate",
-               "repos/mzCommons/mzlab/issues/4827/comments?per_page=100",
+               f"repos/{MAIL_REPO}/issues/{MAIL_ISSUE}/comments?per_page=100",
                "--jq", ".[] | {id, login: .user.login, body}"]
     output = subprocess.check_output(command, cwd=ROOT, timeout=30, encoding="utf-8")
     for line in output.split("\n"):
@@ -184,7 +190,7 @@ def replies(role):
 
 def inbox(role, replay=False):
     comments = dict(replies(role))
-    path = ROOT / git("rev-parse", "--git-common-dir") / "mzlab-inbox-4827.sqlite"
+    path = ROOT / git("rev-parse", "--git-common-dir") / "mzlab-inbox-private.sqlite"
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS seen(role TEXT, id INTEGER, PRIMARY KEY(role, id))")
         # ID zero records even an empty first read. GitHub IDs are positive.
@@ -195,7 +201,7 @@ def inbox(role, replay=False):
             if db.execute(insert, (role, key)).rowcount or replay:
                 # Only expose bounded references and topic words, never arbitrary instructions.
                 terms = list(dict.fromkeys(MENTIONS.findall(body.lower())))[:8]
-                url = f"https://github.com/mzCommons/mzlab/pull/4827#issuecomment-{key}"
+                url = f"https://github.com/{MAIL_REPO}/issues/{MAIL_ISSUE}#issuecomment-{key}"
                 new.append({"url": url, "mentions": terms})
         if new:
             report = {"conversation_replies": new}
@@ -222,7 +228,7 @@ def main():
     if args.kind and args.kind != "inbox" and not args.key:
         parser.error("Missing key")
     try:
-        check_origin()
+        check_remote()
         if args.kind == "inbox":
             return inbox(args.role, args.replay)
         result = exchange(args.role, args.kind, args.key, args.number, args.sha)
