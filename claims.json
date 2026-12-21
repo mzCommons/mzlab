@@ -13,6 +13,22 @@
     ],
     "seen": 1797844504
   },
+  "FIGURE-TIFF": {
+    "branch": "claude/figure-tiff",
+    "created": 1797844638,
+    "expires": 1797873438,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/figure-formats.md",
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/lang/contesto/figure-preview.json",
+      "mzlab/web/lang/en/figure-preview.js",
+      "tests_e2e/e2e_figure_tiff.py"
+    ],
+    "seen": 1797844638
+  },
   "LIB-RED-FLAGS": {
     "branch": "claude/lib-red-flags",
     "checkout": "2155f9d569bc4d7592068bf3df9cc095",
