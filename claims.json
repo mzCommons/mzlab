@@ -113,25 +113,6 @@
     ],
     "seen": 1797870856
   },
-  "MZPEAK-ZSTD-HDF5": {
-    "branch": "claude/mzmlb-zstd",
-    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
-    "created": 1797872884,
-    "expires": 1797901684,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm/Cargo.toml",
-      "crates/mzlab-lettori-wasm/src/lib.rs",
-      "crates/mzlab-lettori-wasm/src/zstd_call.rs",
-      "crates/mzlab-lettori/tests/data/hdf5/synth_zstd.mzMLb",
-      "crates/mzlab-lettori/tests/hdf5_mzmlb.rs",
-      "mzlab/web/lettori-worker.js",
-      "tests/hdf5_fixtures.py",
-      "tests/test_lettori_parita.py"
-    ],
-    "seen": 1797872884
-  },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
     "created": 1797873611,
