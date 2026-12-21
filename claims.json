@@ -182,6 +182,21 @@
     ],
     "seen": 1797844463
   },
+  "THERMO-MZML-REST": {
+    "branch": "claude/project-thread-vlpmaz",
+    "created": 1797844768,
+    "expires": 1797859168,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader_reactions.rs",
+      "vendor/opentfraw/src/extra.rs",
+      "vendor/opentfraw/src/reaction.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/scan_index.rs"
+    ],
+    "seen": 1797844768
+  },
   "UI-PANEL-SHARED-4896": {
     "branch": "claude/panels-shared-4896",
     "checkout": "4efda22300734c10875d5e52de8fd825",
