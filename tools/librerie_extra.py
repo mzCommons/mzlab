@@ -2,7 +2,7 @@
 
 Only spectra whose licence allows adapting and sharing go in, each package with its LICENSE.txt (source, version, licence, what mzLab changed):
 - MSnLib (Zenodo record below, CC BY 4.0 for the whole record): the `*_ms2.mgf` files, only the spectra merged over all energies
-  (`SPECTYPE=ALL_ENERGIES`, one per compound ion); the single-energy and the pseudo-MS2 spectra stay in the original files.
+  (`SPECTYPE=ALL_ENERGIES`, one per compound ion); optional energy packages are kept separate from this default.
 - GNPS: the libraries deposited directly in GNPS (CC0 by default, https://ccms-ucsd.github.io/GNPSDocumentation/spectrumcuration);
   the third-party imports (MassBank, MoNA, HMDB, ...) are never fetched. MS2 only, library quality 1-3 (gold, silver, bronze).
 Each kept record gets a `LICENSE=` line when it has none, so the licence travels with every spectrum. A record whose own LICENSE/LICENCE
@@ -191,7 +191,7 @@ def write(out, rec: list[str], licence: str) -> None:
     out.write("\n".join(body + [rec[-1]]) + "\n\n")
 
 
-def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, counts: dict) -> int:
+def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, counts: dict, energy=None) -> int:
     """Appends the kept records of `src` to `outs[pol]` (polarity of the file name, else of the record); returns how many were kept."""
     n = 0
     with open(src, "rb") as fh:
@@ -205,6 +205,8 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
                 continue
             if not keep(f, rec):                           # not MS2, other spectrum type or quality, no precursor, no peaks
                 counts["skipped"] = counts.get("skipped", 0) + 1
+                if energy is not None:
+                    energy.collect(p, f, rec)
                 counts["skipped_filter"] = counts.get("skipped_filter", 0) + 1
                 continue
             if not terms_ok(rec, licence):                 # counted apart from the technical filter and from repeats
@@ -271,23 +273,28 @@ def msnlib_files() -> list[tuple[str, str, str | None]]:
     return sorted(out)
 
 
-def prepare(cache: Path, sources: dict | None = None) -> dict:
+def prepare(cache: Path, sources: dict | None = None, *, expanded=False) -> dict:
     """Filtered MGF per package in `cache` (`<id>.mgf`) and `provenance.json`; reused when already there.
     `sources` replaces the download in tests: {"msnlib": [paths], "gnps": [paths]}."""
     cache.mkdir(parents=True, exist_ok=True)
+    from librerie_ampliate import PROFILE
+    profile = PROFILE if expanded else None
     prov_path = cache / "provenance.json"
     if prov_path.is_file() and sources is None:
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
-        if prov.get("pin") == pin() and (cache / "complete").is_file():
+        if (prov.get("pin") == pin() and prov.get("profile") == profile and (cache / "complete").is_file()
+                and all((cache / p["file"]).is_file() for p in prov["packages"].values())):
             for kind, info in prov.get("fields", {}).items():       # the summary of the run that built the cache
                 print(f"{kind} (cached): {info.get('kept', 0)} records kept; with an InChIKey {info.get('with_key', 0)}, an InChI {info.get('with_inchi', 0)}, a SMILES {info.get('with_smiles', 0)}; fields: {', '.join(info.get('fields', {}))}")
             return prov
     (cache / "complete").unlink(missing_ok=True)
     prov = {"pin": pin(), "packages": {}}
+    if expanded:
+        prov["profile"] = profile
     ok = True
     for kind in ("msnlib", "gnps"):
         try:
-            pk, info = _prepare_one(kind, cache, None if sources is None else sources.get(kind, []))
+            pk, info = _prepare_one(kind, cache, None if sources is None else sources.get(kind, []), expanded=expanded)
             prov["packages"].update(pk)
             prov.setdefault("fields", {})[kind] = info
         except (ConnectionError, OSError, ValueError) as e:
@@ -299,7 +306,9 @@ def prepare(cache: Path, sources: dict | None = None) -> dict:
     return prov
 
 
-def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict, dict]:
+def _prepare_one(kind: str, cache: Path, local: list[Path] | None, *, expanded=False) -> tuple[dict, dict]:
+    from librerie_ampliate import EnergyFiles
+    energy = EnergyFiles(cache) if expanded and kind == "msnlib" else None
     licence = "CC-BY-4.0" if kind == "msnlib" else "CC0-1.0"
     keep = keep_msnlib if kind == "msnlib" else keep_gnps
     outs = {p: open(cache / f"{kind}-{p}.mgf", "w", encoding="utf-8", newline="\n") for p in ("pos", "neg")}
@@ -322,11 +331,13 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
                 sha = hashlib.sha256(path.read_bytes()).hexdigest()
             m = MSNLIB_FILE.search(name) if kind == "msnlib" else None
             before = dict(counts)
-            n = filter_file(path, outs, keep, licence, m.group(1) if m else None, counts)
+            n = filter_file(path, outs, keep, licence, m.group(1) if m else None, counts, energy)
             files.append({"file": name, "sha256": sha, "kept": n, **{k: counts.get(k, 0) - before.get(k, 0) for k in COUNT_KEYS}})
             if path == tmp:
                 tmp.unlink()
     finally:
+        if energy is not None:
+            energy.close()
         for f in outs.values():
             f.close()
     out = {}
@@ -343,6 +354,10 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
     if kept and not (counts.get("with_key", 0) or counts.get("with_inchi", 0)):
         print(f"::warning::{kind}: no record gives an InChIKey or an InChI, so the library cannot be grouped by compound; check the field names above")
     info = {**chain, "kept": kept, "with_key": counts.get("with_key", 0), "with_inchi": counts.get("with_inchi", 0), "with_smiles": counts.get("with_smiles", 0), "fields": top}
+    if energy is not None:
+        out.update(energy.entries(files))
+        info["energy_records"] = dict(energy.counts)
+        info["energy_rejected"] = dict(energy.rejected)
     return out, info
 
 
