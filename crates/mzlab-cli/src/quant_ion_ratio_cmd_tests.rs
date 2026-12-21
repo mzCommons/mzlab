@@ -80,7 +80,9 @@ fn json_names_its_schema_and_without_standards_it_is_a_usage_error() {
     let o = go(&f, &["--json"]);
     let t = String::from_utf8(o.stdout).unwrap();
     assert!(
-        t.contains("\"schema\":\"ion-ratio/1\"") && t.contains("\"ratio_tol_eu\"") && t.contains("\"ratio_ok_40\""),
+        t.contains("\"schema\":\"ion-ratio/1\"")
+            && t.contains("\"ratio_tol_eu\"")
+            && t.contains("\"ratio_ok_40\""),
         "{t}"
     );
     assert_eq!(run(f).code, 2);

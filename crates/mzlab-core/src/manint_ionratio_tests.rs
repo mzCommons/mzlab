@@ -63,8 +63,14 @@ fn a_qualifier_is_judged_against_the_median_of_the_standards() {
     assert_eq!(ok("sample_a"), "pass");
     assert_eq!(ok("sample_b"), "fail");
     // +30 % off the standards: outside the historic +-25 % band, inside the +-40 % of 2021/808
-    assert_eq!((ok("sample_c"), ok40("sample_c")), ("fail".into(), "pass".into()));
-    assert_eq!((ok40("sample_a"), ok40("sample_b")), ("pass".into(), "fail".into()));
+    assert_eq!(
+        (ok("sample_c"), ok40("sample_c")),
+        ("fail".into(), "pass".into())
+    );
+    assert_eq!(
+        (ok40("sample_a"), ok40("sample_b")),
+        ("pass".into(), "fail".into())
+    );
     // the quantifier rows carry no ratio
     assert!(
         r.iter()
