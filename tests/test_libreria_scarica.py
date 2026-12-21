@@ -299,3 +299,73 @@ console.log(JSON.stringify([1,-1,0].map(pol=>{
     data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code]))
     assert data == [[["mzlab-expanded-pos"], 1, 5, 20, 7], [["mzlab-neg", "msnlib-best-neg"], 1, 10, 40, 14],
                     [["mzlab-neg", "mzlab-mona", "mzlab-expanded-pos", "msnlib-best-neg"], 3, 20, 80, 28]]
+
+
+# Mock the decoder and indexer to isolate selection, verification and offline retry in the worker.
+WIRE = SETUP + """
+const assert = require("node:assert/strict"), dir = dirMem(), base = "http://x/";
+const old = mk(1,"1"), slim = mk(2,"2"), full = mk(3,"2").w, id = slim.pkg.id;
+const final = id+".mzlib", side = ".mzlab/"+final+".pkg.json", tmp = ".mzlab/"+id+".new";
+const ps = [new Uint8Array([5,6]), new Uint8Array([7,8]), new Uint8Array([9,10])];
+const wire = new Uint8Array(ps.flatMap(p=>[...p]));
+const pieces = ps.map((p,i)=>({file:id+"/zstd/00"+i+".bin",size:p.length,sha256:hex(p)}));
+const transport = {format:"mzlt/1",size:wire.length,sha256:hex(wire),pieces};
+const entry = {...slim.pkg,index:"rebuild",full:{size:full.length,sha256:hex(full)},transport};
+const parse = () => S.parseCatalog(JSON.stringify({format:"libraries/2",libraries:[entry]})).libraries[0];
+const complete = async (d,k) => { assert.equal(hex(d.files[k]),slim.pkg.sha256); await d.write(k,full); };
+const restore = async (d,k) => { assert.equal(hex(d.files[k]),hex(wire)); await d.write(k,slim.w); };
+await S.downloadPackage({dir,base,pkg:old.pkg,fetchFn:server(old).fetchFn});
+const oldSide = hex(dir.files[side]);
+function unchanged() {
+  assert.equal(hex(dir.files[final]),old.pkg.sha256);
+  assert.equal(hex(dir.files[side]),oldSide);
+  assert.ok(!dir.files[tmp]);
+}
+"""
+
+
+def test_wire_revalidates_stale_pieces_and_retries_without_network_after_cancellation():
+    hits = run(WIRE + """
+const opts = {dir,base,pkg:parse(),complete,restore};
+const first = server({pkg:transport,ps}, k => k===pieces[2].file ? "drop" : "ok");
+await assert.rejects(S.downloadPackage({...opts,fetchFn:first.fetchFn}),{key:"lib.dl.err.offline"});
+unchanged();
+assert.deepEqual(dir.files[S.pieceRel(id,0)],ps[0]);
+assert.deepEqual(dir.files[S.pieceRel(id,1)],ps[1]);
+// A same-size piece left by a different version must be replaced, but the verified neighbour stays.
+await dir.write(S.pieceRel(id,1),new Uint8Array([7,9]));
+const retry = server({pkg:transport,ps}), cancel = new AbortController();
+await assert.rejects(S.downloadPackage({...opts,fetchFn:retry.fetchFn,signal:cancel.signal,
+  restore:async (d,k)=>{await restore(d,k); cancel.abort();}}),{key:"lib.dl.err.cancelled"});
+unchanged();
+await S.downloadPackage({...opts,fetchFn:async ()=>assert.fail("unexpected network on offline retry")});
+assert.equal(hex(dir.files[final]),hex(full));
+const saved = JSON.parse(new TextDecoder().decode(dir.files[side]));
+assert.equal(saved.version,entry.version);
+assert.equal(saved.sha256,hex(full));
+assert.deepEqual(Object.keys(dir.files).sort(),[side,final]);
+return retry.hits;""")
+    assert hits == {"massbank-pos/zstd/001.bin": 1, "massbank-pos/zstd/002.bin": 1}
+
+
+def test_unknown_transport_uses_only_the_original_slim_manifest():
+    result = run(WIRE + """
+transport.format = "mzlt/2";
+const sv = server(slim), totals = [];
+await S.downloadPackage({dir,base,pkg:parse(),complete,fetchFn:sv.fetchFn,
+  restore:()=>assert.fail("unknown decoder"),onProgress:p=>totals.push(p.total)});
+assert.equal(hex(dir.files[final]),hex(full));
+assert.ok(totals.length && totals.every(n=>n===slim.pkg.size));
+return sv.hits;""")
+    assert result == {f"massbank-pos/{i:03}.bin": 1 for i in range(3)}
+
+
+def test_transport_digest_failure_stops_before_restore_and_preserves_old_install():
+    result = run(WIRE + """
+transport.sha256 = "0".repeat(64);
+const sv = server({pkg:transport,ps});
+await assert.rejects(S.downloadPackage({dir,base,pkg:parse(),fetchFn:sv.fetchFn,complete,
+  restore:()=>assert.fail("unverified transport")}),{key:"lib.dl.err.hash"});
+unchanged();
+return Object.keys(dir.files).sort();""")
+    assert result == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]

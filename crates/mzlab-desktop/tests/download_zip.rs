@@ -67,9 +67,13 @@ fn package() -> (Package, Vec<Vec<u8>>, Vec<u8>) {
 }
 
 fn zip_of(pkg: &Package, pieces: &[Vec<u8>]) -> Vec<u8> {
-    let cat = serde_json::json!({"format": "libraries/2", "libraries": [pkg]}).to_string();
+    zip_catalog(std::slice::from_ref(pkg), pieces)
+}
+
+fn zip_catalog(libraries: &[Package], pieces: &[Vec<u8>]) -> Vec<u8> {
+    let cat = serde_json::json!({"format": "libraries/2", "libraries": libraries}).to_string();
     let mut files: Vec<(String, Vec<u8>)> = vec![("catalogo.json".into(), cat.into_bytes())];
-    for (p, b) in pkg.pieces.iter().zip(pieces) {
+    for (p, b) in libraries.iter().flat_map(|p| &p.pieces).zip(pieces) {
         files.push((p.file.clone(), b.clone()));
     }
     let refs: Vec<(&str, &[u8])> = files
@@ -125,4 +129,58 @@ fn a_wrong_piece_or_a_non_zip_installs_nothing() {
         "lib.dl.err.catalog"
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn offline_zip_uses_slim_pieces_and_leaves_optional_profiles_alone() {
+    let (mut pkg, pieces, full) = package();
+    let mut libraries = Vec::new();
+    let mut bodies = Vec::new();
+    for id in ["mzlab-expanded-pos", "msnlib-single-pos"] {
+        let mut optional = pkg.clone();
+        optional.id = id.into();
+        for (i, p) in optional.pieces.iter_mut().enumerate() {
+            p.file = format!("{id}/{i:03}.bin");
+        }
+        libraries.push(optional);
+        bodies.extend_from_slice(&pieces);
+    }
+    // A site catalog can advertise compressed pieces that the offline archive omits.
+    let sha256 = sha256_hex(b"wire");
+    pkg.transport = Some(Transport {
+        format: "mzlt/1".into(),
+        size: 4,
+        sha256: sha256.clone(),
+        pieces: vec![Piece {
+            file: "mzlab-pos/zstd/000.bin".into(),
+            size: 4,
+            sha256,
+        }],
+    });
+    let total = pkg.size;
+    libraries.push(pkg);
+    bodies.extend(pieces);
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join("libs");
+    std::fs::create_dir(&dir).unwrap();
+    let folder = Folder::new(dir.clone());
+    let zip = temp.path().join("offline.zip");
+    let archive = zip_catalog(&libraries, &bodies);
+    std::fs::write(&zip, &archive).unwrap();
+    let (ids, digest) = install_zip(&folder, &zip, &AtomicBool::new(false), &mut |p| {
+        assert_eq!(p.id, "mzlab-pos");
+        assert_eq!(p.total, total);
+    })
+    .unwrap();
+    assert_eq!(digest, sha256_hex(&archive));
+    assert_eq!(ids, ["mzlab-pos"]);
+    assert!(!dir.join("mzlab-expanded-pos.mzlib").exists());
+    assert!(!dir.join("msnlib-single-pos.mzlib").exists());
+    assert_eq!(std::fs::read(dir.join("mzlab-pos.mzlib")).unwrap(), full);
+    let side: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(dir.join(".mzlab/mzlab-pos.mzlib.pkg.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(side["sha256"], sha256_hex(&full));
+    assert_eq!(side["size"], full.len());
 }
