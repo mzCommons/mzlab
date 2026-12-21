@@ -99,6 +99,7 @@
   },
   "OPEN-FIRST-CLI": {
     "branch": "codex/early-cli",
+    "checkout": "7e815846c8ff4a5da6393c8b00332a3b",
     "created": 1797857603,
     "expires": 1797900803,
     "lease": 43200,
