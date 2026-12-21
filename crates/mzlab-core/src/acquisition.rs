@@ -1,7 +1,7 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths);
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
-//! DDA: every MSn scan is tied to a survey scan. The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
+//! DDA: every MSn scan is tied to a survey scan (the Thermo data-dependent flag `d` of the filter wins over the PRM look of a sparse run). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
 
 use crate::idxread::Scan;
@@ -25,6 +25,11 @@ pub fn is_srm(s: &Scan) -> bool {
 /// An ordinary product-ion scan: no scan type of its own and not SRM.
 pub fn is_plain(s: &Scan) -> bool {
     s.kind_name().is_none() && !is_srm(s)
+}
+
+/// A Thermo scan filter with the data-dependent flag (`FTMS + p ESI d Full ms2 ...`): the instrument says this scan was picked from a survey scan.
+fn data_dependent(s: &Scan) -> bool {
+    s.filter.split_whitespace().any(|w| w == "d")
 }
 
 /// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
@@ -94,7 +99,8 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
     }
     let linked = survey && sc2.iter().all(|s| s.parent.is_some());
     if linked {
-        return Some(if cycling(sc2) {
+        // a sparse DDA run (the same few ions picked every cycle) looks like a precursor list: the instrument's own flag settles it
+        return Some(if cycling(sc2) && !sc2.iter().all(|s| data_dependent(s)) {
             ("PRM", "precursor_list_cycling")
         } else {
             ("DDA", "tied_to_survey")
