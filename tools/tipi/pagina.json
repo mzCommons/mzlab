@@ -99,6 +99,8 @@
     "../../mzlab/web/mappa-cursore.js",
     "../../mzlab/web/xic-lente-disegno.js",
     "../../mzlab/web/pannelli.js",
+    "../../mzlab/web/panel-header.js",
+    "../../mzlab/web/panel-names.js",
     "../../mzlab/web/xic-bordi.js",
     "../../mzlab/web/panels-undo.js",
     "../../mzlab/web/arrange.js",
