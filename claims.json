@@ -60,6 +60,28 @@
     ],
     "seen": 1797883817
   },
+  "FLOW-MENU-VISIBLE": {
+    "branch": "codex/flow-menu",
+    "created": 1797884099,
+    "expires": 1797898499,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/INDICE.md",
+      "docs/agenti/flow-graphics.md",
+      "docs/agenti/flow-hidden.md",
+      "flow/js/flow-tool.js",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/features.js",
+      "mzlab/web/index.html",
+      "mzlab/web/sito.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_nascosto.py",
+      "tests_e2e/e2e_testata_stabile.py",
+      "tests_e2e/lib.py"
+    ],
+    "seen": 1797884099
+  },
   "FLOW-TP": {
     "branch": "claude/flow-tp-6267",
     "checkout": "fbda2f56d6c843e1aabf1251764274c9",
