@@ -9,7 +9,7 @@ const NBP = (() => {
   const valid = (/** @type {unknown} */ id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
   const hex = (/** @type {Uint8Array} */ bytes) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
   let epoch, warned = false, unsafe = false;       // unsafe: a flush had no copy anywhere (nb-non-salvato.js follows it until a write lands)
-  const watch = (/** @type {"lost"|"safe"} */ op, /** @type {string} */ body) => { try { window.NBL?.[op](body); } catch (_) { /* the page without the notice: as before */ } };       // NBL: nb-non-salvato.js, loaded with errori.js
+  const watch = (/** @type {"lost"|"safe"} */ op, /** @type {string} */ body) => { try { /** @type {any} */ (window).NBL?.[op](body); } catch (_) { /* the page without the notice: as before */ } };       // NBL: nb-non-salvato.js, loaded with errori.js
   try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ }
   // An all-storage reset in a different tab also invalidates a tab opened before the first Files reset.
   if (typeof window !== "undefined") window.addEventListener("storage", e => { if (e.key === null && e.storageArea === localStorage) epoch = undefined; });
