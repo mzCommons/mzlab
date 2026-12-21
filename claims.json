@@ -1,18 +1,4 @@
 {
-  "APP-WINDOW-SAVE-EXIT": {
-    "branch": "claude/window-save-on-exit",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797866928,
-    "expires": 1797888528,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/window_keep.rs",
-      "docs/agenti/rust-desktop-window-state.md"
-    ],
-    "seen": 1797866928
-  },
   "COVERAGE-MORE-FILES": {
     "branch": "claude/coverage-msconvert",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
@@ -24,30 +10,6 @@
       "docs/agenti/reader-coverage.md"
     ],
     "seen": 1797867645
-  },
-  "LIB-MATCH-VIEW": {
-    "branch": "codex/lib-match-view",
-    "checkout": "997549eec7b8402ca0dfd321be7a454f",
-    "created": 1797865886,
-    "expires": 1797909086,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/ident-flags.js",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/contesto/library-candidate.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/lang/en/library-candidate.js",
-      "mzlab/web/libreria-finestra-css.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-review.js",
-      "mzlab/web/libreria-revisione.js",
-      "mzlab/web/livelli.js",
-      "tests_e2e/e2e_libreria_revisione.py",
-      "tests_e2e/e2e_ricerca_ms2.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797865886
   },
   "LIB-SOURCE-RECOVERY": {
     "branch": "codex/lib-source-recovery",
@@ -121,22 +83,6 @@
       "tools/ci_prebuilt.py"
     ],
     "seen": 1797869698
-  },
-  "OPEN-NATIVE-FIRST": {
-    "branch": "codex/native-first",
-    "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
-    "created": 1797865894,
-    "expires": 1797909094,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-wasm/src/counted.rs",
-      "crates/mzlab-wasm/src/first_native.rs",
-      "crates/mzlab-wasm/src/natives.rs",
-      "mzlab/web/rust-nativo.js",
-      "tests/test_native_first.py"
-    ],
-    "seen": 1797865894
   },
   "OPEN-TRACE-SOURCE": {
     "branch": "codex/trace-source",
