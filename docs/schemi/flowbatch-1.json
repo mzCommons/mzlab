@@ -42,7 +42,7 @@
               "files": {"type": "integer", "minimum": 1},
               "csv": {"type": ["string", "null"]},
               "one_file": {"type": "boolean"},
-              "rt_correction": {"enum": ["as the plan", "none: one file"]}
+              "rt_correction": {"enum": ["as the plan", "none: one file", "none: MRM"]}
             }
           },
           "cells": {
