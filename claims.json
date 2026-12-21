@@ -1,6 +1,7 @@
 {
   "ALIGN-SNR-BUDGET": {
     "branch": "claude/align-snr-budget",
+    "checkout": "d9772422d729487890c251c56469de40",
     "created": 1797844854,
     "expires": 1797859254,
     "lease": 14400,
