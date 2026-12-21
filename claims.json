@@ -92,6 +92,37 @@
     ],
     "seen": 1797844671
   },
+  "METHOD-LOAD-AGILENT-M": {
+    "branch": "claude/project-thread-9iqj5x",
+    "created": 1797844710,
+    "expires": 1797887910,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/method.rs",
+      "crates/mzlab-cli/src/method_check_cmd.rs",
+      "crates/mzlab-cli/src/method_check_tests.rs",
+      "crates/mzlab-core/src/agilent/quant.rs",
+      "crates/mzlab-core/src/agilent/quant_check.rs",
+      "crates/mzlab-core/src/agilent/quant_check_tests.rs",
+      "crates/mzlab-desktop/src/rpc_metodo.rs",
+      "crates/mzlab-desktop/src/rpc_metodo_tests.rs",
+      "crates/mzlab-wasm/src/method.rs",
+      "docs/agenti/method.md",
+      "docs/manual/cli/ref-method.md",
+      "docs/schemi/method-check-1.json",
+      "mzlab/web/eventi.js",
+      "mzlab/web/lang/contesto/method.json",
+      "mzlab/web/lang/en/method.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/metodo-m.js",
+      "mzlab/web/rust-convert.js",
+      "mzlab/web/rust-metodo.js",
+      "tests_e2e/e2e_metodo_m.py",
+      "tools/agilent_sintetico.py"
+    ],
+    "seen": 1797844710
+  },
   "MRM-MULTI-Q1": {
     "branch": "claude/mrm-multi-q1",
     "checkout": "83e8d5a0011e4e0fbeb33cb40cc8f749",
