@@ -7,7 +7,7 @@
 // Classic script (not an ES module).
 // TAVOLA.create({ data, t, ions, ask, read }) -> { periodic(), bindPeriodic(root), info(element) }
 //   data: the parsed elements/1 document; t(key, params): the texts (keys tbl.pt.*, tbl.na; the program passes I18N.t).
-//   ions, ask (optional): the adduct names and the program's JSON fetch (for the engine's api/ion_pattern); read (optional): the search box's reading of an adduct written after the formula (RICERCA.ion); with them «Build a formula» turns the clicks on the
+//   ions, ask (optional): the adduct names and the program's JSON fetch (for the engine's api/ion_pattern); read (optional): the formula reading of read/1 (an adduct written after the formula, or the default one); with them «Build a formula» turns the clicks on the
 //   elements into atoms of a formula whose isotope pattern (sticks and table) takes the place of the card.
 /** @typedef {{ a: number, mass: number, abund: number }} TavIso */
 /** @typedef {{ z: number, symbol: string, name: string, class: string, mono: number | null, avg: number | null, mono_only: boolean, m2_rel: number | null, isotopes: TavIso[] }} TavEl */
@@ -93,6 +93,7 @@ ${classCss}
   const hill = n => Object.keys(n).filter(s => n[s] > 0).sort((a, b) => (("C" in n ? { C: 0, H: 1 }[a] : undefined) ?? 2) - (("C" in n ? { C: 0, H: 1 }[b] : undefined) ?? 2) || (a < b ? -1 : 1))
     .map(s => EH(s) + (n[s] > 1 ? `<sub>${n[s]}</sub>` : "")).join("");
   /** @typedef {(key: string, params?: Record<string, unknown>) => string} TavText */
+  /** The formula reading of `read/1` in positive mode. @typedef {{ formula: string, adduct: string | null, default_adduct: string | null }} TavRead */
   /** A charge as a superscript: 1 -> +, -2 -> 2\u2212. @param {number} z */
   const chargeSup = z => `<sup>${Math.abs(z) > 1 ? Math.abs(z) : ""}${z > 0 ? "+" : "\u2212"}</sup>`;
   /** The molecule inside its adduct name (`[M+H]+` with ZnO -> [ZnO+H]+): numbers after an element or a closing bracket are subscripts, the charge is a superscript.
@@ -106,9 +107,6 @@ ${classCss}
     const body = m[1].replace("M", () => mol + ")".repeat(Math.max(open, 0)));
     return sub(body) + chargeSup((m[3] === "+" ? 1 : -1) * (+m[2] || 1));
   }
-  /** The default adduct for a formula: an element beyond the organic non-metals (a metal) forms the ion itself, [M]+; else [M+H]+. @param {string} f */
-  const defaultAdduct = f => ([...f.matchAll(TOKEN)].some(m => m[1] && !PLAIN.has(m[1])) ? "[M]+" : "[M+H]+");
-  const PLAIN = new Set(["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I", "Si", "B", "Se"]);
   /** The pattern of the engine as sticks (m/z against % of the highest) beside its table. @param {TavPattern} d @param {TavText} t @param {string} [mol] @param {string} [adduct] @param {boolean} [auto] */
   function patternView(d, t, mol, adduct, auto) {
     const ps = d.peaks, lo = ps[0].mz - 1, hi = ps[ps.length - 1].mz + 1, W = 360, x = (/** @type {number} */ m) => (12 + (m - lo) / (hi - lo) * (W - 24)).toFixed(1);
@@ -123,7 +121,7 @@ ${classCss}
   /** «Build a formula»: while it is on a click adds an atom (Shift + click, Backspace or Delete takes one away) and the card is the pattern of the
    * formula, asked of the engine. `home` puts the element card back. Without the engine's `pattern` there is no row and it stays off.
    * `spec` (optional): «On spectrum» sends the pattern shown to the spectrum panel; `why` is the reason it cannot ("" = it can).
-   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void, spec?: TavSpec }} arg */
+   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, read?: (text: string) => Promise<TavRead | null>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void, spec?: TavSpec }} arg */
   function builder({ root, t, pattern, read, tiles, box, home, spec }) {
     const sb = /** @type {HTMLButtonElement | null} */ (root.querySelector("#pt-spec"));
     /** @type {{ d: TavPattern, mol: string, adduct: string } | null} */ let shown = null;
@@ -136,13 +134,15 @@ ${classCss}
       const f = fi.value.trim(), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
       tiles.forEach(c => c.classList.toggle("in", used.has(c.dataset.s || "")));
       let html = none(); shown = null;
-      // an adduct written after the formula (C9H8O4 [M-H]-, C6H12O6+Na) is read as the search box reads it and wins over the ion list
+      // an adduct written after the formula (C9H8O4 [M-H]-, C6H12O6+Na) is read by the common reader (read/1) and wins over the ion list
       if (f && pattern) try {
-        const ion = read ? await read(f) : null;
-        if (ion && [...fa.options].some(o => o.value === ion.adduct)) fa.value = ion.adduct;
-        // without an adduct typed or picked, the default follows the kind of formula (metal -> [M]+)
-        const auto = !ion && !picked && [...fa.options].some(o => o.value === defaultAdduct(f));
-        if (auto) fa.value = defaultAdduct(f);
+        const got = read ? await read(f) : null; if (my !== ask) return;   // a newer text was read meanwhile
+        const has = (/** @type {string | null | undefined} */ a) => !!a && [...fa.options].some(o => o.value === a);
+        const ion = got && has(got.adduct) ? got : null;
+        if (ion) fa.value = /** @type {string} */ (ion.adduct);
+        // without an adduct typed or picked, the engine's default for the kind of formula (metal -> [M]+)
+        const auto = !ion && !picked && !!got && has(got.default_adduct);
+        if (auto) fa.value = /** @type {string} */ (got.default_adduct);
         const mol = ion ? ion.formula : f;
         const d = await pattern(mol, fa.value, fm.value.trim().replace(",", "."));
         html = patternView(d, t, mol, fa.value, auto && fa.value === "[M]+"); shown = { d, mol, adduct: fa.value };
@@ -164,7 +164,7 @@ ${classCss}
     }
     return { on: () => building, atom: (/** @type {HTMLElement} */ c, /** @type {number} */ d) => { fi.value = bump(fi.value, /** @type {string} */ (c.dataset.s), d); draw(); } };
   }
-  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, spec?: TavSpec }} arg */
+  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern>, read?: (text: string) => Promise<TavRead | null>, spec?: TavSpec }} arg */
   function create({ data, t, ions, ask, read, spec }) {
     const enc = encodeURIComponent, pattern = ask && ((/** @type {string} */ f, /** @type {string} */ ad, /** @type {string} */ mass) => ask(`api/ion_pattern?f=${enc(f)}&adduct=${enc(ad)}${mass ? "&mass=" + enc(mass) : ""}`));
     if (!styled) { styled = true; const s = document.createElement("style"); s.id = "tavola-css"; s.textContent = CSS; document.head.appendChild(s); }
