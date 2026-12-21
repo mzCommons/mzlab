@@ -12,8 +12,8 @@ import { CAMPAIGN_LEVELS, saveAssignment, reviewer, rememberReviewer } from "./i
 const DONE = /** @type {Map<string, Assignment>} */ (new Map());
 const LV = () => /** @type {any} */ (window).LIVELLI;
 const idOf = (/** @type {any} */ r) => `${r.lib}\u0001${r.accession}`;
-/** Whether the candidate `r` is the assigned one of the search `key`; the name counts too, a user library has no accessions. */
-export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => { const a = DONE.get(key); return !!(a && r && a.lib === r.lib && a.accession === String(r.accession || "") && a.name === String(r.name || "")); };
+/** Whether the candidate `r` is the assigned one of the search `key`. */
+export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => { const a = DONE.get(key); return !!(a && r && a.lib === r.lib && a.accession === r.accession); };
 
 /** The level the rules propose for this search and whether it belongs to the chosen candidate (it belongs to the best one). `null` without a high-resolution spectrum. */
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {

@@ -31,8 +31,8 @@ export function riFor(/** @type {string} */ key) { if (RI.key !== key) { RI.key 
 /** The fields an EI search adds to the message of the worker. */
 export const eiFields = () => ({ ei: true, ri: read(RI.ri), riWindow: read(RI.win) });
 export function riRow() {
-  const box = (/** @type {string} */ id, /** @type {string} */ k, /** @type {string} */ v) => h`<label for="${id}" class="muted" title="${t(k + "Tip")}">${t(k)}</label><input type="text" inputmode="decimal" id="${id}" class="idn-ri" size="6" maxlength="10" value="${v}" title="${t(k + "Tip")}" autocomplete="off" aria-invalid="${String(!!v.trim() && read(v) === null)}">`;
-  return h`<div class="idn-row sm" id="idn-ri-row">${raw(box("idn-ri", "bn.idn.ei.ri", RI.ri))}${raw(box("idn-riw", "bn.idn.ei.riWin", RI.win))}</div>`;
+  const box = (/** @type {string} */ id, /** @type {string} */ k, /** @type {string} */ tip, /** @type {string} */ v) => h`<label for="${id}" class="muted" title="${t(tip)}">${t(k)}</label><input type="text" inputmode="decimal" id="${id}" class="idn-ri" size="6" maxlength="10" value="${v}" title="${t(tip)}" autocomplete="off" aria-invalid="${String(!!v.trim() && read(v) === null)}">`;
+  return h`<div class="idn-row sm" id="idn-ri-row">${raw(box("idn-ri", "bn.idn.ei.ri", "bn.idn.ei.riTip", RI.ri))}${raw(box("idn-riw", "bn.idn.ei.riWin", "bn.idn.ei.riWinTip", RI.win))}</div>`;
 }
 export function wireRi(/** @type {HTMLElement} */ b, /** @type {() => void} */ changed) {
   for (const [id, k] of /** @type {["idn-ri" | "idn-riw", "ri" | "win"][]} */ ([["idn-ri", "ri"], ["idn-riw", "win"]])) {
