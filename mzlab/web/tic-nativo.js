@@ -10,7 +10,7 @@ const WARM = "warm\0";      // the name of the pool job that keeps the `.raw` of
 /** @param {() => { build: (job: any) => Promise<any>, cancel: (name: string) => void }} pool @param {(m: any) => void} post */
 export function createTicNativo(pool, post) {
   const xic = createXicNativo(pool);      // an XIC asked while the sample loads is read from the same dropped files (xic-nativo.js)
-  /** @type {Map<string, { id: number, p: any, tic: any, nat: any, done?: Promise<void>, apex?: { rt: number, buf: ArrayBuffer }, ask?: (q: { k?: number, rt?: number }) => Promise<ArrayBuffer | null> }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read, the scan at its apex read with it, the worker that keeps its file open */
+  /** @type {Map<string, { id: number, p: any, tic: any, nat: any, done?: Promise<void>, apex?: { rt: number, buf: ArrayBuffer }, ask?: (q: { k?: number, rt?: number, parent?: number }) => Promise<ArrayBuffer | null> }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read, the scan at its apex read with it, the worker that keeps its file open */
   const by = new Map();
   return {
     /** starts the read for the lr_put `m` of a sample of a .raw (nothing for the other makers: their open reads more than the scan index) */
@@ -30,7 +30,7 @@ export function createTicNativo(pool, post) {
       const ch = new MessageChannel(), wait = new Map(); let n = 0, live = true, seen = /** @type {(v?: void) => void} */ (() => {});
       const end = () => { live = false; for (const r of wait.values()) r(null); wait.clear(); ch.port1.close(); seen(); };
       ch.port1.onmessage = ev => { const r = wait.get(ev.data.id); wait.delete(ev.data.id); if (r) r(ev.data.buf || null); };
-      e.ask = (/** @type {{ k?: number, rt?: number }} */ q) => live ? new Promise(r => { const id = ++n; wait.set(id, r); ch.port1.postMessage({ id, k: q.k, rt: q.rt }); }) : Promise.resolve(null);
+      e.ask = (/** @type {{ k?: number, rt?: number, parent?: number }} */ q) => live ? new Promise(r => { const id = ++n; wait.set(id, r); ch.port1.postMessage({ id, k: q.k, rt: q.rt, parent: q.parent }); }) : Promise.resolve(null);
       // the page asks first the scan at the time of the TIC's first highest point (tic-provvisorio.js apex): kept, it answers at once
       const apex = (/** @type {any} */ tic, /** @type {ArrayBuffer | null} */ scan) => { if (scan && tic && by.get(m.name) === e) { let b = 0; for (let i = 1; i < tic.tic.length; i++) if (tic.tic[i] > tic.tic[b]) b = i; e.apex = { rt: tic.rt[b], buf: scan }; } seen(); };
       e.done = new Promise(r => { seen = r; });
@@ -44,8 +44,10 @@ export function createTicNativo(pool, post) {
     drop: (/** @type {string} */ name) => { const e = by.get(name); by.delete(name); xic.drop(name); if (e) pool().cancel(WARM + name); },
     xic: xic.ask,
     /** one scan of the sample being loaded, read from the dropped files before the index (`early_scan/1` bytes; null once the sample is loaded, or when it cannot be read) */
-    async scan(/** @type {string} */ name, /** @type {{ k?: number, rt?: number }} */ q) {
+    async scan(/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
       const e = by.get(name); if (!e) return null;
+      // Never use the nearest-scan fallback for an unresolved parent, including on an older reader.
+      if (q.parent != null) return e.ask ? e.ask(q) : null;
       if (q.k == null && e.done) { await e.done; if (e.apex && q.rt === e.apex.rt) return e.apex.buf.slice(0); }
       const got = e.ask ? await e.ask(q) : null; if (got) return got;      // the kept reader; a scan it leaves to the reader goes the long way below
       const r = await pool().build({ name, msg: { op: "earlyscan", names: e.nat.members.map((/** @type {{ name: string }} */ x) => x.name), files: e.nat.members.map((/** @type {{ blob: Blob }} */ x) => x.blob), c: e.nat.c, centroid: !!e.nat.centroid, k: q.k, rt: q.rt } }).catch(() => null);
@@ -53,7 +55,7 @@ export function createTicNativo(pool, post) {
     },
     /** the worker's answer to the page's `natscan` (lr.js earlyScan): the bytes, or none */
     async answer(/** @type {any} */ m, /** @type {(msg: any, t: Transferable[]) => void} */ send) {
-      const b = await this.scan(m.name, { k: m.k, rt: m.rt });
+      const b = await this.scan(m.name, { k: m.k, rt: m.rt, parent: m.parent });
       send({ id: m.id, op: m.op, n: b ? b.byteLength : 0, info: null, buf: b, len: b ? b.byteLength : 0 }, b ? [b] : []);
     },
   };
