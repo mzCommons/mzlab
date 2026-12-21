@@ -172,6 +172,18 @@
     ],
     "seen": 1797852828
   },
+  "OPEN-TRIO": {
+    "branch": "codex/dda-trio",
+    "created": 1797852839,
+    "expires": 1797896039,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/dda.js",
+      "tests/test_dda_trio_layout.py"
+    ],
+    "seen": 1797852839
+  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
