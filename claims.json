@@ -77,6 +77,20 @@
     ],
     "seen": 1797865894
   },
+  "OPEN-SHIMADZU-QTOF-MSG": {
+    "branch": "claude/project-thread-6ikwrb",
+    "created": 1797867717,
+    "expires": 1797882117,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "crates/mzlab-lettori/tests/common/shimadzu.rs",
+      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1797867717
+  },
   "OPEN-TRACE-SOURCE": {
     "branch": "codex/trace-source",
     "checkout": "be2b25e2aafc42bc87351acd610b5bae",
