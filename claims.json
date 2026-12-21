@@ -75,6 +75,7 @@
   },
   "FIELDS-LIST-FILTER": {
     "branch": "claude/fields-list-filter",
+    "checkout": "5efb897a16e94356a2af1d6cc57c84f0",
     "created": 1797894876,
     "expires": 1797923676,
     "lease": 28800,
