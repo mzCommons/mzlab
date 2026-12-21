@@ -29,6 +29,7 @@
   },
   "MRM-MULTI-Q1": {
     "branch": "claude/mrm-multi-q1",
+    "checkout": "83e8d5a0011e4e0fbeb33cb40cc8f749",
     "created": 1797844024,
     "expires": 1797872824,
     "lease": 28800,
