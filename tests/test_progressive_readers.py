@@ -58,9 +58,13 @@ class ProgressiveReaders(unittest.TestCase):
         for row in rows:
             name, family, web, desktop, note = map(str.strip, row)
             with self.subTest(reader=name):
-                self.assertIn(web, {"H", "I", "T", "–"})
+                self.assertIn(web, {"H", "N", "T", "–"})
                 self.assertIn(desktop, {"H", "R", "T", "–"})
                 self.assertTrue(note)
+                if family in {"sciex", "waters", "agilent", "bruker", "shimadzu", "andi"}:
+                    self.assertEqual((web, desktop), ("N", "R"))
+                if name == "mzml-gz":
+                    self.assertEqual((web, desktop), ("T", "R"))
                 if family == "native":
                     self.assertEqual(web, "–")
 
@@ -74,6 +78,29 @@ const trace = levels => earlyTicInputs([new Uint8Array(levels), null,
 assert.deepEqual(trace([1,2,1]), {rt:[1,2], tic:[3,5], y:[3,5]});
 assert.deepEqual(trace([2,2,2]), {rt:[1,1,2], tic:[3,400,5], y:[3,400,5]});
 assert.equal(earlyTicInputs(null), null);
+
+// Without a positive MS1 maximum, a strong product must never trigger a survey read.
+const noSurvey = () => assert.fail("unexpected apex read");
+const table = (levels, totals) => [Uint8Array.from(levels), null,
+    Float64Array.of(1,1,2), Float64Array.from(totals)];
+for (const inputs of [
+  table([2,2,2], [5,400,0]),   // no survey
+  table([1,2,2], [5,400,0]),   // only one survey
+  table([1,2,1], [0,400,0]),   // no positive total
+]) {
+  assert.deepEqual(earlyTicInputs(inputs, noSurvey), earlyTicInputs(inputs));
+}
+// A missing packet must not suppress a measured trace.
+const positive = table([1,2,1], [1,400,5]);
+let row;
+assert.deepEqual(earlyTicInputs(positive, k => { row = k; }), earlyTicInputs(positive));
+assert.equal(row, 2);
+const packet = Uint8Array.of(42);
+const tied = earlyTicInputs(table([1,2,1], [5,400,5]), k => {
+  assert.equal(k, 0);
+  return packet;
+});
+assert.deepEqual(tied.apex, {rt:1, buf:packet});
 """)
 
 
