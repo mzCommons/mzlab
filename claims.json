@@ -436,6 +436,7 @@
   },
   "RT-WARP-MINORS": {
     "branch": "claude/rt-warp-minors",
+    "checkout": "e492b32996354781815f68fa236b9d6d",
     "created": 1797895536,
     "expires": 1797917136,
     "lease": 21600,
