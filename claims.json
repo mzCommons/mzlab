@@ -177,22 +177,6 @@
     ],
     "seen": 1797870299
   },
-  "OPEN-SCAN-EXACT": {
-    "branch": "claude/scan-exact-lookup",
-    "checkout": "1dad4f9c738849d492b01ddafa2e63c8",
-    "created": 1797873411,
-    "expires": 1797880611,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/routes/exact_scan.rs",
-      "crates/mzlab-core/tests/exact_scan.rs",
-      "crates/mzlab-desktop/tests/parity_routes.rs",
-      "docs/agenti/rust-routes.md"
-    ],
-    "seen": 1797873411
-  },
   "OPEN-TRIO-UNDO": {
     "branch": "codex/trio-undo",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
