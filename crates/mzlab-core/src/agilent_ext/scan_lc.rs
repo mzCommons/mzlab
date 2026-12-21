@@ -2,9 +2,16 @@
 //! scan record; they are expanded in place, in order, as the packed record has them.
 
 use super::*;
+use crate::agilent::scan::MAX_SKIP;
 
 impl Layout {
     pub fn from_xsd_ext(xsd: &str) -> Result<Layout> {
+        Self::from_xsd_ext_sized(xsd, None)
+    }
+
+    /// As `from_xsd_ext`, with `file_len` the record length of the file: one field of an unknown type is skipped by the bytes the others leave, as in
+    /// `Layout::from_xsd_sized`.
+    pub fn from_xsd_ext_sized(xsd: &str, file_len: Option<usize>) -> Result<Layout> {
         let clean = strip_comments(xsd);
         if let Some(e) = elements(&clean, "ScanRecordType")
             .ok()
@@ -13,11 +20,37 @@ impl Layout {
             return Err(e);
         }
         let mut flat = Vec::new();
-        expand(&clean, "ScanRecordType", 0, &mut flat, &mut { MAX_VISITS })?;
+        let mut unknown = Vec::new();
+        expand(
+            &clean,
+            "ScanRecordType",
+            0,
+            &mut flat,
+            &mut { MAX_VISITS },
+            &mut unknown,
+        )?;
         if !flat.iter().any(|(n, _)| n == "SpectrumOffset") {
             return Err(bad("MSScan.xsd has no SpectrumParamValues".into()));
         }
-        Layout::new(&flat, &[])
+        let mut skipped = Vec::new();
+        if let Some((at, name, ty)) = unknown.first() {
+            let known: usize = flat.iter().map(|(_, k)| k.size()).sum();
+            let size = match (unknown.len(), file_len) {
+                (1, Some(n)) if n > known && n - known <= MAX_SKIP => n - known,
+                _ => {
+                    return Err(bad(format!(
+                        "MSScan.xsd: field {name} has the unknown type {ty}"
+                    )))
+                }
+            };
+            flat[*at].1 = Kind::Skip(size as u16);
+            skipped.push(format!(
+                "MSScan.xsd: field {name} has the unknown type {ty}; its {size} bytes are skipped (the record length of MSScan.bin)"
+            ));
+        }
+        let mut layout = Layout::new(&flat, &[])?;
+        layout.skipped = skipped;
+        Ok(layout)
     }
 
     /// Some xsd files (the ones of the Q-TOF 6520/6530/6540 of MassHunter B.05) declare `ChromScaleFactor` as `double` while the record holds a 4-byte float:
@@ -75,6 +108,7 @@ fn expand(
     depth: u8,
     out: &mut Vec<(String, Kind)>,
     visits: &mut usize,
+    unknown: &mut Vec<(usize, String, String)>,
 ) -> Result<()> {
     let els = elements_of_type(xsd, type_name)
         .ok_or_else(|| bad(format!("MSScan.xsd has no {type_name}")))?;
@@ -88,12 +122,11 @@ fn expand(
         match Kind::of_xsd(&ty) {
             Some(k) => out.push((name, k)),
             None if depth < 4 && elements_of_type(xsd, &ty).is_some() => {
-                expand(xsd, &ty, depth + 1, out, visits)?
+                expand(xsd, &ty, depth + 1, out, visits, unknown)?
             }
             None => {
-                return Err(bad(format!(
-                    "MSScan.xsd: field {name} has the unknown type {ty}"
-                )))
+                unknown.push((out.len(), name.clone(), ty));
+                out.push((name, Kind::Skip(0)));
             }
         }
     }

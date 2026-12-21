@@ -100,11 +100,14 @@ impl AgilentD {
             };
         }
         let segments = f.ms_ts.map(info::segments).unwrap_or_default();
+        let scans = segments.iter().map(|s| s.scans).sum::<usize>();
+        let announced = Some(scans);
+        let file_len = crate::agilent::scan::file_record_len(f.ms_scan, scans);
         let layout = match f.ms_scan_xsd {
-            Some(x) => scan::Layout::from_xsd_ext(&String::from_utf8_lossy(x))?.fit(f.ms_scan),
+            Some(x) => scan::Layout::from_xsd_ext_sized(&String::from_utf8_lossy(x), file_len)?
+                .fit(f.ms_scan),
             None => scan::Layout::builtin(),
         };
-        let announced = Some(segments.iter().map(|s| s.scans).sum::<usize>());
         let (records, missing, damaged) =
             scan::parse(f.ms_scan, &layout, f.ms_peak_len, announced)?;
         if records.is_empty() {
@@ -135,7 +138,7 @@ impl AgilentD {
             lcm: None,
             devices_all: Vec::new(),
             data_file: "AcqData/MSPeak.bin",
-            notes: Vec::new(),
+            notes: layout.skipped.clone(),
         })
     }
 
