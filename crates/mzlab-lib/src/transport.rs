@@ -1,3 +1,8 @@
+//! MZLT v1 uses little-endian u32 fields. Magic MZLT, version, slim size and slim SHA-256
+//! precede independent frames. Each starts with packed, recipe and restored lengths,
+//! then the restored frame SHA-256 and one Zstandard frame. Instructions contain a tag,
+//! length and payload. Copy (0), restore the original ruzstd Fastest block (1), or
+//! interleave the 36 table byte planes (36). Verify against the original before publication.
 //! Versioned download transport. The caller verifies the downloaded pieces before reading
 //! and checks the whole slim hash before indexing or installing the temporary output.
 use crate::error::{Error, Result};
