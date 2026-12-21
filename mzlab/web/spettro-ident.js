@@ -39,7 +39,7 @@ async function ask(p, s, key) {
     const n = ((await W.LIB.call("list")).libs || []).length;
     if (stale()) return;
     if (!n) { s.state = "nolib"; return refresh(p); }
-    const prof = W.LIB.profOf(q.f), r = await W.LIB.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, top: 1, rt: q.rt });
+    const prof = W.LIB.profOf(q.f), r = await W.LIB.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, top: 1, rt: q.rt, noCont: true });
     if (stale()) return;
     if (!r.libs) { s.state = "nolib"; return refresh(p); }
     const doc = r.text ? JSON.parse(r.text) : { compounds: [], libraries: [] }, c = doc.compounds[0], sp = c && c.spectra[0];      // libmatch/1, best first: the document of `spectrum match`

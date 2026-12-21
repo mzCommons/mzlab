@@ -38,6 +38,8 @@ def no_library(page):
 
 
 def first_answer(page):
+    asked = []
+    page.on("request", lambda q: asked.append(q.url) if "contaminanti" in q.url else None)
     # a library made of this very spectrum: the best candidate must be it, with an entropy score near 1
     page.evaluate("""async () => {
         const p = _ms2, d = p._a.data[0].d, y = d.y0 || d.y, prec = LIB.queryOf(p).prec;
@@ -52,6 +54,7 @@ def first_answer(page):
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-disabled')") in (None, "false")
     tip = page.evaluate("_ms2.el.querySelector('.hd [data-a=libidh]').title")
     assert "Self hit" in tip and "entropy" in tip and "cosine" in tip, tip
+    assert not asked, f"the quick answer flags no contaminant and fetches no key file: {asked}"
     page.locator(CHIP).click()
     wait_for_js(page, "document.querySelector('#libwhat') && document.querySelector('#libwhat').open")
     page.evaluate("document.querySelector('#libwhat').close()")
