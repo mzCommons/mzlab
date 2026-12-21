@@ -131,6 +131,7 @@
   },
   "LIB-IDENT-HEADER": {
     "branch": "claude/identify-in-library-header",
+    "checkout": "971a5ccac8554848a58ce1ff8b643d73",
     "created": 1797856138,
     "expires": 1797870538,
     "lease": 14400,
