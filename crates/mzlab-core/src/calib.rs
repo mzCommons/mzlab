@@ -132,6 +132,20 @@ impl Fit {
         let x = (s * disc.sqrt() - self.b) / (2.0 * self.c);
         x.is_finite().then_some(x)
     }
+
+    /// Both roots of a quadratic for signal `y`, when both lie inside the calibrated span `lo..hi` (the span of the standards): the signal then
+    /// matches two concentrations and `inverse_on` reports only one of them. `None` for a line, without a real root, or with one root outside.
+    pub fn both_roots_in(&self, y: f64, lo: f64, hi: f64) -> Option<(f64, f64)> {
+        let d = y - self.a;
+        let disc = self.b * self.b + 4.0 * self.c * d;
+        if self.c == 0.0 || disc <= 0.0 {
+            return None;
+        }
+        let q = self.b + self.b.signum() * disc.sqrt();
+        let (r1, r2) = (2.0 * d / q, -q / (2.0 * self.c));
+        let inside = |x: f64| x.is_finite() && x >= lo && x <= hi;
+        (inside(r1) && inside(r2)).then(|| (r1.min(r2), r1.max(r2)))
+    }
 }
 
 /// A column whose remaining norm after the earlier reflections is below this fraction of its own norm is a linear combination of them.

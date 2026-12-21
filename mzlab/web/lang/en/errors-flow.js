@@ -135,6 +135,7 @@ I18N.add("en", {
   "warn.flow.curve.notPositive": "Some standards have a response of zero or below (e.g. after blank subtraction): they stay in the fit, the log of the calibration says which.",
   "warn.flow.curve.range": "Some concentrations fall outside the range of the standards: they are flagged.",
   "warn.flow.curve.unit": "Some QCs or samples are written in a unit other than the standards': they are reported in the unit of the curve, the QCs without accuracy.",
+  "warn.flow.curve.ambiguous": "Some signals match two concentrations on a curved line (its turning point lies inside the range of the standards): the value is kept, the note says ambiguous_root and the log gives both. Check those samples by hand.",
   "warn.flow.curve.unlisted": "Some samples are not in the standards file: they were treated as unknown samples.",
   "warn.flow.formula.ion": "The ion written here has a different polarity from the data.",
   "warn.flow.formula.subformulas": "This ion has more sub-formulas than max_subformulas, so none of its fragments was tried: raise max_subformulas or give fewer elements.",

@@ -56,6 +56,7 @@ I18N.add("en", {
   "qcal.note.no_response": "no peak",
   "qcal.note.no_istd": "no internal standard peak",
   "qcal.note.no_root": "no solution on the line",
+  "qcal.note.ambiguous_root": "two possible values",
   "qcal.note.no_curve": "no line",
   "qcal.note.excluded_by_user": "left out",
   "qcal.note.weight_undefined": "weight undefined",
