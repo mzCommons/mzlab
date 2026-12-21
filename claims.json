@@ -108,6 +108,18 @@
     ],
     "seen": 1797851739
   },
+  "NIGHT-RED-21DEC-SLOTPAGE": {
+    "branch": "claude/night-slot-page",
+    "created": 1797852064,
+    "expires": 1797880864,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_ms2links_slot_page.py",
+      "tests_e2e/e2e_pillars_slot_page.py"
+    ],
+    "seen": 1797852064
+  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
