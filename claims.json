@@ -55,23 +55,6 @@
     ],
     "seen": 1797844504
   },
-  "FIGURE-TIFF": {
-    "branch": "claude/figure-tiff",
-    "checkout": "30998265c5644b36b7319a32da2a0657",
-    "created": 1797844638,
-    "expires": 1797873438,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/figure-formats.md",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_tiff.py"
-    ],
-    "seen": 1797844638
-  },
   "FILE-RESPONSE-EVIDENCE": {
     "branch": "claude/file-response-evidence",
     "checkout": "ee7729258510457e996b641ed3e0a294",
