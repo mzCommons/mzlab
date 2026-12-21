@@ -23,7 +23,7 @@ usage: mzlab-cli flow auto FILE... [--preset P] [--lib FILE]... [--set INSTANCE.
                  tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 100)
-  --tp-roles-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
+  --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --out FOLDER   write GROUP.mzflow.json and GROUP.samples.json per group there (run one with: flow run FOLDER/g1.mzflow.json)
   --dry-run      write nothing (the default without --out); the answer is the same
   --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
@@ -177,7 +177,7 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
                     .filter(|n| (1..=1000).contains(n))
                     .ok_or_else(|| usage("--tp-max needs a whole number from 1 to 1000".into()))?;
             }
-            "--tp-roles-confirmed" => tp_mut(&mut a.opts).roles_confirmed = true,
+            "--tp-confirmed" => tp_mut(&mut a.opts).roles_confirmed = true,
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
             s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
             _ => a.files.push(PathBuf::from(x)),
