@@ -153,6 +153,25 @@
     ],
     "seen": 1797852064
   },
+  "OPEN-FIRST-SCAN": {
+    "branch": "codex/early-child",
+    "created": 1797852828,
+    "expires": 1797896028,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/early_scan.rs",
+      "crates/mzlab-core/src/rawreader/first.rs",
+      "crates/mzlab-core/tests/raw_first.rs",
+      "crates/mzlab-desktop/src/early.rs",
+      "crates/mzlab-lettori-wasm/src/early_tic.rs",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/tic-nativo.js"
+    ],
+    "seen": 1797852828
+  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
