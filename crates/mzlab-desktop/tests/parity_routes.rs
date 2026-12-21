@@ -129,7 +129,10 @@ fn plan() -> Vec<Value> {
         r("/api/filters", ""),
         r("/api/scanlist", "?k=0&level=1"),
         r("/api/nearest_scan", "?k=0&rt=0.5&level=1"),
-        r("/api/nearest_scan", "?k=0&rt=0.5&level=1&exact=1&native=no-such-scan"),
+        r(
+            "/api/nearest_scan",
+            "?k=0&rt=0.5&level=1&exact=1&native=no-such-scan",
+        ),
         r("/api/nearest_scan", "?k=0&rt=0.5&level=1&exact=1&scank=-1"),
         r("/api/scan_axis", "?k=0&level=1"),
         r("/api/ms2tr", ""),
