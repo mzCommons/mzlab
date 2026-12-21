@@ -64,6 +64,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the input port `snapshots` and the parameter `campaign` of annot.hazard)
   // (the parameter `cell_snr` of features.align)
   // (the filter spec accepted by the nearest-feature step)
+  // (the description of the centroid parameter of features.detect)
+  if (tools.includes("3a2204e59d8009c36a141f3aec010b65f9b6450385090cdb5d34d375ac3e095a")) {
+    tools.push("94165a6f8aef33a763c2e82c093dcb27fb11bca6315c7caefa5ce23cbd29c37b");
+  }
   if (tools.includes("94165a6f8aef33a763c2e82c093dcb27fb11bca6315c7caefa5ce23cbd29c37b")) {
     tools.push("0477cf97055e4be0a39ee0465d24938f18c9b7c6af4f7c05eb26e93f1b79652f");
   }
