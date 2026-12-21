@@ -11,7 +11,7 @@ def exercise(page):
     page.on("pageerror", lambda e: errors.append(str(e)))
     allowed = {"/" + name: WEB / name for name in (
         "libreria-revisione.js", "libreria-finestra-css.js", "libreria-struttura.js", "libreria-registro.js",
-        "mol-svg.js", "vendor/openchemlib.js", "libreria-contesto.js", "ident-controlli.js", "lang/en/library-candidate.js")}
+        "mol-svg.js", "vendor/openchemlib.js", "libreria-contesto.js", "ident-controlli.js", "ident-flags.js", "lang/en/library-candidate.js")}
 
     def serve(route):
         path = route.request.url.removeprefix("http://localhost")
@@ -31,6 +31,16 @@ def exercise(page):
         t:(key,args={})=>Object.entries(args).reduce((s,[k,v])=>s.replace('{'+k+'}',v),dict[key])};
       await import('/lang/en/library-candidate.js');
       const m = await import('/libreria-revisione.js');
+      const {flagsRequest} = await import('/ident-flags.js');
+      const original = window.fetch;
+      let reads = 0;
+      window.fetch = async url => ({json:async()=>url.includes('nearest_scan') ? {sid:1} : {mz:[10], y:[++reads]}});
+      const f = {k:0};
+      await flagsRequest({f,rt:1},true);
+      await flagsRequest({f,rt:1},true);
+      const next = await flagsRequest({f:{k:0},rt:1},true);
+      if (next.ms1.it[0] !== 2) throw Error('survey leaked across file slot reuse');
+      window.fetch = original;
       const style = document.createElement('style');
       style.textContent = (await import('/libreria-finestra-css.js')).CSS;
       document.head.append(style);

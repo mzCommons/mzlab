@@ -149,7 +149,7 @@ function chart(host, event, survey) {
     if (!Number.isFinite(x[i]) || x[i] < lo || x[i] > hi || !Number.isFinite(y[i])) continue;
     const k = pos(x[i]); top[k] = Math.max(top[k], y[i]); bottom[k] = Math.min(bottom[k], Math.max(0, y[i]));
   }
-  const max = Math.max(...top);
+  const max = top.reduce((peak, v) => Math.max(peak, v), 0);
   if (!max) { panel.append(t("lw.view.unavailable")); return; }
   const marker = survey ? event.precursor : event.rt;
   const cv = document.createElement("canvas");
