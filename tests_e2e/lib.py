@@ -225,6 +225,11 @@ def click_lists(pg):
     pg.click("#stmenu [data-cmd=lists]")
 
 
+def open_editor(pg):
+    """Draw: the labels, the substructure search, the drawing check and the stereodescriptors are in the Editor menu, which closes on a click elsewhere."""
+    if not pg.is_visible("#draw-editor-body"): pg.click("#draw-editor")
+
+
 def wait_for_js(pg, expr, timeout=30000):
     """Wait until the JavaScript expression is truthy: the state-based way to wait (never a fixed pause, never a raised timeout)."""
     pg.wait_for_function(expr, timeout=timeout)

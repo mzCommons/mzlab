@@ -13,7 +13,7 @@ def selected(page, name):
     assert panel.count() == 1 and panel.get_attribute("id") == tab.get_attribute("aria-controls")
     assert panel.get_attribute("aria-labelledby") == tab.get_attribute("id")
     assert page.locator("#draw-sections [tabindex='0']").count() == 1
-    for selector in ("#ex-smi", "#lb-card", "#ex-open", "#ed-grp"):
+    for selector in ("#ex-smi", "#ex-open", "#ed-grp"):
         assert page.is_visible(selector), selector
 
 

@@ -163,10 +163,10 @@ try:
         step("the Add lines toggle (touch) marks every line and cuts them all when turned off", add_toggle)
         def formula_wrap():
             load("CC(C)N(c1ccc(F)cc1)C(=O)COc1nnc(s1)C(F)(F)F", 24)
-            wait_for_js(pg, "document.querySelectorAll('#ds-formula .ds-grp').length > 5")
-            bad = pg.evaluate("[...document.querySelectorAll('#ds-formula .ds-grp')].filter(g => g.getClientRects().length > 1).map(g => g.textContent)")
-            assert not bad, bad                                                                          # a group (symbol + count) never breaks across lines
-        step("the formula of the Structure panel wraps only between element groups", formula_wrap)
+            wait_for_js(pg, "document.querySelectorAll('#ds-formula sub').length > 3")
+            line = pg.evaluate("""() => { const f = document.querySelector('#ds-formula'); return { wide: f.scrollWidth <= f.clientWidth + 1, fs: parseFloat(getComputedStyle(f).fontSize) } }""")
+            assert line["wide"] and line["fs"] < 24, line                                                # one line: it shrank to fit, nothing is cut
+        step("the formula of the Structure panel stays on one line and shrinks to fit", formula_wrap)
 finally:
     r.close()
 r.report()

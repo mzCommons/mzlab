@@ -18,7 +18,7 @@ MENU_KEY_RE = re.compile(r"^(ctx\.(?!.*\.(aria|prompt|tip|where|fail|number)$)|c
 # Button labels of dialogs and side panels (and icon-only button names) that follow the same style; extend, never shrink.
 BUTTON_KEYS = frozenset("""
 avviso.close bn.bar.addcell bn.idn.search bn.idn.site bn.sub.add calc.back canali.manint.del.aria canali.manint.show.aria cap.browser.close conv.cancel.title
-conv.q.save disp.menu.aria draw.anal.copy draw.check.run draw.props.neutral.label feat.clear feat.mzf files.up.close header.newRun.title help.header.app
+conv.q.save disp.menu.aria draw.check.run draw.props.neutral.label feat.clear feat.mzf files.up.close header.newRun.title help.header.app
 hint.chiudi ibk.leg.off inf.toMean inf.toSum lib.all.max lib.all.restore lib.avail.go lib.copy lib.folder.browser
 lib.folder.choose lib.folder.scan lib.pick lib.pickDir load.demo.button load.quota.first load.quota.retry load.space.restGo lst.add.importValid lst.userDelete masscal.csv
 method.load methwarn.hide msngrafo.file.close msngrafo.file.open m3d.sync normative.lib.download normative.lib.import panel.dl.title
