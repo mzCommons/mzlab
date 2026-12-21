@@ -54,6 +54,20 @@
     ],
     "seen": 1797844854
   },
+  "DDA-FLAG-HOVER-REACH": {
+    "branch": "claude/dda-flag-hover-reach",
+    "created": 1797852051,
+    "expires": 1797866451,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/picchi.js",
+      "tests_e2e/e2e_dda_flag_hover.py"
+    ],
+    "seen": 1797852051
+  },
   "DRAW-CARD-FORMULA": {
     "branch": "claude/draw-card-formula",
     "checkout": "7260b26b1b0046c399f79c0f65ac815f",
