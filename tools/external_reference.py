@@ -27,7 +27,7 @@ NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747"
 MS_TIC_CHROM, MS_SRM_CHROM, MS_SIM_CHROM = "MS:1000235", "MS:1001473", "MS:1001472"
 UO_MIN, UO_SEC, UO_MS = "UO:0000031", "UO:0000010", "UO:0000028"
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "isolation", "selected_ion", "activation",
-          "collision_energy", "scan_terms", "charge", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_time", "chrom_q1q3", "chrom_polarity")
+          "collision_energy", "scan_terms", "charge", "array_length", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_time", "chrom_q1q3", "chrom_polarity")
 
 
 def banner(text: str) -> None:
@@ -289,6 +289,10 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
         if not arrays or b["mz"] is None or b["intensity"] is None:
             continue
         am, ai = a["mz"] or [], a["intensity"] or []
+        ok = len(am) == len(ai) and len(b["mz"]) == len(b["intensity"])  # before the zeros go: the filter can hide a short array
+        res.add("array_length", ok, f"{where}: mzLab {len(am)} m/z, {len(ai)} intensities; reference {len(b['mz'])}, {len(b['intensity'])}")
+        if not ok:
+            continue
         if nonzero:
             am, ai = _drop_zeros(am, ai)
             b = dict(b, **dict(zip(("mz", "intensity"), _drop_zeros(b["mz"], b["intensity"]))))

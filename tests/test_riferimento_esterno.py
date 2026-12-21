@@ -258,7 +258,7 @@ def _sp(**more):
 def test_a_truncated_intensity_array_fails():
     res = re_.Result()
     re_.compare_spectra([_sp(intensity=[10.0])], [_sp()], TOL, res, arrays=True)
-    assert res.failed() == {"points"}
+    assert res.failed() == {"array_length"}  # was `points`: the length check now comes first and names the cause
 
 
 def test_a_different_precursor_charge_fails():
@@ -273,3 +273,16 @@ def test_milliseconds_are_minutes_after_conversion():
     assert re_._minutes("90000", re_.UO_MS) == 1.5
     assert re_._minutes("90", re_.UO_SEC) == 1.5
     assert re_._minutes("1.5", re_.UO_MIN) == 1.5
+
+
+def test_a_short_intensity_array_is_not_hidden_by_the_zero_filter():
+    # #6045 follow-up: m/z [100, 200] with intensities [10] against a reference [10, 0] became equal once the zeros were dropped
+    def run(m_mz, m_it, r_mz, r_it, nonzero):
+        res = re_.Result()
+        re_.compare_spectra([_s("a", mz=m_mz, intensity=m_it)], [_s("a", mz=r_mz, intensity=r_it)], TOL, res, True, nonzero)
+        return res
+    assert "array_length" in run([100.0, 200.0], [10.0], [100.0, 200.0], [10.0, 0.0], True).failed()
+    assert "array_length" in run([100.0, 200.0], [10.0, 0.0], [100.0, 200.0], [10.0], True).failed()
+    assert "array_length" in run([100.0, 200.0], [10.0], [100.0, 200.0], [10.0, 0.0], False).failed()
+    assert run([100.0], [10.0], [100.0], [10.0], True).failed() == set()
+    assert run([100.0, 200.0], [10.0, 0.0], [100.0, 200.0], [10.0, 0.0], True).failed() == set()
