@@ -250,6 +250,36 @@
     ],
     "seen": 1797894529
   },
+  "LIB-NOISE-GATE": {
+    "branch": "claude/project-thread-kvits6",
+    "created": 1797895055,
+    "expires": 1797923855,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_level_tests.rs",
+      "crates/mzlab-feat/data/livelli-1.json",
+      "crates/mzlab-feat/src/flow_level/mod.rs",
+      "crates/mzlab-lib-wasm/src/lib.rs",
+      "crates/mzlab-lib/src/flowmatch/analogue.rs",
+      "crates/mzlab-lib/src/flowmatch/json.rs",
+      "crates/mzlab-lib/src/flowmatch/mod.rs",
+      "crates/mzlab-lib/src/prep.rs",
+      "crates/mzlab-lib/src/scores/tests.rs",
+      "crates/mzlab-lib/src/search.rs",
+      "docs/agenti/levels.md",
+      "docs/agenti/rust-flow.md",
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/livelli-1.js",
+      "mzlab/web/livelli.js",
+      "tests/livelli_casi.json",
+      "tests/test_assign_level_inputs.py"
+    ],
+    "seen": 1797895055
+  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
