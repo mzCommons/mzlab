@@ -70,5 +70,19 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1797857618
+  },
+  "TEST-TAMPER-GUARD": {
+    "branch": "claude/project-thread-50yi3m",
+    "created": 1797857802,
+    "expires": 1797872202,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/tamper-guard.yml",
+      "docs/agenti/issue-workflow.md",
+      "tests/test_tamper_guard.py",
+      "tools/tamper_guard.py"
+    ],
+    "seen": 1797857802
   }
 }
