@@ -56,7 +56,7 @@ def look_few(pg):
     step("the table is «Below the gates (1)» with the failing gates under the row and a note in the detail", table)
     def overflow():
         for name, (w, h) in {"desktop": (1440, 900), "tablet-land": (1180, 820), "tablet-port": (820, 1180)}.items():
-            pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(400)
+            pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
             g = pg.evaluate("(() => { const d = document.querySelector('#libwhat'), L = document.querySelector('#lw-list'); return {page: d.scrollWidth - d.clientWidth, over: L.scrollWidth - L.clientWidth}; })()")
             assert g["page"] <= 1 and g["over"] <= 1, (name, g)
             pg.screenshot(path=f"/tmp/pochi_few_{name}.png")
