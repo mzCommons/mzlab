@@ -72,6 +72,19 @@
     ],
     "seen": 1797875642
   },
+  "NIGHT-RED-21DEC-D": {
+    "branch": "claude/night-reds-1721b",
+    "created": 1797875931,
+    "expires": 1797890331,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_aggiorna.py",
+      "tests_e2e/e2e_amdis_export.py",
+      "tests_e2e/e2e_ms2_invariante.py"
+    ],
+    "seen": 1797875931
+  },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
     "created": 1797873611,
