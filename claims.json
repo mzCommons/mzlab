@@ -195,6 +195,34 @@
     ],
     "seen": 1797853954
   },
+  "LIB-IDENT-HEADER": {
+    "branch": "claude/identify-in-library-header",
+    "created": 1797854004,
+    "expires": 1797868404,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/spectral-match.md",
+      "mzlab/web/app-spectrum.css",
+      "mzlab/web/azioni-barra.js",
+      "mzlab/web/lang/contesto/ctx.json",
+      "mzlab/web/lang/en/ctx.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria.js",
+      "mzlab/web/panel-header.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "mzlab/web/spettro-ident.js",
+      "mzlab/web/spettro.js",
+      "mzlab/web/tabella-picchi.js",
+      "tests_e2e/e2e_ident_header.py",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tests_e2e/e2e_spectrum_list_sources.py",
+      "tools/tipi/manuale.d.ts",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797854004
+  },
   "NIGHT-RED-21DEC-SULPOSTO": {
     "branch": "claude/night-sul-posto",
     "checkout": "44a47181ba884eb6a0f13ce8462ac30e",
