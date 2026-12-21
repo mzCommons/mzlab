@@ -1,4 +1,17 @@
 {
+  "BENCH-COLD-MACOS": {
+    "branch": "claude/bench-cold-macos",
+    "created": 1797844504,
+    "expires": 1797873304,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reference-library.md",
+      "tests/test_bench_cold.py",
+      "tools/bench_cold.py"
+    ],
+    "seen": 1797844504
+  },
   "LIB-RED-FLAGS": {
     "branch": "claude/lib-red-flags",
     "checkout": "2155f9d569bc4d7592068bf3df9cc095",
