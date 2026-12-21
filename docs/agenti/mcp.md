@@ -19,7 +19,7 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 - `mzlab cli --mcp-config --root FOLDER [--share none|summary|tables]` prints the block for `claude_desktop_config.json` with the path of the running program (`command` = the app, `args` = `cli mcp ...`). Paste it as above.
 - The program is `Contents/MacOS/mzlab` inside `mzlab.app` on macOS, `mzlab.exe` in the install folder on Windows, the AppImage or `mzlab` on Linux.
   `"command"` per system (the `args` stay `["cli", "mcp", "--root", FOLDER, "--share", "summary"]`; JSON doubles every Windows backslash):
-  macOS `"/Applications/mzLab.app/Contents/MacOS/mzlab"`, Windows `"C:\\Users\\NAME\\AppData\\Local\\mzLab\\mzlab.exe"` (per-user install; `mzlab cli --mcp-config` prints the real path), Linux `"/usr/bin/mzlab"` (.deb) or the AppImage path.
+  macOS `"/Applications/mzLab.app/Contents/MacOS/mzlab"`, Windows `"C:\\Users\\<name>\\AppData\\Local\\mzLab\\mzlab.exe"` (per-user install; `mzlab cli --mcp-config` prints the real path), Linux `"/usr/bin/mzlab"` (.deb) or the AppImage path.
 - The app never changes the PATH. To type `mzlab` in a terminal, link it yourself (`ln -s .../mzlab /usr/local/bin/mzlab`, or add its folder to PATH on Windows).
 - Windows: the app has no console of its own; it joins the one of the terminal that started it, or uses the pipes of its parent (Claude Desktop).
 - Test: `crates/mzlab-desktop/tests/cli_mode.rs`; the step "App as command line" of `desktop.yml` runs the built app on every system, and `tools/mcp_stdio_check.py` starts it as a server there (initialize and tools/list over stdio, only JSON-RPC on stdout, the same tools as `--list-tools`; `tests/test_mcp_stdio_check.py` runs it on `mzlab-cli`).

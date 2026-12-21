@@ -40,8 +40,10 @@ study docs/studies/rosina/WORKFLOW_NIGHTLY.md
 study docs/studies/workflow/PAPER_TESTS.md
 study docs/studies/workflow/contract.schema.json
 study docs/studies/workflow/step.features.detect.json
+text crates/mzlab-lettori/tests/common/shimadzu.rs
 text crates/mzlab-lettori/tests/thermo_tsq_srm.rs
 text crates/mzlab-lettori/tests/waters_mse_oracle.rs
+text crates/mzlab-llm/tests/inspection.rs
 text docs/agenti/readers-module.md
 text tests/data/xtb/acido_benzoico_gas_xtb.out
 text tests/data/xtb/acido_benzoico_xtb.out
