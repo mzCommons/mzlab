@@ -70,6 +70,18 @@
     ],
     "seen": 1797881585
   },
+  "LIB-ZSTD-OFFLINE": {
+    "branch": "codex/lib-zstd-offline",
+    "created": 1797881591,
+    "expires": 1797924791,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/download_zip.rs",
+      "tests/test_libreria_scarica.py"
+    ],
+    "seen": 1797881591
+  },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
     "checkout": "bcb3557eb5e148b7adb530eabcee5140",
