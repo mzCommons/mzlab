@@ -264,20 +264,6 @@
     ],
     "seen": 1797845676
   },
-  "NOTEBOOK-RETRY-BASE": {
-    "branch": "codex/notebook-retry-base",
-    "checkout": "83f7786bc9564a71b2644fec7d56243e",
-    "created": 1797845047,
-    "expires": 1797873847,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "tests/nb_retry_node.cjs",
-      "tests/test_nb_retry.py"
-    ],
-    "seen": 1797845047
-  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
