@@ -41,5 +41,18 @@
       "docs/agenti/mzfinder-lr.md"
     ],
     "seen": 1797844024
+  },
+  "REF-6048-6049": {
+    "branch": "claude/ref-compare-fixes",
+    "created": 1797844126,
+    "expires": 1797858526,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_riferimento_esterno.py",
+      "tools/external_convert.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1797844126
   }
 }
