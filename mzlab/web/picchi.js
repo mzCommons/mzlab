@@ -349,7 +349,7 @@ async function drawSpec(p, snapped) {
   const reqs = spectrumRequests(files, figureSelection);
   const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
   if ((p.pv || p.nz) && hrp) await loadScript("profile-view.js").then(() => PROFVIEW.attach(p, data)); if (tok !== p._tok) return false;   // the profile kept beside the centroids (before the scaling); a newer request is on its way: this one is dropped
-  if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
+  SCALAVAL.follow(p, rel, data, topOf); if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
   /** @type {any} */ let isoFit = null, isoErr = null;
@@ -391,11 +391,11 @@ async function drawSpec(p, snapped) {
   const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
-  let ymax = relY ? 100 : inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // in %: exactly 0-100, the base peak touches the top (its label overflows into the card margin above the plot)
+  let ymax = inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // the same top in % and in cps (the data are already in %): switching the unit changes only the numbers on the axis, never the height of a peak
   const yfull = ymax;                                     // automatic top of the intensity axis (y zoom is relative to it)
   const lk = p.zoomY || relY || p.ymaxFix > 0 ? null : lockSync(p, files[0].k, x0, x1, ymax, inRange, one);   // the lock freezes ONLY the intensity axis while walking over the scans
   if (lk) ymax = lk.ymax;
-  else if (p.ymaxFix > 0 && !relY) ymax = p.ymaxFix;                       // typed top of the axis (Parameters): it survives zoom of m/z and reload
+  else if (p.ymaxFix > 0) ymax = p.ymaxFix;                                // typed top of the axis (Parameters), in the unit shown: it survives zoom of m/z and reload
   let ymin = 0, negMax = 0;
   if (isDiff) { data.forEach(x => x.d.y.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (v < negMax && x.d.mz[i] >= x0 && x.d.mz[i] <= x1) negMax = v; })); if (negMax < 0) { ymin = negMax * 1.12; ymax = Math.max(ymax, -negMax * 0.3); } }
   if (isoFit && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis
