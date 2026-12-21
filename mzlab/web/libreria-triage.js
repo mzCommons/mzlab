@@ -113,7 +113,7 @@ export function triage(/** @type {HTMLElement} */ d, /** @type {any} */ f, /** @
     }, true);
     box.addEventListener("keydown", e => {
       const tr = rowOf(e.target); if (!tr || e.ctrlKey || e.metaKey || e.altKey) return;
-      const m = MARKS.find(x => x.key === e.key.toLowerCase());
+      const m = MARKS.find(x => x.key === (e.key || "").toLowerCase());
       if (m) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(tr, m.status); return; }
       if (docked() || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;      // over the page a row is opened with Enter: the arrows only move, or a review could not go down the list
       e.preventDefault(); e.stopPropagation();
