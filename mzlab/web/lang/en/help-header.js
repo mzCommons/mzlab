@@ -1,7 +1,7 @@
 I18N.add("en", {
   "help.header.build": "Version {version} · {date}",
   "help.header.build.tip": "Build {commit}",
-  "help.header.legal": "For research and teaching.",
+  "help.header.legal": "For research and teaching",
   "help.header.legal.link": "Legal notes",
   "help.header.community": "Questions & ideas",
   "help.header.cite": "Copy citation",
