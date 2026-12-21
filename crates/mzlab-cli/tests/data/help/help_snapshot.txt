@@ -34,6 +34,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--preset P] [--lib F...] [--set I.N=V...] [--max-runtime T]   Flow button batch
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -220,6 +221,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--preset P] [--lib F...] [--set I.N=V...] [--max-runtime T]   Flow button batch
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -406,6 +408,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--preset P] [--lib F...] [--set I.N=V...] [--max-runtime T]   Flow button batch
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -568,6 +571,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--preset P] [--lib F...] [--set I.N=V...] [--max-runtime T]   Flow button batch
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -588,6 +592,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--preset P] [--lib F...] [--set I.N=V...] [--max-runtime T]   Flow button batch
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
