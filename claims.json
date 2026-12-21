@@ -434,6 +434,29 @@
     ],
     "seen": 1797884270
   },
+  "RT-WARP-MINORS": {
+    "branch": "claude/rt-warp-minors",
+    "created": 1797895536,
+    "expires": 1797917136,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_run_lines.rs",
+      "crates/mzlab-cli/src/flow_warp_tests.rs",
+      "crates/mzlab-feat/src/rtmap.rs",
+      "crates/mzlab-feat/src/rtwarp.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/src/slabs/note.rs",
+      "crates/mzlab-feat/tests/rtwarp.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs",
+      "docs/agenti/mzfeat.md",
+      "docs/schemi/flowrun-1.json",
+      "docs/schemi/run-report-2.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "tests/test_run_report_schema.py"
+    ],
+    "seen": 1797895536
+  },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
     "checkout": "19fc649cd8b743f2a842e374baa123fb",
