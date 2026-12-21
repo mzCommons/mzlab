@@ -7,6 +7,7 @@ flow/lazy/flow-web-msn.js::createWritable::1  # OPFS file: compat.js
 mzlab/web/infusione-grafo-esporta.js::createWritable::1  # OPFS file: compat.js
 mzlab/web/libreria-cartella.js::createWritable::1  # if (fh.createWritable), else the sync handle
 flow/js/flow-tool.js::requestIdleCallback::1  # "in window", setTimeout
+flow/lazy/flowplan-wasm.js::requestIdleCallback::1  # typeof guard, setTimeout
 mzlab/web/first-paint.js::requestIdleCallback::1  # || setTimeout
 mzlab/web/liste.js::requestIdleCallback::2  # both idle methods checked, setTimeout and clearTimeout fallback
 mzlab/web/mappa-caldo.js::requestIdleCallback::1  # ? :, setTimeout
