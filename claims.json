@@ -25,6 +25,7 @@
   },
   "MAILBOX-PING": {
     "branch": "claude/mailbox-ping",
+    "checkout": "9909e639aa5f44d4bac1923fd7d27b54",
     "created": 1797866215,
     "expires": 1797880615,
     "lease": 14400,
