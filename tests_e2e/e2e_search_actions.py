@@ -21,13 +21,9 @@ try:
             wait_for_js(pg, "!!window.SEARCHACT && !!document.querySelector('#pal-pin')")
         def typ(q, want):
             pg.fill("#pal-in", q); wait_for_js(pg, f"document.querySelector('#pal-l').innerText.includes({want!r})")
-        def clip(start=None):      # the write is asynchronous: read until the text changes
-            for _ in range(40):
-                v = pg.evaluate("navigator.clipboard.readText()")
-                if start is None or v != start: return v
-                pg.wait_for_timeout(50)
-            return v
-        lis = lambda: pg.locator("#pal-l li[role=option]").all_inner_texts()
+        def clip(start=None):      # the write is asynchronous: read once the text is not the old one
+            if start is not None: wait_for_js(pg, f"navigator.clipboard.readText().then(v => v !== {start!r})")
+            return pg.evaluate("navigator.clipboard.readText()")
         def mark_row(text):
             for _ in range(30):
                 if text in (pg.locator("#pal-l [aria-selected=true]").first.inner_text() or ""): return
@@ -54,7 +50,7 @@ try:
         def group_tsv():
             opn(); typ("C9H8O4 [M-H]-", "m/z")
             btn = pg.locator("#pal-l li.pal-h .combo-hb").first; assert btn.count() == 1, "a Copy button on the group title"
-            btn.click(); v = clip().split("\n")
+            prev = clip(); btn.click(); v = clip(prev).split("\n")
             assert v[0] == "kind\tname\tformula\tadduct\tm/z\tdetail" and len(v) >= 2 and all(len(x.split("\t")) == 6 for x in v), v
             pg.keyboard.press("Escape")
         step("«Copy» on a group title gives the group as TSV with its header line", group_tsv)
