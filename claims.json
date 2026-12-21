@@ -382,6 +382,7 @@
   },
   "SCI-REFERENCE-REVIEW": {
     "branch": "claude/project-thread-8od3yr",
+    "checkout": "bbcd20f0032e4a91a084ac06fb554039",
     "created": 1797894600,
     "expires": 1797909000,
     "lease": 14400,
