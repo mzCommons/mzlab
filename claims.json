@@ -182,6 +182,7 @@
   },
   "VERSION-NEAREST-OTHERS": {
     "branch": "claude/version-nearest-agilent",
+    "checkout": "439ad52030f84422abf4c07534143927",
     "created": 1797837221,
     "expires": 1797851621,
     "lease": 14400,
