@@ -26,8 +26,8 @@ try:
         step("only the first file (in list order) is open", first_only)
         def groups():
             g = pg.evaluate(GROUPS)
-            assert sorted(g) == sorted(["Full Scan|2", "MS2 (Product Ion)|1", "Infusion|1"]), g
-        step("no DDA group: the DDA file is one row among the Full Scan; MS2, Infusion", groups)
+            assert sorted(g) == sorted(["Full Scan|1", "DDA|1", "PRM|1", "Infusion|1"]), g
+        step("groups by acquisition mode: Full Scan, DDA (one row), PRM, Infusion", groups)
         def dda_name():
             assert pg.evaluate("E.files.filter(f=>f.dda).every(f=>!/Full Scan/.test(f.label))"), "a DDA file is named after the file only"
             assert "Full Scan" not in pg.inner_text("#flst .fl:has-text('HR_DDA') .nm")
@@ -46,11 +46,11 @@ try:
         step("a click on a closed file opens it; the DDA check box opens both parts", click_opens)
         def compact():
             pg.set_viewport_size({"width": 1000, "height": 1200}); pg.wait_for_timeout(300); pg.evaluate("renderFileList()"); drawer(pg, pin=False)         # narrow window: the drawer only opens on demand
-            assert pg.locator("#flst .fgh[data-gg]").count() == 3
-            pg.click("#flst .fgh[data-gg='hr.full']"); pg.wait_for_timeout(200)
-            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.flgrp'))['hr.full']") == 1
+            assert pg.locator("#flst .fgh[data-gg]").count() == 4
+            pg.click("#flst .fgh[data-gg='hr.dda']"); pg.wait_for_timeout(200)
+            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.flgrp'))['hr.dda']") == 1
             assert not pg.is_visible("#flst .fl:has-text('HR_DDA')")
-            pg.evaluate("renderFileList()"); assert pg.get_attribute("#flst .fgh[data-gg='hr.full'] .chv", "aria-expanded") == "false"
+            pg.evaluate("renderFileList()"); assert pg.get_attribute("#flst .fgh[data-gg='hr.dda'] .chv", "aria-expanded") == "false"
             pg.set_viewport_size({"width": 1500, "height": 2200}); pg.wait_for_timeout(300); pg.evaluate("renderFileList()"); drawer(pg)
             assert pg.locator("#flst .fgh[data-gg]").count() == 0 and pg.is_visible("#flst .fl:has-text('HR_DDA')")
         step("narrow list: groups fold with memory; wide window unchanged", compact)
