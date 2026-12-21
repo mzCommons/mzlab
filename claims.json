@@ -68,6 +68,24 @@
     ],
     "seen": 1797869538
   },
+  "LIB-ZSTD-DELIVERY": {
+    "branch": "codex/lib-zstd-delivery",
+    "created": 1797869547,
+    "expires": 1797912747,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/src/download.rs",
+      "crates/mzlab-desktop/tests/download.rs",
+      "mzlab/web/libreria-scarica.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/test_libreria_scarica.py",
+      "tests/test_librerie_pacchetti.py",
+      "tools/librerie_pacchetti.py",
+      "tools/tipi/manuale.d.ts"
+    ],
+    "seen": 1797869547
+  },
   "MZPEAK-FORMATS-TABLE": {
     "branch": "claude/mzpeak-formats-table",
     "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
