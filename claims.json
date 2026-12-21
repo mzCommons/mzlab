@@ -87,6 +87,7 @@
   },
   "DOCS-SHOTS-ALL": {
     "branch": "claude/docs-shots-4795",
+    "checkout": "6fd387c2b567423aa59a0e5163389ce8",
     "created": 1797855182,
     "expires": 1797883982,
     "lease": 28800,
