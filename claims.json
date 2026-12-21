@@ -1,18 +1,4 @@
 {
-  "FIELDS-USE-READER": {
-    "branch": "claude/fields-read-iso",
-    "checkout": "782d2682a388420e90be4db8d98467b7",
-    "created": 1797859965,
-    "expires": 1797870765,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/text-read.md",
-      "mzlab/web/iso-form.js",
-      "tests_e2e/e2e_iso_form.py"
-    ],
-    "seen": 1797859965
-  },
   "FILES-DDA-BEFORE-DIA": {
     "branch": "claude/dda-before-dia",
     "checkout": "40729f7fe2ff4a46ab19fa81e362799a",
