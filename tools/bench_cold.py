@@ -5,17 +5,19 @@ in the manual workflow of the data repository. Files are paths or reference-libr
     sudo python3 tools/bench_cold.py FILE|LIBRARY-NAME... [--steps read,info,index,convert,raw_times] [--mbps 40] [--iops 0]
                                      [--runs 3] [--modes cold,warm] [--cli PATH] [--raw-times PATH] [--json OUT]
 
-Cold = the file's pages evicted from the page cache before each run (fadvise; the program stays cached); warm = the same run once
-untimed first. With --mbps/--iops every step runs in a cgroup that caps the reads of the file's disk (v1 blkio.throttle or v2 io.max;
-root only): a low --iops is what makes the page faults of a memory map costly, as on a USB disk. Every automatic choice (no root, no
+Cold = the file's pages evicted from the page cache before each run (fadvise on Linux, msync(MS_INVALIDATE) on macOS; the program
+stays cached); warm = the same run once untimed first. With --mbps/--iops every step runs in a cgroup that caps the reads of the file's
+disk (Linux, root only: v1 blkio.throttle or v2 io.max): a low --iops is what makes the page faults of a memory map costly, as on a USB disk. Every automatic choice (no root, no
 cgroup) is printed and kept in the JSON. Steps: read = SHA-256 of the file (the disk alone), info = `mzlab-cli file info`,
 index = `mzlab-cli file index` into a fresh cache, convert = `mzlab-cli file convert` into a fresh folder (the mzML SHA-256 is kept, so
 two builds can be compared byte for byte), raw_times = the `raw_times` example of mzlab-core. One JSON line per run on stdout; only
 times, sizes, memory and hashes, never a value read from the data. Exit 0 ok, 1 a step failed, 2 usage.
 """
 import argparse
+import ctypes
 import hashlib
 import json
+import mmap
 import os
 import shutil
 import subprocess
@@ -30,6 +32,8 @@ import library  # noqa: E402
 
 GROUP = "mzlab-slow"
 STEPS = ("read", "info", "index", "convert", "raw_times")
+MS_INVALIDATE = 2  # <sys/mman.h> of macOS
+RSS_PER_MB = 1024 * 1024 if sys.platform == "darwin" else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
 
 
 def log(msg: str) -> None:
@@ -78,17 +82,37 @@ def slow_group(path: Path, mbps: float, iops: int) -> tuple[Path | None, str]:
     return None, "no blkio or io cgroup controller"
 
 
+def invalidate(fd: int, size: int) -> None:
+    """macOS has no fadvise: msync(MS_INVALIDATE) over a mapping of the whole file drops its pages from the cache."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mmap.restype = ctypes.c_void_p
+    libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_longlong]
+    libc.msync.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+    libc.munmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    at = libc.mmap(None, size, mmap.PROT_READ, mmap.MAP_SHARED, fd, 0)
+    if at == ctypes.c_void_p(-1).value:
+        raise OSError(ctypes.get_errno(), "mmap failed")
+    try:
+        if libc.msync(at, size, MS_INVALIDATE):
+            raise OSError(ctypes.get_errno(), "msync failed")
+    finally:
+        libc.munmap(at, size)
+
+
 def evict(path: Path) -> None:
-    """Cold = the run's own pages out of the page cache (POSIX_FADV_DONTNEED after an fsync): any user can do it, and the program and
-    its libraries stay cached, so a cold run times the data file and not the start of the interpreter. A `.wiff` brings its `.wiff.scan`,
-    a folder (`.d`) every file in it."""
+    """Cold = the run's own pages out of the page cache after an fsync: any user can do it, and the program and its libraries stay
+    cached, so a cold run times the data file and not the start of the interpreter. A `.wiff` brings its `.wiff.scan`, a folder
+    (`.d`) every file in it."""
     files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path, path.with_name(path.name + ".scan")]
     for f in files:
         if f.is_file():
             fd = os.open(f, os.O_RDONLY)
             try:
                 os.fsync(fd)
-                os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                if hasattr(os, "posix_fadvise"):
+                    os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                elif size := os.fstat(fd).st_size:
+                    invalidate(fd, size)
             finally:
                 os.close(fd)
 
@@ -104,7 +128,7 @@ def run(cmd: list[str], procs: Path | None, env: dict | None = None) -> dict:
     _, status, use = os.wait4(p.pid, 0)
     s = time.perf_counter() - t
     code = os.waitstatus_to_exitcode(status)
-    out = {"s": round(s, 3), "exit": code, "max_rss_mb": round(use.ru_maxrss / 1024, 1)}
+    out = {"s": round(s, 3), "exit": code, "max_rss_mb": round(use.ru_maxrss / RSS_PER_MB, 1)}
     if code:
         out["stderr_tail"] = err.decode(errors="replace").strip().splitlines()[-3:]
     return out
@@ -171,7 +195,8 @@ def files_of(keys: list[str]) -> list[Path]:
 
 
 def default_bin(*names: str) -> str:
-    return next((str(ROOT / "target" / n) for n in names if (ROOT / "target" / n).exists()), str(ROOT / "target" / names[0]))
+    target = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
+    return next((str(target / n) for n in names if (target / n).exists()), str(target / names[0]))
 
 
 def main(argv=None) -> int:
