@@ -84,18 +84,27 @@ def test_desktop_dist_has_no_startup_packs(tmp_path):
 
 
 def test_empty_header_drags_and_double_click_zooms():
-    js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
-    assert "W.startDragging()" in js and "W.toggleMaximize()" in js and 'h.addEventListener("dblclick"' in js
+    js = (ROOT / "crates/mzlab-desktop/shim/header-drag.js").read_text(encoding="utf-8")
+    assert "win.startDragging()" in js and "win.toggleMaximize()" in js and 'document.addEventListener("dblclick"' in js
+    assert "header-drag.js" in (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
+    assert "header-drag.js" in (ROOT / "crates/mzlab-desktop/prepare.py").read_text(encoding="utf-8")
     cap = (ROOT / "crates/mzlab-desktop/capabilities/default.json").read_text(encoding="utf-8")
     assert "core:window:allow-start-dragging" in cap and "core:window:allow-toggle-maximize" in cap
 
 
 def test_free_space_of_tab_strip_and_toolbar_drags():
-    """The toolbar (#stbar) and the tab strip (#nav) fill most of the header: their empty space must drag the window (it did not, 20 Dec 2026), only controls keep their click."""
-    js = (ROOT / "crates/mzlab-desktop/shim/desktop-shim.js").read_text(encoding="utf-8")
-    line = next(l for l in js.splitlines() if l.lstrip().startswith("const bare ="))
+    """The toolbar (#stbar) and the tab strip (#nav) fill most of the header: their empty space must drag the window (it did not in 1.2.0), only controls keep their click.
+    The behaviour is in e2e_shim_titlebar.py; here the rule's text: no container is excluded, the listener is on the document at once, and full screen is left out."""
+    js = (ROOT / "crates/mzlab-desktop/shim/header-drag.js").read_text(encoding="utf-8")
+    line = next(l for l in js.splitlines() if l.startswith("const CONTROLS ="))
     assert "#stbar" not in line and "nav," not in line and ".hq" not in line, line
-    assert "button" in line and "input" in line and "#win-ctl" in line, line
+    assert "button" in line and "input" in line and "#win-ctl" in line and "[role=menu]" in line, line
+    assert 'document.addEventListener("mousedown"' in js and "document.fullscreenElement" in js
+
+
+def test_first_press_on_an_inactive_mac_window_reaches_the_header():
+    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
+    assert ".accept_first_mouse(true)" in rs.split("TitleBarStyle::Overlay", 1)[1].split("}", 1)[0]
 
 
 def test_window_opens_maximised_not_fullscreen():
