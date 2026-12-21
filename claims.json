@@ -201,5 +201,18 @@
       "tests_e2e/e2e_perf.py"
     ],
     "seen": 1797856989
+  },
+  "WIFF-TOF-COVERAGE": {
+    "branch": "claude/wiff-tof-coverage",
+    "created": 1797857386,
+    "expires": 1797886186,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reader-coverage.md",
+      "docs/agenti/wiff-tof-check.md",
+      "docs/reader-coverage.md"
+    ],
+    "seen": 1797857386
   }
 }
