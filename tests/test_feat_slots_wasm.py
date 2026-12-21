@@ -362,3 +362,37 @@ def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(bui
     assert json.loads(node()["e"])["error_key"] == "err.card.decisions"
     bad = subprocess.run([*cli_argv("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(dec))], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert bad.returncode == 3
+
+
+NODE_ATTRIB = NODE_TAGS.replace("table_tags", "table_attrib")
+
+
+def test_the_attribution_table_is_the_same_bytes_in_the_wasm_the_app_function_and_the_cli(built, tmp_path):
+    """FLOW-ATTRIB: `table_attrib` of the .wasm, the native example (the app's `feat/table` `attrib`) and `mzlab-cli table attrib` write the same `attrib/1`, build and decision
+    after decision; the table is not changed; a row the table does not have is `error.rowNotFound` (CLI exit 5)."""
+    root, pkg, table = built
+    (root / "run_attrib.js").write_text(NODE_ATTRIB, encoding="utf-8")
+    tpkg = root / "pkg_table"
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tpkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
+    before = table.read_bytes()
+    decisions = tmp_path / "t.attrib.json"
+    doc = ""
+    for op, rid, level in [("build", None, None), ("decide", 3, "L2"), ("decide", 5, "L3"), ("clear", 3, None)]:
+        req = {"op": op, "decisions": doc, "actor": "agent", "active": 0, **({"id": rid} if rid else {}), **({"level": level, "reason": "RT", "date": "2026-12-21"} if level else {})}
+        (root / "req.json").write_text(json.dumps(req))
+        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
+        got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+        assert got["s"] == nat
+        args = ["table", "attrib", str(table), "--decisions", str(decisions), "--samples", str(root / "samples.json"), "--actor", "agent", "--active", "0"]
+        args += {"build": [], "decide": ["--decide", str(rid), "--level", str(level), "--reason", "RT", "--date", "2026-12-21"], "clear": ["--clear", str(rid)]}[op]
+        if not decisions.exists():
+            decisions.write_text("")
+        assert cli(*args).stdout == nat + "\n"
+        doc = json.dumps(json.loads(nat)["decisions"], separators=(",", ":"))
+    d = json.loads(nat)
+    assert d["schema"] == "attrib/1" and [r["decided"] for r in d["review"]] == ["L3"] and table.read_bytes() == before
+    (root / "req.json").write_text(json.dumps({"op": "decide", "id": 99999999, "level": "L2"}))
+    w = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+    bad = subprocess.run([*cli_argv("table", "attrib", str(table), "--decide", "99999999", "--level", "L2", "--decisions", str(decisions), "--dry-run")], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"

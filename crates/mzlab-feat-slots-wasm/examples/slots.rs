@@ -2,7 +2,7 @@
 //! usage: slots <table.mzfeat> <samples.json> <id> <output name> [uv_query | links LINKS.json | row LINKS.json | pillars PILLARS.json | card TRACES.json [UV.json] | card_docs]
 //! (`uv_query`: the table's side of the UV-Vis slot, `table_uv_query`; `links`: the slots with an `ms2links/1`; `row`: the `row/2` with it, `table_row`;
 //! `pillars`: the slots with a `pillars/1` of `tp.pillars`; `card`: the `feature-card/1` page with a `row_traces/2` (`-`: none) and a `feature-uv/1` (absent: none), the app's `feat/table` `card`;
-//! `card_docs`: its `feature-card-docs/1`, `table_card_docs`; `tags REQUEST.json`: the `tags/1` after one edit, `table_tags`, the app's `feat/table` `tags`)
+//! `card_docs`: its `feature-card-docs/1`, `table_card_docs`; `tags REQUEST.json`: the `tags/1` after one edit, `table_tags`, the app's `feat/table` `tags`; `attrib REQUEST.json`: the `attrib/1`, `table_attrib`, `feat/table` `attrib`)
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core;
 
@@ -49,6 +49,12 @@ fn main() {
             )
             .expect("uv query")
         );
+        return;
+    }
+    if a.get(4).is_some_and(|k| k == "attrib") {
+        let request = std::fs::read_to_string(&a[5]).expect("request");
+        let out = core::attrib_json(&mut Slice(&table), table.len() as u64, &samples, &request);
+        print!("{}", out.expect("attrib"));
         return;
     }
     if a.get(4).is_some_and(|k| k == "tags") {
