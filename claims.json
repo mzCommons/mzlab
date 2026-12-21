@@ -15,6 +15,7 @@
   },
   "APP-FILE-GONE-WINDOWS": {
     "branch": "claude/app-file-gone-windows",
+    "checkout": "9cf666cbac15461695a218d0fd809f4a",
     "created": 1797845071,
     "expires": 1797873871,
     "lease": 28800,
