@@ -154,5 +154,10 @@ export function createXicProv(host) {
     const p = xp; clearTimeout(timer); xp = null; cur = null;
     if (p && E.panels.includes(p)) closePanel(p);
   }
-  return { wire, sync, ask, add, adopt, drop, panel: () => xp };
+  function detail() {
+    if (!xp || !cur) return "";
+    if (cur.done) return T("load.xprov.done", {});
+    return cur.total > 0 ? T("load.xprov.reading", { pc: I18N.fix(Math.min(99, 100 * cur.read / cur.total), 0) }) : "";
+  }
+  return { detail, wire, sync, ask, add, adopt, drop, panel: () => xp };
 }

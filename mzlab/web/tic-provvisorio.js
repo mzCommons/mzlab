@@ -86,6 +86,7 @@ function showScan() {
     sbox = document.createElement("section"); sbox.id = "scanprov"; sbox.className = "card";
     sbox.innerHTML = '<h3 class="sm" id="scanprov-h"></h3><p class="sm muted" id="scanprov-n"></p><canvas></canvas>';
     sbox.setAttribute("aria-labelledby", "scanprov-h");
+    sbox.setAttribute("aria-description", T("load.sprov.note"));
     /** @type {HTMLElement} */ (sbox.querySelector("canvas")).addEventListener("click", peakXic);
     host.appendChild(sbox);
   }
@@ -192,4 +193,8 @@ function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {File
 addEventListener("resize", () => { if (sbox && scan && pre) FRAME.next(showScan); });
 addEventListener("mzlab-index", (/** @type {any} */ e) => onIndex(e && e.detail));
 // feed: the events that arrived before this module was loaded (area-lavoro.js loads it at the first early_tic)
-W.TICPROV = { sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
+// Secondary information on the file name only, never another live progress label.
+function detail(/** @type {string} */ name, /** @type {number} */ pc) {
+  return pre && shownKey === name ? XP.detail() || (!scan ? T("load.tprov.ix", { pc: I18N.fix(pc, 0) }) : "") : "";
+}
+W.TICPROV = { detail, sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
