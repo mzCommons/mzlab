@@ -67,6 +67,33 @@
     ],
     "seen": 1797851140
   },
+  "DRAW-CARD-FORMULA": {
+    "branch": "claude/draw-card-formula",
+    "created": 1797851256,
+    "expires": 1797880056,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/barra.js",
+      "mzlab/web/disegno-analisi.js",
+      "mzlab/web/disegno-evidenza.js",
+      "mzlab/web/disegno-riepilogo.js",
+      "mzlab/web/disegno-riquadri.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/liste-target.js",
+      "mzlab/web/molecules-ui.js",
+      "mzlab/web/ms2-annotations.js",
+      "mzlab/web/pfas.js",
+      "tests_e2e/e2e_disegno_analisi.py",
+      "tests_e2e/e2e_draw_summary.py",
+      "tests_e2e/e2e_taglio.py",
+      "tools/controlla_menu.py"
+    ],
+    "seen": 1797851256
+  },
   "NIGHT-RED-21DEC-MODIRR": {
     "branch": "claude/night-modirr",
     "checkout": "12d06115e13145ce81a2f0caf778b84d",
