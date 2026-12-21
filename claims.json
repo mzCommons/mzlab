@@ -50,6 +50,7 @@
   },
   "FLOW-BATCH": {
     "branch": "claude/flow-batch-6265",
+    "checkout": "d97b5c9a50e34f199a67a017aff8162c",
     "created": 1797884424,
     "expires": 1797913224,
     "lease": 28800,
