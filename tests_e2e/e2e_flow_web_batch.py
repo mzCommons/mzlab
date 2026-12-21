@@ -1,0 +1,136 @@
+"""Flow batch in this browser (flow/lazy/flow-web-batch.js, `F.batch`): over the five demo full-scan files opened in Data the browser writes the batch.json (`flowbatch/1`) and the CSV that
+`mzlab-cli flow batch` writes, byte for byte, with no Flow page open; `preflight` before Start has the bytes of `--dry-run` and an estimate of the largest detection; the same batch again is taken from OPFS; an
+index that cannot be read leaves its group `partial` with the CSV of the other files, and Retry does only what is missing; Cancel leaves the group `stopped`, no job running, and the next start ends it.
+Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_batch.py"""
+import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
+
+if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
+    print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm"); sys.exit(0)
+
+NAMES = ["FullScan_t%02d.mzML" % t for t in (0, 5, 10, 15, 30)]
+tmp = Path(tempfile.mkdtemp(prefix="flow_web_batch_"))
+site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
+subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
+from cli_cmd import cli_command      # the release binary tools/verifica.py built once
+from lib_sito import add_wasm; add_wasm(site)
+from lib import build_feat; build_feat(site / "static", env)
+data = tmp / "data"; data.mkdir()
+for n in NAMES: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan-%dmin.mzML" % int(n[10:12])), data / n)
+
+def native(out, room, names, *extra):
+    a = [*cli_command(), "flow", "batch", "--json", "--budget-mb", repr(room["mb"]), "--workers", str(room["workers"]), *extra, *(["--out", str(tmp / out)] if out else []), *[str(data / n) for n in names]]
+    r = subprocess.run(a, cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert r.returncode == 0, (r.returncode, r.stdout[:300], r.stderr[-600:])
+    return r.stdout
+
+def same(got, want):
+    at = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
+    assert got == want, ("first difference at", at, len(got), len(want), got[max(0, at - 120):at + 120], want[max(0, at - 120):at + 120])
+
+# what a batch answers, with the events of its steps
+START = """async ([names, how]) => {
+  const B = FLOW.batch, ev = [];
+  try {
+    const o = { onEvent: e => ev.push([e.group, e.passo, e.stato, e.parte, e.modo]) };
+    const r = how === 'retry' ? await B.retry(o) : await B.start(await B.fromData(names), o);
+    return { json: r.json, doc: r.doc, ev, files: Object.fromEntries(r.groups.flatMap(g => g.files.map(f => [f.name, f.text]))), running: B.running() };
+  } catch (e) { return { err: { key: e.key, params: e.params, msg: String(e && e.stack || e) }, ev }; }
+}"""
+READ = """async p => { let d = await navigator.storage.getDirectory(); const parts = p.split('/'), n = parts.pop(); for (const x of parts) d = await d.getDirectoryHandle(x); return (await (await d.getFileHandle(n)).getFile()).text(); }"""
+ROOM = "async () => ({ mb: Number(MZLAB_RUST.budgetMb || (MZLAB_RUST.choice && MZLAB_RUST.choice.mb)) || 0, workers: (await FLOW.runners.web.kit.getPool()).limit })"
+INDEXES = "async () => (await FLOW.runners.web.kit.listIdx()).map(f => f.name)"
+CLEAR = """async () => { const m = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'); await m.removeEntry('flow', { recursive: true }).catch(() => {}); }"""
+# one index loses its end (its header still reads) and gets it back
+BREAK = """async n => { const f = (await FLOW.runners.web.kit.listIdx()).find(x => x.name === n), p = await FLOW.runners.web.kit.getPool(); window.__good = (await p.fs.read(f.path)).slice(); await p.fs.write(f.path, window.__good.slice(0, Math.floor(window.__good.length / 2))); }"""
+MEND = """async n => { const f = (await FLOW.runners.web.kit.listIdx()).find(x => x.name === n), p = await FLOW.runners.web.kit.getPool(); await p.fs.write(f.path, window.__good); }"""
+PORT = lib.free_port()
+srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+errs = []
+URL = f"http://127.0.0.1:{PORT}/"
+for _ in range(100):
+    try: urllib.request.urlopen(URL, timeout=2); break
+    except OSError: threading.Event().wait(0.2)
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
+        pg.set_default_timeout(120000)
+        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+        pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
+        pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
+        pg.set_input_files("#pick", [str(data / n) for n in NAMES])
+        pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(NAMES), timeout=120000)
+        pg.wait_for_function("window.QTOOLS", timeout=120000)
+        # no Flow page is opened: the package alone, as the button of the bar asks for it
+        pg.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
+        for _ in range(300):
+            if len(pg.evaluate(INDEXES)) >= len(NAMES): break
+            pg.wait_for_timeout(200)
+        room = pg.evaluate(ROOM)
+        print("room of the page:", room, pg.evaluate(INDEXES))
+        full = {}
+
+        def before():
+            r = pg.evaluate("async names => { const q = await FLOW.batch.fromData(names); return FLOW.batch.preflight(q); }", NAMES)
+            same(r["json"], native("", room, NAMES, "--dry-run"))
+            (g,) = r["groups"]
+            assert g["files"] == len(NAMES) and g["align"] is None and g["budget_mb"] == room["mb"], g
+            assert g["detect"] and g["detect"]["file"] in NAMES and g["detect"]["mb"] > 0 and g["high_mb"] > 0, g
+        step("the estimate before Start has the bytes of `flow batch --dry-run`, with the largest detection", before)
+
+        def whole():
+            r = pg.evaluate(START, [NAMES, ""]); full.update(r); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
+            same(r["json"], native("full", room, NAMES))
+            (g,) = r["doc"]["groups"]; assert g["state"] == "complete" and not r["running"], g
+            csv = (tmp / "full" / g["id"] / "run" / "csv.csv").read_text()
+            assert len(csv) > 100; same(r["files"]["csv.csv"], csv)
+            same(pg.evaluate(READ, "mzlab/flow/batch/" + g["id"] + "/run/csv.csv"), csv)
+            same(pg.evaluate(READ, "mzlab/flow/batch/batch.json"), r["json"])
+        step("batch.json and the CSV of the browser are the files of the native batch", whole)
+
+        def again():
+            r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
+            assert not [e for e in r["ev"] if e[1] == "det" and e[2] == "running" and e[4] != "reused"], r["ev"]
+            same(r["json"], full["json"]); same(r["files"]["csv.csv"], full["files"]["csv.csv"])
+        step("the same batch again is taken from OPFS", again)
+
+        def partial():
+            pg.evaluate(CLEAR); idx = next(n for n in pg.evaluate(INDEXES) if n.startswith("FullScan_t10"))
+            pg.evaluate(BREAK, idx)
+            try: r = pg.evaluate(START, [NAMES, ""])
+            finally: pg.evaluate(MEND, idx)
+            assert not r.get("err"), (r.get("err"), r["ev"][-6:])
+            (g,) = r["doc"]["groups"]; st = {f["file"]: f["state"] for f in g["files"]}
+            assert g["state"] == "partial" and st.pop("FullScan_t10.mzML") == "error" and set(st.values()) == {"done"}, g
+            others = [n for n in NAMES if n != "FullScan_t10.mzML"]; native("others", room, others)
+            same(r["files"]["csv.csv"], next((tmp / "others").glob("*/run/csv.csv")).read_text())
+            r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
+            same(r["json"], full["json"]); same(r["files"]["csv.csv"], full["files"]["csv.csv"])
+        step("a file whose index cannot be read leaves the group partial with the table of the others; Retry gives the whole one", partial)
+
+        def cancel():
+            pg.evaluate(CLEAR)
+            r = pg.evaluate("""async names => {
+              const q = await FLOW.batch.fromData(names), kit = FLOW.runners.web.kit; let asked = false;
+              const r = await FLOW.batch.start(q, { onEvent: e => { if (!asked && e.passo === 'det' && e.stato === 'running') { asked = true; FLOW.batch.cancel(); } } });
+              return { doc: r.doc, asked, busy: [...kit.poolIfAny().slots].filter(s => s.busy).length, queue: kit.poolIfAny().queue.length, running: FLOW.batch.running() };
+            }""", NAMES)
+            (g,) = r["doc"]["groups"]
+            assert r["asked"] and g["state"] == "stopped" and r["busy"] == 0 and r["queue"] == 0 and not r["running"], r
+            r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
+            same(r["json"], full["json"])
+        step("Cancel stops the group and leaves no job in the pool; the next start ends it", cancel)
+        b.close()
+finally:
+    srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
+for s in steps: print(s)
+print("page errors:", errs)
+sys.exit(1 if any(s[1] != "ok" for s in steps) or errs else 0)

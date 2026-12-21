@@ -1,0 +1,165 @@
+// @ts-check
+// Flow: the batch of the Flow button in this browser (`mzlab-cli flow batch` on the site). The groups, which files go on after a failure and the bytes of `flowbatch/1` are
+// `FlowBatch` of the `flowplan` .wasm (mzlab_core::flow::batch, the code of the CLI); the steps of a group run in the live session (flow-live.js), so the budget, the slabs and the
+// cache of OPFS are the ones of a run of the Flow page. No DOM and no text for the user. Docs: docs/agenti/flow-batch.md.
+//   F.batch.fromData(names?)     the files open in Data as { files, unreadable }
+//   F.batch.preflight(request)   before Start: { doc, json, groups: [{ group, files, input_mb, budget_mb, workers, align, detect, high_mb }] }, nothing is run or written
+//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files }] }; o = { onEvent, askMore }
+//   F.batch.retry(o)             the last request again: only the missing work is done
+//   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
+//   F.batch.running()
+// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"] }
+(() => {
+  "use strict";
+  const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
+  const OUT = "mzlab/flow/batch/";
+  const kit = () => F.runners.web.kit;
+  const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
+  const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
+  const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
+  /** the request of the last start, the session of the group that runs and whether Cancel was asked */
+  /** @type {any} */ let last = null;
+  /** @type {{ S: any, cancelled: boolean } | null} */ let now = null;
+
+  /** @type {Promise<any> | null} */ let regP = null;
+  /** the registry of the steps the Flow page uses */
+  const registry = () => regP || (regP = G.QTOOLS.flowBoot(G.QTOOLS.ctx).then((/** @type {any} */ b) => F.registry(b.lists)).catch((/** @type {any} */ e) => { regP = null; throw e; }));
+  /** the memory of one job and how many run at once, as `preflight` of flowbatch/1 names them */
+  const room = async () => { const r = G.MZLAB_RUST; return { mb: r ? Number(r.budgetMb || (r.choice && r.choice.mb)) || 0 : 0, workers: (await kit().getPool()).limit }; };
+  /** the index of a file in OPFS, by its name or its stem @param {any[]} list @param {string} name */
+  const indexOf = (list, name) => list.find(f => f.name === name + ".mzidx") || list.find(f => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
+
+  /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (the first item of a file, as `file info` lists it) @param {string[]} [names] */
+  const fromData = async names => {
+    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
+    const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
+    for (const f of items) {
+      const name = String(f && f.file || "").split("#")[0];
+      if (!name || f.gone || seen.has(name) || (names && !names.includes(name))) continue;
+      seen.add(name);
+      const row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
+      const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
+      const info = { ...f, sha256: (src && src.sha256) || f.sha256 || row.sha256 || "" };
+      const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: [{ info, hr: !!f.hr }] } }] }] }));
+      files.push(await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc }));
+    }
+    for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
+    return { files, unreadable };
+  };
+
+  /** the batch of a request: the groups of the engine @param {any} q */
+  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
+  /** @param {any} b @param {string[]} written */
+  const answer = async (b, written) => { const r = await room(), json = b.document(r.mb, r.workers, written.join("\n")); return { json, doc: JSON.parse(json) }; };
+
+  /** the estimate before Start: the `preflight` of each group as flowbatch/1 writes it and the largest detection (`detect`: { file, mb, via }), read from the headers of the indexes @param {any} q */
+  const preflight = async q => {
+    const b = await make(q), reg = await registry();
+    try {
+      const a = await answer(b, []), list = await kit().listIdx(), groups = [];
+      for (let k = 0; k < b.groups(); k++) {
+        const g = JSON.parse(b.group(k)), det = g.plan.steps.find((/** @type {any} */ s) => base(s) === "features.detect");
+        /** @type {any} */ let most = null;
+        const recipe = det ? await kit().recipeOf(g.plan, reg.steps, det) : "";
+        for (const file of det ? g.files : []) {
+          const idx = indexOf(list, file);
+          const est = idx ? await kit().stimaDetect((idx.cen || idx).path, recipe).catch(() => null) : null;
+          if (est && (!most || est.mb > most.mb)) most = { file, mb: est.mb, via: est.via };
+        }
+        groups.push({ group: g.id, state: a.doc.groups[k].state, ...a.doc.groups[k].preflight, detect: most, high_mb: kit().highMb() });
+      }
+      return { ...a, groups };
+    } finally { b.free(); }
+  };
+
+  /** the memory the alignment of the session asked for (`mem` of prov/1, worked out on the stored detections as `flow run` does) or null @param {any} x */
+  const alignMem = async x => {
+    const al = x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), up = al ? x.upstream(al) : [];
+    if (!up.length || !x.items.length) return null;
+    const first = x.source(x.items[0]).path;
+    const m = await kit().ask({ op: "meta", paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
+    return m.mem || null;
+  };
+
+  /** what the run of the session left, as `FlowBatch.report` reads it: the failed jobs (a file that waits for its data counts as failed), the steps this browser does not do, the alignment
+   * @param {any} x @param {any} err what `F.live.run` threw */
+  const passOf = async (x, err) => {
+    const jobs = x && x.started ? await x.call("jobs").catch(() => []) : [], errors = [], undone = [];
+    // a step that reads the whole group in one job names the file it stopped at in its error
+    const named = (/** @type {any} */ j) => { const f = j.params && j.params.file; return x.S.only.includes(f) ? f : null; };
+    const waits = (/** @type {string} */ k) => x.waitingInput.has(k) || x.waitingSource.has(k) || x.waitingProfile.has(k);
+    for (const j of jobs) {
+      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key });
+      if (j.state !== "blocked") continue;
+      const key = waits(x.jk(j)) ? "err.flow.input.missing" : "err.flow.unavailable";
+      if (j.item) errors.push({ instance: j.instance, file: j.item, error_key: key }); else undone.push({ instance: j.instance, error_key: key });
+    }
+    const stopped = !!(now && now.cancelled);
+    if (err && !errors.length && !stopped) errors.push({ instance: "", file: null, error_key: err.key || "error.featWorker" });
+    const ready = !stopped && !errors.length;
+    return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
+  };
+
+  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch @param {any} x @param {string} id */
+  const save = async (x, id) => {
+    const p = await kit().getPool(), dir = id + "/run/", out = [];
+    const files = [...x.files.values()].filter(f => typeof f.text === "string");
+    for (const inst of x.plan.steps) {
+      const key = x.tableKey(inst), from = key ? F.liveJobs.DIR + key + ".mzfeat" : "";
+      if (!key || !await F.liveJobs.has(p, from)) continue;
+      await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
+      out.push(dir + inst.id + ".mzfeat");
+    }
+    for (const f of files) { await p.fs.write(OUT + dir + f.name, enc(f.text)); out.push(dir + f.name); }
+    return { paths: out, files };
+  };
+
+  /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
+  const runGroup = async (b, k, q, o) => {
+    const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
+    if (!b.begin(k)) return done;
+    for (;;) {
+      const g = JSON.parse(b.group(k));
+      const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
+      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples }, problems: [], redraw: () => {} };
+      me.S = S;
+      /** @type {any} */ let err = null;
+      if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
+      const s = F.live.state(), x = s && s.S === S ? s : null;
+      try {
+        const again = b.report(k, JSON.stringify(await passOf(x, err)));
+        if (again) continue;
+        return x && !me.cancelled ? await save(x, g.id) : done;
+      } finally { F.live.close(S); }
+    }
+  };
+
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [o] */
+  const start = async (q, o = {}) => {
+    if (now) throw oops("err.cli.run.busy", { path: OUT });
+    const me = now = { S: null, cancelled: false }, L = G.LAVORI, off = L ? L.hold("flow") : () => {};
+    last = q;
+    /** @type {any} */ let b = null;
+    try {
+      if (!F.live) await F.whenLate;
+      return await F.liveJobs.guard(async () => {
+        b = await make(q);
+        const written = [], groups = [], p = await kit().getPool();
+        for (let k = 0; k < b.groups(); k++) {
+          if (me.cancelled) { b.unreached(k); continue; }
+          const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
+          written.push(...made.paths);
+          groups.push({ group: id, files: made.files });
+        }
+        const a = await answer(b, written);
+        await p.fs.write(OUT + "batch.json", enc(a.json));
+        return { ...a, groups };
+      });
+    } finally { now = null; off(); if (b) b.free(); if (F.live) F.live.change(); }
+  };
+
+  const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
+  const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
+
+  F.batch = { fromData, preflight, start, retry, cancel, running: () => !!now, DIR: OUT };
+})();
