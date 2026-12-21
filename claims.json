@@ -124,21 +124,6 @@
     ],
     "seen": 1797850987
   },
-  "RAW-SRM-NOT-PRM": {
-    "branch": "claude/srm-not-prm",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797848315,
-    "expires": 1797877115,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs",
-      "crates/mzlab-core/src/iteminfo.rs",
-      "docs/agenti/raw-ms2.md"
-    ],
-    "seen": 1797848315
-  },
   "SESSION-RECOVERY-MATRIX": {
     "branch": "codex/notebook-recovery",
     "checkout": "0d2dfb487ded432cb508e71e4a6182ca",
