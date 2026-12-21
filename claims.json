@@ -307,6 +307,30 @@
     ],
     "seen": 1797881591
   },
+  "MZML-SRM-MSCONVERT-IDS": {
+    "branch": "claude/project-thread-xxmxff",
+    "created": 1797895139,
+    "expires": 1797923939,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/tests.rs",
+      "crates/mzlab-core/src/mzml/trace.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/mzmlhead/chromid.rs",
+      "crates/mzlab-core/src/mzmlhead/chromid_tests.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-feat/src/transitions/mod.rs",
+      "crates/mzlab-feat/src/transitions/segments_tests.rs",
+      "crates/mzlab-feat/src/transitions/text.rs",
+      "crates/mzlab-feat/src/transitions/traces.rs",
+      "mzlab/reader/mzml.py"
+    ],
+    "seen": 1797895139
+  },
   "MZPEAK-GRID": {
     "branch": "claude/project-thread-34ixra",
     "checkout": "917b8a683c6444cfbe07c572218d8cd2",
