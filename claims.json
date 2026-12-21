@@ -353,28 +353,6 @@
     ],
     "seen": 1797881904
   },
-  "RAW-RUNHEADER-JUNK": {
-    "branch": "claude/project-thread-hbt4e1",
-    "checkout": "2a86b8590ee04cea8fe04978ccbeb0b3",
-    "created": 1797896534,
-    "expires": 1797910934,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/raw.rs",
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-lettori/tests/thermo_run_header.rs",
-      "docs/agenti/recovery-cases.md",
-      "tests/test_recovery_run_header.py",
-      "tools/recovery_cases.py",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/error.rs",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/reader/run_check.rs"
-    ],
-    "seen": 1797896534
-  },
   "SEARCH-CATALOGUE-NAMES": {
     "branch": "claude/search-catalogue-names",
     "checkout": "8ea5911f2b3547868d68372a565f7ca3",
