@@ -148,23 +148,5 @@
       "tests/test_feat_slots_wasm.py"
     ],
     "seen": 1797844463
-  },
-  "THERMO-MZML-REST": {
-    "branch": "claude/project-thread-vlpmaz",
-    "checkout": "ef1aec0259344d1d907d07f4802bd0d0",
-    "created": 1797846067,
-    "expires": 1797860467,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reader-coverage.md",
-      "tools/external_reference.json",
-      "vendor/opentfraw/src/lib.rs",
-      "vendor/opentfraw/src/method_scan.rs",
-      "vendor/opentfraw/src/mzml.rs",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/scan_index.rs"
-    ],
-    "seen": 1797846067
   }
 }
