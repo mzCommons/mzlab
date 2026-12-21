@@ -43,7 +43,10 @@
   /** Draws the groups of the view for its argument (the newest call wins). @param {CqView} v */
   async function render(v) {
     if (v.cfg.controls) { sync(v); return; }
-    const my = ++v.seq, o = options(v), t = v.cfg.arg(), a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
+    const my = ++v.seq, t = v.cfg.arg();
+    await CALCQUI.read(t.text, t.ans);                                                        // the reader says what the field holds (calcola.js, read/1); the lines below take it from there
+    if (my !== v.seq) return;
+    const o = options(v), a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
     if (v.cfg.idp === "calc" && docked()) {                                                   // docked in the Adducts & losses page: the lists under it answer; only the line on how a formula was read stays
       v.cfg.out.innerHTML = "";
       if (a.kind === "formula") {

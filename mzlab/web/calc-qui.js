@@ -6,8 +6,36 @@
 // run by node in tests/test_calc_qui.py; the page parts are calc-qui-html.js (markup) and calc-qui-ui.js (the three places that show it).
 // Candidates only: at unit resolution a match is a coincidence to check, never an identification.
 
+// What the reader (calcola.js, read/1) said about each text of a field; the page reads first (`read`), then the lines that draw take the answer (`arg`)
+const CQREAD = (() => {
+  const C = typeof calcRead === "function" ? { calcRead } : require("./calcola.js");
+  const seen = /** @type {Map<string, CqArg>} */ (new Map());
+  const none = (/** @type {string} */ t) => ({ kind: /** @type {"none"} */ ("none"), v: NaN, text: t });
+  const slot = (/** @type {string} */ t, /** @type {number} */ ans) => ans + "\u0000" + t;
+  /** Reads the text of a field (the answer is kept for `arg`). @param {string} text @param {number} ans @returns {Promise<CqArg>} */
+  async function read(text, ans) {
+    const t = String(text || "").trim();
+    if (!t) return none("");
+    const k = slot(t, ans), had = seen.get(k);
+    if (had) return had;
+    const r = await C.calcRead(t, ans);
+    const a = r.kind === "formula" ? { kind: /** @type {"formula"} */ ("formula"), v: NaN, text: t }
+      : r.kind === "expr" && r.v != null && isFinite(r.v) ? { kind: /** @type {"num"} */ ("num"), v: r.v, text: t } : { ...none(t), err: r.err };
+    if (r.kind === "none") return a;                                                       // the reader is not there: ask again next time
+    if (seen.size > 200) seen.clear();
+    seen.set(k, a);
+    return a;
+  }
+  /** What the field holds: a number (typed, or the RESULT of an operation), a formula, or nothing. Needs `read` of the same text first; before it, nothing.
+   * @param {string} text @param {number} ans  @returns {CqArg} */
+  function arg(text, ans) {
+    const t = String(text || "").trim();
+    return (t && seen.get(slot(t, ans))) || none(t);
+  }
+  return { read, arg };
+})();
+
 const CALCQUI = (() => {
-  const C = typeof calcIsExpr === "function" ? { calcIsExpr, calcEval } : require("./calcola.js");
   const HR_FLOOR = 0.003;                                   // Da: the narrowest window for a mass DIFFERENCE in high resolution (as the Neutral losses table always had)
   const LIMIT = 6;                                          // rows shown per group before «show all»
   const num = (/** @type {unknown} */ s) => parseFloat(String(s == null ? "" : s).trim().replace(",", "."));
@@ -65,18 +93,8 @@ const CALCQUI = (() => {
   /** The tolerance in ppm the adduct engine takes, from the choices; ref = the m/z the window is taken at. @param {{ unit: string, tol: number }} o @param {number} ref @param {boolean} [diff] */
   const ppmFor = (o, ref, diff) => (o.unit === "ppm" ? (diff ? Math.max(o.tol, HR_FLOOR / ref * 1e6) : o.tol) : o.tol / ref * 1e6);
 
-  /** What the field holds: a number (typed, or the RESULT of an operation), a formula, or nothing.
-   * @param {string} text @param {number} ans  @returns {{ kind: "none" | "num" | "formula", v: number, text: string }} */
-  function arg(text, ans) {
-    const t = String(text || "").trim();
-    if (!t) return { kind: "none", v: NaN, text: "" };
-    if (!C.calcIsExpr(t)) return { kind: "formula", v: NaN, text: t };
-    const r = C.calcEval(t, ans);
-    return r.v != null && isFinite(r.v) ? { kind: "num", v: r.v, text: t } : { kind: "none", v: NaN, text: t };
-  }
-
   return {
-    st, load, save, set, opts, mode, isHr: (/** @type {{ kind?: string, text?: string }} */ a) => mode(a).hr, pol, polOk, polToggle, arg, diffDa, ppmFor, num, LIMIT,
+    st, load, save, set, opts, mode, isHr: (/** @type {{ kind?: string, text?: string }} */ a) => mode(a).hr, pol, polOk, polToggle, arg: CQREAD.arg, read: CQREAD.read, diffDa, ppmFor, num, LIMIT,
     onChange: (/** @type {() => void} */ f) => { subs.push(f); },
     /** Where the resolution and the polarity come from: the open files. */
     follow: (/** @type {() => { hr: boolean, name: string } | null} */ m, /** @type {() => 1 | -1 | 0} */ p) => { filesMode = m; filesPol = p; },
