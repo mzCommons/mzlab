@@ -170,6 +170,7 @@
   },
   "THREADS-CORES-MEASURE": {
     "branch": "claude/threads-cap-4",
+    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
     "created": 1797851165,
     "expires": 1797872765,
     "lease": 21600,
