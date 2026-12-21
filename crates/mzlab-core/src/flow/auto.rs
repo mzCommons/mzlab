@@ -246,6 +246,35 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
     (list, roles)
 }
 
+/// A blank often has no MS2 (mode `full`) while the samples of its series are DDA: with the same LC method, polarity and resolution it belongs to that group, so it
+/// moves into the one DDA group that fits (none or several: it stays apart).
+fn fold_blanks(keyed: &mut BTreeMap<String, Vec<&Facts>>) {
+    let blank = |files: &[&Facts]| {
+        let (_, roles) = roles(files);
+        roles.iter().all(|r| r.role == "blank")
+    };
+    let apart: Vec<String> = keyed
+        .iter()
+        .filter(|(k, v)| k.ends_with("|full") && blank(v))
+        .map(|(k, _)| k.clone())
+        .collect();
+    for key in apart {
+        let stem = &key[..key.len() - "full".len()];
+        let hosts: Vec<String> = keyed
+            .keys()
+            .filter(|k| k.starts_with(stem) && k.ends_with("|dda"))
+            .cloned()
+            .collect();
+        if let [host] = hosts.as_slice()
+            && let Some(files) = keyed.remove(&key)
+        {
+            let at = keyed.entry(host.clone()).or_default();
+            at.extend(files);
+            crate::sortc::any_by(at, |a, b| (&a.name, &a.sha256).cmp(&(&b.name, &b.sha256)));
+        }
+    }
+}
+
 /// Compiles the plans of `files` (any order: the result does not depend on it).
 pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let defs = presets()?;
@@ -285,6 +314,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
             }
         }
     }
+    fold_blanks(&mut keyed);
     let mut groups = Vec::new();
     for members in keyed.values() {
         let first = members[0];

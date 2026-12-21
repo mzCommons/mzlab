@@ -18,7 +18,7 @@ usage: mzlab-cli flow auto FILE... [--preset P] [--lib FILE]... [--set INSTANCE.
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
-  --out FOLDER   write GROUP.mzflow.json and GROUP.samples.json per group there (run one with: flow run FOLDER/g1.mzflow.json)
+  --out FOLDER   write FOLDER/GROUP/mzflow.json and samples.json per group (run one: flow run FOLDER/g1/mzflow.json --in FOLDER/g1)
   --dry-run      write nothing (the default without --out); the answer is the same
   --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
 
@@ -174,12 +174,15 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
     };
     std::fs::create_dir_all(dir).map_err(io)?;
     for g in &a.groups {
+        // one folder per group: the plan asks for the input `samples.json`, so `flow run DIR/gN/mzflow.json --in DIR/gN` finds it
+        let sub = dir.join(&g.id);
+        std::fs::create_dir_all(&sub).map_err(io)?;
         std::fs::write(
-            dir.join(format!("{}.mzflow.json", g.id)),
+            sub.join("mzflow.json"),
             mzlab_core::flow::plan_json(&g.plan),
         )
         .map_err(io)?;
-        std::fs::write(dir.join(format!("{}.samples.json", g.id)), &g.samples_json).map_err(io)?;
+        std::fs::write(sub.join("samples.json"), &g.samples_json).map_err(io)?;
     }
     Ok(())
 }

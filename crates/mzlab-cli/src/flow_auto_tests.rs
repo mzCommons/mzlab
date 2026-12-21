@@ -322,8 +322,57 @@ fn the_cli_writes_one_plan_and_one_sample_list_per_group() {
     let _ = std::fs::remove_dir_all(&dir);
     let r = run(&lr_series(), "auto");
     assert!(super::write_plans(&r, &dir).is_ok());
-    let plan = std::fs::read(dir.join("g1.mzflow.json")).unwrap();
+    let plan = std::fs::read(dir.join("g1/mzflow.json")).unwrap();
     assert!(parse(&plan).is_ok());
-    assert!(dir.join("g1.samples.json").exists());
+    assert!(dir.join("g1/samples.json").exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_blank_without_ms2_joins_the_dda_group_of_its_series() {
+    let files = vec![
+        f("SIN_blank.mzML", "full", "hr", 1),
+        f("SIN_t0.mzML", "dda", "hr", 1),
+        f("SIN_t10min.mzML", "dda", "hr", 1),
+    ];
+    let r = run(&files, "auto");
+    assert_eq!(
+        r.groups.len(),
+        1,
+        "{:?}",
+        r.groups.iter().map(|g| &g.files).collect::<Vec<_>>()
+    );
+    assert_eq!(r.groups[0].files.len(), 3);
+    assert!(r.groups[0]
+        .roles
+        .iter()
+        .any(|x| x.file == "SIN_blank.mzML" && x.role == "blank"));
+    // the order of the files does not matter
+    let mut b = files.clone();
+    b.reverse();
+    assert_eq!(auto_json(&r), auto_json(&run(&b, "auto")));
+}
+
+#[test]
+fn a_full_scan_sample_is_not_pulled_into_a_dda_group_and_two_dda_groups_keep_the_blank_apart() {
+    let own = run(
+        &[
+            f("SIN_blank.mzML", "full", "hr", 1),
+            f("SIN_a.mzML", "dda", "hr", -1),
+        ],
+        "auto",
+    );
+    assert_eq!(own.groups.len(), 2, "another polarity: another group");
+    let s = run(
+        &[
+            f("run_1.mzML", "full", "hr", 1),
+            f("run_2.mzML", "dda", "hr", 1),
+        ],
+        "auto",
+    );
+    assert_eq!(
+        s.groups.len(),
+        2,
+        "a full scan that is not a blank stays in its own group"
+    );
 }
