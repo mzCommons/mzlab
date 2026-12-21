@@ -51,6 +51,20 @@
     ],
     "seen": 1797865894
   },
+  "OPEN-TRACE-SOURCE": {
+    "branch": "codex/trace-source",
+    "created": 1797865901,
+    "expires": 1797909101,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py"
+    ],
+    "seen": 1797865901
+  },
   "ROOT-PLACEMENT-TABLE": {
     "branch": "claude/project-thread-50yi3m",
     "checkout": "7a97487fbab047d28c4d66f09c8cd968",
