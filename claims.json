@@ -73,34 +73,6 @@
     ],
     "seen": 1797848354
   },
-  "LIBSET-TABLE-MATCH": {
-    "branch": "claude/libset-table-match",
-    "checkout": "72928109b00e4c80ae9657c7b3e034fe",
-    "created": 1797845304,
-    "expires": 1797859704,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_match.rs",
-      "crates/mzlab-cli/src/flow_tablematch.rs",
-      "crates/mzlab-cli/src/flow_tablematch_tests.rs",
-      "crates/mzlab-feat/src/steps/ident_spectra.rs",
-      "crates/mzlab-lib-wasm/src/matchset.rs",
-      "crates/mzlab-lib-wasm/src/matchset/flowset.rs",
-      "crates/mzlab-lib/src/flowmatch/filter.rs",
-      "crates/mzlab-lib/src/flowmatch/json.rs",
-      "crates/mzlab-lib/src/flowmatch/mod.rs",
-      "crates/mzlab-lib/src/flowmatch/set.rs",
-      "crates/mzlab-lib/tests/flowmatch_set.rs",
-      "docs/agenti/cli-passi.md",
-      "docs/agenti/flow-web.md",
-      "docs/agenti/rust-flow.md",
-      "docs/schemi/steps-cli-1.json",
-      "flow/lazy/flow-web-ident.js",
-      "mzlab/web/lang/en/errors-flow.js"
-    ],
-    "seen": 1797845304
-  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
