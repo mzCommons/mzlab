@@ -50,7 +50,10 @@ try:
             assert "No integrated peak" in why(), why()
         step("a chart without an integrated peak: grey, with the reason", grey_without_peaks)
         def writes_the_library():
-            pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0],f=E.files.find(x=>x.k===s.k);p.ints.push({{id:E.seq++,k:s.k,key:s.key,a:s.x[0],b:s.x[s.x.length-1],name:'Peak A',file:f.label,time:null,panel:p.title}});draw(p)}})()")
+            # the file of the first line of the chart; what the page holds goes in the message if that line names no open file
+            held = pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0];return [s.k, Object.keys(s).slice(0, 12), E.files.filter(Boolean).map(f => [f.k, f.gone, f.label])]}})()")
+            assert any(f[0] == held[0] for f in held[2]), ("the first line of the chart names no open file", held)
+            pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0],f=E.files.find(x=>x&&x.k===s.k)||E.files.find(x=>x&&!x.gone)||{{}};p.ints.push({{id:E.seq++,k:s.k,key:s.key,a:s.x[0],b:s.x[s.x.length-1],name:'Peak A',file:f.label,time:null,panel:p.title}});draw(p)}})()")
             pg.wait_for_function(f"AZIONI.why(AZIONI.get('chrom.exportAmdis'),{ctx}) === ''", timeout=60000)
             with pg.expect_download() as d:
                 pg.evaluate(f"AZIONI.get('chrom.exportAmdis').run({ctx})")
