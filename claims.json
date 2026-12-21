@@ -75,6 +75,7 @@
   },
   "FIELDS-QUICK-DRAW": {
     "branch": "claude/fields-quick-draw",
+    "checkout": "0add896ef24d43f8bd8b44f61ffcb07f",
     "created": 1797895510,
     "expires": 1797924310,
     "lease": 28800,
