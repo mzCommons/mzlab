@@ -15,6 +15,7 @@
   },
   "6311": {
     "branch": "claude/fix-e2e-files-mode-lettori-modulo",
+    "checkout": "e010542e0b964f1a8d688ff4a251d5e4",
     "created": 1797892580,
     "expires": 1797906980,
     "lease": 14400,
