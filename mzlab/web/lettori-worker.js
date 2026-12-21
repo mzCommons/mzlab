@@ -42,8 +42,8 @@ async function run(m) {
     if (sink) await sink.abort().catch(() => {});
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
     const err = errOf(e, m.fam);
-    // an mzML with zstd arrays: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
-    if (m.fam === "aperti" && err.error_key === "error.zstdModule" && !m.zstdTried) {
+    // an mzML with zstd arrays, or an mzPeak with zstd pages: `aperti` and `mzpeak` have no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` and `mzpeak` call it through `mzlabZstd` and reads the file again from the start
+    if ((m.fam === "aperti" || m.fam === "mzpeak") && err.error_key === "error.zstdModule" && !m.zstdTried) {
       try { await installZstd(); } catch (e2) { const d = /** @type {any} */ (e2); post({ error: { error_key: "err.file.moduleLoad", params: { family: "zstd", detail: String(d && d.message || d) } } }); return; }
       return run({ ...m, zstdTried: true });         // once per request; the decoder may be there already (another request installed it)
     }

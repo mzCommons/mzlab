@@ -2736,6 +2736,7 @@ dependencies = [
  "libc",
  "mzlab-core",
  "mzlab-lettori-wasm",
+ "mzlab-parquet",
  "mzlab-rawsynth",
  "mzlab-wasm",
  "opentfraw",
@@ -2900,6 +2901,14 @@ dependencies = [
  "mzlab-core",
  "mzlab-feat",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "mzlab-parquet"
+version = "1.2.0"
+dependencies = [
+ "flate2",
+ "ruzstd",
 ]
 
 [[package]]

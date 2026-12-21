@@ -10,10 +10,17 @@ pub mod andi;
 pub mod bruker;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
+#[cfg(any(feature = "mzpeak", feature = "tutte"))]
+pub mod mzpeak;
 pub use mzlab_core::readers_finite as finite;
 pub mod json;
 pub mod not_carried;
-#[cfg(any(feature = "aperti", feature = "hdf5", feature = "tutte"))]
+#[cfg(any(
+    feature = "aperti",
+    feature = "hdf5",
+    feature = "mzpeak",
+    feature = "tutte"
+))]
 pub mod open;
 pub mod pair;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -24,6 +31,7 @@ pub mod waters;
 #[cfg(any(
     feature = "aperti",
     feature = "hdf5",
+    feature = "mzpeak",
     feature = "zstd",
     feature = "tutte"
 ))]
@@ -51,6 +59,8 @@ static ENTRY_MZML_WRAPPED: ReaderEntry = open::mzml_wrapped::ENTRY;
 static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 static ENTRY_MZ5: ReaderEntry = hdf5::mz5::ENTRY;
+#[cfg(any(feature = "mzpeak", feature = "tutte"))]
+static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -86,6 +96,8 @@ pub fn famiglia() -> &'static str {
         "andi"
     } else if cfg!(feature = "hdf5") {
         "hdf5"
+    } else if cfg!(feature = "mzpeak") {
+        "mzpeak"
     } else if cfg!(feature = "waters") {
         "waters"
     } else if cfg!(feature = "shimadzu") {
@@ -120,6 +132,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZMLB),
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         Some(&ENTRY_MZ5),
+        #[cfg(any(feature = "mzpeak", feature = "tutte"))]
+        Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "agilent", feature = "tutte"))]

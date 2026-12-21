@@ -1,0 +1,147 @@
+{
+ "files": [
+  {
+   "name": "spectra_data.parquet",
+   "entity_type": "spectrum",
+   "data_kind": "data_arrays",
+   "parameters": [],
+   "column_mapping": []
+  },
+  {
+   "name": "spectra_peaks.parquet",
+   "entity_type": "spectrum",
+   "data_kind": "peaks",
+   "parameters": [],
+   "column_mapping": []
+  },
+  {
+   "name": "spectra_metadata.parquet",
+   "entity_type": "spectrum",
+   "data_kind": "metadata",
+   "parameters": [],
+   "column_mapping": [
+    {
+     "name": "ms level",
+     "path": "ms_level",
+     "accession": "MS:1000511",
+     "unit": null
+    },
+    {
+     "name": "number of data points",
+     "path": "number_of_data_points",
+     "accession": "MS:1003060",
+     "unit": null
+    },
+    {
+     "name": "number of peaks",
+     "path": "number_of_peaks",
+     "accession": "MS:1003059",
+     "unit": null
+    },
+    {
+     "name": "polynomial delta coordinate interpolation parameters",
+     "path": "polynomial_delta_coordinate_interpolation_parameters",
+     "accession": "MS:1003821",
+     "unit": null
+    }
+   ]
+  },
+  {
+   "name": "spectra_metadata_scans.parquet",
+   "entity_type": "spectrum",
+   "data_kind": "scans",
+   "parameters": [],
+   "column_mapping": [
+    {
+     "name": "scan start time",
+     "path": "scan_start_time",
+     "accession": "MS:1000016",
+     "unit": "UO:0000031"
+    },
+    {
+     "name": "filter string",
+     "path": "filter_string",
+     "accession": "MS:1000512",
+     "unit": null
+    },
+    {
+     "name": "ion injection time",
+     "path": "ion_injection_time",
+     "accession": "MS:1000927",
+     "unit": "UO:0000028"
+    }
+   ]
+  },
+  {
+   "name": "spectra_metadata_precursors.parquet",
+   "entity_type": "spectrum",
+   "data_kind": "precursors",
+   "parameters": [],
+   "column_mapping": []
+  },
+  {
+   "name": "spectra_metadata_selected_ions.parquet",
+   "entity_type": "spectrum",
+   "data_kind": "selected_ions",
+   "parameters": [],
+   "column_mapping": []
+  },
+  {
+   "name": "chromatograms_metadata.parquet",
+   "entity_type": "chromatogram",
+   "data_kind": "metadata",
+   "parameters": [],
+   "column_mapping": []
+  },
+  {
+   "name": "chromatograms_data.parquet",
+   "entity_type": "chromatogram",
+   "data_kind": "data_arrays",
+   "parameters": [],
+   "column_mapping": []
+  }
+ ],
+ "metadata": {
+  "version": "0.9.0",
+  "cv_list": [
+   {
+    "id": "MS",
+    "full_name": "Proteomics Standards Initiative Mass Spectrometry Ontology",
+    "version": "4.1.0",
+    "uri": "https://example.org/ms.obo"
+   }
+  ],
+  "run": {
+   "id": "synthetic_run",
+   "start_time": "2026-01-01T00:00:00Z",
+   "parameters": []
+  },
+  "file_description": {
+   "contents": [
+    {
+     "accession": "MS:1000579",
+     "name": "MS1 spectrum",
+     "value": null
+    }
+   ],
+   "source_files": []
+  },
+  "sample_list": [],
+  "software_list": [
+   {
+    "id": "synth",
+    "version": "1",
+    "parameters": [
+     {
+      "accession": "MS:1000531",
+      "name": "software",
+      "value": null
+     }
+    ]
+   }
+  ],
+  "instrument_configuration_list": [],
+  "data_processing_method_list": [],
+  "scan_settings_list": []
+ }
+}

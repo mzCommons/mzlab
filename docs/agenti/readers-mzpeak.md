@@ -1,0 +1,32 @@
+# "mzpeak" module: mzPeak (HUPO-PSI draft 0.9) on a minimal Parquet reader
+
+Family `mzpeak` (`crates/mzlab-lettori/src/mzpeak/`, feature `mzpeak`, cap in `tools/moduli/lettori-mzpeak.toml`, `.wasm` in `wasm-lettori/mzpeak/`). A module of its own because the site loads it only for a `.mzpeak` file. App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`. Read only: the writer waits until the specification is final (`docs/studies/RAW_ACCESS_STUDY.md`).
+
+## The draft is pinned
+- The version this reader is written for is `DRAFT = "0.9"` in `mzpeak/mod.rs` (the specification pages and the example files of HUPO-PSI/mzPeak of December 2026). The UI says it where it lists the formats (`err.file.notAccepted`, the file association of the app).
+- An archive that says another version, or none, is opened with what can be read. The problem is written as the userParam `mzPeak note` of `<run>` in the mzML we write (`note_of`); nothing is refused for its version.
+
+## The Parquet reader (`crates/mzlab-parquet`)
+- Written from the Apache Parquet format specification: no Arrow, no C library, no memory map (`ruzstd` and `flate2` only, both features that a build can turn off). Read by byte ranges from a `Source`, so a file in OPFS is never loaded whole. Every size comes from the file and is checked against `Limits` first (`Error::Memory`), never trusted for an allocation.
+- Carried: PLAIN, RLE and bit-packed hybrid, RLE_DICTIONARY, DELTA_BINARY_PACKED, DELTA_LENGTH_BYTE_ARRAY, DELTA_BYTE_ARRAY, BYTE_STREAM_SPLIT; data pages v1 and v2; codecs UNCOMPRESSED, SNAPPY, GZIP, ZSTD, LZ4_RAW; nested lists with definition and repetition levels; footer statistics (row group bounds).
+- Not carried (each an `Error::Unsupported`): encryption, the codecs LZO, Brotli and Hadoop LZ4, the old bit-packed level encoding.
+- Files: `lib.rs` (`ParquetFile`, `Source`, `Limits`), `meta.rs` (footer, schema flattened to leaves), `thrift.rs`, `column.rs` (pages to `Column`), `rle.rs`, `delta.rs`, `snappy.rs` (also LZ4 blocks), `codec.rs`.
+- Tests: `crates/mzlab-parquet/tests/encodings.rs` on pyarrow files in `tests/data` (`python3 tests/mzpeak_fixtures.py parquet` writes them again); cut and changed files never panic. Against pyarrow, every column of every official example matched value by value.
+
+## The reader (`mzpeak/`, `ENTRY` id `mzpeak`, extension `.mzpeak`)
+- An archive is an uncompressed ZIP (`container.rs`, by its central directory; a compressed member is refused) or a folder of the same files: `riconosci` takes a member `mzpeak_index.json` or the ZIP signature under the extension. The index names the members by `entity_type` and `data_kind`; the default names are used when it does not list one.
+- The metadata tables (`spectra_metadata`, `_scans`, `_precursors`, `_selected_ions`, `chromatograms_metadata`) are held in memory (`table.rs`) and become an mzML text (`head.rs`, `spectra.rs`, `chroms.rs`) whose arrays are placeholders (MS:1002841). The same hook as for mzMLb (`np_rewrite::Externals`, `fill.rs`) puts the arrays of ONE spectrum back, read from the signal files (`signal.rs`), so a big file is never expanded. `open::mzml_numpress::open_data` does the rest.
+- Signal files (`spectra_data` profile, `spectra_peaks` centroid, `chromatograms_data`): the array index is JSON in the Parquet footer (`spectrum_array_index`). Point layout: one row per point. Chunk layout: one row per chunk, with basic (MS:1000576), delta (MS:1003089) and numpress linear (MS:1002312) encodings and secondary arrays as lists.
+- Null marking and zero-run stripping (transforms MS:1003902 and MS:1003901): a null pair flanks each profile peak. The nulls are filled with the spacing of their neighbours (`nulls.rs`: the second median, or the quadratic model `polynomial_delta_coordinate_interpolation_parameters` for a lone point) and the intensity next to a null is zero, so a profile spectrum has the points the mzML of the same run has, except long runs of zeros that the file does not store.
+- Profile or centroid per spectrum comes from `spectrum_representation`; the mzML written keeps it.
+
+## Limits
+- The grid encoding (MS:1003826) is refused with `err.file.notThisFormat` and a `detail` that names the array. No official example other than the diaPASEF grid file uses it.
+- Ion mobility arrays are not carried: the points of a frame are put in m/z order and points of equal m/z are merged (intensities added), so a frame reads as one spectrum.
+- Wavelength (UV) spectra, auxiliary arrays and the `checksum` of the index are not read.
+- Unknown CURIEs are named from a small local table (`names.rs`), not from the CV of the engine.
+
+## Tests
+- `crates/mzlab-lettori/tests/mzpeak_read.rs` on the pyarrow archives of `tests/data/mzpeak` (`python3 tests/mzpeak_fixtures.py` writes them again; values by formula): point layout with null marking, chunk layout, an unpacked folder, a version this reader was not written for, damaged and cut copies.
+- The official examples are not in this repository (the specification repository has no licence file). With `MZPEAK_EXAMPLES=<folder>` the test compares `small.mzpeak` and `small.chunked.mzpeak` scan by scan with `small.mzML` (level, retention time, polarity, id, precursor, non-zero points, the TIC) and opens the other examples.
+- Parity: `tests/test_lettori_parita.py` (module in Node = CLI, byte for byte).
