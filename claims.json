@@ -1,4 +1,19 @@
 {
+  "AGENT-MAIL-PRIVATE": {
+    "branch": "claude/project-thread-d5e1ik",
+    "created": 1797845191,
+    "expires": 1797855991,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md",
+      "docs/agenti/agent-mail.md",
+      "docs/agenti/index/agent-mail.md",
+      "tests/test_agent_mail.py",
+      "tools/agent_mail.py"
+    ],
+    "seen": 1797845191
+  },
   "ALIGN-SNR-BUDGET": {
     "branch": "claude/align-snr-budget",
     "checkout": "d9772422d729487890c251c56469de40",
