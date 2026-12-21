@@ -20,7 +20,10 @@ DESKTOP = (ROOT / ".github/workflows/desktop.yml").read_text(encoding="utf-8")
 def test_notes_name_the_commit_the_dates_and_the_mac_steps():
     t = n.notes("mzCommons/mzlab", SHA, "2026-11-26", "2026-11-26T10:00Z")
     assert SHA in t and f"`{SHA[:12]}`" in t and "2026-11-26T10:00Z" in t and "Commit date: 2026-11-26" in t
-    assert "Not a release" in t and "not published" in t
+    assert t.startswith("**Preview build for testing.**")
+    assert "[latest stable release](https://github.com/mzCommons/mzlab/releases/latest)" in t
+    assert "not published" not in t
+    assert "SHA256SUMS" in t and "mzLab-<version>" not in t
     assert "right-click" in t and "xattr -dr com.apple.quarantine" in t and "Open Anyway" in t
     for _, _, name in n.FILES:
         assert f"releases/download/app-prebuilt/{name}" in t
