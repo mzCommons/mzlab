@@ -220,7 +220,7 @@ pub(super) fn match_spectra() -> Step {
                 .accepts(&[DataType::Report])
                 .formats(&["mgf", "msp", "mzml", "msngrafo"])
                 .requires(ms2()),
-            Port::new("library", DataType::Library, "Spectral library"),
+            Port::new("library", DataType::Library, "Spectral library").many(),
         ],
         outs: vec![Port::new("hits", DataType::Candidates, "Library candidates per feature")],
         params: match_params(),
@@ -231,7 +231,8 @@ pub(super) fn match_spectra() -> Step {
         },
         algorithms: vec![spectral_entropy(), cosine(), modified_cosine(), tree()],
         default_algorithm: Some("spectral_entropy"),
-        per_item: true,
+        // the libraries are one set (the port is `many`), not one job each
+        per_item: false,
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "spectra.match",
