@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
-use mzlab_core::rawreader::Which;
+use mzlab_core::rawreader::{First, Warm, Which};
 use mzlab_core::readers::{FileSet, Limits, Reader};
 
 use crate::extract::{jstr, Parsed};
@@ -38,13 +38,36 @@ fn reader(mut fs: FileSet, id: Option<u32>) -> Result<(Box<dyn Reader>, usize)> 
     Ok((l, ids.iter().position(|&x| x == id).unwrap_or(0)))
 }
 
-/// The `scan` member of an entry: the head of `early_scan/1` with the points of the scan as `mz` and `intensity`.
-fn scan_json(b: &[u8]) -> String {
+fn head_and_points(b: &[u8]) -> (&str, &[u8]) {
     let n = b
         .get(..4)
         .map_or(0, |h| u32::from_le_bytes([h[0], h[1], h[2], h[3]]) as usize);
     let head = std::str::from_utf8(b.get(4..4 + n).unwrap_or_default()).unwrap_or("{}");
     let rest = b.get(4 + n..).unwrap_or_default();
+    (head, rest)
+}
+
+/// Read the physical row from the actual parent packet, including for a tie in retention times.
+fn pair(fs: FileSet, w: Which) -> Option<(First, Option<Vec<u8>>)> {
+    let (mut rt, mut tic) = (Vec::new(), Vec::new());
+    let mut warm = Warm::open(fs, &mut |x, y| {
+        rt.extend_from_slice(x);
+        tic.extend_from_slice(y);
+    })?;
+    let scan = warm.scan(w);
+    let child = scan.as_deref().and_then(|b| {
+        if matches!(w, Which::Apex) && !tic.iter().any(|&v| v > 0.0) {
+            return None;
+        }
+        let head = mzlab_core::json::parse(head_and_points(b).0.as_bytes()).ok()?;
+        warm.child(head.get("k")?.f64()? as usize)
+    });
+    Some((First { rt, tic, scan }, child))
+}
+
+/// The `early_scan/1` head with the points of the scan as `mz` and `intensity`.
+fn scan_json(b: &[u8]) -> String {
+    let (head, rest) = head_and_points(b);
     let vals: Vec<f64> = rest
         .chunks_exact(8)
         .map(|c| f64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
@@ -62,15 +85,34 @@ fn scan_json(b: &[u8]) -> String {
 
 /// The entry of one file: where the trace comes from, and its points; with `which`, also that scan, read from the scan head when it can say it
 /// (`rawreader::first`), else from the reader (`early_scan::bytes`): no index is built in either case.
-fn one(f: &Path, sample: Option<u32>, which: Option<Which>) -> Result<String> {
+fn one(
+    f: &Path,
+    sample: Option<u32>,
+    which: Option<Which>,
+    request_child: bool,
+) -> Result<(String, bool)> {
     let mut fs = Some(crate::flow_set::file_set(f)?);
     let (mut source, mut scan_source) = ("scan_head", "scan_head");
     let mut held = None;
     let mut scan = None;
-    let fast = match (sample, which, fs.as_mut()) {
-        (None, Some(w), Some(set)) => mzlab_core::rawreader::first(set, w, &mut |_, _| {}),
+    let mut child = None;
+    // The Thermo reader has one sample, id 1. All other sample ids go through normal validation.
+    let fast = match (sample, which, request_child) {
+        (None | Some(1), Some(w), true) => {
+            pair(fs.take().unwrap_or_default(), w).map(|(first, product)| {
+                child = product;
+                first
+            })
+        }
+        (None, Some(w), false) => fs
+            .as_mut()
+            .and_then(|set| mzlab_core::rawreader::first(set, w, &mut |_, _| {})),
         _ => None,
     };
+    // Warm owns its input. Reopen only when the early path cannot supply the parent.
+    if fs.is_none() && fast.as_ref().is_none_or(|first| first.scan.is_none()) {
+        fs = Some(crate::flow_set::file_set(f)?);
+    }
     let (rt, tic) = if let Some(got) = fast {
         scan = got.scan;
         (got.rt, got.tic)
@@ -112,8 +154,16 @@ fn one(f: &Path, sample: Option<u32>, which: Option<Which>) -> Result<String> {
         o.raw(",\"scan_source\":").str(scan_source);
         o.raw(",\"scan\":").raw(&scan_json(&b));
     }
+    if request_child {
+        o.raw(",\"child\":");
+        if let Some(b) = &child {
+            o.raw(&scan_json(b));
+        } else {
+            o.raw("null");
+        }
+    }
     o.raw("}");
-    Ok(o.0)
+    Ok((o.0, request_child && child.is_none()))
 }
 
 /// `raw info --tic`: the `raw-tic/1` document of `files` (already checked present). `--probe`, `--offset-ion` and `--dry-run` ask for an index: usage.
@@ -127,22 +177,28 @@ pub(crate) fn run(p: &Parsed, files: &[PathBuf], command: &[String]) -> Outcome 
             "--tic reads no index: it goes without --probe, --offset-ion and --dry-run",
         );
     }
-    let which = match p.get("--scan") {
+    let selector = p.get("--scan");
+    let parent = selector.and_then(|v| v.strip_prefix("child:"));
+    let which = match parent.or(selector) {
         None => None,
         Some(v) => match which_of(v) {
             Some(w) => Some(w),
-            None => return Outcome::fail("--scan takes apex, a scan number K or @RT (minutes)"),
+            None => return Outcome::fail("--scan takes apex, a scan number K or @RT (minutes), optionally prefixed by child:"),
         },
     };
     let (mut entries, mut provs, mut notes, mut bad) =
         (Vec::new(), Vec::new(), String::new(), false);
+    let mut absent = false;
     for f in files {
         let sample = match p.sample(f) {
             Ok(s) => s,
             Err(m) => return Outcome::fail(&m),
         };
-        match one(f, sample, which) {
-            Ok(e) => entries.push(e),
+        match one(f, sample, which, parent.is_some()) {
+            Ok((e, missing)) => {
+                absent |= missing;
+                entries.push(e);
+            }
             Err(e) if whole_run(&e) => return crate::sample_select::fail(&e),
             Err(e) => {
                 bad = true;
@@ -172,6 +228,9 @@ pub(crate) fn run(p: &Parsed, files: &[PathBuf], command: &[String]) -> Outcome 
         o.stderr = notes;
         if bad {
             o.code = crate::exit::DATA;
+        } else if absent {
+            o.code = crate::exit::SELECTOR;
+            o.stderr = "error: no verified adjacent MS2 for one or more requested scans\n".into();
         }
     }
     o

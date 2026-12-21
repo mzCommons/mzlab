@@ -1,0 +1,32 @@
+name: Test tamper guard
+# Report mode (TEST-TAMPER-GUARD, #6087): warnings and a summary, never a red check.
+# It reads the PR's changed files through the API and runs the tool from the default branch, so no PR code runs here.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: tamper-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/tamper_guard.py
+          sparse-checkout-cone-mode: false
+      - name: Look for weakened tests
+        if: hashFiles('tools/tamper_guard.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 tools/tamper_guard.py --repo "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}" --annotate | tee -a "$GITHUB_STEP_SUMMARY"

@@ -124,6 +124,7 @@
     "../../mzlab/web/libreria-zip.js",
     "../../mzlab/web/libreria-finestra-css.js",
     "../../mzlab/web/libreria-tutti-riga.js",
+    "../../mzlab/web/libreria-sotto-soglia.js",
     "../../mzlab/web/libreria-finestra.js",
     "../../mzlab/web/libreria-tutti.js",
     "../../mzlab/web/spettro-confronto.js",

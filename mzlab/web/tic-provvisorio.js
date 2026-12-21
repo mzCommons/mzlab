@@ -15,11 +15,13 @@ let shownKey = "", busy = false;
 // an XIC asked while the file is indexed: the field in the panel header and its panel (xic-provvisorio.js)
 const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => { if (pre && scan) showScan(); } });
 /** @type {HTMLElement | null} */ let sbox = null;      // the scan read before the index, under the panel
-/** @type {null | { h: any, mz: Float64Array, y: Float64Array }} */ let scan = null;
+/** @type {null | ReturnType<typeof parse>} */ let scan = null;
 /** @type {null | { x0: number, x1: number, L: number, Rm: number, w: number }} */ let axis = null;      // the m/z axis of the scan as drawn: a click on a peak reads its m/z
 /** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
 /** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
-let seq = 0, lastCur = NaN;
+/** @type {HTMLElement | null} */ let childBox = null;
+/** @type {ReturnType<typeof parse> | null} */ let child = null;
+let seq = 0, lastCur = NaN, autoHeight = 0;
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
 function pick() {
@@ -48,11 +50,11 @@ function step(/** @type {number} */ span, /** @type {number} */ n) {
 /** `early_scan/1`: the length of the JSON head, the head, then n m/z and n intensities as doubles */
 function parse(/** @type {ArrayBuffer} */ buf) {
   const n0 = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
+  if (!Number.isSafeInteger(h.n) || h.n < 0 || buf.byteLength !== 4 + n0 + 16 * h.n) throw new RangeError();
   const v = new Float64Array(buf.slice(4 + n0));
   return { h, mz: v.subarray(0, h.n), y: v.subarray(h.n, 2 * h.n) };
 }
-function drawScan() {
-  const cv = /** @type {HTMLCanvasElement | null} */ (sbox && sbox.querySelector("canvas")), d = scan; if (!cv || !d || !sbox) return;
+function drawScan(/** @type {HTMLCanvasElement} */ cv, /** @type {ReturnType<typeof parse>} */ d) {
   const w = Math.max(200, cv.clientWidth || 600), h = Math.max(120, cv.clientHeight || 200), R = devicePixelRatio || 1, L = 56, Rm = 10, Tp = 16, B = 30;
   cv.width = Math.round(w * R); cv.height = Math.round(h * R);
   const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); cx.setTransform(R, 0, 0, R, 0, 0); cx.clearRect(0, 0, w, h);
@@ -60,7 +62,7 @@ function drawScan() {
   for (let i = 0; i < d.mz.length; i++) { const x = d.mz[i], y = d.y[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
   if (!(x1 > x0)) { x0 = (x0 === Infinity ? 0 : x0) - 1; x1 = x0 + 2; }
   const pad = (x1 - x0) * 0.02; x0 -= pad; x1 += pad; y1 = y1 || 1;
-  axis = { x0, x1, L, Rm, w };
+  if (d === scan) axis = { x0, x1, L, Rm, w };
   const X = (/** @type {number} */ v) => L + (v - x0) / (x1 - x0) * (w - L - Rm), Y = (/** @type {number} */ v) => h - B - v / y1 * (h - B - Tp);
   cx.font = "12px system-ui"; cx.fillStyle = css(cv, "--muted"); cx.strokeStyle = css(cv, "--line"); cx.lineWidth = 1;
   cx.beginPath(); cx.moveTo(L, Tp); cx.lineTo(L, h - B); cx.lineTo(w - Rm, h - B); cx.stroke();
@@ -68,7 +70,7 @@ function drawScan() {
   for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx) cx.fillText(String(+v.toFixed(3)), X(v), h - B + 5);
   const sy = step(y1, 3); cx.textAlign = "right"; cx.textBaseline = "middle";
   for (let v = 0; v <= y1 + 1e-9; v += sy) cx.fillText(v.toExponential(1), L - 5, Y(v));
-  cx.strokeStyle = css(cv, "--lv1") || css(cv, "--ink"); cx.lineWidth = d.h.profile ? 1.2 : 1;
+  cx.strokeStyle = css(cv, d.h.level === 2 ? "--lv2a" : "--lv1") || css(cv, "--ink"); cx.lineWidth = d.h.profile ? 1.2 : 1;
   cx.beginPath();
   // a profile scan is a line; centroids are sticks, the tallest of each pixel column
   if (d.h.profile) for (let i = 0; i < d.mz.length; i++) { if (i) cx.lineTo(X(d.mz[i]), Y(d.y[i])); else cx.moveTo(X(d.mz[0]), Y(d.y[0])); }
@@ -81,24 +83,44 @@ function drawScan() {
 }
 function showScan() {
   if (!pre || !scan) return;
-  const host = /** @type {HTMLElement} */ (document.getElementById("dpanels")), [, hs] = W.ticSpecHeights(), xp = XP.panel(), low = xp && E.panels.includes(xp) ? xp : pre, top = low.y + low.h + pnlGap();      // under the XIC asked meanwhile, when there is one
-  if (!sbox || !sbox.isConnected) {
-    sbox = document.createElement("section"); sbox.id = "scanprov"; sbox.className = "card";
-    sbox.innerHTML = '<h3 class="sm" id="scanprov-h"></h3><p class="sm muted" id="scanprov-n"></p><canvas></canvas>';
-    sbox.setAttribute("aria-labelledby", "scanprov-h");
-    sbox.setAttribute("aria-description", T("load.sprov.note"));
-    /** @type {HTMLElement} */ (sbox.querySelector("canvas")).addEventListener("click", peakXic);
-    host.appendChild(sbox);
+  const host = /** @type {HTMLElement} */ (document.getElementById("dpanels")), [hc, hs] = W.ticSpecHeights(!!child);
+  // A verified product takes a third row. Keep manual sizes and any early XIC in place.
+  if (pre.h === autoHeight && hc !== autoHeight && !XP.panel()) {
+    pre.h = autoHeight = hc; apply(pre);
   }
-  Object.assign(sbox.style, { position: "absolute", left: "0", top: top + "px", width: pre.w + "px", height: hs + "px", boxSizing: "border-box", display: "flex", flexDirection: "column" });
-  const cv = /** @type {HTMLCanvasElement} */ (sbox.querySelector("canvas")); Object.assign(cv.style, { flex: "1", minHeight: "0", width: "100%", cursor: "crosshair" });
-  host.style.minHeight = top + hs + 16 + "px";      // fitHost sizes the host on the panels alone
-  const h = scan.h, title = T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
-  /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-h")).textContent = title;
-  /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-n")).textContent = h.filter || "";
+  const top = E.panels.reduce((/** @type {number} */ end, /** @type {Pannello} */ q) =>
+    q.tab === pre.tab ? Math.max(end, q.y + q.h) : end, pre.y + pre.h) + pnlGap();
+  sbox = showRow(host, sbox, scan, "scanprov", top, hs);
+  let bottom = top + hs;
+  if (child) {
+    childBox = showRow(host, childBox, child, "scanprov-ms2", bottom + pnlGap(), hs);
+    bottom += pnlGap() + hs;
+  }
+  host.style.minHeight = bottom + 16 + "px";
+}
+function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null} */ box,
+  /** @type {ReturnType<typeof parse>} */ d, /** @type {string} */ id, /** @type {number} */ top, /** @type {number} */ hs) {
+  if (!box) {
+    box = document.createElement("section"); box.id = id; box.className = "card";
+    const head = document.createElement("h3"), note = document.createElement("p"), cv = document.createElement("canvas");
+    head.id = id + "-h"; head.className = "sm"; note.id = id + "-n"; note.className = "sm muted";
+    box.append(head, note, cv); box.setAttribute("aria-labelledby", head.id);
+    if (id === "scanprov") box.setAttribute("aria-description", T("load.sprov.note"));
+    if (d === scan) { cv.addEventListener("click", peakXic); cv.style.cursor = "crosshair"; }
+  }
+  if (!box.isConnected) host.appendChild(box);
+  Object.assign(box.style, { position: "absolute", left: "0", top: top + "px", width: pre.w + "px", height: hs + "px", boxSizing: "border-box", display: "flex", flexDirection: "column" });
+  const cv = /** @type {HTMLCanvasElement} */ (box.querySelector("canvas")); Object.assign(cv.style, { flex: "1", minHeight: "0", width: "100%" });
+  const h = d.h, level = h.level === 2 ? "MS² · " : h.level === 1 ? "MS¹ · " : "";
+  const precursor = h.level === 2 && Number.isFinite(h.prec) && h.prec > 0
+    ? T("dda.kid.prec", { prec: "m/z " + I18N.fix(h.prec, 4) }) + " · " : "";
+  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
+  /** @type {HTMLElement} */ (box.querySelector("h3")).textContent = title;
+  /** @type {HTMLElement} */ (box.querySelector("p")).textContent = h.filter || "";
   cv.setAttribute("role", "img"); cv.setAttribute("aria-label", title);
-  drawScan();
-  if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: scan.mz, y: scan.y, name: noExt(shownKey) }] });
+  drawScan(cv, d);
+  if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: d.mz, y: d.y, name: noExt(shownKey) }] });
+  return box;
 }
 // a click on a peak of the scan asks its XIC while the file is indexed (xic-provvisorio.js): the tallest point within 5 px of the click, at its m/z
 function peakXic(/** @type {MouseEvent} */ e) {
@@ -110,32 +132,59 @@ function peakXic(/** @type {MouseEvent} */ e) {
 }
 function dropScan() {
   // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
+  // The index can arrive between a cursor gesture and the next animation frame.
+  if (pre && Number.isFinite(pre.cur) && pre.cur !== lastCur) chosen = pre.cur;
   if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
+  childBox?.remove(); childBox = null; child = null;
   seq++; scan = null; chosen = null; lastCur = NaN;
   if (sbox) sbox.remove(); sbox = null; axis = null;
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
 }
 /** asks the scan nearest to `rt` of the file shown; an answer that comes after another request, another file or the index is left */
 async function askScan(/** @type {number} */ rt) {
-  const lr = W.MZLAB_LR, name = shownKey, mine = ++seq; if (!lr || !lr.earlyScan || !name) return;
-  const buf = await lr.earlyScan(name, { rt });
-  if (mine !== seq || name !== shownKey || !pre || !buf) return;
-  try { scan = parse(buf); } catch (_) { return; }
-  showScan();
+  const lr = W.MZLAB_LR, name = shownKey, mine = ++seq, cursor = pre?.cur;
+  const current = () => mine === seq && name === shownKey && pre && pre.cur === cursor && E.panels.includes(pre) && !S.sess;
+  scan = child = axis = null;
+  sbox?.remove(); childBox?.remove();
+  const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
+  if (!lr?.earlyScan || !name) return;
+  try {
+    const buf = await lr.earlyScan(name, { rt });
+    if (!current() || !buf) return;
+    scan = parse(buf); showScan();
+    const p = scan.h;
+    if (p.schema !== "early_scan/1" || p.level !== 1 || ![1, -1].includes(p.polarity) || !Number.isSafeInteger(p.k) || p.k < 0 || !Number.isSafeInteger(p.scans) || p.k + 1 >= p.scans) return;
+    // Only the engine can establish parentage. Older readers may answer an ordinary scan instead.
+    const raw = await lr.earlyScan(name, { parent: p.k });
+    if (!current() || !raw) return;
+    const product = parse(raw), h = product.h;
+    if (h.schema !== p.schema || h.level !== 2 || h.parent !== p.k || h.k !== p.k + 1 || h.scans !== p.scans ||
+        !["master", "dependent"].includes(h.parentSource) || h.polarity !== p.polarity ||
+        !Number.isFinite(h.rt) || !(Number.isFinite(h.prec) && h.prec > 0) || !h.n) return;
+    child = product; showScan();
+  } catch (_) { /* A missing scan or unsupported parent request waits for the index. */ }
 }
 // the cursor of the panel (click, drag of its dot, arrows) picks the scan: read once the gesture has drawn
 function follow() {
-  FRAME.next(() => { if (!pre || pre.cur == null || pre.cur === lastCur) return; lastCur = chosen = pre.cur; askScan(pre.cur); });
+  const panel = pre;
+  FRAME.next(() => {
+    if (!pre || panel !== pre || pre.cur === lastCur) return;
+    if (pre.cur == null) { handed = chosen = null; dropScan(); return; }
+    lastCur = chosen = pre.cur; askScan(pre.cur);
+  });
 }
 function apex() {
-  const t = tics.get(shownKey); let b = 0; if (!t) return null;
-  for (let i = 1; i < t.y.length; i++) if (t.y[i] > t.y[b]) b = i;
-  return t.rt.length ? t.rt[b] : null;
+  const t = tics.get(shownKey); let b = -1; if (!t) return null;
+  for (let i = 0; i < t.y.length; i++) {
+    if (Number.isFinite(t.rt[i]) && Number.isFinite(t.y[i]) && t.y[i] > (b < 0 ? 0 : t.y[b])) b = i;
+  }
+  return b < 0 ? null : t.rt[b];
 }
 function create() {
   // the time chosen on an earlier panel of this same file stays (the panel is made again when the loading list changes)
   if (handed && handed.name !== shownKey) handed = null;
   const [hc] = W.ticSpecHeights(), at = handed ? handed.rt : apex();
+  autoHeight = hc;
   pre = addPanel("chrom", { tab: "pre", kind: "tic", x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
@@ -164,20 +213,49 @@ function sync() {
     shownKey = r.name; create();
   } finally { busy = false; }
 }
+// Only the layout adopting this exact chromatogram may take the two canvases.
+// Transfer synchronously before addPanel installs its listeners and ResizeObserver.
+const earlyCanvases = new WeakMap();
+/** @param {HTMLElement | null} box */
+function releaseCanvas(box) {
+  const cv = box?.querySelector("canvas");
+  if (!cv) return;
+  cv.removeEventListener("click", peakXic);
+  cv.removeAttribute("style");
+  // The early data button and description belong to the outgoing section.
+  const chart = /** @type {any} */ (cv);
+  delete chart._tdBtn; delete chart._desc;
+  cv.removeAttribute("aria-describedby");
+  return cv;
+}
+function take(/** @type {object} */ panel) {
+  const pair = earlyCanvases.get(panel);
+  earlyCanvases.delete(panel);
+  return pair;
+}
 /** the first layout of `f0` takes the panel: the same object, canvas and zoom, on the file's tab and the layout's size; null when it is not this file's */
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
+  if (scan && p.cur === lastCur) {
+    earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
+  }
   dropScan();
   pre = null; shownKey = ""; delete p._pre;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
   return p;
 }
+// A file without declared TIC can expose zero placeholders until the peaks have been summed.
+// A flat zero trace has no usable apex. Wait for the indexed view instead of selecting row zero.
+function usableTic(/** @type {any} */ t) {
+  const y = t?.y || t?.tic;
+  return !!(t?.rt?.length > 1 && y?.length === t.rt.length && y.some((/** @type {number} */ v) => Number.isFinite(v) && v > 0));
+}
 function onIndex(/** @type {any} */ d) {
-  if (d && d.name && d.early_tic && d.early_tic.rt && d.early_tic.rt.length > 1) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
+  if (d?.name && usableTic(d.early_tic)) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
   if (d && d.name && (d.early_tic || shownKey === d.name)) sync();
 }
 /** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
@@ -197,4 +275,4 @@ addEventListener("mzlab-index", (/** @type {any} */ e) => onIndex(e && e.detail)
 function detail(/** @type {string} */ name, /** @type {number} */ pc) {
   return pre && shownKey === name ? XP.detail() || (!scan ? T("load.tprov.ix", { pc: I18N.fix(pc, 0) }) : "") : "";
 }
-W.TICPROV = { detail, sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
+W.TICPROV = { take, detail, sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };

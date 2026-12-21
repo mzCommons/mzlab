@@ -257,3 +257,14 @@ fn a_trailer_value_no_instrument_writes_is_left_out_and_named() {
     let clean = screen([("opentfraw.agc".to_string(), "false".to_string())].into_iter());
     assert_eq!(clean.len(), 1);
 }
+
+#[test]
+fn a_float_read_from_junk_bytes_is_no_trailer_value_but_the_smallest_real_ones_are() {
+    // 0xABABABAB read as a 4-byte float, written as the reader writes it
+    assert!(impossible("-0.0000000000012197928"));
+    assert!(impossible("1e-10"));
+    // the smallest nonzero values of real Orbitrap, ion trap and TSQ trailers (4.3e-6, 8.8e-4), zero and a plain negative
+    for ok in ["0.0000043", "0.00088", "0", "-0.0908626", "-1", "4.75e7"] {
+        assert!(!impossible(ok), "{ok}");
+    }
+}
