@@ -32,5 +32,6 @@ def test_plain_word_needs_the_word_flag():
 def test_check_exits_1_while_hits_remain(capsys):
     assert path_refs.main(["tests_e2e"]) == 0
     assert path_refs.main(["tests_e2e", "--check"]) == 1
-    assert path_refs.main(["no_such_dir_xyz", "--check"]) == 0
+    absent = "no_such_" + "dir_xyz"  # built here so this file is not a hit itself
+    assert path_refs.main([absent, "--check"]) == 0
     assert "0 hits" in capsys.readouterr().out
