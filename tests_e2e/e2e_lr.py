@@ -125,8 +125,8 @@ try:
         def no_hr(x):   # `hr` (high-resolution flag of a file, `sniff.rs`) is the engine's alone, in every `files` list
             if isinstance(x, dict): return {k: ([{a: b for a, b in f.items() if a != "hr"} if isinstance(f, dict) else f for f in no_hr(v)] if k == "files" and isinstance(v, list) else no_hr(v)) for k, v in x.items()}
             return [no_hr(v) for v in x] if isinstance(x, list) else x
-        def no_msn(x):   # `msn` (infusion recognised from the index, `infusion.rs`) and `scan_names` (the maker's experiment names, `scanname.rs`) are the engine's alone, wherever a file is described: the reference has no such field
-            if isinstance(x, dict): return {k: no_msn(v) for k, v in x.items() if k not in ("msn", "scan_names")}
+        def no_msn(x):   # `msn` (infusion recognised from the index, `infusion.rs`) and `scan_names` (the maker's experiment names, `scanname.rs`) and `mode` (the acquisition mode, `acquisition.rs`) are the engine's alone, wherever a file is described: the reference has no such field
+            if isinstance(x, dict): return {k: no_msn(v) for k, v in x.items() if k not in ("msn", "scan_names") + (("mode",) if "scan_names" in x or "dda" in x else ())}
             return [no_msn(v) for v in x] if isinstance(x, list) else x
         def classic():
             py = {"state": ref.get("api/state")["j"], "session": ref.get("api/session")["j"]}
