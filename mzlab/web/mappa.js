@@ -996,7 +996,7 @@ window.MAPPA = (() => {
     Q("mir").onclick = () => { const s = st(p); s.mir = !mirOn(p); layout(p); draw(p); }; if (window.MZLAB_FLOW) Q("ftab").onclick = () => import("./mappa-tabella-run.js").then(m => m.toggle(p), console.error);
   }
 
-  function markBtn(/** @type {Pannello} */ p) { const b = p.el.querySelector('[data-mz="mark"]'); if (b) { b.classList.toggle("on", !!st(p).mark); b.setAttribute("aria-pressed", String(!!st(p).mark)); } p.cv.style.cursor = st(p).mark ? "copy" : ""; }
+  function markBtn(/** @type {Pannello} */ p) { const b = p.el.querySelector('[data-mz="mark"]'); if (b) { b.classList.toggle("on", !!st(p).mark); b.setAttribute("aria-pressed", String(!!st(p).mark)); } p.cv.style.cursor = st(p).mark ? "cell" : ""; }
 
     // «Open in 3D»: the viewer is loaded the first time it is asked for
   // what the student sees when the 3D viewer cannot open: the real cause in a sentence, what to try, and the technical lines (copyable); the 2D map is untouched

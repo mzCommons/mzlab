@@ -341,7 +341,7 @@ const TOUR = (() => {
       }
       #tour-btn-back:disabled {
         opacity: 0.4;
-        cursor: not-allowed;
+        cursor: default;
       }
       #tour-live {
         position: absolute;
