@@ -13,7 +13,7 @@ use mzlab_core::source::ReaderSource;
 
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli spectrum dda-window: the MS2 started from the survey scans of a time window, one group per precursor, as JSON (the «N MS²» list of the page).
+pub const HELP: &str = "mzlab-cli spectrum dda-window: the MS2 started from the survey scans of a time window, one group per precursor, as JSON (the \"N MS²\" list of the page).
 
 usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--set parents=N] [--out PATH]
 

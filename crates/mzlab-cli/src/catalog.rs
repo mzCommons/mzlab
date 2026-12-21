@@ -75,7 +75,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--turn", "turn"),
     ("--tables", "JSON tables"),
     ("--sub", "substructure query"),
-    ("--db", "catalogue CSV"),
+    ("--db", "catalog CSV"),
     ("--user", "molecules/1 or CSV"),
     ("--dry-run", "check only"),
     ("--catalog", "file or https"),

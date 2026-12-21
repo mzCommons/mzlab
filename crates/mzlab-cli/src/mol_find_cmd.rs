@@ -16,18 +16,18 @@ pub(crate) const LISTS: &str = include_str!("../../../mzlab/web/contaminanti.jso
 /// The catalogue of the pages (`mzlab/web/molecules/catalogue.csv`), the one list of the site, the app and the CLI.
 const CATALOGUE: &str = include_str!("../../../mzlab/web/molecules/catalogue.csv");
 
-pub const HELP: &str = "mzlab-cli mol find: search the compound catalogue by name, synonym, formula or mass, as JSON.
+pub const HELP: &str = "mzlab-cli mol find: search the compound catalog by name, synonym, formula or mass, as JSON.
 
 usage: mzlab-cli mol find QUERY [--db CSV|-] [--user FILE] [--set NAME=VALUE...] [--out PATH]
 
   QUERY         a name or synonym (2 characters at least), a molecular formula (Hill order or not) or a mass (a number)
-  --db CSV      a molecules/1 CSV instead of the built-in environmental catalogue; - reads it from the standard input
+  --db CSV      a molecules/1 CSV instead of the built-in environmental catalog; - reads it from the standard input
   --user FILE   also search the molecules you saved: a molecules/1 JSON document or a CSV (the page's export); a molecule with the id of a catalogue
                 one replaces it. Every hit then carries a \"level\" key: catalog, imported or user
   --set limit   at most this many answers (1-1000, default 8)
   --set ppm     the window of a mass search in ppm (default 10)
   --set wide    1 = also whole InChIKeys, their first block, and names one letter away (default 0)
-  --set names   1 = one tolerant name search over the catalogue AND the contaminant lists (a typo is found: cafeine finds caffeine; accents, Greek letters, hyphen
+  --set names   1 = one tolerant name search over the catalog AND the contaminant lists (a typo is found: cafeine finds caffeine; accents, Greek letters, hyphen
                 and space do not matter). Hits then carry {adduct, formula, id, kind, mass, mz, name, score, similarity, smiles, source}: kind is molecule or list,
                 source is the level or the list name, score 0-3 as below and 4 for a similarity-only match (default 0)
   --out PATH    write there instead of the standard output

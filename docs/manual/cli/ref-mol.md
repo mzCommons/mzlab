@@ -178,7 +178,7 @@ See also: [`mol parent`](#mol-parent), `spectrum get`.
 
 ## `mol hilite`
 
-Evidence atom colours.
+Evidence atom colors.
 
 ```
 mzlab-cli mol hilite REQUEST.json|-
@@ -404,7 +404,7 @@ mzlab-cli mol find QUERY [--db FILE]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--db` | path | catalogue CSV |
+| `--db` | path | catalog CSV |
 | `--user` | path | molecules/1 or CSV |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
@@ -432,7 +432,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 | `--sub` | string | substructure query |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--db` | list | catalogue CSV |
+| `--db` | list | catalog CSV |
 
 Output: JSON.
 

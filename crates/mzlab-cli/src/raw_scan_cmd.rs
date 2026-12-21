@@ -25,7 +25,7 @@ usage: mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nomin
 
   --rt A,B    the window, min; its sides (the background) are read from the same scans
   --side MIN  shortest side window, min (default 0.3; each side is as wide as the window, at least this)    --gap MIN  gap between the window and a side (default 0.05)
-  --bin       nominal (whole masses, default) or 0.1 (tenths of a dalton), each centred on its value   --mz-range LO,HI  only bins in this range (after the offset)
+  --bin       nominal (whole masses, default) or 0.1 (tenths of a dalton), each centered on its value   --mz-range LO,HI  only bins in this range (after the offset)
   --top N     rows kept per file, highest net first (default 20; 0 keeps every bin)   --limit N  most rows printed in all (default 50); `n_total`, `truncated` say what was cut
   --channel ID  a scan channel of `file channels` (ms:<key>); its MS level is used   --full DIR  write every row of every file to DIR/raw-scan.csv, print only its path, row count and SHA-256
   --set       min_z=3 (z of the net counts for a peak), min_net=1 (net ions per scan for a peak), alpha=0.05 (error of a trace), side_min, gap_min; every value used is in `provenance.params`

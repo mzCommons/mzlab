@@ -11,7 +11,7 @@ usage: mzlab-cli ion mz TEXT [--adduct ADDUCT] [--out PATH]
 
   TEXT           a neutral formula (C9H8O4) or an m/z with a shift (288.2+16); a signed number closing the text
                  is added to the m/z after the adduct, as a literal Da value (+16 is 16.000, not an oxygen)
-  --adduct A     an adduct of the catalogue, e.g. \"[M+H]+\"; \"none\" = the text is already the ion
+  --adduct A     an adduct of the catalog, e.g. \"[M+H]+\"; \"none\" = the text is already the ion
   --out PATH     write there instead of the standard output
 
 The answer is {\"formula\", \"neutral\", \"adducts\", \"adduct\", \"mz\", \"mz5\", \"mz1\", \"nominal\", \"mz0\", \"offset\" (only with a shift)};
