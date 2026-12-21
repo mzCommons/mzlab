@@ -1,6 +1,7 @@
 {
   "FIELD-COMPONENT": {
     "branch": "claude/field-component",
+    "checkout": "782d2682a388420e90be4db8d98467b7",
     "created": 1797848291,
     "expires": 1797877091,
     "lease": 28800,
