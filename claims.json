@@ -138,6 +138,32 @@
     ],
     "seen": 1797853089
   },
+  "FIELDS-USE-READER": {
+    "branch": "claude/fields-read-calc",
+    "created": 1797854368,
+    "expires": 1797883168,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/textread.rs",
+      "crates/mzlab-core/src/textread/expr.rs",
+      "crates/mzlab-core/src/textread/tests.rs",
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/text-read.md",
+      "mzlab/web/calc-qui-pannello.js",
+      "mzlab/web/calc-qui-ui.js",
+      "mzlab/web/calc-qui.js",
+      "mzlab/web/calcola.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/liste.js",
+      "mzlab/web/tables.js",
+      "tests/test_calc_qui.py",
+      "tests/test_calcola.py",
+      "tests_e2e/e2e_calc.py",
+      "tools/tipi/modello.d.ts"
+    ],
+    "seen": 1797854368
+  },
   "LEAF-PILE": {
     "branch": "claude/leaf-pile-landing",
     "checkout": "6424654e3285473f87ea05c63a25f46e",
