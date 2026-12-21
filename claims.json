@@ -31,6 +31,7 @@
   },
   "COVERAGE-MORE-FILES": {
     "branch": "claude/coverage-msconvert",
+    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
     "created": 1797880785,
     "expires": 1797902385,
     "lease": 21600,
