@@ -199,6 +199,17 @@
     ],
     "seen": 1797857590
   },
+  "OPEN-SPEC-RENDER": {
+    "branch": "codex/first-render",
+    "created": 1797859604,
+    "expires": 1797902804,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/picchi.js"
+    ],
+    "seen": 1797859604
+  },
   "REAL-DATA-TESTS-RED": {
     "branch": "claude/mac-real-data-tests",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
