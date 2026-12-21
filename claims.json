@@ -159,6 +159,7 @@
   },
   "REAL-DATA-TESTS-RED": {
     "branch": "claude/mac-real-data-tests",
+    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
     "created": 1797858316,
     "expires": 1797879916,
     "lease": 21600,
