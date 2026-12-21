@@ -98,23 +98,6 @@
     ],
     "seen": 1797870856
   },
-  "MZPEAK-FUZZ": {
-    "branch": "claude/mzpeak-fuzz",
-    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
-    "created": 1797871593,
-    "expires": 1797900393,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/fuzz.yml",
-      "fuzz/Cargo.lock",
-      "fuzz/Cargo.toml",
-      "fuzz/fuzz_targets/lettori_mzpeak.rs",
-      "fuzz/ingressi_lettori.rs",
-      "fuzz/semi.sh"
-    ],
-    "seen": 1797871593
-  },
   "OPEN-READER-MATRIX": {
     "branch": "codex/reader-matrix",
     "checkout": "4eed87e88de04bec98b7734d2a2ae452",
