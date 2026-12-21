@@ -283,6 +283,23 @@
     ],
     "seen": 1797845258
   },
+  "RECOVERY-CASES": {
+    "branch": "claude/recovery-cases",
+    "created": 1797846161,
+    "expires": 1797874961,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/src/partial_read_tests.rs",
+      "docs/agenti/index/recovery-cases.md",
+      "docs/agenti/recovery-cases.md",
+      "tests/test_recovery_cases.py",
+      "tools/ci_prebuilt.py",
+      "tools/recovery_cases.py"
+    ],
+    "seen": 1797846161
+  },
   "REF-6048-6049": {
     "branch": "claude/ref-compare-fixes",
     "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
