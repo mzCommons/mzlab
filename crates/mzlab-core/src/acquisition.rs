@@ -2,6 +2,7 @@
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths);
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
 //! DDA: every MSn scan is tied to a survey scan. The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
+//! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
 
 use crate::idxread::Scan;
 
@@ -13,6 +14,16 @@ const TILED_GAP: f64 = 1.5;
 /// A PRM list: scans per centre, and the share of the run each centre must span.
 const PRM_SCANS: f64 = 5.0;
 const PRM_SPAN: f64 = 0.5;
+
+/// A selected-reaction scan: the filter says `SRM`.
+pub fn is_srm(s: &Scan) -> bool {
+    s.filter.split_whitespace().any(|w| w.eq_ignore_ascii_case("srm"))
+}
+
+/// An ordinary product-ion scan: no scan type of its own and not SRM.
+pub fn is_plain(s: &Scan) -> bool {
+    s.kind_name().is_none() && !is_srm(s)
+}
 
 /// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
 fn centres(sc2: &[&Scan]) -> Vec<f64> {
@@ -99,7 +110,7 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
     let plain: Vec<&Scan> = phys2
         .iter()
         .copied()
-        .filter(|s| s.kind_name().is_none() && s.level == 2)
+        .filter(|s| is_plain(s) && s.level == 2)
         .collect();
     let why = if plain.len() == phys2.len() {
         classify(!phys1.is_empty(), &plain)

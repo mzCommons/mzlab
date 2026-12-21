@@ -69,3 +69,13 @@ fn scans_without_windows_have_no_rule() {
     }];
     assert_eq!(kind(true, &v), None);
 }
+
+#[test]
+fn srm_scans_of_a_triple_quadrupole_are_not_prm() {
+    let v: Vec<Scan> = cycle(&[301.1, 455.3], 0.7, 40, false)
+        .into_iter()
+        .map(|s| Scan { filter: "+ c ESI SRM ms2 301.100 [200.000-200.010]".into(), ..s })
+        .collect();
+    let all: Vec<&Scan> = v.iter().collect();
+    assert_eq!(of_file(&[], &all), (None, false));
+}
