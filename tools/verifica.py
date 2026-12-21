@@ -64,7 +64,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_feat_na": {"wasm"}, "e2e_llm_grafici": {"wasm"}, "e2e_msn_un_clic": {"wasm"}, "e2e_flow_msn": {"wasm"}, "e2e_flow_aggiungi_file": {"wasm"}, "e2e_flow_ms2links_ui": {"wasm"}, "e2e_ms2links_slot_page": {"wasm"}, "e2e_pillars_slot_page": {"wasm"}, "e2e_telefono_tabelle": {"wasm"}, "e2e_telefono_tracce_sito": {"wasm"}, "e2e_feat_worker": {"wasm"}, "e2e_feat_run": {"wasm"}, "e2e_frammenti": {"wasm"}, "e2e_integra_base": {"wasm"}, "e2e_ruoli_tempi": {"wasm"}, "e2e_taglio": {"wasm"},   # same: the feature-finder and cut-line tests, found red in `e2e-cambiati` one run at a time
 }
 # the slowest e2e (seconds, measured in the CI): they start first, so the pool does not end waiting for one of them
-SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione"]; SOLI = ["e2e_chem_tempo", "e2e_carica_grandi", "e2e_sw_versione", "e2e_disegno_click", "e2e_budget_avvio"]      # SOLI run alone after the pool: carica_grandi fills the browser storage and memory on purpose, sw_versione checks that a deploy shows at the first reload inside the 3 s navigation budget of the worker (a loaded machine spends it), disegno_click times the slowest event of a click at CPU x4 (96-152 ms alone, up to 208 ms beside three busy processes, 216-696 ms on the CI pool); budget_avvio takes the best long task at CPU x4 (113 ms in the pool of a slow CI runner against a 100 ms budget, 10 s test; the rounds of the same run spread 110-164 ms), so it runs alone like disegno_click; the tests beside them never starve; chem_tempo builds the chem .wasm (cargo, LTO) when no site is there and starved e2e_integra_hr past its cap beside it
+SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione"]; SOLI = ["e2e_chem_tempo", "e2e_carica_grandi", "e2e_sw_versione", "e2e_disegno_click", "e2e_budget_avvio", "e2e_calc_qui", "e2e_transizioni", "e2e_disegno_longtask"]      # SOLI run alone after the pool: carica_grandi fills the browser storage and memory on purpose, sw_versione checks that a deploy shows at the first reload inside the 3 s navigation budget of the worker (a loaded machine spends it), disegno_click times the slowest event of a click at CPU x4 (96-152 ms alone, up to 208 ms beside three busy processes, 216-696 ms on the CI pool); budget_avvio takes the best long task at CPU x4 (113 ms in the pool of a slow CI runner against a 100 ms budget, 10 s test; the rounds of the same run spread 110-164 ms), so it runs alone like disegno_click; calc_qui (30 ms a keystroke), transizioni (150 ms a frame) and disegno_longtask read a ceiling too and went red at random in the pool of the night (18-21 Dec 2026); the tests beside them never starve; chem_tempo builds the chem .wasm (cargo, LTO) when no site is there and starved e2e_integra_hr past its cap beside it
 # A test that is long by construction gets a cap of its own (seconds), never lower than --timeout: e2e_impaginazione sweeps 16 page configurations
 # (13 with an MRM panel, 3 full scan) and every menu of each; 179 s on a fast machine (129 + 50), over the 150 s of `e2e-cambiati` on a CI runner.
 # The three Flow «This browser» tests build a site, run the native `flow run` and the page for every case: e2e_flow_neg_lr alone is 9 min per case (6 cases),
@@ -310,6 +310,7 @@ def judge_state(out: str, rc: int) -> tuple[str, list[str]]:
 CORE_JS = ("explore.js", "pannelli.js", "grafici.js", "picchi.js", "eventi.js")       # explore.js split by topic, in the order of index.html
 
 
+from verifica_alone import second_look  # noqa: E402
 from verifica_aree import DOCS, NO_E2E, changed_tests, covers, named_tests  # noqa: E402,F401  (the --changed table lives in verifica_aree.py)
 
 
@@ -379,8 +380,8 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         else:
             todo.append(n)
     env_sint = dict(env, MZLAB_MZML=str(sintetici()), QQQ_MZML=str(sintetici())) if src == "veri" and any(con_golden(n) for n in names) else env
-    def one(n):
-        rc, out, dt = sh([sys.executable, str(E2E / f"{n}.py")], LOG / f"{n}.log", cap_of(n, timeout), env=env_sint if con_golden(n) else env, cwd=ROOT)
+    def one(n, log=""):
+        rc, out, dt = sh([sys.executable, str(E2E / f"{n}.py")], LOG / f"{n}{log}.log", cap_of(n, timeout), env=env_sint if con_golden(n) else env, cwd=ROOT)
         state, probs = ("FAIL", [NOT_RUN]) if out.startswith(NOT_RUN) else judge_state(out, rc)
         probs = [x for x in probs if x.startswith(CUT)] + [x for x in probs if not x.startswith(CUT)]      # the mark of a cut test comes first
         if PROGRESS:
@@ -411,7 +412,9 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
         for r in ex.map(one, slow + [n for n in todo if n not in slow and n not in SOLI]):
             out_by[r[0]] = r
-    out_by.update({n: one(n) for n in SOLI if n in todo}); results.extend(out_by[n] for n in names)
+    out_by.update({n: one(n) for n in SOLI if n in todo})
+    done = [out_by[n] for n in names]
+    results.extend(second_look(done, lambda n: one(n, ".alone"), DEADLINE) if parte else done)
     results.append(("data used by the e2e", "INFO", 0, [f"{src}: {mz}" + (f" · .dam: {dam.name}" if dam else " · no .dam")]))
 
 
