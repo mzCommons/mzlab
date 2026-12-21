@@ -385,6 +385,7 @@ impl State {
             "lr_estimate_opt" => Some(self.estimate_opt(p)),                           // «Variants» of the map feature table: minutes of detection (`feat_estimate.rs`)
             "peaks" => Some(crate::rpc_peaks::run(p)),                                 // the peak measures of qualita.js, no engine .wasm in the app (`rpc_peaks.rs`)
             "msncomplete" => Some(crate::rpc_peaks::msn_complete(p)),                  // a saved graph without its view (open graph window), no wasm-feat in the app
+            "fragatoms" => Some(crate::rpc_peaks::frag_atoms(p)),                      // the atoms behind the matched peaks of a library candidate (ident-atoms.js)
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
             "msngrafo" if self.msn_native(p) => Some(self.msn_native_run(p)),
             _ => None,

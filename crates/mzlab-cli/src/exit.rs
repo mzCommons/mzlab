@@ -215,6 +215,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.descr.request",
         "error.descr.molfile",
         "error.open.request",
+        "error.fragAtoms.request",
         "error.hilite.request",
         "error.hilite.molfile",
         "error.link.request",

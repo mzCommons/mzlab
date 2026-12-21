@@ -118,6 +118,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mol measure",
     "mol open",
     "mol hilite",
+    "mol frag-atoms",
     "mol sel",
     "mol link",
     "mol cut",

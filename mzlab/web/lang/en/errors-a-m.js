@@ -376,6 +376,7 @@ I18N.add("en", {
   "error.descr.tooBig": "The drawing has more than {max} atoms: the descriptors are for drawings, not libraries.",
   "error.open.tooBig": "The file is {size} bytes: the Drawing tab opens structure files of up to {limit} bytes.",
   "error.open.request": "The request to open a structure file is not valid JSON with the file as base64 text.",
+  "error.fragAtoms.request": "The request for the atoms behind the peaks is not valid: it needs a SMILES, a polarity and peaks.",
   "error.hilite.request": "The request of the evidence colours is not valid.",
   "error.hilite.molfile": "The drawing cannot be read as a molfile.",
   "error.hilite.query": "The evidence structure cannot be matched on the drawing: {detail}.",
