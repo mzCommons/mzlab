@@ -284,3 +284,11 @@ def test_free_mona_lc_records_make_an_optional_package_of_both_polarities(tmp_pa
     assert "optional" not in by["mzlab-pos"] and "MoNA" not in json.dumps(by["mzlab-pos"]["contributors"])      # nothing leaks into the ESI packages
     assert "CC BY-SA 4.0" in (out / "mzlab-mona" / "LICENSE.txt").read_text(encoding="utf-8")
     assert {f["id"]: f for f in cat["sources"]}["mzlab-mona"]["size"] == m["size"]
+
+
+def test_expanded_preserves_replicates_without_changing_defaults(tmp_path, zip_path):
+    go(tmp_path, zip_path, expanded=True)
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    for i in (0, 2):
+        assert calls[i].endswith("--dedup --near --slim")
+        assert calls[i + 1] == calls[i].replace("--dedup --near ", "")
