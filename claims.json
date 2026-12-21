@@ -264,27 +264,6 @@
     ],
     "seen": 1797894284
   },
-  "LIB-EI-OWN-MSP": {
-    "branch": "claude/lib-ei-own-msp",
-    "checkout": "6ec33449ef70497fadd07906ff314fce",
-    "created": 1797894529,
-    "expires": 1797916129,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/folder_cmd.rs",
-      "crates/mzlab-lib/src/parse.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/tests/ei_own_library.rs",
-      "docs/agenti/libraries.md",
-      "mzlab/web/cartella-puntata.js",
-      "mzlab/web/drop-biblioteca.js",
-      "mzlab/web/drop-unico.js",
-      "mzlab/web/libreria-cartella.js",
-      "mzlab/web/libreria-corpo.js"
-    ],
-    "seen": 1797894529
-  },
   "LIB-NOISE-GATE": {
     "branch": "claude/project-thread-kvits6",
     "checkout": "aa6006a3d48947819f897330497d90cf",
