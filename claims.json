@@ -116,6 +116,7 @@
   },
   "SESSION-RECOVERY-ROUNDTRIP": {
     "branch": "codex/recovery-roundtrip",
+    "checkout": "46494b6c62c541ac9f13750c2a9925f8",
     "created": 1797869815,
     "expires": 1797898615,
     "lease": 28800,
