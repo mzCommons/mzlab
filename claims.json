@@ -258,6 +258,19 @@
     ],
     "seen": 1797844649
   },
+  "PRIVACY-LOCAL-CANARY": {
+    "branch": "claude/privacy-local-canary",
+    "created": 1797845618,
+    "expires": 1797874418,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_local_canary.py",
+      "tests_e2e/e2e_zero_egress.py",
+      "tests_e2e/local_canary.py"
+    ],
+    "seen": 1797845618
+  },
   "RAW-SRM-NOT-PRM": {
     "branch": "claude/srm-not-prm",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
