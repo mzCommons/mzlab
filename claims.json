@@ -73,6 +73,7 @@
   },
   "LIB-ZSTD-OFFLINE": {
     "branch": "codex/lib-zstd-offline",
+    "checkout": "9ec1b961fee54fe09851c1ab24d0f46e",
     "created": 1797881591,
     "expires": 1797924791,
     "lease": 43200,
