@@ -144,6 +144,18 @@
     ],
     "seen": 1797858837
   },
+  "LIB-REVIEW-LEDGER": {
+    "branch": "codex/lib-review-ledger",
+    "created": 1797858858,
+    "expires": 1797887658,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/libreria-registro.js",
+      "tests_e2e/e2e_libreria_registro.py"
+    ],
+    "seen": 1797858858
+  },
   "OPEN-FIRST-CLI": {
     "branch": "codex/early-cli",
     "checkout": "7e815846c8ff4a5da6393c8b00332a3b",
