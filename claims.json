@@ -54,6 +54,32 @@
     ],
     "seen": 1797844854
   },
+  "APP-DEFAULT-OPEN": {
+    "branch": "claude/app-default-open",
+    "created": 1797853262,
+    "expires": 1797882062,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/src/assoc_mac.rs",
+      "crates/mzlab-desktop/src/assoc_os.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/libraries.rs",
+      "crates/mzlab-desktop/src/open.rs",
+      "crates/mzlab-desktop/src/opening.rs",
+      "crates/mzlab-desktop/tests/assoc.rs",
+      "crates/mzlab-desktop/tests/opening.rs",
+      "docs/agenti/desktop-default-app.md",
+      "docs/agenti/index/desktop-default-app.md",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/predefinito.js",
+      "tests_e2e/e2e_predefinito.py",
+      "tools/controlla_i18n.py"
+    ],
+    "seen": 1797853262
+  },
   "CLI-DISCOVERY-4732": {
     "branch": "claude/cli-discovery-4732",
     "checkout": "57d1c7824da94aeba483266c1276fae3",
