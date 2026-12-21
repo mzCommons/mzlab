@@ -254,7 +254,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
         if (!pkg) { failed.push({ id, key: "lib.dl.err.catalog", params: { detail: id } }); continue; }
         try {
-          await SCARICA.downloadPackage({ dir, pkg, exclusive: LIBPKG.exclusiveIn(() => FOLD.dir === dir), base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
+          await SCARICA.downloadPackage({ dir, pkg, exclusive: LIBPKG.exclusiveIn(() => FOLD.dir === dir), base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), restore: pkg.transport?.format === "mzlt/1" && (await wasm())?.restore_transport && typeof FileReaderSync !== "undefined" ? SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }, true) : undefined,
+            complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
             beforeReplace: async () => { const w = WLIBS.get(CARTELLA.idOf(id + ".mzlib")); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(CARTELLA.idOf(id + ".mzlib")); rebalance(); } } });
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);

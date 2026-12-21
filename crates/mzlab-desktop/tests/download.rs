@@ -29,6 +29,7 @@ fn package(version: &str, fill: u8) -> (Package, Vec<Vec<u8>>) {
         spectra: 7,
         peaks: 70,
         polarity: 1,
+        transport: None,
         index: None,
         full: None,
         pieces: pieces

@@ -100,7 +100,12 @@ pub fn install_zip(
     )?;
     let mut done = Vec::new();
     for pkg in &cat.libraries {
-        download_package(folder, &src, pkg, cancel, progress)?;
+        if pkg.id.starts_with("mzlab-expanded-") || pkg.id.starts_with("msnlib-") {
+            continue;
+        }
+        let mut original = pkg.clone();
+        original.transport = None;
+        download_package(folder, &src, &original, cancel, progress)?;
         done.push(pkg.id.clone());
     }
     let bytes = std::fs::read(path).map_err(DlError::io)?;
