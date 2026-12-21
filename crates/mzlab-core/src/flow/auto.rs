@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{auto_plan, Plan};
+use super::{auto_plan, auto_tp, Plan};
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
 use crate::samples;
@@ -52,6 +52,8 @@ pub struct Options {
     pub libraries: Vec<Library>,
     /// `INSTANCE.NAME=VALUE` edits of the user (they win over every other value).
     pub sets: Vec<String>,
+    /// The TP option: one molecule whose transformation products are searched in every group.
+    pub tp: Option<super::auto_tp::TpRequest>,
 }
 
 /// A file left out, with the stable key of the reason.
@@ -97,6 +99,8 @@ pub struct Group {
     pub roles: Vec<Role>,
     pub decisions: Vec<Decision>,
     pub notes: Vec<String>,
+    /// What the TP option does in this group (None: the option is off).
+    pub tp: Option<super::auto_tp::GroupTp>,
     /// `flow::check` against the descriptors: `instance`, `error_key`.
     pub problems: Vec<(String, String)>,
 }
@@ -108,6 +112,8 @@ pub struct Auto {
     pub files: usize,
     pub groups: Vec<Group>,
     pub skipped: Vec<Skipped>,
+    /// How the molecule of the TP option was read (None: the option is off).
+    pub tp: Option<super::auto_tp::Parent>,
 }
 
 /// One preset of the file.
@@ -285,6 +291,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
             }
         }
     }
+    let tp = opts.tp.as_ref().map(auto_tp::resolve);
     let mut groups = Vec::new();
     for members in keyed.values() {
         let first = members[0];
@@ -303,6 +310,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
                     members,
                     pol,
                     opts,
+                    tp.as_ref(),
                     reg,
                 )?);
             }
@@ -314,5 +322,6 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         files: files.len(),
         groups,
         skipped,
+        tp,
     })
 }

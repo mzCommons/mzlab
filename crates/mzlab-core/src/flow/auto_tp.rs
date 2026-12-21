@@ -1,0 +1,254 @@
+//! The TP option of `flow auto`: one molecule chosen by the user becomes the parent card (name, formula, structure), the rules of one generation and the
+//! chain that searches its transformation products in each group. HR groups get `tp.generate`, `tp.link`, `tp.filter` and, for the products the table
+//! misses, `tp.suspects`, `features.union`, `quant.targets`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
+//! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
+
+use super::auto::Facts;
+use crate::elements::{self, PROTON};
+use crate::json::Out;
+
+/// A molecule of the local catalogue (the hits of `mol find`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Candidate {
+    pub id: String,
+    pub name: String,
+    pub formula: String,
+    pub smiles: String,
+    pub synonyms: Vec<String>,
+}
+
+/// What the user asks for with the TP option.
+#[derive(Debug, Clone, Default)]
+pub struct TpRequest {
+    /// The name, synonym or formula typed (or the name of the chosen record).
+    pub query: String,
+    /// The catalogue records found for it, in any order.
+    pub candidates: Vec<Candidate>,
+    /// `[M+H]+`, `[M-H]-`, `[M+Na]+`, `[M+NH4]+` or `[M+Cl]-`; empty: the one of the polarity of the group.
+    pub adduct: String,
+    /// Formulas kept per generation (0: 100).
+    pub max_per_generation: u32,
+    /// The user confirmed the roles and times of the files in the dialog (the kinetics need it).
+    pub roles_confirmed: bool,
+}
+
+/// How the typed molecule was read.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Parent {
+    /// One record: name, formula and structure are known.
+    Found(Candidate),
+    /// A formula only: no structure, so the rules with groups are not used.
+    Formula(String),
+    /// Several records answer the name; the user chooses, nothing is guessed.
+    Ambiguous(Vec<Candidate>),
+    /// The text is not a molecule of the catalogue and not a formula.
+    Unknown,
+    /// A formula that cannot exist (an element that is not known, no atoms, a zero count).
+    Impossible(String),
+}
+
+fn norm(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// A formula written the way `elements::fmt` writes it, or why it is not one.
+fn formula_of(q: &str) -> Option<std::result::Result<String, String>> {
+    let t = q.trim();
+    let shaped = !t.is_empty()
+        && t.starts_with(|c: char| c.is_ascii_uppercase())
+        && t.chars().any(|c| c.is_ascii_digit())
+        && t.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "()[]".contains(c));
+    if !shaped {
+        return None;
+    }
+    match elements::parse_formula(t) {
+        Ok(f) if f.is_empty() || f.iter().all(|(_, n)| *n == 0) => Some(Err("no atoms".into())),
+        Ok(f) => Some(Ok(elements::fmt(&f))),
+        Err(_) => Some(Err("an element or a count that does not exist".into())),
+    }
+}
+
+/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a formula.
+pub fn resolve(req: &TpRequest) -> Parent {
+    let q = norm(&req.query);
+    let mut hit: Vec<&Candidate> = req
+        .candidates
+        .iter()
+        .filter(|c| {
+            !q.is_empty() && (norm(&c.name) == q || c.synonyms.iter().any(|s| norm(s) == q))
+        })
+        .collect();
+    hit.sort_by(|a, b| a.id.cmp(&b.id));
+    hit.dedup_by(|a, b| a.id == b.id);
+    match hit.as_slice() {
+        [one] => return Parent::Found((*one).clone()),
+        [] => {}
+        many => return Parent::Ambiguous(many.iter().map(|c| (*c).clone()).collect()),
+    }
+    match formula_of(&req.query) {
+        Some(Ok(f)) => Parent::Formula(f),
+        Some(Err(why)) => Parent::Impossible(why),
+        None => Parent::Unknown,
+    }
+}
+
+impl Parent {
+    /// The formula to search from, when there is one.
+    pub fn formula(&self) -> Option<&str> {
+        match self {
+            Parent::Found(c) => Some(&c.formula),
+            Parent::Formula(f) => Some(f),
+            _ => None,
+        }
+    }
+    pub fn key(&self) -> &'static str {
+        match self {
+            Parent::Found(_) => "found",
+            Parent::Formula(_) => "formula",
+            Parent::Ambiguous(_) => "ambiguous",
+            Parent::Unknown => "unknown",
+            Parent::Impossible(_) => "impossible",
+        }
+    }
+}
+
+/// The adduct written, or the default of the polarity; with the mass it adds to M.
+pub fn adduct_of(want: &str, pol: i8) -> Option<(String, f64)> {
+    let e = 0.000_548_579_909;
+    let m = |s: &str| elements::mass_of(s).unwrap_or(0.0);
+    let all = [
+        ("[M+H]+", PROTON),
+        ("[M+Na]+", m("Na") - e),
+        ("[M+NH4]+", m("N") + 4.0 * m("H") - e),
+        ("[M-H]-", -PROTON),
+        ("[M+Cl]-", m("Cl") + e),
+    ];
+    let neg = |a: &str| a.ends_with('-');
+    let pick = if want.is_empty() {
+        if pol < 0 { "[M-H]-" } else { "[M+H]+" }
+    } else {
+        want
+    };
+    all.iter()
+        .find(|(a, _)| *a == pick && (pol == 0 || neg(a) == (pol < 0)))
+        .map(|(a, d)| ((*a).to_string(), *d))
+}
+
+/// What the TP option does in one group, for the dialog before Start.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct GroupTp {
+    /// `planned`, `weak` (unit resolution), `not_acquired` (MRM), `no_parent` or `polarity`.
+    pub status: &'static str,
+    pub adduct: String,
+    pub expected_mz: Option<f64>,
+    pub kinetics: &'static str,
+    pub steps: Vec<String>,
+}
+
+/// The extra inputs and steps of a group (JSON fragments to append) and its summary.
+#[derive(Default)]
+pub struct Chain {
+    pub input: String,
+    pub steps: String,
+    pub info: GroupTp,
+    pub notes: Vec<String>,
+}
+
+fn step(o: &mut Out, id: &str, name: &str, ins: &[(&str, &str)], params: &[(&str, String)]) {
+    o.raw(",{\"id\":").str(id).raw(",\"step\":").str(name).raw(",\"in\":{");
+    for (k, (port, r)) in ins.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(port).raw(":[");
+        for (i, one) in r.split(',').enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(one);
+        }
+        o.raw("]");
+    }
+    o.raw("}");
+    if !params.is_empty() {
+        o.raw(",\"params\":{");
+        for (k, (p, v)) in params.iter().enumerate() {
+            o.raw(if k > 0 { "," } else { "" }).str(p).raw(":").raw(v);
+        }
+        o.raw("}");
+    }
+    o.raw("}");
+}
+
+/// The chain for one group, or why it has none.
+pub fn chain(req: &TpRequest, parent: &Parent, f: &Facts, pol: i8, parent_sha: &str, time_known: bool) -> Chain {
+    let none = |status: &'static str, note: String| Chain {
+        input: String::new(),
+        steps: String::new(),
+        info: GroupTp { status, adduct: String::new(), expected_mz: None, kinetics: "off", steps: vec![] },
+        notes: vec![note],
+    };
+    let Some(formula) = parent.formula() else {
+        return none("no_parent", "TP search left out: the molecule is not resolved".into());
+    };
+    if f.acquisition == "mrm" {
+        return none("not_acquired", "TP search not planned in MRM: a product whose transition is not in the method is \"not acquired\", never \"no peak\"".into());
+    }
+    let Some((adduct, delta)) = adduct_of(&req.adduct, pol) else {
+        return none("polarity", format!("adduct {} does not fit the polarity of the group", req.adduct));
+    };
+    let mass = elements::parse_formula(formula).map(|f| elements::mass(&f)).unwrap_or(0.0);
+    let cap = if req.max_per_generation == 0 { 100 } else { req.max_per_generation };
+    let hr = f.resolution == "hr";
+    let mut o = Out::default();
+    let mut ids: Vec<String> = vec![];
+    let polarity = if pol < 0 { "-1" } else { "1" };
+    let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
+    if hr {
+        let params = [
+            ("polarity", polarity.to_string()),
+            ("max_steps", "1".into()),
+            ("max_per_generation", cap.to_string()),
+            ("generation_log", "true".into()),
+            ("formula_filter", "true".into()),
+            ("filter_steps", "1".into()),
+        ];
+        step(&mut o, "tpg", "tp.generate@1", &[("parent", parent_ref), ("index", idx)], &params);
+        step(&mut o, "tpl", "tp.link@2", &[("table", table), ("samples", "file:samples.json"), ("parent", parent_ref), ("index", idx), ("hypotheses", "tpg.hypotheses")], &[("polarity", polarity.to_string())]);
+        step(&mut o, "tpf", "tp.filter@2", &[("tp", "tpl.tp"), ("hypotheses", "tpg.hypotheses")], &[]);
+        step(&mut o, "tps", "tp.suspects@1", &[("hypotheses", "tpg.hypotheses")], &[]);
+        step(&mut o, "tpu", "features.union@1", &[("table", "tps.table,gap.table")], &[]);
+        step(&mut o, "tpq", "quant.targets@1", &[("raw", idx), ("targets", "tpu.targets")], &[]);
+        ids = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"].map(String::from).to_vec();
+        if req.roles_confirmed && time_known {
+            step(&mut o, "tpk", "quant.kinetics@1", &[("areas", "tpq.table"), ("samples", "file:samples.json")], &[]);
+            ids.push("tpk".into());
+        }
+    } else {
+        step(&mut o, "tpd", "tp.dig_lr@1", &[("table", table), ("samples", "file:samples.json"), ("parent", parent_ref), ("index", idx)], &[("max_steps", "1".into())]);
+        ids.push("tpd".into());
+    }
+    let kinetics = if !req.roles_confirmed { "needs_confirmation" } else if !time_known { "no_times" } else { "ready" };
+    let mut notes = vec![format!("TP search: one generation, at most {cap} formulas; expected m/z {:.4} as {adduct}; the search runs even if the parent is absent from the files", mass + delta)];
+    if matches!(parent, Parent::Formula(_)) {
+        notes.push("the parent is a formula only: rules that need a structure are not used".into());
+    }
+    if !hr {
+        notes.push("unit resolution: tp.dig_lr proposes candidates apart; the areas of the table are untouched".into());
+    }
+    if kinetics != "ready" {
+        notes.push("no kinetics: roles and times must be confirmed in the dialog, never taken from one file".into());
+    }
+    let input = format!(",{{\"name\":\"parent.json\",\"type\":\"structure\",\"sha256\":{}}}", { let mut s = Out::default(); s.str(parent_sha); s.0 });
+    Chain { input, steps: o.0, info: GroupTp { status: if hr { "planned" } else { "weak" }, adduct, expected_mz: Some(mass + delta), kinetics, steps: ids }, notes }
+}
+
+/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`).
+pub fn parent_json(p: &Parent) -> Option<String> {
+    let (n, f, s) = match p {
+        Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
+        Parent::Formula(f) => ("", f.as_str(), ""),
+        _ => return None,
+    };
+    let mut o = Out::default();
+    o.raw("{\"name\":").str(n).raw(",\"formula\":").str(f).raw(",\"smiles\":").str(s).raw("}\n");
+    Some(o.0)
+}

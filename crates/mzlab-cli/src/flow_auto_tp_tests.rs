@@ -1,0 +1,153 @@
+//! `flow auto` with the TP option: how the molecule is read (name, formula, ambiguity, impossible), the chain of each kind of group, and what is never done
+//! (no kinetics from one file, no MRM chain, no guess among several records).
+
+use mzlab_core::flow::auto::{compile, Auto, Facts, Options};
+use mzlab_core::flow::auto_tp::{Candidate, Parent, TpRequest};
+use mzlab_core::flow::{auto_json, check, plan_json, Platform};
+
+fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
+    Facts {
+        name: name.into(),
+        sha256: format!("{:0>64}", name.bytes().map(|b| format!("{b:02x}")).collect::<String>()),
+        bytes: Some(10),
+        kind: "mzml".into(),
+        acquisition: acq.into(),
+        resolution: res.into(),
+        polarity: vec![pol],
+        lc: "inst".into(),
+        windows_ok: false,
+        samples: 1,
+    }
+}
+
+fn cand(id: &str, name: &str, formula: &str, smiles: &str) -> Candidate {
+    Candidate { id: id.into(), name: name.into(), formula: formula.into(), smiles: smiles.into(), synonyms: vec![] }
+}
+
+fn run(files: &[Facts], tp: TpRequest) -> Auto {
+    let opts = Options { tp: Some(tp), ..Options::default() };
+    compile(files, &opts, &crate::flow::steps()).unwrap()
+}
+
+fn ethanol() -> TpRequest {
+    TpRequest { query: "Ethanol".into(), candidates: vec![cand("a1", "ethanol", "C2H6O", "CCO")], ..TpRequest::default() }
+}
+
+fn hr_series() -> Vec<Facts> {
+    ["blank_1.mzML", "s_t0.mzML", "s_30min.mzML", "s_60min.mzML"].iter().map(|n| f(n, "dda", "hr", 1)).collect()
+}
+
+fn steps_of(a: &Auto) -> Vec<String> {
+    a.groups[0].plan.steps.iter().map(|s| s.id.clone()).collect()
+}
+
+#[test]
+fn a_name_of_the_catalogue_gets_the_hr_chain_that_passes_the_check() {
+    let a = run(&hr_series(), ethanol());
+    assert!(matches!(a.tp, Some(Parent::Found(_))));
+    let g = &a.groups[0];
+    assert!(g.problems.is_empty(), "{:?}", g.problems);
+    let ids = steps_of(&a);
+    for id in ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"] {
+        assert!(ids.contains(&id.to_string()), "{id} in {ids:?}");
+    }
+    let t = g.tp.as_ref().unwrap();
+    assert_eq!((t.status, t.adduct.as_str()), ("planned", "[M+H]+"));
+    // C2H6O = 46.041865; plus a proton
+    assert!((t.expected_mz.unwrap() - 47.049141).abs() < 1e-5);
+    let text = plan_json(&g.plan);
+    assert!(text.contains("\"max_per_generation\":100") && text.contains("\"generation_log\":true"));
+    assert!(check(&g.plan, &crate::flow::steps(), Platform::Native).is_empty());
+}
+
+#[test]
+fn the_search_does_not_need_the_parent_in_the_files_and_says_so_before_start() {
+    let a = run(&hr_series(), ethanol());
+    assert!(a.groups[0].notes.iter().any(|n| n.contains("runs even if the parent is absent")));
+}
+
+#[test]
+fn several_records_for_one_name_are_never_guessed() {
+    let mut r = ethanol();
+    r.candidates.push(cand("a2", "ETHANOL", "C2H6O", "CCO"));
+    let a = run(&hr_series(), r);
+    assert!(matches!(&a.tp, Some(Parent::Ambiguous(l)) if l.len() == 2));
+    assert_eq!(a.groups[0].tp.as_ref().unwrap().status, "no_parent");
+    assert!(!steps_of(&a).contains(&"tpg".to_string()));
+    assert!(auto_json(&a).contains("\"state\":\"ambiguous\""));
+}
+
+#[test]
+fn an_impossible_formula_and_an_unknown_name_stop_the_chain() {
+    for (q, key) in [("Zz5H2", "impossible"), ("Nothingine", "unknown")] {
+        let a = run(&hr_series(), TpRequest { query: q.into(), ..TpRequest::default() });
+        assert_eq!(a.tp.as_ref().unwrap().key(), key, "{q}");
+        assert!(!steps_of(&a).contains(&"tpg".to_string()));
+    }
+}
+
+#[test]
+fn a_formula_without_structure_is_searched_and_the_group_says_the_rules_with_groups_are_off() {
+    let a = run(&hr_series(), TpRequest { query: "C9H10O3".into(), ..TpRequest::default() });
+    assert_eq!(a.tp, Some(Parent::Formula("C9H10O3".into())));
+    assert!(steps_of(&a).contains(&"tpg".to_string()));
+    assert!(a.groups[0].notes.iter().any(|n| n.contains("formula only")));
+}
+
+#[test]
+fn isomers_of_a_formula_do_not_turn_a_formula_into_a_record() {
+    let r = TpRequest { query: "C2H6O".into(), candidates: vec![cand("a1", "ethanol", "C2H6O", "CCO"), cand("a2", "dimethyl ether", "C2H6O", "COC")], ..TpRequest::default() };
+    assert_eq!(resolve_of(r), Parent::Formula("C2H6O".into()));
+}
+
+fn resolve_of(r: TpRequest) -> Parent {
+    mzlab_core::flow::auto_tp::resolve(&r)
+}
+
+#[test]
+fn a_unit_resolution_group_gets_the_weak_dig_apart_and_mrm_gets_no_chain() {
+    let files = vec![f("s_1.mzML", "full", "lr", 1), f("s_2.mzML", "full", "lr", 1), f("m_1.mzML", "mrm", "lr", 1)];
+    let a = run(&files, ethanol());
+    let lr = a.groups.iter().find(|g| g.preset == "q1").unwrap();
+    assert!(lr.problems.is_empty(), "{:?}", lr.problems);
+    assert_eq!(lr.tp.as_ref().unwrap().status, "weak");
+    assert!(lr.plan.steps.iter().any(|s| s.id == "tpd") && !lr.plan.steps.iter().any(|s| s.id == "tpl"));
+    let mrm = a.groups.iter().find(|g| g.preset == "mrm").unwrap();
+    assert_eq!(mrm.tp.as_ref().unwrap().status, "not_acquired");
+    assert!(mrm.notes.iter().any(|n| n.contains("not acquired")));
+    assert!(!mrm.plan.steps.iter().any(|s| s.id.starts_with("tp")));
+}
+
+#[test]
+fn kinetics_need_confirmed_roles_and_more_than_one_time() {
+    // one file: never
+    let one = run(&[f("s_30min.mzML", "dda", "hr", 1)], TpRequest { roles_confirmed: true, ..ethanol() });
+    assert!(!steps_of(&one).contains(&"tpk".to_string()));
+    assert_eq!(one.groups[0].tp.as_ref().unwrap().kinetics, "no_times");
+    // times in the names but not confirmed: no step
+    let un = run(&hr_series(), ethanol());
+    assert_eq!(un.groups[0].tp.as_ref().unwrap().kinetics, "needs_confirmation");
+    assert!(!steps_of(&un).contains(&"tpk".to_string()));
+    // confirmed: the step is planned and the plan still checks
+    let ok = run(&hr_series(), TpRequest { roles_confirmed: true, ..ethanol() });
+    assert_eq!(ok.groups[0].tp.as_ref().unwrap().kinetics, "ready");
+    assert!(steps_of(&ok).contains(&"tpk".to_string()));
+    assert!(ok.groups[0].problems.is_empty(), "{:?}", ok.groups[0].problems);
+}
+
+#[test]
+fn the_cap_and_the_adduct_follow_the_request_and_the_negative_group_takes_its_own() {
+    let r = TpRequest { max_per_generation: 40, ..ethanol() };
+    let a = run(&[f("n_1.mzML", "dda", "hr", -1), f("n_2.mzML", "dda", "hr", -1)], r);
+    let t = a.groups[0].tp.as_ref().unwrap();
+    assert_eq!(t.adduct, "[M-H]-");
+    assert!(plan_json(&a.groups[0].plan).contains("\"max_per_generation\":40"));
+    let bad = run(&hr_series(), TpRequest { adduct: "[M-H]-".into(), ..ethanol() });
+    assert_eq!(bad.groups[0].tp.as_ref().unwrap().status, "polarity");
+}
+
+#[test]
+fn without_the_option_the_bytes_are_those_of_flow_auto() {
+    let plain = compile(&hr_series(), &Options::default(), &crate::flow::steps()).unwrap();
+    assert!(!auto_json(&plain).contains("\"tp\""));
+}

@@ -1,6 +1,7 @@
 //! The plan of one group of `flow auto`: the steps of the preset with the placeholders filled, the edits of the user applied, the check against the
 //! descriptors, and the list of values with their origin.
 
+use super::auto_tp::{self, Parent};
 use super::auto::{roles, Decision, Facts, Group, Options, PresetDef};
 use super::{apply_sets, check, parse, Plan, Platform};
 use crate::budget::sha256_hex;
@@ -14,7 +15,7 @@ fn text(v: &Value) -> String {
 }
 
 /// The inputs of the plan: the files, the sample list and the libraries, as `mzflow/2` writes them.
-fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8) -> String {
+fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra: &str) -> String {
     let mut o = Out::default();
     o.raw("[");
     for (k, f) in members.iter().enumerate() {
@@ -51,7 +52,7 @@ fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8) -> Str
         }
         o.raw(",\"type\":\"library\"}");
     }
-    o.raw("]");
+    o.raw(extra).raw("]");
     o.0
 }
 
@@ -87,11 +88,12 @@ fn plan_text(
     samples_sha: &str,
     pol: i8,
     opts: &Options,
+    tp: &auto_tp::Chain,
 ) -> String {
     let acq = members[0].acquisition.as_str();
     let mut o = Out::default();
     o.raw("{\"format\":\"mzflow/2\",\"inputs\":")
-        .raw(&inputs(members, samples_sha, opts, pol))
+        .raw(&inputs(members, samples_sha, opts, pol, &tp.input))
         .raw(",\"steps\":[");
     let mut first = true;
     for s in &def.steps {
@@ -140,7 +142,7 @@ fn plan_text(
         }
         o.raw("}");
     }
-    o.raw("]}");
+    o.raw(&tp.steps).raw("]}");
     o.0
 }
 
@@ -289,12 +291,27 @@ pub(super) fn group(
     members: &[&Facts],
     pol: i8,
     opts: &Options,
+    tp: Option<&Parent>,
     reg: &[Step],
 ) -> Result<Group> {
     let (list, roles_list) = roles(members);
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
-    let mut plan = parse(plan_text(def, members, &sha, pol, opts).as_bytes())?;
+    let chain = match (tp, &opts.tp) {
+        (Some(p), Some(req)) => {
+            let parent_sha = auto_tp::parent_json(p).map_or(String::new(), |t| sha256_hex(t.as_bytes()));
+            let mut times: Vec<u64> = list
+                .iter()
+                .filter_map(|s| s.time_min.map(f64::to_bits))
+                .collect();
+            times.sort_unstable();
+            times.dedup();
+            Some(auto_tp::chain(req, p, members[0], pol, &parent_sha, times.len() > 1))
+        }
+        _ => None,
+    };
+    let none = auto_tp::Chain::default();
+    let mut plan = parse(plan_text(def, members, &sha, pol, opts, chain.as_ref().unwrap_or(&none)).as_bytes())?;
     apply_sets(&mut plan, reg, &opts.sets)?;
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
@@ -319,6 +336,9 @@ pub(super) fn group(
             f.name, f.samples
         ));
     }
+    if let Some(c) = &chain {
+        notes.extend(c.notes.iter().cloned());
+    }
     let decisions = decisions(&plan, reg, def, &opts.sets);
     let first = members[0];
     Ok(Group {
@@ -335,6 +355,7 @@ pub(super) fn group(
         roles: roles_list,
         decisions,
         notes,
+        tp: chain.map(|c| c.info),
         problems,
     })
 }
