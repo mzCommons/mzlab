@@ -250,6 +250,7 @@
   },
   "MZML-SRM-MSCONVERT-IDS": {
     "branch": "claude/project-thread-xxmxff",
+    "checkout": "923ca42fff6f4f00a628488dee748257",
     "created": 1797896558,
     "expires": 1797925358,
     "lease": 28800,
