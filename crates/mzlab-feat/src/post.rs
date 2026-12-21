@@ -52,7 +52,11 @@ pub(crate) fn merge_grids(
         for t in 0..n - j {
             let (yi, xi) = (o[t] as usize, o[t + j] as usize);
             let (x, y) = (&f[xi], &f[yi]);
-            let reach = if axis.is_da() { touch } else { x.mz * ppm };
+            let reach = if axis.is_da() {
+                touch
+            } else {
+                x.mz * ppm * touch
+            };
             let near = (x.mz - y.mz).abs() <= reach && x.grid != y.grid;
             if !near {
                 continue;

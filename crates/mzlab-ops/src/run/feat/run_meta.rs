@@ -97,6 +97,11 @@ fn measured_on(step: &str) -> (&'static str, &'static str) {
     }
 }
 
+/// Two decimals, for a proof.
+fn two_decimals(x: f64) -> f64 {
+    (x * 100.0).round() / 100.0
+}
+
 /// What a value the plan leaves out is estimated from: the noise lump of the file (`lump`) for a measured floor or minimum height, else its profile (`proof`).
 fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
     let basis = || ("basis".to_string(), Value::Str(lump.into()));
@@ -105,6 +110,16 @@ fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
         && let Some(m) = &base.mz_basis
     {
         return m.proof();
+    }
+    if let ("mz_tol", Some((sigma, n))) = (k, base.mz_tol_basis) {
+        return Value::Obj(vec![
+            (
+                "basis".into(),
+                Value::Str("scatter of the centroids of the strong ions of the file".into()),
+            ),
+            num("sigma_ppm", two_decimals(sigma)),
+            num("centroids", n as f64),
+        ]);
     }
     match (k, base.min_height_basis, base.floor_basis) {
         ("floor", _, Some((mode, sigma, sigmas))) => Value::Obj(vec![

@@ -53,7 +53,7 @@ fn run_slab(slab: &Slab, rt: &[f64], dt: f64, p: &Params, rows: &mut [Vec<Row>; 
     }
     let mut lmz: Vec<f64> = Vec::new();
     reserve(&mut lmz, slab.mz.len())?;
-    let den = libm::log1p(CHANNEL_PPM);
+    let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
     lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
     let (low, high) = rows.split_at_mut(1);
     let (r0, r1) = mzlab_core::spare::join2(
@@ -117,7 +117,12 @@ pub fn detect_with<R: ReadAt>(
         return Ok(FileFeatures::default());
     };
     let fourier = crate::post::is_fourier(index, p.polarity);
-    finish(rows, dt, p.axis, (p.merge_overlap, p.grid_touch), fourier)
+    let touch = if p.axis.is_da() {
+        p.grid_touch
+    } else {
+        p.mz_scale
+    };
+    finish(rows, dt, p.axis, (p.merge_overlap, touch), fourier)
 }
 
 /// The rows of the two grids before they are merged and the median scan interval (seconds); `None` when the file has no MS1 scans of the polarity.
@@ -177,7 +182,7 @@ fn blank_bank<R: ReadAt>(index: &mut Index<R>, p: &Params) -> Result<Option<Arc<
     };
     let rt: Vec<f64> = index.arrays(si)?.rt.clone();
     let mut bank = BlankBank::default();
-    let den = libm::log1p(CHANNEL_PPM);
+    let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
     each_slab(index, si, p, rt.len(), &mut |_, _| {}, &mut |slab| {
         if slab.mz.is_empty() {
             return Ok(());
@@ -274,7 +279,7 @@ fn common_mode_params<R: ReadAt>(
     }
     let mut bank = TraceBank::new(nscan, cw.broad.decimate);
     let min_len = PERSISTENT_SCANS.min(libm::ceil(0.3 * nscan as f64) as usize);
-    let den = libm::log1p(CHANNEL_PPM);
+    let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
     each_slab(index, si, p, nscan, &mut |_, _| {}, &mut |slab| {
         if slab.mz.is_empty() {
             return Ok(());

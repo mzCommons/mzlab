@@ -62,6 +62,8 @@ pub struct Recipe {
     /// holds the tolerances themselves.
     pub mz_auto: crate::mztol::Auto,
     pub mz_basis: Option<crate::mztol::Measured>,
+    /// Robust sigma (ppm) and count of the centroids `Recipe::set_mz_tol` was given by the file (`mzscatter`); `None` = the constant or a written value.
+    pub mz_tol_basis: Option<(f64, usize)>,
 }
 
 /// The weak tier goes down to this fraction of the minimum height (3 times the noise when the minimum is 10 times).
@@ -112,6 +114,7 @@ impl Default for Recipe {
             preset: None,
             mz_auto: Default::default(),
             mz_basis: None,
+            mz_tol_basis: None,
         }
     }
 }
@@ -127,7 +130,23 @@ fn versions() -> String {
     )
 }
 
+/// Half window of m/z (ppm) the trace of an ion is read with at high resolution, made for an Orbitrap.
+pub const MZ_TOL: f64 = 6.0;
+
 impl Recipe {
+    /// The m/z tolerance of the detection at high resolution: `tol` is the half window of the trace of an ion, and every other tolerance inside one file (the
+    /// channels, the steps of the isotopes and of the families) keeps its ratio to it.
+    pub fn set_mz_tol(&mut self, tol: f64) {
+        let k = tol / MZ_TOL;
+        let of = Recipe::default();
+        self.detect.mz_scale = k;
+        self.steps.quality.window_ppm = tol;
+        self.steps.resolve.window_ppm = of.steps.resolve.window_ppm * k;
+        self.steps.iso.tol_ppm = of.steps.iso.tol_ppm * k;
+        self.fam.trace_ppm = of.fam.trace_ppm * k;
+        self.fam.rules.ppm = of.fam.rules.ppm * k;
+    }
+
     /// Window of m/z, ppm or minus Da, in which the summaries of a row look for the peak of a file (`rowmeta`): the Da of the alignment at unit resolution.
     pub fn row_window(&self) -> f64 {
         if self.align.ion.ppm < 0.0 {

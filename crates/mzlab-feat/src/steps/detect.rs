@@ -107,6 +107,13 @@ pub(super) fn detect() -> Step {
             .unit("counts")
             .estimate()
             .doc("Lowest apex of a feature; left empty, it is 10 times the noise of the file"),
+        Param::number("mz_tol", "m/z tolerance")
+            .min(1.0)
+            .max(100.0)
+            .default_num(crate::recipe::MZ_TOL)
+            .unit("ppm")
+            .estimate()
+            .doc("High resolution: half window the trace of an ion is read with; left empty, 6 ppm or more when the centroids of the file scatter more"),
         axis(),
         Param::pair("rt_range", "RT range", 0.0)
             .unit("min")

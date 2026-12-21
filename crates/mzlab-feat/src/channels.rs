@@ -181,7 +181,7 @@ pub(crate) fn stitch(segs: Vec<Seg>, p: &Params) -> Result<Vec<Seg>> {
 /// Union of the segments of adjacent channels that are pieces of one ion (the lowest index is the root).
 fn link(segs: &[Seg], p: &Params, parent: &mut [u32]) {
     let m = segs.len();
-    let (touch_ppm, touch_ratio) = (4.0f64, 10.0f64);
+    let (touch_ppm, touch_ratio) = (4.0 * p.mz_scale, 10.0f64);
     // `reach` is the scan distance: `max_gap` missed scans plus one
     let reach = p.max_gap as i64 + 1;
     let touch_height = if p.stitch_wide {

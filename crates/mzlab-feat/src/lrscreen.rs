@@ -429,6 +429,11 @@ fn again_on_centroids<R: ReadAt>(r: &mut Recipe, c: &mut Index<R>, fill: f64) ->
     };
     let own = r.clone();
     r.set_high_levels(&l);
+    if own.mz_tol_basis.is_some() || own.steps.quality.window_ppm == crate::recipe::MZ_TOL {
+        r.set_mz_tol(crate::recipe::MZ_TOL);
+        r.mz_tol_basis = None;
+        r.measure_mz_tol(c, si)?;
+    }
     if own.floor_basis.is_none() {
         (r.detect.floor, r.floor_basis) = (own.detect.floor, None);
     }

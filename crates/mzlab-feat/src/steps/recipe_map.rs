@@ -71,6 +71,7 @@ fn axis_gate(r: &Recipe, step: &str, k: &str) -> Result<()> {
         (step, k),
         ("features.align", "ppm" | "max_ppm_span")
             | ("features.gapfill", "ppm")
+            | ("features.detect", "mz_tol")
             | ("features.ms2_link", "tol_ppm")
     );
     let wrong = if k == "tol_da" {
@@ -298,6 +299,10 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
                 p => Some(p as i8),
             }
         }
+        ("features.detect", "mz_tol") => {
+            r.set_mz_tol(num()?);
+            r.mz_tol_basis = None;
+        }
         ("features.detect", "floor" | "min_height") => set_level(r, k, num()?),
         ("features.detect", "axis") => set_axis(r, step, k, v)?,
         // the defect only exists on the unit axis
@@ -476,7 +481,10 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
                 v.push(("rt_range", Value::Arr(vec![n(a), n(b)])));
             }
             match r.detect.axis {
-                MassAxis::Ppm => v.push(("axis", Value::Str("ppm".into()))),
+                MassAxis::Ppm => {
+                    v.push(("axis", Value::Str("ppm".into())));
+                    v.push(("mz_tol", n(r.steps.quality.window_ppm)));
+                }
                 MassAxis::Da { defect } => {
                     v.push(("axis", Value::Str("Da".into())));
                     v.push(("mass_defect", n(defect)));

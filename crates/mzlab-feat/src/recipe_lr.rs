@@ -182,6 +182,23 @@ impl Recipe {
             && let Some(l) = crate::params_height::high_levels(index, si)?
         {
             r.set_high_levels(&l);
+            r.measure_mz_tol(index, si)?;
+        }
+        Ok(())
+    }
+
+    /// The m/z tolerance of the detection from the scatter of the centroids of the file, never below the constant.
+    pub(crate) fn measure_mz_tol<R: ReadAt>(
+        &mut self,
+        index: &mut Index<R>,
+        si: usize,
+    ) -> Result<()> {
+        if let Some((sigma, n)) = crate::mzscatter::measure(index, si, self.detect.floor)? {
+            let tol = libm::ceil(crate::mzscatter::SIGMAS * sigma * 10.0) / 10.0;
+            if tol > crate::recipe::MZ_TOL {
+                self.set_mz_tol(tol.min(crate::mzscatter::TOL_MAX));
+                self.mz_tol_basis = Some((sigma, n));
+            }
         }
         Ok(())
     }

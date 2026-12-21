@@ -227,10 +227,7 @@ fn parent_of(
                 let r = f.area[j] / f.area[i].max(1e-300);
                 let expect = ex.ratios(mass);
                 if !plausible(r, (k, d), expect, mass, p.legacy_plus2_cap)
-                    || (k == 2
-                        && z > 1
-                        && !p.legacy_plus2_cap
-                        && !has_m1(f, i, z, mass, expect, p))
+                    || (k == 2 && z > 1 && !p.legacy_plus2_cap && !has_m1(f, i, z, mass, expect, p))
                 {
                     continue;
                 }

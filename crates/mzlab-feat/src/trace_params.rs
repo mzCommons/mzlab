@@ -32,6 +32,9 @@ pub struct Params {
     pub grid_touch: f64,
     /// Axis of the channels of m/z (`Da` = unit resolution).
     pub axis: MassAxis,
+    /// Width of the channels of m/z and of the tests that join their pieces, in units of the ones made for an Orbitrap (channels of 4 ppm): 1, or more for a
+    /// file whose centroids scatter more (`Recipe::set_mz_tol`).
+    pub mz_scale: f64,
     /// Working memory of the detection, bytes: it sets the size of the slabs (at most `SLAB_PEAKS` peaks).
     pub budget: usize,
     /// How the traces become peaks; only the wavelet model shows in the text of the recipe.
@@ -53,6 +56,7 @@ impl Default for Params {
             min_snr: 0.0,
             grid_touch: LR_TOUCH,
             axis: MassAxis::Ppm,
+            mz_scale: 1.0,
             budget: SLAB_PEAKS * BYTES_PER_PEAK,
             peak: Peak::Minima,
         }

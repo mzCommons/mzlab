@@ -64,11 +64,7 @@ impl Measured {
     fn tolerances(&self) -> (f64, f64, f64) {
         let row = SIGMAS * self.sigma / libm::sqrt(WEAKEST_POINTS);
         let span = self.range() + 2.0 * row;
-        (
-            span / 2.0,
-            span,
-            self.range() / 2.0 + SIGMAS * self.sigma,
-        )
+        (span / 2.0, span, self.range() / 2.0 + SIGMAS * self.sigma)
     }
 
     /// The proof of the values, as the record of a run holds it.
