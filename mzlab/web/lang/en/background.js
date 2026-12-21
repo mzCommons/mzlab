@@ -18,5 +18,7 @@ I18N.add("en", {
 "bg.tab.err": "Error: {ppm} ppm, {da} Da",
 "bg.tab.reason": "Reason: {reason}",
 "bg.tip.ion": "{cls}: {ion}",
-"bg.tip.err": "{list}, {ppm} ppm"
+"bg.tip.err": "{list}, {ppm} ppm",
+"bg.tip.predicted": "Predicted adduct",
+"bg.tab.predicted": "Predicted adduct: computed from the formula, not observed in a paper."
 });
