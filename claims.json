@@ -94,6 +94,24 @@
     ],
     "seen": 1797852458
   },
+  "LEAF-PILE": {
+    "branch": "claude/leaf-pile-landing",
+    "created": 1797852867,
+    "expires": 1797874467,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/header.md",
+      "docs/agenti/leaf-names.md",
+      "mzlab/web/leaf-pile.js",
+      "mzlab/web/leaf-wind.js",
+      "tests/test_foglia.py",
+      "tests_e2e/e2e_foglia.py",
+      "tests_e2e/e2e_foglia_pannelli.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797852867
+  },
   "LIB-PACKAGE-NOTES": {
     "branch": "claude/lib-package-notes",
     "checkout": "62b382b3043d44a18bdf57e1c42dcfdf",
