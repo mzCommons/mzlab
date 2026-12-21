@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 WEB = Path(__file__).resolve().parents[1] / "mzlab" / "web"
 
 
-def exercise(page):
+def setup_review(page):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     allowed = {"/" + name: WEB / name for name in (
@@ -77,6 +77,11 @@ def exercise(page):
         xic:{mz:50,toleranceDa:0.002,rt:[0,1,1.5,2,2.5,3,4],y:[0,100,0,50,0,30,0]},
         ms1:{source:'nearest',rt:1.8,offsetMin:-0.1,mz:[49.5,50],y:[50,100]}})}});
     }""")
+    return errors
+
+
+def exercise(page):
+    errors = setup_review(page)
     page.wait_for_selector("#lw-mol svg")
     text = page.locator(".lw-properties").inner_text()
     assert "C2H6O" in text and "ΔRT +0.120" in text and all(v in text for v in page.evaluate("values")), text
