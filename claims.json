@@ -38,6 +38,17 @@
     ],
     "seen": 1797866215
   },
+  "NIGHT-RED-21DEC-OPENKIND": {
+    "branch": "claude/night-open-kind",
+    "created": 1797866303,
+    "expires": 1797895103,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/lib.py"
+    ],
+    "seen": 1797866303
+  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
