@@ -54,6 +54,12 @@ try:
             wait_for_js(pg, "S.view === 'flow' && !document.querySelector('#v-flow').hidden", 60000)
         step("default: the main Flow button opens the tool from the keyboard", menu)
 
+        def stored_off():
+            pg.evaluate("localStorage.setItem('mzlab.dev.flow', '0')")
+            visit(pg, r.port, "", reqs)
+            assert pg.evaluate(TABS) == ["data", "draw"]
+        step("explicit stored opt-out hides the button", stored_off)
+
         def acceso():
             visit(pg, r.port, "?flow=1", reqs)
             assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
