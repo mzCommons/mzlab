@@ -54,3 +54,6 @@ def test_shared_cases_agree_with_the_rust_rule():
         over = json.dumps(c.get("thresholds", {}))
         r = run(f"const r = L.assess({json.dumps(c['input'])}, {c['profile']!r}, Object.assign({{}}, L.thresholds({c['profile']!r}), {over})); console.log(JSON.stringify([r.proposed, r.why]))")
         assert r == [c["level"], c["why"]], c["name"]
+        if "failed" in c:   # the gates that fail, by id: the reason the window, the CLI and MCP give for the level
+            f = run(f"const r = L.assess({json.dumps(c['input'])}, {c['profile']!r}, Object.assign({{}}, L.thresholds({c['profile']!r}), {over})); console.log(JSON.stringify(r.gates.filter(g => !g.ok).map(g => g.id)))")
+            assert f == c["failed"], c["name"]

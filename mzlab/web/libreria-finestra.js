@@ -7,6 +7,7 @@ import { reviewButton } from "./libreria-review.js";
 import { wireStrip, lossCands } from "./libreria-fascia.js";
 import { smilesSvg } from "./mol-svg.js";
 import { CSS } from "./libreria-finestra-css.js";
+import { whyBelow, noneAbove, tabLabel, rowWhy, detailNote } from "./libreria-sotto-soglia.js";
 import { phys, cleanName, UNNAMED, valOf, allRow, allHead, thSort, cmp, foldRows } from "./libreria-tutti-riga.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
@@ -86,7 +87,11 @@ function thrBind(/** @type {HTMLElement} */ root, /** @type {() => void} */ agai
 }
 async function copyTable(/** @type {string[]} */ h, /** @type {any[][]} */ rs, /** @type {any} */ meta, /** @type {(s: string) => void} */ msg) {
   if (!rs.length) return msg(t("lib.nothingCopy"));
-  const f = (/** @type {unknown} */ v) => (typeof v === "number" ? String(+v.toFixed(3)) : String(v ?? ""));
+  const f = (/** @type {unknown} */ v) => {
+    if (typeof v === "number") return String(v);
+    const text = String(v ?? "").replace(/[\t\r\n]/g, " ");
+    return /^\s*[=+@-]/.test(text) ? "'" + text : text;
+  };
   const tsv = PROV.tsv(h.join("\t") + "\n" + rs.map(r => r.map(f).join("\t")).join("\n"), meta);      // not awaited: Safari takes the clipboard only while the click runs
   const html = `<table><tr>${h.map(x => `<th>${EHt(x)}</th>`).join("")}</tr>${rs.map(r => `<tr>${r.map(v => `<td>${EHt(f(v))}</td>`).join("")}</tr>`).join("")}</table>`;
   try {
@@ -152,6 +157,7 @@ function showVerdict(/** @type {View} */ V) {
   const R = st.res, vd = $("#lw-verdict");
   const prev = vd.querySelector(".lw-why"); if (prev) st.why = /** @type {HTMLDetailsElement} */ (prev).open;   // the toggle event is async: a redraw right after the click must not close «Details»
   if (!R || !R.libs) { vd.innerHTML = ""; return; }
+  R.results.forEach((/** @type {any} */ r) => { if (r.nlib == null && r.mz) r.nlib = r.mz.length; });   // the peaks of the entry: the level reads them (a short entry has its own gates), as the Flow does
   const lv0 = L.assess(R.results, { nScans: st.n, analogs: st.an && st.an.results }); if (st.decided) LV().decide(lv0, st.decided);
   const r0 = st.sel.k === "id" ? R.results[st.sel.i] : null, cvs = r0 && st.lo != null ? L.cosVis({ it: R.query.it }, r0, st.lo) : null;
   // a proof only: it never changes the level
@@ -169,7 +175,7 @@ function showVerdict(/** @type {View} */ V) {
 
 const dp = (/** @type {any} */ r) => sgn(r.dprec, 1);
 const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ g, /** @type {number} */ k, /** @type {number} */ n, /** @type {string[]} */ libs) => `<tr class="row${st.sel.k === "id" && st.sel.i === r._i ? " sel" : ""}${k ? " mem" : ""}" tabindex="0" data-k="id" data-i="${r._i}"${st.sel.k === "id" && st.sel.i === r._i ? ' aria-current="true"' : ""}${k && !st.open.has(g) ? " hidden" : ""}>
-  <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(k ? r.name : cleanName(r.name))}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
+  <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(k ? r.name : cleanName(r.name))}${st.below ? `<span class="lw-sub">${EHt(rowWhy(r))}</span>` : ""}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
   <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
 const anRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ i) => `<tr class="row${st.sel.k === "an" && st.sel.i === i ? " sel" : ""}" tabindex="0" data-k="an" data-i="${i}"${st.sel.k === "an" && st.sel.i === i ? ' aria-current="true"' : ""}><td class="nm" title="${EHt(r.name)}">${EHt(r.name)}</td><td class="num">${sgn(r.delta)}</td>
   <td data-dm="${i}" title="${EHt(deltaKnown(r.delta) || "")}">${EHt(deltaKnown(r.delta) || "…")}</td><td class="num">${r.mcos.toFixed(2)}</td><td class="num">${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</td></tr>`;
@@ -178,7 +184,7 @@ const anRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} *
 function showList(/** @type {View} */ V) {
   const { d, L, st, $ } = V;
   const R = st.res, A = st.an, box = $("#lw-list"), note = $("#lw-note");
-  $("#lw-tab-id").textContent = t("lw.tab.cand", { n: R && R.libs ? R.results.length : 0 }); $("#lw-tab-an").textContent = t("lw.tab.an", { n: A ? A.results.length : 0 });
+  st.below = !!(R && R.libs && noneAbove(R.results)); $("#lw-tab-id").textContent = R && R.libs ? tabLabel(R.results) : t("lw.tab.cand", { n: 0 }); $("#lw-tab-an").textContent = t("lw.tab.an", { n: A ? A.results.length : 0 });
   d.querySelectorAll("[role=tab]").forEach(b => { const on = /** @type {HTMLElement} */ (b).dataset.tab === st.tab; b.setAttribute("aria-selected", String(on)); b.setAttribute("tabindex", on ? "0" : "-1"); });
   box.setAttribute("aria-labelledby", st.tab === "an" ? "lw-tab-an" : "lw-tab-id"); note.textContent = "";
   if (!R) { box.innerHTML = ""; return; }
@@ -219,7 +225,7 @@ function showDetail(/** @type {View} */ V) {
   const facts = an ? `<div>&Delta;m ${sgn(r.delta)} · <span data-dmd>${EHt(deltaKnown(r.delta) || "…")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</div>`
     : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.cosine")} ${r.cos.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
   box.innerHTML = h`<div class="lw-id"><div class="lw-mol" id="lw-mol" role="img" aria-label="${t("lw.mol.aria", { name: r.name || "" })}"><span class="sm muted">…</span></div>
-    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted">${r.lib || ""}</div></div></div>
+    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted">${r.lib || ""}</div>${raw(!an && whyBelow(r) ? h`<div class="lw-below" role="note">${detailNote(r, st.lv && st.lv.proposed)}</div>` : "")}</div></div>
     <div class="lw-plot"><canvas id="lw-cv" aria-label="${t("lw.strip.aria")}"></canvas><div class="lw-tip" hidden></div><div class="lw-pin" hidden></div></div><div class="lw-strip sm" id="lw-strip" role="status"></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
   candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
@@ -288,13 +294,20 @@ function dlBind(/** @type {View} */ V) {
   const p = ctx.p, file = p ? undefined : String((q.f && (q.f.label || q.f.file)) || ""), meta = { p, table: "library-analogs", file };
   const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided")];
   const rowsOf = () => { const [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", i === 0 ? pr : "", i === 0 ? de : ""]) : []; };
-  $("#lw-copy").onclick = () => { $("#lw-dl").removeAttribute("open"); copyTable(hd, rowsOf(), meta, msg); };
+  const analogHead = ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")];
+  const analogRows = () => st.an && st.res?.libs ? st.an.results.map((/** @type {any} */ r, /** @type {number} */ i) =>
+    [i + 1, r.name, +r.delta.toFixed(4), deltaKnown(r.delta) || "", r.mcos, r.matched, r.shifted, r.lib]) : [];
+  $("#lw-copy").onclick = () => {
+    $("#lw-dl").removeAttribute("open");
+    if (st.tab === "an") copyTable(analogHead, analogRows(), meta, msg);
+    else copyTable(hd, rowsOf(), meta, msg);
+  };
   $("#lw-xlsx").onclick = () => {
     $("#lw-dl").removeAttribute("open");
-    const rs = rowsOf(); if (!rs.length) return msg(t("lib.nothingSave"));
-    const an = st.an ? st.an.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, +r.delta.toFixed(4), deltaKnown(r.delta) || "", r.mcos, r.matched, r.shifted, r.lib]) : [];
+    const rs = rowsOf(), an = analogRows();
+    if (!rs.length && !an.length) return msg(t("lib.nothingSave"));
     dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
-      { name: t("lib.what.sheetAn"), head: ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")], rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file });
+      { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file });
   };
 }
 
@@ -339,7 +352,7 @@ function showQuery(q, ctx) {
     try {
       const [a, b] = await Promise.all([L.call("search", { peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
       if (id !== search || !detail.isConnected) return;
-      st.res = a; st.an = b; msg(a.libs ? t("lib.results", { n: a.results.length, ms: Math.round(performance.now() - t0) }) : "");
+      st.res = a; st.an = b; msg(a.libs ? `${t("lw.result.spectra")} ${a.results.length} · ${t("lib.what.sheetAn")} ${b.results.length} · ${Math.round(performance.now() - t0)} ms` : "");
       // no identity candidate: the analogs open first
       if (a.libs && (!a.results.length || st.tab === "an") && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
     } catch (e) { if (id !== search || !detail.isConnected) return; st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }

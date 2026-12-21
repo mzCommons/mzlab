@@ -38,6 +38,7 @@ def prepare(site: Path = SITE, dist: Path = DIST) -> None:
     shutil.copy(HERE / "shim" / "desktop-shim.js", static / "desktop-shim.js")
     shutil.copy(HERE / "shim" / "desktop-menu.js", static / "desktop-menu.js")
     shutil.copy(HERE / "shim" / "export-saved.js", static / "export-saved.js")
+    shutil.copy(HERE / "shim" / "drop-hint.js", static / "drop-hint.js")
     shutil.copy(HERE / "shim" / "header-drag.js", static / "header-drag.js")
     shutil.copy(HERE / "shim" / "session-last.js", static / "session-last.js")
     shutil.copy(HERE / "shim" / "desktop-titlebar.css", static / "desktop-titlebar.css")

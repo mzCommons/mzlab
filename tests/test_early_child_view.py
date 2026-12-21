@@ -1,0 +1,122 @@
+"""Opening plot heights, verified MS² children, stale replies and cursor handoff."""
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_first_plot_heights():
+    source = (Path(__file__).resolve().parents[1] / "mzlab/web/tabs.js").read_text()
+    fn = source[source.index("function firstPlotHeights("):source.index("function ticSpecHeights(")]
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=fn + r"""
+import assert from "node:assert/strict";
+for (const n of [2,3]) {
+  for (const gap of [0,6,12]) {
+    for (const height of [350,570,613,720,815,1000,1300]) {
+      const [c,s] = firstPlotHeights(height,gap,n===3);
+      assert.ok(c>=190 && s>=190);
+      const used = c+(n-1)*(s+gap);
+      const expected = Math.min(330+(n-1)*(310+gap), Math.max(height,190*n+(n-1)*gap));
+      assert.equal(used,expected);
+    }
+  }
+}
+""")
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_early_child_view():
+    web = Path(__file__).resolve().parents[1] / "mzlab/web"
+    src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
+    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}});'
+    src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
+pre = {tab:"pre",y:0,h:120,w:640,cur:1,el:{classList:{toggle() {}},removeAttribute() {},
+  removeEventListener() {},querySelectorAll: () => [],querySelector: () => null}};
+E.panels.push(pre,{tab:"pre",y:126,h:120},{tab:"other",y:400,h:300});
+shownKey = "sample"; lastCur = pre.cur;
+function packet(k, fields = {}) {
+  const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
+  const text = new TextEncoder().encode(JSON.stringify(h)), b = new Uint8Array(4+text.length+32);
+  new DataView(b.buffer).setUint32(0,text.length,true); b.set(text,4); return b.buffer;
+}
+const product = (parent, fields) => packet(parent+1, {level:2,parent,prec:250,parentSource:"master",...fields});
+let reply = {}, release;
+window.MZLAB_LR = {earlyScan: (_,q) => {
+  if (q.rt != null) return packet(q.rt);
+  if (q.parent === 2) return new Promise(r => {release=r;});
+  return product(q.parent, reply);
+}};
+await askScan(0);
+assert.equal(child.h.parent,0);
+assert.deepEqual(plots.slice(-2),[[1,"blue",2],[2,"red",2]]);
+assert.equal(childBox.querySelector("h3").textContent,"MS² · m/z 250 · 2");
+assert.equal(sbox.style.top,"252px"); assert.equal(childBox.style.top,"398px");
+assert.equal(host.style.minHeight,"554px");
+const first = sbox, second = childBox;
+const pending = askScan(2);
+await Promise.resolve();
+assert.equal(child,null);
+reply = {parentSource:"dependent"};
+await askScan(4);
+release(product(2)); await pending;
+assert.equal(child.h.parent,4); assert.equal(pre.cur,1);
+assert.equal(sbox,first); assert.equal(childBox,second);
+for (reply of [{level:1},{parent:1},{polarity:-1},{parentSource:"nearest"},{prec:null},{n:3},{scans:9},{k:7}]) {
+  await askScan(4);
+  assert.equal(child,null); assert.ok(!second.isConnected); assert.ok(first.isConnected);
+}
+const changed = askScan(2); await Promise.resolve();
+pre.cur = 3; release(product(2)); await changed;
+assert.equal(child,null);
+const closing = askScan(2); await Promise.resolve();
+chosen = lastCur = 3; pre.cur = 4; follow();
+const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:12, ms1:6, ms2:6};
+const panel = adopt("full",file,640,120), sp = {};
+frame(); release(product(2)); await closing;
+assert.equal(child,null); assert.equal(sbox,null); assert.equal(host.style.minHeight,"");
+assert.equal(take(panel),undefined);
+assert.equal(spectrumAt(panel,sp,file),true);
+assert.equal(panel.cur,4); assert.equal((sp.r0+sp.r1)/2,4);
+assert.equal(spectrumAt(panel,sp,file),false);
+tics.set("sample",{rt:[1,2,3],y:[NaN,4,4]}); shownKey = "sample"; assert.equal(apex(),2);
+reply = {}; pre = panel; lastCur = pre.cur;
+await askScan(4);
+const survey = sbox.querySelector("canvas"), ms2 = childBox.querySelector("canvas");
+adopt("full",file,640,120);
+assert.equal(take({}),undefined);
+const pair = take(panel);
+assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+assert.equal(take(panel),undefined);
+assert.equal(usableTic({rt:[1,2],y:[0,0]}),false);
+assert.equal(usableTic({rt:[1,2],y:[NaN,Infinity]}),false);
+assert.equal(usableTic({rt:[1,2],tic:[1]}),false);
+assert.equal(usableTic({rt:[1,2],tic:new Float64Array([0,5])}),true);
+""")
+
+
+BROWSER = r"""
+import assert from "node:assert/strict";
+const addEventListener = () => {}, S = {}, E = {panels:[]}, pnlGap = () => 6;
+const window = {ticSpecHeights: () => [120,140]}, I18N = {fix: String, t: (_, v = {}) => v.prec ?? v.rt};
+const M = {l:66,r:14,t:14,b:40}, PAL = ["blue"], ecss = () => "red", fz = () => 1;
+const fmt = String, YT_I = "Intensity", setup = () => ({g:context,W:640,H:140});
+const axes = (g,w,h,x0,x1,ymax,fmt,o) => {
+  assert.equal(o.xt,"m/z"); assert.equal(o.yt,YT_I);
+  return {X:x=>x,Y:y=>y};
+};
+const plots = [];
+const drawSpec = {sticks(g,d,v) {plots.push([d.h.level,v.color,v.vis1]);}};
+const context = new Proxy({}, {get: () => () => {}});
+function el(tag) {
+  return {tag, style:{}, addEventListener, removeEventListener() {}, removeAttribute() {}, setAttribute() {}, append(...nodes) {this.nodes = nodes;},
+    querySelector(t) {return this.nodes.find(x => x.tag === t);}, getContext: () => context,
+    remove() {this.isConnected = false;}, appendChild(e) {e.isConnected = true;}};
+}
+const fileBase = x => x, ctl = () => {}, draw = ctl, apply = ctl, uiSave = ctl;
+let frame;
+const FRAME = {next: cb => {frame = cb;}};
+const host = el("main"), document = {getElementById: () => host, createElement: el};
+"""

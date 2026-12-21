@@ -123,6 +123,7 @@
     "../../mzlab/web/tooltip.js",
     "../../mzlab/web/uv-azioni.js",
     "../../mzlab/web/hr.js",
+    "../../mzlab/web/composizione-voci.js",
     "../../mzlab/web/composizione.js",
     "../../mzlab/web/elementare.js",
     "../../mzlab/web/visualizza.js",

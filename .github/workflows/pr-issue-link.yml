@@ -1,0 +1,31 @@
+name: PR issue link
+# Report mode (PR-ISSUE-LINK, #6087): a warning and a summary line, never a red check.
+# It reads the PR body through the API and runs the tool from the default branch, so no PR code runs here.
+on:
+  pull_request:
+    types: [opened, reopened, edited, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-issue-link-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/pr_issue_link.py
+          sparse-checkout-cone-mode: false
+      - name: Look for the issue link
+        if: hashFiles('tools/pr_issue_link.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/pr_issue_link.py --repo "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}" --annotate | tee -a "$GITHUB_STEP_SUMMARY"

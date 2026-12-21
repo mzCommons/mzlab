@@ -154,6 +154,7 @@ def test_the_site_indexes_each_sample_like_the_cli(files, engine, name):
     assert p.returncode == 0, p.stderr[-1500:]
     cache = engine / f"cache_{name}"
     q = subprocess.run([str(cli_bin()), "file", "index", str(src), "--cache", str(cache)], capture_output=True, encoding="utf-8")
-    assert q.returncode == 0, q.stderr[-1500:]
+    # exit 3 = a named partial read (a sample with damaged parts); the index is still written
+    assert q.returncode == 0 or (q.returncode == 3 and "warn." in q.stderr), q.stderr[-1500:]
     key = json.loads(q.stdout)["files"][0]["key"]
     assert out.read_bytes() == (cache / key).read_bytes()

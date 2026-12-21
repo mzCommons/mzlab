@@ -1,5 +1,5 @@
 //! `mzlab-cli lib default`: which spectral-library packages to download for these files (`lib-default/1`). The MS2 scans of each file are counted by polarity
-//! and `mzlab_lib::pick` chooses against the catalogue, the same function the site and the app call for the button «Download recommended libraries».
+//! and `mzlab_lib::pick` chooses against the catalogue, the same function the site and the app call for the button "Download recommended libraries".
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,7 @@ use crate::extract::{self, Parsed};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli lib default: the library packages to download by default for these files, as JSON (lib-default/1: `polarity` pos, neg, both or none,
-`reason`, `ms2_scans` by polarity, `gc_ei`, `packages` with `size_bytes`, `total_bytes`), the same choice as the button «Download recommended libraries» of the site and the app.
+`reason`, `ms2_scans` by polarity, `gc_ei`, `packages` with `size_bytes`, `total_bytes`), the same choice as the button \"Download recommended libraries\" of the site and the app.
 
 usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
 
@@ -19,7 +19,7 @@ usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
   --catalog PATH  `static/librerie/catalogo.json` of the site (a file, or an https address that is read with one GET and nothing else sent)
   --dry-run       this command only says what would be downloaded; with it nothing is written, not even --out (the answer goes to stdout)
   --out PATH      write there instead of the standard output
-exit codes: 0 answered, 2 usage, 3 a file was read only in part (the answer is still whole on stdout), 4 a file or the catalogue is missing, not readable or not a libraries/2 catalogue, 6 --out not writable";
+exit codes: 0 answered, 2 usage, 3 a file was read only in part (the answer is still whole on stdout), 4 a file or the catalog is missing, not readable or not a libraries/2 catalog, 6 --out not writable";
 
 const VALUES: &[&str] = &["--catalog", "--out"];
 const FLAGS: &[&str] = &["--dry-run"];

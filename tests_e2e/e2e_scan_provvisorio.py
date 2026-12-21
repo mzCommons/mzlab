@@ -51,9 +51,10 @@ def apex_then_cursor():
             near = min(st["rt"], key=lambda t: abs(t - far))
             assert h2["rt"] == near and h2["level"] == 1 and h2["n"] > 0, f"the cursor reads the survey scan nearest to its time: {h2} vs {near}"
             assert not pg.evaluate("!!S.sess") and pg.evaluate("window.__held"), "the file opened although its index was held back"
-            pg.evaluate("window.__go()")
+            pg.evaluate("window.__survey = document.querySelector('#scanprov canvas'); window.__go()")
             open_first(pg); ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
+            assert pg.evaluate("E.panels.some(p => p.type === 'spec' && p.cv === window.__survey)"), "the indexed survey must reuse the preview canvas"
             assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
     finally:
         r.close()

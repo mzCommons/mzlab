@@ -13,8 +13,8 @@ usage: mzlab-cli mol fukui REQUEST.json|- [--out PATH]
                 \"water\" (default false) turns on the implicit water of ALPB; - reads the standard input
   --out PATH    write there instead of the standard output
 
-The geometry is used as it is: nothing is added, repaired or optimised, and mzLab builds no 3D shape here. A record that is not a neutral closed-shell
-molecule of H, C, N, O, F, Si, P, S, Cl, Br or I, that has a flat stereo centre or a twisted double bond, or that has wrong bonds, is refused with
+The geometry is used as it is: nothing is added, repaired or optimized, and mzLab builds no 3D shape here. A record that is not a neutral closed-shell
+molecule of H, C, N, O, F, Si, P, S, Cl, Br or I, that has a flat stereo center or a twisted double bond, or that has wrong bonds, is refused with
 the atom (1-based) to look at. The answer lists, for every atom in the order of the molfile (0-based \"i\"), the charges q of N, N+1 and N-1,
 f_plus, f_zero and f_minus; \"energy_eh\" and \"scc\" give the three energies and the iterations. A state that does not converge is an error.";
 

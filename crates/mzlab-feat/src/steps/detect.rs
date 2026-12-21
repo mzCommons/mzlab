@@ -75,11 +75,11 @@ pub(super) fn estimate() -> Step {
     }
 }
 
-/// The switch of the unit-resolution screening (`lrscreen`).
+/// The switch of the profile guard (`lrscreen`, unit and high resolution).
 fn centroid_param() -> Param {
     Param::choice("centroid", "Centroid profile scans", &["auto", "on", "off"])
         .default_str("auto")
-        .doc("Unit resolution only: auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting; on does it for every unit-resolution file, off detects the profile points as they are. High-resolution files are never centroided here")
+        .doc("auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; on does it for every file with profile scans; off detects the profile points as they are")
         .tip("auto centroids mostly-profile files before detecting; on forces it, off keeps profile points.")
         .advanced()
 }

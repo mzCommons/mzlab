@@ -102,12 +102,12 @@ const DDA = (() => {
   }
 
   // ---------------------------------------------------------------- creation
-  function make(/** @type {Pannello} */ c, /** @type {Bag} */ s1) {
+  function make(/** @type {Pannello} */ c, /** @type {Bag} */ s1, /** @type {HTMLCanvasElement | undefined} */ cv = undefined) {
     try {
       const f = E.files[s1.k]; if (!trio(f) || f.kind !== "full") return null;
       const f2 = ms2Item(f); if (!f2) return null;
       if (byId(s1.duo)) return byId(s1.duo);
-      const s2 = addPanel("spec", { tab: s1.tab, level: 2, k: f2.k, dda: s1.id, dock: s1.id, sid: null, ion: null, title: "MS2", x: 0, y: s1.y, w: s1.w, h: s1.h, full: true });
+      const s2 = addPanel("spec", { cv, tab: s1.tab, level: 2, k: f2.k, dda: s1.id, dock: s1.id, sid: null, ion: null, title: "MS2", x: 0, y: s1.y, w: s1.w, h: s1.h, full: true });
       s1.duo = s2.id;
       stackAfter(s2, s1); relayout(); fitHost();
       ctl(c); preload(f.k).then(() => { draw(c); draw(s1); });

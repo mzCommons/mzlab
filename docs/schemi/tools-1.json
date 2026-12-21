@@ -1159,7 +1159,7 @@
                   {
                     "enum":["auto","on","off"],
                     "default":"auto",
-                    "description":"Unit resolution only: auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting; on does it for every unit-resolution file, off detects the profile points as they are. High-resolution files are never centroided here"
+                    "description":"auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; on does it for every file with profile scans; off detects the profile points as they are"
                   },
                   {
                     "enum":["averagine","grouper","finder"],

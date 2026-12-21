@@ -16,7 +16,7 @@ usage: mzlab-cli spectrum link DECISIONS.json --row N --file NAME --precursor MZ
   DECISIONS.json  the decisions so far (an earlier ms2links/1 result works too); a missing file starts an empty list
   --row N         row id of the feature table; --file NAME the MS2 file as the step names it; --precursor MZ its precursor
   --unlink        take the links of the row to that file away (default: link the file's MS2 to the row)
-  --ce V          only this collision energy (default: every CE); --rt MIN centre of the RT window of a link (default: the row RT)
+  --ce V          only this collision energy (default: every CE); --rt MIN center of the RT window of a link (default: the row RT)
   --out PATH      write there instead of the standard output (never over DECISIONS.json: an input is never overwritten)
 
 Every decision is recorded with actor user. Exit codes: 0 written; 2 usage or a bad decision (err.ms2links.decision); 4 unreadable file; 6 output.";

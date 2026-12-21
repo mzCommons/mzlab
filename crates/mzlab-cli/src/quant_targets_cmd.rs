@@ -28,7 +28,7 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
   --offset         m/z offset (observed - true): 0 (default), a number of Da (|D| <= 0.6), auto (measured per file and polarity on the first
                    standard/parent row; none: 0, logged) or auto:MZ[@RT] (measured on that ion)
   --rt-ref         keep the RT windows on an internal reference when batches drift: off (default), auto (first standard/parent row) or a
-                   target id, each with @RT where it is expected (else its window centre); per file every window moves by the apex found
+                   target id, each with @RT where it is expected (else its window center); per file every window moves by the apex found
                    minus that (never on a weak peak), written in the rt_shift_min column and the log; the search half-width is rt_span (0.6 min)
   --sample LIST    the samples to integrate of every input with several (a .wiff): ids as `sample list` gives them, `1,3,5` or `2-4`; each becomes one
                    file of the table, named by its sample name (the file name only breaks a tie; stderr says how each name was made, --dry-run and

@@ -7,7 +7,7 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
                            [--ions [--scan-type ems|epi|q1|sim|other] [--set fill_ms|dwell_ms|scan_s|step_da|mass_lo|mass_hi=V...]]
 
   --mz LIST   the ions' m/z, one or several separated by commas; one gives trace/1, several give trace-set/1 (a trace/1 per ion, in the order given)
-  --sweep S   LO:HI:STEP, the centres LO+i*STEP (at most 20000): the bytes of --mz with that list, in one call; --tol defaults to STEP/2 da
+  --sweep S   LO:HI:STEP, the centers LO+i*STEP (at most 20000): the bytes of --mz with that list, in one call; --tol defaults to STEP/2 da
   --ppm P     half-window in ppm of each m/z; --da D half-window in Da; --tol P ppm or D da (a suffix ppm or da is required); one of the three (required with --mz)
   --smooth K  smooth every trace with the engine's filter before the window is cut: 3 (1-2-1) or 5 (1-4-6-4-1); the evidence names it
   --rt A,B    keep the points with A <= rt <= B (minutes)
@@ -16,7 +16,7 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --whole     every point, no cap; not with --n
   --ms-level N the level of the scans summed (default 1)
   --polarity  the + or - part of a mixed-polarity file (a file with no such part gives an empty trace, counted in the evidence)
-  --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows centre on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion;
+  --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows center on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion;
               +:SPEC,-:SPEC gives one per polarity (that of --polarity, else of the file's scans: a file with both needs --polarity, exit 2)
   --rt-ref    an internal RT reference: the tallest peak of ion MZ within RT +- S min (default 0.6) gives the shift of the file (apex - RT) and every RT is
               written in its frame (rt - shift, --rt cuts that frame); a weak, clipped (edge) or ambiguous (second peak >= half) reference moves nothing;
