@@ -11,9 +11,6 @@ const T = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a), 
 const st = p => { let s = S.get(p); if (!s) S.set(p, s = { key: "", state: "idle", hit: null, t: 0 }); return s; };
 /** a spectrum panel of MS² or deeper, one scan or one average (not an overlay of files) @param {any} p */
 const on = p => !!p && p.type === "spec" && !p.uv && p.level > 1;
-/** @param {any} p */
-const refresh = p => { if (p.el && typeof AZIONI !== "undefined") AZIONI.refresh({ view: "spec", p }); };
-
 /** the answer for the scan on show: null while it is asked or when nothing applies @param {any} p */
 const hit = p => { const s = S.get(p); return s && s.state === "hit" ? s.hit : null; };
 /** grey (aria-disabled) with a reason: no library installed, or no precursor @param {any} p */
@@ -32,10 +29,24 @@ const chipTip = p => {
 
 /** the face of the button: the magnifier with bars, the word (the header hides it first when narrow) and, once the engine answered, the chip @param {any} p */
 const btn = p => { const c = chip(p); return IC + `<span class="libid-l">${T("libid.label")}</span>` + (c ? " " + c : ""); };
-/** the tooltip: the scores of the answer, else the reason when grey, else what the button does @param {any} p */
-const tip = p => chipTip(p) || reason(p) || T("libid.title");
-/** the accessible name: the action, then the answer when there is one @param {any} p */
-const al = p => T("libid.label") + (chipTip(p) ? ": " + chipTip(p) : "");
+/** the tooltip, also the accessible name (the word may be hidden): the action, then the scores of the answer, else the reason when grey, else what the button does @param {any} p */
+const tip = p => T("libid.label") + ": " + (chipTip(p) || reason(p) || T("libid.title"));
+
+/** the button of the header, made here and not in the button registry (nothing of it weighs on start-up): it goes before «⋯», one per panel @param {any} p */
+function paint(p) {
+  const tbs = p.el?.querySelector(".hd .tbs"); if (!tbs || !on(p)) return;
+  /** @type {any} */ let b = tbs.querySelector('[data-a="libid"]');
+  if (!b) {
+    b = document.createElement("button"); b.type = "button"; b.className = "bt libid"; b.dataset.a = "libid";
+    b.addEventListener("click", () => press(p));
+    tbs.insertBefore(b, tbs.querySelector('[data-a="more"]'));
+  }
+  const html = btn(p), t = tip(p);
+  if (b._h !== html) { b._h = html; b.innerHTML = html; }
+  b.setAttribute("aria-disabled", String(!!reason(p)));
+  if (b.title !== t) { b.title = t; b.setAttribute("aria-label", t); }
+}
+const refresh = paint;
 
 /** ask the engine for the first answer of the scan `key` (a newer scan or a closed panel drops it) @param {any} p @param {St} s @param {string} key */
 async function ask(p, s, key) {
@@ -58,7 +69,9 @@ async function ask(p, s, key) {
 
 /** called after each drawing of a spectrum panel: a new scan (or average) starts a search after a short wait, the same scan does nothing @param {any} p */
 function sync(p) {
-  if (!on(p) || !W.LIB) return;
+  if (!on(p)) return;
+  paint(p);
+  if (!W.LIB) return;
   const a = p._a, d = a && a.data && a.data.length === 1 ? a.data[0].d : null;
   if (!d || d.diff || !d.mz || !d.mz.length) return;
   const s = st(p), y = d.y0 || d.y, key = JSON.stringify([p.sid, d.sid, p.si, p.avg, p.r0, p.r1, p.filt, p.prec, d.prec, d.scan && d.scan.prec, d.mz.length, d.mz[0], y[0]]);
@@ -77,6 +90,6 @@ function press(p) {
   if (!on(p) || reason(p) === T("libid.noprec")) return;
   return /** @type {any} */ (window.LIB).searchFrom(p);
 }
-export { sync, press, hit, reason, on, btn, tip, al };
-W.SPIDENT = { sync, press, hit, reason, on, btn, tip, al };
-if (typeof E !== "undefined" && typeof AZIONI !== "undefined") for (const p of E.panels) if (on(p)) { sync(p); refresh(p); }      // panels drawn before the module came in
+export { sync, press, hit, reason, on, btn, tip };
+W.SPIDENT = { sync, press, hit, reason, on, btn, tip };
+if (typeof E !== "undefined") for (const p of E.panels) if (on(p)) sync(p);      // panels drawn before the module came in

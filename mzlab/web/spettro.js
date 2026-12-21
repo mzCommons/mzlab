@@ -250,7 +250,7 @@ function scanLine(p, data, d0) {
 let ms2Annotations;
 /** @param {Pannello} p */
 function ms2Prepare(p) {
-  if (window.SPIDENT) SPIDENT.sync(p);      // the first library answer of an MS² or deeper spectrum follows the scan (spettro-ident.js)
+  if (p.level > 1) window.SPIDENT ? SPIDENT.sync(p) : loadScript("m:spettro-ident.js");      // «Identify in library» and its first answer follow the scan (spettro-ident.js, loaded with the first MS² panel)
   if (p.level !== 2 || p.uv) return;
   if (ms2Annotations) return ms2Annotations.prepare(p);
   const a = p._a, token = p._tok;

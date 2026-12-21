@@ -310,7 +310,7 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
       const td = add(tr,"td",line[c]);
       td.hidden = hidden.has(c);
       td.tabIndex = -1;      // reached with the arrow keys; Enter copies the value
-      if (c === 1) td.dataset.full = result.full(j);
+      if (c === 1) td.dataset.full = I18N.sciE((x.d.y0 || x.d.y)[j], 5);
       if (c === 2) td.style.setProperty("--relative", line[c]+"%");
     }
   });

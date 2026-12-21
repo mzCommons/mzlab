@@ -27,9 +27,9 @@ def no_library(page):
     box = page.locator(BTN)
     box.wait_for(state="visible", timeout=10000)
     wait_for_js(page, "(() => { const b = _ms2.el.querySelector('.hd [data-a=libid]'); return b && b.getAttribute('aria-disabled') === 'true'; })()")
-    assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').title") == page.evaluate("I18N.t('libid.nolib')")
+    assert page.evaluate("I18N.t('libid.nolib')") in page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').title")
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').textContent.trim()") == "Identify in library"
-    assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-label')") == "Identify in library"
+    assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-label')").startswith("Identify in library")
     assert not page.evaluate("!!_ms2.el.querySelector('.hd [data-a=libid] .libid-name')"), "no answer without a library"
     assert not page.evaluate("!!_ms1.el.querySelector('.hd [data-a=libid]:not([hidden])')"), "a survey spectrum has no such button"
     box.click(force=True)      # Playwright treats aria-disabled as not enabled; a person can click it
@@ -73,9 +73,9 @@ def narrow(page):
 
 
 def levels(page):
-    a = "AZIONI.get('panel.libid')"
-    assert page.evaluate(f"[1, 2, 3, 4].map(level => !!{a}.available({{p: {{level, uv: false}}}}))") == [False, True, True, True]
-    assert not page.evaluate(f"{a}.available({{p: {{level: 2, uv: true}}}})")
+    q = "[1, 2, 3, 4].map(level => SPIDENT.on({type: 'spec', uv: false, level}))"
+    assert page.evaluate(q) == [False, True, True, True]
+    assert not page.evaluate("SPIDENT.on({type: 'spec', uv: true, level: 2})")
     assert page.evaluate("[2, 3, 4].map(level => AZIONI.get('spec.lib').visible({p: {level, uv: false}}))") == [True, True, True]
 
 

@@ -16,7 +16,7 @@
     ic("1.5", '<path d="M2 13.5h12M5 13.5V8M11.5 13.5V9"/><path d="M2.8 2.5h4.4L5 6.2z" fill="currentColor"/><path d="M9.3 3.5h4.4l-2.2 3.7z" stroke-linejoin="round"/>')];
   const shift = (/** @type {Ctx} */ c) => !!(c.e && c.e.shiftKey), uv = (/** @type {Ctx} */ c) => !!c.p.uv, xw = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.press(c.p, shift(c))), lens = (/** @type {Ctx} */ c) => !!window.XICBTN && XICBTN.lens.ok(c.p);
   const pop = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.pop(c.p, c.b)), B = ' type="button"', P = ' aria-haspopup="dialog"';
-  const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n], SI = () => W("SPIDENT"), SX = (/** @type {string} */ f, /** @type {any} */ d = null) => (/** @type {Ctx} */ c) => SI()?.[f](c.p) ?? d;
+  const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n];
   const mode = (/** @type {string} */ m) => (/** @type {Ctx} */ c) => c.p._mode(m);
   const XU = (/** @type {Ctx} */ c) => window.XICBTN ? XICBTN.ui(c.p) : { vis: !c.p.uv, off: false, pend: false, tip: T("xicbtn.title"), ion: null };   // the XIC button of a spectrum (xic-spettro.js)
   const zoomed = (/** @type {Ctx} */ c) => !!(c.p._a && (c.p.zoom || c.p.zoomY)), full = (/** @type {Ctx} */ c) => !!c.p.el?.classList.contains("max"), dw = (/** @type {Ctx} */ c) => c.p._dwUi;
@@ -60,9 +60,6 @@
     ["xicp", ["spec"], "e", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, checked: c => uv(c) ? !!UIP.uvLens : !!UIP.xicLens && lens(c), available: c => uv(c) || lens(c), tip: c => T(uv(c) ? "xiclens.uvtoggle" : "xiclens.toggle"), run: c => uv(c) ? XICBTN.setUvLens(!UIP.uvLens) : XICBTN.setLens(!UIP.xicLens) }],      // in the spectrum header, not in the shared bar (owner, 11 Dec); on a UV spectrum it is the chromatogram lens
     ["xicf", ["spec"], "e", "xiclens.fullrun", "=", IC_FULLRUN, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => window.XICLENS ? XICLENS.isFull() : !!UIP.xicFull, available: lens, run: () => XICBTN.setFull(!(window.XICLENS ? XICLENS.isFull() : UIP.xicFull)) }],      // peak window / whole run of the lens, reachable while the lens is off
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
-    // «Identify in library» and the first answer (spettro-ident.js): in every MS² and deeper spectrum header, grey with its reason, never hidden; the chip appears when the engine answered
-    // «Identify in library» and its first answer: thin rows; the module (spettro-ident.js) holds the icon, the texts and the logic and loads with the first MS² panel
-    ["libid", ["spec"], "e", "libid.title", "", c => SI()?.btn(c.p) ?? (loadScript("m:spettro-ident.js"), ""), "bt libid", { at: B, available: c => c.p.level > 1 && !c.p.uv, ad: SX("reason"), tip: SX("tip", ""), al: SX("al", ""), run: SX("press") }],
     ["more", ALL, "e", "panel.more.title", "=", () => typeof AZIONI_ICONE === "undefined" ? "⋯" : AZIONI_ICONE.svg("gear"), "bt hmb", { at: B + ' hidden aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
     ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "=", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],

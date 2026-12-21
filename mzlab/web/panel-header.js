@@ -28,8 +28,7 @@ function fitHd(/** @type {Pannello} */ p) {
     const c = el.querySelector(".ctl");
     const over = () => hdOver(hd, c);
     if (!over()) return;
-    hd.classList.add("hd-ico");      // first the word of «Identify in library» goes (its icon stays); only then do controls move into «⋯»
-    if (!over()) return;
+    hd.classList.add("hd-ico"); if (!over()) return;      // first the word of «Identify in library» goes (its icon stays); only then do controls move into «⋯»
     mb.hidden = false;
     const cands = [...el.querySelectorAll(".bnl, .tbs > .xbp")], kids = c ? [...c.children].slice(1).reverse() : [];   // the lens toggles of the spectrum header fold into «⋯» (touch: 44 px each)
     const list = [...cands, ...kids], w = list.map(n => n.hidden ? 0 : n.offsetWidth), gone = /** @type {HTMLElement[]} */ ([]);
