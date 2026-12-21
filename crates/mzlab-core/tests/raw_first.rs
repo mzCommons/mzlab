@@ -205,11 +205,22 @@ fn first_dependent_without_trailer_matches_final_parent_and_points() {
 
 // Two survey scans followed by one product: a trailer can name the earlier survey as master.
 fn with_master(master: i32, positive: bool, dependent: bool) -> Vec<u8> {
+    product_fixture(master, positive, dependent, [0.1, 0.2, 0.3], 1.0)
+}
+
+fn product_fixture(
+    master: i32,
+    positive: bool,
+    dependent: bool,
+    times: [f64; 3],
+    width: f64,
+) -> Vec<u8> {
     use mzlab_rawsynth::{Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, RawWriter};
     let mut writer = RawWriter::memory(66, "synthetic");
     let mut ms = writer.ms();
     let survey = Event::ftms_full(false, 100.0, 800.0, 4.0e12);
     let mut product = Event::ftms_ms2(250.0, 100.0, 400.0, 4.0e12);
+    product.precursors[0].width = width;
     product.positive = positive;
     product.dependent = dependent;
     let events = [&survey, &survey, &product];
@@ -222,7 +233,7 @@ fn with_master(master: i32, positive: bool, dependent: bool) -> Vec<u8> {
             ..FtPacket::default()
         };
         let row = IndexRow {
-            rt: 0.1 * (k + 1) as f64,
+            rt: times[k],
             tic: 300.0,
             base_intensity: 200.0,
             base_mz: 250.0,
@@ -240,7 +251,7 @@ fn with_master(master: i32, positive: bool, dependent: bool) -> Vec<u8> {
             (ty, "Master Index:".into()),
         ],
         instrument: Instrument::EXPLORIS,
-        times: (0.1, 0.3),
+        times: (times[0], times[2]),
         mass: (100.0, 800.0),
     };
     ms.finish(
@@ -323,4 +334,37 @@ fn the_first_window_of_every_raw_is_the_reader_s() {
         fast += usize::from(ok);
     }
     assert!(fast > 0, "no file took the one-read path");
+}
+
+#[test]
+fn equal_survey_times_do_not_override_the_physical_master() {
+    let times = [0.1, 0.1, 0.2];
+    let bytes = product_fixture(2, true, true, times, 1.0);
+    let mut warm = Warm::open(dataset(&bytes), &mut |_, _| {}).unwrap();
+    assert!(warm.child(0).is_none());
+    let child = warm.child(1).unwrap();
+    let (h, points) = unpack(&child);
+    let mut reader = readers::open(dataset(&bytes), &Limits::sito()).unwrap();
+    let table = mzlab_core::mzidx_reader::righe(&mut *reader, 0).unwrap();
+    let rows: serde_json::Value = serde_json::from_str(&table.rows_json()).unwrap();
+    assert_eq!(h["parent"], 1);
+    assert_eq!(rows[2][10], h["parent"]);
+    assert_eq!(h["k"], 2);
+    assert_eq!(
+        points,
+        unpack(&early_scan::bytes(&mut *reader, 0, 2).unwrap()).1
+    );
+    let different = product_fixture(1, true, true, times, 1.0);
+    let mut other = Warm::open(dataset(&different), &mut |_, _| {}).unwrap();
+    assert!(other.child(1).is_none());
+}
+
+#[test]
+fn an_isolation_interval_reaching_zero_cannot_be_previewed() {
+    for width in [500.0, 501.0] {
+        let bytes = product_fixture(2, true, true, [0.1, 0.2, 0.3], width);
+        let mut warm = Warm::open(dataset(&bytes), &mut |_, _| {}).unwrap();
+        assert!(warm.child(1).is_none());
+        assert!(warm.child(usize::MAX).is_none());
+    }
 }
