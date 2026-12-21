@@ -255,6 +255,7 @@
   },
   "PRIVACY-LOCAL-CANARY": {
     "branch": "claude/privacy-local-canary",
+    "checkout": "20fc88b261da4418a90edaf149026325",
     "created": 1797847651,
     "expires": 1797876451,
     "lease": 28800,
