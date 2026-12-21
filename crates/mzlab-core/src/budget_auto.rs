@@ -214,7 +214,7 @@ pub fn share_mb(auto_mb: f64, workers: usize) -> f64 {
 pub const CONVERT_JOB_MB: f64 = 128.0;
 
 /// Most threads a native job pool takes, whatever the machine has.
-pub const THREADS_MAX: usize = 16;
+pub const THREADS_MAX: usize = 4;
 /// Memory in MB each pool thread needs at least from the native budget (an index builder or a Flow step at its smallest share).
 pub const THREAD_MB: f64 = 256.0;
 
