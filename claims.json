@@ -61,6 +61,7 @@
   },
   "CONT-TABLE-TAG": {
     "branch": "claude/cont-table-tag",
+    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
     "created": 1797854644,
     "expires": 1797883444,
     "lease": 28800,
