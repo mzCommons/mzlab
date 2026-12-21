@@ -19,7 +19,7 @@ ARC = """e=>{
          w:a.borderLeftWidth,radius:(framed?face:getComputedStyle(e)).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
          extent:a.width,curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
 }"""
-# A panel draws its bar with its own border (app-side-panels.css): the 1px left border in the bar colour plus a 2px inset shadow, so the bar follows the rounded corners.
+# A panel draws its bar with its own border (app-side-panels.css): the 1px left border in the bar colour plus a 1px inset shadow, so the bar follows the rounded corners.
 PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after');
  const on=/inset/.test(cs.boxShadow)&&cs.borderLeftColor!==cs.borderTopColor;
  return {shown:on,w:(cs.boxShadow.match(/(-?[0-9.]+)px (-?[0-9.]+)px/)||[]).slice(1,3).join(' '),radius:cs.borderTopLeftRadius,bc:cs.borderLeftColor,col:cs.borderLeftColor,after:a.content,
@@ -27,8 +27,8 @@ PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.queryS
  x:Math.round((h.left-r.left)*10)/10,out:cs.outlineStyle}})""")
 
 def check_bar(q):
-    # 3px bar = 1px left border in the bar colour + 2px inset shadow, following the 6px outer radius: no ::after, the 1px card border stays on the other sides
-    assert q["shown"] and q["w"] == "2 0" and q["radius"] == "6px", q
+    # 3px bar = 1px left border in the bar colour + 1px inset shadow (2px bar in all, as before), following the 6px outer radius: no ::after, the 1px card border stays on the other sides
+    assert q["shown"] and q["w"] == "1 0" and q["radius"] == "6px", q
     assert q["bc"] != "rgba(0, 0, 0, 0)" and q["bw"] == "1px" and q["after"] in ("none", "normal"), q
 
 def check_arc(q, width="2px", inset="0px"):
@@ -67,8 +67,8 @@ try:
                 assert len({q["x"] for q in ps}) == 1, ("content moved", ps)
                 if shots: pg.screenshot(path=f"{shots}/barra-{theme}.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
             return f
-        step("light: active bar 3px, content does not move", check("light"))
-        step("dark: active bar 3px, content does not move", check("dark"))
+        step("light: active bar 2px, content does not move", check("light"))
+        step("dark: active bar 2px, content does not move", check("dark"))
         def toolbar():
             bar = pg.locator("#pbar")
             size, old = pg.viewport_size, pg.evaluate("scrollY")
@@ -89,7 +89,7 @@ try:
                 frames(pg, 3)
         step("shared toolbar keeps its rounded corners and accent while scrolling", toolbar)
         def pair():
-            # paired panels: the same 3px bar in the one accent colour for every pair (no per-pair colour); the hover highlight adds no outline (one indication only: the bar)
+            # paired panels: the same 2px bar in the one accent colour for every pair (no per-pair colour); the hover highlight adds no outline (one indication only: the bar)
             pg.evaluate("document.querySelectorAll('.pnl').forEach((e,i)=>{e.dataset.pair=String(i+1)})"); pg.evaluate("document.querySelector('.pnl').classList.add('pair-hi')"); frames(pg, 2)
             ps = pg.evaluate(PANELS)
             for q in ps: check_bar(q)
@@ -98,7 +98,7 @@ try:
             assert len(cols) == 1, ("pair bars differ in colour", ps)
             assert len({q["x"] for q in ps}) == 1, ("content moved with the pair bar", ps)
             if shots: pg.screenshot(path=f"{shots}/barra-pair.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
-        step("pair bars 3px, no outline on the hover highlight", pair)
+        step("pair bars 2px, no outline on the hover highlight", pair)
         def nounderline():
             # file names in the list (they contain "_"): no underline in any state, the active row stays bold
             drawer(pg, "file", pin=True); frames(pg, 2)

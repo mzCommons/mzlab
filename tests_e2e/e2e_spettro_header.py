@@ -50,7 +50,7 @@ try:
         def active():
             pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))")
             st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e); return [c.outlineStyle, c.borderLeftWidth, c.borderLeftColor !== c.borderTopColor, /inset/.test(c.boxShadow), getComputedStyle(e, '::after').content]; })()")
-            # the side bar of the active (or paired) panel is its 1 px left border in the bar colour plus a 2 px inset shadow (app-side-panels.css), so it follows the corner radius; no frame around the panel
+            # the side bar of the active (or paired) panel is its 1 px left border in the bar colour plus a 1 px inset shadow (app-side-panels.css), so it follows the corner radius; no frame around the panel
             assert st[0] == "none" and st[1] == "1px" and st[2] and st[3] and st[4] in ("none", "normal"), st
         step("the active panel has no frame, a bar on the left", active)
 finally:

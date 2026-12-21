@@ -81,10 +81,10 @@ body.sb-resizing{-webkit-user-select:none!important;user-select:none!important;c
  content:"";position:absolute;pointer-events:none;inset:0 auto 0 0;width:6px;box-sizing:border-box;
  border-left:2px solid var(--pc,var(--accent));border-radius:5px 0 0 5px
 }
-/* A panel draws its bar with its own border: the 1 px left border takes the bar colour and an inset shadow adds 2 px inside, so the bar keeps the rounded outer edge of the panel and tapers into the top and bottom borders (no gap, no white wedge, no line running past the corner). */
-.pnl:is(.act,[data-pair]){--edge:var(--pc,var(--accent));border-left-color:var(--edge);box-shadow:inset 2px 0 0 var(--edge),0 1px 4px rgba(60,50,20,.08)}
-.pnl.drag:is(.act,[data-pair]){box-shadow:inset 2px 0 0 var(--edge),0 6px 18px rgba(30,40,60,.25)}
-.pnl.max:is(.act,[data-pair]){box-shadow:inset 2px 0 0 var(--edge),0 8px 30px rgba(0,0,0,.25)}
+/* A panel draws its bar with its own border: the 1 px left border takes the bar colour and an inset shadow adds 1 px inside, 2 px in all like the bar it replaces, so the bar keeps the rounded outer edge of the panel and tapers into the top and bottom borders (no gap, no white wedge, no line running past the corner). */
+.pnl:is(.act,[data-pair]){--edge:var(--pc,var(--accent));border-left-color:var(--edge);box-shadow:inset 1px 0 0 var(--edge),0 1px 4px rgba(60,50,20,.08)}
+.pnl.drag:is(.act,[data-pair]){box-shadow:inset 1px 0 0 var(--edge),0 6px 18px rgba(30,40,60,.25)}
+.pnl.max:is(.act,[data-pair]){box-shadow:inset 1px 0 0 var(--edge),0 8px 30px rgba(0,0,0,.25)}
 .pnl[data-pair]:not(.act){--edge:color-mix(in srgb,var(--pc,var(--accent)) 40%,var(--line))}
 .fl.cur:not(.pr)::after{border-left-width:3px;width:7px;border-color:var(--accent);border-radius:6px 0 0 6px}
 #inf-tree tbody tr[aria-selected=true] td:first-child,.manint tr[data-org="unmatched"]>th[scope=row]{position:relative}
