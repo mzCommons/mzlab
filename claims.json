@@ -102,6 +102,17 @@
     ],
     "seen": 1797869682
   },
+  "MZPEAK-PREBUILT": {
+    "branch": "claude/mzpeak-prebuilt",
+    "created": 1797869698,
+    "expires": 1797898498,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tools/ci_prebuilt.py"
+    ],
+    "seen": 1797869698
+  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
