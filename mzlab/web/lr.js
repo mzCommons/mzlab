@@ -30,6 +30,11 @@ import { retryLost } from "./engine-recupera.js";
 
 /** @type {Map<string, any>} */
 const earlyTics = new Map();
+async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
+  const apex = earlyTics.get(name)?.apex;
+  if (apex) return q.k == null && q.parent == null && q.rt === apex.rt ? apex.buf : null;
+  return rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null);
+}
 
 // the warm-up (riscalda.js) asks the engine to copy and index a file of the pointed folder ahead; the answer says why it did nothing, if so. Never an error for the page.
 async function warmRun(rpc, n, blob) {
@@ -59,7 +64,8 @@ function copiesOf() {
 const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @type {string | undefined} */ phase, /** @type {any} */ p = {}) => {
   if (p && p.early_tic) earlyTics.set(name, p.early_tic);
   if (phase === "open" || frac >= 1) earlyTics.delete(name);
-  window.dispatchEvent(new CustomEvent("mzlab-index", { detail: { name, frac, phase, done: p.done || 0, total: p.total || 0, linear: !!p.linear, wait: !!p.wait, copies: p.copies || 0, early_tic: p.early_tic || null } }));
+  const trace = p.early_tic;
+  window.dispatchEvent(new CustomEvent("mzlab-index", { detail: { name, frac, phase, done: p.done || 0, total: p.total || 0, linear: !!p.linear, wait: !!p.wait, copies: p.copies || 0, early_tic: trace?.apex ? { rt: trace.rt, y: trace.y, tic: trace.tic } : trace || null } }));
 };
 /** an mzML's whole-file fraction from its stage (mzmlFrac, progresso.js: each stage weighs its measured cost); a stage it does not know (a queued notice) counts as nothing */
 const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type {number} */ local) => { const f = /** @type {any} */ (globalThis).mzmlFrac; return f ? f(size, phase, local) : 0; };
@@ -73,7 +79,7 @@ export function createLr({ rb, notify = () => {} }) {
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
   const mr = createMethodRoutes({ rpc: m => rpc(m), json: (o, st) => json(o, st), items: () => items });      // the methods (.dam) and how the items were acquired
   const missing = new Map(), causes = new Map();      // name -> scans its index lacks (a truncated data file, `build_mzidx_native`) and why (`Losses::cause`: a .raw may hold them without their event; noteKey = the row text then, not a cut file): for the row of the loading, not part of the row of App.files()
-  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => ({ "warn.raw.eventsRefused": "conv.row.noEvent", "warn.raw.damaged": "conv.row.damaged", "warn.file.damaged": "conv.row.damaged", "warn.file.damagedTrace": "conv.row.damagedTrace", "warn.file.arrayWidth": "conv.row.arrayWidth", "warn.agilent.damaged": "conv.row.leftOut", "warn.bruker.noCalibration": "conv.row.noCalibration" })[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
+  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => ({ "warn.raw.eventsRefused": "conv.row.noEvent", "warn.raw.damaged": "conv.row.damaged", "warn.file.damaged": "conv.row.damaged", "warn.file.damagedTrace": "conv.row.damagedTrace", "warn.file.arrayWidth": "conv.row.arrayWidth", "warn.agilent.damaged": "conv.row.leftOut", "warn.bruker.noCalibration": "conv.row.noCalibration" })[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
   const rpc = async (msg, onp) => {
     const tr = /** @type {any} */ (window).MZLAB_TRACE, t0 = tr ? performance.now() : 0;      // tests: where the time goes
     const r = await rb.rpc(msg, onp);
