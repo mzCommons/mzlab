@@ -28,6 +28,15 @@ NBP.keep(nb(200));                                                       // both
 await snap("both_fail");
 NBP.done(nb(100));                                                       // a late answer for an older write changes nothing
 await snap("stale_answer");
+let saved;
+window.nbMerge = base => ({ ...base, ket: "current" });
+window.saveBlob = (blob, name) => { saved = { blob, name }; };
+const copy = body.children.find(c => c.id === "nb-lost").children[2].children[1];
+copy.onclick();
+out.copy = { name: saved.name, data: JSON.parse(await saved.blob.text()), dirty: R.dirtyIds() };
+window.saveBlob = () => { throw new Error("blocked"); };
+copy.onclick();
+out.downloadError = body.children.find(c => c.id === "nb-lost").children[1].textContent;
 let again = 0;
 globalThis.window.nbSave = async () => { again++; NBP.keep(nb(300)); };    // «Try again» while the quota still refuses
 body.children.find(c => c.id === "nb-lost").children[2].children[0].onclick();

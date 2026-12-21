@@ -161,6 +161,7 @@ const BARRA = (() => {
   // the commands of the 2D map (the list lives in mappa.js, one for the menu, the bar on the map and here) and the arrangement ones: only in the palette; added once, by BARRA.late() when mappa.js / arrange.js load after this file (first paint)
   const lateCmds = () => {
     const addCmd = (/** @type {any} */ c) => { if (!CMD.some(x => x.id === c.id)) CMD.push(c); };
+    (/** @type {any} */ (window).DRAW_CMDS || []).forEach((/** @type {any} */ c) => addCmd({ ...c, ic: () => IC(c.icon) }));      // Draw (disegno-riquadri.js): the cards of its Editor menu
     ["layoutsave", "layoutapply"].forEach(id => addCmd({ id, bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 7h11M7 7v6.5"/>'), visible: () => inData(), run: () => loadScript("m:view-layout.js").then(() => /** @type {any} */ (window).VIEWLAYOUT[id === "layoutsave" ? "save" : "open"]()) }));    // Save / Apply panel layout (view-layout.js)
     if (window.MAPPA) MAPPA.CMDS.filter((/** @type {Bag} */ c) => c.views.includes("map")).forEach((/** @type {Bag} */ c) => addCmd({ id: c.id, bar: false, group: "graphs", ic: () => MAPPA.SV(MAPPA.ICO[c.ic]), visible: () => inData() && MAPPA.paletteOk(c), run: () => MAPPA.paletteRun(c.id) }));
     // the arrangement of the panel in use (actions disp.* of actions/1, registered by arrange.js): only in the palette, for the active panel when the action applies to it

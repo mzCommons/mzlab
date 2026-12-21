@@ -69,8 +69,17 @@ function tips(/** @type {Element} */ side) {
 
 // Analysis modules mount independently, some on first use. Move only the incoming card,
 // leaving focus and any selection in existing controls intact.
-const order = ["anal-card", "prop-card", "sub-open", "sub-card", "cip-card", "chk-card", "ev-card"];
+const order = ["anal-card", "prop-card", "ev-card"];
+// The rarely used checks and settings live in the Editor menu at the bottom, not in the Structure panel: the modules still mount
+// their card after the analysis card, and it is moved here (in this order, after the editor tools).
+const editorCards = ["lb-card", "sub-open", "sub-card", "chk-card", "cip-card"];
 function placeCard(/** @type {HTMLElement} */ card) {
+  const body = document.getElementById("draw-editor-body"), at = editorCards.indexOf(card.id);
+  if (at >= 0 && body) {
+    const next = editorCards.slice(at + 1).map(id => body.querySelector(":scope > #" + id)).find(Boolean);
+    if (card.parentElement !== body || card.nextElementSibling !== (next || null)) body.insertBefore(card, next || null);
+    return;
+  }
   const panel = card.parentElement, index = order.indexOf(card.id);
   if (panel?.id !== "an-grp" || index < 0) return;
   const next = order.slice(index + 1).map(id => panel.querySelector("#" + id)).find(Boolean);
@@ -165,36 +174,28 @@ function mountTools(/** @type {Element} */ side) {
   }));
 }
 
-/** Editor and Labels are independent disclosures sharing the same space. */
+/** The Editor menu holds the editor tools, the labels of the drawing, the substructure search, the drawing check and the stereodescriptors. */
 function mountFooter(/** @type {Element} */ side) {
   const editor = side.querySelector("#draw-editor"), body = document.getElementById("draw-editor-body");
-  const labels = side.querySelector("#lb-card");
-  if (!(editor instanceof HTMLButtonElement) || !body || !labels) return;
+  if (!(editor instanceof HTMLButtonElement) || !body) return;
   // A legacy collapsed export card must not take away the only export button.
   setOpen(side.querySelector("#exp-card"), true);
   const showEditor = (/** @type {boolean} */ show) => {
     body.hidden = !show;
     editor.setAttribute("aria-expanded", String(show));
-    if (show) setOpen(labels, false);
   };
   editor.addEventListener("click", () => showEditor(body.hidden));
   document.addEventListener("pointerdown", e => {
     if (!body.hidden && e.target instanceof Element && !e.target.closest("#ed-grp")) showEditor(false);
   });
-  labels.addEventListener("click", () => showEditor(false));
   document.addEventListener("mzlab-card-open", e => {
     const card = /** @type {CustomEvent} */ (e).detail;
-    if (card === labels) showEditor(false);
-    else if (card instanceof Element && body.contains(card)) showEditor(true);
+    if (card instanceof Element && body.contains(card)) showEditor(true);
   });
+  document.addEventListener("mzlab-card-fold", e => { const card = /** @type {CustomEvent} */ (e).detail; if (card instanceof Element && body.contains(card)) showEditor(false); });
   side.addEventListener("keydown", e => {
     if (!(e instanceof KeyboardEvent) || e.key !== "Escape" || e.defaultPrevented || !(e.target instanceof Element)) return;
-    if (!body.hidden && e.target.closest("#ed-grp")) { showEditor(false); editor.focus(); }
-    else if (isOpen(labels) && labels.contains(e.target)) {
-      setOpen(labels, false, true);
-      const b = labels.querySelector(".rq-tg");
-      if (b instanceof HTMLElement) b.focus();
-    } else return;
+    if (!body.hidden && e.target.closest("#ed-grp")) { showEditor(false); editor.focus(); } else return;
     e.preventDefault(); e.stopPropagation();
   });
 }
@@ -205,7 +206,7 @@ export function mountCards() {
   if (!side || side.hasAttribute("data-rq")) return;
   side.setAttribute("data-rq", "1");
   side.querySelectorAll(".card").forEach((/** @type {Element} */ c) => { if (c instanceof HTMLElement) enhance(c); });
-  for (const id of [...order].reverse()) {
+  for (const id of [...order, ...editorCards].reverse()) {
     const card = document.getElementById(id);
     if (card) placeCard(card);
   }
@@ -281,3 +282,16 @@ masks.textContent = glyphs.map(([selector, path]) =>
   selector + "{--draw-icon:url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'><path d='" + path + "'/></svg>\")}"
 ).join("\n");
 document.head.append(masks);
+
+/** Palette commands (Ctrl/Cmd K) for the cards that live in the Editor menu: each shows the menu with its card open. Added to the bar's list by BARRA.late(). */
+const inDraw = () => typeof S !== "undefined" && S.view === "draw";
+function showCard(/** @type {string} */ id) {
+  const card = document.getElementById(id === "sub-card" && !document.getElementById(id) ? "sub-open" : id);
+  if (!card) return;
+  if (card.id === "sub-open") card.click(); else document.dispatchEvent(new CustomEvent("mzlab-card-open", { detail: card }));
+  /** @type {HTMLElement | null} */ (card.querySelector("button,summary,input") || (card.matches("button") ? card : null))?.focus();
+}
+/** @type {any} */ (window).DRAW_CMDS = [["dlabels", "lb-card", "M3 3h7l8 8-7 7-8-8zM7 7h.2"], ["dsub", "sub-card", "M3 6l6-3 6 3v7l-6 3-6-3zM14 13l4 5"],
+  ["dcheck", "chk-card", "M2 10l5 5L17 4"], ["dcip", "cip-card", "M10 2l8 15H2zM10 2v15M6 10h8"]]
+  .map(([id, card, path]) => ({ id, bar: false, group: "tools", icon: `<path transform="scale(.8)" d="${path}"/>`, visible: inDraw, run: () => showCard(card) }));
+/** @type {any} */ (window).BARRA?.late?.();

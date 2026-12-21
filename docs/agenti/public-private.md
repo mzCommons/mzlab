@@ -30,7 +30,7 @@ The roadmap and the studies live in `mzlab-dati` (`ROADMAP.md`).
 ## Automatic check
 `tests/test_public_private.py` fails when a PR adds:
 - a file under `docs/studies/`, `docs/strategy/`, `docs/legal/`, `docs/funding/`, `docs/competitors/` or `docs/preprint/`;
-- a personal path (`/Users/<name>`, `/Volumes/<disk>`, `/home/<name>`) or a word that names an owner account or machine.
+- a personal path (`/Users/<name>`, `/Volumes/<disk>`, `/home/<name>`, `C:\Users\<name>`) or a word that names an owner account or machine.
 
 Files that exist today are listed in `tools/public_private_base.txt` and tolerated. The list only shrinks: when you move or clean a file, delete its line. Never add a line to hide a new file; if a hit is a real false alarm, say why in the PR body.
 

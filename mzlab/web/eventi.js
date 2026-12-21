@@ -475,7 +475,7 @@ async function showMethod(sel) {
   const expTbl = `<table>${row(I18N.t("method.row.polarity"), pol)}${scanLike ? row(I18N.t("method.row.massRange"), m.scan_window ? `m/z ${N(m.scan_window[0])}-${N(m.scan_window[1])}` : "") : ""}${row(I18N.t("method.row.duration"), m.rt_max > 0 ? `${N(m.rt_min)}-${N(m.rt_max)} min` : "")}${scanLike ? row(I18N.t("method.row.scans"), m.scans || "") + row(I18N.t("method.row.cycle"), m.cycle_s ? N(m.cycle_s) + " s" : "") : ""}${m.kind === "ms2" ? row(I18N.t("method.row.precursors"), m.precursors.map(N).join(", ")) + row(I18N.t("method.row.ce"), m.ce.length ? m.ce.map(N).join(", ") + " eV" : "") : ""}</table>`;
   const labName = x => x.sample ? I18N.t("method.name", { n: x.sample }) : x.name;       // «Metodo 1»: the .dam holds several methods, one per sample
   const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
-  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.load")}</button>`}</div><div class="mgrid">`;
+  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.load")}</button>`} <button type="button" id="m-load-m">${I18N.t("method.load.dir")}</button></div><div class="mgrid">`;
   h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
   if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
     const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
@@ -502,7 +502,7 @@ async function showMethod(sel) {
   // one fetch of file_method/1 (lazy): the LC program and the diode array come from the .dam when it has a gradient, else from the file's own method; both say where each value comes from
   const fm = await loadScript("m:metodo-file.js").then(async () => { const d = await METODO_FILE.load(f); return METODO_FILE.parts(d, lab && lab.lc ? lab.lc.view : null); }, () => ({ seg: "", lc: "", dad: "" }));
   h += fm.lc + fm.dad;
-  if (held) h += await METODO_M.html();
+  if (held) h += await METODO_M.html(await J("api/metodo?k=" + f.k).then(r => (r || {}).method, () => null));       // the run's own method/1: the folders are checked against it
   h += await METODO_DOC.html(f, fm.seg);       // what the file itself says (method/1)
   h = h.replace(/m\/z/g, "<i>m/z</i>");   // m/z is always in italics
   if (!dlg.open) return;                             // closed meanwhile (Esc): the result is dropped
@@ -510,13 +510,15 @@ async function showMethod(sel) {
   {
     const sl = Q("#m-sel"); if (sl) sl.onchange = () => showMethod(+sl.value);
     const ld = Q("#m-load"); if (ld) ld.onclick = loadMethod;
+    METODO_M.bind(showMethod);
     METODO_DOC.bind(f);
   }
 }
 // only the Agilent *.m method folders (no data file selected, or the method of the file could not be read): `note` is already escaped HTML
 async function showHeldMethods(note) {
   const d = Q("#bigdlg"); if (d.open) d.close();
-  big(I18N.t("method.dialog.title"), (note ? `<div class="sm">${note}</div>` : "") + (await METODO_M.html()).replace(/m\/z/g, "<i>m/z</i>"));
+  big(I18N.t("method.dialog.title"), `<div class="msub"><button type="button" id="m-load-m">${I18N.t("method.load.dir")}</button></div>` + (note ? `<div class="sm">${note}</div>` : "") + (await METODO_M.html()).replace(/m\/z/g, "<i>m/z</i>"));
+  METODO_M.bind(showMethod);
 }
 // a method can also be loaded here, without going back to the start screen; the picker takes the formats the program reads (METHOD_FORMATS, shell.js) and a Thermo .meth, which a drop on the page opens as data
 function loadMethod() {

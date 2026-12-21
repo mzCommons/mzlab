@@ -8,12 +8,13 @@
 /** @typedef {{ dur: number, turns: number, coneDeg: number, viewTiltDeg: number, settleDeg: number }} SamaraCfg */
 /** @typedef {{ g: number, kPar: number, kPerp: number, cLift: number, cTorque: number, rotorLift: number, gustGain: number }} WindCfg */
 /** @typedef {{ id: string, mode: "flutter" | "samara", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
-/** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, guests: string[], species: string[] }} LeafWindApi */
+/** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number, pile: number }, guests: string[], species: string[] }} LeafWindApi */
 
 import { season, specimen, drawIndex } from "./leaf-guests.js";
 
 import { magnet, position } from "./leaf-magnet.js";
 import { tipSet, tipClear } from "./leaf-names.js";
+import * as pile from "./leaf-pile.js";
 let input = /** @type {ReturnType<typeof magnet> | null} */ (null);
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
@@ -118,6 +119,10 @@ const sim = {
   vspin: 0,
   /** @type {number | null} */ samaraTarget: null,
   bias: 0, opacity: 1,
+  /** @type {pile.Foot} */ foot: { c: 0, hw: 20, h: 30, lift: 0 },
+  rest: 0, height: 0,   // px: where it rests against the bottom of its frame, from its real shape; height of the surface under it
+  drop: DROP_H, tilt: 0, timer: 0,   // fall height above that surface; degrees of the shift of a landed object; timer of the next drop
+  /** @type {pile.Landed[]} */ landed: [], /** @type {number | null} */ lastX: null,
 };
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
@@ -147,15 +152,12 @@ const samaraSpin = (/** @type {number} */ u) => {
 
 const isVisible = () => !!(sim.hint && !sim.hint.hidden && sim.hint.offsetParent !== null && !document.hidden);
 const maxAmpX = () => Math.max(10, (1 - Math.abs(sim.bias)) * (((sim.hint && sim.hint.clientWidth) || 256) / 2 - (sim.model.mode === "samara" ? 60 : 44)));
-
+const stack = pile.createPile(sim, { visible: isVisible, fall: () => fall(), replay: () => replay(), position: () => position(sim), dropH: DROP_H });
 /** Swap SVG path data via createElementNS and keep the 72x48 viewBox constant. @param {LeafModel} m */
 function applyModel(m, still = false) {
   sim.model = m; sim.x = 0;
   tipClear(sim.svg);
   if (!sim.svg || !sim.hint) return;
-  // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
-  sim.bias = still ? 0 : (Math.random() * 2 - 1) * .78;
-  position(sim);
   sim.svg.style.transformOrigin = m.origin;
   sim.hint.dataset.leafKind = m.id;
   const lf = document.createElementNS(SVG_NS, "path");
@@ -163,18 +165,15 @@ function applyModel(m, still = false) {
   lf.setAttribute("d", m.blade);
   const vn = document.createElementNS(SVG_NS, "path");
   vn.setAttribute("d", m.veins);
-  vn.style.strokeWidth = "1.5";
-  vn.style.opacity = ".78";
+  vn.style.cssText = "stroke-width:1.5;opacity:.78";
   const shade = lf.cloneNode();
   sim.svg.replaceChildren(lf, vn);
   if (shade instanceof SVGPathElement && !m.id.startsWith("snow-")) {
     shade.removeAttribute("class");
-    shade.style.stroke = "none";
-    shade.style.fill = "var(--accent)";
-    shade.style.opacity = ".14";
-    shade.style.clipPath = "polygon(0 53%,100% 47%,100% 100%,0 100%)";
+    shade.style.cssText = "stroke:none;fill:var(--accent);opacity:.14;clip-path:polygon(0 53%,100% 47%,100% 100%,0 100%)";
     sim.svg.insertBefore(shade, vn);
   }
+  stack.place(still);   // the resting spot is set once; relative percentages follow panel resizes without a frame loop
 }
 
 /** @param {string} [kind] */
@@ -182,30 +181,36 @@ function pickModel(kind) {
   if (kind && families.some(ids => ids.includes(kind))) return modelFor(kind);
   const family = season(new Date().getMonth());
   const ids = families[family];
-  return modelFor(ids[drawIndex(family, ids.indexOf(sim.model.id))]);
+  // A different drawing from every one in the pile (a short pile cannot use up the 20 of a season).
+  for (let k = 0; ; k++) {
+    const id = ids[drawIndex(family, ids.indexOf(sim.model.id))];
+    if (k > 24 || !sim.landed.some(it => it.id === id)) return modelFor(id);
+  }
 }
 
 function renderLeaf() {
   if (!sim.svg) return;
   if (sim.regime === "idle") {
-    sim.svg.style.transform = sim.x ? `translateX(${sim.x}px)` : "";
+    sim.svg.style.transform = sim.x || sim.rest || sim.tilt ? `translate3d(${sim.x}px,${sim.rest}px,0) rotate(${sim.tilt}deg)` : "";
     sim.svg.style.opacity = "";
-    if (sim.sh) { sim.sh.style.opacity = "0.12"; sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(1.1,1)`; }   // the shadow stays under the landed object, at its widest
+    if (sim.sh) { sim.sh.style.opacity = "0.12"; sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,${-sim.height}px,0) scale(1.1,1)`; }   // the shadow stays under the landed object, at its widest
     return;
   }
-  const rz = ((sim.angle * 180) / Math.PI).toFixed(2);
+  // The small shift of a landed object arrives with the last part of the fall.
+  const lie = sim.regime === "fall" ? smoothstep(.5, 1, sim.fallElapsed / sim.fallT) : 1;
+  const rz = ((sim.angle * 180) / Math.PI + sim.tilt * lie).toFixed(2);
   sim.svg.style.transform =
-    `perspective(420px) translate3d(${sim.x.toFixed(2)}px,${sim.y.toFixed(2)}px,0) ` +
+    `perspective(420px) translate3d(${sim.x.toFixed(2)}px,${(sim.y + sim.rest).toFixed(2)}px,0) ` +
     `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)`;
   sim.svg.style.opacity = sim.opacity.toFixed(3);
   if (sim.sh) {
-    const hr = clamp(-sim.y / DROP_H, 0, 1.3);
+    const hr = clamp(-sim.y / sim.drop, 0, 1.3);
     const op = sim.opacity * 0.12 * (1 - 0.68 * clamp(hr, 0, 1));
     const near = 1 - clamp(hr, 0, 1);   // 0 high up, 1 on the floor: the shadow grows a little as the object comes down
     const sx = 0.8 + 0.3 * near;
     const sy = 0.75 + 0.25 * near;
     sim.sh.style.opacity = op.toFixed(3);
-    sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,${-sim.height}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
   }
 }
 
@@ -237,7 +242,7 @@ function stepFall(dt) {
       const sp = samaraSpin(u), spinDeg = 360 * f.turns * sp;
       const airIn = smoothstep(0, 0.14, u), airOut = 1 - smoothstep(0.76, 1, u);
       const dropU = clamp(u + 0.07 * Math.sin(Math.PI * u), 0, 1);
-      sim.y = -DROP_H * Math.pow(1 - dropU, 1.15);
+      sim.y = -sim.drop * Math.pow(1 - dropU, 1.15);
       sim.x = clamp(s * 7 * Math.pow(1 - u, 1.25) + 4 * Math.pow(1 - u, 1.1) * Math.sin((spinDeg * Math.PI) / 180) * airIn, -mx, mx);
       sim.angle = ((f.coneDeg * Math.PI) / 180) * airIn * airOut;
       sim.rx = f.viewTiltDeg * Math.sin(Math.PI * Math.pow(u, 0.7)) * airOut + 8 * airIn * airOut;
@@ -247,7 +252,7 @@ function stepFall(dt) {
       const omega = (f.swings + 0.5) * Math.PI, phase = omega * u + .24 * Math.sin(2 * Math.PI * u) * s;
       const amp = Math.min(mx * 0.86, f.amp);
       sim.x = clamp(s * amp * Math.pow(1 - u, 1.08) * Math.cos(phase), -mx, mx);
-      const baseY = -DROP_H * Math.pow(1 - u, 1.08);
+      const baseY = -sim.drop * Math.pow(1 - u, 1.08);
       const bowl = 23 * f.beta * Math.pow(1 - u, 1.06) * smoothstep(0, 0.14, u);
       const cup = Math.sin(phase - 0.2);
       sim.y = Math.min(0, baseY + bowl * (cup * cup - 0.35));
@@ -328,7 +333,7 @@ function stepWind(dt) {
   if (sim.model.mode === "samara") stepSamaraWind(dt);
   else stepFlutterWind(dt);
   const mx = maxAmpX();
-  if (sim.y < -DROP_H && sim.vy < 0) { sim.y = -DROP_H; sim.vy *= -0.15; }
+  if (sim.y < -sim.drop && sim.vy < 0) { sim.y = -sim.drop; sim.vy *= -0.15; }
   if (sim.y > 0) { sim.y = 0; if (sim.vy > 0) sim.vy = 0; }
   const edge = Math.max(0, mx - 14);
   if (Math.abs(sim.x) > edge) sim.vx -= Math.sign(sim.x) * (Math.abs(sim.x) - edge) * 18 * dt;
@@ -348,8 +353,9 @@ function isWindSettled() {
 
 function startLoop() {
   if (FRAME.calm() || !isVisible()) { settleNow(); return; }
-  if (sim.active) return;
+  if (sim.active || sim.svg?.style.visibility === "hidden") return;   // hidden: the pile is fading out
   tipClear(sim.svg);
+  clearTimeout(sim.timer); sim.timer = 0;
   sim.active = true;
   sim.lastMs = performance.now();
   const tick = (/** @type {number} */ ms) => {
@@ -360,12 +366,12 @@ function startLoop() {
     if (sim.regime === "fall") {
       stepFall(dt);
       renderLeaf();
-      if (sim.fallElapsed >= sim.fallT + SETTLE_S) { settleNow(); return; }
+      if (sim.fallElapsed >= sim.fallT + SETTLE_S) { settleNow(); stack.after(); return; }
     } else {
       stepWind(dt / 2);
       stepWind(dt / 2);
       renderLeaf();
-      if (isWindSettled()) { settleNow(); return; }
+      if (isWindSettled()) { settleNow(); stack.after(); return; }
     }
     sim.raf = FRAME.next(tick);
   };
@@ -386,31 +392,31 @@ function stroke(dx, dy, rx, ry, dts) {
   sim.vx += (clamp(ux * v, -PUSH_MAX, PUSH_MAX) - sim.vx) * couple;
   const up = clamp((uy - 1.4 * Math.abs(ux)) * v * .6, -PUSH_MAX, PUSH_MAX);
   sim.vy += (Math.max(up, -260) - sim.vy) * couple;
-  if (sim.model.mode === "samara") {
-    sim.vspin = Math.min(620, sim.vspin + v * couple * 3);
-    sim.samaraTarget = null;
-  } else {
-    sim.omega = clamp(sim.omega + (ux + (rx * uy - ry * ux) / 32) * v * couple * .02, -4, 4);
-  }
+  if (sim.model.mode === "samara") { sim.vspin = Math.min(620, sim.vspin + v * couple * 3); sim.samaraTarget = null; }
+  else sim.omega = clamp(sim.omega + (ux + (rx * uy - ry * ux) / 32) * v * couple * .02, -4, 4);
   startLoop();
 }
 
-/** @param {string} [kind] */
+/** Starts again from an empty floor. @param {string} [kind] */
 function replay(kind) {
   if (!mount()) return;
+  stack.empty();
+  fall(kind);
+}
+
+/** @param {string} [kind] */
+function fall(kind) {
   input?.reset(); input?.sync();
   applyModel(pickModel(kind));
   if (FRAME.calm() || !isVisible()) { settleNow(); return; }
   sim.regime = "fall";
-  sim.fallElapsed = 0;
-  sim.fallT = sim.model.fall.dur * (0.95 + Math.random() * 0.1);
+  sim.fallElapsed = 0; sim.fallT = sim.model.fall.dur * (0.95 + Math.random() * 0.1);
   sim.fallSide = Math.random() < 0.5 ? -1 : 1;
   sim.vx = 0; sim.vy = 0; sim.omega = 0; sim.vrx = 0; sim.vry = 0; sim.vspin = 0; sim.samaraTarget = null;
   sim.ry = 0;
   stepFall(0.001);
   sim.vx = sim.vy = sim.omega = sim.vspin = 0;
-  renderLeaf();
-  startLoop();
+  renderLeaf(); startLoop();
 }
 
 /** @param {MouseEvent} [ev] */
@@ -451,6 +457,7 @@ function mount() {
 
 function pause() {
   sim.wasVisible = false;
+  if (sim.mounted) stack.empty();
   input?.pause();
   if (sim.mounted) settleNow();
 }
@@ -463,6 +470,7 @@ function sync() {
   if (sim.wasVisible) return;
   sim.wasVisible = true;
   if (FRAME.calm()) {
+    stack.empty();
     // Match the season without consuming a draw or shifting the static first paint.
     applyModel(modelFor(families[season(new Date().getMonth())][0]), true);
     settleNow();
@@ -477,7 +485,7 @@ const api = {
   pause,
   replay,
   gust,
-  state: () => ({ active: sim.active, regime: sim.regime, kind: sim.model.id, x: sim.x, y: sim.y }),
+  state: () => ({ active: sim.active, regime: sim.regime, kind: sim.model.id, x: sim.x, y: sim.y, pile: sim.landed.length }),
   guests,
   species: MODELS.map(m => m.id)
 };

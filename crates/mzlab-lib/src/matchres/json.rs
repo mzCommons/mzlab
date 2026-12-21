@@ -17,32 +17,7 @@ impl MatchResult {
         let _ = write!(o, "{}", self.mask);
         field(&mut o, "top_compounds");
         let _ = write!(o, "{}", self.top_compounds);
-        field(&mut o, "libraries");
-        o.push('[');
-        for (i, l) in self.libraries.iter().enumerate() {
-            if i > 0 {
-                o.push(',');
-            }
-            o.push('{');
-            field(&mut o, "index");
-            let _ = write!(o, "{}", l.index);
-            field(&mut o, "name");
-            text(&mut o, &l.name);
-            field(&mut o, "kind");
-            text(&mut o, l.kind);
-            field(&mut o, "source");
-            text(&mut o, &l.source);
-            field(&mut o, "version");
-            text(&mut o, &l.version);
-            field(&mut o, "sha256");
-            text(&mut o, &l.sha256);
-            field(&mut o, "chrom");
-            text(&mut o, &l.chrom);
-            field(&mut o, "rt_hint");
-            text(&mut o, l.rt_hint);
-            o.push('}');
-        }
-        o.push(']');
+        libraries_json(&mut o, &self.libraries);
         skipped_json(&mut o, &self.skipped);
         field(&mut o, "compounds");
         o.push('[');
@@ -81,6 +56,7 @@ impl MatchResult {
         o.push(']');
         o.push_str(&super::polymer::json(&self.polymer));
         o.push_str(&super::compare::json(&self.compare));
+        o.push_str(&super::flags::json(&self.flags));
         field(&mut o, "query");
         o.push('{');
         floats(&mut o, "mz", &self.query_mz);
@@ -88,6 +64,36 @@ impl MatchResult {
         o.push_str("}}");
         o
     }
+}
+
+/// `"libraries":[…]`: the libraries of the search with what each states about itself.
+fn libraries_json(o: &mut String, libraries: &[LibRef]) {
+    field(o, "libraries");
+    o.push('[');
+    for (i, l) in libraries.iter().enumerate() {
+        if i > 0 {
+            o.push(',');
+        }
+        o.push('{');
+        field(o, "index");
+        let _ = write!(o, "{}", l.index);
+        field(o, "name");
+        text(o, &l.name);
+        field(o, "kind");
+        text(o, l.kind);
+        field(o, "source");
+        text(o, &l.source);
+        field(o, "version");
+        text(o, &l.version);
+        field(o, "sha256");
+        text(o, &l.sha256);
+        field(o, "chrom");
+        text(o, &l.chrom);
+        field(o, "rt_hint");
+        text(o, l.rt_hint);
+        o.push('}');
+    }
+    o.push(']');
 }
 
 /// `"skipped":{"libraries":[…],"entries":n}`: what a damaged file made the search leave out.

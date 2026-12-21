@@ -4,7 +4,8 @@
 // Search box (the 🔍 button of the toolbar, Ctrl+K / ⌘K): one field for commands, numbers and formulas.
 // Words are looked up among the commands of BARRA.commands by the engine (name, label, keywords; letters in order, one typo); a number or a
 // formula also gets "compatible with" rows from ricerca.js (shown above the commands). Empty: first what is not in the bar at this width, then the recent commands.
-// Enter runs, ↑ ↓ move, Esc closes (keys only, no printed hint). The list of commands is the one of barra.js: nothing is registered here.
+// Enter runs, ↑ ↓ move, Tab moves the mark too, Esc closes (keys only, no printed hint). The keys, the list and the screen-reader line are the page's combobox
+// (combobox.js); this file gives the rows. The list of commands is the one of barra.js: nothing is registered here.
 
 // Pure helpers of the box, outside the module closure (the closure keeps only the state and the DOM).
 const PAL_GROUPS = ["tools", "hr", "panel", "graphs", "app"], PAL_RECENT = "mzlab.pal.recent", PAL_RECENT_N = 5;
@@ -33,33 +34,83 @@ const palKey = (/** @type {any} */ c) => { const a = c.azione && typeof AZIONI !
 // a selectable row: icon, text (html), tail (html), accessible name, action
 // a command the open files cannot run stays in the list, grey, its reason in place of the group (BARRA.why)
 const palCmdRow = (/** @type {any} */ c) => { const dis = BARRA.why(c); return { ic: c.ic(), html: EH(BARRA.name(c)), dis, tail: palKey(c) + `<span class="pal-g">${EH(dis || I18N.t(`pal.grp.${palGroupOf(c)}`))}</span>`, run: () => { if (!c.teo) palRemember(c.id); c.run(); } }; };
-const palResRow = (/** @type {any} */ r) => ({ ic: r.ic, html: r.html, tail: (r.chip ? `<span class="pal-c">${EH(r.chip)}</span>` : "") + (r.detail ? `<span class="pal-g">${EH(r.detail)}</span>` : ""), run: r.run, expand: r.expand ? r.expand.map(palResRow) : null });
+const palResRow = (/** @type {any} */ r) => ({ ic: r.ic, html: r.html, tail: (r.chip ? `<span class="pal-c">${EH(r.chip)}</span>` : "") + (r.detail ? `<span class="pal-g">${EH(r.detail)}</span>` : ""), run: r.run, raw: r.raw, detail: r.detail, expand: r.expand ? r.expand.map(palResRow) : null });
 
 // the blocks with a row that has «expand» (the other ions) replaced by its rows
 const palExpanded = (/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type {any} */ r) => blocks.map(b => ({ ...b, rows: b.rows.flatMap(x => x === r ? r.expand : [x]) }));
 
-// blocks [{title, rows}] -> the html of the list (group titles only with several blocks or an empty query) and its selectable rows
+// ---- row actions (search-actions.js, lazy). Tab or → on a marked result (or pinned search) opens its actions in the list; ← goes back; Esc closes the box.
+const palA = { on: false, back: /** @type {any} */ (null) };
+const palStar = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 1.8l1.9 4 4.3.5-3.2 2.9.9 4.3L8 11.4 4.1 13.5 5 9.2 1.8 6.3l4.3-.5z"/></svg>';
+/** The pinned searches as a block of rows (shown first when the field is empty); null when there are none. */
+function palPinBlock() {
+  const a = window.SEARCHACT ? SEARCHACT.pins() : [];
+  return a.length ? { title: I18N.t("pal.grp.pinned"), rows: a.map(q => ({ ic: palStar, html: EH(q), tail: "", pin: q, run: () => { /* a pick fills the field (palPick) */ } })) } : null;
+}
+/** Each row of a group of results knows its group (for «copy the group»). */
+const palGrp = (/** @type {any[]} */ rows) => rows.map(r => ({ ...r, grp: rows }));
+/** A pick on a pinned search puts it in the field and searches it; an action that keeps the box open runs here. True when the pick is done. */
+function palPick(/** @type {any} */ r, /** @type {HTMLInputElement} */ input) {
+  if (r.stay) { r.run(); return true; }
+  if (r.pin == null) return false;
+  input.value = r.pin; input.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+/** The actions of a marked row, as rows of the list; [] when it has none. */
+function palActRows(/** @type {any} */ row, /** @type {HTMLInputElement} */ input, /** @type {(q: string) => void} */ render) {
+  if (!row || !window.SEARCHACT) return [];
+  const use = (/** @type {string} */ q) => { input.value = q; input.dispatchEvent(new Event("input", { bubbles: true })); };
+  const hr = typeof window.TBL_HR === "function" ? !!window.TBL_HR() : false;
+  const list = row.pin != null ? SEARCHACT.forPin(row, () => render(input.value), use) : SEARCHACT.forRow(row, hr);
+  return list.map((/** @type {any} */ a) => ({ ic: "", html: EH(a.label), tail: "", run: a.run, stay: a.stay }));
+}
+/** Keys of the box. Esc closes it all; Tab or → (the caret at the end) on a row with actions opens them; ← leaves them; any other key is the combobox's. True when handled. */
+function palKeys(/** @type {KeyboardEvent} */ e, /** @type {any} */ combo, /** @type {HTMLInputElement} */ input, /** @type {(q: string) => void} */ render, /** @type {() => void} */ close, /** @type {() => any} */ shown, /** @type {(b: any) => void} */ paint) {
+  const eat = () => { e.preventDefault(); e.stopPropagation(); };
+  if (e.key === "Escape") { eat(); close(); return true; }
+  if (palA.on) { if (e.key !== "ArrowLeft") return false; eat(); palA.on = false; paint(palA.back.blocks); combo.mark(palA.back.at, true); return true; }
+  const end = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  if (!((e.key === "ArrowRight" && end) || (e.key === "Tab" && !e.shiftKey))) return false;
+  const row = combo.rows[combo.index], acts = palActRows(row, input, render);
+  if (!acts.length) return false;
+  eat(); palA.back = { blocks: shown(), at: combo.index }; palA.on = true;
+  combo.show([{ heading: row.pin != null ? row.pin : SEARCHACT.plain(row.html) }, ...acts]);
+  combo.status.textContent = I18N.t("pal.act.count", { n: acts.length });
+  combo.mark(0, true);
+  return true;
+}
+/** Once the lazy file is there: the ☆ button and the line a screen reader hears about the actions. */
+function palMount(/** @type {HTMLInputElement} */ input, /** @type {() => void} */ again) {
+  if (!window.SEARCHACT || document.getElementById("pal-pin")) return;
+  input.setAttribute("aria-description", I18N.t("pal.act.keys"));
+  const p = SEARCHACT.mountPin(input, again); p.button.id = "pal-pin"; p.sync();
+}
+
+// blocks [{title, rows}] -> the rows of the combobox (a group title only with several blocks or an empty query, as a heading row) and the «nothing found» line
 function palList(/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type {string} */ query, /** @type {boolean} */ pending) {
-  const full = blocks.filter(b => b.rows.length), rows = [];
-  let html = "";
+  const full = blocks.filter(b => b.rows.length), items = [];
   for (const b of full) {
-    if (full.length > 1 || !query) html += `<li class="pal-h" role="presentation">${EH(b.title)}</li>`;
-    for (const r of b.rows) {
-      const i = rows.push(r) - 1;
-      html += `<li role="option" id="pal-o-${i}" data-i="${i}" aria-selected="false"${r.dis ? ` aria-disabled="true" title="${EH(r.dis)}"` : ""}><span class="pal-i" aria-hidden="true">${r.ic}</span><span class="pal-t">${r.html}</span>${r.tail}</li>`;
-    }
+    // a group of results has a small «Copy» button: the group as TSV (the keyboard has it among the actions of a row)
+    const act = window.SEARCHACT && SEARCHACT.copyable(b.rows) ? { label: I18N.t("pal.act.copyGroupShort"), run: () => ricCopy(SEARCHACT.tsv(b.rows)) } : null;
+    if (full.length > 1 || !query) items.push({ heading: b.title, act });
+    items.push(...b.rows);
   }
   // the «nothing found» line lives outside the listbox, which must hold options only
-  const note = query && !rows.length && !pending ? I18N.t("pal.empty") : "";
-  return { html, rows, note };
+  const note = query && !items.length && !pending ? I18N.t("pal.empty") : "";
+  return { items, note };
+}
+
+// the inside of a row: icon, text (html), tail (html); the html is built from escaped parts (EH) by the row makers above
+function palRowHtml(/** @type {any} */ r, /** @type {HTMLElement} */ li) {
+  const inner = '<span class="pal-i" aria-hidden="true">' + r.ic + '</span><span class="pal-t">' + r.html + "</span>" + r.tail;
+  li.innerHTML = inner;
 }
 
 const PALETTE = (() => {
-  let box = null, input = null, list = null, live = null, note = null;
-  let rows = [], shown = [];      // shown: the blocks on screen
-  let sel = 0;
+  let box = null, input = null, note = null, combo = null;
+  let shown = [];      // the blocks on screen
   let prev = null;
-  let seq = 0, timer = 0, work = Promise.resolve();
+  let seq = 0, timer = 0;
   const MAX_CMD = 12;
 
   const t = (k, p) => I18N.t(k, p);
@@ -80,34 +131,30 @@ const PALETTE = (() => {
       `<ul id="pal-l" role="listbox" aria-label="${EH(t("pal.title"))}"></ul><div id="pal-e" class="pal-e"></div><span id="pal-n" role="status" aria-live="polite" class="pal-sr"></span></div>`;
     document.body.appendChild(box);
     input = box.querySelector("#pal-in");
-    list = box.querySelector("#pal-l");
-    live = box.querySelector("#pal-n");
     note = box.querySelector("#pal-e");
-    input.addEventListener("input", () => { work = render(input.value); });
-    input.addEventListener("keydown", onKey);
+    combo = COMBO.attach(input, {
+      list: box.querySelector("#pal-l"), status: box.querySelector("#pal-n"), optionId: i => "pal-o-" + i, headingClass: "pal-h",
+      min: 0, autoMark: true, tab: "mark", blur: false, count: n => t("pal.count", { n }), none: t("pal.empty"),
+      render: palRowHtml, query: q => render(q), pick: (r, i) => run(r, i),
+      before: e => palKeys(e, combo, input, render, () => close(true), () => shown, b => paint(b, false)),      // Esc closes the whole box
+    });
     box.addEventListener("pointerdown", e => { if (e.target === box) close(true); });
-    list.addEventListener("click", e => { const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("li[data-i]")); if (li) run(+(li.dataset.i || 0)); });
-    list.addEventListener("pointermove", e => { const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("li[data-i]")); if (li && +(li.dataset.i || 0) !== sel) mark(+(li.dataset.i || 0), false); });
   }
 
   function paint(blocks, pending) {
     shown = blocks;
     const r = palList(blocks, input.value.trim(), pending);
-    rows = r.rows;
     const egg = window.EGGS ? EGGS.lineHtml(input.value) : "";      // EGGS: a joke line above the rows, never an option
-    list.innerHTML = egg + r.html;
-    list.hidden = !rows.length && !egg;
-    input.setAttribute("aria-expanded", String(rows.length > 0));
+    let lead = null;
+    if (egg) { const tpl = document.createElement("template"); tpl.innerHTML = egg; lead = tpl.content; }
+    combo.show(r.items, { lead, pending });
     note.textContent = window.EGGS ? EGGS.empty(r.note) : r.note;
-    sel = Math.min(sel, Math.max(rows.length - 1, 0));
-    if (rows.length) mark(sel, false); else input.setAttribute("aria-activedescendant", "");
-    live.textContent = rows.length ? (input.value.trim() ? t("pal.count", { n: rows.length }) : "") : pending || !input.value.trim() ? "" : t("pal.empty");
   }
 
   async function render(q) {
-    const my = ++seq, s = q.trim();
+    const my = ++seq, s = q.trim(); palA.on = false;
     clearTimeout(timer);
-    sel = 0;
+    combo.reset(); combo.chip("");
     const found = s ? await search(q) : [];
     if (my !== seq) return;
     const outIds = new Set(s ? [] : BARRA.notInBar().map(c => c.id));
@@ -115,53 +162,41 @@ const PALETTE = (() => {
     const out = s ? [] : BARRA.notInBar().map(palCmdRow);      // the tools and links that are not in the bar at this width come first
     const cmdBlock = { title: t(s ? "pal.grp.commands" : "pal.grp.recent"), rows: cmds };
     const rich = s && window.RICERCA;      // the engine reads the text (search/1): a number, a formula, a jump, or a name of the lists (rows below the commands)
-    paint([...(out.length ? [{ title: t("pal.grp.notinbar"), rows: out }] : []), cmdBlock], !!rich);
+    const pin = s ? null : palPinBlock();      // pinned searches first when the field is empty
+    paint([...(pin ? [pin] : []), ...(out.length ? [{ title: t("pal.grp.notinbar"), rows: out }] : []), cmdBlock], !!rich);
     if (!rich) return;
     // numbers and formulas ask the engine: a short wait so that a fast typist does not send every key
     timer = window.setTimeout(async () => {
       const r = await RICERCA.risultati(s);
       if (my !== seq) return;
-      const blk = g => ({ title: g.title, rows: g.rows.map(palResRow) });
+      const blk = g => ({ title: g.title, rows: palGrp(g.rows.map(palResRow)) });
       paint(r.kind === "word" ? [cmdBlock, ...r.groups.map(blk)] : [...r.groups.map(blk), cmdBlock], false);
+      const first = r.kind === "word" ? null : r.groups.flatMap(g => g.rows).find(x => x.chip);      // what the text was read as: the chip of its first row
+      combo.chip(first ? first.chip : "");
     }, 150);
   }
 
-  function mark(i, scroll = true) {
-    if (!rows.length) return;
-    sel = (i + rows.length) % rows.length;
-    list.querySelectorAll("li[data-i]").forEach(li => li.setAttribute("aria-selected", String(+(li.dataset.i || 0) === sel)));
-    input.setAttribute("aria-activedescendant", "pal-o-" + sel);
-    const li = list.querySelector(`#pal-o-${sel}`);
-    if (li && scroll) li.scrollIntoView({ block: "nearest" });
-  }
-
-  function onKey(e) {
-    if (e.key === "ArrowDown") { e.preventDefault(); mark(sel + 1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); mark(sel - 1); }
-    else if (e.key === "Enter") { e.preventDefault(); work.then(() => run(sel)); }      // a fast typist: the commands of the last key first
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
-    else if (e.key === "Tab") { e.preventDefault(); mark(sel + (e.shiftKey ? -1 : 1)); }
-  }
-
-  function run(i) {
-    const r = rows[i];
-    if (!r) return;
-    if (r.dis) return;      // what the open files cannot do: the reason is on the row, nothing runs
-    if (r.expand) { paint(palExpanded(shown, r), false); mark(i, false); return; }      // «other ions»: shown in place, the box stays open
+  function run(r, i) {
+    if (!r || r.dis) return;      // what the open files cannot do: the reason is on the row, nothing runs
+    if (palPick(r, input)) return "keep";
+    if (r.expand) { paint(palExpanded(shown, r), false); combo.mark(i, false); return "keep"; }      // «other ions»: shown in place, the box stays open
     close(false);
     setTimeout(() => { if (prev && document.contains(prev)) { try { prev.focus({ preventScroll: true }); } catch (_) { /* gone */ } } r.run(); }, 0);
   }
 
   function open() {
+    if (typeof COMBO === "undefined") return loadScript("combobox.js").then(open);      // the field and its list are the page's combobox (lazy)
     loadScript("ricerca.js").catch(e => console.error(e));
     loadScript("m:eggs.js").then(() => { if (box && !box.hidden && input.value) render(input.value); }).catch(e => console.error(e));      // EGGS      // the results part: not in the start-up list, there before the first key is typed
     if (!box) build();
-    if (!box.hidden) { input.focus(); return; }
+    loadScript("search-actions.js").then(() => { palMount(input, () => {}); if (box && !box.hidden && !input.value) render(""); }).catch(e => console.error(e));      // pins and row actions
+    if (!box.hidden) { input.focus(); return Promise.resolve(); }
     prev = document.activeElement;
-    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) { input.style.width = `calc(100% - ${matchMedia("(pointer:coarse)").matches ? 44 : 34}px)`; input.style.borderBottomWidth = "0"; } if (list) list.style.borderTop = "1px solid var(--line)"; }      // the box keeps no side room: the X sits right of the field (no overlap), and the line under the field is the top border of the list, so it spans the whole window like the results
+    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) { input.style.width = `calc(100% - ${matchMedia("(pointer:coarse)").matches ? 44 : 34}px)`; input.style.borderBottomWidth = "0"; } if (combo.list) combo.list.style.borderTop = "1px solid var(--line)"; }      // the box keeps no side room: the X sits right of the field (no overlap), and the line under the field is the top border of the list, so it spans the whole window like the results
     input.value = "";
     render("");
     input.focus();
+    return Promise.resolve();
   }
 
   function close(restore) {

@@ -4,7 +4,7 @@
 // through the lists (liste-nomi.js). A name only fills the formula: a candidate input, never an identification. If the lists do not load, formulas and m/z work as before.
 const XICNOMI = (() => {
   let /** @type {any} */ sug = null, /** @type {HTMLInputElement | null} */ on = null;
-  const load = () => Promise.all([loadScript("ask-suggerisci.js"), loadScript("liste-nomi.js")]).then(() => LISTENOMI.ready());
+  const load = () => Promise.all([loadScript("combobox.js"), loadScript("liste-nomi.js")]).then(() => LISTENOMI.ready());
   const CALM = new Set(["err.formula.offset", "err.formula.mzLow"]);   // errors of the engine shown as they are (not a name to look up, not «invalid formula»)
   const SHIFT = /\s*([+-]\s*[\d.,]*)\s*$/;   // the signed number closing the field (the engine reads it; here it is only kept or cut)
   /** The text the engine could not read as a formula (e = its error): {text: formula + shift, adduct} when its head is exactly one name of the lists, else null.
@@ -42,7 +42,6 @@ const XICNOMI = (() => {
   function wire(/** @type {HTMLInputElement} */ inp) {
     if (!wired.has(inp)) {
       wired.add(inp);
-      inp.addEventListener("keydown", e => { if (key(e)) e.stopImmediatePropagation(); }, true);
       inp.addEventListener("blur", () => blur(inp));
     }
     return focus(inp);
@@ -51,15 +50,15 @@ const XICNOMI = (() => {
     try { await load(); } catch (_) { return; }
     if (document.activeElement !== inp) return;
     blur(on); on = inp;
-    sug = ASKSUG.attach(inp, {
+    sug = COMBO.attach(inp, {
+      id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }),
       rows: (/** @type {string} */ q) => LISTENOMI.suggest(q.replace(SHIFT, "")),
       text: (/** @type {Bag} */ r) => { const sh = (inp.value.match(SHIFT) || ["", ""])[1].replace(/\s+/g, ""); setTimeout(() => inp.dispatchEvent(new Event("input", { bubbles: true }))); return r.formula + (/\d/.test(sh) ? sh : ""); },
       ready: () => LISTE.ready()
     });
-    const ul = document.getElementById("asksug"), row = inp.closest(".xrw");   // the list sits under the row, across its grid
+    const ul = sug.list, row = inp.closest(".xrw");   // the list sits under the row, across its grid
     if (ul && row) { ul.style.gridColumn = "1 / -1"; row.insertBefore(ul, row.querySelector(".xr-sum")); }
   }
   function blur(/** @type {HTMLInputElement | null} */ inp) { if (sug && inp === on) { sug.detach(); sug = null; on = null; } }
-  const key = (/** @type {KeyboardEvent} */ e) => !!sug && e.target === on && sug.key(e);
   return { row, wire };
 })();

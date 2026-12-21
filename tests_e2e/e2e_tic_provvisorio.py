@@ -35,7 +35,7 @@ def same_panel_same_trace():
             wait_for_js(pg, "window.__tp !== null", 120000)
             tp = pg.evaluate("window.__tp")
             assert not tp["sess"] and tp["n"] == 1 and tp["tab"] == "pre", f"the panel must be drawn before the session opens: {tp}"
-            assert tp["pre"] and tp["busy"] is not None and "%" in tp["ix"] and tp["tbs"], f"the panel must say it is indexing and keep its tools for later: {tp}"
+            assert tp["pre"] and tp["busy"] == "true" and not tp["ix"] and tp["tbs"], f"the panel must stay busy without duplicating progress and keep its tools for later: {tp}"
             assert not tp["err"] and tp["line"], f"the provisional trace was not drawn: {tp}"
             assert tp["work"] == "panels" and tp["start"] and tp["w"] > 0, f"the panel takes the place of the landing: {tp}"
             assert tp["zoom"] and tp["zoom"][1] > tp["zoom"][0], f"Ctrl+wheel did not zoom the provisional panel: {tp}"

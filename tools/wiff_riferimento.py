@@ -169,8 +169,11 @@ def main():
     one = {"1": {"polarity": 1, "spectra": [spectrum("sample=1 period=1 cycle=1 experiment=1", 1, None, 1180.0, FULL),
                                              spectrum("sample=1 period=1 cycle=2 experiment=1", 1, None, 2500.0, LATE),
                                              spectrum("sample=1 period=1 cycle=2 experiment=2", 2, 123.4, 3000.0, PRODUCT)],
-                  "chromatograms": [{"id": "TIC", "time": [1180.0 / 60000.0, 2500.0 / 60000.0], "intensity": [1.5e6, 3.0]},
-                                    {"id": "BPC", "time": [1180.0 / 60000.0, 2500.0 / 60000.0], "intensity": [max(expected_scan(FULL)[1]), max(expected_scan(LATE)[1])]}]}}  # the TIC of the full scan experiment: the header of each non-empty block
+                  # the TIC of the full scan experiment: the header of each non-empty block; the one of the EPI experiment has a point for each of its rows, a zero for the empty scan (as msconvert writes it)
+                  "chromatograms": [{"id": "TIC sample=1 period=1 experiment=1", "time": [1180.0 / 60000.0, 2500.0 / 60000.0], "intensity": [1.5e6, 3.0]},
+                                    {"id": "TIC sample=1 period=1 experiment=2", "time": [1630.0 / 60000.0, 3000.0 / 60000.0], "intensity": [0.0, 4.5e3]},
+                                    {"id": "BPC sample=1 period=1 experiment=1", "time": [1180.0 / 60000.0, 2500.0 / 60000.0], "intensity": [max(expected_scan(FULL)[1]), max(expected_scan(LATE)[1])]},
+                                    {"id": "BPC sample=1 period=1 experiment=2", "time": [1630.0 / 60000.0, 3000.0 / 60000.0], "intensity": [0.0, max(expected_scan(PRODUCT)[1])]}]}}
     w.save(out, "one")
     w = Writer()
     w.sample(1, [("scan", FULL, 600.0, 1.0)])
@@ -370,7 +373,7 @@ def scheduled(out: Path):
 
 def variants(out: Path):
     """The files of the readers module. A QTRAP 5500 with four experiments (survey V1, enhanced product ion V3, precursor-ion scan V1, neutral-loss scan V1) over two cycles, and the refused files.
-    The header mass is the selected ion of every MS2 scan, as ProteoWizard writes it (of a neutral loss: the loss, Da); survey, precursor ion and neutral loss give a TIC and a BPC."""
+    The header mass is the selected ion of every MS2 scan, as ProteoWizard writes it (of a neutral loss: the loss, Da); survey, enhanced product ion, precursor ion and neutral loss give a TIC and a BPC."""
     ex = {"Experiment0/ExperimentHeader": header(15, 30.0), "Experiment1/ExperimentHeader": header(11, 55.5), "Experiment2/ExperimentHeader": header(5, 184.0),
           "Experiment3/ExperimentHeader": header(7, 217.3), "Experiment0/IonSourceParamsTable/Parameter0/ParameterData": ion_spray(5500.0)}
     pts = {1: FULL, 3: PRODUCT, 5: [(5, 4), (6, 9), (400, 12000)], 7: [(70, 1), (71, 2), (72, 7), (900, 300)]}
@@ -391,7 +394,7 @@ def variants(out: Path):
     w = Writer()  # a 3200 QTRAP whose enhanced product ion scan blocks are version 3: the engine's reader (version 2 only) would list no scans, so the file is a variant
     w.sample(1, [("scan", FULL, 100.0, 1.0, 2), ("scan", PRODUCT, 200.0, 1.0, 3)], {"Experiment0/ExperimentHeader": header(15, 30.0), "Experiment1/ExperimentHeader": header(11, 239.0)}, log="3200 QTRAP")
     w.save(out, "epi3200")
-    on = {e: [b for b in blocks[e::4] if b[1]] for e in (0, 2, 3)}
+    on = {e: [b for b in blocks[e::4] if b[1]] for e in (0, 1, 2, 3)}
     traces = [{"id": f"{k} sample=1 period=1 experiment={e + 1}", "time": [b[2] / 60000.0 for b in on[e]],
                "intensity": [b[3] if k == "TIC" else max(expected_scan(b[1], b[4])[1]) for b in on[e]]} for k in ("TIC", "BPC") for e in on]
     variante = {"1": {"polarity": 1, "model": "QTRAP 5500", "spectra": want, "chromatograms": traces}}

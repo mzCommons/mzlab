@@ -16,7 +16,7 @@ pub const HELP: &str = "mzlab-cli quant ion-ratio: the ion-ratio check of MRM fi
 usage: mzlab-cli quant ion-ratio FILE.mzML... --standards NAME[,NAME...] [--rt-tol MIN] [--json] [--out PATH]
 
   FILE.mzML...     MRM files (plain mzML with SRM chromatograms); the quantifier is the transition named quant..., else the first by Q1 and Q3
-  --standards      the files that are standards, by file name (comma-separated); the reference ratio is the median of their ratios
+  --standards      the files that are standards, by file name (comma-separated), or by path when two files share a name; the reference ratio is the median of their ratios
   --rt-tol MIN     half-window around the quantifier's time, minutes (default 0.25)
   --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu, ratio_tol_40), with the citation
   --out PATH       write the output there instead of the standard output
@@ -75,6 +75,26 @@ fn csv(doc: &Value) -> String {
     s
 }
 
+/// The name a file is shown and matched by: its file name, or its path when another input has the same file name (two folders), so the rows can be told apart.
+fn shown(all: &[String], path: &str) -> String {
+    let b = base(path);
+    if all.iter().filter(|x| base(x) == b).count() > 1 {
+        path.to_string()
+    } else {
+        b
+    }
+}
+
+/// A `--standards` name that is the file name of several inputs cannot say which one is the standard: the error asks for the path.
+fn same_name(all: &[String], std_names: &[&str]) -> Option<String> {
+    let n = std_names
+        .iter()
+        .find(|n| all.iter().filter(|x| base(x) == **n).count() > 1)?;
+    Some(format!(
+        "--standards {n} matches more than one file: give the path of the standard (the files have the same name in different folders)"
+    ))
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let p = match crate::extract::parse(args, &["--standards", "--rt-tol", "--out"], &[]) {
@@ -100,13 +120,16 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .collect();
+    if let Some(e) = same_name(&p.pos, &std_names) {
+        return usage(&e);
+    }
     let mut files = Vec::new();
     for path in &p.pos {
         let Ok(f) = File::open(path) else {
             return Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path));
         };
         let size = f.metadata().map_or(0, |m| m.len());
-        let name = base(path);
+        let name = shown(&p.pos, path);
         let meta = FileLr {
             name: name.clone(),
             label: name.clone(),

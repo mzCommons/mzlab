@@ -103,7 +103,7 @@ pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
     Ok(dest)
 }
 
-fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
+pub(crate) fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
     let meta = fs::symlink_metadata(from)?;
     if meta.file_type().is_symlink() {
         #[cfg(unix)]
@@ -160,6 +160,13 @@ pub fn abandon(dir: &Path) {
 
 /// Puts the copy back in place of the unit: the unit is first moved aside (`<name>.bad`, removed at the end), so a failed copy can be undone.
 pub fn restore(t: &Trial) -> io::Result<()> {
+    // a `.app`: exchange only `Contents/`, so the folder the Dock follows stays (any failure leaves the unit as it was, then the general way runs)
+    if swap::is_bundle(&t.unit)
+        && swap::is_bundle(&t.backup)
+        && swap::restore(&t.unit, &t.backup).is_ok()
+    {
+        return Ok(());
+    }
     let mut bad = t.unit.clone().into_os_string();
     bad.push(".bad");
     let bad = PathBuf::from(bad);
@@ -384,6 +391,9 @@ pub fn log(dir: &Path, line: &str) {
         let _ = writeln!(f, "{now} {line}");
     }
 }
+
+#[path = "selfupdate_swap.rs"]
+pub mod swap;
 
 #[cfg(test)]
 #[path = "selfupdate_tests.rs"]

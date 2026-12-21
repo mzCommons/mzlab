@@ -81,7 +81,8 @@ def notes(repo: str, sha: str, commit_date: str, built: str) -> str:
     base = f"https://github.com/{repo}/releases/download/{TAG}/"
     link = lambda n: f"[{n}]({base}{n})"  # noqa: E731
     return (
-        "**Not a release of mzLab** (version 1.0 is not published). This is the app built from `main`, three times a day when the app changed; each build replaces these files.\n\n"
+        f"**Preview build for testing.** For a first installation, choose the [latest stable release](https://github.com/{repo}/releases/latest). "
+        "This preview is built from `main` up to three times a day when the app changes. Each build replaces the files below.\n\n"
         f"- Commit: [`{sha[:12]}`](https://github.com/{repo}/commit/{sha}) (`{sha}`)\n"
         f"- Commit date: {commit_date}\n"
         f"- Built: {built}\n"

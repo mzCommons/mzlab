@@ -89,6 +89,18 @@ impl Engine {
         mzlab_core::agilent::quant::metodo_m(name, &files)
     }
 
+    /// The rows of the check table for the Agilent method folder `name` (its `method/1` from `agilent_m_metodo`) against the `method/1` of the open run:
+    /// `[{what, method, data, status}]`, as `mzlab-cli method check` writes them.
+    pub fn agilent_m_check(
+        &mut self,
+        name: &str,
+        m_doc: &str,
+        run_doc: &str,
+    ) -> Result<String, JsValue> {
+        mzlab_core::agilent::quant::check::check_json(name, m_doc, run_doc)
+            .map_err(|e| error_json(&e))
+    }
+
     /// `method/1` of the `.dam` preselected for the item `item` of the file at `slot`; `""` when no method is loaded.
     pub fn lab_metodo(
         &mut self,

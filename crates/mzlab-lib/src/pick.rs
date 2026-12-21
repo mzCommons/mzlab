@@ -19,6 +19,8 @@ pub struct Counts {
 pub struct Pkg {
     pub id: String,
     pub name: String,
+    /// One line on what the package holds and what sets it apart (`description` of the catalogue; empty when it has none).
+    pub description: String,
     /// 1 positive, -1 negative, 0 both (the lab standards).
     pub polarity: i64,
     pub size: u64,
@@ -93,6 +95,11 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_string(),
+                description: p
+                    .get("description")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
                 polarity,
                 size: p.get("size").and_then(Value::as_u64).unwrap_or(0),
                 optional: p.get("optional").and_then(Value::as_bool) == Some(true),
@@ -157,7 +164,7 @@ impl Pick {
             "files": c.files,
             "ms2_scans": {"pos": c.pos, "neg": c.neg, "unknown": c.unknown},
             "gc_ei": c.gc_ei,
-            "packages": self.packages.iter().map(|p| json!({"id": p.id, "name": p.name, "polarity": p.polarity, "size_bytes": p.size})).collect::<Vec<_>>(),
+            "packages": self.packages.iter().map(|p| json!({"id": p.id, "name": p.name, "description": p.description, "polarity": p.polarity, "size_bytes": p.size})).collect::<Vec<_>>(),
             "total_bytes": self.total_bytes(),
         })
         .to_string()

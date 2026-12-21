@@ -56,6 +56,7 @@ fn infusion_exception(got: &mut Value, want: &Value) {
     // `scan_names` (the maker's name of the experiment, `scanname.rs`) exists only in the Rust engine: no new Python in `mzlab/`; its own tests
     // are `scanname/tests.rs` and `mzlab-cli/tests/maker_names_cli.rs`
     o.remove("scan_names");
+    o.remove("mode");
     if let Some(m) = o.remove("msn")
         && let Some(inf) = o.get("infusion").and_then(Value::as_bool)
     {

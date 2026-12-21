@@ -1,30 +1,31 @@
 # Download the latest app
 
-The desktop app built from the newest `main`, for Mac, Windows (Intel/AMD and ARM64) and Linux (x86_64), is on one page that is rebuilt up to three times a day (06:07, 12:07 and 18:07 UTC) when the app changed:
-<https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt>
+For a first installation, use the [latest stable release](https://github.com/mzCommons/mzlab/releases/latest). [Choose the file for your computer](../DOWNLOAD.md#desktop-app) and download `SHA256SUMS` from the same release.
 
-It is a pre-release called `app-prebuilt`: **not a release of mzLab** and never "latest". Numbered versions (1.0.0 and later) are on the [Releases](https://github.com/mzCommons/mzlab/releases) page. Its notes say which commit and which date the files come from. The web part of an installed app also refreshes itself from the site; only the native part needs a new download. To hear when a newer build exists, turn on "Newer builds" in the app's Settings (once a day, nothing is downloaded by itself).
-
-Choose your file:
-- **Mac** (Apple silicon and Intel, one file): `mzLab-latest-Mac.dmg`
-- **Windows, Intel or AMD**: `mzLab-latest-Windows.exe`
-- **Windows on ARM** (Snapdragon PCs): `mzLab-latest-Windows-ARM64.exe`
-- **Linux, Intel or AMD (x86_64)**: `mzLab-latest-Linux.AppImage` or `mzLab-latest-Linux.deb`. On Linux ARM64 use the browser version or the command line.
-
-The files are not signed or notarised yet, so the system warns the first time. Your files never leave your computer.
-
-## Open the app on a Mac (unsigned)
-1. Open the `.dmg` and drag mzLab into **Applications**.
-2. In **Applications**, **right-click** (or Control-click) mzLab and choose **Open**, then **Open** again in the dialog. Do this once; afterwards it opens normally.
-3. If macOS says the app "is damaged" or "cannot be opened", open **Terminal** and run: `xattr -dr com.apple.quarantine /Applications/mzLab.app`, then open the app again.
-4. Another way: **System Settings > Privacy & Security**, scroll down, **Open Anyway** next to the message about mzLab.
-
-## Windows and Linux
-- Windows: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
-- Linux: `chmod +x mzLab-latest-Linux.AppImage`, then run it; or install the `.deb` with your package manager.
+Testing changes from `main`? Use the separate [app-prebuilt downloads](../DOWNLOAD.md#preview-builds). The verification and first-open steps below apply to either build.
 
 ## Check the download (optional)
-`SHA256SUMS` on the same page lists the checksum of each file: `shasum -a 256 -c SHA256SUMS` on a Mac or Linux.
+
+Before opening a file, compare its SHA-256 with the line for its exact name in `SHA256SUMS` from the same build. In the download folder, replace `FILE` with the downloaded filename.
+
+- Mac: `shasum -a 256 "FILE"`
+- Windows PowerShell: `Get-FileHash -Algorithm SHA256 -LiteralPath "FILE"`
+- Linux: `sha256sum "FILE"`
+
+If the hashes differ, stop. Download the file and checksums again from the same build. If the warning persists, report it privately via [Security](https://github.com/mzCommons/mzlab/security/advisories/new).
+
+## Open the app on a Mac (unsigned)
+
+1. Open the verified `.dmg` and drag mzLab into **Applications**.
+2. Open mzLab. On older versions of macOS, you can **right-click** the app and choose **Open**.
+3. For an unidentified developer warning, use **System Settings > Privacy & Security > Open Anyway** only if you trust the download and your organization permits it.
+
+If macOS reports damage or malware, stop. Do not remove quarantine with `xattr -dr com.apple.quarantine` to bypass that warning.
+
+## Windows and Linux
+
+- **Windows** — Open the verified `.exe`. If SmartScreen warns about an unrecognized app, choose **More info** to review the file. Select **Run anyway** only if you trust it and your organization permits it.
+- **Linux** — Install the `.deb` with your package manager, or make the AppImage executable with `chmod +x "FILE"` and run `"./FILE"`. Substitute the actual filename in both commands.
 
 ## For maintainers
 Built by `.github/workflows/app-main.yml`; see `docs/agenti/release.md`. Apple signing and notarisation are the owner's later decision.

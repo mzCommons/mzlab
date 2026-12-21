@@ -384,7 +384,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     folder: async () => { await FOLD.pending; return {}; },
     catalog: m => catalogCmd(m),
     download: (m, reqId) => downloadCmd(m, reqId),
-    cancel: () => { if (DL.abort) DL.abort.abort(); return {}; }, ...SCARICA.auto.commands({ FOLD, setFolder, catalogCmd, reader: SCARICA.READER }),      // autoplan, autoset: the weekly update (LIB-UPDATE-AUTO)
+    cancel: () => { if (DL.abort) DL.abort.abort(); return {}; }, ...SCARICA.auto.commands({ FOLD, setFolder, catalogCmd, reader: SCARICA.READER }),      // autoplan: the weekly update (LIB-UPDATE-AUTO), always on
     list: listCmd,
     add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,

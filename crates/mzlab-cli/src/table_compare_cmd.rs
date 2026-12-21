@@ -12,6 +12,7 @@ use crate::Outcome;
 pub const HELP: &str = "mzlab-cli table compare: each feature against the reference (t0) and the blank, to flag candidate transformation products.
 
 usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N]
+                               [--response-band B]
                                [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
 
   TABLE         the `features` CSV (mzmine full table, areas) or a .mzfeat
@@ -21,6 +22,7 @@ usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.j
   --quantity Q  area (default) or height (.mzfeat only)
   --factor F    ratio a feature needs against the reference and the blank (default 3)
   --pseudocount auto (default: 3 x the median of the positive blank values; with no blank and --index, the noise of each row), noise, median (3 x the median of the positive time-0 values, else 1000) or a number
+  --response-band B  a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalised
   --index LIST  comma list of the .mzidx of the time-0 files: without a blank, a row is absent at time 0 unless it is above the noise of its own RT window there
   --format F    json (default, compare/1) or csv (one row per feature, reasons joined by ;)
   --json        the same as --format json (it cannot be given with --format csv)
@@ -47,6 +49,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--samples",
         "--quantity",
         "--factor",
+        "--response-band",
         "--pseudocount",
         "--index",
         "--format",
@@ -73,6 +76,9 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     }
     if let Some(v) = p.num("--factor")? {
         params.push(("factor".into(), num(v)));
+    }
+    if let Some(v) = p.num("--response-band")? {
+        params.push(("response_band".into(), num(v)));
     }
     match p.get("--pseudocount") {
         None | Some("auto") => {}

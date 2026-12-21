@@ -147,5 +147,8 @@
   "spec.bgTwo": "After \"background subtracted\" in the spectrum legend; {a}, {b} = the stretch before the peak, {c}, {d} = the stretch after it (min).",
   "spec.bgClipped": "Spectrum legend; {n} = number of lines whose background-subtracted value was below zero and were taken away.",
   "export.meta.amp": "Row name in the info sheet of a spectrum export: amplified stretches.",
-  "export.note.amp": "Note after the amplified stretches in the info sheet: the data are not amplified."
+  "export.note.amp": "Note after the amplified stretches in the info sheet: the data are not amplified.",
+  "chk.mNotInSim": "Cell of the check of an Agilent .m method against a run: the method's ions that the run's SIM list lacks; {ions} = m/z values separated by commas.",
+  "chk.mInRange": "Cell of the check of an Agilent .m method against a scan run: the method's ions are inside the run's mass range; {lo} and {hi} = the range ends.",
+  "chk.mOutRange": "Cell of the check of an Agilent .m method against a scan run: some ions are outside the range; {lo}, {hi} = the range ends, {ions} = the m/z values outside, separated by commas."
 }

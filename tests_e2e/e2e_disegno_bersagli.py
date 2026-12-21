@@ -121,7 +121,7 @@ try:
             if os.environ.get("MZLAB_BERSAGLI_SAVE"): json.dump(rects, open(ref, "w")); return
             if os.path.exists(ref):
                 old = json.load(open(ref)); assert old == rects, "aside rects differ from main: " + str([(a, b) for a, b in zip(old, rects) if a != b][:3])
-            h = pg.evaluate("document.querySelector('#lb-f').closest('label').getBoundingClientRect().height"); assert h < 30, f"desktop label {h} px"
+            open_editor(pg); h = pg.evaluate("document.querySelector('#lb-f').closest('label').getBoundingClientRect().height"); assert h < 30, f"desktop label {h} px"
             assert pg.evaluate("!document.querySelector('.tp-skip') || getComputedStyle(document.querySelector('.tp-skip')).position === 'absolute' || getComputedStyle(document.querySelector('.tp-skip')).position === 'fixed'")
             ctx.close()
         step("6 desktop unchanged", desktop)

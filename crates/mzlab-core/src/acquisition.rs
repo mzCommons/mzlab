@@ -1,7 +1,7 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths);
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
-//! DDA: every MSn scan is tied to a survey scan. The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
+//! DDA: every MSn scan is tied to a survey scan (the Thermo data-dependent flag `d` of the filter wins over the PRM look of a sparse run). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
 
 use crate::idxread::Scan;
@@ -25,6 +25,11 @@ pub fn is_srm(s: &Scan) -> bool {
 /// An ordinary product-ion scan: no scan type of its own and not SRM.
 pub fn is_plain(s: &Scan) -> bool {
     s.kind_name().is_none() && !is_srm(s)
+}
+
+/// A Thermo scan filter with the data-dependent flag (`FTMS + p ESI d Full ms2 ...`): the instrument says this scan was picked from a survey scan.
+fn data_dependent(s: &Scan) -> bool {
+    s.filter.split_whitespace().any(|w| w == "d")
 }
 
 /// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
@@ -94,7 +99,8 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
     }
     let linked = survey && sc2.iter().all(|s| s.parent.is_some());
     if linked {
-        return Some(if cycling(sc2) {
+        // a sparse DDA run (the same few ions picked every cycle) looks like a precursor list: the instrument's own flag settles it
+        return Some(if cycling(sc2) && !sc2.iter().all(|s| data_dependent(s)) {
             ("PRM", "precursor_list_cycling")
         } else {
             ("DDA", "tied_to_survey")
@@ -121,6 +127,30 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
     };
     let tied = !phys1.is_empty() && !phys2.is_empty() && phys2.iter().all(|s| s.parent.is_some());
     (why, tied && !matches!(why, Some(("DIA" | "PRM", _))))
+}
+
+/// The acquisition mode of an item, one word the same for every maker, for the side list and `file items`: `full`, `sim`, `dda`, `dia`, `prm`,
+/// `mrm`, `ms2` (product ion, EPI), `scan` (precursor ion, neutral loss or gain), `msn`, `infusion`, `uv`, `analog`, `empty`.
+/// From the item's `kind`, the file's `dda`, its `acq` list, whether every MS1 scan is SIM and whether its MS2 scans are high resolution; a DDA, DIA
+/// or PRM file has one mode for all its parts. PRM is a high-resolution technique: a cycling precursor list on a triple quadrupole is a product-ion scan.
+/// Scans with no isolation window (`AIF`) stay `ms2`.
+pub fn mode(kind: &str, dda: bool, acq: &[&str], sim_only: bool, hr2: bool) -> &'static str {
+    let has = |c: &str| acq.contains(&c);
+    match kind {
+        "mrm" => "mrm",
+        "infusion" => "infusion",
+        "pda" => "uv",
+        "analog" => "analog",
+        "full" | "ms2" if dda => "dda",
+        "full" | "ms2" if has("DIA") => "dia",
+        "full" | "ms2" if has("PRM") && hr2 => "prm",
+        "full" if sim_only => "sim",
+        "full" => "full",
+        "ms2" if has("PREC") || has("NL") || has("NG") => "scan",
+        "ms2" if has("MSn") || has("MS3") => "msn",
+        "ms2" => "ms2",
+        _ => "empty",
+    }
 }
 
 /// `"acq_why":{mode, reason}` of the file info, `null` when no rule applied.

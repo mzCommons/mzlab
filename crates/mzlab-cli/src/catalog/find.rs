@@ -174,7 +174,15 @@ pub(crate) fn search(query: &[String]) -> Vec<(Item, f64, Vec<String>)> {
             .max(1) as f64;
         (1.0 + n / df).ln()
     };
-    let weights: Vec<(String, f64)> = unique(query.to_vec())
+    // `losses` stems to `losse` while `ss` keeps `loss` whole: a query word from `-sses` asks for the singular
+    let asked: Vec<String> = query
+        .iter()
+        .map(|w| match w.strip_suffix("sse") {
+            Some(stem) if w.len() > 4 => format!("{stem}ss"),
+            _ => w.clone(),
+        })
+        .collect();
+    let weights: Vec<(String, f64)> = unique(asked)
         .into_iter()
         .map(|w| {
             let f = idf(&w);

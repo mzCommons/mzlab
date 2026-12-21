@@ -78,6 +78,9 @@
           "name": {
             "type": "string"
           },
+          "description": {
+            "type": "string"
+          },
           "polarity": {
             "enum": [
               -1,

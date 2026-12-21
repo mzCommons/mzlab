@@ -8,7 +8,6 @@ import { formulaParts, labelsNow, dots, atomOf } from "./disegno-etichette.js";
 import { formatDrawMass } from "./disegno-precisione.js";
 import { copyRows } from "./disegno-copia.js";
 import { ctxRow, ctxShow } from "./disegno-menu.js";
-import { setOpen } from "./disegno-riquadri.js";
 import { checkNow } from "./disegno-verifica.js";
 
 /** @typedef {{molfile:string, atoms:unknown[], single:boolean}} Piece */
@@ -24,7 +23,8 @@ function precisionControl(/** @type {()=>void} */ repaint) {
     const source = el("lb-source");
     select.options[0].text = base.options[0].text;
     select.value = base.value;
-    el("ds-source").textContent = source.hidden ? "" : source.textContent;
+    // where the automatic decimals come from (e.g. «QQQ · MS1») is a hint on the list, not text on the card
+    select.title = source.hidden ? "" : source.textContent || "";
     repaint();
   };
   select.onchange = () => { base.value = select.value; base.dispatchEvent(new Event("change", { bubbles: true })); };
@@ -36,20 +36,25 @@ function precisionControl(/** @type {()=>void} */ repaint) {
   refresh();
 }
 
+/** Shrinks the formula (24px down to 11px) until it fits on its one line; whatever still does not fit is cut with an ellipsis. */
+function fit() {
+  const box = el("ds-formula");
+  box.style.removeProperty("--ds-fs");
+  const room = box.clientWidth, need = box.scrollWidth;
+  if (room > 0 && need > room) box.style.setProperty("--ds-fs", `${Math.max(11, Math.floor(24 * room / need * 10) / 10)}px`);
+}
+
 function formula(/** @type {DrawStruct} */ d) {
   const box = el("ds-formula");
   box.replaceChildren();
-  // one nowrap span per element with its count (and isotope): a long formula wraps only between groups, never inside «O2», «N3»
-  let group = /** @type {HTMLElement | null} */ (null);
   for (const [value, tag] of formulaParts(d.formula)) {
-    if (tag !== "sub" && (!group || group.dataset.done)) { if (group) box.append(document.createElement("wbr")); group = document.createElement("span"); group.className = "ds-grp"; box.append(group); }
-    const g = /** @type {HTMLElement} */ (group);
-    if (!tag) { g.append(value); }
-    else { const part = document.createElement(tag); part.textContent = value; g.append(part); }
-    if (!tag) g.dataset.done = "1";   // the symbol closes the group; a count (sub) still joins it
+    if (!tag) { box.append(value); continue; }
+    const part = document.createElement(tag); part.textContent = value; box.append(part);   // counts as subscripts, isotope mass numbers as superscripts
   }
   const charge = d.q ? (Math.abs(d.q) > 1 ? String(Math.abs(d.q)) : "") + (d.q > 0 ? "+" : "−") : "";
   if (charge || dots(d)) { const sup = document.createElement("sup"); sup.textContent = charge + dots(d); box.append(sup); }
+  box.title = box.textContent || "";   // the whole formula, for one that was cut
+  fit();
 }
 
 function status(/** @type {string} */ state, /** @type {string} */ label) {
@@ -63,7 +68,9 @@ function status(/** @type {string} */ state, /** @type {string} */ label) {
 function showMass(/** @type {DrawStruct} */ d, /** @type {AdRow[]} */ rows, /** @type {Precision} */ p) {
   const mass = formatDrawMass(d, p, rh);
   el("ds-mass").textContent = d.q ? mass : I18N.t("draw.summary.da", { mass });
-  el("ds-unit").textContent = I18N.t(d.q ? "draw.anal.mz" : p.nominal ? "draw.anal.nominal" : p.decimals ? "draw.anal.monoisotopic" : "draw.labels.roundedMass");
+  fit();
+  // what the number is (rounded exact mass, m/z of the ion...) is the tooltip of the value, not a line of text
+  el("ds-mass").title = I18N.t(d.q ? "draw.anal.mz" : p.nominal ? "draw.anal.nominal" : p.decimals ? "draw.anal.monoisotopic" : "draw.labels.roundedMass");
   if (!rows.length) return;
   for (const [id, name] of [["ds-pos", "[M+H]+"], ["ds-neg", "[M-H]-"]]) {
     const row = rows.find(r => r.n === name), n = p.decimals;
@@ -98,6 +105,8 @@ export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf)
     el("draw-summary").hidden = el("ds-ions").hidden = el("ds-status").hidden = true;
   };
   precisionControl(() => repaint());
+  // the card is as wide as the side panel: refit when it is resized (the mass beside the formula changes width with the decimals too)
+  FRAME.ro(el("ds-formula").parentElement ?? el("ds-formula"), () => { if (!el("draw-summary").hidden) fit(); });
   // A check run from the Drawing check card (or after each change) also marks the summary that is on screen.
   document.addEventListener("mzlab-check-done", e => {
     if (!current) return;
@@ -123,10 +132,9 @@ export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf)
     el("draw-summary").hidden = false;
     status("check", I18N.t("draw.check.heading"));
     el("ds-status").onclick = async () => {
-      el("draw-structure").click();
       const card = el("chk-card");
       if (!card) return;
-      setOpen(card, true);
+      document.dispatchEvent(new CustomEvent("mzlab-card-open", { detail: card }));   // shows the Editor menu and opens the card in it
       card.querySelector("button")?.focus();
       const r = await checkNow();
       if (run !== seq || !r) return;

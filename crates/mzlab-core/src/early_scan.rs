@@ -57,6 +57,25 @@ pub(crate) fn bytes_of(
     scans: usize,
     s: &crate::mzml::Spectrum,
 ) -> Vec<u8> {
+    packet(e, k, scans, s, None)
+}
+
+/// Optional origin of a dependent product scan. The parent is a physical row, never an RT or a displayed scan number.
+pub(crate) struct Product {
+    pub parent: usize,
+    pub source: &'static str,
+    pub prec: f64,
+    pub isolation: Option<(f64, f64)>,
+}
+
+/// The scan payload stays byte-identical. Only a response to a product request includes the extra fields in the JSON head.
+pub(crate) fn packet(
+    e: &ScanEntry,
+    k: usize,
+    scans: usize,
+    s: &crate::mzml::Spectrum,
+    product: Option<Product>,
+) -> Vec<u8> {
     let (rt, level, polarity, filter, id) = (e.rt, e.livello, e.polarita, &e.filtro, &e.id);
     let n = s.mz.len();
     let mut o = Out::default();
@@ -72,6 +91,18 @@ pub(crate) fn bytes_of(
     o.raw(",\"profile\":")
         .raw(if s.profile { "true" } else { "false" });
     o.raw(",\"filter\":").str(filter).raw(",\"id\":").str(id);
+    if let Some(p) = product {
+        o.raw(",\"parent\":")
+            .int(p.parent as i64)
+            .raw(",\"parentSource\":")
+            .str(p.source)
+            .raw(",\"prec\":")
+            .num(p.prec)
+            .raw(",\"lo\":")
+            .opt(p.isolation.map(|w| w.0))
+            .raw(",\"hi\":")
+            .opt(p.isolation.map(|w| w.1));
+    }
     o.raw(",\"n\":").int(n as i64).raw("}");
     let mut out = Vec::with_capacity(4 + o.0.len() + 16 * n);
     out.extend_from_slice(&(o.0.len() as u32).to_le_bytes());

@@ -159,3 +159,7 @@ mod pillars_tests;
 #[cfg(test)]
 #[path = "flow_trend_tests.rs"]
 mod trend_tests;
+
+#[cfg(test)]
+#[path = "flow_fileresp_tests.rs"]
+mod fileresp_tests;

@@ -100,6 +100,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         p if p < 0.0 => -1,
         _ => 0,
     };
+    let observed = prec;
     let prec = read_as_adduct(&v, prec, pol, ei)?;
     let tol = num(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
@@ -128,7 +129,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
             return Ok(MatchResult::empty(&m).to_json());
         };
         let mut r = match_ei(set, &q, &p)?;
-        extras(&mut r, &v, false, frag)?;
+        extras(&mut r, &v, false, frag, (observed, pol, exact))?;
         return Ok(r.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);
@@ -156,7 +157,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
-    extras(&mut r, &v, p.identity, frag)?;
+    extras(&mut r, &v, p.identity, frag, (observed, pol, exact))?;
     Ok(r.to_json())
 }
 
@@ -166,12 +167,27 @@ fn extras(
     v: &Value,
     identity: bool,
     frag: FragTol,
+    ion: (f64, i8, Tol),
 ) -> Result<()> {
     if let Some(c) = crate::matchres::contam::parse(v) {
         crate::matchres::contam::tag(r, &c, identity);
     }
     polymer_tag(r, v);
-    compare_tag(r, v, frag)
+    compare_tag(r, v, frag)?;
+    flags_tag(r, v, ion)
+}
+
+/// The warning flags under the best compound when the request has `flags: true` (LIB-RED-FLAGS); `ion` is the observed precursor, its polarity and the window.
+fn flags_tag(r: &mut crate::matchres::MatchResult, v: &Value, ion: (f64, i8, Tol)) -> Result<()> {
+    use crate::matchres::flags;
+    match flags::parse(v) {
+        None => Ok(()),
+        Some(Ok(req)) => {
+            flags::tag(r, &req, ion.0, ion.1, ion.2);
+            Ok(())
+        }
+        Some(Err(name)) => Err(bad(name)),
+    }
 }
 
 /// Names what tells apart the compounds of `compare` (LIB-ISOMER-COMPARE); a key that is not among the compounds, or not 2 or 3 keys, is refused.
