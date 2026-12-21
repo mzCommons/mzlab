@@ -107,12 +107,12 @@ try:
         step("isotope overlay on the spectrum, with its score and the mass difference of M", overlay)
         pg.click("#nav button[data-v=draw]"); pg.wait_for_function("window.TPDraw && TPDraw.ready()", timeout=60000)
         def labels():
-            pg.select_option("#lb-dec", "nominal")
+            open_editor(pg); pg.select_option("#lb-dec", "nominal")
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); lbl(["C8H9NO2", "nominal mass 151"])
             t = pg.evaluate(LBL); assert t == ["C8H9NO2", "nominal mass 151"], t            # one text per line: formula, then mass
-            pg.select_option("#lb-dec", "4"); lbl(["C8H9NO2", "exact mass 151.0633"])
+            open_editor(pg); pg.select_option("#lb-dec", "4"); lbl(["C8H9NO2", "exact mass 151.0633"])
             assert pg.evaluate(LBL) == ["C8H9NO2", "exact mass 151.0633"], pg.evaluate(LBL)
-            pg.select_option("#lb-dec", "nominal"); lbl(["C8H9NO2", "nominal mass 151"])
+            open_editor(pg); pg.select_option("#lb-dec", "nominal"); lbl(["C8H9NO2", "nominal mass 151"])
         step("label under the molecule (formula, nominal mass)", labels)
         def ion():
             pg.evaluate(KQ + ".setMolecule('CC(=O)[NH2+]c1ccc(O)cc1')"); lbl(["C8H10NO2+", "m/z 152"])
@@ -184,7 +184,7 @@ try:
             pg.screenshot(path=SH + "67_ion_choice.png")
         step("a drawn charge: C8H10NO2+ m/z 152", ion_choice)
         def arrow_off():
-            assert not pg.is_checked("#lb-a"), "the arrow labels are off by default"
+            open_editor(pg); assert not pg.is_checked("#lb-a"), "the arrow labels are off by default"
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1>>CC(=O)Nc1ccc(O)c(O)c1')"); wait_for_js(pg, f"{LBL}.length >= 4")
             t = pg.evaluate(LBL); assert not any("\u0394m" in x for x in t), t
         step("arrow labels (neutral loss, Δm) are off by default", arrow_off)
@@ -202,7 +202,7 @@ try:
             pg.click("#sb-toggle"); shown("#v-draw aside"); assert pg.is_visible("#v-draw aside")
         step("the side cards can be hidden and shown again", side)
         def nh3():
-            pg.check("#lb-a")
+            open_editor(pg); pg.check("#lb-a")
             pg.evaluate(KQ + ".setMolecule('Oc1ccc([NH3+])cc1>>Oc1cc[c+]cc1')"); lbl_any("x.startsWith('\u2212NH3') && x.endsWith('\u0394m \u221217')")
             t = pg.evaluate(LBL); print("NH3:", t)
             assert any(x.startswith("\u2212NH3") and x.endswith("\u0394m \u221217") for x in t), t
@@ -233,10 +233,10 @@ try:
             assert b1 > b0 * 1.6, (b0, b1); pg.evaluate(KQ + ".editor.zoom(1)")
         step("label follows the zoom", zoom)
         def off():
-            pg.uncheck("#lb-a"); wait_for_js(pg, f"!{LBL}.some(x => x.includes('\u0394m'))")           # (the arrow labels are optional and were switched on by the previous steps)
+            open_editor(pg); pg.uncheck("#lb-a"); wait_for_js(pg, f"!{LBL}.some(x => x.includes('\u0394m'))")           # (the arrow labels are optional and were switched on by the previous steps)
             n0 = len(pg.evaluate(LBL)); assert n0 >= 1
-            pg.uncheck("#lb-f"); pg.uncheck("#lb-m"); wait_for_js(pg, f"{LBL}.length === 0"); assert pg.evaluate(LBL) == []
-            pg.check("#lb-f"); pg.check("#lb-m"); wait_for_js(pg, f"{LBL}.length === {n0}"); assert len(pg.evaluate(LBL)) == n0
+            open_editor(pg); pg.uncheck("#lb-f"); pg.uncheck("#lb-m"); wait_for_js(pg, f"{LBL}.length === 0"); assert pg.evaluate(LBL) == []
+            open_editor(pg); pg.check("#lb-f"); pg.check("#lb-m"); wait_for_js(pg, f"{LBL}.length === {n0}"); assert len(pg.evaluate(LBL)) == n0
         step("labels can be switched off", off)
         def export():
             ket = pg.evaluate("(async()=>{const k=%s;return k.getKet()})()" % KQ)

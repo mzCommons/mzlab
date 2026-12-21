@@ -28,6 +28,6 @@ Command line: `mzlab-cli mol mech`.
 
 ## Formula analysis
 
-With one molecule drawn or selected, the card gives the monoisotopic mass, the m/z of the ion, the nominal mass, the average molecular weight and the composition by mass. "Show isotope pattern" draws the theoretical pattern of the formula: it is theory, not a spectrum.
+With one molecule drawn or selected, the card gives the average molecular weight and draws the theoretical isotope pattern of the formula, with its data table. The composition by mass is in a folded box. The formula and the exact masses are in the summary above the tabs, so the card does not repeat them. The pattern is theory, not a spectrum.
 
 Command line: `mzlab-cli mol anal`.

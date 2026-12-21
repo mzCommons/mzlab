@@ -99,11 +99,12 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 .ds-row{justify-content:space-between;font-variant-numeric:tabular-nums}
 #draw-summary .ds-row{min-height:36px}
 #draw-summary .ds-row:last-child{margin-top:16px;justify-content:start}
-#ds-name,#ds-source,#ds-unit{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-#ds-formula{font-size:24px;overflow-wrap:break-word;line-height:1.3}#ds-formula .ds-grp{white-space:nowrap}
+#ds-name{font-size:13px;color:var(--muted);overflow-wrap:anywhere;flex:1;min-width:0}
+/* the formula stays on one line: disegno-riepilogo.js shrinks --ds-fs (24px down to 11px) until it fits the room the mass leaves */
+.ds-identity{flex:1 1 0}
+#ds-formula{display:block;min-width:0;font-size:var(--ds-fs,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 #ds-formula sub{font-size:.67em}
-.ds-weight,#ds-source{text-align:right;margin-left:auto}
-#ds-mass{font-size:16px;white-space:nowrap}
+#ds-mass{font-size:16px;white-space:nowrap;margin-left:auto;flex:none}
 #v-draw #ds-precision{min-height:36px;color:var(--accent);width:98px;max-width:48%}
 #v-draw #an-grp,#v-draw #cut-grp,#v-draw #mech-grp{border:0;overflow:visible}
 #v-draw aside [role=tabpanel]>.card{padding:0;border:0}
@@ -112,6 +113,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #draw-sections button{min-height:36px;font-size:13px}
 #v-draw :is(#ds-copy,#ds-status,#ds-adducts,#draw-editor,#sub-open,[data-draw-tool="electrons"]){color:var(--accent);background:none;border:0;display:inline-flex;align-items:center;gap:6px;padding:4px;min-height:32px;flex-shrink:0}
 #v-draw #ds-status{min-width:24px}
+#v-draw #ds-status[data-state=check]{display:none}   /* «not checked yet» says nothing: the icon appears with the result of a check */
 #v-draw #ds-status[data-state=warn]{color:var(--bad)}
 #v-draw aside [role=tabpanel] :is(.rq-tg,.rq-s,#sub-open,[data-draw-tool="electrons"]){display:flex;gap:12px;padding:6px 9px;width:100%;min-height:39px;font-size:15px;font-weight:400;border-radius:6px;color:var(--ink);justify-content:flex-start}
 #v-draw aside [role=tabpanel] :is(.rq-tg[aria-expanded=true],details[open]>.rq-s,.rq-tg:hover,.rq-s:hover),#v-draw aside :is(#sub-open,#ds-copy,#ds-status,#ds-adducts,#draw-editor,[data-draw-tool]):hover{background:var(--bg);color:var(--accent)}
@@ -127,12 +129,12 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #draw-footer{display:flex;position:sticky;bottom:0;z-index:3;align-items:center;justify-content:space-between;background:var(--panel);border-top:1px solid var(--line);padding:9px;margin:auto -13px 0;gap:4px}
 #v-draw #draw-footer>:is(.card,#ed-grp){border:0;padding:0;margin:0;overflow:visible;background:none}
 #v-draw #draw-footer #exp-card-b{margin:0}
-#v-draw #draw-footer :is(#draw-editor,#lb-card .rq-tg,#ex-open){display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;min-height:36px;padding:4px 6px;border-radius:6px}
+#v-draw #draw-footer :is(#draw-editor,#ex-open){display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;min-height:36px;padding:4px 6px;border-radius:6px}
 #v-draw #draw-editor{color:var(--ink)}
 #v-draw #ex-open{color:var(--accent)}
-#draw-editor-body,#lb-card-b{position:absolute;inset:auto 6px 100%;max-height:55vh;overflow:auto;border:1px solid var(--line);background:var(--panel);padding:10px;border-radius:6px;box-shadow:0 4px 16px color-mix(in srgb,var(--ink) 10%,transparent)}
+#draw-editor-body{position:absolute;inset:auto 6px 100%;max-height:55vh;overflow:auto;border:1px solid var(--line);background:var(--panel);padding:10px;border-radius:6px;box-shadow:0 4px 16px color-mix(in srgb,var(--ink) 10%,transparent)}
 #v-draw aside [hidden]{display:none!important}
-@media(pointer:coarse){#v-draw #draw-sections button,#v-draw #draw-footer :is(#draw-editor,#lb-card .rq-tg,#ex-open),#v-draw aside [role=tabpanel] :is(.rq-tg,.rq-s,button){min-height:42px}}
+@media(pointer:coarse){#v-draw #draw-sections button,#v-draw #draw-footer :is(#draw-editor,#ex-open),#v-draw aside [role=tabpanel] :is(.rq-tg,.rq-s,button){min-height:42px}}
 #v-draw :is(#quick-card .bar,#ex-load,#ds-copy,#ds-status,#ds-status[data-state=ok],#ds-ions summary,#anal-card summary,#prop-card .rq-tg,#sub-open,#sub-card .rq-tg,#cip-card .rq-tg,#chk-card .rq-tg,#draw-editor,#lb-card .rq-tg,#ex-open,#cut-card .rq-tg,#mech-card .rq-tg,[data-draw-tool="electrons"])::before{content:"";display:inline-block;width:16px;height:16px;flex:none;background:var(--accent);-webkit-mask:var(--draw-icon,linear-gradient(transparent,transparent)) center/contain no-repeat;mask:var(--draw-icon,linear-gradient(transparent,transparent)) center/contain no-repeat}
 #quick-card .bar::before{margin-left:6px}
 #ds-status[data-state=warn]::before{background:var(--bad)}
@@ -141,9 +143,9 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #quick-card .molc{min-width:0;flex:1}
 #v-draw #quick-card .molc li{font-size:14px}
 #v-draw aside [role=tabpanel] .rq-tg[aria-expanded=true]::after,#v-draw aside [role=tabpanel] details[open]>.rq-s::after{transform:rotate(45deg)}
-#draw-footer:has(:is(#draw-editor-body,#lb-card-b):not([hidden])){flex-wrap:wrap;position:relative}
-#v-draw #draw-footer #ed-grp:has(#draw-editor-body:not([hidden])),#v-draw #draw-footer #lb-card:has(#lb-card-b:not([hidden])){order:-1;flex:0 0 100%;max-width:100%}
-#draw-editor-body,#lb-card-b{position:static;order:-1;flex:0 0 100%;box-sizing:border-box}
+#draw-footer:has(#draw-editor-body:not([hidden])){flex-wrap:wrap;position:relative}
+#v-draw #draw-footer #ed-grp:has(#draw-editor-body:not([hidden])){order:-1;flex:0 0 100%;max-width:100%}
+#draw-editor-body{position:static;order:-1;flex:0 0 100%;box-sizing:border-box}
 @media(pointer:coarse){
  #v-draw #quick-card #ex-smi{font-size:16px}
  #v-draw #ds-precision{font-size:16px;width:110px}
@@ -153,8 +155,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
  #v-draw:not(.noside){grid-template-columns:284px minmax(0,1fr)}
  #v-draw:not(.noside) aside{position:sticky;top:var(--hh,48px);height:calc(100svh - var(--hh,48px));order:-1;border-right:1px solid var(--line)}
  #v-draw #draw-sections button{padding-inline:3px;font-size:12px}
- #v-draw #draw-footer :is(#draw-editor,#lb-card .rq-tg,#ex-open){padding-inline:3px}
- #v-draw #ds-source{font-size:12px}
+ #v-draw #draw-footer :is(#draw-editor,#ex-open){padding-inline:3px}
 }
 @media(min-width:1251px) and (pointer:coarse){
  #v-draw:not(.noside){grid-template-columns:330px minmax(0,1fr)}
@@ -172,3 +173,6 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #ds-caption .italic{font-style:italic}
 #ds-caption button[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
 #ds-caption{padding-bottom:6px;border-bottom:1px solid var(--line)}
+/* the substructure search is a row of the Editor menu like its neighbours */
+#v-draw #draw-editor-body #sub-open{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:42px;margin:8px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left}
+#v-draw #draw-editor-body #sub-open::after{content:none}
