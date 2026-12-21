@@ -713,7 +713,7 @@ function bindDragDrop(/** @type {ElementoDati} */ el, /** @type {number} */ k) {
   el.ondragstart = (/** @type {DragEvent} */ e) => {
     /** @type {DataTransfer} */ (e.dataTransfer).setData("text/plain", String(k));
     /** @type {DataTransfer} */ (e.dataTransfer).effectAllowed = "move";
-    el.classList.add("fl-dragging"); loadScript("groups-dnd.js").then(() => GDND.start(k));
+    el.classList.add("fl-dragging"); loadScript("groups-dnd.js").then(() => { if (el.classList.contains("fl-dragging")) GDND.start(k); });      // already dropped while the script was loading: no drag to hold the list for
   };
   el.ondragover = (/** @type {DragEvent} */ e) => {
     e.preventDefault();
@@ -754,7 +754,7 @@ const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || "
 };
 function renderFileList() {
   if (!FLQ.force && !(/** @type {any} */ (window)).__flSync && ((E.pending && E.pending.length) || (typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0))) { if (!FLQ.tm) FLQ.tm = window.setTimeout(renderFileList.now, Math.min(400, 100 + 3 * E.files.length)); return; }
-  if (window.GDND && GDND.busy()) return GDND.defer(); if (window.GROUPS) GROUPS.adopt();
+  if (FRAME.held(Q("#flst"), renderFileList.now)) return; if (window.GDND && GDND.busy()) return GDND.defer(); if (window.GROUPS) GROUPS.adopt();
   // files grouped by experiment type (Full scan, MS2, MRM...): the type is written once per group, not per file. ALL the files are listed, all of them live
   const groups = /** @type {{ g: string, fs: FileAperto[] }[]} */ ([]);
   // both worlds list the files of every experiment, all of them live
@@ -798,7 +798,7 @@ function renderFileList() {
   // files grouped strictly by experiment type; user groups that are all single files are listed flat (ugFlat, lista-file.js)
   const flatUg = ugFlat(groups), body = groups.map(G => { const flat = flatUg && G.g.startsWith("u:"); return (flat ? "" : gh(G, grpLabel(G.g, G.fs))) + `<div class="grp-files" style="${flat || (isExpOpen(gkOf(G)) && !grpClosed(G.g)) ? "" : "display:none"}">${G.fs.map(row).join("")}</div>`; }).join("");
   // the files still being read or converted: one progress row each, under the open ones (upload-rows.js)
-  Q("#flst").innerHTML = pre + body + UPROWS.html();
+  const back = FRAME.focus(Q("#flst")); Q("#flst").innerHTML = pre + body + UPROWS.html(); back();
   UPROWS.wire(Q("#fl-up")); UPROWS.paint();
   if (window.BARRA) BARRA.fitNames();
   Q("#flst").querySelectorAll("input[data-pr]").forEach((/** @type {CampoDati} */ x) => x.onchange = () => ms2Toggle(x.dataset.pr, x.checked, +(/** @type {string} */ (x.dataset.pk))));
@@ -856,7 +856,8 @@ const shownFor = (/** @type {Bag} */ p) => {
 function renderNav() {
   const s = Q("#fsel"); if (!s) return;
   // full names; the width follows the longest up to 36 ch (CSS ellipsises)
-  s.innerHTML = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} style="--fc:${EH(f.color || "")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
+  const opts = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} style="--fc:${EH(f.color || "")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
+  if (/** @type {any} */ (s)._opts !== opts) { /** @type {any} */ (s)._opts = opts; s.innerHTML = opts; } else s.value = String(E.cur);      // the same files: an open menu stays open
   const cur = tabFiles().find((/** @type {FileAperto} */ f) => f.k === E.cur);
   const g = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
   // as wide as the longest name (up to 36 ch) plus the select's own padding and border (dot at the left, arrow at the right); CSS sets the minimum and the maximum
