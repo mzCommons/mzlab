@@ -4,7 +4,9 @@
 //! Without the variable nothing here runs and `smoke_report` does nothing.
 //! With MZLAB_SMOKE_WEB=<http://127.0.0.1:port/> as well, the web part served there is first applied as an update (the real `update::apply`
 //! path, then under trial), so the check runs on a new site in this binary: the gate of `pages.yml` before a site is published.
-//! The report also carries `times` (not a gate): the page ready, the files open, and the wall time the engine was busy while they opened.
+//! The report also carries `times` (not a gate): the page ready, the files open, and the wall time the engine was busy while they opened; `inner`,
+//! the size of the page (the driver checks with it that the window comes back as `window.json` says); and `links`: with MZLAB_OPEN_LOG (`links.rs`,
+//! the system opener then only writes the URL to that file) the page follows one outside link of each kind once the files are open.
 
 use mzlab_desktop::opening::Pending;
 use mzlab_desktop::update::{self, Http};
@@ -33,8 +35,18 @@ const PROBE: &str = r#"(final => {
   const failed = window.qqFailed || null;
   if (failed) window.__smokeFail = window.__smokeFail || Date.now();
   if (!opened && !final && !(failed && Date.now() - window.__smokeFail > 10000)) return;
+  // the three ways out of the page; the report then waits for the webview to hand them to the app
+  if (LINKS && opened && !window.__smokeLinks) {
+    window.__smokeLinks = Date.now();
+    const a = Object.assign(document.createElement('a'), { href: 'https://example.org/mzlab-blank', target: '_blank' });
+    document.body.append(a); a.click(); a.remove();
+    window.open('https://example.org/mzlab-window');
+    setTimeout(() => { location.href = 'https://example.org/mzlab-plain'; }, 300);
+  }
+  if (LINKS && !final && window.__smokeLinks && Date.now() - window.__smokeLinks < 2000) return;
   window.__smoke = 1;
   const state = { failed: failed && String(failed), ready, opened, rust: !!window.MZLAB_RUST, url: location.href, ms: Math.round(performance.now()),
+    inner: [innerWidth, innerHeight], links: !!window.__smokeLinks,
     storage: !!(navigator.storage && navigator.storage.getDirectory), list: list ? list.innerText.slice(0, 300) : null,
     // why nothing opened: the page's hand-over of the files and what it saw (a failed check says where it stopped)
     page: { deskdef: typeof window.DESKDEF, tofile: typeof window.MZLAB_TOFILE, upload: typeof window.upload, resetting: !!window.QQ_RESETTING,
@@ -170,7 +182,10 @@ fn report_file() -> Option<PathBuf> {
 
 /// The probe for this run's number of files (the side list also holds the group's box).
 fn probe() -> String {
-    PROBE.replace("FILES", &files_wanted().to_string())
+    let links = std::env::var_os("MZLAB_OPEN_LOG").is_some();
+    PROBE
+        .replace("FILES", &files_wanted().to_string())
+        .replace("LINKS", &links.to_string())
 }
 
 /// Polls the page ten times a second (the times are read at that grain); a page that never answers is reported by the app itself.

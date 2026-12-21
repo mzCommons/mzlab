@@ -53,7 +53,7 @@ def test_members_of_the_real_list():
     kept = [n for n in classic if n not in got and n not in sp.HEAD]
     for n in kept:
         assert re.search(r"document\.currentScript|\bimport\s*\(", (WEB / n).read_text(encoding="utf-8")), n
-    assert "tpmine-loader.js" in kept and "composizione.js" in kept, "one that reads its <script>, one with a dynamic import"
+    assert "tpmine-loader.js" in kept and "composizione-voci.js" in kept, "one that reads its <script>, one with a dynamic import"
     assert len(got) > 100 and len(kept) < 15, "most of the list travels in the packs"
 
 

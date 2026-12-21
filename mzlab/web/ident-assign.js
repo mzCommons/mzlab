@@ -3,6 +3,7 @@
 // «I am looking at it». The level is the one the rules propose for the best candidate (livelli.js, high resolution only: low resolution stays without level,
 // Principle 1) and the user can change it; the program never assigns by itself. A card under the mirror shows the 2D structure, the InChIKey and the SMILES with a copy
 // button. The decision is logged (WORKFLOW.logOp). Opened from a feature of a campaign (ident-campagna.js) «Assign» also saves the decision into `feature_decisions.csv`.
+import { sessionLedger } from "./libreria-registro.js";
 import { smilesSvg } from "./mol-svg.js";
 import { CAMPAIGN_LEVELS, saveAssignment, reviewer, rememberReviewer } from "./ident-campagna.js";
 
@@ -17,7 +18,7 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 /** The level the rules propose for this search and whether it belongs to the chosen candidate (it belongs to the best one). `null` without a high-resolution spectrum. */
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
   if (!res.hr || !LV()) return null;
-  const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: 1, lib: x.lib }));
+  const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
   const a = LV().assess({ cands, nScans: 1, std: null, formulaUnique: false });
   const mine = !!(a.best && LV().same(a.best, { name: r.name, ik: r.ik }));
   return { proposed: mine ? String(a.proposed) : "", mine, res: a };
@@ -39,8 +40,31 @@ export function assignHtml(/** @type {any} */ res, /** @type {number} */ pick, /
     <div class="idn-card"><div id="idn-mol" class="idn-mol" aria-label="${I18N.t("bn.idn.asg.mol")}"></div><div>${raw(id("ik", I18N.t("bn.idn.asg.ik"), String(r.ik || "")))}${raw(id("smiles", I18N.t("bn.idn.asg.smiles"), String(r.smiles || "")))}</div></div></div>`;
 }
 
+// Clear must refer to the committed candidate, even after the analyst browses another row.
+/** @type {WeakMap<Assignment, () => void>} */
+const clearRecord = new WeakMap();
+
+/** @param {Assignment} a @param {any} r @param {any} res @param {any} q
+ * @param {any} p @param {number[]} excluded @param {string|null} reviewerName */
+function recordAssignment(a, r, res, q, p, excluded, reviewerName) {
+  const scope = { file: q?.f || res, query: q?.sid == null ? res.key : String(q.sid),
+    library: r.libId || r.lib || r, reference: r.accession || r };
+  const row = structuredClone({ mode: res.mode === "analog" ? "analog" : "identity", name:a.name,
+    file: q?.f?.file?.name ?? q?.f?.file ?? null, scan:q?.sid, rtMin:q?.rt,
+    precursorMz:q?.prec, polarity:q?.pol, referenceMz:r.prec, library:r.lib, accession:r.accession,
+    version:r.version, license:r.license, authors:r.authors, formula:a.formula, smiles:a.smiles,
+    inchiKey:a.ik, adduct:a.adduct, entropy:a.ent, cosine:a.cos, modifiedCosine:r.mcos, shared:a.shared,
+    rank:res.results.indexOf(r)+1, candidates:res.results.length, proposedLevel:a.proposed || null,
+    decidedLevel:a.level || null, reviewer:reviewerName, checks:p?.res?.gates, warnings:res.flags,
+    proposalSubject:p?.res?.best?.name,
+    massError:r.dprec, massErrorUnit:res.unit, tolerancePpm:res.unit === "ppm" ? res.tolv : null,
+    thresholds:LV()?.thresholds?.(), excludedPeaks:excluded });
+  sessionLedger.append(scope, { ...row, updated:a.on, status:row.mode === "analog" ? "analog" : "assigned" });
+  clearRecord.set(a, () => sessionLedger.append(scope, { ...row, status:"cleared", decidedLevel:null }));
+}
+
 /** Draws the structure and wires «Assign», «Clear» and the copy buttons. `redraw` draws the tab again; `res`/`pick` are the table shown. */
-export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res, /** @type {number} */ pick, /** @type {() => void} */ redraw, /** @type {any} */ camp = null) {
+export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res, /** @type {number} */ pick, /** @type {() => void} */ redraw, /** @type {any} */ camp = null, /** @type {any} */ q = null, /** @type {number[]} */ excluded = []) {
   const r = res && res.results[pick], root = b.querySelector("#idn-asg"); if (!r || !root) return;
   const mol = /** @type {HTMLElement | null} */ (root.querySelector("#idn-mol")), smi = String(r.smiles || "");
   if (mol) { if (!smi) mol.textContent = I18N.t("bn.idn.asg.noStruct"); else smilesSvg(smi, 220, 150, "idn").then((/** @type {string | null} */ svg) => { if (mol.isConnected) { if (svg) mol.innerHTML = svg; else mol.textContent = I18N.t("bn.idn.asg.noStruct"); } }); }
@@ -50,16 +74,16 @@ export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res,
     const sel = /** @type {HTMLSelectElement | null} */ (root.querySelector("#idn-lvl")), p = proposal(res, r);
     /** @type {Assignment} */ const a = { key: res.key, name: String(r.name || ""), ik: String(r.ik || ""), formula: String(r.formula || ""), smiles: smi, adduct: String(r.type || ""), lib: String(r.lib || ""), accession: String(r.accession || ""),
       ent: r.ent, cos: r.cos, shared: r.shared, level: sel ? sel.value : "", proposed: p ? p.proposed : "", on: new Date().toISOString() };
-    if (!camp) { DONE.set(res.key, a); log("library_assign", { ...a, key: undefined }); redraw(); return; }
+    if (!camp) { DONE.set(res.key, a); recordAssignment(a, r, res, q, p, excluded, null); log("library_assign", { ...a, key: undefined }); redraw(); return; }
     // in a campaign the engine decides whether the decision is valid: nothing is marked until it has been saved
     const by = /** @type {HTMLInputElement | null} */ (root.querySelector("#idn-by")), msg = root.querySelector("#idn-asg-msg"), say = (/** @type {string} */ t) => { if (msg) msg.textContent = t; };
     const who = by ? by.value.trim() : ""; if (!who) { say(I18N.t("bn.idn.asg.needBy")); if (by) by.focus(); return; }
     rememberReviewer(who); go.disabled = true; say(I18N.t("bn.idn.asg.saving"));
-    saveAssignment(camp, r, a.level, res.mode === "analog", who).then(x => { DONE.set(res.key, a); log("library_assign", { ...a, key: undefined, campaign: camp.root }); redraw(); const m = b.querySelector("#idn-asg-msg"); if (m) m.textContent = I18N.t(x.wrote ? "bn.idn.asg.saved" : "bn.idn.asg.downloaded", { path: x.path }); },
+    saveAssignment(camp, r, a.level, res.mode === "analog", who).then(x => { DONE.set(res.key, a); recordAssignment(a, r, res, q, p, excluded, who); log("library_assign", { ...a, key: undefined, campaign: camp.root }); redraw(); const m = b.querySelector("#idn-asg-msg"); if (m) m.textContent = I18N.t(x.wrote ? "bn.idn.asg.saved" : "bn.idn.asg.downloaded", { path: x.path }); },
       (/** @type {any} */ e) => { go.disabled = false; say(I18N.t("bn.idn.asg.notSaved", { why: String((e && e.params && e.params.detail) || (e && e.message) || e) })); });
   };
   const clr = /** @type {HTMLElement | null} */ (root.querySelector("#idn-asg-clear"));
-  if (clr) clr.onclick = () => { const a = DONE.get(res.key); DONE.delete(res.key); if (a) log("library_assign_clear", { name: a.name, ik: a.ik, lib: a.lib, accession: a.accession }); redraw(); };
+  if (clr) clr.onclick = () => { const a = DONE.get(res.key); DONE.delete(res.key); if (a) clearRecord.get(a)?.(); if (a) log("library_assign_clear", { name: a.name, ik: a.ik, lib: a.lib, accession: a.accession }); redraw(); };
   root.querySelectorAll("button[data-asg-cp]").forEach(c => { const e = /** @type {HTMLElement} */ (c); e.onclick = () => {
     const v = String(root.querySelector(`[data-copy="${e.dataset.asgCp}"]`)?.textContent || ""), done = () => { e.textContent = I18N.t("bn.idn.asg.copied"); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, () => {}); else done();

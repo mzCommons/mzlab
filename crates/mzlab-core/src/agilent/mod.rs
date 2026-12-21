@@ -87,7 +87,8 @@ impl AgilentD {
         let announced = Some(scans);
         let file_len = scan::file_record_len(f.ms_scan, scans);
         let layout = match f.ms_scan_xsd {
-            Some(x) => scan::Layout::from_xsd_sized(&String::from_utf8_lossy(x), file_len)?,
+            Some(x) => scan::Layout::from_xsd_sized(&String::from_utf8_lossy(x), file_len)?
+                .with_spectra(f.ms_scan, f.ms_peak_len, file_len),
             None => scan::Layout::builtin(),
         };
         let (records, missing, damaged) =

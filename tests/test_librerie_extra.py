@@ -86,7 +86,7 @@ def test_the_cache_is_reused_and_a_new_pin_rebuilds_it(tmp_path, monkeypatch):
     cache = tmp_path / "cache"
     ex.prepare(cache, {"msnlib": [msnlib_file(tmp_path, "pos")], "gnps": []})
     calls = []
-    monkeypatch.setattr(ex, "_prepare_one", lambda *a: calls.append(a) or {})
+    monkeypatch.setattr(ex, "_prepare_one", lambda *a, **kw: calls.append((a, kw)) or ({}, {}))
     assert ex.prepare(cache)["packages"]["msnlib-pos"]["records"] == 2 and not calls
     monkeypatch.setattr(ex, "pin", lambda: "other")
     ex.prepare(cache)
@@ -256,3 +256,24 @@ def test_the_counts_read_to_kept_add_up_per_source_and_per_file(tmp_path, capsys
     src = prov["packages"]["gnps-pos"]["sources"][0]
     assert (src["raw"], src["kept"], src["refused_terms"]) == (4, 1, 1)
     assert "4 records read = 1 kept" in capsys.readouterr().out
+
+
+def test_expanded_profile_keeps_the_usual_files_and_tracks_rejections(tmp_path):
+    p = tmp_path / "synthetic_neg_ms2.mgf"
+    normal = mgf(NAME="A", PEPMASS="210", SPECTYPE="ALL_ENERGIES")
+    individual = mgf(NAME="B", PEPMASS="210", SPECTYPE="SINGLE_SCAN", SOURCE_SCAN_USI="synthetic", CHIMERIC="1")
+    denied = mgf(NAME="C", PEPMASS="210", SPECTYPE="SINGLE_SCAN", LICENSE="CC-BY-NC-4.0")
+    p.write_text(normal + individual * 2 + denied + mgf(NAME="D", PEPMASS="210", SPECTYPE="UNKNOWN"), encoding="utf-8")
+    src = {"msnlib": [p]}
+    cache = tmp_path / "cache"
+    original = ex.prepare(cache, src)
+    baseline = (cache / "msnlib-neg.mgf").read_bytes()
+    assert "msnlib-single-neg" not in original["packages"]
+    more = ex.prepare(cache, src, expanded=True)
+    assert (cache / "msnlib-neg.mgf").read_bytes() == baseline
+    assert more["packages"]["msnlib-single-neg"]["records"] == 2
+    assert more["fields"]["msnlib"]["energy_rejected"] == {"terms": 1, "unclassified": 1}
+    text = (cache / "msnlib-single-neg.mgf").read_text(encoding="utf-8")
+    assert text.count("SOURCE_SCAN_USI=synthetic") == text.count("CHIMERIC=1") == 2
+    assert "NAME=C" not in text and "NAME=D" not in text
+    assert ex.prepare(cache, expanded=True) == more

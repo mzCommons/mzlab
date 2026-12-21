@@ -1,5 +1,5 @@
 //! The module `hdf5` reads mzMLb (docs/agenti/readers-hdf5.md). The files in `tests/data/hdf5` come from h5py (`tests/hdf5_fixtures.py`, values by formula): chunked with
-//! deflate + shuffle + Fletcher-32, contiguous, big-endian and with hundreds of chunks (a B-tree of two levels). The official PSI sample runs when `MZLAB_DATI` is set.
+//! deflate + shuffle + Fletcher-32 (and zstd chunks, filter 32015), contiguous, big-endian and with hundreds of chunks (a B-tree of two levels). The official PSI sample runs when `MZLAB_DATI` is set.
 #![cfg(feature = "hdf5")]
 
 mod common;
@@ -14,6 +14,7 @@ const CHUNKED: &[u8] = include_bytes!("data/hdf5/synth.mzMLb");
 const CONTIGUOUS: &[u8] = include_bytes!("data/hdf5/synth_contiguous.mzMLb");
 const BIG_ENDIAN: &[u8] = include_bytes!("data/hdf5/synth_bigendian.mzMLb");
 const MANY: &[u8] = include_bytes!("data/hdf5/synth_many_chunks.mzMLb");
+const ZSTD: &[u8] = include_bytes!("data/hdf5/synth_zstd.mzMLb");
 const NOT_MZMLB: &[u8] = include_bytes!("data/hdf5/not_mzmlb.h5");
 
 fn open(name: &str, b: &[u8]) -> Result<Box<dyn Reader>> {
@@ -37,6 +38,7 @@ fn every_layout_reads_the_same_spectra() {
         ("contiguous", CONTIGUOUS, vec![5, 3, 8]),
         ("big endian", BIG_ENDIAN, vec![5, 3, 8]),
         ("many chunks", MANY, vec![3000, 2, 5]),
+        ("zstd chunks", ZSTD, vec![5, 3, 8]),
     ] {
         let mut l = open("run.mzMLb", file).unwrap_or_else(|e| panic!("{name}: {}", e.key));
         assert_eq!(l.samples()[0].scansioni, counts.len(), "{name}");

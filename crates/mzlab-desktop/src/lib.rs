@@ -2,6 +2,10 @@
 //! Files are memory-mapped from the disk (`memmap2` lives only in this crate, never in the WASM graph); the answers are binary
 //! (little-endian `f64` arrays with the layout of `mzlab-wasm`, no JSON) except errors and file summaries.
 
+pub mod assoc;
+#[cfg(target_os = "macos")]
+mod assoc_mac;
+pub mod assoc_os;
 pub mod awake;
 pub mod busy;
 pub mod cli_mode;
@@ -26,6 +30,7 @@ pub mod engine;
 pub mod export_saved;
 mod feat;
 mod feat_attributio;
+mod feat_background;
 mod feat_estimate;
 mod feat_export;
 mod feat_finder;

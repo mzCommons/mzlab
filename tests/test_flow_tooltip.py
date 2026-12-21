@@ -57,6 +57,14 @@ def test_labels_and_tips_are_short():
     assert not fixed, f"remove from tests/flow_tooltip_exceptions.txt: {fixed[:10]}"
 
 
+# Descriptions that were reworded on purpose because the behaviour changed: key -> the exact new text. The title is still checked; the new text is pinned,
+# so a later accidental change fails here. Add a key only in the PR that changes the behaviour, and say why in the PR body.
+REWORDED = {
+    "features.detect.centroid": "auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; "
+    "on does it for every file with profile scans; off detects the profile points as they are",
+}
+
+
 def _main(path):
     # the point where this branch left main: on a branch behind main, a text that main changed later is not a change of the branch
     base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True).stdout.strip() or "origin/main"
@@ -75,5 +83,7 @@ def test_cli_help_is_unchanged(path):
         pytest.skip("not in origin/main")
     new = {k: p for step in _steps((ROOT / path).read_text(encoding="utf-8")) for k, p in _params(step)}
     for k, p in old.items():
-        if k in new:
+        if k in new and k in REWORDED:
+            assert (new[k].get("title"), new[k].get("description")) == (p.get("title"), REWORDED[k]), k
+        elif k in new:
             assert (new[k].get("title"), new[k].get("description")) == (p.get("title"), p.get("description")), k

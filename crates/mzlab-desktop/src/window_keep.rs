@@ -7,7 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{
-    App, PhysicalPosition, PhysicalSize, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    App, AppHandle, Manager, PhysicalPosition, PhysicalSize, RunEvent, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent,
 };
 
 type Builder<'a> = WebviewWindowBuilder<'a, tauri::Wry, App>;
@@ -115,7 +116,15 @@ impl Keep {
     }
 }
 
-/// After the build: the listener. A drag sends hundreds of events: one write, half a second after the first of a burst, and one at close.
+/// The exit of the app: `app.exit` ends the process with no close event, and on Windows a first start gets no move or resize event.
+pub fn run_event(app: &AppHandle, event: &RunEvent) {
+    if let (RunEvent::Exit, Some(keep)) = (event, app.try_state::<Arc<Keep>>()) {
+        keep.save();
+    }
+}
+
+/// After the build: the listener. A drag sends hundreds of events: one write, half a second after the first of a burst, and one at close
+/// (one more at the exit of the app: `run_event`).
 pub fn start(win: &WebviewWindow, plan: Plan) {
     // a restored saved window only: the first start is centred by the plan itself and a window manager may nudge it
     if let (Some(p), Some(_)) = (&plan.place, &plan.saved) {
@@ -134,6 +143,7 @@ pub fn start(win: &WebviewWindow, plan: Plan) {
         dir,
     });
     let w = win.clone();
+    win.app_handle().manage(keep.clone());
     win.on_window_event(move |event| match event {
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
             let Some(s) = seen(&w) else { return };

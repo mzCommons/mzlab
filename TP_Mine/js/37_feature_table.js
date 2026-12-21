@@ -204,8 +204,8 @@
     Promise.resolve(L.call("list")).then((/** @type {any} */ l) => { if (l && l.libs && l.libs.length) { go.hidden = false; if (st.res) paint(); } }, () => { /* no library module: no button */ });
   }
 
-  function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids) {
-    const base = grouped ? rows.filter(x => x.grp == null || x.ghead) : rows;
+  function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids, /** @type {((r: FtRow) => boolean) | null} */ hide = null) {
+    const base = (grouped ? rows.filter(x => x.grp == null || x.ghead) : rows).filter(x => !(hide && hide(x)));
     return ids ? base.filter(r => ids.has(r.id)) : base;
   }
 
@@ -251,11 +251,12 @@
     /** @type {Set<number> | null} */ let only = null;
     let total = 0, groupNote = "";
     const show = () => {
-      markers = visibleRows(last, chips.has("grp"), only);
+      markers = visibleRows(last, chips.has("grp"), only, bg && bg.hides);
       T.setRows(markers);
       window.dispatchEvent(new Event("featmap"));
-      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + groupNote;
+      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + groupNote + (bg ? bg.note(last) : "");
     };
+    const bg = G.PIPEBG ? G.PIPEBG.mount(box, o, chips, () => show()) : null;      // the chip «Known background ions» and its count (37_feature_bg.js)
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
     const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
     const spec = () => specOf(q, chips, tg ? tg.tags() : {});
@@ -284,7 +285,7 @@
     }));
     q("#ft-moreb").addEventListener("click", () => { const m = q("#ft-more"), open = m.hidden; m.hidden = !open; q("#ft-moreb").setAttribute("aria-expanded", String(open)); });
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
-    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, rows: () => markers, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
+    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, bg: o.bg ? { get ready() { return o.bg.state() === "ready"; } } : null, rows: () => markers, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
     return { update, spec, table: T, redraw: show };
   }

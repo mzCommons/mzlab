@@ -11,7 +11,7 @@ def molecule(page):
     page.press("#ex-smi", "Enter")
     page.locator("#ds-ions").wait_for(state="visible", timeout=30000)
     assert page.inner_text("#ds-name").lower() == "aspirin"
-    assert page.text_content("#ds-formula") == "C9H8O4" and page.locator("#ds-formula sub").count() == 2   # counts are subscripts
+    assert page.text_content("#ds-formula") == "C9H8O4" and page.locator("#ds-formula sub").count() == 3   # counts are subscripts
     assert page.locator("#ds-unit, #ds-source").count() == 0 and not any(w in page.inner_text("#draw-summary") for w in ("rounded exact", "QQQ", "MS1"))   # no label under the mass, no «QQQ MS1»
     assert page.get_attribute("#ds-mass", "title") and page.locator("#ds-status").is_hidden()   # the unit is the tooltip; «not checked» shows no icon
     assert page.inner_text("#ds-mass") == "180.0423 Da"

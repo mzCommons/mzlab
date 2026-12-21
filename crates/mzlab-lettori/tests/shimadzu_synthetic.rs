@@ -103,6 +103,17 @@ fn qtof_and_pda_only_are_refused_with_a_key() {
 }
 
 #[test]
+fn a_qtof_with_the_empty_storages_of_every_lcd_is_told_as_qtof() {
+    let e = open("q.lcd", lcd_qtof_real_layout())
+        .err()
+        .expect("refused");
+    assert_eq!(e.key, "err.file.shimadzu");
+    let detail = format!("{:?}", e.params);
+    assert!(detail.contains("Q-TOF"), "{detail}");
+    assert!(!detail.contains("no mass spectrometer data"), "{detail}");
+}
+
+#[test]
 fn the_extension_alone_is_not_enough() {
     assert!(open("x.qgd", vec![0u8; 4000]).is_err());
 }

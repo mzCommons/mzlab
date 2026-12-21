@@ -13,7 +13,7 @@ use crate::Outcome;
 pub const MAX_DEPTH: usize = 3;
 pub const CAP: usize = 3000;
 
-pub const HELP: &str = "mzlab-cli file list: what «Open folder» of the page and the app lists in a folder (folder/1), as JSON.
+pub const HELP: &str = "mzlab-cli file list: what \"Open folder\" of the page and the app lists in a folder (folder/1), as JSON.
 
 usage: mzlab-cli file list DIR [--json] [--out PATH]
 

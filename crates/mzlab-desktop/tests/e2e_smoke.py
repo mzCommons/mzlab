@@ -1,5 +1,8 @@
 """Start check of the REAL app window on Linux, Windows and macOS: the built binary opens four synthetic LR mzML files given on its command line and, with
 MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC was drawn (crates/mzlab-desktop/src/smoke.rs), then quits.
+The same start follows one outside link of each kind (`_blank`, `window.open`, plain navigation; MZLAB_OPEN_LOG, so no browser starts): all three
+must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window comes
+back with the size written in `window.json` (Linux has e2e_window_state.py).
 No WebDriver, so it also runs on macOS, where none reaches WKWebView; e2e_window.py drives the Linux window through tauri-driver.
 
     python3 crates/mzlab-desktop/tests/e2e_smoke.py --app PATH [--timeout 180] [--site DIR]
@@ -49,6 +52,51 @@ def report_times(r: dict, took: float) -> None:
                     f"| {ready / 1000:.2f} s | {op / 1000:.2f} s | {eng / 1000:.2f} s |\n\n")
 
 
+LINKS = [f"https://example.org/mzlab-{k}" for k in ("blank", "window", "plain")]
+RESTORED = (900, 640)  # logical size written for the second start: not the first-start size (maximised), inside any runner screen
+
+
+def check_links(state: dict, log: Path) -> list[str]:
+    got = log.read_text(encoding="utf-8").split() if log.exists() else []
+    print(f"outside links handed to the system: {got}", file=sys.stderr)
+    fails = [f"the link did not reach the system opener: {u}" for u in LINKS if u not in got]
+    if "example.org" in state.get("url", ""):
+        fails.append(f"the window left the app: {state['url']}")
+    return fails
+
+
+def window_file(home: Path) -> Path | None:
+    """`window.json` of the first start: in the throwaway HOME on macOS, in the app's folder of the runner on Windows."""
+    if sys.platform == "darwin":
+        return next(iter(home.rglob("window.json")), None)
+    ident = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text(encoding="utf-8"))["identifier"]
+    f = Path(os.environ["APPDATA"]) / ident / "window.json"
+    return f if f.exists() else None
+
+
+def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
+    """A second start with a smaller normal window written in `window.json`: the page has that size."""
+    f = window_file(home)
+    if not f:
+        return ["the first start wrote no window.json"]
+    saved = json.loads(f.read_text(encoding="utf-8"))
+    print(f"window.json after the first start: {json.dumps(saved)}", file=sys.stderr)
+    scale = saved["scale"]
+    saved["normal"].update(w=round(RESTORED[0] * scale), h=round(RESTORED[1] * scale))
+    saved.update(maximized=False, fullscreen=False)
+    f.write_text(json.dumps(saved), encoding="utf-8")
+    report.unlink()
+    env = {k: v for k, v in env.items() if k not in ("MZLAB_OPEN_LOG", "MZLAB_SMOKE_WEB")} | {"MZLAB_SMOKE_FILES": "1"}
+    subprocess.run([str(app), str(lr)], env=env, capture_output=True, timeout=timeout + 60)
+    if not report.exists():
+        return ["no report from the second start"]
+    inner = json.loads(report.read_text(encoding="utf-8"))["state"]["inner"]
+    print(f"page size at the second start: {inner}, asked {list(RESTORED)}", file=sys.stderr)
+    if any(abs(a - b) > 2 for a, b in zip(inner, RESTORED)):
+        return [f"the window did not come back with its size: page {inner}, window.json {list(RESTORED)}"]
+    return []
+
+
 def binary(app: Path) -> Path:
     if app.suffix == ".app":
         found = sorted((app / "Contents" / "MacOS").glob("*"))
@@ -76,7 +124,8 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             write_lr(lr, 7 + i)
         # an empty profile where the system honours the variables (Linux, macOS); the Windows runner starts empty anyway
         env = dict(os.environ, MZLAB_SMOKE=str(report), MZLAB_SMOKE_TIMEOUT=str(int(timeout)), MZLAB_SMOKE_FILES=str(FILES), HOME=str(home),
-                   XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"))
+                   XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"),
+                   MZLAB_OPEN_LOG=str(tmp / "open.log"))
         if sys.platform == "win32":
             env.pop("HOME")
         srv = None
@@ -106,7 +155,14 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
                 print("::warning::this binary predates MZLAB_SMOKE_WEB: only its own page was checked, not the new site", file=sys.stderr)
             elif r["web"] != want:
                 return [f"the site was not applied: report web {r['web']!r}, site version {want!r}"]
-        return []
+        state = r["state"]
+        if "links" not in state:
+            # only the gate of pages.yml runs an older binary, whose probe has neither check
+            return [] if site else ["the report carries no links check"]
+        fails = check_links(state, tmp / "open.log")
+        if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
+            fails += check_window(app, lrs[0], env, home, report, timeout)
+        return fails
 
 
 def main() -> int:

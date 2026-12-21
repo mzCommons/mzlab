@@ -37,8 +37,8 @@ STATE = "E.files.filter(f => !f.gone).map(f => (f.vis ? '+' : '-') + f.file + (f
 MOD = "Control"
 
 def open_groups(pg):
-    """Every group of the list open (the view choice of a student, not a state of the files): the rows can be clicked."""
-    pg.evaluate("(() => { E._grpOpen = E._grpOpen || {}; E.files.forEach(f => { E._grpOpen[f.kind] = true; if (f.ugrp) E._grpOpen['u:' + f.ugrp] = true; f._prOpen = true; }); renderFileList(); })()")
+    """Every group of the list open (the view choice of a student, not a state of the files); the groups are the acquisition modes of the engine, besides the kind: the rows can be clicked."""
+    pg.evaluate("(() => { E._grpOpen = E._grpOpen || {}; E.files.forEach(f => { for (const g of [f.kind, f.mode, f.infusion && 'infusion']) if (g) E._grpOpen[g] = true; if (f.ugrp) E._grpOpen['u:' + f.ugrp] = true; f._prOpen = true; }); renderFileList(); })()")
 
 def rows(pg):
     return pg.evaluate("E.files.filter(f => !f.gone).map(f => f.k)")

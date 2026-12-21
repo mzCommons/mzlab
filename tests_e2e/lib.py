@@ -230,6 +230,13 @@ def open_editor(pg):
     if not pg.is_visible("#draw-editor-body"): pg.click("#draw-editor")
 
 
+def open_labels(pg):
+    """Draw: the Labels card (#lb-card: formula, mass, decimals, arrows) lives in the Editor menu and is folded: the card-open event shows the menu and unfolds it."""
+    if pg.is_visible("#lb-dec"): return
+    pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', { detail: document.querySelector('#lb-card') }))")
+    pg.wait_for_selector("#lb-dec", state="visible")
+
+
 def wait_for_js(pg, expr, timeout=30000):
     """Wait until the JavaScript expression is truthy: the state-based way to wait (never a fixed pause, never a raised timeout)."""
     pg.wait_for_function(expr, timeout=timeout)
@@ -296,8 +303,8 @@ def open_kind(pg, kind):
     k = pg.evaluate("kind => (E.files.find(f => f.kind === kind && !f.gone) || {}).k", kind)
     assert k is not None, f"no {kind} file loaded"
     if not pg.is_visible("#flst"): pg.click("#stbar [data-cmd=file]")      # the file list is a drawer: open it first
-    chv = f"#flst .fgh[data-gt={kind}] .chv[aria-expanded=false]"
-    if pg.locator(chv).count(): pg.click(chv)      # a folded group (product ion starts folded) is opened first
+    # a folded group (product ion starts folded) is opened first; the groups are the acquisition modes of the engine (`msn`, `dda`, ...), not the kind of the file
+    while pg.locator("#flst .fgh .chv[aria-expanded=false]").count() and not pg.is_visible(f"#flst .fl[data-k='{k}'] .nm"): pg.click("#flst .fgh .chv[aria-expanded=false] >> nth=0")
     pg.wait_for_selector(f"#flst .fl[data-k='{k}'] .nm", state="visible")
     # two clicks on one name within 400 ms are a double click of the list («only this file», lista-file.js): two separate clicks on the same file are spaced past it
     pg.wait_for_function("k => !window.__okLast || window.__okLast.k !== k || performance.now() - window.__okLast.t > 450", arg=k)

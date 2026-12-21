@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- Agilent `.d` of a dual-mode TOF (two spectra per scan record, 256 bytes where `MSScan.xsd` says 192) now opens on the site, in the app and in the CLI: the spectrum that lies in `MSPeak.bin` is read and the other is named in the notes.
 - MRM series with several precursors: each precursor now has its own quantifier and reference time, so the transitions of a second precursor are no longer judged as qualifiers of the first. Series with one precursor give the same bytes.
 
 ### Changed

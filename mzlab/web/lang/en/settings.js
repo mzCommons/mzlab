@@ -99,7 +99,7 @@ I18N.add("en", {
   "pbar.read": "{t} · {v}",
   "pbar.read.title": "Time and intensity under the pointer",
   "pbar.read.cur.title": "Time and intensity at the cursor line",
-  "pbar.chip.title": "The selected panel: its tools are in this bar",
+  "pbar.chip.title": "The tools of the selected panel",
   "pbar.hint": "Click a panel to see its tools",
   "pbar.files": "{n} files",
   "pbar.g.view": "View",

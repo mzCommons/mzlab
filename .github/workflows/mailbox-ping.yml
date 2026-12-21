@@ -1,0 +1,38 @@
+# Notifies a session when a private mailbox message is waiting. A comment written from the owner's account
+# wakes nobody, so the agent tool (tools/agent_mail.py) leaves a content-free "mailbox-ping: <role>" on PR 4827
+# and this workflow answers with a bot comment, which a session subscribed to that PR does receive.
+# The ping names only the recipient. The message itself stays in the private repository.
+name: mailbox ping
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: mailbox-ping
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    if: >-
+      github.repository == 'mzCommons/mzlab' && github.event.issue.number == 4827 &&
+      github.event.comment.user.login == 'Freeesta' && startsWith(github.event.comment.body, 'mailbox-ping: ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BODY: ${{ github.event.comment.body }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+    steps:
+      - name: Answer the ping and remove it
+        run: |
+          set -euo pipefail
+          role=$(printf '%s' "$BODY" | head -n 1 | sed -n 's/^mailbox-ping: \(claude\|codex\)$/\1/p')
+          if [ -z "$role" ]; then echo "Unknown ping: ignored"; exit 0; fi
+          gh api -X POST "repos/$GH_REPO/issues/4827/comments" \
+            -f body="New private mailbox message for $role. Read it with \`python3 tools/agent_mail.py $role inbox\`."
+          gh api -X DELETE "repos/$GH_REPO/issues/comments/$COMMENT_ID" || true

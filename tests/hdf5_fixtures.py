@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the small synthetic mzMLb files of crates/mzlab-lettori/tests/data/hdf5 with h5py (an HDF5 writer that is not ours), values invented by formula.
-Usage: python3 tests/hdf5_fixtures.py [OUT_DIR]   (needs h5py and numpy; the files are committed, this script only regenerates them)."""
+Usage: python3 tests/hdf5_fixtures.py [OUT_DIR]   (needs h5py and numpy, and hdf5plugin for the zstd file; the files are committed, this script only regenerates them)."""
 import sys
 from pathlib import Path
 
@@ -70,12 +70,16 @@ def xml(counts, ext_mz, ext_int, kind_mz="MS:1000523", kind_int="MS:1000521"):
     )
 
 
-def write(path, counts, chunk=None, mz_type="<f8", big=False):
+def write(path, counts, chunk=None, mz_type="<f8", big=False, zstd=False):
     n = sum(counts)
     allmz = np.concatenate([mz(k, c) for k, c in enumerate(counts)]).astype(mz_type)
     allint = np.concatenate([inten(k, c) for k, c in enumerate(counts)])
     text = np.frombuffer(xml(counts, "spectrum_MS_1000514_double", "spectrum_MS_1000515_float").encode(), dtype="int8")
     zip_opts = dict(compression="gzip", shuffle=True, fletcher32=True) if chunk else {}
+    if zstd:
+        import hdf5plugin  # the Zstandard filter (id 32015) as the mzMLb writers of ProteoWizard and pwiz-based tools use it
+
+        zip_opts = dict(**hdf5plugin.Zstd(clevel=3), shuffle=True)
     with h5py.File(path, "w") as f:
         f.create_dataset("mzML", data=text, chunks=(max(1, min(len(text), 4096)),) if chunk else None, compression="gzip" if chunk else None, fletcher32=bool(chunk))
         f["mzML"].attrs["version"] = np.bytes_("mzMLb 1.0")
@@ -139,6 +143,7 @@ if __name__ == "__main__":
     write(OUT / "synth_contiguous.mzMLb", [5, 3, 8])
     write(OUT / "synth_bigendian.mzMLb", [5, 3, 8], mz_type=">f8")
     write(OUT / "synth_many_chunks.mzMLb", [3000, 2, 5], chunk=8)
+    write(OUT / "synth_zstd.mzMLb", [5, 3, 8], chunk=4, zstd=True)
     with h5py.File(OUT / "not_mzmlb.h5", "w") as f:  # HDF5, but not an mzMLb file: no dataset `mzML`
         f.create_dataset("x", data=np.arange(4, dtype="int32"))
     mz5(OUT / "synth.mz5", [5, 0, 8])

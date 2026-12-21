@@ -179,3 +179,63 @@ fn the_apex_of_every_raw_is_the_readers() {
     }
     assert!(read > 0);
 }
+
+#[test]
+fn child_selector_preserves_both_physical_packets_and_reports_absence() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("pair.raw");
+    let file = p.to_str().unwrap();
+    let data = mzlab_rawsynth::set::files()
+        .into_iter()
+        .find(|f| f.name == "exploris_dda_v66.raw")
+        .unwrap();
+    std::fs::write(&p, data.bytes).unwrap();
+    let mut warm = mzlab_core::rawreader::Warm::open(set(&p), &mut |_, _| {}).unwrap();
+    let mut reader = readers::open(set(&p), &Limits::desktop()).unwrap();
+    let index = reader.index(0).unwrap().to_vec();
+    let time = format!("child:@{}", index[3].rt);
+    for (selector, k) in [
+        ("child:apex", apex_k(&index)),
+        ("child:0", 0),
+        (time.as_str(), 3),
+    ] {
+        let o = cli(&[
+            "raw", "info", file, "--json", "--tic", "--scan", selector, "--sample", "1",
+        ]);
+        assert_eq!(
+            o.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&o.stderr)
+        );
+        let d: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert_eq!(d["schema"], "raw-tic/1");
+        assert_eq!(d["provenance"]["params"]["scan"], selector);
+        let e = &d["files"][0];
+        assert_eq!(e["scan_source"], "scan_head");
+        assert_eq!(
+            said(&e["scan"]),
+            said_bytes(&early_scan::bytes(&mut *reader, 0, k).unwrap())
+        );
+        assert_eq!(said(&e["child"]), said_bytes(&warm.child(k).unwrap()));
+        assert_eq!(e["child"]["parent"], k);
+    }
+    assert!(entry(&p, "0").get("child").is_none());
+    // An MS2 cannot parent the following MS2, even if they share the same survey.
+    let o = cli(&["raw", "info", file, "--json", "--tic", "--scan", "child:1"]);
+    assert_eq!(o.status.code(), Some(5));
+    let err: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(err["schema"], "error/1");
+    assert_eq!(err["report"]["schema"], "raw-tic/1");
+    let e = &err["report"]["files"][0];
+    assert_eq!(e["scan"]["k"], 1);
+    assert_eq!(e.get("child"), Some(&serde_json::Value::Null));
+    for invalid in ["child:", "child:@NaN", "child:6", "child:child:0"] {
+        assert_eq!(
+            cli(&["raw", "info", file, "--tic", "--scan", invalid])
+                .status
+                .code(),
+            Some(2)
+        );
+    }
+}

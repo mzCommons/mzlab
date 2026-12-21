@@ -1,0 +1,22 @@
+I18N.add("en", {
+"bg.col": "Background",
+"bg.lvl.possible": "possible",
+"bg.lvl.likely": "likely",
+"bg.lvl.spectrum": "spectrum matches",
+"bg.lvl.none": "no verdict",
+"bg.chip": "Known background ions",
+"bg.chip.title": "Hide likely background and spectrum matches; possible ones stay",
+"bg.busy": "Checking the rows against the lists…",
+"bg.off": "Not available: {why}",
+"bg.note.hidden": "{n} hidden as known background ions",
+"bg.note.shown": "{n} shown that are known background ions",
+"bg.tab": "Background",
+"bg.tab.none": "No known background ion matches the m/z of this row.",
+"bg.tab.level": "Level: {level}",
+"bg.tab.ion": "Ion: {ion} ({cls})",
+"bg.tab.list": "List: {list}",
+"bg.tab.err": "Error: {ppm} ppm, {da} Da",
+"bg.tab.reason": "Reason: {reason}",
+"bg.tip.ion": "{cls}: {ion}",
+"bg.tip.err": "{list}, {ppm} ppm"
+});

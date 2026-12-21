@@ -74,6 +74,10 @@ const KNOWN: &[(&str, &str)] = &[
         "err.flow.fbmn.groups",
     ),
     (
+        "export.fbmn_bundle.groups <- table.background.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
         "export.fbmn_bundle.groups <- table.compare.report",
         "err.flow.fbmn.groups",
     ),

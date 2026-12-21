@@ -66,7 +66,7 @@ PLACEMENT = (
 )
 DIR_HINT = (
     "a Rust crate: crates/<kebab-case>/; a web or Python module: mzlab/<snake_case>/; a dataset: data/<snake_case>/; "
-    "browser tests: tests/e2e/; fuzz targets: fuzz/; scripts: tools/; docs: docs/"
+    "browser tests: tests_e2e/; fuzz targets: fuzz/; scripts: tools/; docs: docs/"
 )
 
 

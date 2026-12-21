@@ -19,6 +19,8 @@ use crate::update::{sha256_hex, Source};
 
 pub mod auto;
 mod index;
+mod transport;
+pub use transport::Transport;
 mod zip_source;
 pub use index::Full;
 pub use zip_source::{install_zip, ZipSource};
@@ -90,6 +92,8 @@ pub struct Package {
     #[serde(default)]
     pub full: Option<Full>,
     pub pieces: Vec<Piece>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transport: Option<Transport>,
 }
 
 fn one() -> u16 {
@@ -164,7 +168,8 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, DlError> {
                 format!("index of {}", p.id),
             ));
         }
-        if p.pieces.iter().map(|x| x.size).sum::<u64>() != p.size {
+        transport::selected(p)?;
+        if p.pieces.iter().try_fold(0u64, |a, b| a.checked_add(b.size)) != Some(p.size) {
             return Err(DlError::new(
                 "lib.dl.err.catalog",
                 format!("size of {}", p.id),
@@ -221,16 +226,6 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), DlError> {
     }
 }
 
-/// True if the file of the folder is already the piece (size and SHA-256).
-fn piece_ok(folder: &Folder, rel: &str, p: &Piece) -> bool {
-    match folder.stat(rel) {
-        Ok(e) if e.size == p.size => folder
-            .read(rel, 0, p.size)
-            .is_ok_and(|b| sha256_hex(&b) == p.sha256),
-        _ => false,
-    }
-}
-
 /// Downloads and installs one package. Pieces already in the folder and correct are not fetched again; a wrong piece is fetched once more (twice in all) before
 /// the download fails with `lib.dl.err.hash`.
 pub fn download_package(
@@ -246,37 +241,23 @@ pub fn download_package(
             format!("{}>{}", pkg.reader_min, READER),
         ));
     }
+    let original = pkg;
+    let mut wire;
+    let pkg = if let Some(t) = transport::selected(pkg)? {
+        wire = pkg.clone();
+        wire.size = t.size;
+        wire.sha256.clone_from(&t.sha256);
+        wire.pieces.clone_from(&t.pieces);
+        &wire
+    } else {
+        pkg
+    };
     let n = pkg.pieces.len();
     let mut done = 0u64;
     for (i, p) in pkg.pieces.iter().enumerate() {
         check_cancel(cancel)?;
         let rel = piece_rel(&pkg.id, i);
-        if !piece_ok(folder, &rel, p) {
-            let mut tries = 0;
-            loop {
-                let data = src.get(&format!("{LIBS_DIR}{}", p.file)).map_err(|e| {
-                    DlError::new(
-                        if e.key == "update.error.offline" {
-                            "lib.dl.err.offline"
-                        } else {
-                            "lib.dl.err.http"
-                        },
-                        e.detail,
-                    )
-                })?;
-                if data.len() as u64 == p.size && sha256_hex(&data) == p.sha256 {
-                    folder
-                        .put(&rel, 0, data.len() as u64, &data)
-                        .map_err(|e| DlError::io(e.key))?;
-                    break;
-                }
-                tries += 1;
-                if tries >= 2 {
-                    return Err(DlError::new("lib.dl.err.hash", p.file.clone()));
-                }
-                check_cancel(cancel)?;
-            }
-        }
+        transport::fetch(folder, src, &rel, p, cancel)?;
         done += p.size;
         progress(Progress {
             id: pkg.id.clone(),
@@ -325,6 +306,11 @@ pub fn download_package(
             != pkg.sha256
     {
         return Err(bad("total"));
+    }
+    if pkg.size != original.size {
+        head = transport::restore(&new_path, original, cancel).inspect_err(|_| {
+            let _ = fs::remove_file(&new_path);
+        })?;
     }
     if head.len() < 36 || &head[..4] != b"MZLB" {
         return Err(bad("header"));

@@ -13,6 +13,8 @@ use mzlab_core::source::ReaderSource;
 use mzlab_core::{readers_centroids, readers_mzml, upload};
 use wasm_bindgen::prelude::*;
 
+#[path = "first_native.rs"]
+pub(crate) mod first_native;
 mod member;
 pub(crate) mod open;
 
@@ -303,7 +305,7 @@ pub fn build_mzidx_native(
     let fingerprints = crate::fingerprints::Fingerprints::new(&mut fs, &prints, &tell)?;
     let mut members = || fingerprints.given(|| m.fileset());
     let c = c as usize;
-    let mut l = crate::counted::open(fs, &m, &tell, step, c)?;
+    let mut l = crate::counted::open(fs, &m, &tell, c)?;
     let mut out = Accorpa::flussi(JsOutput { write });
     // peaks that do not fit in the budget go to the scratch file (a second file of OPFS) instead of being decoded again by every round; OPFS writes in 1 MiB blocks (`accorpa`)
     let mut spill = spill_put
@@ -322,6 +324,8 @@ pub fn build_mzidx_native(
         1 + both.is_some() as usize,
     )
     .map_err(|e| error_json(&e))?;
+    let apex = first_native::preview(&mut *l, c, &phase);
+    let l = crate::counted::track(l, step, c, apex.filter(|_| !centroid));
     if let Some(wc) = both {
         return index_both(l, c, &mut members, name, out, wc, budget_mb, spill, &tell);
     }

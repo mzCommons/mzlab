@@ -6,6 +6,72 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 from lib import *
 from lib_hr import synth, load
 from pathlib import Path
+
+
+def export_matrix(pg):
+    """Reuse the synthetic search, limiting each family independently at the worker boundary."""
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+
+    pg.evaluate("""() => {
+      const call = LIB.call, copy = window.clipboardCopy;
+      window.restoreLibraryExport = () => { LIB.call = call; window.clipboardCopy = copy; };
+      LIB.call = async (op, ...args) => {
+        const answer = await call(op, ...args);
+        if (!['search','analogs'].includes(op)) return answer;
+        const rows = answer.results.slice(0, window.libraryTestLimits[op]);
+        if (op === 'analogs' && rows.length)
+          rows[0] = {...rows[0], name:'Analog sample', delta:-12.1234, shifted:2};
+        return {...answer, results: rows};
+      };
+      window.clipboardCopy = async parts => { window.libraryExportText = await parts['text/plain']; };
+    }""")
+    try:
+        for identities, analogs in [(1, 0), (0, 0), (1, 1), (0, 1)]:
+            pg.evaluate("limits => { window.libraryTestLimits = limits; window.libraryExportText = null; }",
+                        {"search": identities, "analogs": analogs})
+            pg.click("#lw-go")
+            pg.wait_for_function("""() => document.querySelector('#lw-list').childElementCount > 0 &&
+              document.querySelector('#lw-msg').textContent !== I18N.t('lib.searching')""")
+            status = pg.inner_text("#lw-msg")
+            assert f"Candidate spectra {identities} · Analogs {analogs} · " in status, status
+            if not identities and not analogs:
+                pg.click("#lw-dl summary")
+                pg.click("#lw-xlsx")
+                assert pg.inner_text("#lw-msg") == pg.evaluate("I18N.t('lib.nothingSave')")
+                continue
+            if identities and analogs:
+                pg.click("#lw-tab-an")
+            tab = "an" if analogs else "id"
+            assert pg.get_attribute("#lw-tab-" + tab, "aria-selected") == "true"
+            pg.click("#lw-dl summary")
+            with pg.expect_download(timeout=5000) as dl:
+                pg.click("#lw-xlsx")
+            with ZipFile(dl.value.path()) as book:
+                sheets = ET.fromstring(book.read("xl/workbook.xml")).findall(".//{*}sheet")
+                assert [s.get("name") for s in sheets[:2]] == ["Results", "Analogs"]
+                for i, count in enumerate([identities, analogs], 1):
+                    rows = ET.fromstring(book.read(f"xl/worksheets/sheet{i}.xml")).findall(".//{*}row")
+                    assert len(rows) == count + 1
+                if analogs:
+                    cells = {c.get("r"): c for c in rows[1]}
+                    assert cells["B2"].findtext(".//{*}t") == "Analog sample"
+                    assert float(cells["C2"].findtext("{*}v")) == -12.1234
+                    assert cells["G2"].findtext("{*}v") == "2"
+            pg.click("#lw-dl summary")
+            pg.click("#lw-copy")
+            pg.wait_for_function("() => typeof window.libraryExportText === 'string'", timeout=5000)
+            copied = pg.evaluate("window.libraryExportText")
+            assert ("Analog sample" in copied) == bool(analogs), (identities, analogs)
+            if analogs:
+                assert "\t-12.1234\t" in copied
+            assert ("Voce di prova" in copied or "Gemella di prova" in copied) == (not analogs)
+    finally:
+        pg.evaluate("() => { restoreLibraryExport(); delete window.restoreLibraryExport; delete window.libraryExportText; delete window.libraryTestLimits; }")
+        pg.click("#lw-go")
+        pg.wait_for_selector("#lw-list tr.row[data-k=id]")
+
+
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -110,6 +176,15 @@ try:
             assert "Evidence" in v and "Proposed level" in v and "Decided level" in v, v
             assert "entropy" in v and "vs" in v and ("✓" in v or "✗" in v), v
             n = pg.evaluate("[LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:0}).proposed]"); assert n == ["2a", "3a"], n      # one DDA scan is enough
+            paths = pg.evaluate("""() => {
+                const a = {name:'one',ent:.45,cos:.4,dprec:1,shared:2,nlib:4,explained:.8};
+                const b = {...a,ent:.9,shared:8,nlib:10};
+                return [[a],[{...a,nlib:10}],[{...b,ent:.65}],[b,{...b,name:'two'}]].map(rows => {
+                    const lv = LIB.assess(rows,{nScans:1});
+                    return [lv.proposed,lv.why];
+                });
+            }""")
+            assert paths == [["3a","few_peaks"],["5","none"],["3a","provvisorio"],["3a","confirm"]], paths
         step("one headline (badge + best candidate); evidence, proposed and decided level behind «Details»", level)
         def decision():
             lv = pg.evaluate("document.querySelector('#lw-verdict .lvb').textContent.replace('L','')")
@@ -193,6 +268,40 @@ try:
               .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))""")
             assert not v, v
         step("axe-core: no serious or critical violation in the window", axe)
+        def review():
+            pg.evaluate("document.querySelectorAll('#libwhat details[open]').forEach(d => d.open = false)")
+            pg.wait_for_selector("#lw-mol svg")
+            assert "logP" in pg.inner_text(".lw-properties")
+            assert "Scan proposal" in pg.inner_text(".lw-reason") and "∞" not in pg.inner_text(".lw-reason")
+            pg.wait_for_selector(".lw-quality canvas", timeout=10000)
+            assert pg.locator(".lw-quality canvas").count() == 2
+            if os.environ.get("MZLAB_SHOT"):
+                pg.screenshot(path="/tmp/match-integrated.png")
+            proposal = pg.inner_text("#lw-verdict")
+            pg.locator(".lw-tools input[type=search]").fill("not-in-this-library")
+            assert not pg.locator("#lw-list tr.row:visible").count()
+            assert pg.inner_text("#lw-verdict") == proposal
+            pg.get_by_role("button", name="Reset view").click()
+            assert pg.locator("#lw-list tr.row:visible").count()
+            for note in ["first", "second"]:
+                pg.locator("#lw-detail [data-review=open]").click()
+                pg.locator("dialog.exdlg[open] textarea").fill(note)
+                pg.locator("dialog.exdlg[open]").get_by_role("button", name="Save", exact=True).click()
+                pg.wait_for_selector("dialog.exdlg[open]", state="detached")
+            pg.get_by_role("button", name="Review history").click()
+            try:
+                assert pg.locator(".lw-ledger tbody tr").count() == 1
+                pg.locator(".lw-ledger select").select_option("all")
+                assert pg.locator(".lw-ledger tbody tr").count() == 2
+                with pg.expect_download() as download:
+                    pg.locator(".lw-ledger").get_by_role("button", name="JSON").click()
+                rows = json.loads(download.value.path().read_text())["rows"]
+                assert [r["note"] for r in rows] == ["first", "second"] and rows[1]["previous"] == rows[0]["id"]
+                assert rows[0]["name"] and rows[0]["proposalSubject"] and rows[0]["entropy"] is not None
+            finally:
+                pg.locator(".lw-ledger").get_by_role("button", name="Close", exact=True).last.click()
+        step("review filters preserve the proposal and only saved annotations enter the revision history", review)
+        step("Excel exports either result family and Copy uses the active tab", lambda: export_matrix(pg))
         def shot():
             out = os.environ.get("MZLAB_SHOT")
             if out:

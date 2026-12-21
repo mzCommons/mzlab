@@ -191,10 +191,13 @@
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
+      // the known background ions of the table (table.background): a column, a tab and a chip; the verdict is read once, when the table appears
+      const bg = G.PIPEBG && F.bgTag ? F.bgTag(session) : null, bgh = bg && G.PIPEBG.hooks(bg, (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q));
+      if (bgh) { hooks.extraCols = hooks.extraCols.concat(bgh.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(bgh.extraTabs); }
       // the rows of one RT (features.companions of the run, or `item.companions` picked beside the table or made by the map): a column, a tab and a chip
       const comp = item.companions || await runMade(item, "features.companions", "table").catch(() => null), roots = comp ? F.rtGroups(JSON.parse(comp.text)) : null;
       if (roots) { const g = F.groupHooks(); hooks.extraCols = hooks.extraCols.concat(g.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(g.extraTabs); }
-      table = G.PIPET.mount(box, { ...hooks, session, names, kin: F.kineticOf(data, cs, names), groups: roots, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      table = G.PIPET.mount(box, { ...hooks, bg, session, names, kin: F.kineticOf(data, cs, names), groups: roots, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();

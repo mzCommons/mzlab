@@ -52,6 +52,7 @@ pub mod specexport;
 pub mod specresid;
 pub mod stein;
 pub mod topk;
+pub mod transport;
 pub mod util;
 
 pub use error::{Error, Result};

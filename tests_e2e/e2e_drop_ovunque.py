@@ -159,6 +159,42 @@ try:
             a = pg.evaluate(JS, ["Drop_all_1.mzML", B64, "leave", "#nav"])
             assert a["on"], a
         step("over the navigation bar too", nested)
+        def same_everywhere():
+            # With files open, the same overlay shows over the side panel, the work area and the bar, with no second effect of its own,
+            # and it stays up (no flicker) while the pointer goes from one part to the other.
+            r = pg.evaluate(FAKE + """async b64 => {
+                const dt = mk('Another.mzML', b64), all = () => document.getElementById('drop-all');
+                const ev = (t, o = {}) => new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 300, clientY: 300, ...o });
+                const out = {}, sel = ['#dfiles', '#v-workspace', '#nav', 'body'];
+                for (const q of sel) {
+                    const el = document.querySelector(q);
+                    el.dispatchEvent(ev('dragenter')); el.dispatchEvent(ev('dragover'));
+                    for (let i = 0; i < 100 && !(all() && !all().hidden); i++) await new Promise(r => setTimeout(r, 50));
+                    out[q] = [!all().hidden, all().textContent, !!document.querySelector('#fl-dz:not([hidden]), .ws-drop, .dz-over, #drop.over')];
+                    if (q !== 'body') el.dispatchEvent(ev('dragleave', { relatedTarget: document.body }));    // no hide between two parts of the window
+                }
+                const a = document.querySelector('#dfiles'), b = document.querySelector('#v-workspace');
+                a.dispatchEvent(ev('dragover')); a.dispatchEvent(ev('dragleave', { relatedTarget: b })); const mid = !all().hidden;
+                b.dispatchEvent(ev('dragenter')); const mid2 = !all().hidden;
+                window.dispatchEvent(ev('dragleave', { relatedTarget: null }));    // Safari: no relatedTarget but the pointer is inside
+                const safari = !all().hidden;
+                window.dispatchEvent(ev('dragleave', { relatedTarget: null, clientX: 0, clientY: 0 }));
+                const gone = all().hidden;
+                return { out, mid, mid2, safari, gone };
+            }""", B64)
+            for q, v in r["out"].items():
+                assert v == [True, "Release to add the files", False], (q, v)
+            assert r["mid"] and r["mid2"] and r["safari"] and r["gone"], r
+        step("with files open the same overlay shows over every part of the window, with no local effect, and does not flicker between them", same_everywhere)
+        def native_hint():
+            # The app: no HTML drag events, the shell calls DROP.hint. The overlay stays while nothing moves (no dragover) and ends with hint(false).
+            pg.evaluate("document.getElementById('drop-all').hidden = true; DROP.hint(true)")
+            assert pg.evaluate("!document.getElementById('drop-all').hidden && document.getElementById('drop-all').textContent") == "Release to add the files"
+            frames(pg, 60)
+            assert pg.evaluate("!document.getElementById('drop-all').hidden"), "held while nothing moves"
+            pg.evaluate("DROP.hint(true); DROP.hint(false)")
+            assert pg.evaluate("document.getElementById('drop-all').hidden")
+        step("the app's native drag events hold the same overlay (DROP.hint)", native_hint)
         pg.evaluate("document.getElementById('drop-all').hidden = true")
 finally:
     r.close()

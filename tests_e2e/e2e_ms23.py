@@ -1,5 +1,5 @@
 # e2e_ms23: one file with MS2 and MS3 scans in turn (synthetic, tools/synthetic_data_msn.ms2_ms3) opens as two items, «· MS2» at level 2 and «· MS3» at
-# level 3, in one group named «MS2/MS3 (Product Ion)»; switching the precursor to 194.1 draws the MS3 chromatogram titled «MS³» and its MS3 spectrum,
+# level 3, in one group named «MSn» (the acquisition mode of the engine); switching the precursor to 194.1 draws the MS3 chromatogram titled «MS³» and its MS3 spectrum,
 # back to 237.1 the MS2 ones; scan lists and precursor tables are per level; IT and EN.
 import os, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -26,8 +26,8 @@ try:
         step(f"two items, MS2 at level 2 and MS3 at level 3", items)
         def group(pg=pg):
             g = pg.evaluate("[...document.querySelectorAll('#flst .fgh > span:not(.chv)')].map(e => e.textContent)")
-            assert g == ["MS2/MS3 (Product Ion)"], g
-        step(f"the group names both levels", group)
+            assert g == ["MSn"], g
+        step(f"both levels sit in one group, the MSn mode", group)
         def ms3(pg=pg):
             pg.evaluate("ms2Switch(194.1)")
             wait_for_js(pg, f"(() => {{ const s = {SPEC}; return s && s[1] === 3; }})()", 30000); frames(pg, 6)
