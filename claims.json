@@ -140,6 +140,7 @@
   },
   "FIELDS-USE-READER": {
     "branch": "claude/fields-read-calc",
+    "checkout": "782d2682a388420e90be4db8d98467b7",
     "created": 1797854368,
     "expires": 1797883168,
     "lease": 28800,
