@@ -347,6 +347,7 @@
   },
   "SEARCH-ROW-ACTIONS": {
     "branch": "claude/search-row-actions",
+    "checkout": "782d2682a388420e90be4db8d98467b7",
     "created": 1797855570,
     "expires": 1797884370,
     "lease": 28800,
