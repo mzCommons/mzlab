@@ -82,6 +82,18 @@
     ],
     "seen": 1797848315
   },
+  "SCAN-HEADER-LABELS": {
+    "branch": "claude/scan-header-labels",
+    "created": 1797850512,
+    "expires": 1797864912,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco-file.js",
+      "tests_e2e/e2e_banco_file.py"
+    ],
+    "seen": 1797850512
+  },
   "SLOTS-ESTIMATES-BIND": {
     "branch": "claude/slots-estimates-bind",
     "checkout": "d9772422d729487890c251c56469de40",
