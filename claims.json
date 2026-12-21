@@ -525,6 +525,7 @@
   },
   "REPO-GOVERNANCE-SENSORS": {
     "branch": "claude/review-split-docs",
+    "checkout": "3b8012f41bc84d3e9d3a3c1cac103750",
     "created": 1797895249,
     "expires": 1797909649,
     "lease": 14400,
