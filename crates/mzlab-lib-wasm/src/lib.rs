@@ -406,11 +406,6 @@ impl Lib {
         self.inner.n_spectra()
     }
 
-    /// What the library states of itself (`LibInfo` as JSON: `tech`, `pol`, `version`): the Flow chooses the installed libraries by it, as `mzlab-cli lib manifest --pol` does.
-    pub fn info(&self) -> String {
-        String::from_utf8(self.inner.info().to_json()).unwrap_or_default()
-    }
-
     /// Checks every block and page against its CRC (a sound file or `lib.err.corrupt`).
     pub fn verify(&self) -> std::result::Result<(), JsValue> {
         self.inner.verify().map_err(js_err)

@@ -150,7 +150,7 @@ try:
         step("nothing installed: the message says so and nothing is downloaded", nothing)
         def controls():
             for w, h, name in ((1280, 900, "desktop-1280"), (1440, 900, "desktop-1440"), (1180, 820, "tablet-landscape"), (820, 1180, "tablet-portrait")):
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(300)
+                pg.set_viewport_size({"width": w, "height": h}); lib.frames(pg)
                 button("ESI+").scroll_into_view_if_needed()
                 row = [c for c in pg.evaluate(ROW) if c["w"]]
                 assert len(row) == 2 and all(c["w"] >= 24 and c["h"] >= 24 and c["x"] >= 0 and c["r"] <= c["vw"] + 0.5 for c in row), (name, row)
