@@ -1,4 +1,17 @@
 {
+  "6310": {
+    "branch": "claude/ident-librerie-redraw",
+    "created": 1797890229,
+    "expires": 1797904629,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-catalogo.js",
+      "mzlab/web/ident-pannello.js",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1797890229
+  },
   "APP-PORTABLE-WINDOW-CHECK": {
     "branch": "claude/portable-window-check",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
