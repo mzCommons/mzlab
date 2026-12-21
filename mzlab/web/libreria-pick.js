@@ -81,7 +81,7 @@ export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol
   const libs = /** @type {any[]} */ (avail.cat.libraries);
   const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental").map(p => p.polarity));
   const todo = libs.filter(p => {
-    if (state.get(p.id) === "installed" || (pol && p.polarity !== pol)) return false;
+    if (state.get(p.id) === "installed" || state.get(p.id) === "local" || (pol && p.polarity !== pol)) return false;
     if (p.id === "mzlab-mona") return !pol;
     if (/^mzlab-(pos|neg)$/.test(p.id)) return !expanded.has(p.polarity);
     return p.kind === "experimental" && ["expanded", "single", "same", "best"].includes(p.profile);
