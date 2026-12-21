@@ -1,1 +1,19 @@
-{}
+{
+  "FLOW-QUALITY": {
+    "branch": "claude/project-thread-23t7k2",
+    "created": 1797894995,
+    "expires": 1797981395,
+    "lease": 86400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-quality.md",
+      "docs/agenti/index/flow-quality.md",
+      "tests/test_bench_flow.py",
+      "tools/bench/flow_quality.py",
+      "tools/bench/flow_series.py",
+      "tools/bench/flow_suite.py",
+      "tools/bench/run_flow.py"
+    ],
+    "seen": 1797894995
+  }
+}
