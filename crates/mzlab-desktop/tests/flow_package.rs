@@ -1,8 +1,8 @@
 //! `flow/package` of the app is `mzlab_ops::flowpkg::route` (the body of the `flowpkg` `.wasm` export `flow_package`): package, members and long CSV.
-use mzlab_ops::flowpkg::route;
 use mzlab_core::zip::pack;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
+use mzlab_ops::flowpkg::route;
 use serde_json::{json, Value};
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[],"steps":[]}"#;
