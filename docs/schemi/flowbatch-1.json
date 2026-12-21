@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flowbatch/1",
+  "title": "flowbatch/1: the answer of `mzlab-cli flow batch FILE... --out DIR --json`",
+  "description": "The Flow button run on many files. The files are split into groups as `flow auto` does and each group is run in DIR/<group>/run with the cache of `flow run`. A file whose job fails is named with its step and error key and the group goes on without it (`partial`); the same command again redoes only the missing work and the alignment those files change. No times, so the same files give the same bytes whatever the number of workers (`preflight` holds the machine's budget and is the exception). Code: crates/mzlab-cli/src/flow_batch*.rs.",
+  "type": "object",
+  "required": ["schema", "code", "preset", "groups", "left_out", "totals"],
+  "properties": {
+    "schema": {"const": "flowbatch/1"},
+    "code": {"type": "integer", "description": "the exit code: 0 every group complete, 1 a file or a group failed, 3 a plan fails the check, 9 time limit"},
+    "preset": {"type": "string"},
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["group", "preset", "reason", "state", "files", "run", "table", "cells", "preflight"],
+        "properties": {
+          "group": {"type": "string"},
+          "preset": {"enum": ["q1", "mrm", "hrms", "dia"]},
+          "reason": {"type": "string"},
+          "state": {"enum": ["planned", "complete", "partial", "failed", "stopped", "invalid"]},
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["file", "role", "state"],
+              "properties": {
+                "file": {"type": "string"},
+                "role": {"type": "string"},
+                "state": {"enum": ["planned", "done", "error", "not processed"]},
+                "step": {"type": "string", "description": "the instance whose job failed (state error only)"},
+                "error_key": {"type": "string"}
+              }
+            }
+          },
+          "run": {"type": "string", "description": "the run folder, relative to --out"},
+          "table": {
+            "type": ["object", "null"],
+            "description": "the table of the files that went through; null when the group has none",
+            "properties": {
+              "file": {"type": "string"},
+              "files": {"type": "integer", "minimum": 1},
+              "csv": {"type": ["string", "null"]},
+              "one_file": {"type": "boolean"},
+              "rt_correction": {"enum": ["as the plan", "none: one file"]}
+            }
+          },
+          "cells": {
+            "type": ["object", "null"],
+            "description": "what a cell of the table is: the unit and algorithm of its area, where the limits of its peak are kept, and the states a cell can have",
+            "properties": {
+              "unit": {"type": "string"},
+              "algorithm": {"type": "string"},
+              "area_from": {"type": "string"},
+              "bounds": {"type": "string"},
+              "states": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "preflight": {
+            "type": "object",
+            "required": ["files", "input_mb", "budget_mb", "workers", "align"],
+            "properties": {
+              "files": {"type": "integer"},
+              "input_mb": {"type": "number"},
+              "budget_mb": {"type": "number", "description": "the working memory of one job"},
+              "workers": {"type": "integer"},
+              "align": {"type": ["object", "null"], "description": "the memory the alignment asked for and the way it took (memory, slabs, refused); null before the run, the detections are not known yet", "properties": {"mb": {"type": "number"}, "via": {"type": "string"}}}
+            }
+          },
+          "problem": {"type": "object", "description": "why the group as a whole failed", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}},
+          "retry": {
+            "type": "object",
+            "description": "what running the same command again does for the files that failed",
+            "properties": {
+              "files": {"type": "array", "items": {"type": "object", "properties": {"file": {"type": "string"}, "from": {"type": "string"}}}},
+              "then": {"type": "array", "items": {"type": "string"}, "description": "the steps that read what the failed step makes: the alignment and what follows"},
+              "command": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "left_out": {
+      "type": "array",
+      "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"type": "string"}, "detail": {"type": "string"}}}
+    },
+    "totals": {
+      "type": "object",
+      "required": ["files", "done", "error", "not_processed"],
+      "properties": {"files": {"type": "integer"}, "done": {"type": "integer"}, "error": {"type": "integer"}, "not_processed": {"type": "integer"}}
+    }
+  },
+  "additionalProperties": false
+}
