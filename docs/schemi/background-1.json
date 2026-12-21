@@ -7,7 +7,7 @@
  "required": ["schema", "params", "resolution", "table_polarity", "blank_files", "summary", "choices", "rows"],
  "properties": {
   "schema": {"const": "background/1"},
-  "params": {"type": "object", "description": "ppm, da, polarity (1, -1 or 0 = from the table), blank_fold, min_series and lists (empty = every background list; a list marked background:false is left out even when chosen)."},
+  "params": {"type": "object", "description": "ppm, da, polarity (1, -1 or 0 = from the table), blank_fold, min_series, lists (empty = every background list; a list marked background:false is left out even when chosen) and, with library hits, ms2_entropy and ms2_peaks."},
   "resolution": {"enum": ["high", "unit"]},
   "table_polarity": {"enum": [-1, 0, 1], "description": "The polarity the table was detected in; 0 = not known."},
   "blank_files": {"type": "boolean", "description": "Whether the samples file marks at least one blank file."},
@@ -21,6 +21,7 @@
     "mass": {"type": "integer", "minimum": 0},
     "mass+blank": {"type": "integer", "minimum": 0},
     "mass+series": {"type": "integer", "minimum": 0},
+    "mass+spectrum": {"type": "integer", "minimum": 0, "description": "Only with library hits."},
     "no_verdict": {"type": "integer", "minimum": 0}
    }
   },
@@ -39,7 +40,11 @@
      "bg_list": {"type": "string", "description": "Id of the list."},
      "bg_ppm": {"type": "number", "description": "Signed error of the row against the listed ion."},
      "bg_da": {"type": "number"},
-     "bg_level": {"enum": ["mass", "mass+blank", "mass+series", ""]},
+     "bg_level": {"enum": ["mass", "mass+blank", "mass+series", "mass+spectrum", ""]},
+     "bg_ms2": {"enum": ["matches", "differs", "unrated", "identity", "none"], "description": "Only with library hits (table.match, query = row id) and the contaminant set (contaminants/1): matches = the best hit is in the set with an entropy of at least ms2_entropy and ms2_peaks shared peaks (level mass+spectrum); differs = in the set but under the cut (level unchanged, numbers shown); unrated = in the set but the hits were not scored by entropy; identity = the best hit is not in the set, shown first; none = the row has no hit."},
+     "bg_hit": {"type": "string", "description": "Name of the best library hit of the row (with bg_ms2); empty when none."},
+     "bg_entropy": {"type": ["number", "null"], "description": "Score of the best hit (with bg_ms2); null when none or not scored by entropy."},
+     "bg_peaks": {"type": ["integer", "null"], "description": "Peaks the best hit shares with the row spectrum (with bg_ms2); null when none."},
      "bg_reason": {"type": "string", "description": "The list entry, the window and the rule that gave the level."}
     }
    }

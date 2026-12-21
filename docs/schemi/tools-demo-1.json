@@ -2923,7 +2923,7 @@
           {
             "properties":{
               "step":{"const":"table.background@1"},
-              "name":{"enum":["ppm","da","polarity","blank_fold","min_series","lists"]},
+              "name":{"enum":["ppm","da","polarity","blank_fold","min_series","ms2_entropy","ms2_peaks","lists"]},
               "value":{
                 "anyOf":[
                   {
@@ -2954,6 +2954,19 @@
                     "minimum":2,
                     "default":3,
                     "description":"Members of one homologous series (PEG, PPG, siloxane, surfactant) that must be in the table for the ladder to count"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.75,
+                    "description":"With library hits: the entropy similarity the best hit needs for the spectrum to match a known contaminant"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "default":3,
+                    "description":"With library hits: the shared peaks the best hit needs for the spectrum to match a known contaminant"
                   },
                   {
                     "type":"string",
