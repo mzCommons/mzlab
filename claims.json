@@ -13,6 +13,7 @@
   },
   "LIB-REVIEW-FOLLOWUP": {
     "branch": "codex/lib-review-followup",
+    "checkout": "f75ee81689b54daca491661d106ef13c",
     "created": 1797871617,
     "expires": 1797914817,
     "lease": 43200,
