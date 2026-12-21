@@ -7,6 +7,7 @@ use crate::idxread::{Index, ReadAt};
 use crate::json::Out;
 
 pub(crate) mod chrom;
+mod exact_scan;
 
 /// `a=1&b=x%20y` as a list of pairs.
 #[derive(Debug, Default)]
@@ -293,6 +294,10 @@ impl<R: ReadAt> Routes<R> {
     }
 
     fn nearest_scan(&mut self, q: &Query) -> Result<Option<String>> {
+        // an exact lookup by identity never falls back to the nearest scan
+        if q.some("exact").is_some() {
+            return self.exact_scan(q);
+        }
         let Some(rt) = q.num("rt")? else {
             return Ok(None);
         };
