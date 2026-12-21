@@ -10,6 +10,31 @@
 // A flag (▼) above every peak of the Full Scan that started an MS2; a click shows that MS2 in s2. The MS2 scans of the file come from /api/dda
 // (one answer per file, kept here), a single scan from /api/scan (never merged into bins). Every entry point is inside try/catch: if something
 // is wrong here the other panels keep working.
+/** @param {(id: string) => Bag | null} byId @param {(f: Bag | undefined) => string} phys */
+function ddaEdges(byId, phys) {
+  // The stack asks about consecutive rows. A shared row keeps its own spacing,
+  // even when a narrow host wraps its panels. Extra MS2s share the primary's slot.
+  const shared = (/** @type {Bag} */ p) => p.riga != null && E.panels.some((/** @type {Bag} */ q) =>
+    q !== p && q.el && !q.extra && q.full && q.tab === p.tab && q.riga === p.riga);
+  function joined(/** @type {Bag} */ a, /** @type {Bag} */ b) {
+    if (!a || !b || a.tab !== b.tab || b.type !== "spec" || b.extra) return false;
+    if (a.type === "chrom" || a.type === "xic") {
+      return b.link === a.id && b.duo != null && !!byId(b.duo) && (!a.ks || a.ks.includes(b.k)) && !shared(a) && !shared(b);
+    }
+    if (a.type !== "spec" || a.duo !== b.id || b.dda !== a.id || b.dock !== a.id || shared(a) || shared(b)) return false;
+    const f = E.files[a.k], g = E.files[b.k];
+    return !!phys(f) && phys(f) === phys(g) && (!f.polarity || !g.polarity ||
+      f.polarity === "unknown" || g.polarity === "unknown" || f.polarity === g.polarity);
+  }
+  // Apply the matching corners only where the actual edges touch (including during a drag).
+  function seam(/** @type {Bag} */ a, /** @type {Bag} */ b, /** @type {Bag[]} */ row) {
+    if (!a || Math.abs(a.y + a.h - b.y) > 0.5 || !joined(a, b)) return;
+    a.el.classList.add("jt");
+    row.forEach(q => q.el.classList.add("jb"));
+  }
+  return { joined, seam, shared };
+}
+
 const DDA = (() => {
   const NEAR_MIN = 1.0, NEAR_MAX = 5; // Nearby Precursors (Thermo FreeStyle): MS2 scans of the same ion within +-1.0 min, at most 5 (the closest in time)
   const OFF = I18N.t("dda.off");
@@ -54,7 +79,7 @@ const DDA = (() => {
   const dia = (/** @type {Bag} */ f) => Array.isArray(f.acq) && f.acq.includes("DIA");
   const trio = (/** @type {Bag} */ f) => !!f && (f.dda || dia(f));
   const target = (/** @type {Bag} */ s1) => { const a = E.active; return a && a.dda === s1.id && a.el ? a : byId(s1.duo); };   // the MS2 panel that receives the next choice: the active one of this Full Scan, else the first
-  const joined = (/** @type {Bag} */ a, /** @type {Bag} */ b) => !!(a && b && (a.type === "chrom" || a.type === "xic") && b.type === "spec" && b.link === a.id && b.duo != null && byId(b.duo));        // chromatogram + Full Scan of a trio touch
+  const { joined, seam, shared } = ddaEdges(byId, phys);
   const set = (/** @type {Pannello} */ q, /** @type {Bag} */ o) => { let ch = false; for (const k in o) if (Math.abs((q[k] || 0) - o[k]) > 0.5) { q[k] = o[k]; ch = true; } if (ch) apply(q); return ch; };
   function sync() {
     try {
@@ -64,11 +89,14 @@ const DDA = (() => {
         if (s2.dock == null || !s2.el) return;
         const s1 = byId(s2.dock); if (!s1) return;
         if (s2.extra) return;
+        const c = s1.link != null ? byId(s1.link) : null;
+        seam(c, s1, [s1]);
+        if (shared(s2)) return;
         W ||= hostWidth();
-        const row = [s2, ...extras(s1)], g = LAYOUT.geometria([{ voci: row.map(q => ({ id: q.id, h: s2.h })) }], W, 0, 0);       // equal shares side by side (no minimum: the trio keeps its shape)
-        set(s1, { x: 0, w: W }); row.forEach(q => { const r = g.rett.find((/** @type {Bag} */ t) => t.id === q.id); set(q, { x: r.x, w: r.w, y: s2.y, h: s2.h }); q.el.classList.add("dk"); });
-        s2.el.classList.add("dk"); s1.el.classList.add("jb");
-        const c = s1.link != null ? byId(s1.link) : null; if (c && c.y + c.h <= s1.y + 1) c.el.classList.add("jt");
+        if (!shared(s1)) set(s1, { x: 0, w: W });
+        const row = [s2, ...extras(s1)], g = LAYOUT.geometria([{ voci: row.map(q => ({ id: q.id, h: s2.h })) }], W, 0, 0);
+        row.forEach(q => { const r = g.rett.find((/** @type {Bag} */ t) => t.id === q.id); set(q, { x: r.x, w: r.w, y: s2.y, h: s2.h }); q.el.classList.add("dk"); });
+        seam(s1, s2, row);
       });
     } catch (e) { console.info("DDA sync", e); }
   }

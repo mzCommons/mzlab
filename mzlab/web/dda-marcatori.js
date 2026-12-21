@@ -3,6 +3,7 @@
 // reason an MS2 panel is empty (averaged Full Scan, no MS2 from this scan, outside the m/z zoom, no MS2 in the file). Loaded on the first drawing
 // of a DDA Full Scan (loadScript in DDA.decorate); `I` is the inside of DDA (DDA._in). Nothing here names a compound: an MS2 is shown as acquired.
 const MARK = 6, NEAR_SHOWN = 0.5;          // minutes: the ▽ of the second state of the markers button
+const THIN = 3;                            // px: an isolation window narrower than this is drawn as one thin guide
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 /** A DIA file (the engine's `acq`): its MS2 are isolation windows fragmented cycle after cycle, not ions picked from the Full Scan. @param {Bag | undefined} f */
 export const dia = f => !!(f && Array.isArray(f.acq) && f.acq.includes("DIA"));
@@ -53,6 +54,7 @@ function wire(p) {
   if (p._ddaTip || !p.cv) return; p._ddaTip = true;
   p.cv.addEventListener("mousemove", (/** @type {MouseEvent} */ e) => {
     const r = p.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (p._a && p._a.markN != null && markLvl(p) <= 1) hover(p, x, y);
     const l = !e.buttons && flagAt(p, x, y);
     if (l && l.tip) tipShow(p, l.tip, e); else tipHide();
   });
@@ -69,10 +71,45 @@ function flagAt(p, x, y) {
   }
   return best;
 }
+const HOVER_PX = 9, HOVER_GRACE = 250;     // px around a peak that show its triangle; ms the triangle waits after the pointer left its zone (time to reach it)
+/** The key of a flag box in `p._mk`: the MS2 index of a ▼, "n" and the first MS2 index of a ▽. @param {Bag} l */
+const flagKey = l => l.fl != null ? l.fl : "n" + l.nb[0];
+/** The triangle of the peak under the pointer (the switch off, or the ▽ of state 1). The triangle stays while the pointer is on it, or in the strip between it and its
+ * peak (a triangle pushed aside by its neighbours is some pixels away from the peak, and the next peak must not take over on the way); it leaves 250 ms after the pointer
+ * left that zone, so a path across a gap does not drop it. @param {Bag} p @param {number} px @param {number} py */
+function hover(p, px, py) {
+  const all = (p._a.lbls || []).filter((/** @type {Bag} */ b) => b.fl != null || b.nb), cur = p._mk != null ? all.find((/** @type {Bag} */ b) => flagKey(b) === p._mk) : null;
+  const under = flagAt(p, px, py), pkx = (/** @type {Bag} */ b) => b.peakX ?? b.x + b.w / 2;
+  const zone = cur && px >= Math.min(cur.x, pkx(cur) - HOVER_PX) - 3 && px <= Math.max(cur.x + cur.w, pkx(cur) + HOVER_PX) + 3 && py >= cur.y - 3 && py <= cur.y + cur.h + 3;
+  let k = null;
+  if (under && (under.fl != null || under.nb)) k = flagKey(under);                 // what a click here would open is the triangle shown
+  else if (zone) k = p._mk;
+  else { let bd = HOVER_PX + 1e-9; for (const b of all) { const d = Math.abs(px - pkx(b)); if (d < bd) { bd = d; k = flagKey(b); } } }
+  clearTimeout(p._mkT);
+  if (k === null && p._mk != null) { p._mkT = setTimeout(() => { p._mk = null; drawSoon(p); }, HOVER_GRACE); return; }
+  if (k !== (p._mk ?? null)) { p._mk = k; drawSoon(p); }
+}
 /** Hides the text of a flag. */
 function tipHide() {
   const t = document.getElementById("ddatip"); if (!t) return;
   t.hidden = true;
+}
+/** The isolation window of the MS2 shown as a band over the Full Scan. Unresolved (under THIN px wide, as at the full m/z range) it is one thin guide at its centre, not a smear of
+ * two dashed lines over the peaks; zoomed in, the true edges come back, each only while it is inside the plot. The precursor line stays where the precursor is.
+ * @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {number} W @param {number} lo @param {number} hi @param {number | null} t */
+function isoBand(p, g, X, W, lo, hi, t) {
+  const ac = css("--accent"), l = M.l, r = W - M.r, x0 = X(lo), x1 = X(hi), a = Math.max(l, x0), b = Math.min(r, x1), top = M.t, bot = p._a.H - M.b;
+  if (!(b >= a) || x1 < l || x0 > r) return;
+  g.save(); g.strokeStyle = ac; g.fillStyle = ac; g.lineWidth = 1;
+  p._a.iso = x1 - x0 < THIN ? "guide" : "band";                // the tests read it
+  if (x1 - x0 < THIN) { const c = (x0 + x1) / 2; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(c, top); g.lineTo(c, bot); g.stroke(); }
+  else {
+    g.globalAlpha = 0.10; g.fillRect(a, top, b - a, bot - top); g.globalAlpha = 1; g.setLineDash([4, 3]); g.beginPath();
+    for (const x of [x0, x1]) if (x >= l && x <= r) { g.moveTo(x, top); g.lineTo(x, bot); }
+    g.stroke();
+  }
+  if (t != null && X(t) >= l && X(t) <= r) { g.globalAlpha = 1; g.setLineDash([]); g.beginPath(); g.moveTo(X(t), top); g.lineTo(X(t), bot); g.stroke(); }
+  g.restore();
 }
 /** The Full Scan: a flag over every peak that started an MS2 (only when the panel shows ONE scan), the isolation band of the chosen MS2.
  * @param {Bag} I @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} W @param {Bag} c */
@@ -92,13 +129,7 @@ export function full(I, p, g, X, Y, W, c) {
   const kids = D.byParent.get(d0.sid) || [], q2 = HR.prof(E.files[s2.k], 2);
   const ac = css("--accent"), tol = (/** @type {number} */ mz) => I.tolOf(f, mz), here = s2.sid != null ? D.idx.get(s2.sid) : null;
   if (here != null && D.parent[here] === d0.sid && D.lo[here] != null) {          // band of the isolation window of the chosen MS2 when its parent is this scan
-    const a = Math.max(M.l, X(D.lo[here])), b = Math.min(W - M.r, X(D.hi[here]));
-    if (b > a) {
-      g.save(); g.globalAlpha = 0.10; g.fillStyle = ac; g.fillRect(a, M.t, b - a, p._a.H - M.t - M.b); g.globalAlpha = 1;
-      g.strokeStyle = ac; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(D.lo[here]), M.t); g.lineTo(X(D.lo[here]), p._a.H - M.b); g.moveTo(X(D.hi[here]), M.t); g.lineTo(X(D.hi[here]), p._a.H - M.b); g.stroke();
-      const t = D.tgt[here] ?? D.prec[here]; if (t != null) { g.setLineDash([]); g.beginPath(); g.moveTo(X(t), M.t); g.lineTo(X(t), p._a.H - M.b); g.stroke(); }
-      g.restore();
-    }
+    isoBand(p, g, X, W, D.lo[here], D.hi[here], D.tgt[here] ?? D.prec[here]);
   }
   autoPick(I, p, s2, d0, kids);
   const near = nearby(I, p, D, d0, f, kids);
@@ -283,4 +314,4 @@ function diaPeak(I, p, D, d0, m) {
 function nav(I, p) {
   if (window.DDANAV) window.DDANAV.sync(I, p); else if (p.sid != null) loadScript("m:dda-naviga.js").then(() => drawSoon(p), () => {});
 }
-window.DDAMARK = { full, ms2, why, peak, dia, tipShow, tipHide, flagAt };
+window.DDAMARK = { full, ms2, why, peak, dia, tipShow, tipHide, flagAt, hover };

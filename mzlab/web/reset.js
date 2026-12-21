@@ -18,7 +18,7 @@ const RESET = (function () {
   const KEEP_LS = /^((mzlab|qqq)\.(lang|prefs|a11y|set\.a11y|upd\.|build\.|reset\.note|lib\.|tour\.|telefono|logo\.)|(mzlab|qqq)-(theme|labels))/;
   // sessionStorage: present while this run of the app lives (a reload keeps it, a new start does not)
   const RUN_KEY = NOMI.KEY("run");
-  const MODES = { 1: "all", all: "all", files: "files", cold: "cold" };
+  const MODES = { 1: "all", all: "all", files: "files", cold: "cold", engine: "engine" };
   const modeOf = q => MODES[q] || null;
 
   // one deadline for the whole OPFS step; the folders go in parallel and each one ends in rep.opfs or rep.errors
@@ -123,7 +123,7 @@ const RESET = (function () {
     try { rep = await wipe(mode); } catch (e) { window.QQ_RESETTING = false; throw e; }
     if (opt.mark || (mode === "files" && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
     if (opt.reload === false) return rep;
-    const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") u.searchParams.set("ripn", Date.now().toString(36)); else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep); if (back) u.searchParams.set("riparti", back); }
+    const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") { u.searchParams.delete("reset"); u.searchParams.set("ripn", Date.now().toString(36)); } else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep); if (back) u.searchParams.set("riparti", back); }
     // the same address (a "#/data" hash and no parameter to drop) would only be a same-page jump: reload for real
     if (u.href === location.href) location.reload(); else location.replace(u.href);
     return rep;
@@ -161,7 +161,37 @@ const RESET = (function () {
     run("cold", { mark: true });
     return true;
   }
-  window.QQRESET = { wipe, run, ask, remind, modeOf, cold, last: null, opfsMs: OPFS_MS };
+
+  // ---- start guard (browser version only): a start that does not end must never leave a dead page. This file loads first, so the guard works even when later
+  // scripts are lost or stuck. After GUARD_MS (?guardia=<ms> in tests) without AVVIO ready or failed it shows a bar with the reason and the two ways out; the bar
+  // goes by itself when the start ends. The reason names a stored-data lock that another tab or window holds while this page waits for it (navigator.locks.query).
+  const GUARD_MS = +(new URLSearchParams(location.search).get("guardia") || 0) || 20000;
+  const tr = (/** @type {string} */ k, /** @type {string} */ d) => { try { const s = window.I18N && window.I18N.t(k); return s && s !== k ? s : d; } catch (_) { return d; } };
+  /** Names of the `mzlab-*` locks this page waits for while another client holds them (the per-session locks of open files are held on purpose and never waited for). */
+  async function lockBlockers() {
+    try {
+      const q = await navigator.locks.query(), held = new Set((q.held || []).map(l => l.name));
+      return [...new Set((q.pending || []).map(l => l.name).filter(n => n && /^mzlab-/.test(n) && held.has(n)))];
+    } catch (_) { return []; }
+  }
+  async function guard() {
+    const A = /** @type {any} */ (window).AVVIO, over = () => !!A && (A.stato === "ready" || A.stato === "failed");
+    if (over() || window.QQ_RESETTING || !window.MZLAB_BROWSER || window.MZLAB_PHONE || !document.body || document.getElementById("avvio-guardia")) return;
+    const names = await lockBlockers();
+    if (names.length) console.warn("[mzLab] the start waits for a lock another tab holds:", names.join(", "));
+    const bar = document.createElement("div"); bar.id = "avvio-guardia"; bar.setAttribute("role", "alert");
+    bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9500;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:var(--panel,#fff);color:var(--ink,#25282c);border-bottom:2px solid var(--bad,#b3261e);font:14px system-ui,sans-serif";
+    const msg = document.createElement("span"); msg.style.cssText = "flex:1 1 320px";
+    msg.textContent = names.length ? tr("reset.guard.lock", "Another mzLab tab or window is holding the saved data. Close the other mzLab tabs: this one carries on by itself.") : tr("reset.guard.slow", "mzLab is taking longer than usual to start. Something stored in this browser may be old or broken.");
+    msg.append(" ", tr("reset.guard.note", "«Reset local data» also deletes the files saved in this browser."));
+    const btn = (/** @type {string} */ mode, /** @type {string} */ lab) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.dataset.guard = mode; b.style.cssText = "min-height:28px;min-width:24px;cursor:pointer";
+      b.onclick = () => { bar.querySelectorAll("button").forEach(x => { /** @type {HTMLButtonElement} */ (x).disabled = true; }); run(mode); }; return b; };
+    bar.append(msg, btn("engine", tr("reset.guard.engine", "Refresh the app copy")), btn("all", tr("reset.guard.all", "Reset local data")));
+    document.body.appendChild(bar);
+    const t = setInterval(() => { if (over()) { clearInterval(t); bar.remove(); } }, 1000);
+  }
+  if (typeof window.setTimeout === "function" && typeof document !== "undefined") { const t = /** @type {any} */ (setTimeout(guard, GUARD_MS)); if (t && t.unref) t.unref(); }
+  window.QQRESET = { wipe, run, ask, remind, modeOf, cold, guard, last: null, opfsMs: OPFS_MS };
   window.MZRESET = window.QQRESET;
 
   // ?reset=1 | all | files: acts at once (the engine of browser.js does not start while this runs)

@@ -51,7 +51,7 @@ JS = """
 window.T = {
   wipe: async () => { const root = await navigator.storage.getDirectory(); try { await root.removeEntry("librerie", { recursive: true }); } catch (e) {} },
   names: async () => { const out = []; const walk = async (d, pre) => { for await (const [n, h] of d.entries()) { out.push(pre + n); if (h.kind === "directory") await walk(h, pre + n + "/"); } }; try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie"), ""); } catch (e) {} return out.sort(); },
-  stamp: async ([on, checked]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie", { create: true }); const m = await d.getDirectoryHandle(".mzlab", { create: true }); const w = await (await m.getFileHandle("autoupdate.json", { create: true })).createWritable(); await w.write(JSON.stringify({ v: 1, on, checked })); await w.close(); },
+  stamp: async ([on, checked]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie", { create: true }); const m = await d.getDirectoryHandle(".mzlab", { create: true }); const w = await (await m.getFileHandle("autoupdate.json", { create: true })).createWritable(); await w.write(JSON.stringify(on === false ? { v: 1, on, checked } : { v: 2, checked })); await w.close(); },
   autoState: async () => { try { return JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie")).getDirectoryHandle(".mzlab")).getFileHandle("autoupdate.json")).getFile().then(f => f.text())); } catch (e) { return null; } },
   states: async () => (await LIB.call("list")).voci.map(v => [v.nome, v.tipo, v.stato, v.versione || null]),
   search: async ([q, prec]) => { const r = await LIB.call("search", { peaks: q, prec: prec || 300.1, pol: 1, tol: { v: 10, unit: "ppm" }, frag: 0.01 }); return r.results.map(x => x.name); },
@@ -80,6 +80,7 @@ def publish(msp, version, wrong_total=False):
         if OUT.exists(): shutil.rmtree(OUT)
         e = lp.entry("prova-pos", "Prova · ESI+ · MS2", 1, version, "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "Attribuzione di prova " + version)
     if wrong_total: e["sha256"] = "0" * 64
+    e["description"] = "Test package with its own one-line description."
     (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e], "external": []}), encoding="utf-8")
     pg.evaluate("T.wipe()"); boot()
     return e
@@ -111,7 +112,13 @@ try:
             t = pg.text_content("#lib-avail-list"); tip = pg.get_attribute("#lib-avail-list tr", "title"); assert "Prova · ESI+ · MS2" in t, t
             assert "CC0" in tip and "Attribuzione di prova 1" in tip, tip
             assert any(u.endswith("catalogo.json") for u in reqs) and not any(u.endswith(".bin") for u in reqs), reqs
-        step("the list shows the name; version, licence, size and attribution are in the row tooltip", show)
+            # the one line of the catalogue sits under the name (a package and a web link alike) and no width of the window grows from it
+            assert "Test package with its own one-line description." in pg.inner_text("#lib-avail-list tr .lib-desc"), t
+            assert "Curated and checked record by record" in pg.inner_text("#lib-avail-list"), t
+            for w, h in ((1440, 900), (820, 1180)):
+                pg.set_viewport_size({"width": w, "height": h}); assert pg.evaluate("(() => { const d = document.querySelector('#libdlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (w, h)
+            pg.set_viewport_size({"width": 1400, "height": 1000})
+        step("the list shows the name with its one line; version, licence, size and attribution are in the row tooltip", show)
         def for_this_file():
             # no file open: both polarities; the button names the size and starts nothing by itself
             pg.wait_for_selector("#lib-ff #lib-ff-go", timeout=20000)
@@ -235,7 +242,7 @@ try:
             assert "Weekly update of the libraries" in pg.inner_text("#lib-avail-st"), pg.inner_text("#lib-avail-st")
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "2"]], s
             assert "SoloNellaV2" in pg.evaluate("T.search", [QPEAKS, 300.1])
-            st = pg.evaluate("T.autoState()"); assert st["on"] is True and abs(st["checked"] - time.time() * 1000) < 120000, st
+            st = pg.evaluate("T.autoState()"); assert "on" not in st and abs(st["checked"] - time.time() * 1000) < 120000, st
             assert len([u for u in reqs if u.endswith(".bin")]) > n_bins
             # the window sums up the space and the browser's answer about keeping the data is one calm line (hidden when it was granted)
             assert " MB" in pg.inner_text("#libdlg .lib-sum"), pg.inner_text("#libdlg .lib-sum")
@@ -252,13 +259,12 @@ try:
             (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e3], "external": []}), encoding="utf-8")
             n_bins = len([u for u in reqs if u.endswith(".bin")]); pg.evaluate("LIB.open()"); pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.includes('Update available')", timeout=20000)
             pg.wait_for_selector("#libdlg[data-auto='recent']", timeout=20000); assert len([u for u in reqs if u.endswith(".bin")]) == n_bins, "no automatic download inside the week"
-            # the switch off keeps it off even when the week is over; on again, the next open updates
-            assert pg.is_checked("#lib-auto"); pg.click("#lib-auto")
-            pg.wait_for_function("T.autoState().then(s => s && s.on === false)", timeout=10000)
-            pg.evaluate("T.stamp", [False, 0]); boot(False); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg #lib-auto", timeout=20000)
-            pg.wait_for_selector("#libdlg[data-auto='off']", timeout=20000)
-            assert not pg.is_checked("#lib-auto") and len([u for u in reqs if u.endswith(".bin")]) == n_bins, "off: nothing by itself"
-        step("the weekly update installs the newer package once, stays quiet inside the week and with the switch off", auto_update)
+            # there is no switch in the window; the file of the old window with the update switched off is read as «on»: the next open, a week on, checks again
+            assert pg.locator("#libdlg #lib-auto").count() == 0 and "once a week" not in pg.inner_text("#lib-avail-list")
+            pg.evaluate("T.stamp", [False, 0]); boot(False); pg.evaluate("LIB.open()")
+            pg.wait_for_selector("#libdlg[data-auto='update']", timeout=20000)
+            assert "on" not in pg.evaluate("T.autoState()"), "the saved file has no switch any more"
+        step("the weekly update installs the newer package once, stays quiet inside the week and ignores an old off switch", auto_update)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:

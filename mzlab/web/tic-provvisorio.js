@@ -1,7 +1,7 @@
 // @ts-check
 // The provisional TIC of the first file of a loading, drawn at once in the chromatogram panel the file will open in: the MS1 rt/tic of the scan table (event mzlab-index
 // with early_tic, idx-worker.js; tic-nativo.js for a .raw; the app sends it from its own index) arrives seconds before the index. Before the session the panel is a real
-// chromatogram panel (addPanel: same axes, colours, zoom, data table) on the tab "pre", marked «Indexing», fed by this trace (grafici.js rawSeries reads p._pre).
+// chromatogram panel (addPanel: same axes, colours, zoom, data table) on the tab "pre", marked busy, fed by this trace (grafici.js rawSeries reads p._pre).
 // The first layout of its file takes it over (tabs.js defaultLayoutTab → adopt): the canvas and the zoom stay, the engine's TIC replaces the early one in place and the
 // spectrum, XIC and map arrive with the index. A blank, MS2, MRM or infusion file opened first leaves it (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
 // Under it, where the linked spectrum will be, one scan read straight from the file (MZLAB_LR.earlyScan: `early_scan/1`, the points the index gives for that scan): the scan
@@ -11,7 +11,7 @@ const W = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
 /** @type {Map<string, { rt: number[], y: number[] }>} */ const tics = new Map();
 /** @type {any} */ let pre = null;     // the panel while it waits for the index
-let shownKey = "", lastPc = 0, busy = false;
+let shownKey = "", busy = false;
 // an XIC asked while the file is indexed: the field in the panel header and its panel (xic-provvisorio.js)
 const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => { if (pre && scan) showScan(); } });
 /** @type {HTMLElement | null} */ let sbox = null;      // the scan read before the index, under the panel
@@ -33,16 +33,11 @@ function series() {
   if (typeof setPal === "function") setPal(UIP.pal);
   return { x: t.rt, y: t.y, color: PAL[0], dash: [], name: noExt(shownKey), k: 0, key: "c|0|tic", ion: "TIC", provvisorio: true };
 }
-function mark() {
-  const n = pre && pre.el.querySelector(".pre-ix");
-  if (n) n.textContent = T("load.tprov.ix", { pc: I18N.fix(lastPc, 0) });
-  XP.sync();
-}
 // the tools of the panel and of the panel bar wait for the index (no spectrum, integration or export of a file the engine has not opened yet); zoom and pan work on the canvas
 function lock(/** @type {boolean} */ on) {
   if (!pre) return;
   [...pre.el.querySelectorAll(".tbs, .ctl, .ttl"), document.getElementById("pbar")].forEach(e => { if (e) /** @type {HTMLElement} */ (e).inert = on; });      // #pbar: the panel bar (pbar.js) holds the same tools
-  pre.el.classList.toggle("pre", on); pre.el.toggleAttribute("aria-busy", on);
+  pre.el.classList.toggle("pre", on); if (on) pre.el.setAttribute("aria-busy", "true"); else pre.el.removeAttribute("aria-busy");
 }
 // ---- the scan under the panel
 const css = (/** @type {Element} */ el, /** @type {string} */ v) => getComputedStyle(el).getPropertyValue(v).trim();
@@ -91,6 +86,7 @@ function showScan() {
     sbox = document.createElement("section"); sbox.id = "scanprov"; sbox.className = "card";
     sbox.innerHTML = '<h3 class="sm" id="scanprov-h"></h3><p class="sm muted" id="scanprov-n"></p><canvas></canvas>';
     sbox.setAttribute("aria-labelledby", "scanprov-h");
+    sbox.setAttribute("aria-description", T("load.sprov.note"));
     /** @type {HTMLElement} */ (sbox.querySelector("canvas")).addEventListener("click", peakXic);
     host.appendChild(sbox);
   }
@@ -99,7 +95,7 @@ function showScan() {
   host.style.minHeight = top + hs + 16 + "px";      // fitHost sizes the host on the panels alone
   const h = scan.h, title = T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
   /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-h")).textContent = title;
-  /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-n")).textContent = (h.filter ? h.filter + " · " : "") + T("load.sprov.note");
+  /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-n")).textContent = h.filter || "";
   cv.setAttribute("role", "img"); cv.setAttribute("aria-label", title);
   drawScan();
   if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: scan.mz, y: scan.y, name: noExt(shownKey) }] });
@@ -144,10 +140,7 @@ function create() {
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
   if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
-  const hd = pre.el.querySelector(".hd"), n = document.createElement("span");
-  n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
-  hd.insertBefore(n, hd.querySelector(".ctl"));
-  lock(true); mark(); XP.wire(pre);
+  lock(true); XP.wire(pre);
   syncWork(); fitWidth();      // the panels take the place of the landing; the width is the real one from now on
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */
@@ -166,8 +159,7 @@ function sync() {
     if (S.sess) return;      // from here the first layout of the session takes the panel (adopt) or settle removes it
     const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q.tab !== "pre") ? pick() : null;      // its own panels (the TIC, the XIC asked from it) are on the tab "pre"
     if (!r) { drop(); return; }
-    lastPc = r.state === "done" ? 100 : Math.round(r.pc || 0);
-    if (pre && shownKey === r.name) { mark(); return; }
+    if (pre && shownKey === r.name) { XP.sync(); return; }
     drop();
     shownKey = r.name; create();
   } finally { busy = false; }
@@ -176,7 +168,7 @@ function sync() {
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
-  lock(false); p.el.querySelector(".pre-ix")?.remove(); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
+  lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
   dropScan();
   pre = null; shownKey = ""; delete p._pre;
@@ -201,4 +193,8 @@ function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {File
 addEventListener("resize", () => { if (sbox && scan && pre) FRAME.next(showScan); });
 addEventListener("mzlab-index", (/** @type {any} */ e) => onIndex(e && e.detail));
 // feed: the events that arrived before this module was loaded (area-lavoro.js loads it at the first early_tic)
-W.TICPROV = { sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
+// Secondary information on the file name only, never another live progress label.
+function detail(/** @type {string} */ name, /** @type {number} */ pc) {
+  return pre && shownKey === name ? XP.detail() || (!scan ? T("load.tprov.ix", { pc: I18N.fix(pc, 0) }) : "") : "";
+}
+W.TICPROV = { detail, sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };

@@ -151,6 +151,124 @@ fn warm(
     }
 }
 
+fn dataset(data: &[u8]) -> FileSet {
+    FileSet {
+        members: vec![Member {
+            name: "test.raw".into(),
+            dim: data.len() as u64,
+            data: Box::new(data.to_vec()),
+            sha1: None,
+        }],
+    }
+}
+
+fn unpack(b: &[u8]) -> (serde_json::Value, &[u8]) {
+    let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+    (serde_json::from_slice(&b[4..4 + n]).unwrap(), &b[4 + n..])
+}
+
+#[test]
+fn first_dependent_without_trailer_matches_final_parent_and_points() {
+    let data = mzlab_rawsynth::set::files()
+        .into_iter()
+        .find(|f| f.name == "exploris_dda_v66.raw")
+        .unwrap()
+        .bytes;
+    let mut warm = Warm::open(dataset(&data), &mut |_, _| {}).unwrap();
+    let mut reader = readers::open(dataset(&data), &Limits::sito()).unwrap();
+    let table = mzlab_core::mzidx_reader::righe(&mut *reader, 0).unwrap();
+    let rows: serde_json::Value = serde_json::from_str(&table.rows_json()).unwrap();
+    for parent in [0, 3] {
+        let b = warm.child(parent).unwrap();
+        let (h, points) = unpack(&b);
+        let k = parent + 1;
+        let indexed = early_scan::bytes(&mut *reader, 0, k).unwrap();
+        let (orig, expected) = unpack(&indexed);
+        assert_eq!(h["level"], 2);
+        assert_eq!(h["k"], k);
+        assert_eq!(h["parent"], parent);
+        assert_eq!(h["parentSource"], "dependent");
+        assert_eq!(h["id"], orig["id"]);
+        assert_eq!(h["rt"], orig["rt"]);
+        assert!(!points.is_empty());
+        assert_eq!(points, expected);
+        // SCAN_COLUMNS: precursor, parent and isolation of the physical row of the finished index.
+        assert_eq!(h["prec"], rows[k][6]);
+        assert_eq!(h["parent"], rows[k][10]);
+        assert_eq!(h["lo"], rows[k][11][0]);
+        assert_eq!(h["hi"], rows[k][11][1]);
+    }
+    for p in [1, 2, 4, 5, 6, usize::MAX] {
+        assert!(warm.child(p).is_none());
+    }
+}
+
+// Two survey scans followed by one product: a trailer can name the earlier survey as master.
+fn with_master(master: i32, positive: bool, dependent: bool) -> Vec<u8> {
+    use mzlab_rawsynth::{Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, RawWriter};
+    let mut writer = RawWriter::memory(66, "synthetic");
+    let mut ms = writer.ms();
+    let survey = Event::ftms_full(false, 100.0, 800.0, 4.0e12);
+    let mut product = Event::ftms_ms2(250.0, 100.0, 400.0, 4.0e12);
+    product.positive = positive;
+    product.dependent = dependent;
+    let events = [&survey, &survey, &product];
+    for (k, e) in events.iter().enumerate() {
+        let packet = FtPacket {
+            low: e.low as f32,
+            high: e.high as f32,
+            centroids: vec![(150.0, 100.0), (250.0, 200.0)],
+            resolutions: vec![30_000.0; 2],
+            ..FtPacket::default()
+        };
+        let row = IndexRow {
+            rt: 0.1 * (k + 1) as f64,
+            tic: 300.0,
+            base_intensity: 200.0,
+            base_mz: 250.0,
+            low: e.low,
+            high: e.high,
+            event_number: u16::from(e.level),
+            index_offset: None,
+        };
+        ms.scan(&packet.bytes(), row).unwrap();
+    }
+    let ty = opentfraw::GenericType::Int32 as u32;
+    let tail = MsTail {
+        schema: &[
+            (ty, "Master Scan Number:".into()),
+            (ty, "Master Index:".into()),
+        ],
+        instrument: Instrument::EXPLORIS,
+        times: (0.1, 0.3),
+        mass: (100.0, 800.0),
+    };
+    ms.finish(
+        &tail,
+        |k| events[k].v66(),
+        |k| {
+            let number = if k == 2 { master } else { 0 };
+            [number.to_le_bytes(), 1i32.to_le_bytes()].concat()
+        },
+    )
+    .unwrap();
+    writer.bytes_with(None, Checksum::Right)
+}
+
+#[test]
+fn a_different_master_polarity_or_independent_event_defers_to_the_index() {
+    let open =
+        |n, pol, dep| Warm::open(dataset(&with_master(n, pol, dep)), &mut |_, _| {}).unwrap();
+    let mut good = open(2, true, true);
+    assert!(good.child(0).is_none());
+    let (h, _) = unpack(&good.child(1).unwrap());
+    assert_eq!(h["parentSource"], "master");
+    assert_eq!(h["parent"], 1);
+    assert!(open(1, true, true).child(1).is_none());
+    assert!(open(2, false, true).child(1).is_none());
+    assert!(open(2, true, false).child(1).is_none());
+}
+
 #[test]
 fn the_first_window_of_the_synthetic_raw_is_the_reader_s() {
     for version in [57, 63] {

@@ -40,8 +40,9 @@ def exercise(page, touch):
     selected(page, "scheme")
     assert page.is_visible("#mech-arrow") and not page.is_visible("#cut-line")
     page.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#chk-card')}))")
-    selected(page, "structure")
-    assert page.is_visible("#chk-card-b")
+    selected(page, "scheme")                                                                  # the check is in the Editor menu: it opens there, the tab stays
+    assert page.is_visible("#chk-card-b") and page.is_visible("#draw-editor-body")
+    page.click("#draw-editor"); assert not page.is_visible("#draw-editor-body")
     tool = page.frame_locator("#kframe").locator('[data-tp="bond-cuts"]')
     tool.click()
     wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")

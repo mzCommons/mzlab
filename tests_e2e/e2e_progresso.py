@@ -77,8 +77,8 @@ try:
             import re
             assert any(t.startswith(("Loading",)) for t in tx), tx
             assert any(re.fullmatch(r"Reading [\d.,\u00a0\u202f ]+ of [\d.,\u00a0\u202f ]+ scans", t) for t in tx), tx      # the scans read of the sample, from the engine
-            assert any(re.fullmatch(r"\d+ of \d+ ready · \d+:\d\d", h) for h in head), head
-        step("each row says what it does (Loading, Reading n of m scans) and the head says «k of n ready · m:ss»", texts)
+            assert any(re.fullmatch(r"\d+ of \d+", h) for h in head) and all(":" not in h for h in head), head
+        step("each row says what it does (Loading, Reading n of m scans) and the head says «k of n»", texts)
         def live():
             assert pg.evaluate("window.__live") == 0, "no aria-live inside the list: only the summary region speaks"
             assert pg.evaluate("document.querySelectorAll('#cvlive[role=status][aria-live=polite]').length") == 1
