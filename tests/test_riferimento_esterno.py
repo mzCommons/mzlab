@@ -4,6 +4,7 @@ import base64
 import importlib.util
 import json
 import struct
+import sys
 import zlib
 from pathlib import Path
 
@@ -235,3 +236,60 @@ def test_the_bare_scan_number_is_reported_as_a_numeric_match():
     re_.compare_spectra(mine, ref, TOL, res, arrays=False)
     assert res.pairing["by"] == "scan number"
     assert re_.pair_spectra_how([_s("a")], [_s("b")])[1] == "position"
+
+
+# --- partial conversion and expected counts (#6048, #6049) ---------------------------------------------------------
+
+def _fake_cli(tmp_path, code, conversion):
+    cli = tmp_path / "cli.py"
+    cli.write_text("import json, sys\nfrom pathlib import Path\na = sys.argv\nout = Path(a[a.index('--out') + 1])\n"
+                   "(out / 'x.mzML').write_text('<mzML/>')\n"
+                   f"item = {{'input': 'a.raw', 'output': str(out / 'x.mzML'), 'conversion': {conversion!r}}}\n"
+                   "Path(a[a.index('--report') + 1]).write_text(json.dumps({'schema': 'convert/1', 'items': [item]}))\n"
+                   f"sys.exit({code})\n")
+    sh = tmp_path / "cli"
+    sh.write_text(f"#!/bin/sh\nexec {sys.executable} {cli} \"$@\"\n")
+    sh.chmod(0o755)
+    return sh
+
+
+def test_a_partial_conversion_is_kept_and_named(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    cli = _fake_cli(tmp_path, 3, {"partial": True, "declared": 10, "read": 7, "loss": "truncated"})
+    path, info = re_.convert(cli, tmp_path / "in.raw", None, "file", out)
+    assert path.name == "x.mzML" and info == {"exit": 3, "partial": True, "declared": 10, "read": 7, "loss": "truncated"}
+    out2 = tmp_path / "o2"
+    out2.mkdir()
+    assert re_.convert(_fake_cli(tmp_path, 0, {}), tmp_path / "in.raw", None, "file", out2)[1] == {"exit": 0, "partial": False}
+
+
+def test_the_summary_says_partial(capsys):
+    base = {"name": "n", "status": "ok", "checked": {}, "failed": {}, "examples": {}, "expected": {}, "unexpected": [],
+            "now_passing": [], "ignored": {}, "pairing": None}
+    re_.report({**base, "partial": True, "conversion": {"exit": 3, "partial": True, "declared": 10, "read": 7, "loss": "truncated"}})
+    out = capsys.readouterr().out
+    assert "partial conversion" in out and "7 of 10" in out
+    re_.report({**base, "partial": False, "conversion": {"exit": 0, "partial": False}})
+    assert "partial" not in capsys.readouterr().out
+
+
+def test_an_expected_difference_may_not_get_worse(tmp_path, monkeypatch):
+    m = json.loads(json.dumps(MANIFEST))
+    m["datasets"] = [dict(m["datasets"][0], expected={"level": "RE-1"}, expected_max={"level": 1})]
+    assert re_.validate_manifest(m) == []
+    for bad in ({"rt": 1}, {"level": -1}, {"level": True}, {"level": "1"}):
+        m["datasets"][0]["expected_max"] = bad
+        assert any("expected_max" in e for e in re_.validate_manifest(m)), bad
+    d = {"name": "n", "input": "i", "reference": "r", "expected": {"level": "RE-1"}, "expected_max": {"level": 1}, "compare": ["spectra"]}
+    for f in ("i", "r"):
+        (tmp_path / f).write_text("")
+    monkeypatch.setattr(re_.dati_percorsi, "percorso", lambda x: tmp_path / x)
+    monkeypatch.setattr(re_, "convert", lambda *a: (tmp_path / "o.mzML", {"exit": 0, "partial": False}))
+    for n_bad, fails in ((1, False), (3, True)):
+        mine = {"spectra": [_s(str(i), level=2 if i < n_bad else 1) for i in range(3)], "chromatograms": [], "well_formed": True}
+        ref = {"spectra": [_s(str(i)) for i in range(3)], "chromatograms": []}
+        monkeypatch.setattr(re_, "read_mzml", lambda p, mine=mine, ref=ref: mine if p.name == "o.mzML" else ref)
+        r = re_.run_dataset(d, TOL, tmp_path / "cli", None)
+        assert r["failed"]["level"] == n_bad
+        assert (r["status"] == "fail") is fails and (r["unexpected"] == ["level"]) is fails
