@@ -217,32 +217,43 @@ def _ppm_ok(a: float, b: float, ppm: float) -> bool:
 
 
 _SCAN = re.compile(r"(?:^|\s)scan=(\d+)$")
+_FULL = re.compile(r"(?:^|\s)controllerType=(\d+) controllerNumber=(\d+) scan=(\d+)$")
+
+
+def pair_spectra_how(mine: list, ref: list) -> tuple:
+    """(pairs, how). Pairs by the whole native id when both sides share ids (how "id"); else by controllerType,
+    controllerNumber and scan when every spectrum on both sides has the full Thermo id ("controller+scan"); else by
+    the bare vendor scan number (`scan=N` at the end of the id) when every spectrum has one ("scan number": a numeric
+    match, not proof that the ids agree); else by position ("position"). A scan on one side only then fails `paired`."""
+    by = {s["id"]: s for s in mine}
+    if len(by) == len(mine) and any(b["id"] in by for b in ref):
+        return [(by[b["id"]], b) for b in ref if b["id"] in by], "id"
+
+    def keys(lst, rx, n):
+        out = [rx.search(s["id"] or "") for s in lst]
+        return None if not all(out) else [tuple(int(m.group(i)) for i in range(1, n + 1)) for m in out]
+    for rx, n, how in ((_FULL, 3, "controller+scan"), (_SCAN, 1, "scan number")):
+        ka, kb = keys(mine, rx, n), keys(ref, rx, n)
+        if ka is None or kb is None:
+            continue
+        if len(set(ka)) != len(ka):
+            break
+        by = dict(zip(ka, mine))
+        return [(by[k], b) for k, b in zip(kb, ref) if k in by], how
+    return list(zip(mine, ref)), "position"
 
 
 def pair_spectra(mine: list, ref: list) -> list:
-    """Pairs by the whole native id when both sides share ids, else by the vendor scan number (`scan=N` at the end
-    of the id) when every spectrum has one, else by position; a scan on one side only then fails `paired`."""
-    by = {s["id"]: s for s in mine}
-    if len(by) == len(mine) and any(b["id"] in by for b in ref):
-        return [(by[b["id"]], b) for b in ref if b["id"] in by]
-
-    def nums(lst):
-        out = [_SCAN.search(s["id"] or "") for s in lst]
-        return None if not all(out) else [int(m.group(1)) for m in out]
-    na, nb = nums(mine), nums(ref)
-    if na is None or nb is None or len(set(na)) != len(na):
-        return list(zip(mine, ref))
-    by = dict(zip(na, mine))
-    return [(by[k], b) for k, b in zip(nb, ref) if k in by]
+    return pair_spectra_how(mine, ref)[0]
 
 
 def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool, nonzero: bool = False) -> None:
     """Header checks against `ref`; with `arrays`, also representation and points (the zeros of both sides dropped
     first with `nonzero`, for readers that do not keep zero-intensity records)."""
     res.add("count", len(mine) == len(ref), f"mzLab {len(mine)} vs reference {len(ref)}")
-    pairs = pair_spectra(mine, ref)
+    pairs, how = pair_spectra_how(mine, ref)
     got = {id(x) for p in pairs for x in p}  # equal counts can hide a scan on one side only: every spectrum must pair
-    res.pairing = {"paired": len(pairs), "only_reference": [b["id"] for b in ref if id(b) not in got],
+    res.pairing = {"paired": len(pairs), "by": how, "only_reference": [b["id"] for b in ref if id(b) not in got],
                    "only_mzlab": [a["id"] for a in mine if id(a) not in got]}
     for side, lst in (("the reference", ref), ("mzLab", mine)):
         for x in lst:
@@ -446,6 +457,8 @@ def report(r: dict) -> None:
         return
     for c, why in r.get("ignored", {}).items():
         print(f"     {c}: not compared ({why})")
+    if (pr := r.get("pairing")) and pr.get("by") in ("scan number", "position"):
+        print(f"     spectra paired by {pr['by']} only: a numeric match, not proof that the ids agree")
     if (pr := r.get("pairing")) and (pr["only_reference"] or pr["only_mzlab"]):
         print(f"     spectra paired {pr['paired']}, only in reference {len(pr['only_reference'])}, only in mzLab {len(pr['only_mzlab'])}")
     for c in CHECKS:
