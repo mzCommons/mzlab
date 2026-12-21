@@ -147,6 +147,38 @@
     ],
     "seen": 1797894448
   },
+  "FLOW-EXCHANGE": {
+    "branch": "claude/flow-exchange-6268",
+    "created": 1797894987,
+    "expires": 1797923787,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/flow_package.rs",
+      "crates/mzlab-feat-wasm/Cargo.toml",
+      "crates/mzlab-feat-wasm/src/lib.rs",
+      "crates/mzlab-feat-wasm/src/run_package.rs",
+      "crates/mzlab-ops/examples/flow_package.rs",
+      "crates/mzlab-ops/src/flowpkg.rs",
+      "crates/mzlab-ops/src/flowpkg/long.rs",
+      "crates/mzlab-ops/src/flowpkg/tests.rs",
+      "crates/mzlab-ops/src/lib.rs",
+      "docs/agenti/flow-package.md",
+      "docs/agenti/index/flow-package.md",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/wasm-caps.md",
+      "flow/lazy/flow-web-run.js",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/en/errors-file.js",
+      "tests/flow_package_node.js",
+      "tests/test_flow_package_wasm.py",
+      "tests/test_moduli_dati.py",
+      "tools/moduli/flowpkg.toml"
+    ],
+    "seen": 1797894987
+  },
   "FLOW-MRM-STEP": {
     "branch": "claude/project-thread-unao7y",
     "checkout": "430bb1524958451fbe16e15a5152a242",
