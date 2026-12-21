@@ -51,22 +51,6 @@
     ],
     "seen": 1797845071
   },
-  "ARCH-DECISIONS": {
-    "branch": "codex/architecture-decisions",
-    "checkout": "cd02fa5e716546a1a4ebe165e5fb1e0e",
-    "created": 1797845109,
-    "expires": 1797873909,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/adr/001-engine-parity.md",
-      "docs/adr/002-local-storage.md",
-      "docs/adr/003-replay.md",
-      "docs/adr/README.md",
-      "docs/manual/about/architecture.md"
-    ],
-    "seen": 1797845109
-  },
   "BENCH-COLD-MACOS": {
     "branch": "claude/bench-cold-macos",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
