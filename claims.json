@@ -375,21 +375,6 @@
     ],
     "seen": 1797844463
   },
-  "START-GUARD": {
-    "branch": "claude/start-guard",
-    "checkout": "978f1d137dcf40d9a4f2942db1dfc0cd",
-    "created": 1797853441,
-    "expires": 1797882241,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reset.md",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/reset.js",
-      "tests_e2e/e2e_guardia_avvio.py"
-    ],
-    "seen": 1797853441
-  },
   "THREADS-CORES-MEASURE": {
     "branch": "claude/threads-cap-4",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
