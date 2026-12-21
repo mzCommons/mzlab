@@ -32,5 +32,6 @@ Errors: `err.pack.flowRead|flowHash|flowMissing|flowMember|flowPlan|flowDecision
 Tests: `flowpkg/tests.rs`, `tests/test_flow_package_wasm.py` (`.wasm` = native, Python `zipfile` and `csv` read it back), `crates/mzlab-desktop/tests/flow_package.rs` (app = engine).
 
 ## Not done yet (#6268)
+- The row in `parity.md` and the module in the shared build of `tools/ci_prebuilt.py` (both files are reserved by other tasks; the test builds the module by itself).
 - The CLI commands (the compact catalog has 27 B of room until #6315), so no MCP tool yet.
 - The Save and Open buttons of the Flow page (FLOW-BUTTON, #6269).
