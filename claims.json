@@ -1,4 +1,37 @@
 {
+  "FLOW-EXCHANGE": {
+    "branch": "claude/flow-exchange-6268",
+    "created": 1797895031,
+    "expires": 1797923831,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/flow_package.rs",
+      "crates/mzlab-feat-wasm/Cargo.toml",
+      "crates/mzlab-feat-wasm/src/lib.rs",
+      "crates/mzlab-feat-wasm/src/run_package.rs",
+      "crates/mzlab-ops/examples/flow_package.rs",
+      "crates/mzlab-ops/src/flowpkg.rs",
+      "crates/mzlab-ops/src/flowpkg/long.rs",
+      "crates/mzlab-ops/src/flowpkg/tests.rs",
+      "crates/mzlab-ops/src/lib.rs",
+      "docs/agenti/flow-package.md",
+      "docs/agenti/index/flow-package.md",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/wasm-caps.md",
+      "flow/lazy/flow-web-run.js",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/en/errors-file.js",
+      "tests/flow_package_node.js",
+      "tests/test_flow_package_wasm.py",
+      "tests/test_moduli_dati.py",
+      "tools/api_byte_ammesse.txt",
+      "tools/moduli/flowpkg.toml"
+    ],
+    "seen": 1797895031
+  },
   "FLOW-QUALITY": {
     "branch": "claude/project-thread-23t7k2",
     "checkout": "3bdc70ef04274f62bcc6abbd2d6b7ed1",
