@@ -100,6 +100,7 @@
   },
   "FILE-RESPONSE-EVIDENCE": {
     "branch": "claude/file-response-evidence",
+    "checkout": "ee7729258510457e996b641ed3e0a294",
     "created": 1797845239,
     "expires": 1797874039,
     "lease": 28800,
