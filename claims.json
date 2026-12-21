@@ -275,6 +275,26 @@
     ],
     "seen": 1797881591
   },
+  "MZPEAK-GRID": {
+    "branch": "claude/project-thread-34ixra",
+    "created": 1797894889,
+    "expires": 1797923689,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/mzpeak/grid.rs",
+      "crates/mzlab-lettori/src/mzpeak/mod.rs",
+      "crates/mzlab-lettori/src/mzpeak/second.rs",
+      "crates/mzlab-lettori/src/mzpeak/signal.rs",
+      "crates/mzlab-lettori/tests/data/mzpeak/synth_grid.mzpeak",
+      "crates/mzlab-lettori/tests/mzpeak_read.rs",
+      "docs/agenti/readers-mzpeak.md",
+      "tests/mzpeak_fixtures.py",
+      "tests/test_lettori_parita.py",
+      "tools/moduli/lettori-mzpeak.toml"
+    ],
+    "seen": 1797894889
+  },
   "NIGHT-STABLE": {
     "branch": "claude/night-stable",
     "checkout": "213399f4d0804cd187269c9a0046fa50",
