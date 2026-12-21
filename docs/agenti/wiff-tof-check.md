@@ -32,7 +32,12 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 13. **Device traces.** The pressure and flow traces of a TOF run are written like those of any `.wiff` (`wiff/devices.rs`). The f64 of a channel header is the sampling rate in Hz (`2.0` = one point every 0.5 s): the times of the 5600 run equal msconvert's, and a trace ends with the acquisition. Reading it as an interval in seconds made every trace four times too long.
 
 ## Not done
-- **Coverage table.** `reader-coverage.md` is regenerated only by a full sweep with the data repository (`tools/reader_coverage.py sweep`, then `table --write`).
+- **Coverage table.** The SCIEX rows of `docs/reader-coverage.md` come from a sweep of every `.wiff` of the data repository (`--only wiff`, 21 Dec 2026); the rows of the other formats are those of the last full sweep. A full sweep (`tools/reader_coverage.py sweep`, then `table --write`) needs the big files of the reference library and still has to be run on the owner machine or in a workflow.
+- **Header checks that differ from msconvert.** TripleTOF 5600 SWATH is the one TOF run with a reference mzML; its data checks are all equal (level, time, points, m/z, intensity, window, selected ion, collision energy). Differing:
+  - `count` and `paired`: mzLab keeps the 30 scans of the unfinished last cycle (point 5).
+  - `scan_terms`: mzLab writes the `analyst scan type` userParam, a stated choice.
+  - `activation`: msconvert writes beam-type CID (`MS:1000422`), mzLab CID (`MS:1000133`), issue 6187.
+  - The ZenoTOF TOF-MS run differs in `scan_terms` only. The TripleTOF 5600 IDA, 6600 SWATH and ZenoTOF SWATH files have no msconvert mzML in the data repository: proof `none`.
 - **Real parity.** The site and the app run the same Rust code; a byte-for-byte parity run on a real TOF file needs the library in CI.
 
 The `.wiff2` is not a follow-up: its bytes look random (8.0 bits per byte) and `LEGAL.md` rules out reading encrypted formats. Rebuild only from the open format of the `.wiff` and `.wiff.scan` and from public files.
