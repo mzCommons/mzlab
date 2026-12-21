@@ -13,6 +13,7 @@
   },
   "FLOW-LIBSET": {
     "branch": "claude/flow-libset",
+    "checkout": "e0713fea05eb4c238b90e45a00458b7f",
     "created": 1797872099,
     "expires": 1797886499,
     "lease": 14400,
