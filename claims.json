@@ -1,4 +1,17 @@
 {
+  "FILES-GROUP-MODE-TESTS": {
+    "branch": "claude/files-mode-test-fixes",
+    "created": 1797859637,
+    "expires": 1797874037,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_blocco2.py",
+      "tests_e2e/e2e_lista_hr.py",
+      "tests_e2e/e2e_lr.py"
+    ],
+    "seen": 1797859637
+  },
   "TEST-TAMPER-GUARD": {
     "branch": "claude/project-thread-50yi3m",
     "checkout": "7a97487fbab047d28c4d66f09c8cd968",
