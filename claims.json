@@ -51,6 +51,7 @@
   },
   "MZPEAK-FORMATS-TABLE": {
     "branch": "claude/mzpeak-formats-table",
+    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
     "created": 1797869203,
     "expires": 1797898003,
     "lease": 28800,
