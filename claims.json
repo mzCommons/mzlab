@@ -83,6 +83,7 @@
   },
   "APP-DOCK-DUPLICATE": {
     "branch": "claude/dock-duplicate-update",
+    "checkout": "4d9ed84efbe0427894db8b8b10de564f",
     "created": 1797853404,
     "expires": 1797867804,
     "lease": 14400,
