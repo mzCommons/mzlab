@@ -1,46 +1,4 @@
 {
-  "APP-REAL-WINDOW-CHECKS": {
-    "branch": "claude/mac-window-checks",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797862090,
-    "expires": 1797876490,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "docs/agenti/rust-desktop-window-state.md",
-      "docs/agenti/rust-desktop-window.md"
-    ],
-    "seen": 1797862090
-  },
-  "LIB-ANALOG-EXPORT": {
-    "branch": "codex/lib-analog-export",
-    "checkout": "3b7b42bd00d44e69a8d4a2113ff52b78",
-    "created": 1797859562,
-    "expires": 1797888362,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-finestra.js",
-      "tests_e2e/e2e_ricerca_ms2.py"
-    ],
-    "seen": 1797859562
-  },
-  "LIB-MATCH-CONTEXT": {
-    "branch": "codex/lib-match-context",
-    "checkout": "459264c906b44f1085bee540414c784f",
-    "created": 1797858847,
-    "expires": 1797887647,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria-contesto.js",
-      "tests_e2e/e2e_libreria_contesto.py"
-    ],
-    "seen": 1797858847
-  },
   "LIB-MATCH-VIEW": {
     "branch": "codex/lib-match-view",
     "checkout": "997549eec7b8402ca0dfd321be7a454f",
@@ -60,19 +18,6 @@
     ],
     "seen": 1797862372
   },
-  "LIB-REVIEW-LEDGER": {
-    "branch": "codex/lib-review-ledger",
-    "checkout": "6bb08365957047a1a043f64af139d41f",
-    "created": 1797858858,
-    "expires": 1797887658,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria-registro.js",
-      "tests_e2e/e2e_libreria_registro.py"
-    ],
-    "seen": 1797858858
-  },
   "NIGHT-RED-21DEC-TESTS": {
     "branch": "claude/night-tests-misc",
     "checkout": "c02aa91653994069be793afc0ac8339a",
@@ -86,83 +31,6 @@
       "tests_e2e/e2e_needs.py"
     ],
     "seen": 1797865014
-  },
-  "OPEN-MZML-FIRST": {
-    "branch": "codex/mzml-first",
-    "checkout": "f8a1587fbfb1451f819da3e8bae6b34e",
-    "created": 1797859592,
-    "expires": 1797902792,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/early_scan.rs",
-      "crates/mzlab-wasm/src/first_mzml.rs",
-      "crates/mzlab-wasm/src/lib.rs",
-      "mzlab/web/idx-aiuti.js",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/rust-worker.js",
-      "tests/test_mzml_first.py",
-      "tools/api_byte_ammesse.txt"
-    ],
-    "seen": 1797859592
-  },
-  "OPEN-NATIVE-FIRST": {
-    "branch": "codex/native-first",
-    "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
-    "created": 1797862385,
-    "expires": 1797905585,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-wasm/src/first_native.rs",
-      "crates/mzlab-wasm/src/natives.rs",
-      "mzlab/web/rust-nativo.js",
-      "tests/test_native_first.py"
-    ],
-    "seen": 1797862385
-  },
-  "OPEN-READER-PROOF": {
-    "branch": "codex/reader-proof",
-    "checkout": "f75ee81689b54daca491661d106ef13c",
-    "created": 1797862191,
-    "expires": 1797905391,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "tests/test_first_view_metrics.py",
-      "tests_e2e/misura_raw_primo.py"
-    ],
-    "seen": 1797862191
-  },
-  "OPEN-SPEC-RENDER": {
-    "branch": "codex/first-render",
-    "checkout": "59661341a71a4bc0b46b8620dd2fd99f",
-    "created": 1797862176,
-    "expires": 1797905376,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/picchi.js",
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py"
-    ],
-    "seen": 1797862176
-  },
-  "REAL-DATA-TESTS-RED": {
-    "branch": "claude/mac-real-data-tests",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797858316,
-    "expires": 1797879916,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/centroids/tests_pin.rs",
-      "crates/mzlab-core/tests/raw_early_tic.rs",
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "crates/mzlab-core/tests/wiff_variants_real.rs"
-    ],
-    "seen": 1797858316
   },
   "ROOT-PLACEMENT-TABLE": {
     "branch": "claude/project-thread-50yi3m",
