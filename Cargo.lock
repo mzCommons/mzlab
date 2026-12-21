@@ -2394,9 +2394,9 @@ checksum = "6877bb514081ee2a7ff5ef9de3281f14a4dd4bceac4c09388074a6b5df8a139a"
 
 [[package]]
 name = "minisign-verify"
-version = "0.3.0"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "871285dc19d8d0ebe0eef3d0e99a205f2a71363b122632cbbfa4a6c370a960ce"
+checksum = "beec7eed7f5c4e28fcd0d431e33deda1cc005573e05cf652d00039e7a8877075"
 
 [[package]]
 name = "miniz_oxide"
@@ -4200,9 +4200,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.48"
+version = "0.23.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
+checksum = "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f"
 dependencies = [
  "log",
  "once_cell",
@@ -4367,9 +4367,9 @@ dependencies = [
 
 [[package]]
 name = "sci-form-conformer"
-version = "3.1.0"
+version = "3.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bfb056869014f19c32538b36e9f1dd3e6fe2229f5de9c98fddd0978c46be19f"
+checksum = "c95d88e31bd522b9cc611dcb10ff4c0a838cf239062cc02cc24d8e6eabee2b0e"
 dependencies = [
  "nalgebra",
  "petgraph",
@@ -4383,9 +4383,9 @@ dependencies = [
 
 [[package]]
 name = "sci-form-core"
-version = "3.1.0"
+version = "3.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9e053bf778b4e1be5b4d6bbc4b5cc0858c64ec02ba85adb61fbb7d15fd0ecd1"
+checksum = "7acaafa96a450dd27a3c101c88bbe1dba52d440c0bdf9b9979d433cb81f3cc74"
 dependencies = [
  "flate2",
  "libm",
@@ -4400,9 +4400,9 @@ dependencies = [
 
 [[package]]
 name = "sci-form-ff"
-version = "3.1.0"
+version = "3.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7199683cb0cf9fb04267fde7c49f49ffebd1f7666938c645eb897aa21eec5149"
+checksum = "f993084f65a0126cd24e77c93b3af1414228fb194259c97c284cad14df8539a3"
 dependencies = [
  "nalgebra",
  "petgraph",
@@ -4415,9 +4415,9 @@ dependencies = [
 
 [[package]]
 name = "sci-form-qm"
-version = "3.1.0"
+version = "3.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24359045f9f5247762469355190bc1c0c2c280d20143a9806e2fe27fde625ded"
+checksum = "fa4c6d006a9f4de3745b7fded255952fef82ca13c36f7825f53c98f299c2e3c9"
 dependencies = [
  "nalgebra",
  "num-dual",
