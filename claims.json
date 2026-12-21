@@ -11,6 +11,18 @@
     ],
     "seen": 1797846019
   },
+  "AGENT-DELIVERY-CHECK": {
+    "branch": "codex/delivery-check",
+    "created": 1797850978,
+    "expires": 1797879778,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_delivery_check.py",
+      "tools/delivery_check.py"
+    ],
+    "seen": 1797850978
+  },
   "AGENT-MAIL-PRIVATE": {
     "branch": "claude/project-thread-d5e1ik",
     "checkout": "65e274d990d843e58d6b8d7410a695c2",
