@@ -80,6 +80,19 @@
     ],
     "seen": 1797865901
   },
+  "PANEL-BAR-CORNERS": {
+    "branch": "claude/panel-bar-corners",
+    "created": 1797868708,
+    "expires": 1797883108,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-side-panels.css",
+      "tests_e2e/e2e_pannello_barra.py",
+      "tests_e2e/e2e_spettro_header.py"
+    ],
+    "seen": 1797868708
+  },
   "SCIEX-WASM-WEIGHT": {
     "branch": "claude/sciex-wasm-weight",
     "checkout": "0bb1306f9664447ab961620355f8e6da",
