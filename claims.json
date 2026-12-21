@@ -147,6 +147,20 @@
     ],
     "seen": 1797845676
   },
+  "MRM-VERDICT-ROUNDING": {
+    "branch": "claude/mrm-verdict-csv",
+    "created": 1797847344,
+    "expires": 1797876144,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/quant_ion_ratio_cmd.rs",
+      "crates/mzlab-cli/src/quant_ion_ratio_cmd_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/mrm.rs",
+      "crates/mzlab-feat/tests/lr_mrm.rs"
+    ],
+    "seen": 1797847344
+  },
   "MZPEAK-READ": {
     "branch": "claude/mzpeak-read",
     "checkout": "7345183f5e5347acaa2ebf976dfc8972",
