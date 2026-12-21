@@ -1,4 +1,17 @@
 {
+  "APP-WINDOW-SAVE-EXIT": {
+    "branch": "claude/window-save-on-exit",
+    "created": 1797866928,
+    "expires": 1797888528,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/window_keep.rs",
+      "docs/agenti/rust-desktop-window-state.md"
+    ],
+    "seen": 1797866928
+  },
   "LIB-MATCH-VIEW": {
     "branch": "codex/lib-match-view",
     "checkout": "997549eec7b8402ca0dfd321be7a454f",
