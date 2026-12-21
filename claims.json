@@ -109,6 +109,7 @@
   },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
+    "checkout": "ade91360f4e04adfac1b4913020742b6",
     "created": 1797844649,
     "expires": 1797859049,
     "lease": 14400,
