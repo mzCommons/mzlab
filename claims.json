@@ -73,26 +73,6 @@
     ],
     "seen": 1797880785
   },
-  "DOWNLOAD-ONE-PAGE": {
-    "branch": "claude/download-one-page",
-    "checkout": "3b8012f41bc84d3e9d3a3c1cac103750",
-    "created": 1797893806,
-    "expires": 1797922606,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/app-main.yml",
-      "DOWNLOAD.md",
-      "README.md",
-      "docs/agenti/release.md",
-      "docs/download-app.md",
-      "docs/users/desktop.md",
-      "tests/test_note_app_main.py",
-      "tests/test_root_layout.py",
-      "tools/note_app_main.py"
-    ],
-    "seen": 1797893806
-  },
   "FIELDS-BUILD-FORMULA": {
     "branch": "claude/fields-build-formula",
     "checkout": "0b287e7321e04bbb80bb30bb4933e982",
