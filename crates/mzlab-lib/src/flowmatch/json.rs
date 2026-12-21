@@ -87,6 +87,9 @@ pub(crate) fn write_cand(
     o.raw(",\"shared\":").int(c.shared as i64);
     o.raw(",\"library_peaks\":").int(peaks as i64);
     o.raw(",\"explained\":").rounded(&c.explained, 4);
+    if let Some(x) = c.explained_share {
+        o.raw(",\"explained_share\":").num(round(x, 4));
+    }
     if let Some(m) = &c.matched {
         ev::write(o, m);
     }
