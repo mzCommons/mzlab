@@ -423,6 +423,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(crate::flow_drift::EXECUTORS)
         .chain(crate::flow_group::EXECUTORS)
         .chain(crate::flow_kmd::EXECUTORS)
+        .chain(crate::flow_background::EXECUTORS)
         .chain(crate::flow_companions::EXECUTORS)
         .chain(crate::flow_union::EXECUTORS)
         .chain(crate::flow_curve::kinetics::EXECUTORS)

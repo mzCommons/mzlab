@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen` of the `flowstat` .wasm `flow_compare` of the `flowcompare` .wasm, `flow_trend` of the `flowtrend` .wasm and `flow_kinetic_class` of the `flowkinclass` .wasm (each loaded here only, when one of
+// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.background, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen`, `flow_background` of the `flowstat` .wasm `flow_compare` of the `flowcompare` .wasm, `flow_trend` of the `flowtrend` .wasm and `flow_kinetic_class` of the `flowkinclass` .wasm (each loaded here only, when one of
 // these steps runs): `mzlab_feat::flow_stat`, the functions `flow run` calls, so stat/1, the PCA answer, the Kendrick text and compare/1 are the same bytes (compare/1 names its table: the file name the native run reads, `tab.name`). The table is the alignment (or gap filling)
 // of the same plan, kept in OPFS, or the table a `table.filter` view of it stands for (`F.liveJobs.tableOf`); `samples` and `design` are files of the plan (their text in S.samplesJson). The text is kept like the other results, under the key of the job. English only.
 (() => {
@@ -7,10 +7,10 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // step -> the .wasm function and the plan files it reads besides the table
   /** @type {Record<string, [string, string[]]>} */
-  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
+  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
   // the plan files a step may leave unwired (an empty text goes to the .wasm)
   /** @type {Record<string, string[]>} */
-  const OPTIONAL = { "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"] };
+  const OPTIONAL = { "table.background": ["samples"], "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"] };
   const STEPS = Object.keys(OPS);
   /** the words of the warnings of the step on its card (`ev.note` of flow-live.js), none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w */
   const note = (x, inst, w) => { if (w && w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
@@ -19,6 +19,10 @@
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
   const asError = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e; };
+
+  /** the lab list of background ions, as the site serves it (the same file `flow run` embeds) @type {Promise<Uint8Array> | null} */
+  let listP = null;
+  const contaminants = () => listP || (listP = fetch(new URL("static/contaminanti.json", document.baseURI)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("contaminanti.json")))).then(b => new Uint8Array(b)).catch(e => { listP = null; throw e; }));
 
   /** the text of a file of the plan on port `port` (null when the port is not wired, or the browser does not hold the file) @param {any} x @param {any} inst @param {string} port */
   const fileText = (x, inst, port) => {
@@ -61,6 +65,7 @@
       if (own) m.name = tab.name;
       m.table = await tab.read();
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });
+      if (fn === "flow_background") m.lists = await contaminants();
       let text;
       try {
         if (idx.length) {

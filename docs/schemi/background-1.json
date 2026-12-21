@@ -1,0 +1,48 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "background/1",
+ "title": "background/1: rows of a feature table that match a known background ion of the built-in lists, with level and reason",
+ "description": "Written by table.background@1 (crates/mzlab-feat/src/background/). A row is matched on its m/z (ppm window for a high-resolution table, Da window for a unit-resolution one) and on the polarity of the table, against the ions of the built-in lists (contaminanti.json, the lists not marked background:false). level is mass (an m/z hit alone: possible), mass+blank (the row also has a blank fold under blank_fold: likely), mass+series (the ion is one of at least min_series members of a homologous series that are all in the table: likely) or empty (unit resolution with nothing but the m/z: no verdict). Rows that match nothing are not listed. Candidates with their numbers, never identifications: no row is removed, reordered or renamed, ids are the row ids of the table, and identities are not consulted.",
+ "type": "object",
+ "required": ["schema", "params", "resolution", "table_polarity", "blank_files", "summary", "choices", "rows"],
+ "properties": {
+  "schema": {"const": "background/1"},
+  "params": {"type": "object", "description": "ppm, da, polarity (1, -1 or 0 = from the table), blank_fold, min_series and lists (empty = every background list; a list marked background:false is left out even when chosen)."},
+  "resolution": {"enum": ["high", "unit"]},
+  "table_polarity": {"enum": [-1, 0, 1], "description": "The polarity the table was detected in; 0 = not known."},
+  "blank_files": {"type": "boolean", "description": "Whether the samples file marks at least one blank file."},
+  "summary": {
+   "type": "object",
+   "required": ["rows", "ions", "matched", "mass", "mass+blank", "mass+series", "no_verdict"],
+   "properties": {
+    "rows": {"type": "integer", "minimum": 0},
+    "ions": {"type": "integer", "minimum": 0, "description": "Ions of the lists searched."},
+    "matched": {"type": "integer", "minimum": 0},
+    "mass": {"type": "integer", "minimum": 0},
+    "mass+blank": {"type": "integer", "minimum": 0},
+    "mass+series": {"type": "integer", "minimum": 0},
+    "no_verdict": {"type": "integer", "minimum": 0}
+   }
+  },
+  "choices": {"type": "array", "items": {"type": "string"}, "description": "Every automatic choice taken."},
+  "rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "mz", "rt", "bg_class", "bg_ion", "bg_list", "bg_ppm", "bg_da", "bg_level", "bg_reason"],
+    "properties": {
+     "id": {"type": "integer", "minimum": 1},
+     "mz": {"type": "number"},
+     "rt": {"type": "number"},
+     "bg_class": {"type": "string", "description": "Class of the best match, e.g. polyethylene glycols."},
+     "bg_ion": {"type": "string", "description": "Name and adduct of the listed ion."},
+     "bg_list": {"type": "string", "description": "Id of the list."},
+     "bg_ppm": {"type": "number", "description": "Signed error of the row against the listed ion."},
+     "bg_da": {"type": "number"},
+     "bg_level": {"enum": ["mass", "mass+blank", "mass+series", ""]},
+     "bg_reason": {"type": "string", "description": "The list entry, the window and the rule that gave the level."}
+    }
+   }
+  }
+ }
+}

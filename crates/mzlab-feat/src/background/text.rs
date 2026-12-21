@@ -1,0 +1,112 @@
+//! `background/1` (`docs/schemi/background-1.json`): the parameters used, the counts and one entry per row that matches a listed ion. A row that matches
+//! nothing is not listed (its `id` is absent); every automatic choice is in `choices`.
+
+use super::{Hit, Params};
+use crate::aligned::Aligned;
+use mzlab_core::json::{round, Out};
+
+pub const SCHEMA: &str = "background/1";
+
+/// What the run says about its inputs besides the rows.
+pub struct Notes {
+    pub has_blank: bool,
+    /// Table columns the `samples/1` document does not know: they are neither blank nor sample.
+    pub unmatched: usize,
+    /// Chosen lists left out because they are not background lists.
+    pub skipped: Vec<String>,
+}
+
+/// Every automatic choice of the run, in words.
+fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<String> {
+    let mut choices = vec![if unit {
+        "unit resolution: an m/z hit alone gives no verdict; a blank fold or a series of at least min_series members does"
+    } else {
+        "high resolution: an m/z hit is a possible background ion; a blank fold below blank_fold or a series of at least min_series members raises it"
+    }
+    .to_string()];
+    choices.push(match (p.polarity, table_pol) {
+        (0, None) => "polarity not known: both polarities of the lists are searched".into(),
+        (0, Some(s)) => format!("polarity {s:+} read from the table"),
+        (s, _) => format!("polarity {s:+} from the parameter"),
+    });
+    choices.push(if notes.has_blank {
+        "blank files found: the blank fold is judged on every matched row that is in the blanks"
+            .into()
+    } else {
+        "no blank files: the blank fold is not judged".into()
+    });
+    if notes.unmatched > 0 {
+        choices.push(format!(
+            "{} table file(s) are not in the samples document: they are neither blank nor sample",
+            notes.unmatched
+        ));
+    }
+    if !notes.skipped.is_empty() {
+        choices.push(format!(
+            "list(s) {} left out: marked as not background (a residue to look for, not a background ion)",
+            notes.skipped.join(", ")
+        ));
+    }
+    choices.push("no row is removed or renamed; a row that matches nothing is not listed; identities are not consulted".into());
+    choices
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn to_json(
+    t: &Aligned,
+    p: &Params,
+    unit: bool,
+    table_pol: Option<i8>,
+    notes: &Notes,
+    n_ions: usize,
+    hits: &[Hit],
+) -> String {
+    let mut o = Out(String::new());
+    o.raw("{\"schema\":").str(SCHEMA);
+    o.raw(",\"params\":{\"ppm\":").num(p.ppm);
+    o.raw(",\"da\":").num(p.da);
+    o.raw(",\"polarity\":").int(i64::from(p.polarity));
+    o.raw(",\"blank_fold\":").num(p.blank_fold);
+    o.raw(",\"min_series\":").int(p.min_series as i64);
+    o.raw(",\"lists\":[");
+    for (k, l) in p.lists.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(l);
+    }
+    o.raw("]},\"resolution\":")
+        .str(if unit { "unit" } else { "high" });
+    o.raw(",\"table_polarity\":")
+        .int(i64::from(table_pol.unwrap_or(0)));
+    o.raw(",\"blank_files\":")
+        .raw(if notes.has_blank { "true" } else { "false" });
+    o.raw(",\"summary\":{\"rows\":").int(t.len() as i64);
+    o.raw(",\"ions\":").int(n_ions as i64);
+    o.raw(",\"matched\":").int(hits.len() as i64);
+    for level in ["mass", "mass+blank", "mass+series"] {
+        let n = hits.iter().filter(|h| h.level == level).count();
+        o.raw(",").str(level).raw(":").int(n as i64);
+    }
+    o.raw(",\"no_verdict\":")
+        .int(hits.iter().filter(|h| h.level.is_empty()).count() as i64);
+    o.raw("},\"choices\":[");
+    let choices = choices(p, unit, table_pol, notes);
+    for (k, c) in choices.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(c);
+    }
+    o.raw("],\"rows\":[");
+    for (k, h) in hits.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" });
+        o.raw("{\"id\":").int(i64::from(t.id(h.row)));
+        o.raw(",\"mz\":").num(round(t.mz[h.row], 5));
+        o.raw(",\"rt\":").num(round(t.rt[h.row], 4));
+        o.raw(",\"bg_class\":").str(h.ion.class);
+        o.raw(",\"bg_ion\":")
+            .str(&format!("{} {}", h.ion.name, h.ion.adduct));
+        o.raw(",\"bg_list\":").str(h.ion.list);
+        o.raw(",\"bg_ppm\":").num(round(h.ppm, 3));
+        o.raw(",\"bg_da\":").num(round(h.da, 5));
+        o.raw(",\"bg_level\":").str(h.level);
+        o.raw(",\"bg_reason\":").str(&h.reason).raw("}");
+    }
+    o.raw("]}");
+    o.0
+}

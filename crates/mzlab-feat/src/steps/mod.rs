@@ -2,6 +2,7 @@
 //! The parameters are the fields of `recipe::Recipe` that each step reads, with their defaults written out; `tests/steps.rs` builds the recipe
 //! from these defaults and compares its fingerprint with `Recipe::default()`. The identification chain is in `ident*.rs` (`attributio()`).
 
+mod background;
 mod companions;
 mod detect;
 mod detect_presets;
@@ -86,6 +87,7 @@ pub fn registry() -> Vec<Step> {
         stats::pca(),
         stats::kmd(),
         halogen::halogen(),
+        background::background(),
         stats::compare(),
         stats::kinetic_class(),
         stats::trend(),
