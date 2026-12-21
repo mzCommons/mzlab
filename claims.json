@@ -127,6 +127,7 @@
   },
   "FILES-GROUP-MODE": {
     "branch": "claude/files-group-by-mode",
+    "checkout": "40729f7fe2ff4a46ab19fa81e362799a",
     "created": 1797855020,
     "expires": 1797883820,
     "lease": 28800,
