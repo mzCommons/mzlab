@@ -266,6 +266,7 @@
   },
   "RAW-SRM-NOT-PRM": {
     "branch": "claude/srm-not-prm",
+    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
     "created": 1797845258,
     "expires": 1797874058,
     "lease": 28800,
