@@ -22,9 +22,10 @@ Rules and how to add files: `libreria/LEGGIMI.md` of the data repository; human 
 - Test: `tests/test_library.py` (a fake `gh` keeps the release in a folder).
 
 ## Cold and warm bench (`tools/bench_cold.py`)
-- `sudo python3 tools/bench_cold.py FILE|ID... [--steps read,info,index,convert,raw_times] [--mbps 40] [--iops 0] [--runs 3]`.
-- Cold = `sync` + `drop_caches` before every run; `--mbps`/`--iops` cap the reads of the file's whole disk in a cgroup (v1
-  `blkio.throttle.read_bps_device`/`read_iops_device`, v2 `io.max`). Both need root; without it the JSON says the run was not capped.
+- `python3 tools/bench_cold.py FILE|ID... [--steps read,info,index,convert,raw_times] [--mbps 40] [--iops 0] [--runs 3]` (Linux and macOS).
+- Cold = the file's own pages dropped from the cache before every run (fadvise on Linux, `msync(MS_INVALIDATE)` on macOS; no root).
+  `--mbps`/`--iops` cap the reads of the file's whole disk in a Linux cgroup (v1 `blkio.throttle.read_bps_device`/`read_iops_device`,
+  v2 `io.max`) and need root; without it (and always on macOS) the JSON says the run was not capped.
 - Cloud container (Firecracker VM, root): both work; measured 9 Dec 2026: uncapped cold read about 2.5 GB/s, a 200 MiB/s cap gives
   208 MB/s. A USB 2 stick is about 30 MiB/s, a USB 3 SSD about 360 MiB/s; `--iops` makes the random reads of an index costly.
 - One JSON line per run: seconds, exit code, peak memory, `out_sha256` of the converted mzML (compare two builds byte for byte).

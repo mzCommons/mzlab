@@ -413,25 +413,25 @@ fn another_tables_pillars_are_exit_3_and_a_missing_file_4() {
     let _ = std::fs::remove_dir_all(&c.dir);
 }
 
-/// The CSV of `quant.semi_estimate` for every row of the case (the first row a standard, the rest estimated), written beside the table.
-fn semi_file(c: &Case, ids: &[u32], t: &str, s: &str) -> String {
-    let mut csv = String::from("id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n");
-    for (k, i) in ids.iter().enumerate() {
-        let (_, out, _) = run(&[t, "--id", &i.to_string(), "--samples", s]);
-        let mz = mzlab_core::json::parse(out.as_bytes())
-            .unwrap()
-            .get("mz")
-            .unwrap()
-            .f64()
-            .unwrap();
-        csv += &if k == 0 {
-            format!("{i},{mz},1,1e5,,,,,standard,,ng/mL\n")
-        } else {
-            format!("{i},{mz},1,1e5,10,5,20,2,median,inside,ng/mL\n")
-        };
-    }
+/// The CSV of `quant.semi_estimate` for this table, written by the engine beside it (the first and the last rows are the standards).
+fn semi_file(c: &Case, ids: &[u32], _t: &str, _s: &str) -> String {
+    let stds = format!("id,conc\n{},1\n{},4\n", ids[0], ids[ids.len() - 1]);
+    let made = mzlab_feat::flow_semi::estimate(&c.table, stds.as_bytes(), "").unwrap();
+    // The table is small: the second row is written as an estimated row (the id, m/z, RT and area stay the engine's).
+    let csv: Vec<String> = made
+        .csv
+        .lines()
+        .enumerate()
+        .map(|(n, l)| match n {
+            2 => {
+                let head: Vec<&str> = l.split(',').take(4).collect();
+                format!("{},10,5,20,2,median,inside,ng/mL", head.join(","))
+            }
+            _ => l.to_string(),
+        })
+        .collect();
     let f = p(c, "semi.csv");
-    std::fs::write(&f, csv).unwrap();
+    std::fs::write(&f, csv.join("\n") + "\n").unwrap();
     f
 }
 

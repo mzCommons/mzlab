@@ -121,7 +121,7 @@ fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Sen
     // All readers and the fingerprint pass share one mapping per member.
     let mut maps = Vec::new();
     for (member, path) in &nat.members {
-        let map = crate::mapped::Mapped::open(path)
+        let map = crate::mapped::Mapped::open_reads(path)
             .map_err(|e| Error::new("err.file.raw").with("detail", e))?;
         maps.push((member.clone(), std::sync::Arc::new(map)));
     }
@@ -130,7 +130,7 @@ fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Sen
             .iter()
             .map(|(name, map)| mzlab_core::readers::Member {
                 name: name.clone(),
-                dim: map.bytes().len() as u64,
+                dim: map.len(),
                 data: Box::new(crate::rpc::MapAt(map.clone())),
                 sha1: None,
             })

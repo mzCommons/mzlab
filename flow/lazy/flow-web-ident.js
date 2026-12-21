@@ -117,12 +117,14 @@
   /** table.match: the MGF of the rows of the alignment that have an MS2 spectrum (the `table` .wasm reads the indexes of the files), then the same matcher as spectra.match. A table that is not this
    * plan's alignment, or without samples, indexes or library, stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tableMatch = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), library = await textOf(x, p, inst, "library");
+    const j = J().job(spec), p = await kit().getPool(), libraries = [];
+    for (let k = 0; k < F.refs(inst, "library").length; k++) { const l = await textOf(x, p, inst, "library", k); if (l) libraries.push(l); }
+    const library = libraries.length === F.refs(inst, "library").length ? libraries[0] : null;
     const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && ["features.align", "features.gapfill"].includes(base(up0));
     const al = isTable ? x.alignOf(up0) : null, alKey = isTable ? x.tableKey(up0) : null, up = al ? x.upstream(al) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!library || !alKey || !samples || !F.refs(inst, "index").length || !up.length || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(library.text)), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + (await Promise.all(libraries.map(l => J().sha(l.text)))).join("\n")), hit = await J().recall(p, key);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
@@ -131,7 +133,10 @@
       let mgf, text;
       try {
         mgf = await p.ident("table", "table_match_rows", { table, samples, params, sha: hex, paths: up.map((/** @type {any} */ u) => u.path) });
-        text = (await lib()).flow_match("table.match", alg, params, "rows.mgf", enc(mgf), library.name, enc(library.text));
+        // several libraries: one candidate for a spectrum that is in more than one file (`flow_match_set`, the call `flow run` makes through `match_text_set`)
+        text = libraries.length > 1
+          ? (await lib()).flow_match_set("table.match", alg, params, "rows.mgf", enc(mgf), libraries.map(l => l.name), libraries.map(l => enc(l.text)))
+          : (await lib()).flow_match("table.match", alg, params, "rows.mgf", enc(mgf), library.name, enc(library.text));
       } catch (e) { throw asError(e); }
       await keep(x, spec, inst, key, t0, text);
     });

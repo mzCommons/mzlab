@@ -14,7 +14,7 @@ function css() {
   s.textContent = ".cap-note{display:block;margin:4px 0;padding:4px 8px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;background:var(--panel);color:var(--ink);font-size:.9em}"
     + ".cap-note a{color:var(--accent);display:inline-block;min-height:24px;min-width:24px;line-height:24px}"
     + "#cap-live{position:fixed;left:12px;bottom:12px;z-index:7000;max-width:min(420px,90vw)}"
-    + "[aria-disabled=true].cap-off{opacity:.55;cursor:not-allowed}";
+    + "[aria-disabled=true].cap-off{opacity:var(--off)}";
   document.head.appendChild(s);
 }
 

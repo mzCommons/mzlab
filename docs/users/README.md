@@ -11,6 +11,6 @@
 - [Trial for a QTRAP lab](trial.md)
 - [Accessibility](accessibility.md)
 
-For whoever runs the site: [hosting plan B](../agenti/release.md#plan-b-host-the-site-elsewhere). To contribute: [CONTRIBUTING.md](../../CONTRIBUTING.md). Vulnerabilities: [SECURITY.md](../../SECURITY.md).
+For whoever runs the site: [hosting plan B](../agenti/release.md#plan-b-host-the-site-elsewhere). To contribute: [CONTRIBUTING.md](../../.github/CONTRIBUTING.md). Vulnerabilities: [SECURITY.md](../../.github/SECURITY.md).
 
 Support: mzLab is a research software project maintained on a best-effort basis: report through [issues](https://github.com/mzCommons/mzlab/issues/new/choose); issues are read when time allows, with no guaranteed response time and no support e-mail address.

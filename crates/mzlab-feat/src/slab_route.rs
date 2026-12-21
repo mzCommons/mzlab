@@ -11,6 +11,13 @@ use crate::store::{read_meta_mz_from, read_meta_rows_from, Slice, Want};
 /// Bytes of a cell of the aligned table (area, height, apex, width, state) and of a row (m/z, RT, member start).
 pub(crate) const CELL: usize = 21;
 pub(crate) const TABLE_ROW: usize = 28;
+/// Bytes of the S/N of a cell (`f32`), kept only with `cell_snr`.
+pub(crate) const SNR_CELL: usize = 4;
+
+/// Bytes of a cell of the aligned table of `r`: the S/N vector of the cells is counted when `cell_snr` is on.
+pub(crate) fn cell_bytes(r: &Recipe) -> usize {
+    CELL + if r.align.ion.cell_snr { SNR_CELL } else { 0 }
+}
 
 /// The way a series is aligned (the three ways of the module).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,7 +110,7 @@ pub(crate) fn route(rows: &[usize], r: &Recipe, left: usize, sorted: bool) -> St
         rows.iter().copied().max().unwrap_or(0),
         rows.len(),
     );
-    let table_guess = widest * 3 / 2 * (n * CELL + TABLE_ROW);
+    let table_guess = widest * 3 / 2 * (n * cell_bytes(r) + TABLE_ROW);
     let whole = total * (LEAN_ROW + WORK_ROW) + table_guess;
     // the join of mzmine scores every feature against every row of a round: it has no slabs
     if whole <= left / 2 || !sorted || r.join.is_some() {

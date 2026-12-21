@@ -51,3 +51,15 @@ The probe reads the shipped WOFF2 character maps, decodes each font to SFNT, sub
 Both families declare SIL OFL 1.1 in their metadata and the accompanying `mzlab/web/fonts/OFL-*.txt` files. The OS/2 fsType values are 0 (installable) and 8 (editable), respectively. Neither sets the no-subsetting flag. OFL permits embedding. Retain copyright and licence notices with redistributed fonts, respect the OpenDyslexic Reserved Font Name for modified fonts and review the exact subset naming and distribution before release.
 
 The production Rust encoder still uses base Helvetica. This experiment verifies extraction on supported strings only. A release requires a reviewed fallback or complete font, deterministic subsetting and Unicode mapping in Rust, measured memory, label bounds and matching desktop, CLI and WASM output.
+
+## TIFF in the figure dialog (#4901)
+
+`?figuretiff=1` adds TIFF to the format menu of the figure dialog, beside PNG and SVG. It is off by default until peak memory is measured on a physical tablet. SVG and PDF stay vector-only and TIFF is raster-only, so a vector-only dialog never offers it.
+
+The TIFF takes the pixels of the PNG in the preview, read back from the same canvas as straight RGBA8. Alpha, caption and legend are the same. Scale 2 doubles the pixels. The resolution tag is `96 × screen ratio × scale` dpi, so the printed size stays that of the panel on screen. The preview image stays the PNG. Save writes `figure.tiff` and the status line gives size and dpi.
+
+The website sends the raster to its own short-lived worker, which calls the shared `figure_tiff` of the lazy `rotte` module and ends after each encode, so the WASM memory returns to the browser. The desktop app posts the same bytes to `figure/tiff?width&height&dpi`. Both refuse anything but a TIFF reply. In the app the TIFF entry stays only if a 1 × 1 probe passes, like SVG and PDF.
+
+`tests_e2e/e2e_figure_tiff.py` saves three TIFFs from a live spectrum (scale 1 and 2, solid and transparent), parses them without a TIFF library, compares every pixel with the PNG preview, checks the dpi tag and that the live analysis does not change. It also checks that the menu has no TIFF without the flag. Byte parity of the writer between CLI, WASM and desktop stays in `tests/test_figure_tiff_wasm.py` and `crates/mzlab-desktop/tests/parity_figure_tiff.rs`.
+
+Still open before the flag goes away: peak memory on a physical tablet ([browser probe](figure-tiff-browser.md)) and a decision on whether to cap TIFF below the 16.7 Mpixel preview limit on small devices.

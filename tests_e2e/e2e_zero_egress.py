@@ -6,7 +6,7 @@ carries a marker, literal or encoded, also on the page's own origin; the local `
 (beacons, CSP reports) are absent. With the assistant off, and with its consent revoked, a Send reaches no provider. «Send» of the report form posts exactly the preview the
 user confirmed, to the one report Worker, with no marker. Every check has a positive control: a deliberate leak (same-origin query and body, a foreign host with a header,
 a worker) must be seen, or the detector is blind and the test fails. Failure messages never print a payload."""
-# covers: mzlab/web/index.html, mzlab/web/llm/, mzlab/web/bug-report, SECURITY.md, tests_e2e/local_canary.py
+# covers: mzlab/web/index.html, mzlab/web/llm/, mzlab/web/bug-report, .github/SECURITY.md, tests_e2e/local_canary.py
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import json, shutil

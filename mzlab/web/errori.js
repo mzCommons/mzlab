@@ -1,6 +1,7 @@
 // @ts-strict
 // One way to show errors: an uncaught `error` or `unhandledrejection` becomes a short translated message in a role=alert box with a
 // «Send report» (opens the text to read first, errore-rapporto.js) and «Copy details» buttons (version, route, stack). Nothing is hidden: the browser console still gets the original error.
+import "./nb-non-salvato.js";       // the notice for a notebook that no store took (window.NBL, used by nb-pendiente.js)
 const BOX = "errbox";
 const seen = new Set();
 let count = 0;

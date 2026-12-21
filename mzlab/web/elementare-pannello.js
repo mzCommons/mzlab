@@ -18,7 +18,7 @@ cxCss.textContent = `.cx{display:flex;flex-direction:column;gap:var(--sp-4);min-
 .cx-out table{border-collapse:collapse;width:100%}.cx-out th,.cx-out td{padding:0 6px;text-align:left;white-space:nowrap;font-size:calc(11px*var(--tz,1));height:var(--cx-row)}
 .cx-out th{position:sticky;top:0;background:var(--soft);z-index:1;font-weight:600}.cx-out td.num,.cx-out th.num{text-align:right;font-variant-numeric:tabular-nums}
 .cx-out tr[data-i]{cursor:pointer}.cx-out tr[data-i]:hover{background:var(--sel)}.cx-out tr[aria-selected=true]{background:var(--sel);font-weight:600;outline:1px solid var(--accent);outline-offset:-1px}
-.cx-out td[data-copy]{cursor:copy}.cx-out td:focus-visible,.cx-out tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.cx-out th[title]{cursor:help}`;
+.cx-out td[data-copy]{cursor:pointer}.cx-out td:focus-visible,.cx-out tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}`;
 document.head.appendChild(cxCss);
 
 /** @param {string} k @param {any} [p] */

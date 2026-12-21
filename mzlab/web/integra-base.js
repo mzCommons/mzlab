@@ -143,7 +143,7 @@ async function ibOpen(p, it) {
 }
 {                                                                  // the look of the two point buttons (colours from the CSS variables)
   const st = document.createElement("style");
-  st.textContent = ".ibp{position:absolute;z-index:3;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:move}" +
+  st.textContent = ".ibp{position:absolute;z-index:3;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab}" +
     ".ibp:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.ibp.on{background:color-mix(in srgb,var(--accent) 25%,transparent)}.ib-opt{display:flex;align-items:center;gap:2px;min-height:24px;margin:.2em 0;width:fit-content}.ib-dlg .pk-sec+.pk-sec{margin-top:8px}#bigdlg:has(.ib-dlg){width:min(38rem,95vw)}.ib-dlg .pk-row input{grid-row:1;width:9ch;min-width:100%}@supports (grid-template-columns:subgrid){.ib-dlg .pk-sec:has(>.pk-row){grid-template-columns:fit-content(18rem) 11ch}}" +
     "@media (forced-colors:active){.ibp:focus-visible{outline-color:Highlight}.ibp.on{background:Highlight}}";
   document.head.appendChild(st);

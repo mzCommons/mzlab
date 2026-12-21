@@ -340,8 +340,8 @@ const TOUR = (() => {
         cursor: pointer;
       }
       #tour-btn-back:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
+        opacity: var(--off);
+        cursor: default;
       }
       #tour-live {
         position: absolute;
