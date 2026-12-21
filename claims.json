@@ -39,6 +39,17 @@
     ],
     "seen": 1797858719
   },
+  "LIB-ANALOG-EXPORT": {
+    "branch": "codex/lib-analog-export",
+    "created": 1797858826,
+    "expires": 1797887626,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_ricerca_ms2.py"
+    ],
+    "seen": 1797858826
+  },
   "LIB-BELOW-GATES": {
     "branch": "claude/project-thread-2m5193",
     "checkout": "053a7324fb5c4012b41f5b471011470a",
