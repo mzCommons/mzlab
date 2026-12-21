@@ -132,6 +132,21 @@
     ],
     "seen": 1797872884
   },
+  "OPEN-SCAN-HANDOFF": {
+    "branch": "codex/exact-handoff",
+    "created": 1797873611,
+    "expires": 1797916811,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/picchi.js",
+      "mzlab/web/scroll.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py",
+      "tests_e2e/e2e_scan_provvisorio.py"
+    ],
+    "seen": 1797873611
+  },
   "PANEL-BAR-CORNERS": {
     "branch": "claude/panel-bar-corners",
     "checkout": "c84b6c2d3cc54c70a85bd1eb604c8d5b",
