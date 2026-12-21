@@ -60,6 +60,7 @@
   },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
+    "checkout": "4609626c173c4d9b8207e467f645964e",
     "created": 1797881585,
     "expires": 1797924785,
     "lease": 43200,
