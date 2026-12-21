@@ -123,7 +123,7 @@ function live(rec) {
 }
 
 /** An area or height of the CSV (7.84077E+04) in the one form of the page; a baseline by its name; the time of a sample (minutes) as its tag («3h»). @param {string} v @param {string} col */
-const fmt = (v, col) => col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "origin" ? ORIGINS()[v] || v : col === "ion_ratio_eu" ? irVerdict(t, v) : col === "baseline" ? BASES()[v] || v : col === "overlap" ? (v === "drop" ? t("canali.manint.drop") : v) : /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
+const fmt = (v, col) => col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "origin" ? ORIGINS()[v] || v : col === "ion_ratio_eu" || col === "ion_ratio_40" ? irVerdict(t, v) : col === "baseline" ? BASES()[v] || v : col === "overlap" ? (v === "drop" ? t("canali.manint.drop") : v) : /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 /** A channel as shown: the m/z, «q1 > q3», or «ione N». @param {string} c */
 const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n: +n })).replaceAll(">", " > ");
 const COPY = ["apex_rt_min", "area", "height"];
@@ -253,7 +253,7 @@ function draw() {
   const had = st.had; st.had = total;
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
-  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu"];
+  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu", "ion_ratio_40"];
   const cls = (/** @type {string} */ c) => [plain.includes(c) ? "" : "num", KEY.includes(c) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = (/** @type {string} */ c) => cls(c) ? ` class="${cls(c)}"` : "";
   // the shape column sorts (a native button in its header, the order in aria-sort): the samples where an interference changed the peak come first
   const ths = cols.map(c => head[c] === "shape" ? h`<th scope="col" class="num" aria-sort="${st.byShape ? "ascending" : "none"}"><button type="button" class="manint-sort" data-shsort title="${tips.shape}">${H.shape}</button></th>`
