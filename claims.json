@@ -14,19 +14,6 @@
     ],
     "seen": 1797862090
   },
-  "BOUNDARY-CHECK": {
-    "branch": "claude/project-thread-50yi3m",
-    "checkout": "7a97487fbab047d28c4d66f09c8cd968",
-    "created": 1797863281,
-    "expires": 1797877681,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/rust.md",
-      "tests/test_crate_boundaries.py"
-    ],
-    "seen": 1797863281
-  },
   "LIB-ANALOG-EXPORT": {
     "branch": "codex/lib-analog-export",
     "checkout": "3b7b42bd00d44e69a8d4a2113ff52b78",
