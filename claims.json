@@ -59,19 +59,6 @@
     ],
     "seen": 1797849839
   },
-  "NIGHT-RED-21DEC-PORT": {
-    "branch": "claude/night-port-windows",
-    "checkout": "ada7ddf6741341f69ee3064d481bd469",
-    "created": 1797849583,
-    "expires": 1797878383,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_impronta_lenta.py",
-      "tests_e2e/lib.py"
-    ],
-    "seen": 1797849583
-  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
