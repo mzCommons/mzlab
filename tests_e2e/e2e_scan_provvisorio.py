@@ -62,6 +62,15 @@ def apex_then_cursor():
             open_first(pg); ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
             assert pg.evaluate("E.panels.some(p => p.type === 'spec' && p.cv === window.__survey)"), "the indexed survey must reuse the preview canvas"
+            wait_for_js(pg, "E.panels.some(p => p.cv === window.__survey && p.si != null && p._a?.data?.[0]?.d?.sid != null)", 30000)
+            result = pg.evaluate("""async h => {
+              const sp = E.panels.find(p => p.cv === window.__survey), c = E.panels.find(p => p.id === sp.link);
+              const exact = await J('api/nearest_scan?k='+sp.k+'&level=1&exact=1&rt='+h.rt+'&scank='+h.k+'&polarity='+h.polarity);
+              const data = sp._a.data[0].d;
+              return {sid:data.sid, si:sp.si, scans:data.scans, rt:c.cur, exact};
+            }""", h2)
+            assert result["scans"] == 1 and result["exact"]["sid"] is not None, result
+            assert result["exact"] == {k:result[k] for k in ("si","sid","rt")}, result
             zoom = pg.evaluate("E.panels.find(p => p.cv === window.__survey).zoom")
             assert zoom and zoom[0] < zoom[1], "the survey lost its horizontal zoom"
             assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
