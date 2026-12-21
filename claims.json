@@ -53,6 +53,7 @@
   },
   "ARCH-DECISIONS": {
     "branch": "codex/architecture-decisions",
+    "checkout": "cd02fa5e716546a1a4ebe165e5fb1e0e",
     "created": 1797845109,
     "expires": 1797873909,
     "lease": 28800,
