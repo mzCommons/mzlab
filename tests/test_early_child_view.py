@@ -80,24 +80,7 @@ tics.set("sample",{rt:[1,2,3],y:[NaN,4,4]}); shownKey = "sample"; assert.equal(a
 reply = {}; pre = panel; lastCur = pre.cur;
 await askScan(4);
 const survey = sbox.querySelector("canvas"), ms2 = childBox.querySelector("canvas");
-const events = {};
-survey.addEventListener = (name, fn, options) => {
-  events[name] = fn;
-  options.signal.addEventListener("abort", () => delete events[name]);
-};
-survey.setPointerCapture = () => {};
-survey.getBoundingClientRect = () => ({left:0});
-bindSurvey(survey);
-const down = () => events.pointerdown({button:0, isPrimary:true, pointerId:3, clientX:450});
-down(); events.pointercancel(); events.pointerup({pointerId:3, clientX:120});
-assert.equal(surveyZoom,null);
-down(); events.pointerup({pointerId:3, clientX:120});
-assert.ok(surveyZoom[0] < surveyZoom[1]);
-events.dblclick();
-assert.equal(surveyZoom,null);
-events.keydown({key:"+",preventDefault(){},stopPropagation(){}});
-const range = surveyZoom;
-assert.ok(range && range[0] < range[1]);
+const {events, range} = exerciseZoom(survey);
 chosen = null;
 adopt("full",file,640,120);
 assert.equal(take({}),undefined);
@@ -201,6 +184,27 @@ for (const zoom of [null,[10,60]]) {
 
 
 BROWSER = r"""
+function exerciseZoom(survey) {
+  const events = {};
+  survey.addEventListener = (name, fn, options) => {
+    events[name] = fn;
+    options.signal.addEventListener("abort", () => delete events[name]);
+  };
+  survey.setPointerCapture = () => {};
+  survey.getBoundingClientRect = () => ({left:0});
+  bindSurvey(survey);
+  const down = () => events.pointerdown({button:0, isPrimary:true, pointerId:3, clientX:450});
+  down(); events.pointercancel(); events.pointerup({pointerId:3, clientX:120});
+  assert.equal(surveyZoom,null);
+  down(); events.pointerup({pointerId:3, clientX:120});
+  assert.ok(surveyZoom[0] < surveyZoom[1]);
+  events.dblclick();
+  assert.equal(surveyZoom,null);
+  events.keydown({key:"+",preventDefault(){},stopPropagation(){}});
+  const range = surveyZoom;
+  assert.ok(range && range[0] < range[1]);
+  return {events, range};
+}
 function packet(k, fields = {}) {
   const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
   const text = new TextEncoder().encode(JSON.stringify(h)), b = new Uint8Array(4+text.length+32);
