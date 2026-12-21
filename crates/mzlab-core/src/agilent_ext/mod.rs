@@ -100,8 +100,9 @@ impl AgilentD {
             };
         }
         let segments = f.ms_ts.map(info::segments).unwrap_or_default();
-        let announced = Some(segments.iter().map(|s| s.scans).sum::<usize>());
-        let file_len = crate::agilent::scan::file_record_len(f.ms_scan, announced.unwrap_or(0));
+        let scans = segments.iter().map(|s| s.scans).sum::<usize>();
+        let announced = Some(scans);
+        let file_len = crate::agilent::scan::file_record_len(f.ms_scan, scans);
         let layout = match f.ms_scan_xsd {
             Some(x) => scan::Layout::from_xsd_ext_sized(&String::from_utf8_lossy(x), file_len)?
                 .fit(f.ms_scan),
