@@ -377,6 +377,7 @@
   },
   "START-GUARD": {
     "branch": "claude/start-guard",
+    "checkout": "978f1d137dcf40d9a4f2942db1dfc0cd",
     "created": 1797853441,
     "expires": 1797882241,
     "lease": 28800,
