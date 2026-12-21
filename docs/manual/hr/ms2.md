@@ -8,6 +8,8 @@ In a data-dependent file the MS2 scans of the same precursor can be browsed from
 
 Right-click a spectrum and choose «Compare with another MS2 spectrum…». Each side, A and B, has a file, a precursor m/z and a retention time (a single time or a range from and to). Two options adjust the comparison:
 
+![Two windows of the same MS2 ion compared: the cosine, a mirror plot and the table of matched ions.](../img/ms2-compare.png)
+
 - «m/z offset» takes some Da off one side, or measures it on a known ion with `auto:MZ@RT`. The offset used is written in the result.
 - «Bin tolerance» is the largest distance between two bin centres that still match; 0 is the same bin. «Collision energy tolerance» gives a warning when the two spectra differ by more.
 

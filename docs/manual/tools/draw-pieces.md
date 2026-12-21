@@ -4,6 +4,8 @@
 
 Draw a line across the bonds to break (two bonds of a ring too), or select them and right-click. The formula and mass appear under each piece. They are candidates.
 
+![A drawing cut across one bond, with the formula and mass under each of the two pieces.](../img/draw-cut.png)
+
 «Cleavage» chooses what each piece is:
 
 - homolytic: one electron each, so radicals;
@@ -17,6 +19,8 @@ Command line: `mzlab-cli mol cut`.
 ## Mechanism
 
 Draw with curved arrows where the electrons go. The check only says whether each arrow starts at a lone pair, a bond or a radical and ends at an atom or a bond, not whether the mechanism is right.
+
+![The mechanism card with one half-head arrow drawn and listed as well formed.](../img/draw-mech.png)
 
 - «Arrow head»: full for a pair, half (fishhook) for one electron.
 - «Arrow»: drag from a lone pair, bond or radical to the atom or bond it reaches.
