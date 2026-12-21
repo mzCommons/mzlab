@@ -81,6 +81,18 @@
     ],
     "seen": 1797844024
   },
+  "PORTABLE-REST": {
+    "branch": "claude/portable-rest",
+    "created": 1797844649,
+    "expires": 1797859049,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_portable_zip_check.py",
+      "tools/portable_zip_check.py"
+    ],
+    "seen": 1797844649
+  },
   "REF-6048-6049": {
     "branch": "claude/ref-compare-fixes",
     "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
