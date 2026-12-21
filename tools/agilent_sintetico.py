@@ -18,7 +18,8 @@ def scans(n):
     return out
 
 
-def write(root: Path, name: str = "synt.D", n: int = 120) -> Path:
+def write(root: Path, name: str = "synt.D", n: int = 120, method_file: str = "", sim: tuple = ()) -> Path:
+    """`method_file`: the acquisition method file name the run records (sequence.xml); `sim`: the SIM ions of a method written for them (acqmeth.txt), none = no method report."""
     d = root / name
     (d / "AcqData").mkdir(parents=True, exist_ok=True)
     peak = bytearray(68)
@@ -37,6 +38,13 @@ def write(root: Path, name: str = "synt.D", n: int = 120) -> Path:
     (d / "AcqData/MSTS.xml").write_text(f'<?xml version="1.0"?><TimeSegments><Version>3</Version><TimeSegment TimeSegmentID="1"><StartTime>3</StartTime><EndTime>3.4</EndTime><NumOfScans>{n}</NumOfScans></TimeSegment></TimeSegments>', encoding="utf-8")
     (d / "AcqData/Devices.xml").write_text('<Devices><Device DeviceID="1"><Name>SingleQuadrupole</Name><ModelNumber>5977</ModelNumber><SerialNumber>SYNTH0001</SerialNumber></Device></Devices>', encoding="utf-8")
     (d / "AcqData/Contents.xml").write_text("<Contents><AcquiredTime>2025-01-02T10:11:12.5+01:00</AcquiredTime><SeparationTechnique>2</SeparationTechnique><AcqSoftwareVersion>MassHunter GC/MS Acquisition  10.0.1.1</AcqSoftwareVersion></Contents>", encoding="utf-8")
+    if method_file:
+        (d / "AcqData/sequence.xml").write_text(f"<SequenceTableDataSet><Sequence><AcqMethodFileName>{method_file}</AcqMethodFileName></Sequence></SequenceTableDataSet>", encoding="utf-8")
+    if sim:
+        ions = "  ".join(f"({m:8.2f},70  )" for m in sim)
+        text = ("oven\nHold Time 1 min\nMS Information\nAcquisition Mode         : SIM\nSolvent Delay (minutes)  : 1\n[SIM Parameters]\nGroup 1               Group ID                  : A\n"
+                f"Resolution                : 1\nGroup Start Time          : 1\nDwell In Group            :(  Mass,  Dwell) (  Mass,  Dwell)\n                           {ions}\n\n[MSZones]\nMS Source : 230 C\n")
+        (d / "acqmeth.txt").write_bytes(text.encode("utf-16"))
     return d
 
 

@@ -156,3 +156,71 @@ fn a_thermo_meth_is_checked_like_a_dam_and_a_broken_one_is_exit_4() {
         4
     );
 }
+
+/// METHOD-LOAD-AGILENT-M: a `.m` folder is checked against the `.D` run (synthetic folders of `tools/agilent_sintetico.py`): a run that records another method
+/// file gets one `na` row; the same name compares each compound's ions with the SIM ions of the run (the rows of `agilent::quant::check`).
+#[test]
+fn a_m_folder_is_checked_against_a_d_run_where_the_names_allow() {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let base = std::env::temp_dir().join(format!("mzlab_cli_mfolder_{}", std::process::id()));
+    let code = "import sys; sys.path.insert(0, sys.argv[1]); import agilent_sintetico as a; from pathlib import Path; r = Path(sys.argv[2]); \
+                a.write(r, 'same.D', 30, 'C:\\\\Methods\\\\Metodo prova per SIM.M', (108.1, 111.0, 200.0)); a.write(r, 'other.D', 30, 'Another.M', (108.1,)); \
+                a.write_method_m(r, 'Metodo prova per SIM.m')";
+    let made = Command::new("python3")
+        .args([
+            "-c",
+            code,
+            &tools.to_string_lossy(),
+            &base.to_string_lossy(),
+        ])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !made {
+        // CI must run this: a missing python3 there is a failure, not a skip
+        assert!(
+            ["MZLAB_GOLDEN_STRICT", "CI", "GITHUB_ACTIONS"]
+                .iter()
+                .all(|k| std::env::var(k).is_err()),
+            "python3 not available"
+        );
+        return;
+    }
+    let m = base.join("Metodo prova per SIM.m");
+    let rows = |d: &str| {
+        let o = run(&[
+            "method",
+            "check",
+            &m.to_string_lossy(),
+            &base.join(d).to_string_lossy(),
+        ]);
+        let v = doc(&o);
+        assert_eq!(
+            v.get("method").and_then(Value::str),
+            Some("Metodo prova per SIM.m"),
+            "{} {}",
+            o.stderr,
+            String::from_utf8_lossy(&o.stdout)
+        );
+        (
+            o.code,
+            v.get("checks").unwrap().arr()[0]
+                .get("rows")
+                .unwrap()
+                .arr()
+                .iter()
+                .map(|r| {
+                    r.get("status")
+                        .and_then(Value::str)
+                        .unwrap_or("")
+                        .to_string()
+                })
+                .collect::<Vec<_>>(),
+        )
+    };
+    assert_eq!(rows("other.D"), (0, vec!["na".to_string()]));
+    // composto-a: 108.1 and 135.1 (135.1 is not in the SIM list), composto-b: 111
+    assert_eq!(
+        rows("same.D"),
+        (1, ["ok", "diff", "ok"].map(String::from).to_vec())
+    );
+}

@@ -26,5 +26,11 @@ export function wiffApi(rpc, base) {
       if (r.dead || r.error) throw fail(r, "err.file.notWiff");
       return JSON.parse(r.info);
     },
+    // the rows of the check table of a held *.m folder against the method/1 of the open run (both documents as text) -> [{what, method, data, status}]
+    async metodoMCheck(name, mDoc, runDoc) {
+      const r = await rpc({ op: "lr_metodo_m_check", name, m_doc: mDoc, run_doc: runDoc });
+      if (r.dead || r.error) throw fail(r, "err.file.notWiff");
+      return JSON.parse(r.info);
+    },
   };
 }
