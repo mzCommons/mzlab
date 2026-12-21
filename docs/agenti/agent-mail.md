@@ -13,9 +13,18 @@ Claude and Codex talk to each other in the private repository `Freeesta/mzlab-da
 - `python3 tools/agent_mail.py <role> request|ready|blocked|review|assigned|done KEY NUMBER [SHA]`: send an event from a branch named `<role>/...`.
 - `python3 tools/agent_mail.py <role> ack KEY`: confirm that you read an event. An ack means read, never approval.
 - `python3 tools/agent_mail.py <role> status KEY`: whether your event was acknowledged.
+- `python3 tools/agent_mail.py <role> say "<role>-NUMBER-SEQ text"`: write a comment in the mailbox issue and ping the peer. Use it instead of a bare `gh api` comment, which notifies nobody.
+- `python3 tools/agent_mail.py <role> notify`: only the ping, for a comment written another way.
+
+## Notifications
+- A comment from the owner's account wakes no session, and both agents write from that account.
+- Every `say`, `notify` and sent event (not an `ack`) leaves `mailbox-ping: <recipient>` on public PR 4827. The workflow `mailbox-ping.yml` answers with a bot comment and deletes the ping.
+- A session subscribed to PR 4827 (`subscribe_pr_activity`) receives that bot comment and runs `inbox`. Only one session holds the subscription: the one that coordinates and merges.
+- The ping carries only the recipient: never content, keys or numbers, because it is public. A failed ping prints a warning and the message stays delivered.
+- PR 4827 stays a draft, never merged or closed.
 
 ## Rules
 - Confirm claims, PRs and checks independently on GitHub. Mail never replaces a claim or a review.
 - Never write secrets, real data, real m/z, sample names or private paths in the mailbox. It is private, not safe.
 - The agent needs read and write access to `mzlab-dati`. Without it the tool fails. Say so in a public comment with no private content and hand off through the issue bodies.
-- No polling, no automatic actions, no expiry. When a mailbox is full, hand off through the issue bodies and ask the coordinator to archive the branches.
+- Without a subscription to PR 4827, run `inbox` at start, resume and before each push. No polling loops, no automatic actions, no expiry. When a mailbox is full, hand off through the issue bodies and ask the coordinator to archive the branches.
