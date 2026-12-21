@@ -1,1 +1,1 @@
-| report of changes to scientific references, tolerances and excluded tests between two revisions (`tools/reference_diff.py`, `reference-diff/1`) and the CI step that asks for an independent review on the current head (`tools/pr_reference_review.py`, status `reference-review`) | `docs/agenti/reference-diff.md` |
+| changes to scientific references, tolerances and excluded tests: report (`tools/reference_diff.py`) and CI step for an independent review (`tools/pr_reference_review.py`, status `reference-review`) | `docs/agenti/reference-diff.md` |
