@@ -46,18 +46,6 @@
     ],
     "seen": 1797859417
   },
-  "LIB-ANALOG-EXPORT": {
-    "branch": "codex/lib-analog-export",
-    "checkout": "3b7b42bd00d44e69a8d4a2113ff52b78",
-    "created": 1797858826,
-    "expires": 1797887626,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_ricerca_ms2.py"
-    ],
-    "seen": 1797858826
-  },
   "LIB-IDENT-HEADER": {
     "branch": "claude/identify-in-library-header",
     "checkout": "971a5ccac8554848a58ce1ff8b643d73",
