@@ -14,21 +14,6 @@
     ],
     "seen": 1797862090
   },
-  "FILES-GROUP-MODE-TESTS": {
-    "branch": "claude/files-mode-test-fixes",
-    "checkout": "40729f7fe2ff4a46ab19fa81e362799a",
-    "created": 1797862137,
-    "expires": 1797869337,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "tests_e2e/e2e_blocco2.py",
-      "tests_e2e/e2e_lista_hr.py",
-      "tests_e2e/e2e_lr.py"
-    ],
-    "seen": 1797862137
-  },
   "HELP-CENTROID-DESC": {
     "branch": "claude/help-centroid-desc",
     "checkout": "6fd387c2b567423aa59a0e5163389ce8",
