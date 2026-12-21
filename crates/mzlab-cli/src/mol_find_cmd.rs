@@ -86,6 +86,19 @@ fn user_document(path: &str) -> Result<String, Outcome> {
     }
 }
 
+/// The `name` readings of a typed text over the built-in catalogue and the contaminant lists (`ion read --set want=name`, op `read` of the molecules).
+pub(crate) fn read_names(typed: &str) -> mzlab_core::error::Result<String> {
+    let mut load = Out::default();
+    load.raw("{\"catalog\":").str(CATALOGUE);
+    load.raw(",\"user\":").str(&to_json(&[]));
+    load.raw(",\"lists\":").raw(LISTS).raw("}");
+    let mut ask = Out::default();
+    ask.raw("{\"text\":").str(typed).raw("}");
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    route("load", &load.0)?;
+    route("read", &ask.0)
+}
+
 /// One `--set NAME=VALUE`: limit, ppm or wide.
 fn setting(
     kv: Option<&str>,

@@ -94,6 +94,7 @@ I18N.add("en", {
   "xic.shifted": "{base} {shift} Da \u2192 candidate m/z <b>{mz}</b>.",
   "xic.interpreted": "interpreted as <b>{formula}</b>:",
   "xic.badFormula": "invalid formula",
+  "xic.nameMany": "this name stands for more than one compound: {names}. Write the full name or the formula.",
   "xic.range": "m/z range, extracted as you write it:",
   "xic.rangeBad": "Empty range: write the lower edge first, e.g. 250.8-251.5.",
   "xic.edge.num": "Write two positive m/z values, e.g. 250.8 and 251.5: the previous values are back.",
