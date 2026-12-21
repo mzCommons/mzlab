@@ -32,6 +32,24 @@ export function passes(/** @type {any} */ g, /** @type {any} */ F, /** @type {st
   return !F.only || status === F.only;
 }
 
+/** The ledger event of a decision on the best candidate of a row, with the scores and the thresholds it was taken on. */
+function record(/** @type {any} */ f, /** @type {any} */ x, /** @type {string} */ next, /** @type {number} */ pol, /** @type {any} */ params) {
+  const g = x.g, b = g.best;
+  return {
+    status: next, mode: "identity", file: (f.file && f.file.name) || (typeof f.file === "string" ? f.file.split("#")[0] : f.label) || null, scan: b.key, rtMin: b.rt ?? g.rt, precursorMz: b.prec ?? g.prec, polarity: pol,
+    library: b.lib, accession: b.accession ?? null, name: b.name ?? null, formula: b.formula ?? null, adduct: b.type ?? null, inchiKey: b.ik ?? null, smiles: b.smiles ?? null, entropy: b.ent ?? null, cosine: b.cos ?? null, shared: b.shared ?? null,
+    proposedLevel: x.v.proposed ?? null, checks: x.v.gates ?? null, massError: b.dprec ?? null, massErrorUnit: b.dprec == null ? null : "ppm", tolerancePpm: params.ppm, fragmentDa: params.frag, thresholds: W_.LIVELLI?.thresholds?.() ?? null,
+  };
+}
+
+/** The bar over the table: search, filters, count, one counter per decision and (docked) the buttons for the selected row. */
+const barHtml = (/** @type {string[]} */ libs) => h`<div id="li-tri" class="lw-tools" role="group" aria-label="${t("lw.tri.bar")}"><input type="search" id="li-q" placeholder="${t("lw.tri.search")}" aria-label="${t("lw.tri.search")}">
+  <label title="${t("lw.tri.entTip")}">${t("lib.col.entropy")} ≥ <input data-tri="ent" inputmode="decimal"></label><label title="${t("lw.tri.peaksTip")}">${t("lib.col.peaks")} ≥ <input data-tri="peaks" inputmode="numeric"></label>
+  <select data-tri="lib" aria-label="${t("lib.col.library")}" title="${t("lw.tri.libTip")}"><option value="">${t("lw.tri.allLibs")}</option>${raw(libs.map(l => h`<option value="${l}">${l}</option>`).join(""))}</select>
+  <label title="${t("lw.tri.namedTip")}"><input type="checkbox" data-tri="named"> ${t("lw.tri.named")}</label><button type="button" id="li-reset">${t("lw.tri.reset")}</button><output id="li-n"></output>
+  <span class="lw-tri" role="group" aria-label="${t("lw.tri.counts")}">${raw(MARKS.map(m => h`<button type="button" data-only="${m.status}"><span aria-hidden="true">${m.sign}</span> <b></b></button>`).join(""))}</span>
+  <span class="lw-tri lw-act" role="group" aria-label="${t("lw.tri.act")}">${raw(MARKS.map(m => h`<button type="button" data-act="${m.status}" title="${m.tip()}" aria-label="${m.tip()}">${m.sign}</button>`).join(""))}</span></div>`;
+
 /** The search state of one run of the window. `redraw` draws the table again; `d` is the window. */
 export function triage(/** @type {HTMLElement} */ d, /** @type {any} */ f, /** @type {any[]} */ groups, /** @type {number} */ pol, /** @type {any} */ params, /** @type {() => void} */ redraw) {
   const done = DONE.get(f) || new Map(); DONE.set(f, done);
@@ -47,22 +65,14 @@ export function triage(/** @type {HTMLElement} */ d, /** @type {any} */ f, /** @
   function mark(/** @type {any} */ x, /** @type {string} */ status) {
     const g = x.g, b = g.best; if (!canMark(g)) return;
     const k = keyOf(g), next = done.get(k) === status ? "cleared" : status;
-    sessionLedger.append({ file: f, query: String(b.key), library: b.lib, reference: refOf(b) }, {
-      status: next, mode: "identity", file: (f.file && f.file.name) || (typeof f.file === "string" ? f.file.split("#")[0] : f.label) || null, scan: b.key, rtMin: b.rt ?? g.rt, precursorMz: b.prec ?? g.prec, polarity: pol,
-      library: b.lib, accession: b.accession ?? null, name: b.name ?? null, formula: b.formula ?? null, adduct: b.type ?? null, inchiKey: b.ik ?? null, smiles: b.smiles ?? null, entropy: b.ent ?? null, cosine: b.cos ?? null, shared: b.shared ?? null,
-      proposedLevel: x.v.proposed ?? null, checks: x.v.gates ?? null, massError: b.dprec ?? null, massErrorUnit: b.dprec == null ? null : "ppm", tolerancePpm: params.ppm, fragmentDa: params.frag, thresholds: W_.LIVELLI?.thresholds?.() ?? null });
+    sessionLedger.append({ file: f, query: String(b.key), library: b.lib, reference: refOf(b) }, record(f, x, next, pol, params));
     if (next === "cleared") done.delete(k); else done.set(k, next);
   }
 
   /** The bar over the table: built once per shell of the window, so typing keeps the focus while the table is drawn again. */
   function bar() {
     if (!$("#li-tri")) {
-      $("#li-body").insertAdjacentHTML("beforebegin", h`<div id="li-tri" class="lw-tools" role="group" aria-label="${t("lw.tri.bar")}"><input type="search" id="li-q" placeholder="${t("lw.tri.search")}" aria-label="${t("lw.tri.search")}">
-        <label title="${t("lw.tri.entTip")}">${t("lib.col.entropy")} ≥ <input data-tri="ent" inputmode="decimal"></label><label title="${t("lw.tri.peaksTip")}">${t("lib.col.peaks")} ≥ <input data-tri="peaks" inputmode="numeric"></label>
-        <select data-tri="lib" aria-label="${t("lib.col.library")}" title="${t("lw.tri.libTip")}"><option value="">${t("lw.tri.allLibs")}</option>${raw(libs.map(l => h`<option value="${l}">${l}</option>`).join(""))}</select>
-        <label title="${t("lw.tri.namedTip")}"><input type="checkbox" data-tri="named"> ${t("lw.tri.named")}</label><button type="button" id="li-reset">${t("lw.tri.reset")}</button><output id="li-n"></output>
-        <span class="lw-tri" role="group" aria-label="${t("lw.tri.counts")}">${raw(MARKS.map(m => h`<button type="button" data-only="${m.status}"><span aria-hidden="true">${m.sign}</span> <b></b></button>`).join(""))}</span>
-        <span class="lw-tri lw-act" role="group" aria-label="${t("lw.tri.act")}">${raw(MARKS.map(m => h`<button type="button" data-act="${m.status}" title="${m.tip()}" aria-label="${m.tip()}">${m.sign}</button>`).join(""))}</span></div>`);
+      $("#li-body").insertAdjacentHTML("beforebegin", barHtml(libs));
       const box = $("#li-tri"); $("#li-q").value = F.q;
       box.querySelectorAll("[data-tri]").forEach((/** @type {HTMLInputElement} */ e) => {
         const k = String(e.dataset.tri); if (e.type === "checkbox") e.checked = F[k]; else e.value = F[k];
