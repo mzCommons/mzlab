@@ -21,6 +21,7 @@ const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => {
 /** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
 /** @type {HTMLElement | null} */ let childBox = null;
 /** @type {ReturnType<typeof parse> | null} */ let child = null;
+let pendingSelection = false;
 let seq = 0, lastCur = NaN, autoHeight = 0;
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
@@ -109,7 +110,8 @@ function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null}
   const h = d.h, level = h.level === 2 ? "MS² · " : h.level === 1 ? "MS¹ · " : "";
   const precursor = h.level === 2 && Number.isFinite(h.prec) && h.prec > 0
     ? T("dda.kid.prec", { prec: "m/z " + I18N.fix(h.prec, 4) }) + " · " : "";
-  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
+  const pending = id === "scanprov" && pendingSelection ? " · " + T("load.sprov.pending", { rt: I18N.fix(lastCur, 2) }) : "";
+  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) }) + pending;
   /** @type {HTMLElement} */ (box.querySelector("h3")).textContent = title;
   /** @type {HTMLElement} */ (box.querySelector("p")).textContent = h.filter || "";
   cv.setAttribute("role", "img"); cv.setAttribute("aria-label", title);
@@ -131,6 +133,7 @@ function dropScan() {
   if (pre && Number.isFinite(pre.cur) && pre.cur !== lastCur) chosen = pre.cur;
   if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
   childBox?.remove(); childBox = null; child = null;
+  pendingSelection = false;
   seq++; scan = null; chosen = null; lastCur = NaN;
   if (sbox) sbox.remove(); sbox = null; axis = null;
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -139,6 +142,18 @@ function dropScan() {
 async function askScan(/** @type {number} */ rt) {
   const lr = W.MZLAB_LR, name = shownKey, mine = ++seq, cursor = pre?.cur;
   const current = () => mine === seq && name === shownKey && pre && pre.cur === cursor && E.panels.includes(pre) && !S.sess;
+  // A prepared table may expose just one survey. Keep its actual time visible
+  // while the requested time is reserved for the indexed session.
+  const cached = lr?.earlyTic?.(name)?.apex;
+  pendingSelection = !!cached?.buf && cached.rt !== rt;
+  if (pendingSelection && current()) {
+    childBox?.remove(); child = null;
+    try {
+      if (scan?.h.rt !== cached.rt) scan = parse(cached.buf);
+      if (scan?.h.level === 1 && scan.h.rt === cached.rt) { showScan(); return; }
+    } catch (_) { /* A malformed cache must not supply a spectrum. */ }
+    pendingSelection = false;
+  }
   scan = child = axis = null;
   sbox?.remove(); childBox?.remove();
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -191,7 +206,7 @@ function create() {
   if (handed && handed.name !== shownKey) handed = null;
   const [hc] = W.ticSpecHeights(), at = handed ? handed.rt : apex();
   autoHeight = hc;
-  pre = addPanel("chrom", { tab: "pre", kind: "tic", x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
+  pre = addPanel("chrom", { tab: "pre", kind: "tic", norm100: true, x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
   if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
@@ -253,11 +268,14 @@ function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type 
   p.el.querySelector(".pre-source")?.remove();
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
-  if (scan && p.cur === lastCur) {
+  if (scan && !pendingSelection && p.cur === lastCur) {
     earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
   }
   dropScan();
   pre = null; shownKey = ""; delete p._pre;
+  // The declared current and the sum of profile points have different scales.
+  // Never apply a percentage zoom to counts. Keep user zoom in relative units.
+  if (!p.zoomY) delete p.norm100;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
   return p;

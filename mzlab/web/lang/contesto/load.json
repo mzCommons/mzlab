@@ -9,6 +9,7 @@
   "load.xprov.title": "Tooltip of that field.",
   "load.xprov.reading": "Status in the header of the XIC panel opened from that field while its trace is being read from the file; {pc} = percentage of scans read (number already formatted).",
   "load.xprov.done": "Status in the header of that XIC panel once every scan has been read and the index is still being built.",
+  "load.sprov.pending": "Beside a preview spectrum at its own time, the requested retention time in minutes ({rt}, formatted) that will be shown after indexing.",
   "load.sprov.title": "Heading of the spectrum shown under the provisional TIC before the index of the file exists; {scan} = scan number, {rt} = retention time in minutes, {n} = number of points (all already formatted).",
   "load.sprov.note": "Note under that heading, after the scan filter of the instrument and a middle dot: lower-case start on purpose.",
   "load.sprov.yl": "Y-axis name of that spectrum in its data table.",

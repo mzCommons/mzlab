@@ -134,6 +134,48 @@ assert.equal(calls.length,2);
 """)
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_cached_apex_selection_and_relative_zoom():
+    src = (Path(__file__).resolve().parents[1] / "mzlab/web/tic-provvisorio.js").read_text()
+    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}, wire() {}});'
+    src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
+const hostWidth = () => 640, syncWork = ctl, fitWidth = ctl, noExt = x => x;
+const hd = {insertBefore() {}, querySelector: () => null};
+const addPanel = (_,p) => {
+  p.el = {classList:{toggle() {}}, addEventListener, removeEventListener() {}, setAttribute() {},
+    removeAttribute() {}, querySelectorAll: () => [], querySelector: q => q === ".hd" ? hd : null};
+  E.panels = [p]; return p;
+};
+const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:5, ms1:5, ms2:0};
+const cached = {rt:2, buf:packet(1,{polarity:0})};
+window.MZLAB_LR = {earlyTic: () => ({apex:cached}), earlyScan: (_,q) => q.rt===2 ? cached.buf : null};
+I18N.t = (key,v={}) => key==="load.sprov.pending" ? "pending "+v.rt : v.rt;
+for (const zoom of [null,[10,60]]) {
+  const values = [39,390,78];
+  tics.set("sample",{rt:[1,2,3],y:values}); shownKey="sample";
+  create(); await Promise.resolve();
+  assert.equal(pre.norm100,true);
+  assert.deepEqual(pre._pre().y,[39,390,78]);
+  const first = sbox;
+  for (const rt of [3,2,1]) {
+    pre.cur=rt; follow(); frame(); await Promise.resolve();
+    assert.equal(sbox,first); assert.ok(first.isConnected);
+    assert.equal(scan.h.rt,2);
+    assert.equal(first.querySelector("h3").textContent,rt===2?"MS¹ · 2":"MS¹ · 2 · pending "+rt);
+  }
+  pre.zoom=[0.5,2.5]; pre.zoomY=zoom;
+  const panel=adopt("full",file,640,120), sp={};
+  assert.equal(!!panel.norm100,!!zoom);
+  assert.deepEqual(panel.zoomY,zoom); assert.deepEqual(panel.zoom,[0.5,2.5]);
+  assert.equal(take(panel),undefined);
+  assert.equal(spectrumAt(panel,sp,file),true);
+  assert.equal((sp.r0+sp.r1)/2,1);
+  assert.equal(pendingSelection,false);
+}
+""")
+
+
 BROWSER = r"""
 function packet(k, fields = {}) {
   const h = {schema:"early_scan/1", n:2, k, rt:k+1, scans:12, level:1, polarity:1, ...fields};
