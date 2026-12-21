@@ -36,7 +36,7 @@ fn ion(list: &str, id: &str, adduct: &str, n: Option<i64>) -> f64 {
 
 /// Four rows on listed ions (caffeine, diethyl phthalate, PEG 5 and 6) and one that matches nothing; one file, positive mode.
 fn table() -> Vec<u8> {
-    let mut mz = vec![
+    let mut mz = [
         ion("environment", "caffeine", "[M+H]+", None),
         ion("additives", "dep", "[M+H]+", None),
         ion("keller", "peg", "[M+Na]+", Some(5)),
