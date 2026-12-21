@@ -66,8 +66,8 @@
       });
     };
     document.addEventListener("keydown", keep, true);
-    add("paletta.js").then(function () {
-      document.removeEventListener("keydown", keep, true); window.PALETTE.open(); replay(1);
+    add("paletta.js").then(function () { return window.PALETTE.open(); }).then(function () {
+      document.removeEventListener("keydown", keep, true); replay(1);
     }).catch(function (x) { console.error(x); }).then(function () { document.removeEventListener("keydown", keep, true); opening = false; });
   }, true);
   // a smartphone gets only the card: no Dati, Disegno or shell

@@ -48,6 +48,8 @@ impl WiffReader {
         for (i, r) in p.w.records.iter().enumerate() {
             let base = match (r.tof.is_some(), r.size) {
                 (true, 0) => Some(0.0),
+                // an EPI row whose head holds no point (the TIC has a zero for it)
+                _ if p.w.whole_rows(r.experiment) && p.counts.get(i) == Some(&Some(0)) => Some(0.0),
                 _ => seen.get(i).copied().flatten(),
             };
             let slot = p.w.slot(r.experiment);

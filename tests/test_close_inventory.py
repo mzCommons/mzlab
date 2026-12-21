@@ -14,7 +14,7 @@ EXCEPT = {
     "tour-dopo.js": "the invitation and the choice of the tour: their own buttons and Esc",
     "canali.js": "the channel picker of a panel header: Esc (ESC registry) and a click outside; rebuilt with the header, a picker has no X",
     "dda-elenco.js": "a list box of MS2 windows: Esc, Tab and a click outside close it; a picker has no X",
-    "ask-suggerisci.js": "the suggestions under a field of the ask dialog: they close with the field",
+    "combobox.js": "the suggestions under a field: Esc closes the list, a pick or the blur too, and they go with the field",
     "menu-sotto.js": "a submenu: it closes with its menu",
     "disegno-menu.js": "the Draw context menu: closed by the Draw canvas (Esc, click outside)",
     "disegno-barra.js": "the Draw tool flyouts: Esc and a click outside the bar close them",

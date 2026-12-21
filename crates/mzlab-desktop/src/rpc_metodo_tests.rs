@@ -69,6 +69,28 @@ fn lr_metodo_m_reads_the_buffer_of_a_method_folder() {
     assert_eq!(got, mzlab_core::agilent::quant::metodo_m("x.m", &[]));
 }
 
+/// The rows of a `.m` folder against a run are those of the core (`check_json`), the bytes the site's `.wasm` gives.
+#[test]
+fn lr_metodo_m_check_gives_the_rows_of_the_core() {
+    let st = State::new();
+    let m = r#"{"quantification":{"compounds":[{"name":"a","ions":[{"mz":108.1}]}]}}"#;
+    let run =
+        r#"{"sample":{"method_file":"x.M"},"ms":{"periods":[{"experiments":[{"mz":[35,120]}]}]}}"#;
+    let got = st
+        .rpc(
+            "lr_metodo_m_check",
+            &json!({"name": "x.m", "m_doc": m, "run_doc": run}),
+            &[],
+        )
+        .map(text)
+        .unwrap();
+    assert_eq!(
+        got,
+        mzlab_core::agilent::quant::check::check_json("x.m", m, run).unwrap()
+    );
+    assert!(got.contains("chk.mInRange"), "{got}");
+}
+
 /// A Thermo `.meth` picked in «Load method» is a method of the session (`lr_meth_put`), listed with the `.dam` ones, and `lr_meth_remove` drops it.
 #[test]
 fn a_meth_is_loaded_as_a_method_and_removed() {

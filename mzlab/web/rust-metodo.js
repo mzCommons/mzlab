@@ -33,6 +33,8 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
       case "lr_metodo_wiff": return register(m);
       // a *.m method folder: its files come in one buffer
       case "lr_metodo_m": return { info: engine().agilent_m_metodo(m.name, m.names, m.lens, m.data) };
+      // the rows of that folder against the method/1 of the open run (names and ions: agilent/quant_check.rs)
+      case "lr_metodo_m_check": return { info: engine().agilent_m_check(m.name, m.m_doc, m.run_doc) };
       case "lr_metodo": {                    // { source: "mzml" | "wiff" | "dam" | "none", method: {...} }
         await sync();
         const o = await open(m), e = engine();

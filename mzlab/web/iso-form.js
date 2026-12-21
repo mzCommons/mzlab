@@ -107,8 +107,8 @@ function isoFormRender(b, sp, done, ids) {
   q("off").onclick = () => { if (sp && sp.iso) { COMMANDS.run("spec.isotopes", sp, () => { sp.iso = null; }); /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(sp); } if (done) done(); };
   // names of the lists and contaminants under the formula field; Enter in the field draws
   const f = q("f"); /** @type {any} */ let sug = null;
-  loadScript("ask-suggerisci.js").then(() => loadScript("liste-nomi.js")).then(() => { if (f.isConnected) sug = ASKSUG.attach(f, { rows: (/** @type {string} */ t) => LISTENOMI.suggest(t), text: (/** @type {Bag} */ r) => r.formula + (r.adduct ? " " + r.adduct : ""), ready: () => LISTE.ready() }); });
-  f.onkeydown = e => { if (sug && sug.key(e)) return; if (e.key === "Enter") { e.preventDefault(); q("go").click(); } };
+  loadScript("combobox.js").then(() => loadScript("liste-nomi.js")).then(() => { if (f.isConnected) sug = COMBO.attach(f, { id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), rows: (/** @type {string} */ t) => LISTENOMI.suggest(t), text: (/** @type {Bag} */ r) => r.formula + (r.adduct ? " " + r.adduct : ""), ready: () => LISTE.ready() }); });
+  f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); q("go").click(); } };
 }
 /** The form as a small window at the click (right-click menu, palette): the formula field has the focus, Enter draws, Esc closes. @param {any} p @param {any} [e] */
 function isoFormOpen(p, e) {

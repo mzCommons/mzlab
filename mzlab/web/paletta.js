@@ -4,7 +4,8 @@
 // Search box (the 🔍 button of the toolbar, Ctrl+K / ⌘K): one field for commands, numbers and formulas.
 // Words are looked up among the commands of BARRA.commands by the engine (name, label, keywords; letters in order, one typo); a number or a
 // formula also gets "compatible with" rows from ricerca.js (shown above the commands). Empty: first what is not in the bar at this width, then the recent commands.
-// Enter runs, ↑ ↓ move, Esc closes (keys only, no printed hint). The list of commands is the one of barra.js: nothing is registered here.
+// Enter runs, ↑ ↓ move, Tab moves the mark too, Esc closes (keys only, no printed hint). The keys, the list and the screen-reader line are the page's combobox
+// (combobox.js); this file gives the rows. The list of commands is the one of barra.js: nothing is registered here.
 
 // Pure helpers of the box, outside the module closure (the closure keeps only the state and the DOM).
 const PAL_GROUPS = ["tools", "hr", "panel", "graphs", "app"], PAL_RECENT = "mzlab.pal.recent", PAL_RECENT_N = 5;
@@ -38,28 +39,29 @@ const palResRow = (/** @type {any} */ r) => ({ ic: r.ic, html: r.html, tail: (r.
 // the blocks with a row that has «expand» (the other ions) replaced by its rows
 const palExpanded = (/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type {any} */ r) => blocks.map(b => ({ ...b, rows: b.rows.flatMap(x => x === r ? r.expand : [x]) }));
 
-// blocks [{title, rows}] -> the html of the list (group titles only with several blocks or an empty query) and its selectable rows
+// blocks [{title, rows}] -> the rows of the combobox (a group title only with several blocks or an empty query, as a heading row) and the «nothing found» line
 function palList(/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type {string} */ query, /** @type {boolean} */ pending) {
-  const full = blocks.filter(b => b.rows.length), rows = [];
-  let html = "";
+  const full = blocks.filter(b => b.rows.length), items = [];
   for (const b of full) {
-    if (full.length > 1 || !query) html += `<li class="pal-h" role="presentation">${EH(b.title)}</li>`;
-    for (const r of b.rows) {
-      const i = rows.push(r) - 1;
-      html += `<li role="option" id="pal-o-${i}" data-i="${i}" aria-selected="false"${r.dis ? ` aria-disabled="true" title="${EH(r.dis)}"` : ""}><span class="pal-i" aria-hidden="true">${r.ic}</span><span class="pal-t">${r.html}</span>${r.tail}</li>`;
-    }
+    if (full.length > 1 || !query) items.push({ heading: b.title });
+    items.push(...b.rows);
   }
   // the «nothing found» line lives outside the listbox, which must hold options only
-  const note = query && !rows.length && !pending ? I18N.t("pal.empty") : "";
-  return { html, rows, note };
+  const note = query && !items.length && !pending ? I18N.t("pal.empty") : "";
+  return { items, note };
+}
+
+// the inside of a row: icon, text (html), tail (html); the html is built from escaped parts (EH) by the row makers above
+function palRowHtml(/** @type {any} */ r, /** @type {HTMLElement} */ li) {
+  const inner = '<span class="pal-i" aria-hidden="true">' + r.ic + '</span><span class="pal-t">' + r.html + "</span>" + r.tail;
+  li.innerHTML = inner;
 }
 
 const PALETTE = (() => {
-  let box = null, input = null, list = null, live = null, note = null;
-  let rows = [], shown = [];      // shown: the blocks on screen
-  let sel = 0;
+  let box = null, input = null, note = null, combo = null;
+  let shown = [];      // the blocks on screen
   let prev = null;
-  let seq = 0, timer = 0, work = Promise.resolve();
+  let seq = 0, timer = 0;
   const MAX_CMD = 12;
 
   const t = (k, p) => I18N.t(k, p);
@@ -80,34 +82,30 @@ const PALETTE = (() => {
       `<ul id="pal-l" role="listbox" aria-label="${EH(t("pal.title"))}"></ul><div id="pal-e" class="pal-e"></div><span id="pal-n" role="status" aria-live="polite" class="pal-sr"></span></div>`;
     document.body.appendChild(box);
     input = box.querySelector("#pal-in");
-    list = box.querySelector("#pal-l");
-    live = box.querySelector("#pal-n");
     note = box.querySelector("#pal-e");
-    input.addEventListener("input", () => { work = render(input.value); });
-    input.addEventListener("keydown", onKey);
+    combo = COMBO.attach(input, {
+      list: box.querySelector("#pal-l"), status: box.querySelector("#pal-n"), optionId: i => "pal-o-" + i, headingClass: "pal-h",
+      min: 0, autoMark: true, tab: "mark", blur: false, count: n => t("pal.count", { n }), none: t("pal.empty"),
+      render: palRowHtml, query: q => render(q), pick: (r, i) => run(r, i),
+      before: e => { if (e.key !== "Escape") return false; e.preventDefault(); e.stopPropagation(); close(true); return true; },      // Esc closes the whole box
+    });
     box.addEventListener("pointerdown", e => { if (e.target === box) close(true); });
-    list.addEventListener("click", e => { const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("li[data-i]")); if (li) run(+(li.dataset.i || 0)); });
-    list.addEventListener("pointermove", e => { const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("li[data-i]")); if (li && +(li.dataset.i || 0) !== sel) mark(+(li.dataset.i || 0), false); });
   }
 
   function paint(blocks, pending) {
     shown = blocks;
     const r = palList(blocks, input.value.trim(), pending);
-    rows = r.rows;
     const egg = window.EGGS ? EGGS.lineHtml(input.value) : "";      // EGGS: a joke line above the rows, never an option
-    list.innerHTML = egg + r.html;
-    list.hidden = !rows.length && !egg;
-    input.setAttribute("aria-expanded", String(rows.length > 0));
+    let lead = null;
+    if (egg) { const tpl = document.createElement("template"); tpl.innerHTML = egg; lead = tpl.content; }
+    combo.show(r.items, { lead, pending });
     note.textContent = window.EGGS ? EGGS.empty(r.note) : r.note;
-    sel = Math.min(sel, Math.max(rows.length - 1, 0));
-    if (rows.length) mark(sel, false); else input.setAttribute("aria-activedescendant", "");
-    live.textContent = rows.length ? (input.value.trim() ? t("pal.count", { n: rows.length }) : "") : pending || !input.value.trim() ? "" : t("pal.empty");
   }
 
   async function render(q) {
     const my = ++seq, s = q.trim();
     clearTimeout(timer);
-    sel = 0;
+    combo.reset(); combo.chip("");
     const found = s ? await search(q) : [];
     if (my !== seq) return;
     const outIds = new Set(s ? [] : BARRA.notInBar().map(c => c.id));
@@ -123,45 +121,30 @@ const PALETTE = (() => {
       if (my !== seq) return;
       const blk = g => ({ title: g.title, rows: g.rows.map(palResRow) });
       paint(r.kind === "word" ? [cmdBlock, ...r.groups.map(blk)] : [...r.groups.map(blk), cmdBlock], false);
+      const first = r.kind === "word" ? null : r.groups.flatMap(g => g.rows).find(x => x.chip);      // what the text was read as: the chip of its first row
+      combo.chip(first ? first.chip : "");
     }, 150);
   }
 
-  function mark(i, scroll = true) {
-    if (!rows.length) return;
-    sel = (i + rows.length) % rows.length;
-    list.querySelectorAll("li[data-i]").forEach(li => li.setAttribute("aria-selected", String(+(li.dataset.i || 0) === sel)));
-    input.setAttribute("aria-activedescendant", "pal-o-" + sel);
-    const li = list.querySelector(`#pal-o-${sel}`);
-    if (li && scroll) li.scrollIntoView({ block: "nearest" });
-  }
-
-  function onKey(e) {
-    if (e.key === "ArrowDown") { e.preventDefault(); mark(sel + 1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); mark(sel - 1); }
-    else if (e.key === "Enter") { e.preventDefault(); work.then(() => run(sel)); }      // a fast typist: the commands of the last key first
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
-    else if (e.key === "Tab") { e.preventDefault(); mark(sel + (e.shiftKey ? -1 : 1)); }
-  }
-
-  function run(i) {
-    const r = rows[i];
-    if (!r) return;
-    if (r.dis) return;      // what the open files cannot do: the reason is on the row, nothing runs
-    if (r.expand) { paint(palExpanded(shown, r), false); mark(i, false); return; }      // «other ions»: shown in place, the box stays open
+  function run(r, i) {
+    if (!r || r.dis) return;      // what the open files cannot do: the reason is on the row, nothing runs
+    if (r.expand) { paint(palExpanded(shown, r), false); combo.mark(i, false); return "keep"; }      // «other ions»: shown in place, the box stays open
     close(false);
     setTimeout(() => { if (prev && document.contains(prev)) { try { prev.focus({ preventScroll: true }); } catch (_) { /* gone */ } } r.run(); }, 0);
   }
 
   function open() {
+    if (typeof COMBO === "undefined") return loadScript("combobox.js").then(open);      // the field and its list are the page's combobox (lazy)
     loadScript("ricerca.js").catch(e => console.error(e));
     loadScript("m:eggs.js").then(() => { if (box && !box.hidden && input.value) render(input.value); }).catch(e => console.error(e));      // EGGS      // the results part: not in the start-up list, there before the first key is typed
     if (!box) build();
-    if (!box.hidden) { input.focus(); return; }
+    if (!box.hidden) { input.focus(); return Promise.resolve(); }
     prev = document.activeElement;
-    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) { input.style.width = `calc(100% - ${matchMedia("(pointer:coarse)").matches ? 44 : 34}px)`; input.style.borderBottomWidth = "0"; } if (list) list.style.borderTop = "1px solid var(--line)"; }      // the box keeps no side room: the X sits right of the field (no overlap), and the line under the field is the top border of the list, so it spans the whole window like the results
+    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) { input.style.width = `calc(100% - ${matchMedia("(pointer:coarse)").matches ? 44 : 34}px)`; input.style.borderBottomWidth = "0"; } if (combo.list) combo.list.style.borderTop = "1px solid var(--line)"; }      // the box keeps no side room: the X sits right of the field (no overlap), and the line under the field is the top border of the list, so it spans the whole window like the results
     input.value = "";
     render("");
     input.focus();
+    return Promise.resolve();
   }
 
   function close(restore) {
