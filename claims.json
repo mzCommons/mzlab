@@ -71,6 +71,7 @@
   },
   "FLOW-TP": {
     "branch": "claude/flow-tp-6267",
+    "checkout": "fbda2f56d6c843e1aabf1251764274c9",
     "created": 1797883691,
     "expires": 1797898091,
     "lease": 14400,
