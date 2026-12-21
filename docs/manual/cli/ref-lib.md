@@ -65,6 +65,7 @@ mzlab-cli lib manifest ...
 
 | Flag | Type | Meaning |
 |---|---|---|
+| `--pol` | pos\|neg | pos or neg |
 | `--against` | path | sources to compare |
 | `--out` | path | output file |
 

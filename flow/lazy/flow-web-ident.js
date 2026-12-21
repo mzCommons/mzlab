@@ -47,6 +47,24 @@
     return hit ? { name: hit.name, text: hit.text } : null;
   };
 
+  /** a library file of a match step as bytes: a text kept in the plan (S.samplesJson), or an installed `.mzlib` the plan names as `installed:ID` (its bytes come from the library worker when the step runs,
+   * never into the plan); `key` identifies the content for the cache. Null when the browser does not have it @param {any} x @param {any} inst @param {number} k @returns {Promise<{ name: string, bytes: Uint8Array, key: string } | null>} */
+  const libOf = async (x, inst, k) => {
+    const ref = String(F.refs(inst, "library")[k] || "");
+    if (!ref.startsWith("file:")) { const t = await textOf(x, await kit().getPool(), inst, "library", k); return t ? { name: t.name, bytes: enc(t.text), key: await J().sha(t.text) } : null; }
+    const n = ref.slice(5), v = x.S.samplesJson && x.S.samplesJson[n], input = x.S.plan.inputs.find((/** @type {any} */ i) => i.name === n);
+    if (typeof v !== "string") return null;
+    if (!v.startsWith("installed:")) return { name: n, bytes: enc(v), key: await J().sha(v) };
+    const LIB = /** @type {any} */ (G).LIB; if (!LIB) return null;
+    try { const r = await LIB.call("flow", { what: "bytes", id: v.slice(10) }); return { name: n, bytes: new Uint8Array(r.bytes), key: (input && input.sha256) || v } } catch (_) { return null; }
+  };
+  /** the libraries of a match step, all or none @param {any} x @param {any} inst */
+  const libsOf = async (x, inst) => { const out = []; for (let k = 0; k < F.refs(inst, "library").length; k++) { const l = await libOf(x, inst, k); if (!l) return null; out.push(l); } return out.length ? out : null; };
+  /** the engine call of a match over one or several libraries @param {any} lb @param {string} step @param {string} alg @param {string} params @param {string} qname @param {Uint8Array} q @param {any[]} libs */
+  const runMatch = (lb, step, alg, params, qname, q, libs) => libs.length > 1
+    ? lb.flow_match_set(step, alg, params, qname, q, libs.map(l => l.name), libs.map(l => l.bytes))
+    : lb.flow_match(step, alg, params, qname, q, libs[0].name, libs[0].bytes);
+
   /** spectra.ms2: the MGF of the MS2 scans of the mzML files of the plan that are open in Data, with the feature table (a CSV of export.table_csv) when the plan wires one
    * @param {any} x @param {any} spec @param {any} inst */
   const ms2 = async (x, spec, inst) => {
@@ -100,16 +118,16 @@
 
   /** spectra.match with the algorithms other than `tree`: the query (the MGF of a spectra.ms2 of this plan, or a file of the plan) against the library file of the plan @param {any} x @param {any} spec @param {any} inst */
   const match = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), query = await textOf(x, p, inst, "query"), library = await textOf(x, p, inst, "library");
-    if (!query || !library) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(library.text)), hit = await J().recall(p, key);
+    const j = J().job(spec), p = await kit().getPool(), query = await textOf(x, p, inst, "query"), libs = await libsOf(x, inst);
+    if (!query || !libs) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + "\n" + libs.map(l => l.key).join("\n")), hit = await J().recall(p, key);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
     return J().detached(x, spec, inst, async () => {
       const lb = await lib();
       let text;
-      try { text = lb.flow_match("spectra.match", alg, params, query.name, enc(query.text), library.name, enc(library.text)); } catch (e) { throw asError(e); }
+      try { text = runMatch(lb, "spectra.match", alg, params, query.name, enc(query.text), libs); } catch (e) { throw asError(e); }
       await keep(x, spec, inst, key, t0, text);
     });
   };
@@ -117,14 +135,12 @@
   /** table.match: the MGF of the rows of the alignment that have an MS2 spectrum (the `table` .wasm reads the indexes of the files), then the same matcher as spectra.match. A table that is not this
    * plan's alignment, or without samples, indexes or library, stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tableMatch = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), libraries = [];
-    for (let k = 0; k < F.refs(inst, "library").length; k++) { const l = await textOf(x, p, inst, "library", k); if (l) libraries.push(l); }
-    const library = libraries.length === F.refs(inst, "library").length ? libraries[0] : null;
+    const j = J().job(spec), p = await kit().getPool(), libraries = await libsOf(x, inst), library = libraries && libraries[0];
     const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && ["features.align", "features.gapfill"].includes(base(up0));
     const al = isTable ? x.alignOf(up0) : null, alKey = isTable ? x.tableKey(up0) : null, up = al ? x.upstream(al) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!library || !alKey || !samples || !F.refs(inst, "index").length || !up.length || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + (await Promise.all(libraries.map(l => J().sha(l.text)))).join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + libraries.map(l => l.key).join("\n")), hit = await J().recall(p, key);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
@@ -134,9 +150,7 @@
       try {
         mgf = await p.ident("table", "table_match_rows", { table, samples, params, sha: hex, paths: up.map((/** @type {any} */ u) => u.path) });
         // several libraries: one candidate for a spectrum that is in more than one file (`flow_match_set`, the call `flow run` makes through `match_text_set`)
-        text = libraries.length > 1
-          ? (await lib()).flow_match_set("table.match", alg, params, "rows.mgf", enc(mgf), libraries.map(l => l.name), libraries.map(l => enc(l.text)))
-          : (await lib()).flow_match("table.match", alg, params, "rows.mgf", enc(mgf), library.name, enc(library.text));
+        text = runMatch(await lib(), "table.match", alg, params, "rows.mgf", enc(mgf), libraries);
       } catch (e) { throw asError(e); }
       await keep(x, spec, inst, key, t0, text);
     });
@@ -212,12 +226,32 @@
     });
   };
 
-  // a library file for the match steps: its text is the content of the input (S.samplesJson) with its SHA-256, like the other text inputs of a plan
+  /** the installed libraries of an ion mode as the inputs of a match step: the engine chooses them (`flow_installed_choose`, the same rule as `mzlab-cli lib manifest --pol`), each one is a plan input
+   * of type library with its SHA-256 and the content `installed:ID`; the bytes are read from the library worker when the step runs. None installed: `{ none: true }`, nothing is downloaded
+   * @param {any} S @param {any} inst @param {any} step @param {string} pol pos or neg */
+  F.installedSet = async (S, inst, step, pol) => {
+    const LIB = G.LIB, port = F.ports(step.in).find((/** @type {any} */ p) => p.name === "library"); if (!LIB || !port) return { none: true };
+    const doc = JSON.parse((await LIB.call("flow", { what: "libs", pol })).text);
+    const old = F.refs(inst, "library").filter((/** @type {string} */ r) => r.startsWith("file:") && S.samplesJson && String(S.samplesJson[r.slice(5)] || "").startsWith("installed:"));
+    for (const r of old) { F.removeInput(S.plan, r.slice(5)); delete S.samplesJson[r.slice(5)]; }
+    if (doc.none) { F.setPort(inst, port, F.refs(inst, "library").filter((/** @type {string} */ r) => !old.includes(r))); return doc; }
+    S.samplesJson = S.samplesJson || {};
+    const refs = F.refs(inst, "library").filter((/** @type {string} */ r) => !old.includes(r));
+    for (const l of doc.libraries) {
+      const name = l.name.endsWith(".mzlib") ? l.name : l.name + ".mzlib";
+      let input = S.plan.inputs.find((/** @type {any} */ f) => f.name === name);
+      if (!input) { input = { name, sha256: "", type: port.type }; S.plan.inputs.push(input); }
+      input.sha256 = l.sha256; S.samplesJson[name] = "installed:" + l.id; refs.push("file:" + name);
+    }
+    F.setPort(inst, port, refs);
+    return doc;
+  };
+
+  // a library file for the match steps: its text is the content of the input (S.samplesJson) with its SHA-256, like the other text inputs of a plan; or the installed libraries of an ion mode
   F.extraResults.push((/** @type {any} */ S, /** @type {any} */ node) => {
     const insts = (node.ids || []).map((/** @type {string} */ id) => F.instanceOf(S.plan, id)).filter((/** @type {any} */ i) => i && ["spectra.match", "table.match"].includes(base(i)));
-    const refs = insts.flatMap((/** @type {any} */ i) => F.refs(i, "library")).filter((/** @type {string} */ r) => r.startsWith("file:"));
-    if (!refs.length) return null;
-    const { el } = F, say = el("p", { class: "fl-note", role: "status" });
+    if (!insts.length) return null;
+    const { el } = F, say = el("p", { class: "fl-note", role: "status" }), refs = insts.flatMap((/** @type {any} */ i) => F.refs(i, "library")).filter((/** @type {string} */ r) => r.startsWith("file:"));
     const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", hidden: true, accept: ".msp,.mgf,.json,.txt", "aria-label": "Choose a spectral library file", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       const text = await f.text(), input = S.plan.inputs.find((/** @type {any} */ i) => "file:" + i.name === refs[0]);
@@ -227,7 +261,14 @@
       say.textContent = `${f.name}: ${text.length} characters kept as ${input.name}.`;
       if (S.redraw) S.redraw();
     } }));
-    return el("div", { class: "fl-results" }, pick, F.btn("import", "Choose library file", () => pick.click(), "Library file…"), say);
+    const installed = (/** @type {string} */ pol, /** @type {string} */ label) => F.btn("import", `Use installed libraries (${label})`, async () => {
+      try {
+        const inst = insts[0], doc = await F.installedSet(S, inst, F.stepOf(S.reg, inst), pol);
+        say.textContent = doc.none ? "No library is installed for this ion mode. Open Libraries to download one: nothing is downloaded here." : `${doc.libraries.length} installed librar${doc.libraries.length === 1 ? "y" : "ies"} named in the plan, with version and SHA-256: ${doc.libraries.map((/** @type {any} */ l) => l.name + (l.version ? " " + l.version : "")).join(", ")}.`;
+        if (S.redraw) S.redraw();
+      } catch (e) { say.textContent = "The installed libraries could not be read: " + String((e && e.message) || e); }
+    }, `Installed libraries (${label})`);
+    return el("div", { class: "fl-results" }, pick, refs.length ? F.btn("import", "Choose library file", () => pick.click(), "Library file…") : "", installed("pos", "ESI+"), installed("neg", "ESI−"), say);
   });
 
   F.webIdent = { ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, STEPS };

@@ -4,6 +4,7 @@
 
 mod evidence;
 mod filter;
+pub mod installed;
 mod json;
 mod lookup;
 mod resolution;
