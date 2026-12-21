@@ -118,6 +118,10 @@ try:
             pg.press("#askin", "ArrowDown"); pg.press("#askin", "Enter")
             assert pg.input_value("#askin") == "GlcA" and pg.evaluate("window.__ans") == "pending" and pg.evaluate("document.getElementById('askdlg').open"), "a pick fills the field, the dialog stays"
             pg.press("#askin", "Enter"); wait_for_js(pg, "window.__ans === 'GlcA'")
+            pg.evaluate("window.__ans = 'pending'; void ask('Group', '', { suggest: { rows: q => [{ name: 'Glucuronide', formula: 'GlcA', full: 'GlcA' }], text: r => r.full } }).then(v => { window.__ans = v; }); 0")
+            pg.wait_for_selector("#askdlg[open]"); pg.fill("#askin", "gl"); pg.wait_for_selector("#asksug li")
+            pg.press("#askin", "Escape"); assert pg.evaluate("document.getElementById('askdlg').open") and pg.input_value("#askin") == "gl", "the first Esc closes the list only"
+            pg.press("#askin", "Escape"); wait_for_js(pg, "window.__ans === null")      # in a dialog the second Esc closes the dialog: everything closes with Esc
         step("the question dialog: a pick fills the field, the next Enter answers", question_dialog)
     r.close()
 except Exception as e:

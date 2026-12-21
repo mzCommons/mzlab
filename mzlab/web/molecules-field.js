@@ -6,7 +6,7 @@
 import { search } from "./molecules-archive.js";
 
 // the one combobox of the page (combobox.js, classic script, lazy): top-level await, so `field` stays synchronous for its callers
-await /** @type {any} */ (window).loadScript("combobox.js");
+if (typeof window !== "undefined" && /** @type {any} */ (window).loadScript) await /** @type {any} */ (window).loadScript("combobox.js");      // not in a test of pure helpers under Node
 
 /** @typedef {import("./molecules-archive.js").Found} Found */
 /**

@@ -16,7 +16,7 @@ The component has no reading logic. The caller gives the rows; what a text means
 ## Keys (the same everywhere)
 - ↑ ↓ move the mark and wrap round. With the list closed they open it.
 - Enter uses the marked row. With no marked row the key goes on to the page (the dialog, the Draw button).
-- Esc closes the list only. A second Esc clears the field. The search box keeps its own Esc: it closes the whole box (`before` hook).
+- Esc closes the list only. A second Esc clears the field. In a `<dialog>` the second Esc closes the dialog instead (owner's rule: everything closes with Esc; `clearOnEsc` overrides). The search box keeps its own Esc: it closes the whole box (`before` hook).
 - Tab accepts the marked row and the focus stays in the field. The search box uses `tab: "mark"`: Tab and Shift+Tab move the mark, because a pick there runs a command.
 - A click or a tap on a row picks it; the field keeps the focus.
 

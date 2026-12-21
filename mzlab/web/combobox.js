@@ -4,7 +4,8 @@
 // Used by the search box (paletta.js), the question dialog and the names under the formula fields (explore.js ask, iso-form.js, xic-nomi.js),
 // the molecule search (molecules-field.js) and Quick draw on top of it. Lazy: loadScript("combobox.js"). Guide: docs/agenti/combobox.md.
 // The caller gives the rows (`rows` for a text, or `query` that may push them with `show`); the component has no reading logic: what a text is stays in Rust.
-// Same keys everywhere: ↑ ↓ move (round), Enter uses the marked row, Esc closes the list only (a second Esc clears the field), Tab accepts the marked row.
+// Same keys everywhere: ↑ ↓ move (round), Enter uses the marked row, Esc closes the list only (a second Esc clears the field; in a dialog it closes the dialog:
+// everything closes with Esc), Tab accepts the marked row.
 // One state object `s` per field; the functions below are small and take it first.
 
 const CB_HIST_N = 10, CB_HIST_KEY = "mzlab.combo.";
@@ -158,7 +159,7 @@ function cbKey(/** @type {CbState} */ s, /** @type {KeyboardEvent} */ e) {
     if (s.busy) s.last.then(() => cbPick(s, s.at)); else cbPick(s, s.at);      // a fast typist: the rows of the last key first
   } else if (e.key === "Escape") {
     if (!s.ul.hidden) { eat(); cbClose(s); s.live.textContent = ""; }
-    else if (input.value && o.clearOnEsc !== false) { eat(); input.value = ""; cbError(s, null); cbChip(s, ""); input.dispatchEvent(new Event("input", { bubbles: true })); }
+    else if (input.value && (o.clearOnEsc ?? !input.closest("dialog"))) { eat(); input.value = ""; cbError(s, null); cbChip(s, ""); input.dispatchEvent(new Event("input", { bubbles: true })); }
   } else if (e.key === "Tab" && open) {
     if (o.tab === "mark") { eat(); cbMark(s, s.at + (e.shiftKey ? -1 : 1)); }
     else if (s.at >= 0) { eat(); cbPick(s, s.at); }
