@@ -13,7 +13,7 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 # innerHTML = "…" makes one fake row per data-up (its text, title, bar and label as one() wrote them) and the count line if there is one; reading it back is counted
 SETUP = r"""
 const log = { writes: 0, reads: 0 };
-const el = () => { const n = { attrs: {}, style: {}, dataset: {}, textContent: "", title: "", getAttribute: k => n.attrs[k] ?? null, setAttribute: (k, v) => { n.attrs[k] = String(v); },
+const el = () => { const n = { attrs: {}, style: {}, dataset: {}, textContent: "", title: "", getAttribute: k => n.attrs[k] ?? null, removeAttribute: k => { delete n.attrs[k]; }, setAttribute: (k, v) => { n.attrs[k] = String(v); },
   querySelector: () => null, querySelectorAll: () => [] }; return n; };
 const unesc = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const box = el(); box.id = "fl-up"; let html = "", kids = [], cnt = null;
@@ -75,3 +75,11 @@ def test_a_new_row_or_a_failure_writes_the_box_again():
 def test_a_new_percent_from_the_loading_fills_its_row_only():
     out = run("""UPROWS.paint(); a.pc = 70; CONVROWS.fill(a); log.now = row("a.mzML").bar.attrs["aria-valuenow"]; UPROWS.paint();""")
     assert out == {"writes": 1, "reads": 0, "now": "70"}
+
+
+@needs_node
+def test_unknown_total_is_not_zero_percent():
+    out = run("""UPROWS.paint(); a.pc = null; CONVROWS.fill(a);
+    log.unknown = row("a.mzML").bar.getAttribute("aria-valuenow");
+    a.pc = 0; CONVROWS.fill(a); log.zero = row("a.mzML").bar.getAttribute("aria-valuenow");""")
+    assert out["unknown"] is None and out["zero"] == "0"

@@ -10,6 +10,8 @@ use crate::statref::{noise_rule, reference_difference, spearman, RefIn, RefOpts}
 
 pub use crate::statcmp_plan::plan;
 
+pub mod fileresp;
+
 /// The rules in the order they are tried; the first that matches decides (written to `choices` and to the schema).
 pub const RULES: &str = "1 no_signal: max_treated <= pseudocount; 2 blank_artefact: ratio_blank < factor (blank_level) or blank_rho >= rho_min with the blank maximum above the pseudocount (blank_rises); 3 candidate: absent_in_reference or ratio_ref >= factor (above_reference); 4 decreasing: ratio_ref <= 1/factor (below_reference) or shape falls (falls); 5 unchanged";
 
@@ -51,6 +53,8 @@ pub struct CmpOpts {
     pub pseudo: Option<f64>,
     pub floor: Option<f64>,
     pub rho_min: Option<f64>,
+    /// The band of the response of a file (`fileresp`): a file under it or over its inverse is named in `warnings` (default 0.5).
+    pub response_band: Option<f64>,
     /// The noise area of the window of every row (counts x seconds, NaN = not measured) and how it was measured: the pseudocount of each row.
     pub row_noise: Option<(Vec<f64>, String)>,
 }
@@ -160,6 +164,7 @@ fn header(
         .put("pseudocount_origin", text(origin))
         .n("floor", p.floor)
         .n("rho_min", p.rho_min)
+        .n("response_band", p.response_band)
         .done();
     let mut choices = p.choices.clone();
     let owned;
@@ -373,7 +378,13 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         changed,
         median_pc,
     });
-    let (roles_v, params, choices) = header(inp, o, &p, pc, &origin, noise);
+    let (roles_v, params, mut choices) = header(inp, o, &p, pc, &origin, noise);
+    // the files of the series (reference and treated, never the blank): evidence only, nothing below uses it
+    let used: Vec<usize> = (0..inp.names.len())
+        .filter(|i| p.reference.contains(i) || p.treated.contains(i))
+        .collect();
+    let ev = fileresp::evidence(inp.matrix, inp.names, &used, p.response_band);
+    choices.push(choice("file_response", ev.value, &ev.reason));
     let cnt = CLASSES
         .iter()
         .zip(counts)
@@ -385,6 +396,7 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         .put("roles", roles_v)
         .put("params", params)
         .put("choices", Value::Arr(choices))
+        .put("warnings", Value::Arr(ev.warnings))
         .put("counts", cnt)
         .put("rows", Value::Arr(rows))
         .done())

@@ -19,7 +19,7 @@ on:
     inputs:
       solo:
         description: "e2e to run (comma separated)"
-        default: "e2e13,e2e_avvio,e2e_mzidx,e2e_infusione_grafo,e2e_indice_parallelo,e2e_rust,e2e_lr,e2e_wiff,e2e_agilent,e2e_lettori_modulo,e2e_metodo,e2e_picchi_qualita,e2e_progressivo,e2e_libreria_wasm,e2e_libreria_cartella,e2e_libreria_scarica,e2e_untarget,e2e_identita,e2e_pipeline,e2e_pipeline_nominal"
+        default: "e2e13,e2e_avvio,e2e_mzidx,e2e_infusione_grafo,e2e_indice_parallelo,e2e_rust,e2e_lr,e2e_wiff,e2e_agilent,e2e_lettori_modulo,e2e_zero_egress,e2e_metodo,e2e_picchi_qualita,e2e_progressivo,e2e_libreria_wasm,e2e_libreria_cartella,e2e_libreria_scarica,e2e_untarget,e2e_identita,e2e_pipeline,e2e_pipeline_nominal"
 
 permissions:
   contents: read
@@ -390,7 +390,7 @@ jobs:
           python3 tools/build_site.py --build-json      # the service worker's manifest must list the .wasm now in place
       - name: e2e on the built site
         env:
-          SOLO: ${{ inputs.solo || 'e2e13,e2e_avvio,e2e_mzidx,e2e_infusione_grafo,e2e_indice_parallelo,e2e_rust,e2e_lr,e2e_wiff,e2e_agilent,e2e_lettori_modulo,e2e_metodo,e2e_picchi_qualita,e2e_progressivo,e2e_libreria_wasm,e2e_libreria_cartella,e2e_libreria_scarica,e2e_untarget,e2e_identita,e2e_pipeline,e2e_pipeline_nominal,e2e_flow_motore,e2e_flow_msn,e2e_msn_un_clic,e2e_flow_live,e2e_flow_web_plausible,e2e_flow_web_rtpredict,e2e_flow_web_lookup,e2e_flow_web_quant,e2e_flow_web_uv,e2e_llm,e2e_name_by' }}
+          SOLO: ${{ inputs.solo || 'e2e13,e2e_avvio,e2e_mzidx,e2e_infusione_grafo,e2e_indice_parallelo,e2e_rust,e2e_lr,e2e_wiff,e2e_agilent,e2e_lettori_modulo,e2e_zero_egress,e2e_metodo,e2e_picchi_qualita,e2e_progressivo,e2e_libreria_wasm,e2e_libreria_cartella,e2e_libreria_scarica,e2e_untarget,e2e_identita,e2e_pipeline,e2e_pipeline_nominal,e2e_flow_motore,e2e_flow_msn,e2e_msn_un_clic,e2e_flow_live,e2e_flow_web_plausible,e2e_flow_web_rtpredict,e2e_flow_web_lookup,e2e_flow_web_quant,e2e_flow_web_uv,e2e_llm,e2e_name_by' }}
         run: |
           ls -l site/static/wasm/*.wasm | awk '{print "motore .wasm:", $5, "bytes"}'
           python tools/verifica.py --smoke --browser chromium --only "$SOLO"

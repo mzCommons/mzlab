@@ -84,12 +84,15 @@ fn same(dir: &Path, name: &str) -> usize {
             );
             checked += 1;
         }
-        // the BPC is listed only after the mzML writer has gone through the scans (`extra_scansione`): this test reads them one by one
+        // the BPC of the scans is listed only after the mzML writer has gone through them (`extra_scansione`): this test reads them one by one; the one of the
+        // MRM blocks is listed at once
         let listed = l.chromatograms(c).unwrap();
         let chroms: Vec<_> = run
             .chromatograms
             .iter()
-            .filter(|c| c.kind != mzlab_core::mzml::ChromKind::Bpc)
+            .filter(|c| {
+                c.kind != mzlab_core::mzml::ChromKind::Bpc || listed.iter().any(|h| h.id == c.id)
+            })
             .collect();
         assert_eq!(listed.len(), chroms.len(), "{name}/{s}: chromatograms");
         for want in chroms {

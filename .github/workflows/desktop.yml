@@ -96,6 +96,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_peaks.py
       - name: The app follows the system's contrast and motion; the window buttons are named, reachable by Tab and axe-clean
         run: python crates/mzlab-desktop/tests/e2e_shim_a11y.py
+      - name: The header is the title bar (free space drags the window, controls keep their click, double click zooms, not in full screen)
+        run: python crates/mzlab-desktop/tests/e2e_shim_titlebar.py
 
   plan:
     name: plan

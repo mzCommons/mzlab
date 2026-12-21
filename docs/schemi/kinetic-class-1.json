@@ -4,7 +4,7 @@
   "title": "kinetic-class/1: the kinetic class of every feature",
   "description": "The output of the Flow step `table.kinetic_class@1` (run it with `mzlab-cli flow run`, `--set INSTANCE.NAME=VALUE` for the parameters), byte for byte what the browser writes. Each feature of a time-course table gets a class per condition (the series of the samples file) and one for the row: bell, rising, decreasing or background. It sorts and never removes a row; the rows keep the order of the table. A time that was not acquired is never read as 0, a treated point is the mean of its replicates (n is given), a control level is the maximum of its columns as in `table.compare`, and a ratio is (x + pseudocount) / (y + pseudocount). Every default taken is in `choices`, with the rule text. Code: crates/mzlab-feat/src/flow_kinetic_class.rs, crates/mzlab-feat/src/flow_kinetic_class_cells.rs.",
   "type": "object",
-  "required": ["schema", "table", "params", "choices", "conditions", "counts", "rows"],
+  "required": ["schema", "table", "params", "choices", "warnings", "conditions", "counts", "rows"],
   "properties": {
     "schema": {"const": "kinetic-class/1"},
     "table": {
@@ -21,7 +21,7 @@
     "params": {
       "type": "object",
       "description": "The values used. The pseudocount is in the unit of the quantity; its origin is given (--set pseudocount), blanks (3 x the median of the positive blank values), reference (the same on the T0 columns) or floor.",
-      "required": ["quantity", "factor", "pseudocount", "pseudocount_origin", "floor", "drop", "n_boot"],
+      "required": ["quantity", "factor", "pseudocount", "pseudocount_origin", "floor", "drop", "response_band", "n_boot"],
       "properties": {
         "quantity": {"enum": ["area", "height"]},
         "factor": {"type": "number", "description": "The ratio a feature must reach against T0, the blank and the dark control (default: the factor of table.compare)."},
@@ -29,6 +29,7 @@
         "pseudocount_origin": {"enum": ["given", "blanks", "reference", "floor"]},
         "floor": {"type": "number"},
         "drop": {"type": "number", "description": "A course that peaks inside the series and ends at or below this fraction of its peak is a bell (default: the fall of table.compare)."},
+        "response_band": {"type": "number", "description": "A file whose response is under this, or over its inverse, is named in warnings (default 0.5)."},
         "n_boot": {"type": "integer", "description": "Bootstrap resamples of the interval of t1/2 (the seed is fixed)."}
       }
     },
@@ -39,6 +40,27 @@
         "type": "object",
         "required": ["key", "value", "reason"],
         "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "One message ({key: warn.fileResponse, params: {file, response, state, band}}) for every file of the series whose response is outside the band: the median, over the ions present in every file, of its value over the median of that ion across the files. Evidence only: nothing is normalised. The value of every file is in `choices` (key file_response).",
+      "items": {
+        "type": "object",
+        "required": ["key", "params"],
+        "properties": {
+          "key": {"const": "warn.fileResponse"},
+          "params": {
+            "type": "object",
+            "required": ["file", "response", "state", "band"],
+            "properties": {
+              "file": {"type": "string"},
+              "response": {"type": "number"},
+              "state": {"enum": ["low", "high"]},
+              "band": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+            }
+          }
+        }
       }
     },
     "conditions": {

@@ -2,7 +2,7 @@
 //! and the chromatograms are those of `chromatograms.rs` (a TIC per experiment, SRM / SIM per transition or ion, BPC of a full scan).
 
 #[cfg(not(feature = "estesi"))]
-use super::chromatograms::Blocks;
+use super::chromatograms::{Blocks, RowBase};
 use super::{scan, Wiff};
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -128,37 +128,39 @@ impl Wiff {
     ) -> Result<Vec<Chromatogram>> {
         let mut blocks = Blocks::new(self.experiments.len().max(1));
         let (mut n, mut tally) = (0, scan::Tally::default());
-        for r in self.records.iter().filter(|r| !r.cut(self.scan_len)) {
+        for (i, r) in self
+            .records
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| !r.cut(self.scan_len))
+        {
             let block = scan::read_block(scan, self.scan_len, r, Some(&mut tally))?;
             if let scan::Block::Scan(p) = block {
                 if p.mz.is_empty() {
-                    if self.whole_rows(r.experiment) {
-                        blocks.add_empty(self.slot(r.experiment), r);
+                    if self.has_tic(r.experiment) {
+                        blocks.add_empty(i, r);
                     }
                     continue;
                 }
                 if self.has_tic(r.experiment) {
-                    blocks.add_tic(
-                        self.slot(r.experiment),
-                        r,
-                        p.intensity.iter().copied().reduce(f64::max),
-                    );
+                    blocks.add_row(i, r, p.intensity.iter().copied().reduce(f64::max));
                 }
                 on(self.spectrum_of(n, r, p))?;
                 n += 1;
-            } else if matches!(block, scan::Block::Damaged)
-                || self.scan_experiment(r.experiment)
-                || r.size == 0
-            {
+            } else if matches!(block, scan::Block::Damaged) {
                 continue;
+            } else if self.scan_experiment(r.experiment) || r.size == 0 {
+                if r.size == 0 && self.gives_rows(r.experiment) {
+                    blocks.add_empty(i, r);
+                }
             } else if let Some(v) =
                 blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
             {
-                blocks.add_dense(r, v);
+                blocks.add_dense(i, r, v);
             }
         }
         tally.check()?;
-        Ok(self.chromatograms_of(blocks))
+        Ok(self.chromatograms_of(blocks).0)
     }
 
     /// The precursor m/z of the scan of record `r`: the one the survey picked in that cycle when the sample is IDA (`DDERealTimeData`, a slot not triggered
@@ -215,7 +217,7 @@ impl Wiff {
         &self,
         scan: &mut R,
         counts: Option<&[Option<u32>]>,
-    ) -> Result<(Vec<Chromatogram>, super::chromatograms::Cycles)> {
+    ) -> Result<(Vec<Chromatogram>, super::chromatograms::Cycles, RowBase)> {
         let mut blocks = Blocks::new(self.experiments.len().max(1));
         for (i, r) in self
             .records
@@ -229,22 +231,26 @@ impl Wiff {
             };
             if let Some(count) = count {
                 if count > 0 && self.has_tic(r.experiment) {
-                    blocks.add_tic(self.slot(r.experiment), r, None);
-                } else if count == 0 && self.whole_rows(r.experiment) {
-                    blocks.add_empty(self.slot(r.experiment), r);
+                    blocks.add_row(i, r, None);
+                } else if count == 0 && self.has_tic(r.experiment) {
+                    blocks.add_empty(i, r);
                 }
                 continue;
             }
             if self.scan_experiment(r.experiment) || r.size == 0 {
+                if r.size == 0 && self.gives_rows(r.experiment) {
+                    blocks.add_empty(i, r);
+                }
                 continue;
             }
             if let Some(v) = blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
             {
-                blocks.add_dense(r, v);
+                blocks.add_dense(i, r, v);
             }
         }
         let cycles = blocks.cycles;
-        Ok((self.chromatograms_of(blocks), cycles))
+        let (chroms, base) = self.chromatograms_of(blocks);
+        Ok((chroms, cycles, base))
     }
 
     /// How many spectra `visit` will give (reads the head of each block only).
@@ -336,12 +342,10 @@ fn dense_mrm<R: ReadAt>(
 /// A dense MRM block: a point of the TIC of its experiment and one of each of its transitions.
 #[cfg(not(feature = "estesi"))]
 impl Blocks {
-    fn add_dense(&mut self, r: &super::Record, v: Vec<f64>) {
+    fn add_dense(&mut self, rec: usize, r: &super::Record, v: Vec<f64>) {
         let Some(e) = self.experiments.get_mut(r.experiment) else {
             return;
         };
-        e.time.push(r.time_min);
-        e.tic.push(r.tic);
         if e.cols.len() < v.len() {
             e.cols.resize_with(v.len(), Default::default);
         }
@@ -351,7 +355,7 @@ impl Blocks {
             col.0.push(r.time_min);
             col.1.push(x);
         }
-        e.bpc.push(if top.is_finite() { top } else { 0.0 });
+        self.add_row(rec, r, Some(if top.is_finite() { top } else { 0.0 }));
     }
 }
 

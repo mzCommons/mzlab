@@ -195,6 +195,8 @@ pub struct MatchResult {
     pub polymer: Option<polymer::Series>,
     /// What tells the compounds named in `compare` apart (`compare.rs`).
     pub compare: Option<compare::Compare>,
+    /// Warning flags under the best compound when the request asked (`flags.rs`).
+    pub flags: Option<flags::Flags>,
 }
 
 impl MatchResult {
@@ -211,6 +213,7 @@ impl MatchResult {
             query_it: Vec::new(),
             polymer: None,
             compare: None,
+            flags: None,
         }
     }
 }
@@ -400,6 +403,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         query_it: q.spec.it.clone(),
         polymer: None,
         compare: None,
+        flags: None,
     })
 }
 
@@ -499,6 +503,7 @@ pub(crate) mod compare;
 pub(crate) mod contam;
 pub(crate) mod delta;
 mod ei;
+pub(crate) mod flags;
 mod json;
 pub(crate) mod polymer;
 mod rthint;

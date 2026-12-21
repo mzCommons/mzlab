@@ -23,6 +23,8 @@ I18N.add("en", {
   "quit.areas.failed": "{area} could not be saved. Finish its form, or choose Don't save.",
   "nb.lost.area": "Notebook",
   "nb.lost.text": "Your latest changes are not saved. The browser storage did not take them. Keep this tab open, export what you need, then try again.",
+  "nb.lost.copy": "Download notebook JSON",
+  "nb.lost.copyFailed": "Could not download. Keep this tab open.",
   "nb.lost.retry": "Try again",
   "nb.lost.still": "Still not saved.",
   "selfupdate.busy": "{n} jobs are running ({what}). Installing now stops them.",

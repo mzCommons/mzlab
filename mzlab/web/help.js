@@ -82,7 +82,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
         </details>
         ${window.MZLAB_DESKTOP ? "" : link("download", I18N.t("help.header.download"), repo+"/releases/latest")}
       </section>
-      <div class="ifoot">${I18N.t("help.header.legal")}<div>${I18N.t("help.header.licence")} <span>·</span> <a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></div></div>`;
+      <div class="ifoot"><span>${I18N.t("help.header.legal")}</span><span>${I18N.t("help.header.licence")}</span><a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></div>`;
   }
   let cur = null;
   const close = () => {

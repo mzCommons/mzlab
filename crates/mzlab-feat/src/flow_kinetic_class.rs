@@ -11,6 +11,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{floats, int, num, opt, text, write, Obj};
+use mzlab_core::statcmp::fileresp::{self, band_ok, Evidence, BAND};
 use mzlab_core::statref::{noise_pseudocount, noise_rule, RefOpts, FLOOR};
 
 const CLASSES: [&str; 4] = ["bell", "rising", "decreasing", "background"];
@@ -115,6 +116,7 @@ pub(crate) struct Opts {
     pub(crate) floor: f64,
     pub(crate) pseudo: Option<f64>,
     pub(crate) drop: f64,
+    pub(crate) band: f64,
 }
 
 pub(crate) fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
@@ -127,6 +129,7 @@ pub(crate) fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
         floor: number(params, "floor").unwrap_or(FLOOR),
         pseudo: number(params, "pseudocount"),
         drop: number(params, "drop").unwrap_or(RefOpts::default().drop),
+        band: number(params, "response_band").unwrap_or(BAND),
     };
     let bad = o.quantity != "area" && o.quantity != "height"
         || o.factor.is_nan()
@@ -134,10 +137,11 @@ pub(crate) fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
         || o.floor.is_nan()
         || o.floor < 0.0
         || o.pseudo.is_some_and(|p| p.is_nan() || p < 0.0)
-        || !(0.0..=1.0).contains(&o.drop);
+        || !(0.0..=1.0).contains(&o.drop)
+        || !band_ok(o.band);
     if bad {
         return Err(Error::new("err.compare.param")
-            .with("detail", "quantity must be area or height, the factor > 0, the floor and the pseudocount >= 0, the drop between 0 and 1"));
+            .with("detail", "quantity must be area or height, the factor > 0, the floor and the pseudocount >= 0, the drop between 0 and 1, the response band above 0 and at most 1"));
     }
     Ok(o)
 }
@@ -151,6 +155,8 @@ pub(crate) struct Classified {
     /// The pseudocount of each row and how it was measured, with the noise rule.
     pub(crate) row_pc: Option<(Vec<f64>, String)>,
     pub(crate) cells: Vec<Vec<Cell>>,
+    /// The columns of the series (treated and time-0 files, never a blank or a dark control): the files whose response is measured.
+    pub(crate) used: Vec<usize>,
 }
 
 pub(crate) fn classify(
@@ -195,6 +201,9 @@ pub(crate) fn classify(
             row_pc = Some((per_row, note));
         }
     }
+    let used: Vec<usize> = (0..cols.len())
+        .filter(|&i| matches!(cols[i].role.as_str(), "t0" | "sample"))
+        .collect();
     let cells = l
         .matrix
         .iter()
@@ -214,6 +223,7 @@ pub(crate) fn classify(
         pc,
         row_pc,
         cells,
+        used,
     })
 }
 
@@ -231,6 +241,7 @@ pub fn kinetic_class_text(
         pc,
         row_pc,
         cells,
+        used,
     } = classify(params, name, table, samples)?;
     let mut counts = vec![[0i64; 4]; conds.len()];
     let mut totals = [0i64; 4];
@@ -262,8 +273,9 @@ pub fn kinetic_class_text(
         }
         None => None,
     };
+    let ev = fileresp::evidence(&l.matrix, &l.names, &used, o.band);
     Ok(write(&report(
-        &o, &l, name, table, pc, &conds, &counts, totals, rows, noise,
+        &o, &l, name, table, pc, &conds, &counts, totals, rows, noise, ev,
     )))
 }
 
@@ -306,6 +318,7 @@ fn report(
     totals: [i64; 4],
     rows: Vec<Value>,
     noise: Option<String>,
+    ev: Evidence,
 ) -> Value {
     let params = Obj::new()
         .put("quantity", text(&o.quantity))
@@ -314,6 +327,7 @@ fn report(
         .put("pseudocount_origin", text(pc.1))
         .n("floor", o.floor)
         .n("drop", o.drop)
+        .n("response_band", o.band)
         .i("n_boot", N_BOOT as i64)
         .done();
     let mut choices = Vec::new();
@@ -322,6 +336,7 @@ fn report(
         ("factor", o.factor != 3.0, num(3.0), "the factor of table.compare: the ratio a feature must reach against T0, the blank and the dark control"),
         ("floor", o.floor != FLOOR, num(FLOOR), "smallest estimated pseudocount, in the unit of the quantity"),
         ("drop", o.drop != RefOpts::default().drop, num(RefOpts::default().drop), "the fall of a rise and fall of table.compare: the end at or below this fraction of the peak"),
+        ("response_band", o.band != BAND, num(BAND), "a file whose response is under this or over its inverse is named in warnings"),
     ] {
         if !set {
             choices.push(choice(key, v, &format!("default; {why}")));
@@ -338,6 +353,7 @@ fn report(
     choices.push(choice("level_statistic", text("max"), "default; a control level is the maximum of its columns, as in table.compare; a treated point is the mean of its replicates"));
     choices.push(choice("class_rules", text(CLASS_RULES), "fixed rules; the shape is the AICc best of formation, rise_fall, flat and decay; nothing is removed"));
     choices.push(choice("row_class", text(ROW_RULE), "fixed rule"));
+    choices.push(choice("file_response", ev.value, &ev.reason));
     let cnt = CLASSES
         .iter()
         .zip(totals)
@@ -361,6 +377,7 @@ fn report(
         )
         .put("params", params)
         .put("choices", Value::Arr(choices))
+        .put("warnings", Value::Arr(ev.warnings))
         .put("conditions", Value::Arr(conditions))
         .put("counts", cnt)
         .put("rows", Value::Arr(rows))

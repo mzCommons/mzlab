@@ -147,7 +147,7 @@ const LISTE_TARGET = (function() {
     return `<tr data-m-idx="${idx}" style="cursor:pointer" title="${I18N.t("lst.tgt.row.tip", { rt: m.rt_apex.toFixed(2) })}">
       <td><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:calc(11px*var(--tz,1));${badgeStyle}">${EH(m.proposal)}</span></td>
       <td><b>${EH(m.name_en)}</b></td>
-      <td class="font-mono">${EH(m.neutral_formula) || "&ndash;"}</td>
+      <td class="font-mono">${m.neutral_formula ? window.fmtFormula(m.neutral_formula) : "&ndash;"}</td>
       <td>${EH(m.adduct)}</td>
       <td class="num font-mono">${m.target_mz.toFixed(4)}</td>
       <td class="num font-mono">${m.observed_mz.toFixed(4)}</td>

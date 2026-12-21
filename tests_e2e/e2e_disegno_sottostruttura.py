@@ -32,7 +32,7 @@ try:
 
         def search():
             busy = pg.evaluate("I18N.t('draw.sub.busy')")
-            pg.click("#sub-run")
+            open_editor(pg); pg.click("#sub-run")
             pg.wait_for_function(f"(() => {{ const s = document.querySelector('#sub-status').textContent; return s && s !== {json.dumps(busy)}; }})()", timeout=60000)
             return pg.inner_text("#sub-status")
 
@@ -42,7 +42,7 @@ try:
             row = menu_row("sub-find-whole")
             assert row.count() == 1 and pg.locator("#ctx [data-row=sub-find-sel]").count() == 0, pg.inner_text("#ctx")
             row.click()
-            assert pg.locator("#sub-card").is_visible()
+            open_editor(pg); assert pg.locator("#sub-card").is_visible()
             assert pg.inner_text("#sub-query") == pg.evaluate("I18N.t('draw.sub.query.whole', {n: 7})"), pg.inner_text("#sub-query")
             pg.wait_for_function("document.activeElement && document.activeElement.id === 'sub-run'", timeout=5000)   # focused after the fold header
             text = search()
@@ -58,7 +58,7 @@ try:
         def show_and_back():
             li = pg.locator("#sub-list li").filter(has_text="acetaminophen").first
             pg.evaluate("window.__cleared = []; document.addEventListener('mzlab-ev-cleared', e => window.__cleared.push(e.detail.atoms))")
-            li.locator(".sub-show").click()
+            open_editor(pg); li.locator(".sub-show").click()
             pg.wait_for_function("!document.querySelector('#sub-back').hidden", timeout=20000)
             n = pg.evaluate(f"{KJ}.editor.struct().atoms.size")
             sel = pg.evaluate(f"({KJ}.editor.selection() || {{}})")
@@ -66,7 +66,7 @@ try:
             painted = f"{KJ}.editor.highlights.getAll().map(x => x.highlight || x).map(x => [(x.atoms || []).length, (x.bonds || []).length])"
             pg.wait_for_function(f"JSON.stringify({painted}) === '[[7,7]]'", timeout=20000)    # the moiety coloured too (disegno-evidenza.js)
             assert pg.locator("#ev-card").is_visible()
-            pg.click("#sub-back")
+            open_editor(pg); pg.click("#sub-back")
             pg.wait_for_function("document.querySelector('#sub-back').hidden", timeout=20000)
             pg.wait_for_function("window.__cleared.length > 0", timeout=20000)
             assert pg.evaluate("window.__cleared") == [7], pg.evaluate("window.__cleared")   # cleared by «Back» (the phenol), never by painting
@@ -76,7 +76,7 @@ try:
         step("«Show» draws acetaminophen with the 7 matched atoms and 7 bonds selected and coloured; «Back» restores the phenol, uncoloured", show_and_back)
 
         def data_table():
-            pg.click("#sub-table")
+            open_editor(pg); pg.click("#sub-table")
             pg.wait_for_selector("dialog[open] table, .modal table", timeout=10000)
             cap = pg.evaluate("I18N.t('draw.sub.table.caption', {list: I18N.t('draw.sub.source.cat')})")
             assert pg.locator("table caption").filter(has_text=cap).count() >= 1

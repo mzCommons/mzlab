@@ -18,5 +18,5 @@ const OUT = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" 
 
 /** The libraries the site does not offer ready, as rows for the one list of the window: name, address, tooltip with the exact file. */
 export async function rows(/** @type {string[]} */ readyIds = []) {      // a library the catalogue already offers is not repeated as a link
-  return LINKS.filter(l => !readyIds.some(r => r === l.id || r.startsWith(l.id + "-"))).map(l => ({ name: l.name, url: l.url, out: OUT, tip: `${t(l.key || "lib.web.get", { file: l.file })}\n${t(`lib.web.why.${l.id}`)} · ${l.license}` }));
+  return LINKS.filter(l => !readyIds.some(r => r === l.id || r.startsWith(l.id + "-"))).map(l => ({ name: l.name, url: l.url, out: OUT, why: t(`lib.web.why.${l.id}`), tip: `${t(l.key || "lib.web.get", { file: l.file })}\n${t(`lib.web.why.${l.id}`)} · ${l.license}` }));
 }

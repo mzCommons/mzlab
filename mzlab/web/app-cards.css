@@ -57,10 +57,9 @@ button.imp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var
 .newinfo .answers{margin:5px 0 5px 19px;padding-left:5px;border-left:1px solid var(--line)}
 .newinfo .answers .ir{padding:7px 8px;gap:10px;font-size:calc(12.5px * var(--tz,1.12))}
 .newinfo .answers svg:first-child{width:16px}
-.newinfo .ifoot{padding:13px 20px 16px;color:var(--muted);font-size:calc(11.61px * var(--tz,1.12));line-height:1.5}
-.newinfo .ifoot div{margin-top:7px}
-.newinfo .ifoot span{margin:0 5px}
-.newinfo .ifoot a{color:var(--accent)}
+.newinfo .ifoot{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;padding:10px 20px 12px;color:var(--muted);font-size:calc(11px * var(--tz,1.12));line-height:1.5}
+.newinfo .ifoot>:not(:last-child)::after{content:"·";margin-inline:.4em}
+.newinfo .ifoot a{display:inline-flex;align-items:center;min-height:24px;color:var(--accent)}
 @media(pointer:coarse){.newinfo .ir{min-height:46px}}
 
 #helppop.newinfo>div:last-child{padding-right:0}

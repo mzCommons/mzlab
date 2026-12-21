@@ -371,3 +371,109 @@ fn a_peg_ladder_in_the_query_is_flagged_only_when_asked() {
     assert!(!String::from_utf8_lossy(&o.stdout).contains("\"polymer\""));
     assert_ne!(go(&["--set", "polymers=maybe"]).code, 0);
 }
+
+/// A file of one survey scan (level 1) and one MS2 scan at the same time.
+fn with_survey(
+    tag: &str,
+    name: &str,
+    survey: &[(f64, f32)],
+    ms2: Option<&[(f64, f32)]>,
+) -> (std::path::PathBuf, String) {
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
+    let d = crate::extract::tests::dir(tag);
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(1 + usize::from(ms2.is_some())).unwrap();
+    let one = |k: usize, level: u8, peaks: &[(f64, f32)]| mzlab_core::mzml::Spectrum {
+        index: k,
+        id: format!("scan={}", k + 1),
+        level,
+        rt: 1.0,
+        polarity: 1,
+        profile: false,
+        filter: if level == 1 {
+            "ITMS + c ESI Full ms [50.00-400.00]".into()
+        } else {
+            "ITMS + c ESI d Full ms2 200.00@cid25.00 [50.00-300.00]".into()
+        },
+        precursor: (level == 2).then_some(200.0),
+        mz: peaks.iter().map(|p| p.0).collect(),
+        intensity: peaks.iter().map(|p| p.1).collect(),
+        ..Default::default()
+    };
+    w.spectrum_with(&one(0, 1, survey), &SpectrumExtra::default())
+        .unwrap();
+    if let Some(p) = ms2 {
+        w.spectrum_with(
+            &one(1, 2, p),
+            &SpectrumExtra {
+                ce: Some(25.0),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = d.join(name);
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    (d, f.to_string_lossy().into_owned())
+}
+
+#[test]
+fn flags_read_the_survey_scan_and_the_blank_of_the_files_and_stay_off_by_default() {
+    let ms2: Vec<(f64, f32)> = MZ.iter().zip(IT).map(|(m, i)| (*m, i as f32)).collect();
+    let (d, file) = with_survey(
+        "matchflags",
+        "q.mzML",
+        &[(200.0, 1000.0), (222.0, 300.0)],
+        Some(&ms2),
+    );
+    let (_, blank) = with_survey("matchflagsb", "b.mzML", &[(200.0, 100.0)], None);
+    library(&d, "alpha.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    let libs = d.to_string_lossy().into_owned();
+    let go = |extra: &[&str]| {
+        let mut a = vec![
+            "spectrum",
+            "match",
+            &file,
+            "--rt",
+            "1",
+            "--lib",
+            &libs,
+            "--set",
+            "tol=0.5,tol_unit=da,frag_da=0.5",
+        ];
+        a.extend_from_slice(extra);
+        run(&a)
+    };
+    let plain = go(&[]);
+    assert_eq!(plain.code, 0, "{}", plain.stderr);
+    assert!(!String::from_utf8_lossy(&plain.stdout).contains("\"flags\""));
+    let o = go(&["--set", "flags=true", "--blank", &blank]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(&o.stdout).unwrap();
+    let f = v.get("flags").expect("flags");
+    let checked: Vec<&str> = f
+        .get("checked")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert_eq!(
+        checked,
+        ["lead", "blank"],
+        "unit resolution runs no adduct check"
+    );
+    let item = &f.get("items").unwrap().arr()[0];
+    assert_eq!(item.get("kind").and_then(Value::str), Some("blank"));
+    assert!((item.get("value").and_then(Value::f64).unwrap() - 0.1).abs() < 1e-9);
+    // a blank that cannot be read is said, and the other checks still run
+    let o = go(&["--set", "flags=true", "--blank", "/nonexistent/b.mzML"]);
+    assert_eq!(o.code, 0);
+    assert!(
+        o.stderr.contains("blank /nonexistent/b.mzML not read"),
+        "{}",
+        o.stderr
+    );
+    assert_ne!(go(&["--set", "flags=maybe"]).code, 0);
+}

@@ -90,7 +90,7 @@ function formulaTable(/** @type {NonNullable<typeof res>} */ rs) {
   return `<div class="qq-scroll"><table class="qq-tab" id="pfas-tab"><thead><tr><th scope="col">ID</th><th scope="col">m/z</th><th scope="col">RT</th><th scope="col">${t("pfas.col.formula")}</th>`
     + `<th scope="col">ppm</th><th scope="col">${t("pfas.col.ncand")}</th><th scope="col">m/C</th><th scope="col">MD/C</th><th scope="col">${t("kmd.col.series")}</th></tr></thead><tbody>`
     + shown.map(r => `<tr data-i="${r.i}" tabindex="0" role="button" aria-label="${eh(t("pfas.row.aria", { mz: fmt(r.mz, 4), rt: fmt(r.rt, 2) }))}"${selRow === r.i ? ' aria-current="true" class="sel"' : ""}>`
-      + `<td class="num">${eh(r.id)}</td><td class="num">${fmt(r.mz, 4)}</td><td class="num">${fmt(r.rt, 2)}</td><td>${eh(r.formula || "–")}</td><td class="num">${fmt(r.ppm, 1)}</td>`
+      + `<td class="num">${eh(r.id)}</td><td class="num">${fmt(r.mz, 4)}</td><td class="num">${fmt(r.rt, 2)}</td><td>${r.formula ? w.fmtFormula(r.formula) : "–"}</td><td class="num">${fmt(r.ppm, 1)}</td>`
       + `<td class="num">${r.nCand || "–"}</td><td class="num">${fmt(r.mc, 3)}</td><td class="num">${fmt(r.mdc, 5)}</td><td class="num">${r.series || "–"}</td></tr>`).join("")
     + `</tbody></table></div>` + (list.length > shown.length ? `<p class="sm">${eh(t("kmd.more", { n: shown.length, m: list.length }))}</p>` : "");
 }

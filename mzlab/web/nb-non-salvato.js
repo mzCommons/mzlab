@@ -8,7 +8,7 @@ import { register, setDirty } from "./dirty-registry.js";
 const W = /** @type {any} */ (window);
 const t = (/** @type {string} */ k) => W.I18N.t(k);
 export const config = { delay: 1500 };       // ms before the notice: most writes are confirmed sooner and the prompt alone is enough
-let lostAt = 0, registered = false, timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), box = /** @type {HTMLElement | null} */ (null);
+let snapshot = "", lostAt = 0, registered = false, timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), box = /** @type {HTMLElement | null} */ (null);
 
 /** @param {string} body the JSON of a notebook write @returns {number} its time stamp `_t`, 1 when it has none */
 const stamp = body => { try { return Number(JSON.parse(body)._t) || 1; } catch (_) { return 1; } };
@@ -28,15 +28,23 @@ function show() {
   d.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:7000;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2)";
   const msg = document.createElement("div"); msg.textContent = t("nb.lost.text");
   const state = document.createElement("div"); state.className = "nbl-state"; state.setAttribute("aria-live", "polite");
-  const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:10px;margin-top:6px;justify-content:flex-end";
+  const bar = document.createElement("div"); bar.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;justify-content:flex-end";
   const again = document.createElement("button"); again.type = "button"; again.textContent = t("nb.lost.retry"); again.onclick = () => { retry(); };
+  const copy = document.createElement("button"); copy.type = "button"; copy.textContent = t("nb.lost.copy");
+  copy.onclick = () => {
+    // Include edits made after the rejected write. Downloading never confirms persistence.
+    try {
+      const current = W.nbMerge(JSON.parse(snapshot));
+      W.saveBlob(new Blob([JSON.stringify(current)], { type: "application/json" }), "mzLab-notebook.json", 30000);
+    } catch (_) { state.textContent = t("nb.lost.copyFailed"); }
+  };
   const close = document.createElement("button"); close.type = "button"; close.textContent = t("update.close"); close.onclick = () => { d.remove(); box = null; };
-  bar.append(again, close); d.append(msg, state, bar); document.body.appendChild(d);
+  bar.append(again, copy, close); d.append(msg, state, bar); document.body.appendChild(d);
 }
 
 /** Neither store holds `body`: arm the guard and, if it lasts, show the notice. */
 export function lost(/** @type {string} */ body) {
-  lostAt = Math.max(lostAt, stamp(body));
+  if (stamp(body) >= lostAt) { snapshot = body; lostAt = stamp(body); }
   if (!registered) { registered = true; register({ id: "notebook", label: t("nb.lost.area"), refresh: async () => lostAt > 0, save: retry }); }
   setDirty("notebook", true);
   if (!timer && !box) timer = setTimeout(show, config.delay);
@@ -45,7 +53,7 @@ export function lost(/** @type {string} */ body) {
 /** A store holds `body`: a later or equal write clears the state (an older answer arriving late does not). */
 export function safe(/** @type {string} */ body) {
   if (!lostAt || stamp(body) < lostAt) return;
-  lostAt = 0; setDirty("notebook", false);
+  snapshot = ""; lostAt = 0; setDirty("notebook", false);
   if (timer) { clearTimeout(timer); timer = null; }
   if (box) { box.remove(); box = null; }
 }
