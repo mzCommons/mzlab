@@ -157,6 +157,7 @@
   },
   "FLOW-CENTROID-VENDOR": {
     "branch": "claude/project-thread-t4yycv",
+    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
     "created": 1797894448,
     "expires": 1797908848,
     "lease": 14400,
