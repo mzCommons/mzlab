@@ -167,6 +167,18 @@
     ],
     "seen": 1797784695
   },
+  "REF-PAIR-CONTROLLER": {
+    "branch": "claude/project-thread-99k2kn",
+    "created": 1797836984,
+    "expires": 1797851384,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_riferimento_esterno.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1797836984
+  },
   "night-5056b": {
     "branch": "claude/night-5056-ident",
     "created": 1797722996,
