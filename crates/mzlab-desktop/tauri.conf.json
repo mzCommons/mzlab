@@ -11,7 +11,7 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'sha256-spQrn9ohjX7jp6WDlcwfD18/xRCAYD1bXvzVunqrK8U=' 'sha256-uksgrBFTM8NPnT5C/J/A1hsTNLFv63EuK9ENSzYjM+s=' 'sha256-xlrFM8gBOMqlqUtzzCcfog+pHom0vGsQ285H5qSsC3Y=' 'sha256-NG594tfmcezjaZqC1ta211KVokflrEYkEebX6pgv2V4=' 'sha256-clkl9EJajEHZ6DOKR4XNH1lZPLg8tSWy7Zhgh44FHTI=' 'sha256-CCDFiW7zADApFVDMyTKbN7u9aZEVdfZw2ij23sk9pIQ=' 'sha256-zcPjP4qjj4gOwL1fV0Abf8HLsIVVBDGpZzze4o7CHJw=' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost blob: https://mzlab-feedback.fedecrista.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'",
+      "csp": "default-src 'self'; script-src 'self' 'sha256-spQrn9ohjX7jp6WDlcwfD18/xRCAYD1bXvzVunqrK8U=' 'sha256-uksgrBFTM8NPnT5C/J/A1hsTNLFv63EuK9ENSzYjM+s=' 'sha256-xlrFM8gBOMqlqUtzzCcfog+pHom0vGsQ285H5qSsC3Y=' 'sha256-NG594tfmcezjaZqC1ta211KVokflrEYkEebX6pgv2V4=' 'sha256-clkl9EJajEHZ6DOKR4XNH1lZPLg8tSWy7Zhgh44FHTI=' 'sha256-CCDFiW7zADApFVDMyTKbN7u9aZEVdfZw2ij23sk9pIQ=' 'sha256-Ptw9isAdWpCATU53w4WLwUb4UeyJsEEexEiKcmpti4Y=' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost blob: https://mzlab-feedback.fedecrista.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'",
       "dangerousDisableAssetCspModification": true
     }
   },
