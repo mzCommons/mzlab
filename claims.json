@@ -82,6 +82,7 @@
   },
   "SCIEX-WASM-WEIGHT": {
     "branch": "claude/sciex-wasm-weight",
+    "checkout": "0bb1306f9664447ab961620355f8e6da",
     "created": 1797868293,
     "expires": 1797897093,
     "lease": 28800,
