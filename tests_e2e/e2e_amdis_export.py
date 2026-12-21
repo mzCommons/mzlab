@@ -50,7 +50,7 @@ try:
             assert "No integrated peak" in why(), why()
         step("a chart without an integrated peak: grey, with the reason", grey_without_peaks)
         def writes_the_library():
-            pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0],f=E.files[s.k];p.ints.push({{id:E.seq++,k:s.k,key:s.key,a:s.x[0],b:s.x[s.x.length-1],name:'Peak A',file:f.label,time:null,panel:p.title}});draw(p)}})()")
+            pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0],f=E.files.find(x=>x.k===s.k);p.ints.push({{id:E.seq++,k:s.k,key:s.key,a:s.x[0],b:s.x[s.x.length-1],name:'Peak A',file:f.label,time:null,panel:p.title}});draw(p)}})()")
             pg.wait_for_function(f"AZIONI.why(AZIONI.get('chrom.exportAmdis'),{ctx}) === ''", timeout=60000)
             with pg.expect_download() as d:
                 pg.evaluate(f"AZIONI.get('chrom.exportAmdis').run({ctx})")

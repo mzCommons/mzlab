@@ -144,7 +144,9 @@
   /** @param {boolean} [low] started by the idle moment, not by a tab: low priority, so a script the page asks for meanwhile (loadScript) goes first */
   async function load(low) {
     const opt = low ? { priority: /** @type {"low"} */ ("low") } : {};
-    const get = async (name, how) => { const r = await fetch(DIR + name, opt); if (!r.ok) throw new Error(name + " missing"); return r[how](); };
+    // a network hiccup (ERR_FAILED under load) on the index or a data file is tried once more, as the scripts below are
+    /** @param {string} name @param {"json"|"text"} how @param {boolean} [again] @returns {Promise<any>} */
+    const get = async (name, how, again) => { try { const r = await fetch(DIR + name, opt); if (!r.ok) throw new Error(name + " missing"); return await r[how](); } catch (e) { if (again) throw e; return get(name, how, true); } };
     const idx = await get("indice.json", "json");
     const early = idx.early || [], js = idx.js || [], names = idx.files || [];
     const files = {};
