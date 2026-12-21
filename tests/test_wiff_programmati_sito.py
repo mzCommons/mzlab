@@ -1,5 +1,5 @@
 """A scheduled-MRM .wiff with no Log (`programmati` of tools/wiff_riferimento.py, synthetic, no laboratory data) on the site: the `probe` of the `sciex` module says
-«variant», so shell.js hands the pair to the module, whose mzML is byte for byte the one `mzlab-cli file convert` writes (one TIC per experiment, the scheduled
+«variant», so shell.js hands the pair to the module, whose mzML is byte for byte the one `mzlab-cli file convert` writes (one TIC for the sample, the scheduled
 transitions without their skip markers, the generic instrument term: no Log names no model). The engine (mzlab-wasm, `build_mzidx_native`) has no .wiff reader and indexes the sparse
 blocks through that module, never reading the markers as intensities. `mrmrado` (tools/wiff_mrm_sparse.py) has sparse blocks but no `sMRM`
 stream in its method: the probe still says «variant» from the blocks themselves. Skipped without cargo, wasm-bindgen or node."""
@@ -56,7 +56,7 @@ def test_the_probe_of_the_module_hands_the_pair_to_the_module(work):
 def test_the_mzml_of_the_module_is_the_one_of_the_cli(work):
     mod, cli = module_and_cli(work, "programmati")
     assert mod == cli
-    assert b"TIC sample=1 period=1 experiment=2" in cli and b" rt=0.5 window=60 " in cli
+    assert b'id="TIC"' in cli and b" rt=0.5 window=60 " in cli
     assert b'accession="MS:1000031" name="instrument model"' in cli and b"MS:1000651" not in cli
 
 

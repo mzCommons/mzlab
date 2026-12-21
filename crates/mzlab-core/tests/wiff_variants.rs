@@ -379,7 +379,7 @@ fn a_full_scan_has_its_tic_and_each_spectrum_the_tic_of_its_header() {
         .zip(nums(&want["bpc"]))
         .all(|(a, b)| close(*a, b)));
     let mut l = readers::open(set(&dir, "totale"), &Limits::sito()).unwrap();
-    // listing the chromatograms decodes no scan: the BPC is there once the writer has gone through the scans
+    // listing the chromatograms decodes no scan: the BPC is listed at once (the indexes of the channels after it count it) and read from the scans when asked
     let ids = |l: &mut dyn readers::Reader| {
         l.chromatograms(0)
             .unwrap()
@@ -387,7 +387,7 @@ fn a_full_scan_has_its_tic_and_each_spectrum_the_tic_of_its_header() {
             .map(|v| v.id)
             .collect::<Vec<_>>()
     };
-    assert_eq!(ids(&mut *l), ["TIC"]);
+    assert_eq!(ids(&mut *l), ["TIC", "BPC"]);
     let xml = String::from_utf8(
         mzlab_core::readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap(),
     )
