@@ -25,6 +25,8 @@ pub struct Cand {
     pub shared: Option<f64>,
     pub dprec: Option<f64>,
     pub nlib: Option<f64>,
+    /// The share of the query's intensity found in the shared peaks (`explained_share` of a `candidates/1` hit); none when the hit does not say.
+    pub explained: Option<f64>,
 }
 
 /// A modified-cosine hit with another precursor mass: a structural analogue.
@@ -309,11 +311,32 @@ fn by_best(p: &Value, e: &Evidence, list: &[Cand], score: &str, res: &mut Assess
         .and_then(Value::str)
         .map_or(f64::NAN, |s| threshold(p, s));
     let provisional = from.and_then(|f| field(best, f)).is_some_and(|v| v >= at);
-    if provisional {
+    let few = !provisional && few_peaks(p, best);
+    if provisional || few {
         res.level = "3a".into();
-        res.why = "provvisorio";
+        res.why = if provisional {
+            "provvisorio"
+        } else {
+            "few_peaks"
+        };
     }
-    provisional
+    provisional || few
+}
+
+/// 3a for a short library entry (rule of `fewPeaks` in `livelli.js`): precursor in tolerance, enough of its peaks found and enough of the query's intensity explained; never 2a.
+/// Without the numbers (a hit with no `library_peaks` or `explained_share`) or without the thresholds in the profile the rule does not apply.
+fn few_peaks(p: &Value, b: &Cand) -> bool {
+    let t = |k: &str| threshold(p, k);
+    let (Some(nlib), Some(explained), Some(shared), Some(ppm)) =
+        (b.nlib, b.explained, b.shared, b.dprec)
+    else {
+        return false;
+    };
+    nlib <= t("few_peaks_max")
+        && shared >= t("few_shared_min")
+        && shared / nlib >= t("few_share_min")
+        && explained >= t("few_explained_min")
+        && ppm.abs() <= t("precursor_ppm_max")
 }
 
 fn text(v: &Value, k: &str) -> String {
@@ -360,6 +383,7 @@ pub(super) fn from_hits(docs: &[Value]) -> Vec<(String, Evidence)> {
                 shared: get("shared"),
                 dprec: get("mass_ppm"),
                 nlib: get("library_peaks"),
+                explained: get("explained_share"),
             });
         }
     }

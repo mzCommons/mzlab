@@ -24,6 +24,7 @@ fn evidence(input: &Value) -> Evidence {
                 shared: num(c, "shared"),
                 dprec: num(c, "dprec"),
                 nlib: num(c, "nlib"),
+                explained: num(c, "explained"),
             })
             .collect(),
         analogs: analogs
@@ -295,4 +296,36 @@ fn the_cli_sets_the_profile_thresholds_back() {
         "2a"
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The Flow reads the intensity share of each hit (`explained_share`) and the peaks of the entry: a short entry whose two strongest query peaks are found reaches 3a `few_peaks`;
+/// the same hit in a spectrum full of other peaks does not (the share is too low), and neither does an older hit without the numbers.
+#[test]
+fn a_short_entry_found_in_the_strongest_peaks_is_3a_few_peaks() {
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"q.mgf","type":"spectra"},{"name":"lib.msp","type":"library"},{"name":"f.json","type":"formulas"}],"steps":[
+        {"id":"m","step":"spectra.match@1","in":{"query":"file:q.mgf","library":"file:lib.msp"},"algorithm":"spectral_entropy","params":{"min_score":0,"min_shared":1}},
+        {"id":"l","step":"annot.level@1","in":{"candidates":"m.hits","formulas":"file:f.json"}}]}"#;
+    let lib = "Name: Short entry\nPrecursorMZ: 261.1344\nPrecursor_type: [M+FA]-\nIon_mode: Negative\nFormula: C11H20O4\nInChIKey: AAAAAAAAAAAAAA-UHFFFAOYSA-N\nNum Peaks: 4\n44.9980 300\n97.0656 100\n125.0971 500\n187.0973 1000\n";
+    let query = |small: usize| {
+        let mut m = String::from("BEGIN IONS\nTITLE=q\nPEPMASS=261.1344\nCHARGE=1-\nRTINSECONDS=60\n187.0975 1000\n125.0971 600\n");
+        for k in 0..small {
+            m += &format!("{}.31 50\n", 60 + 3 * k);
+        }
+        m + "END IONS\n"
+    };
+    for (small, want) in [(12, ("3a", "few_peaks")), (60, ("5", "none"))] {
+        let dir = fixture(&format!("few{small}"));
+        std::fs::write(dir.join("q.mgf"), query(small)).unwrap();
+        std::fs::write(dir.join("lib.msp"), lib).unwrap();
+        std::fs::write(
+            dir.join("f.json"),
+            r#"{"format":"formulas/1","features":[]}"#,
+        )
+        .unwrap();
+        crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
+        assert_eq!(rows(&dir), [("q0".into(), want.0.into(), want.1.into())]);
+        let hits = std::fs::read_to_string(dir.join("work/m.json")).unwrap();
+        assert!(hits.contains("\"explained_share\":"), "{hits}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -293,7 +293,10 @@
    },
    "level": "5",
    "why": "none",
-   "failed": ["prec", "score"]
+   "failed": [
+    "prec",
+    "score"
+   ]
   },
   {
    "name": "two shared peaks and a weak entropy stay L5, with both gates named",
@@ -323,7 +326,10 @@
    },
    "level": "5",
    "why": "none",
-   "failed": ["score", "shared"]
+   "failed": [
+    "score",
+    "shared"
+   ]
   },
   {
    "name": "weak match and a unique formula",
@@ -659,6 +665,162 @@
    },
    "level": "5",
    "why": "empty"
+  },
+  {
+   "name": "few peaks: 2 of 4 library peaks found, 70 % of the intensity explained is L3a, never 2a",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 2,
+      "dprec": -1.4,
+      "lib": "LIB",
+      "nlib": 4,
+      "explained": 0.7
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "3a",
+   "why": "few_peaks",
+   "failed": [
+    "score",
+    "shared"
+   ]
+  },
+  {
+   "name": "few peaks: 40 % of the intensity explained stays L5",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 2,
+      "dprec": -1.4,
+      "lib": "LIB",
+      "nlib": 4,
+      "explained": 0.4
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score",
+    "shared"
+   ]
+  },
+  {
+   "name": "few peaks: an entry with 8 peaks is not a short entry",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 2,
+      "dprec": -1.4,
+      "lib": "LIB",
+      "nlib": 8,
+      "explained": 0.7
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score",
+    "shared"
+   ]
+  },
+  {
+   "name": "few peaks: one peak found is not enough",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 1,
+      "dprec": -1.4,
+      "lib": "LIB",
+      "nlib": 2,
+      "explained": 0.7
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score",
+    "shared"
+   ]
+  },
+  {
+   "name": "few peaks: a precursor off by 7 ppm stays L5",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 2,
+      "dprec": 7,
+      "lib": "LIB",
+      "nlib": 4,
+      "explained": 0.7
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "prec",
+    "score",
+    "shared"
+   ]
+  },
+  {
+   "name": "few peaks: no explained share given (older candidates) changes nothing",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 2,
+      "dprec": -1.4,
+      "lib": "LIB",
+      "nlib": 4
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score",
+    "shared"
+   ]
   }
  ]
 }

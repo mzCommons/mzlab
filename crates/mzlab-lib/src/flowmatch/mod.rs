@@ -157,6 +157,7 @@ pub(crate) struct Cand {
     pub(crate) delta: f64,
     pub(crate) delta_formula: Option<delta::DeltaHit>,
     pub(crate) explained: Vec<f64>,
+    pub(crate) explained_share: Option<f64>,
     /// the matched peaks on both sides, when the step is asked for them (`matched_peaks`)
     pub(crate) matched: Option<Vec<Pair>>,
     /// the score as a sum of terms, when the step is asked for it (`score_terms`)
@@ -262,6 +263,7 @@ fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Resul
                 .iter()
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
+            explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
             matched,
             terms: t,
         });
@@ -312,6 +314,7 @@ fn analogues(set: &Libs, q: &Query, job: &MatchJob, terms: bool) -> Result<Vec<C
                 .iter()
                 .filter_map(|&(i, _, _)| h.mc.a_top.mz.get(i).copied())
                 .collect(),
+            explained_share: None,
             matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
             terms: terms.then(|| mod_terms(&h.mc)),
         })
