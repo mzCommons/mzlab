@@ -260,24 +260,5 @@
       "tests_e2e/e2e_flow_live.py"
     ],
     "seen": 1797857616
-  },
-  "STARTUP-WEIGHT-TRIM": {
-    "branch": "claude/startup-weight-trim",
-    "checkout": "34df9b248b624e48871f2d82e0f8b4a5",
-    "created": 1797856989,
-    "expires": 1797871389,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/startup.md",
-      "mzlab/web/banco.js",
-      "mzlab/web/composizione.js",
-      "mzlab/web/elementare-pannello.js",
-      "mzlab/web/elementare.js",
-      "mzlab/web/elements.js",
-      "mzlab/web/perf.js",
-      "tests_e2e/e2e_perf.py"
-    ],
-    "seen": 1797856989
   }
 }
