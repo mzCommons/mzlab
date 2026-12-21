@@ -278,6 +278,17 @@
     ],
     "seen": 1797852193
   },
+  "ROOT-ALLOWLIST": {
+    "branch": "claude/project-thread-50yi3m",
+    "created": 1797852942,
+    "expires": 1797867342,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_root_layout.py"
+    ],
+    "seen": 1797852942
+  },
   "SESSION-RECOVERY-MATRIX": {
     "branch": "codex/notebook-recovery",
     "checkout": "0d2dfb487ded432cb508e71e4a6182ca",
