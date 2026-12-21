@@ -342,6 +342,7 @@
   },
   "SHIM-TITLEBAR-FLAKE": {
     "branch": "claude/titlebar-test-moves",
+    "checkout": "12ada9faaca248458b36fec285c04c08",
     "created": 1797897568,
     "expires": 1797911968,
     "lease": 14400,
