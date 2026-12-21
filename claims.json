@@ -169,25 +169,6 @@
     ],
     "seen": 1797896295
   },
-  "FLOW-OUTPUT-NAMES": {
-    "branch": "claude/flow-output-names",
-    "checkout": "e492b32996354781815f68fa236b9d6d",
-    "created": 1797896901,
-    "expires": 1797918501,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/tests/data/flow_compare_cases.json",
-      "crates/mzlab-core/src/flow/check.rs",
-      "crates/mzlab-core/src/flow/check_names.rs",
-      "docs/agenti/rust-step.md",
-      "flow/lazy/flow-check.js",
-      "flow/lazy/flow-ui.js",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1797896901
-  },
   "LAYOUT-PILOT": {
     "branch": "claude/project-thread-0svgdg",
     "checkout": "fa02b1878a894c858703768e25f52d98",
