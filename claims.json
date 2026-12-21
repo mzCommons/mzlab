@@ -252,6 +252,7 @@
   },
   "LIB-NOISE-GATE": {
     "branch": "claude/project-thread-kvits6",
+    "checkout": "aa6006a3d48947819f897330497d90cf",
     "created": 1797895055,
     "expires": 1797923855,
     "lease": 28800,
