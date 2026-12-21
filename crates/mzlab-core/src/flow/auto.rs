@@ -252,6 +252,44 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
     (list, roles)
 }
 
+/// A blank often has no MS2 (mode `full`) while the samples of its series are DDA: with the same LC method, polarity and resolution it belongs to that group, so it
+/// moves into the one DDA group that fits (none or several: it stays apart).
+fn fold_blanks(keyed: &mut BTreeMap<String, Vec<&Facts>>) {
+    let blank = |files: &[&Facts]| {
+        let (_, roles) = roles(files);
+        roles.iter().all(|r| r.role == "blank")
+    };
+    let apart: Vec<String> = keyed
+        .iter()
+        .filter(|(k, v)| k.ends_with("|full") && blank(v))
+        .map(|(k, _)| k.clone())
+        .collect();
+    for key in apart {
+        let stem = &key[..key.len() - "full".len()];
+        let hosts: Vec<String> = keyed
+            .keys()
+            .filter(|k| k.starts_with(stem) && k.ends_with("|dda"))
+            .cloned()
+            .collect();
+        if let [host] = hosts.as_slice()
+            && let Some(files) = keyed.remove(&key)
+        {
+            let at = keyed.entry(host.clone()).or_default();
+            at.extend(files);
+            crate::sortc::any_by(at, |a, b| (&a.name, &a.sha256).cmp(&(&b.name, &b.sha256)));
+        }
+    }
+}
+
+/// The file that stands for its group (mode, resolution, polarity): a folded blank (mode `full`) never decides it, the first file that is not a full scan does.
+pub(super) fn lead<'a>(members: &[&'a Facts]) -> &'a Facts {
+    members
+        .iter()
+        .find(|f| f.acquisition != "full")
+        .copied()
+        .unwrap_or(members[0])
+}
+
 /// Compiles the plans of `files` (any order: the result does not depend on it).
 pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let defs = presets()?;
@@ -291,10 +329,14 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
             }
         }
     }
+    fold_blanks(&mut keyed);
+    #[cfg(feature = "flow-tp")]
     let tp = opts.tp.as_ref().map(auto_tp::resolve);
+    #[cfg(not(feature = "flow-tp"))]
+    let tp: Option<auto_tp::Parent> = None;
     let mut groups = Vec::new();
     for members in keyed.values() {
-        let first = members[0];
+        let first = lead(members);
         let windows = members.iter().all(|f| f.windows_ok);
         let pol = plannable(first).unwrap_or(0);
         match pick(&defs, want, &first.acquisition, &first.resolution, windows) {
