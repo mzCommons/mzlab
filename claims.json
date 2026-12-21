@@ -76,6 +76,7 @@
   },
   "NIGHT-RED-21DEC-EXPORTCLICK": {
     "branch": "claude/night-export-click",
+    "checkout": "c02aa91653994069be793afc0ac8339a",
     "created": 1797862018,
     "expires": 1797890818,
     "lease": 28800,
