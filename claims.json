@@ -88,20 +88,6 @@
     ],
     "seen": 1797869547
   },
-  "MZPEAK-FORMATS-TABLE": {
-    "branch": "claude/mzpeak-formats-table",
-    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
-    "created": 1797869203,
-    "expires": 1797898003,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/order.rs",
-      "mzlab/web/formati-noti.js",
-      "tests/test_formati_noti.py"
-    ],
-    "seen": 1797869203
-  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
