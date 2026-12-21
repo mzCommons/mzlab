@@ -282,3 +282,20 @@ if(hex(dir.files[final])!==hex(full)) return false;
 await S.downloadPackage({...opts, fetchFn:server(pk).fetchFn});
 return hex(dir.files[final])===hex(full);""")
     assert r
+
+
+def test_explicit_coverage_excludes_pseudo_ei_repeats_and_installed_groups():
+    module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
+    script = """
+const p = (id, polarity, profile) => ({id, polarity, profile, kind:"experimental", spectra:7, size:9, full:{size:20},transport:{format:"mzlt/1",size:5}});
+const avail = {cat:{libraries:[p("mzlab-pos",1),p("mzlab-neg",-1),p("mzlab-ei",1),p("mzlab-mona",0),
+  p("mzlab-expanded-pos",1,"expanded"),p("msnlib-single-pos",1,"single"),p("msnlib-pseudo-pos",1,"pseudo"),p("msnlib-best-neg",-1,"best")]},
+  avail:[{id:"msnlib-single-pos",stato:"installed"},{id:"mzlab-neg",stato:"update"}]};
+console.log(JSON.stringify([1,-1,0].map(pol=>{
+  const r=coveragePlan(avail,pol);
+  return [r.todo.map(p=>p.id),r.slots,r.bytes,r.disk,r.spectra];
+})));"""
+    code = module + script
+    data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code]))
+    assert data == [[["mzlab-expanded-pos"], 1, 5, 20, 7], [["mzlab-neg", "msnlib-best-neg"], 1, 10, 40, 14],
+                    [["mzlab-neg", "mzlab-mona", "mzlab-expanded-pos", "msnlib-best-neg"], 3, 20, 80, 28]]

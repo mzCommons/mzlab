@@ -30,7 +30,7 @@ async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ p
 // The engine side of a slim package (the Flash index of the download is added by the worker's wasm; `mzlab_lib::build::complete_index`, same Rust function as in the app).
 // `make` takes what the worker owns: the engine, its error, the OPFS probe, the two kinds of working file and `root`.
 const SCARICA_ENGINE = {
-  async steps(/** @type {Parameters<typeof SCARICA_ENGINE.make>[0]} */ c, /** @type {LibPkg} */ pkg) {
+  async steps(/** @type {LibDownloadEngine} */ c, /** @type {LibPkg} */ pkg) {
     const canRestore = pkg.transport?.format === "mzlt/1" && typeof FileReaderSync !== "undefined" && (await c.wasm())?.restore_transport;
     return { complete: this.make(c), restore: canRestore ? this.make(c, true) : undefined };
   },
@@ -44,7 +44,7 @@ const SCARICA_ENGINE = {
       catch (e_) { await dir.remove(tmp); throw /** @type {{ key?: string }} */ (e_).key ? e_ : bad("index"); }
     };
   },
-  make(/** @type {{ wasm: () => Promise<any>, needWasm: () => Error, probeOpfs: () => Promise<boolean>, openSyncFile: (name: string) => Promise<LibSync>, memFile: () => LibMem, root: () => Promise<FileSystemDirectoryHandle> }} */ c, restore = false) {
+  make(/** @type {LibDownloadEngine} */ c, restore = false) {
     // The slim file is copied into a working file (OPFS, or memory), the engine appends the sections and the head, and the folder gets the complete file back in place of the slim one.
     // `lenient`: a file that already has its index is accepted as it is (a package imported by hand); a download must have been slim.
     return async function completePackage(/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {LibPkg | null} */ pkg, lenient = false) {
@@ -56,7 +56,7 @@ const SCARICA_ENGINE = {
       try {
         if (restore && pkg) {
           const reader = new FileReaderSync();
-          w.restore_transport(blob.size, (/** @type {number} */ off, /** @type {number} */ n) => new Uint8Array(reader.readAsArrayBuffer(blob.slice(off, off + n))), main.write, pkg.size, pkg.sha256);
+          w.restore_transport(blob.size, (/** @type {number} */ off, /** @type {number} */ n) => new Uint8Array(reader.readAsArrayBuffer(/** @type {Blob} */ (blob.slice(off, off + n)))), main.write, pkg.size, pkg.sha256);
         } else {
           for (let off = 0; off < blob.size; off += CH) main.write(off, new Uint8Array(await blob.slice(off, Math.min(off + CH, blob.size)).arrayBuffer()));
           const r = JSON.parse(w.complete_index(blob.size, main.read, main.write, scratch.read, scratch.write));

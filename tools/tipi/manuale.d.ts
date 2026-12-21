@@ -41,6 +41,7 @@ type LibVoce = { nome: string, tipo: string, id: string, size: number, mtime: nu
 type LibQuery = Record<string, string | number>;
 type LibDir = { kind: string, name: string, list(sub?: string): Promise<LibEnt[]>, file(rel: string): Promise<LibFile>, write(rel: string, data: string | Blob | Uint8Array): Promise<void>, remove(rel: string): Promise<void>, replace(tmp: string, rel: string): Promise<void>, reader(file: LibFile): (off: number, len: number) => Uint8Array };  // same interface for handles and for the native folder
 type LibPiece = { file: string, size: number, sha256: string };
+type LibDownloadEngine = { wasm: () => Promise<any>, needWasm: () => Error, probeOpfs: () => Promise<boolean>, openSyncFile: (name: string) => Promise<LibSync>, memFile: () => LibMem, root: () => Promise<FileSystemDirectoryHandle> };
 type LibSync = { read(off: number, len: number): Uint8Array, write(off: number, data: Uint8Array): void, size(): number, close(remove?: boolean): Promise<void> };
 type LibMem = LibSync & { blob(): Blob };
 type LibPkg = { transport?: { format: string, size: number, sha256: string, pieces: LibPiece[] }, id: string, version: string, sha256: string, size: number, pieces: LibPiece[], reader_min?: number, spectra?: number, peaks?: number, polarity?: number, index?: string, full?: { size: number, sha256: string } };  // an entry of the catalog (`index: "rebuild"`: slim download, `full` = the file once the index is added)
