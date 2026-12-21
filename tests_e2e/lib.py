@@ -163,7 +163,7 @@ def _site():
 _CARDS_OPEN = ("try{if(!localStorage.getItem('mzlab.draw.tabs'))localStorage.setItem('mzlab.draw.tabs',JSON.stringify(Object.fromEntries("
                "['lb-card','cut-card','mech-card','chk-card','cip-card','sub-card'].map(k=>[k,1]))))}catch(e){}")
 PICK_AUTO = ("try{new MutationObserver(()=>{const b=document.querySelector('dialog#wiffchoose[open] button.go');if(b&&!b.disabled&&!b.dataset.auto){b.dataset.auto='1';setTimeout(()=>b.click(),0)}}).observe(document,{childList:true,subtree:true})}catch(e){}")          # the chooser always asks: a test that is not about it answers like a user who keeps the default ticks; e2e_wiff_choose asks for the dialog itself (pick_dialog=True)
-def _extra(c, cards=False, pick=False, hidden=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO), (hidden, "try{localStorage.setItem('mzlab.dev.flow','1')}catch(e){}")) if not off]      # Flow is hidden in the normal interface (tpmine-loader.js): the tests turn it on like a developer; flow_hidden=True keeps the real default
+def _extra(c, cards=False, pick=False, hidden=False): [c.add_init_script(js) for off, js in ((cards, _CARDS_OPEN), (pick, PICK_AUTO), (hidden, "try{localStorage.setItem('mzlab.dev.flow','1')}catch(e){}")) if not off]      # flow_hidden=True leaves storage untouched to test the default. ?flow=0 disables Flow.
 def _start_prefs(k):
     """The site starts in English with the light theme whatever the browser says. A test that asks for a dark system scheme wants that UI,
     so the stored choice it would have made is set for it (only if the page has none yet). `lang_auto=True` (kept for old callers) leaves the real defaults."""

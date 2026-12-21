@@ -11,6 +11,7 @@
   }
   // the landing links that this build drops (help.js removes them later) are hidden from the first paint, so the row of buttons never jumps (app.css)
   const R = document.documentElement;
+  if (new URLSearchParams(location.search).get("flow") === "0") R.classList.add("sito-noflow");
   if (!w.SITO_PUBBLICO.docs) R.classList.add("sito-nodocs");
   if (w.MZLAB_DESKTOP || w.MZLAB_LAB || (w.__TAURI__ && w.__TAURI__.core)) R.classList.add("sito-nodl");
   // the retired Teoria addresses (#/theory, #/practice) go back to the main page before the shell reads the hash

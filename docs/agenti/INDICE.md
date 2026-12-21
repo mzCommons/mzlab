@@ -68,7 +68,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | "XIC" button in the spectrum bar, XIC lens on peak hover (`xic-lente.js`), bench and baseline table of viewer times (`tools/bench_viewer.py`, `viewer_times.rs`) | `docs/agenti/fast-viewer.md` |
 | `file pack` / `file unpack` / `file check-pack`: split archives (`pack/1` manifest, parts, SHA-256, exit codes, ZIP64, `.wasm` `pack` over OPFS) | `docs/agenti/file-pack.md` |
 | graphical Flow (tab: step palette `step/1`, chain, modules, `meta.compare`, `mzflow/2`; `flow/`; feature-table column: `tables/1`, `flow tables`, `flow-tables.js`) | `docs/agenti/flow-graphics.md` |
-| Flow hidden from the interface (switch `?flow=1` / `mzlab.dev.flow`, `flowOn()` in `tpmine-loader.js`, tests keep it on, show it again) | `docs/agenti/flow-hidden.md` |
+| Flow in the main menu (first paint, lazy loading, opt-out with `?flow=0`) | `docs/agenti/flow-hidden.md` |
 | state scheduler of the "live" Flow (`mzlab_core::flow::sched`, `run_sched.rs`) | `docs/agenti/flow-live.md` |
 | sample metadata grid (area: graphical Flow (tab: step palette `step/1`, chain, modules…) | `docs/agenti/flow-meta-grid.md` |
 | mapping to mzmine steps (area: graphical Flow (tab: step palette `step/1`, chain, modules…) | `docs/agenti/flow-mzmine.md` |

@@ -17,7 +17,7 @@ if __name__ == "__main__":
     try:
         with sync_playwright() as p:
             for w, h, loc in ((400, 800, "en-US"), (400, 800, "it-IT"), (800, 700, "en-US"), (1400, 900, "it-IT")):
-                b = p.chromium.launch(); ctx = b.new_context(viewport={"width": w, "height": h}, locale=loc, flow_hidden=True)      # the real default: Flow off, its tab is removed before the first paint (with Flow on for developers the tab appears late by design)
+                b = p.chromium.launch(); ctx = b.new_context(viewport={"width": w, "height": h}, locale=loc, flow_hidden=True)      # the default header includes Flow before its package loads
                 pg = ctx.new_page(); pg.add_init_script(SKIP_TOUR); pg.add_init_script(LOG)
                 pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "window.qqReady || document.querySelector('#fl-hint')"); frames(pg, 30)
                 seen = pg.evaluate("window.__h")

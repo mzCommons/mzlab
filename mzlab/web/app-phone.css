@@ -36,7 +36,7 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
 html.phone header{flex-wrap:nowrap;transition:transform .2s}html.phone header.away{transform:translateY(-110%)}
 html.phone header>:not(#nav):not(#phinfo){display:none!important}
 html.phone #nav button{display:none!important}
-#nav [data-late]{display:none!important}   /* a tab written in index.html (Flow) shows only once tpmine-loader.js turns it on: never painted while it is dormant, not even for the moment of a reload */
+.sito-noflow #nav [data-v="flow"]{display:none!important}
 html.phone #phinfo{display:inline-flex;margin-left:auto;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font:700 16px Georgia,serif;color:var(--accent)}
 /* the read-only table viewer (telefono-tabelle.js): the card gives way to #phview; one slot at a time behind tabs that scroll inside their own row, never the page */
 #phone.view>:not(#phview){display:none}#phone.view{justify-content:flex-start}
