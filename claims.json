@@ -306,6 +306,7 @@
   },
   "RAW-SILENT-READS": {
     "branch": "claude/project-thread-x9j44h",
+    "checkout": "d89559f023ea42e28a05b56a1df5db28",
     "created": 1797853623,
     "expires": 1797882423,
     "lease": 28800,
