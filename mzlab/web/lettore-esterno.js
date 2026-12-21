@@ -105,7 +105,7 @@ export function createEsterno(native_external) {
     earlyTic(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_tic ? trapGuard(fam, w.early_tic, () => loaded.delete(fam)) : null; },
     /** `early_first(names, sizes, read, k, rt)` of the module of `fam`: the TIC and one scan of a `.raw` from one reading of its head; null for an older build */
     earlyFirst(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_first ? trapGuard(fam, w.early_first, () => loaded.delete(fam)) : null; },
-    /** `early_warm(names, sizes, read)`, `early_warm_scan(k, rt)`, `early_warm_close()` of the module of `fam`: a `.raw` kept open for its scans; null for an older build */
-    earlyWarm(/** @type {string} */ fam) { const w = loaded.get(fam), g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)); return w && w.early_warm ? { open: g(w.early_warm), scan: g(w.early_warm_scan), child: w.early_warm_child && g(w.early_warm_child), close: g(w.early_warm_close) } : null; },
+    /** `early_warm(names, sizes, read)`, `early_warm_scan(k, rt, parent?)`, `early_warm_close()` of the module of `fam`: a `.raw` kept open for its scans; null for an older build */
+    earlyWarm(/** @type {string} */ fam) { const w = loaded.get(fam), g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)); return w && w.early_warm ? { open: g(w.early_warm), scan: g(w.early_warm_scan), child: w.early_warm_scan.length >= 3 && g((/** @type {number} */ parent) => w.early_warm_scan(-1, NaN, parent)), close: g(w.early_warm_close) } : null; },
   };
 }
