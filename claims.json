@@ -25,6 +25,7 @@
   },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
+    "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
     "created": 1797865894,
     "expires": 1797909094,
     "lease": 43200,
