@@ -165,3 +165,16 @@ def test_more_lists_are_computed_labelled_and_apart_from_calibration():
                 assert (2 * f.get("C", 0) + 2 + n - h) % 2 == 0, x["id"]
     ls = links()
     assert ls and all(x["url"].startswith("https://") and x["license"] and x["note"] for x in ls)
+
+
+def test_predicted_negative_adducts_are_computed_and_marked():
+    """CONT-NEG-IONS: the polyether chains, fatty acids, bisphenols and parabens get formate, acetate or chloride adducts computed from the formula; they say so and double the negative ions."""
+    from mzlab.chem.contaminants import PREDICTED_NOTE, ion_shift, lists
+    items = [i for lst in lists() for i in lst["items"]]
+    guess = [i for i in items if i.get("predicted")]
+    assert guess and all(i["pol"] == -1 and i["note"].endswith(PREDICTED_NOTE) and i["formula"] for i in guess)
+    assert sum(1 for lst in lists() if lst["id"] in ("keller", "additives", "environment") for i in lst["items"] if i["pol"] < 0) >= 2 * 92
+    mol = (one("peg", "[M+H]+", 10) - ion_shift("[M+H]+")[0])
+    for ad in ("[M+HCOO]-", "[M+CH3COO]-", "[M+Cl]-"):
+        assert one("peg", ad, 10) == pytest.approx(mol + ion_shift(ad)[0], abs=2e-5)   # from the formula and the shared adduct table, never typed
+    assert all("predicted" not in i for i in builtin()["items"] if i["adduct"] == "[M-H]-" and i["id"] == "palmitico")   # an observed ion keeps no mark
