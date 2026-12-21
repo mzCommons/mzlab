@@ -21,7 +21,8 @@ pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
     )) {
         let code = d
             .get(HEADER_CODE..HEADER_CODE + 4)
-            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map(u32::from_le_bytes);
         let prec = d
             .get(HEADER_PRECURSOR..HEADER_PRECURSOR + 8)
             .map(|b| f64::from_le_bytes(b.try_into().unwrap_or([0; 8])))
