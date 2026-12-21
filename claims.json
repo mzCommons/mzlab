@@ -11,27 +11,6 @@
     ],
     "seen": 1797867645
   },
-  "FLOW-LIBSET-SITE": {
-    "branch": "claude/flow-libset-site",
-    "checkout": "e0713fea05eb4c238b90e45a00458b7f",
-    "created": 1797874417,
-    "expires": 1797888817,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/lib_manifest_cmd.rs",
-      "crates/mzlab-cli/src/lib_manifest_cmd_tests.rs",
-      "crates/mzlab-lib",
-      "crates/mzlab-lib-wasm/src",
-      "docs/manual/cli/ref-lib.md",
-      "flow/lazy/flow-web-ident.js",
-      "mzlab/web/ident-assign.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_assign_level_inputs.py"
-    ],
-    "seen": 1797874417
-  },
   "FLOW-PLAN": {
     "branch": "claude/flow-plan-6263",
     "created": 1797872037,
