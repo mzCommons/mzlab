@@ -86,18 +86,6 @@
     ],
     "seen": 1797858858
   },
-  "NIGHT-RED-21DEC-CHIPTIP": {
-    "branch": "claude/night-tooltip-chip",
-    "checkout": "c02aa91653994069be793afc0ac8339a",
-    "created": 1797862874,
-    "expires": 1797891674,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/settings.js"
-    ],
-    "seen": 1797862874
-  },
   "OPEN-MZML-FIRST": {
     "branch": "codex/mzml-first",
     "checkout": "f8a1587fbfb1451f819da3e8bae6b34e",
