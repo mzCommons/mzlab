@@ -111,35 +111,6 @@
     ],
     "seen": 1797857590
   },
-  "RAW-EVENTS-UI": {
-    "branch": "claude/project-thread-cx19r2",
-    "checkout": "8b5233b67e0046ce9a24cb1b20ffeb84",
-    "created": 1797856887,
-    "expires": 1797885687,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_log_cmd.rs",
-      "docs/agenti/data-channels.md",
-      "docs/agenti/index/instrument-log.md",
-      "docs/agenti/instrument-log.md",
-      "mzlab/web/canali.css",
-      "mzlab/web/canali.js",
-      "mzlab/web/carica.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js",
-      "mzlab/web/lang/en/ctl.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/metodo-doc.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/registro-eventi.js",
-      "mzlab/web/registro-serie.js",
-      "tests_e2e/e2e_canali_selettore.py",
-      "tests_e2e/e2e_registro.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797856887
-  },
   "RECOVERY-FLOW-CHECK": {
     "branch": "codex/recovery-flow-check",
     "checkout": "3da7b828c8224fa8bbc4e48f80c1b6a4",
