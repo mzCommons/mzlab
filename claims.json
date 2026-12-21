@@ -330,5 +330,30 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1797897364
+  },
+  "WIFF-ACTIVATION-BEAM": {
+    "branch": "claude/project-thread-h836by",
+    "created": 1797897399,
+    "expires": 1797926199,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/head.rs",
+      "crates/mzlab-core/src/mzmlwrite/head_terms.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_head_terms.rs",
+      "crates/mzlab-core/src/scantable/direct.rs",
+      "crates/mzlab-core/src/transport/extra.rs",
+      "crates/mzlab-core/src/transport/extra_tests.rs",
+      "crates/mzlab-core/src/wiff/modes.rs",
+      "crates/mzlab-core/src/wiff/reader_extra.rs",
+      "crates/mzlab-core/tests/wiff_energy.rs",
+      "crates/mzlab-core/tests/wiff_modes.rs",
+      "crates/mzlab-core/tests/wiff_same_mzml.rs",
+      "docs/agenti/reader-coverage.md",
+      "docs/agenti/wiff-tof-check.md",
+      "docs/reader-coverage.md"
+    ],
+    "seen": 1797897399
   }
 }
