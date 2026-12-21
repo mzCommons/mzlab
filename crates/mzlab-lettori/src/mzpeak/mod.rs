@@ -1,0 +1,332 @@
+//! mzPeak (HUPO-PSI, draft 0.9): a ZIP (or folder) of Parquet files and `mzpeak_index.json`. Read only. The reader turns the metadata tables into an mzML text and
+//! hands the arrays to `fill::Fill`, which reads them from the signal files one spectrum at a time, so the mzML reader of `open` does the rest and the file is never expanded.
+//! The draft is pinned in `DRAFT`: another version is opened with what can be read and the problem is written in the file content (`mzPeak note`).
+//! Written from the specification (hupo-psi.github.io/mzPeak-specification); the Parquet side is the crate `mzlab-parquet`.
+mod chroms;
+mod container;
+mod fill;
+mod head;
+mod names;
+mod nulls;
+mod signal;
+mod spectra;
+mod table;
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{self, Value};
+use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_parquet::ParquetFile;
+
+use crate::open::mzml_numpress::open_data;
+use container::{Archive, Part};
+use signal::Signal;
+use spectra::{Inputs, Mapped};
+use table::Table;
+
+/// The version of the specification this reader is written for.
+pub const DRAFT: &str = "0.9";
+/// The term that marks an array placeholder in the mzML text.
+pub(crate) const MARK: &str = "accession=\"MS:1002841\"";
+const NOT_THIS_FORMAT: &str = "err.file.notThisFormat";
+const ZIP_MAGIC: [u8; 4] = [0x50, 0x4B, 3, 4];
+
+pub(crate) fn bad(detail: impl ToString) -> Error {
+    Error::new(NOT_THIS_FORMAT).with("detail", detail)
+}
+
+/// A Parquet error as an engine error: a zstd page without a decoder is the mark that sends the page to load the module `zstd` (`zstd_hook`), the rest is a damaged archive.
+pub(crate) fn pq(e: mzlab_parquet::Error) -> Error {
+    pq_with(e, "")
+}
+
+pub(crate) fn pq_with(e: mzlab_parquet::Error, ctx: impl std::fmt::Display) -> Error {
+    match e {
+        mzlab_parquet::Error::NeedZstd => Error::new("error.zstdModule"),
+        e if ctx.to_string().is_empty() => bad(e),
+        e => bad(format!("{ctx}: {e}")),
+    }
+}
+
+/// Without `ruzstd` the zstd pages are unpacked by what the bridge installed in `zstd_hook` (the module `zstd` of the page).
+#[cfg(not(feature = "zstd"))]
+fn install_zstd() {
+    use std::sync::Once;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        mzlab_parquet::set_zstd(|b, size| {
+            crate::zstd_hook::unpack(b, size as u64).map_err(|e| {
+                if e.key == "error.zstdModule" {
+                    mzlab_parquet::Error::NeedZstd
+                } else {
+                    mzlab_parquet::Error::damaged(e.key.to_string())
+                }
+            })
+        })
+    });
+}
+#[cfg(feature = "zstd")]
+fn install_zstd() {}
+
+pub const ENTRY: ReaderEntry = ReaderEntry {
+    id: "mzpeak",
+    contratto: CONTRATTO,
+    estensioni: &[".mzpeak"],
+    riconosci: recognize,
+    open,
+};
+
+fn recognize(fs: &mut FileSet) -> Fiducia {
+    if fs.find("mzpeak_index.json").is_some() {
+        return Fiducia::Si;
+    }
+    match fs.find(".mzpeak") {
+        Some(i) if fs.testa(i, 4) == ZIP_MAGIC => Fiducia::Si,
+        _ => Fiducia::No,
+    }
+}
+
+fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    install_zstd();
+    let (name, size) = fs
+        .members
+        .first()
+        .map(|m| (m.name.clone(), m.dim))
+        .unwrap_or_default();
+    read(fs, limits).map_err(|e| {
+        if e.key == NOT_THIS_FORMAT {
+            e.with("name", name.as_str())
+                .with("size", size)
+                .with("ext", "mzPeak")
+        } else {
+            e
+        }
+    })
+}
+
+fn archive(mut fs: FileSet) -> Result<Archive> {
+    if fs.find("mzpeak_index.json").is_some() {
+        return Ok(Archive::from_set(fs));
+    }
+    let i = fs.find(".mzpeak").ok_or_else(|| fs.not_accepted())?;
+    let m = fs.members.swap_remove(i);
+    Archive::from_zip(m.data, m.dim)
+}
+
+/// `(major, minor)` of the version text (`0.9.0`); `None` when it is not a version.
+fn version(v: &str) -> Option<(u32, u32)> {
+    let mut p = v.split('.').map(|x| x.parse::<u32>().ok());
+    Some((p.next()??, p.next()??))
+}
+
+/// What the file says about itself and what the reader cannot do with it, for the `mzPeak note`.
+fn note_of(meta: &Value) -> Option<String> {
+    let v = meta.get("version").and_then(Value::str).unwrap_or("");
+    match version(v) {
+        Some((0, 9)) => None,
+        Some(_) => Some(format!("version {v}: this reader is written for the draft {DRAFT}; what it could read is shown, and some of it may be wrong")),
+        None => Some(format!("no version in the index of the archive: read as the draft {DRAFT}")),
+    }
+}
+
+/// The file of the archive with this entity and kind, whatever it is called; `default` when the index does not list it.
+fn member(index: &Value, entity: &str, kind: &str, default: &str) -> String {
+    index
+        .get("files")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .find(|f| {
+            f.get("entity_type").and_then(Value::str) == Some(entity)
+                && f.get("data_kind").and_then(Value::str) == Some(kind)
+        })
+        .and_then(|f| f.get("name").and_then(Value::str))
+        .unwrap_or(default)
+        .to_string()
+}
+
+/// The column mappings the index lists for a file, minus the columns that are not one term (nested ones, `opt_` columns kept).
+fn mappings(index: &Value, file: &str, standard: Vec<Mapped>) -> Vec<Mapped> {
+    let mut out = standard;
+    let list = index
+        .get("files")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .find(|f| f.get("name").and_then(Value::str) == Some(file));
+    for c in list
+        .and_then(|f| f.get("column_mapping"))
+        .map_or(&[][..], Value::arr)
+    {
+        let (Some(path), Some(acc)) = (
+            c.get("path").and_then(Value::str),
+            c.get("accession").and_then(Value::str),
+        ) else {
+            continue;
+        };
+        if path.contains('.') || out.iter().any(|m| m.path == path) || path == "scan_polarity" {
+            continue;
+        }
+        out.push(Mapped {
+            path: path.into(),
+            accession: acc.into(),
+            name: c.get("name").and_then(Value::str).unwrap_or(acc).into(),
+            unit: c.get("unit").and_then(Value::str).map(String::from),
+            term: c.get("term_marker").and_then(Value::bool).unwrap_or(false),
+        });
+    }
+    out
+}
+
+fn parquet(a: &Archive, name: &str) -> Result<Option<ParquetFile<Part>>> {
+    let Some(p) = a.part(name) else {
+        return Ok(None);
+    };
+    ParquetFile::open(p, mzlab_parquet::Limits::default())
+        .map(Some)
+        .map_err(|e| pq_with(e, name))
+}
+
+fn table(a: &Archive, name: &str, rows: u64) -> Result<Option<Table>> {
+    parquet(a, name)?
+        .map(|mut f| Table::load(&mut f, rows))
+        .transpose()
+}
+
+fn signal(a: &Archive, name: &str, entity: &str) -> Result<Option<Signal>> {
+    parquet(a, name)?
+        .map(|f| Signal::open(f, entity))
+        .transpose()
+}
+
+fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    let name = fs.members.first().map_or_else(
+        || "x.mzPeak".to_string(),
+        |m| {
+            m.name
+                .rsplit(['/', '\\'])
+                .next()
+                .unwrap_or("x.mzPeak")
+                .to_string()
+        },
+    );
+    let a = archive(fs)?;
+    let mut idx = a
+        .part("mzpeak_index.json")
+        .ok_or_else(|| bad("no mzpeak_index.json: this is not an mzPeak archive"))?;
+    let index =
+        json::parse(&idx.bytes(64 << 20)?).map_err(|_| bad("mzpeak_index.json is not JSON"))?;
+    let meta = index.get("metadata").cloned().unwrap_or(Value::Null);
+    let rows = limits.entries as u64;
+    let mut xml = head::head(&meta);
+    xml.push_str(&head::run_open(&meta, note_of(&meta).as_deref()));
+
+    let sm = member(&index, "spectrum", "metadata", "spectra_metadata.parquet");
+    let (data, peaks) = (
+        signal(
+            &a,
+            &member(&index, "spectrum", "data_arrays", "spectra_data.parquet"),
+            "spectrum",
+        )?,
+        signal(
+            &a,
+            &member(&index, "spectrum", "peaks", "spectra_peaks.parquet"),
+            "spectrum",
+        )?,
+    );
+    let mut models = Vec::new();
+    if let Some(m) = table(&a, &sm, rows)? {
+        let scan_name = member(
+            &index,
+            "spectrum",
+            "scans",
+            "spectra_metadata_scans.parquet",
+        );
+        let (scans, prec) = (
+            table(&a, &scan_name, rows)?,
+            table(
+                &a,
+                &member(
+                    &index,
+                    "spectrum",
+                    "precursors",
+                    "spectra_metadata_precursors.parquet",
+                ),
+                rows,
+            )?,
+        );
+        let ions = table(
+            &a,
+            &member(
+                &index,
+                "spectrum",
+                "selected_ions",
+                "spectra_metadata_selected_ions.parquet",
+            ),
+            rows,
+        )?;
+        let inputs = Inputs {
+            meta: &m,
+            scans: scans.as_ref(),
+            prec: prec.as_ref(),
+            ions: ions.as_ref(),
+            meta_cols: mappings(&index, &sm, spectra::standard_meta()),
+            scan_cols: mappings(&index, &scan_name, spectra::standard_scans()),
+            data_arrays: data.as_ref().map(|s| s.kinds().len()),
+            peak_arrays: peaks.as_ref().map(|s| s.kinds().len()),
+        };
+        let s = spectra::build(&inputs);
+        xml.push_str(&s.xml);
+        models = s.models;
+    }
+    let chrom = signal(
+        &a,
+        &member(
+            &index,
+            "chromatogram",
+            "data_arrays",
+            "chromatograms_data.parquet",
+        ),
+        "chromatogram",
+    )?;
+    if let Some(m) = table(
+        &a,
+        &member(
+            &index,
+            "chromatogram",
+            "metadata",
+            "chromatograms_metadata.parquet",
+        ),
+        rows,
+    )? {
+        let prec = table(
+            &a,
+            &member(
+                &index,
+                "chromatogram",
+                "precursors",
+                "chromatograms_metadata_precursors.parquet",
+            ),
+            rows,
+        )?;
+        xml.push_str(&chroms::build(
+            &m,
+            prec.as_ref(),
+            chrom.as_ref().map(|s| s.kinds().len()),
+        ));
+    }
+    xml.push_str("</run></mzML>\n");
+    let dim = xml.len() as u64;
+    open_data(
+        name,
+        Box::new(xml.into_bytes()),
+        dim,
+        limits,
+        Some((
+            Box::new(fill::Fill {
+                data,
+                peaks,
+                chrom,
+                models,
+            }),
+            "mzpeak",
+        )),
+    )
+}

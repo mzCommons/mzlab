@@ -1,0 +1,16 @@
+[package]
+name = "mzlab-parquet"
+description = "A minimal read-only Apache Parquet reader (no Arrow, no C library): footer, schema, pages, the common encodings and codecs, record levels. Written from the Parquet format specification for the mzPeak reader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# zstd pages (ruzstd, pure Rust) and gzip pages (flate2): both on by default; a build for a tiny module can turn them off and gets `Error::Unsupported` for those pages
+default = ["zstd", "gzip"]
+zstd = ["dep:ruzstd"]
+gzip = ["dep:flate2"]
+
+[dependencies]
+ruzstd = { version = "0.9", optional = true, default-features = false, features = ["std"] }
+flate2 = { version = "1", optional = true, default-features = false, features = ["zlib-rs"] }
