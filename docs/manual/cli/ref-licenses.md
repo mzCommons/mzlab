@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json licenses`. Every command also has `--j
 
 ## `licenses`
 
-Licenses of the compiled crates.
+Crate licenses.
 
 ```
 mzlab-cli licenses [--json]

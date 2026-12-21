@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib add`
 
-Add infusion to MSn library.
+Add infusion to library.
 
 ```
 mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
@@ -154,7 +154,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Search the MSn tree library.
+Search the tree library.
 
 ```
 mzlab-cli msn lib search ...

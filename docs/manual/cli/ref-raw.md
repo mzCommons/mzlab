@@ -338,7 +338,7 @@ See also: `features.companions`, [`raw isotopes`](#raw-isotopes), [`raw scan`](#
 
 ## `raw profile`
 
-Time course, shape per series.
+Time course per series.
 
 ```
 mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]
