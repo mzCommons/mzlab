@@ -6,7 +6,7 @@ use super::window::Window;
 use super::{losses::isolate, samples, scan, Record, Wiff, SAMPLES};
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::method::{sha1_hex, Source, SrcFile};
+use crate::method::sha1_hex;
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::Header;
 use crate::ole::Ole;
@@ -85,7 +85,7 @@ impl Part {
 
 pub struct WiffReader {
     pub(super) ole: Ole,
-    name: String,
+    pub(super) name: String,
     scan: Box<dyn ReadAt>,
     pub(super) scan_len: u64,
     scan_member: u16,
@@ -186,19 +186,6 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
     Ok((p, r))
 }
 
-/// `origine` of the document of injection `sample`.
-fn source(l: &WiffReader, sample: u32) -> Source {
-    let file = |name: String, sha1: Option<String>, bytes: u64| SrcFile { name, sha1, bytes };
-    Source {
-        format: "sciex-wiff",
-        files: vec![
-            file(l.name.clone(), Some(l.ole.sha1_hex()), 0),
-            file(format!("{}.scan", l.name), None, l.scan_len),
-        ],
-        sample: Some(sample),
-    }
-}
-
 fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram> {
     let dad = dad?;
     if id == "DAD TWC" || id.eq_ignore_ascii_case("pda") {
@@ -274,7 +261,11 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
         let guessed = self.ready(c).map_or(0, |p| p.guessed);
         let w = &self.part(c)?.w;
         let sample = w.sample;
-        Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &source(self, sample), guessed))
+        #[cfg(feature = "wiff-method")]
+        return Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &super::reader_method::source(self, sample), guessed));
+        // no text of the document in this build (the `sciex` readers module): what the `sciexmetodo` module needs to write it, for the page to ask it
+        #[cfg(not(feature = "wiff-method"))]
+        Ok(super::reader_method::defer_json(&self.name, w.inferred_from.unwrap_or(sample), self.scan_len, guessed))
     }
 }
 

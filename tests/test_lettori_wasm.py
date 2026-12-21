@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import moduli  # noqa: E402
 
-FAMIGLIE = ("aperti", "andi", "hdf5", "mzpeak", "thermo", "thermo-cold", "agilent", "sciex", "waters", "shimadzu", "bruker", "valida", "wiffwrite", "zstd")
+FAMIGLIE = ("aperti", "andi", "hdf5", "mzpeak", "thermo", "thermo-cold", "agilent", "sciex", "waters", "shimadzu", "bruker", "valida", "wiffwrite", "sciexmetodo", "zstd")
 
 
 def tabella():
@@ -36,7 +36,7 @@ def test_every_family_has_its_feature():
     for crate in ("mzlab-lettori", "mzlab-lettori-wasm"):
         c = (ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8")
         for f in FAMIGLIE:
-            if f in ("valida", "wiffwrite") and crate == "mzlab-lettori":    # these read no maker's format through the readers crate
+            if f in ("valida", "wiffwrite", "sciexmetodo") and crate == "mzlab-lettori":    # these read no maker's format through the readers crate
                 continue
             assert re.search(rf"^{f} = ", c, re.M), (crate, f)
 
