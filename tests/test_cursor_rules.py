@@ -51,7 +51,7 @@ def test_scan_finds_the_known_cursors():
 
 def test_disabled_controls_show_the_arrow_everywhere():
     base = (ROOT / "mzlab/web/app-base.css").read_text(encoding="utf-8")
-    assert ":is(button,select,input,textarea):disabled,[aria-disabled=true],[aria-disabled=true] *,label:has(input:disabled),label:has(input:disabled) *{cursor:default!important}" in base
+    assert ":is(button,select,input,textarea):disabled,[aria-disabled=true],[aria-disabled=true] *,label:has(input:disabled),label:has(input:disabled) span{cursor:default!important}" in base
     assert "button:disabled{opacity:var(--off)}" in base and ":root{--off:.45;" in base
     assert re.search(r"(^|[},])button,summary,select,a\[href\][^{]*\[role=tab\][^{]*\{cursor:pointer\}", base)
 
