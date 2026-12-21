@@ -15,6 +15,7 @@
   "err.flow.align.polarity": "Flow engine error: the alignment receives files of different polarities. {positive}, {negative} = names of the positive and negative files, separated by commas.",
   "err.flow.detect.polarity": "Flow engine error: features.detect with polarity 0 on a file that switches polarity. {positive}, {negative} = numbers of positive and negative MS1 scans.",
   "err.flow.align.resolution": "Flow engine error: the alignment receives unit-resolution and high-resolution files. {unit}, {high} = names of the files of the two groups, separated by commas.",
+  "err.flow.batch.regroup": "Engine error message of flow batch; {group} = id of the group whose remaining files no longer form one group.",
   "err.flow.auto.preset": "Engine error message of flow auto; {preset} = the preset id asked for that flow-presets/1 does not list.",
   "err.flow.io": "{detail} = path and reason from the operating system (English text).",
   "err.flow.algorithm.unknown": "Engine error message; {algorithm} = algorithm.",
