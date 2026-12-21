@@ -91,21 +91,6 @@
     ],
     "seen": 1797869922
   },
-  "OPEN-TRACE-SOURCE": {
-    "branch": "codex/trace-source",
-    "checkout": "be2b25e2aafc42bc87351acd610b5bae",
-    "created": 1797865901,
-    "expires": 1797909101,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py"
-    ],
-    "seen": 1797865901
-  },
   "PANEL-BAR-CORNERS": {
     "branch": "claude/panel-bar-corners",
     "checkout": "c84b6c2d3cc54c70a85bd1eb604c8d5b",
