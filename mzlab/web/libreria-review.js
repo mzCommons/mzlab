@@ -42,7 +42,12 @@ export function reviewButton(host, view, r) {
       const evidence = { entropy: r.ent ?? null, cosine: r.cos ?? null, modifiedCosine: r.mcos ?? null,
         shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null };
       const levels = { proposedLevel: st.lv?.proposed ?? null, decidedLevel: st.lv?.decided || st.decided || null };   // the winner's level and the analyst's own, never merged
-      editReview({ id, ...ref, ...evidence, ...rankOf(st, r), ...levels, ...isoOf(st) });
+      const scope = { file: source || q, query: scan == null ? q : String(scan), library: r.libId || r.lib || r, reference: id };
+      const subject = st.lv?.analog || st.lv?.best;
+      editReview({ id, ...ref, ...evidence, ...rankOf(st, r), ...levels, ...isoOf(st),
+        proposalSubject: subject?.name ?? null, explained: r.explained ?? null, shifted: r.shifted ?? null,
+        massError: r.dprec ?? null, massErrorUnit: r.dprec == null ? null : "ppm",
+        isolationScope: st.iso?.isolationShare == null ? null : "aggregate" }, row => st.record?.(scope, row));
     } catch {
       view.msg(t("lw.review.error"));
     } finally { trigger.disabled = false; }
@@ -66,8 +71,8 @@ function rankOf(st, r) {
   return { rank: i + 1, candidates: list.length, tiedWith: same.length, tiedIds, scoreName: score };
 }
 
-/** @param {Record<string, any>} record */
-function editReview(record) {
+/** @param {Record<string, any>} record @param {(row:Record<string, any>)=>void} savedRow */
+function editReview(record, savedRow) {
   const t = I18N.t.bind(I18N);
   const key = keyPrefix + record.id;
   const previous = localStorage.getItem(key);
@@ -106,7 +111,9 @@ function editReview(record) {
   button(t("lw.review.save"), () => {
     try {
       if (localStorage.getItem(key) !== previous) { msg.textContent = t("lw.review.changed"); return; }
-      localStorage.setItem(key, JSON.stringify({ ...data(), updated: new Date().toISOString() }));
+      const row = { ...data(), updated: new Date().toISOString() };
+      localStorage.setItem(key, JSON.stringify(row));
+      savedRow(row);
       dialog.close();
     } catch { msg.textContent = t("lw.review.error"); }
   });

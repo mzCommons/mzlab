@@ -3,6 +3,7 @@
 // of the file) as a sortable table, right the selected one: 2D structure, mirror plot with hover, evidence behind «Details». Rare settings in «Options…»,
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
 import { candidateFields, copyCss } from "./libreria-copia.js";
+import { mount, selected, explain } from "./libreria-revisione.js";
 import { reviewButton } from "./libreria-review.js";
 import { wireStrip, lossCands } from "./libreria-fascia.js";
 import { smilesSvg } from "./mol-svg.js";
@@ -148,7 +149,7 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
 }
 
 /** @typedef {{ peaks: number[][], sid?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
-/** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void, pics: Map<string, Promise<string | null>> }} View */
+/** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void }} View */
 const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
 
 // the headline (badge + best candidate) and, behind «Details», the evidence and the chemist's decision
@@ -159,14 +160,15 @@ function showVerdict(/** @type {View} */ V) {
   if (!R || !R.libs) { vd.innerHTML = ""; return; }
   R.results.forEach((/** @type {any} */ r) => { if (r.nlib == null && r.mz) r.nlib = r.mz.length; });   // the peaks of the entry: the level reads them (a short entry has its own gates), as the Flow does
   const lv0 = L.assess(R.results, { nScans: st.n, analogs: st.an && st.an.results }); if (st.decided) LV().decide(lv0, st.decided);
-  const r0 = st.sel.k === "id" ? R.results[st.sel.i] : null, cvs = r0 && st.lo != null ? L.cosVis({ it: R.query.it }, r0, st.lo) : null;
+  const r0 = st.tab === "id" && st.sel.k === "id" ? R.results[st.sel.i] : null, cvs = r0 && st.lo != null ? L.cosVis({ it: R.query.it }, r0, st.lo) : null;
   // a proof only: it never changes the level
   if (cvs != null) lv0.lines = lv0.lines.concat([t("lib.what.cosVis", { lo: st.lo, cos: cvs.toFixed(2) })]);
   st.lv = lv0; if (W_.RAPPORTO) W_.RAPPORTO.note(lv0, q);
-  const lv = LV().shown(lv0), b = lv0.best || lv0.nearest || lv0.analog, has = b && lv0.proposed !== "5" && lv0.proposed !== "0", other = !!(has && r0 && b !== r0 && !(b._i != null && b._i === r0._i));   // the level belongs to the winner, not to another selected row
-  vd.innerHTML = h`<div class="vd lw-vd"><span class="lvb ${LV().cls(lv)}" title="${LV().sentence(lv)}">${LV().tag(lv)}</span> <span class="lw-hl">${raw(has ? t("lw.best", { name: h`<b>${b.name || ""}</b>` }) : t("lw.noBest"))}</span> <span class="muted">· ${LV().name(lv)}</span>${raw(other ? h` <span class="lw-other sm" role="note">${raw(t("lw.vd.other", { name: h`<b>${b.name || ""}</b>` }))}</span>` : "")}
-    <details class="lw-why"${raw(st.why ? " open" : "")}><summary>${raw(t("lw.details"))}</summary><div class="sm"><b>${raw(t("lv.evidence"))}</b><ul>${lv0.lines.length ? lv0.lines.map((/** @type {string} */ x) => raw(h`<li>${x}</li>`)) : raw("<li>–</li>")}</ul><div>${lv0.decisive}</div>
+  const lv = LV().shown(lv0), b = lv0.analog || lv0.best || lv0.nearest, has = b && lv0.proposed !== "5" && lv0.proposed !== "0", other = !!(has && selOf(st) && b !== selOf(st) && !(b._i != null && b._i === r0?._i));   // the level belongs to the winner, not to another selected row
+  vd.innerHTML = h`<div class="vd lw-vd"><span class="lvb ${LV().cls(lv)}" title="${LV().sentence(lv)}">${LV().tag(lv)}</span> <span class="lw-hl">${raw(lv0.analog ? h`${t("lib.an.name")} <b>${b.name || ""}</b>` : has ? t("lw.best", { name: h`<b>${b.name || ""}</b>` }) : t("lw.noBest"))}</span> <span class="muted">· ${LV().name(lv)}</span>${raw(other ? h` <span class="lw-other sm" role="note">${raw(t("lw.vd.other", { name: h`<b>${b.name || ""}</b>` }))}</span>` : "")}
+    <details class="lw-why"${raw(st.why ? " open" : "")}><summary>${raw(t("lw.details"))}</summary><div class="sm"><b>${raw(t("lv.evidence"))}</b><ul>${lv0.lines.length ? lv0.lines.map((/** @type {string} */ x) => raw(h`<li>${x}</li>`)) : raw("<li>–</li>")}</ul>${raw(lv0.why === "few_peaks" ? h`<div>${lv0.decisive}</div>` : "")}
     <div style="margin-top:4px">${raw(t("lv.proposed"))}: <b>${LV().tag(lv0.proposed)}</b> · <label>${raw(t("lv.decided"))} <select id="lv-dec"><option value="">${raw(t("lv.decided.none"))}</option>${LV().ORDER.map((/** @type {string} */ x) => raw(h`<option value="${x}"${raw(lv0.decided === x ? " selected" : "")}>${LV().tag(x)}</option>`))}</select></label> <span class="err" id="lv-msg" role="status"></span></div></div></details></div>`;
+  explain(V, LV().thresholds(), LV().tag);
   $(".lw-why").ontoggle = () => { st.why = $(".lw-why").open; };
   const s = $("#lv-dec");
   // the chemist's decision: 2b is only written here
@@ -178,10 +180,13 @@ const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} *
   <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(k ? r.name : cleanName(r.name))}${st.below ? `<span class="lw-sub">${EHt(rowWhy(r))}</span>` : ""}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
   <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
 const anRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ i) => `<tr class="row${st.sel.k === "an" && st.sel.i === i ? " sel" : ""}" tabindex="0" data-k="an" data-i="${i}"${st.sel.k === "an" && st.sel.i === i ? ' aria-current="true"' : ""}><td class="nm" title="${EHt(r.name)}">${EHt(r.name)}</td><td class="num">${sgn(r.delta)}</td>
-  <td data-dm="${i}" title="${EHt(deltaKnown(r.delta) || "")}">${EHt(deltaKnown(r.delta) || "…")}</td><td class="num">${r.mcos.toFixed(2)}</td><td class="num">${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</td></tr>`;
+  <td data-dm="${i}" title="${EHt(deltaKnown(r.delta) || "")}">${EHt(deltaKnown(r.delta) || "")}</td><td class="num">${r.mcos.toFixed(2)}</td><td class="num" title="${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}">${r.matched}</td><td class="num">${r.shifted ?? "–"}</td></tr>`;
 
 // the left pane: the candidates (isomers grouped) or the analogs, sortable
 function showList(/** @type {View} */ V) {
+  renderList(V); V.st.refreshView();
+}
+function renderList(/** @type {View} */ V) {
   const { d, L, st, $ } = V;
   const R = st.res, A = st.an, box = $("#lw-list"), note = $("#lw-note");
   st.below = !!(R && R.libs && noneAbove(R.results)); $("#lw-tab-id").textContent = R && R.libs ? tabLabel(R.results) : t("lw.tab.cand", { n: 0 }); $("#lw-tab-an").textContent = t("lw.tab.an", { n: A ? A.results.length : 0 });
@@ -202,30 +207,30 @@ function showList(/** @type {View} */ V) {
     if (!A) { box.innerHTML = h`<p class="muted" style="padding:8px">${raw(t("lib.an.searching"))}</p>`; return; }
     if (!A.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.an.none"))}</p>`; return; }
     const so = st.sortAn, idx = A.results.map((/** @type {any} */ _, /** @type {number} */ i) => i).sort((/** @type {number} */ a, /** @type {number} */ b) => so.dir * cmp(A.results[a][so.key], A.results[b][so.key]));
-    box.innerHTML = h`<table><colgroup><col><col style="width:7em"><col style="width:9em"><col style="width:6em"><col style="width:7em"></colgroup><thead><tr>${raw(thSort("name", t("lib.an.name"), so) + thSort("delta", "&Delta;m", so, "num"))}<th scope="col">${raw(t("lib.an.interp"))}</th>${raw(thSort("mcos", t("lib.an.mcos"), so, "num") + thSort("matched", t("lib.an.matched"), so, "num"))}</tr></thead>
+    box.innerHTML = h`<table><colgroup><col><col style="width:7em"><col style="width:8em"><col style="width:6em"><col style="width:5em"><col style="width:5em"></colgroup><thead><tr>${raw(thSort("name", t("lib.an.name"), so) + thSort("delta", "&Delta;m (Da)", so, "num"))}<th scope="col">${raw(t("lib.an.interp"))}</th>${raw(thSort("mcos", t("lib.an.mcos"), so, "num") + thSort("matched", t("lib.an.matched"), so, "num") + thSort("shifted", t("lw.view.shifted"), so, "num"))}</tr></thead>
       <tbody>${raw(idx.map((/** @type {number} */ i) => anRow(st, A.results[i], i)).join(""))}</tbody></table>`;
     note.textContent = t("lib.an.note");
-    A.results.forEach(async (/** @type {any} */ r, /** @type {number} */ i) => { if (!deltaKnown(r.delta)) { const x = await deltaFormula(r.delta), c = box.querySelector(`[data-dm="${i}"]`); if (c) { c.textContent = x || t("lib.an.noFormula"); c.title = c.textContent; } } });
+    A.results.forEach(async (/** @type {any} */ r, /** @type {number} */ i) => { if (!deltaKnown(r.delta)) { const x = await deltaFormula(r.delta), c = box.querySelector(`[data-dm="${i}"]`); if (c && A === st.an) { c.textContent = x || ""; c.title = c.textContent; } } });
     sortBind(box, so, () => showList(V));
   }
   box.querySelectorAll("tr.row").forEach((/** @type {HTMLElement} */ tr) => tr.onclick = () => {
     st.sel = { k: tr.dataset.k, i: Number(tr.dataset.i) };
     box.querySelectorAll("tr.row").forEach((/** @type {HTMLElement} */ x) => { x.classList.toggle("sel", x === tr); if (x === tr) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
-    showDetail(V); if (st.sel.k === "id" && st.lo != null) showVerdict(V);
+    showDetail(V); showVerdict(V);
   });
 }
 
 // the right pane: structure, mirror and, behind «Details», the rare fields
 function showDetail(/** @type {View} */ V) {
-  const { st, L, $, pics } = V;
+  const { st, L, $ } = V;
   const box = $("#lw-detail"), r = selOf(st), an = st.sel.k === "an", tok = ++st.tok;
   if (!box) return;   // a resize after the dialog moved to another view (the «All MS²» list) has no detail pane to draw
   if (!r) { box.innerHTML = ""; return; }
   const q2 = an ? { mz: r.qa.mz, it: r.qa.it } : { mz: st.res.query.mz, it: st.res.query.it }, lib = an ? r.la : r;
-  const facts = an ? `<div>&Delta;m ${sgn(r.delta)} · <span data-dmd>${EHt(deltaKnown(r.delta) || "…")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</div>`
+  const facts = an ? `<div>&Delta;m ${sgn(r.delta)} Da · <span data-dmd>${EHt(deltaKnown(r.delta) || "")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${r.matched}</div>`
     : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.cosine")} ${r.cos.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
   box.innerHTML = h`<div class="lw-id"><div class="lw-mol" id="lw-mol" role="img" aria-label="${t("lw.mol.aria", { name: r.name || "" })}"><span class="sm muted">…</span></div>
-    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted">${r.lib || ""}</div>${raw(!an && whyBelow(r) ? h`<div class="lw-below" role="note">${detailNote(r, st.lv && st.lv.proposed)}</div>` : "")}</div></div>
+    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted lw-source">${r.lib || ""}</div>${raw(!an && whyBelow(r) ? h`<div class="lw-below" role="note">${detailNote(r, st.lv && st.lv.proposed)}</div>` : "")}</div></div>
     <div class="lw-plot"><canvas id="lw-cv" aria-label="${t("lw.strip.aria")}"></canvas><div class="lw-tip" hidden></div><div class="lw-pin" hidden></div></div><div class="lw-strip sm" id="lw-strip" role="status"></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
   candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
@@ -246,11 +251,7 @@ function showDetail(/** @type {View} */ V) {
   const kv = /** @type {[string, unknown][]} */ (an ? [] : [[t("lib.col.reverse"), r.reverse != null ? r.reverse.toFixed(3) : ""], [t("lib.col.explained"), r.explained != null ? Math.round(r.explained * 100) + "%" : ""], [t("lib.col.pol"), polTxt(r.polarity)], ["CE", r.ce], [t("lib.col.instrument"), r.inst], [t("lib.col.license"), r.license]]).concat([["InChIKey", r.ik]]);
   const attr = [r.authors, r.accession, r.license].some(x => x) ? `<div>${t("lib.what.attr", { authors: EHt(r.authors || "–"), accession: EHt(r.accession || "–"), license: EHt(r.license || "–") })}</div>` : "";
   $("#lw-more-in").innerHTML = h`<dl>${kv.filter(([, v]) => v != null && v !== "").map(([k, v]) => raw(h`<dt>${k}</dt><dd>${v}</dd>`))}</dl><div>${raw(nls.length ? t("lib.what.nl", { list: nls.sort((a, b) => a - b).map(v => v.toFixed(4)).join(", ") }) : t("lib.what.nlNone"))}</div>${raw(attr + pairsTable(r.pairs || [], q2, lib, an))}`;
-  const smi = String(r.smiles || ""), mol = $("#lw-mol");
-  const none = h`<span class="sm muted" style="padding:8px;text-align:center">${raw(t("lw.noStruct"))}</span>`;
-  if (!smi) { mol.innerHTML = none; return; }
-  if (!pics.has(smi)) pics.set(smi, smilesSvg(smi, 240, 170, "lwm"));
-  /** @type {Promise<string | null>} */ (pics.get(smi)).then(svg => { if (tok !== st.tok) return; mol.innerHTML = svg || none; });
+  selected(V, r);
 }
 
 // structures of the «Identify all» rows: drawn once per SMILES and size, only for the rows in view; a click enlarges one (the SMILES stays selectable)
@@ -325,7 +326,7 @@ function showQuery(q, ctx) {
   const dls = `<button type="button" id="lw-copy" title="${t("lib.copy.title")}">${t("lib.copy")}</button><button type="button" id="lw-xlsx">Excel</button>`;
   const mid = `${ctx.back ? `<button type="button" id="lw-back">${t("lw.all.back")}</button>` : ""}<label class="lw-prec">${t("lib.search.prec")} <input id="lw-prec" data-num=">0" inputmode="decimal" value="${st.prec ?? ""}"></label>
     <button type="button" id="lw-go" class="pri">${t("lib.search.go")}</button><span class="sm muted" id="lw-msg" role="status"></span><span class="sm" id="lw-iso" role="status"></span>${ctx.back ? `<button type="button" id="lw-goto">${t("lw.all.show")}</button>` : ""}`;
-  d.innerHTML = head(t("lib.what.title"), EHt(q.title), mid, opts, dls) + `<div id="lw-verdict"></div>
+  d.innerHTML = head(t("lib.what.title"), EHt(q.title + (q.sid == null ? "" : " · " + t("lw.view.scan") + " " + q.sid)), mid, opts, dls) + `<div id="lw-verdict"></div>
     <div class="lw-main"><section class="lw-left" aria-label="${t("lw.tabs")}"><div role="tablist"><button type="button" role="tab" id="lw-tab-id" aria-controls="lw-list" data-tab="id"></button><button type="button" role="tab" id="lw-tab-an" aria-controls="lw-list" data-tab="an"></button></div>
       <div class="lw-tbl" id="lw-list" role="tabpanel" tabindex="-1"></div><div class="sm muted" id="lw-note"></div></section>
     <section class="lw-right" id="lw-detail" aria-live="polite"></section></div>`;
@@ -334,9 +335,10 @@ function showQuery(q, ctx) {
   const msg = (/** @type {string | undefined} */ x) => { $("#lw-msg").textContent = x || ""; };
   $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
   if (ctx.back) { $("#lw-back").onclick = ctx.back; $("#lw-goto").onclick = ctx.show; }
-  /** @type {View} */ const V = { q, ctx, d, L, st, $, msg, pics: new Map() };
+  /** @type {View} */ const V = { q, ctx, d, L, st, $, msg };
+  mount(V);
   d.querySelectorAll("[role=tab]").forEach((/** @type {HTMLElement} */ b) => {
-    b.onclick = () => { st.tab = String(b.dataset.tab); const A = st.tab === "an" ? st.an : st.res; if (A && A.results && A.results.length && st.sel.k !== st.tab) st.sel = { k: st.tab, i: st.tab === "id" ? (st.groups && st.groups[0] ? st.groups[0][0]._i : 0) : 0 }; showList(V); showDetail(V); };
+    b.onclick = () => { st.tab = String(b.dataset.tab); const A = st.tab === "an" ? st.an : st.res; if (A && A.results && A.results.length && st.sel.k !== st.tab) st.sel = { k: st.tab, i: st.tab === "id" ? (st.groups && st.groups[0] ? st.groups[0][0]._i : 0) : 0 }; showList(V); showDetail(V); showVerdict(V); };
     b.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const o = /** @type {HTMLElement} */ (d.querySelector(`[data-tab="${b.dataset.tab === "id" ? "an" : "id"}"]`)); o.click(); o.focus(); } };
   });
   rowKeys($("#lw-list"));
@@ -347,7 +349,7 @@ function showQuery(q, ctx) {
     st.prec = num("#lw-prec"); st.v = num("#lw-tol"); st.frag = num("#lw-frag");
     if (!(st.prec > 0) || !(st.v > 0) || !(st.frag > 0)) return msg(t("lib.checkTol"));
     const id = ++search, detail = $("#lw-detail"); import("./libreria-isolamento.js").then(m => m.mountIsolation(V)).catch(() => {});   // the isolation chip, lazy; it only reads
-    msg(t("lib.searching")); const t0 = performance.now(); st.an = null; st.res = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
+    msg(t("lib.searching")); const t0 = performance.now(); st.an = null; st.res = null; st.groups = null; st.open.clear(); st.compare = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
     showVerdict(V); showList(V); showDetail(V);
     try {
       const [a, b] = await Promise.all([L.call("search", { peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);

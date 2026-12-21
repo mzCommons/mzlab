@@ -22,4 +22,52 @@ export const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:no
 #libwhat .lw-th{display:block;width:56px;height:40px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--muted);cursor:zoom-in;overflow:hidden}#libwhat .lw-th svg{width:100%;height:100%;display:block}#libwhat td.st{padding:2px 4px}
 #libwhat .lw-big{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end;padding:10px;max-width:min(92vw,400px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35)}#libwhat .lw-big .lw-bigsvg{width:360px;max-width:100%;height:260px;display:grid;place-items:center}#libwhat .lw-big svg{width:100%;height:100%}#libwhat .lw-big code{align-self:stretch;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere;font-size:calc(12px*var(--tz,1))}
 #libwhat .lw-fold{font-size:calc(11px*var(--tz,1));padding:0 6px;margin-left:4px}#libwhat tr.lw-fw td.nm{padding-left:22px}#libwhat tr.lw-fw{background:color-mix(in srgb,var(--tint) 35%,transparent)}
+dialog.lw-ledger{color:var(--ink);background:var(--panel);max-width:92vw;max-height:85vh;border:1px solid var(--line);border-radius:8px;padding:14px}
+dialog.lw-ledger h3{margin:0 0 10px}dialog.lw-ledger>*{margin:4px}dialog.lw-ledger output{display:inline-block;padding:0 6px}dialog.lw-ledger>div{overflow:auto;max-height:60vh}
+dialog.lw-ledger table{border-collapse:collapse;font-size:calc(12px*var(--tz,1))}dialog.lw-ledger :is(td,th){border-bottom:1px solid var(--line);padding:6px;text-align:left;overflow-wrap:anywhere;min-width:5em}dialog.lw-ledger th{position:sticky;top:0;background:var(--panel)}
+#libwhat .lw-main [hidden]{display:none}
+#libwhat .lw-tools,#libwhat .lw-compare{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:calc(12px*var(--tz,1))}
+#libwhat .lw-tools>input{flex:1;min-width:9em}
+#libwhat .lw-tools output,#libwhat .lw-properties,#libwhat .lw-quality{color:var(--muted)}
+#libwhat .lw-tools .lw-menu{min-width:12em;width:max-content;max-width:70vw}
+#libwhat .lw-tools label{justify-content:flex-start}
+#libwhat .lw-tools .lw-menu input{width:auto}
+#libwhat .lw-compare div{flex-basis:100%;overflow-wrap:anywhere}
+#libwhat .lw-properties:empty{display:none}
+#libwhat .lw-properties{font-variant-numeric:tabular-nums;line-height:1.55}
+#libwhat .lw-quality{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:8px;font-size:calc(11px*var(--tz,1))}
+#libwhat .lw-quality figure.lw-wide{grid-column:1 / -1}
+#libwhat .lw-quality figure.lw-wide canvas{height:clamp(100px,18vh,230px)}
+#libwhat .lw-quality figcaption button{float:right;font-size:inherit;margin-left:4px}
+#libwhat .lw-quality{max-height:36vh;overflow:auto;flex-shrink:0}
+#libwhat .lw-quality:empty{display:none}
+#libwhat .lw-quality figure{margin:0;min-width:0}
+#libwhat .lw-quality figcaption{color:var(--ink);font-weight:500;min-height:2.6em}
+#libwhat .lw-quality figure div:first-of-type{display:flex;justify-content:space-between;gap:4px;text-align:center;flex-wrap:wrap}
+#libwhat .lw-quality canvas{height:clamp(50px,9vh,100px);width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#libwhat .lw-meta{flex:1}
+#libwhat .lw-mol{width:min(35%,230px);height:145px;border:0}
+#libwhat .lw-main .lw-plot canvas{height:clamp(245px,38vh,510px);box-sizing:border-box}
+#libwhat .lw-tbl td.num{font-variant-numeric:tabular-nums}
+#libwhat .lw-actions{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:baseline}
+#libwhat .lw-reason{font-size:calc(12px*var(--tz,1));color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:1100px){
+#libwhat .lw-tbl table{min-width:570px}
+#libwhat .lw-main{grid-template-columns:minmax(0,47%) minmax(0,1fr)}
+}
+@media(max-width:900px),(max-height:570px){
+#libwhat[open]{overflow:auto;min-height:0}
+#libwhat .lw-main{display:flex;flex-direction:column;flex:none;overflow:visible}
+#libwhat .lw-left,#libwhat .lw-right{display:contents}
+#libwhat .lw-tbl{flex:auto;max-height:34vh;min-height:110px}
+#libwhat .lw-quality{order:6}
+#libwhat .lw-id{order:4}
+#libwhat .lw-more{order:5}
+#libwhat .lw-main .lw-plot canvas{height:clamp(200px,38vh,375px)}
+}
+@media(max-width:540px){
+#libwhat .lw-quality{grid-template-columns:1fr}
+#libwhat .lw-id{flex-direction:column}
+#libwhat .lw-mol{width:100%}
+}
 @media (pointer:coarse){#libwhat button,#libwhat summary,#libwhat select,#libwhat input,#libwhat tr.row td{min-height:40px}}`;
