@@ -149,6 +149,7 @@
   },
   "LIB-REVIEW-LEDGER": {
     "branch": "codex/lib-review-ledger",
+    "checkout": "6bb08365957047a1a043f64af139d41f",
     "created": 1797858858,
     "expires": 1797887658,
     "lease": 28800,
