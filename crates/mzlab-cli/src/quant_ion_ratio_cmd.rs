@@ -36,11 +36,10 @@ fn base(p: &str) -> String {
         .map_or_else(|| p.to_string(), |n| n.to_string_lossy().into_owned())
 }
 
-/// One CSV row per file and qualifier from the `analyse` JSON; the file-level `ratio_ok` is the verdict of the whole sample, the per-qualifier one is recomputed from the numbers the table gives.
+/// One CSV row per file and qualifier from the `analyse` JSON; the file-level `ratio_ok` is the verdict of the whole sample, the per-qualifier ones are the verdicts the engine decided (`ratio_ok_each`).
 fn csv(doc: &Value) -> String {
     let mut s = String::from("file,type,transition,ratio,reference,tolerance_eu,fixed,eu,eu40\n");
     let (rf, te) = (doc.get("ratio_ref"), doc.get("ratio_tol_eu"));
-    let tol = doc.get("ratio_tol").and_then(Value::f64).unwrap_or(0.3);
     for r in doc.get("rows").map_or(&[][..], Value::arr) {
         let (Some(name), Some(ratios)) = (r.get("file").and_then(Value::str), r.get("ratios"))
         else {
@@ -51,15 +50,12 @@ fn csv(doc: &Value) -> String {
             let ratio = v.f64();
             let reference = rf.and_then(|x| x.get(q)).and_then(Value::f64);
             let t = te.and_then(|x| x.get(q)).and_then(Value::f64);
-            let judge = |t: Option<f64>| match (ratio, reference, t) {
-                (Some(a), Some(b), Some(t)) if b > 0.0 => {
-                    if (a - b).abs() / b <= t {
-                        "pass"
-                    } else {
-                        "fail"
-                    }
-                }
-                _ => "n/a",
+            // the verdicts the engine decided on the unrounded ratio, not recomputed from the rounded numbers of the table
+            let each = r.get("ratio_ok_each").and_then(|x| x.get(q));
+            let judge = |k: &str| match each.and_then(|x| x.get(k)).and_then(Value::bool) {
+                Some(true) => "pass",
+                Some(false) => "fail",
+                None => "n/a",
             };
             let n = |x: Option<f64>| x.map_or(String::new(), |x| format!("{x}"));
             s += &format!(
@@ -70,9 +66,9 @@ fn csv(doc: &Value) -> String {
                 n(ratio),
                 n(reference),
                 n(t),
-                judge(Some(tol)),
-                judge(t),
-                judge(Some(mzlab_core::manint::TOL_2021_808))
+                judge("fixed"),
+                judge("eu"),
+                judge("eu40")
             );
         }
     }
