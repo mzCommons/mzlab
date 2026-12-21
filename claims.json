@@ -98,6 +98,17 @@
     ],
     "seen": 1797881591
   },
+  "OPEN-CHILD-PARITY": {
+    "branch": "codex/child-parity",
+    "created": 1797881898,
+    "expires": 1797925098,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/tests/raw_first.rs"
+    ],
+    "seen": 1797881898
+  },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
     "checkout": "bcb3557eb5e148b7adb530eabcee5140",
