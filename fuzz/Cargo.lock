@@ -30,6 +30,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bzip2-rs"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "beeb59e7e4c811ab37cc73680c798c7a5da77fc9989c62b09138e31ee740f735"
+dependencies = [
+ "crc32fast",
+ "tinyvec",
+]
+
+[[package]]
 name = "cc"
 version = "1.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -177,11 +187,12 @@ dependencies = [
 
 [[package]]
 name = "mzlab-core"
-version = "1.0.0"
+version = "1.2.0"
 dependencies = [
  "base64",
  "flate2",
  "libm",
+ "miniz_oxide",
  "mzlab-picchi",
  "opentfraw",
  "quick-xml",
@@ -201,26 +212,41 @@ dependencies = [
 
 [[package]]
 name = "mzlab-lettori"
-version = "1.0.0"
+version = "1.2.0"
 dependencies = [
  "base64",
+ "bzip2-rs",
  "flate2",
+ "libc",
  "mzlab-core",
+ "mzlab-parquet",
  "ruzstd",
 ]
 
 [[package]]
 name = "mzlab-lib"
-version = "1.0.0"
+version = "1.2.0"
 dependencies = [
+ "libm",
  "mzlab-picchi",
  "ruzstd",
  "serde_json",
 ]
 
 [[package]]
+name = "mzlab-parquet"
+version = "1.2.0"
+dependencies = [
+ "flate2",
+ "ruzstd",
+]
+
+[[package]]
 name = "mzlab-picchi"
-version = "1.0.0"
+version = "1.2.0"
+dependencies = [
+ "libm",
+]
 
 [[package]]
 name = "openmassspec-core"
@@ -390,6 +416,12 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "tinyvec"
+version = "1.13.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "twox-hash"
