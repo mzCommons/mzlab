@@ -156,8 +156,9 @@ fn an_appimage_gets_its_own_desktop_file_and_a_plain_run_gets_the_steps() {
         !d.config_home.join("mimeapps.list").exists(),
         "nothing is written when it cannot work"
     );
-    let image = t.path().join("my apps/mzLab.AppImage");
-    let a = apply_linux(&d, Some(&image));
+    // a fixed path with forward slashes: only its text matters here, and the temporary folders of Windows hold backslashes that Exec quoting refuses
+    let image = Path::new("/home/user/my apps/mzLab.AppImage");
+    let a = apply_linux(&d, Some(image));
     assert_eq!(a.outcome, "done");
     let text = std::fs::read_to_string(d.data_home.join("applications/mzlab.desktop")).unwrap();
     assert_eq!(text, desktop_text(image.to_str().unwrap()));
