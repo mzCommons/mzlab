@@ -5,7 +5,7 @@
 // The search itself is the engine's (LIB.call("match", {ids}): one libmatch/1 document, compounds with their spectra); JS only chooses the libraries and draws. Loaded by banco.js on first use.
 import { menu as catalogMenu } from "./ident-catalogo.js";
 import { paintEnvelope, envelopeNote } from "./ident-envelope.js";
-import { livePeaks, clearMuted, wireMute } from "./ident-mute.js";
+import { livePeaks, mutedList, clearMuted, wireMute } from "./ident-mute.js";
 import { cmpKeys, clearCmp, cmpable, cmpChecked, cmpFull, wireCompare, paintCompare, compareTable } from "./ident-compare.js";
 import { toolsHtml, paintLoss, wireTools } from "./ident-specchio.js";
 import { assignHtml, wireAssign, isAssigned } from "./ident-assign.js";
@@ -91,7 +91,7 @@ const bare = (/** @type {string} */ n) => { const w = String(n || "").trim().spl
 /** Links to PubChem and CompTox by InChIKey (opened in a new tab; nothing is fetched from the page). */
 const linksOf = (/** @type {any} */ r) => (r && /^[A-Z]{14}-[A-Z]{10}-[A-Z]$/.test(String(r.ik || "")) ? h` · <a href="https://pubchem.ncbi.nlm.nih.gov/#query=${r.ik}" target="_blank" rel="noopener noreferrer" title="${I18N.t("bn.idn.pubchem")}">${I18N.t("bn.idn.pubchemL")}</a> · <a href="https://comptox.epa.gov/dashboard/search-results?input_type=inchikey&amp;inputs=${r.ik}" target="_blank" rel="noopener noreferrer" title="${I18N.t("bn.idn.comptox")}">${I18N.t("bn.idn.comptoxL")}</a>` : "");
 /** The line above the mirror: library, instrument, collision energy and cosine of the chosen spectrum (what explains intensities that differ). */
-const mirHead = (/** @type {any} */ r) => (r ? [r.lib, r.inst, r.ce ? `${r.ce}${/^[\d.]+$/.test(String(r.ce)) ? " eV" : ""}` : "", `${I18N.t("lib.col.cosine")} ${r.cos.toFixed(2)}`].filter(Boolean).join(" · ") : "");
+const mirHead = (/** @type {any} */ r, /** @type {boolean} */ analog) => (r ? [bare(r.name), r.lib, r.inst, r.ce ? `${r.ce}${/^[\d.]+$/.test(String(r.ce)) ? " eV" : ""}` : "", `${I18N.t(analog ? "lib.an.mcos" : "lib.col.cosine")} ${r.cos.toFixed(2)}`].filter(Boolean).join(" · ") : "");
 /** The one-click next steps of an empty answer: the user starts each one, each states its parameter in its tooltip; the adducts are those of the engine's table for the polarity. */
 function stepsHtml(/** @type {any} */ res) {
   const adducts = res.pol < 0 ? ["[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-"] : ["[M+Na]+", "[M+NH4]+", "[M+K]+"], v = res.tolv, w = v * 2;
@@ -135,7 +135,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit, /** @type {
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
     return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${raw(head && cmpable(keyOf(r)) ? h`<input type="checkbox" data-cmp="${keyOf(r)}" ${raw(cmpChecked(keyOf(r)) ? "checked" : "")} ${raw(cmpFull(keyOf(r)) ? "disabled" : "")} aria-label="${I18N.t("bn.idn.cmpPick", { name: bare(r.name) })}" title="${I18N.t("bn.idn.cmpPickTip")}"> ` : "")}${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), an ? "" : `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
-  return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div>${raw(flagsHtml(res.flags, bare(res.results[res.groups[0] ? res.groups[0][0] : 0]?.name || "")))}<div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-cmp" id="idn-cmp"></div><div class="sm idn-mute" id="idn-mute"></div>${raw(assignHtml(res, S.pick, camp))}`;
+  return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div>${raw(flagsHtml(res.flags, bare(res.results[res.groups[0] ? res.groups[0][0] : 0]?.name || "")))}<div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick], an)}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-cmp" id="idn-cmp"></div><div class="sm idn-mute" id="idn-mute"></div>${raw(assignHtml(res, S.pick, camp))}`;
 }
 
 /** The library switches; after a search they fold into one line that names the libraries on. */
@@ -182,7 +182,7 @@ function mirrorTools(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @t
 }
 
 /** The key of a spectrum: a result carries the key of the spectrum it was searched for. */
-const keyOfQ = (/** @type {any} */ q) => (q ? `${q.f && q.f.k}|${q.prec}|${q.rt}|${q.peaks.length}` : "");
+const keyOfQ = (/** @type {any} */ q) => (q ? `${q.f ? idOf(q.f) : ""}|${q.f && q.f.k}|${q.sid ?? ""}|${q.prec}|${q.rt}|${q.peaks.length}` : "");
 /** The chromatography typed belongs to the file it was typed for: another file starts empty, another scan of the same file keeps it. */
 const CF = { id: /** @type {string | number} */ ("") };
 function fileChrom(/** @type {any} */ q) { const id = q && q.f ? idOf(q.f) : ""; if (q && CF.id !== id) { if (CF.id) S.chrom = ""; CF.id = id; } }
@@ -231,7 +231,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")));
     b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
-    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp);
+    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp, q, mutedList());
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
   /** Reads what the engine knows (msp, mgf, json, mzlib); the rest of a folder is counted and listed with the reason, never dropped silently. */

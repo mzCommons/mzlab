@@ -41,6 +41,7 @@ mod modes_labels_tests;
 pub mod names;
 pub mod reader;
 mod reader_extra;
+mod reader_method;
 mod run;
 #[cfg(not(feature = "estesi"))]
 pub mod scan;

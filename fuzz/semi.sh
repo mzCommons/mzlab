@@ -7,7 +7,7 @@ C=corpus
 G=../tests/golden/ref/msntree_rotta
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
-for t in ole xmltree_methodinfo mzmlhead idxread raw wiff mzlib_msp_mgf; do mkdir -p "$C/$t"; done
+for t in ole xmltree_methodinfo mzmlhead idxread raw wiff mzlib_msp_mgf lettori_mzpeak; do mkdir -p "$C/$t"; done
 python3 ../tools/wiff_riferimento.py "$W" >/dev/null
 for f in one two serie prodotto variante; do
   [ -f "$W/$f.wiff" ] || continue
@@ -30,3 +30,5 @@ printf '\001\241F\000i\000n\000n\000i\000g\000a\000n\000' >"$C/raw/header.raw"
 # format byte (0 MSP, 1 MGF) and a record each
 printf '\000Name: A\nPrecursorMZ: 100.5\nNum Peaks: 2\n50 10\n60 20\n\n' >"$C/mzlib_msp_mgf/a.msp"
 printf '\001BEGIN IONS\nPEPMASS=100.5\n50 10\n60 20\nEND IONS\n' >"$C/mzlib_msp_mgf/a.mgf"
+# the synthetic mzPeak archives of the reader tests (point, chunked and zstd layouts)
+cp ../crates/mzlab-lettori/tests/data/mzpeak/synth_point.mzpeak ../crates/mzlab-lettori/tests/data/mzpeak/synth_chunked.mzpeak ../crates/mzlab-lettori/tests/data/mzpeak/synth_zstd.mzpeak "$C/lettori_mzpeak/"

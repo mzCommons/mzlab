@@ -18,9 +18,12 @@ const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => {
 /** @type {null | ReturnType<typeof parse>} */ let scan = null;
 /** @type {null | { x0: number, x1: number, L: number, Rm: number, w: number }} */ let axis = null;      // the m/z axis of the scan as drawn: a click on a peak reads its m/z
 /** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
-/** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
+/** @type {number[] | null} */ let surveyZoom = null;
+/** @type {AbortController | null} */ let gestures = null;
+/** @type {null | { name: string, rt: number, zoom: number[] | null }} */ let handed = null;      // that time, kept for the first layout of its file
 /** @type {HTMLElement | null} */ let childBox = null;
 /** @type {ReturnType<typeof parse> | null} */ let child = null;
+let pendingSelection = false;
 let seq = 0, lastCur = NaN, autoHeight = 0;
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
@@ -39,6 +42,9 @@ function series() {
 function lock(/** @type {boolean} */ on) {
   if (!pre) return;
   [...pre.el.querySelectorAll(".tbs, .ctl, .ttl"), document.getElementById("pbar")].forEach(e => { if (e) /** @type {HTMLElement} */ (e).inert = on; });      // #pbar: the panel bar (pbar.js) holds the same tools
+  // Invisible controls otherwise reserve width and split the preview across rows on tablets.
+  const controls = pre.el.querySelector(".ctl");
+  if (controls) controls.style.display = on ? "none" : "";
   pre.el.classList.toggle("pre", on); if (on) pre.el.setAttribute("aria-busy", "true"); else pre.el.removeAttribute("aria-busy");
 }
 // ---- the scan under the panel
@@ -56,6 +62,7 @@ function drawScan(/** @type {HTMLCanvasElement} */ cv, /** @type {ReturnType<typ
   for (let i = 0; i < d.mz.length; i++) { const x = d.mz[i], y = d.y[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
   if (!(x1 > x0)) { x0 = (x0 === Infinity ? 0 : x0) - 1; x1 = x0 + 2; }
   const pad = (x1 - x0) * 0.02; x0 -= pad; x1 += pad; y1 = y1 || 1;
+  if (d === scan && surveyZoom) [x0, x1] = surveyZoom;
   // Use the indexed plot's units, margins, device scale and dense-column painter.
   const { X, Y } = axes(g, W, H, x0, x1, y1 * 1.08, fmt, { xt: "m/z", yt: YT_I,
     xn: Math.max(10, Math.round((W - M.l - M.r) / (48 * fz()))) });
@@ -66,12 +73,14 @@ function drawScan(/** @type {HTMLCanvasElement} */ cv, /** @type {ReturnType<typ
     drawSpec.sticks(g, d, { X, Y, W, x0, x1, color, vis0: 0, vis1: d.mz.length });
     return;
   }
+  g.save();
+  g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, H - M.t - M.b); g.clip();
   g.beginPath();
   for (let i = 0; i < d.mz.length; i++) {
     if (i) g.lineTo(X(d.mz[i]), Y(d.y[i]));
     else g.moveTo(X(d.mz[i]), Y(d.y[i]));
   }
-  g.stroke();
+  g.stroke(); g.restore();
 }
 function showScan() {
   if (!pre || !scan) return;
@@ -98,7 +107,7 @@ function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null}
     head.id = id + "-h"; head.className = "sm"; note.id = id + "-n"; note.className = "sm muted";
     box.append(head, note, cv); box.setAttribute("aria-labelledby", head.id);
     if (id === "scanprov") box.setAttribute("aria-description", T("load.sprov.note"));
-    if (d === scan) { cv.addEventListener("click", peakXic); cv.style.cursor = "crosshair"; }
+    if (d === scan) bindSurvey(cv);
   }
   if (!box.isConnected) host.appendChild(box);
   Object.assign(box.style, { position: "absolute", left: "0", top: top + "px", width: pre.w + "px", height: hs + "px", boxSizing: "border-box", display: "flex", flexDirection: "column" });
@@ -106,13 +115,56 @@ function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null}
   const h = d.h, level = h.level === 2 ? "MS² · " : h.level === 1 ? "MS¹ · " : "";
   const precursor = h.level === 2 && Number.isFinite(h.prec) && h.prec > 0
     ? T("dda.kid.prec", { prec: "m/z " + I18N.fix(h.prec, 4) }) + " · " : "";
-  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
+  const pending = id === "scanprov" && pendingSelection ? " · " + T("load.sprov.pending", { rt: I18N.fix(lastCur, 2) }) : "";
+  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) }) + pending;
   /** @type {HTMLElement} */ (box.querySelector("h3")).textContent = title;
   /** @type {HTMLElement} */ (box.querySelector("p")).textContent = h.filter || "";
   cv.setAttribute("role", "img"); cv.setAttribute("aria-label", title);
   drawScan(cv, d);
   if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: d.mz, y: d.y, name: noExt(shownKey) }] });
   return box;
+}
+// Only horizontal drags select a mass range. Leave vertical scrolling to the tablet.
+function bindSurvey(/** @type {HTMLCanvasElement} */ cv) {
+  gestures?.abort();
+  gestures = new AbortController();
+  const opts = { signal: gestures.signal };
+  cv.style.cursor = "crosshair"; cv.style.touchAction = "pan-y"; cv.tabIndex = 0;
+  /** @type {{id:number, x:number, data:typeof scan} | null} */ let drag = null;
+  let moved = false;
+  const set = (/** @type {number[] | null} */ range) => {
+    if (!scan || !pre) return;
+    surveyZoom = range;
+    drawScan(cv, scan);
+  };
+  cv.addEventListener("pointerdown", e => {
+    if (!e.isPrimary || e.button !== 0 || !scan || !axis) return;
+    moved = false;
+    drag = { id:e.pointerId, x:e.clientX, data:scan };
+    cv.setPointerCapture(e.pointerId);
+  }, opts);
+  cv.addEventListener("pointercancel", () => { drag = null; }, opts);
+  cv.addEventListener("pointerup", e => {
+    if (drag?.id !== e.pointerId) return;
+    const start = drag, a = axis; drag = null;
+    moved = start.data !== scan || Math.abs(start.x - e.clientX) > 5;
+    if (!moved || start.data !== scan || !a) return;
+    const left = cv.getBoundingClientRect().left + a.L, width = a.w - a.L - a.Rm;
+    const mz = (/** @type {number} */ x) => a.x0 + (a.x1 - a.x0) * Math.max(0, Math.min(1, (x - left) / width));
+    const lo = mz(Math.min(start.x, e.clientX)), hi = mz(Math.max(start.x, e.clientX));
+    if (hi - lo > 1e-6) set([lo, hi]);
+  }, opts);
+  cv.addEventListener("click", e => { if (!moved) peakXic(e); }, opts);
+  cv.addEventListener("dblclick", () => set(null), opts);
+  cv.addEventListener("keydown", e => {
+    if (!axis || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape" || e.key === "Backspace") set(null);
+    else if (e.key === "+" || e.key === "=") {
+      const q = (axis.x1 - axis.x0) / 4;
+      if (q > 1e-6) set([axis.x0 + q, axis.x1 - q]);
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+  }, opts);
 }
 // a click on a peak of the scan asks its XIC while the file is indexed (xic-provvisorio.js): the tallest point within 5 px of the click, at its m/z
 function peakXic(/** @type {MouseEvent} */ e) {
@@ -126,8 +178,10 @@ function dropScan() {
   // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
   // The index can arrive between a cursor gesture and the next animation frame.
   if (pre && Number.isFinite(pre.cur) && pre.cur !== lastCur) chosen = pre.cur;
-  if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
+  if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen, zoom: pendingSelection || chosen !== lastCur ? null : surveyZoom };
+  surveyZoom = null; gestures?.abort(); gestures = null;
   childBox?.remove(); childBox = null; child = null;
+  pendingSelection = false;
   seq++; scan = null; chosen = null; lastCur = NaN;
   if (sbox) sbox.remove(); sbox = null; axis = null;
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -136,6 +190,19 @@ function dropScan() {
 async function askScan(/** @type {number} */ rt) {
   const lr = W.MZLAB_LR, name = shownKey, mine = ++seq, cursor = pre?.cur;
   const current = () => mine === seq && name === shownKey && pre && pre.cur === cursor && E.panels.includes(pre) && !S.sess;
+  // A prepared table may expose just one survey. Keep its actual time visible
+  // while the requested time is reserved for the indexed session.
+  const cached = lr?.earlyTic?.(name)?.apex;
+  pendingSelection = !!cached?.buf && cached.rt !== rt;
+  if (pendingSelection && current()) {
+    childBox?.remove(); child = null;
+    try {
+      if (scan?.h.rt !== cached.rt) scan = parse(cached.buf);
+      if (scan?.h.level === 1 && scan.h.rt === cached.rt) { showScan(); return; }
+    } catch (_) { /* A malformed cache must not supply a spectrum. */ }
+    pendingSelection = false;
+  }
+  surveyZoom = null;
   scan = child = axis = null;
   sbox?.remove(); childBox?.remove();
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -172,16 +239,34 @@ function apex() {
   }
   return b < 0 ? null : t.rt[b];
 }
+// This total comes from the file. The indexed TIC can instead sum the decoded peaks.
+function traceSource() {
+  const label = document.createElement("span"), note = document.createElement("span");
+  label.className = "pre-source sm muted";
+  label.style.whiteSpace = "nowrap";
+  label.textContent = T("load.tprov.source", {});
+  label.title = T("load.tprov.note", {});
+  note.className = "sr-only"; note.textContent = " " + label.title;
+  label.append(note);
+  return label;
+}
 function create() {
   // the time chosen on an earlier panel of this same file stays (the panel is made again when the loading list changes)
   if (handed && handed.name !== shownKey) handed = null;
   const [hc] = W.ticSpecHeights(), at = handed ? handed.rt : apex();
   autoHeight = hc;
-  pre = addPanel("chrom", { tab: "pre", kind: "tic", x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
+  pre = addPanel("chrom", { tab: "pre", kind: "tic", norm100: true, x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
   if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
+  const hd = pre.el.querySelector(".hd");
+  hd.insertBefore(traceSource(), hd.querySelector(".ctl"));
   lock(true); XP.wire(pre);
+  const xic = hd.querySelector(".pre-xic");
+  if (xic) {
+    Object.assign(xic.style, { minWidth: "0", whiteSpace: "nowrap" });
+    xic.querySelector("input").style.minWidth = "0";
+  }
   syncWork(); fitWidth();      // the panels take the place of the landing; the width is the real one from now on
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */
@@ -212,7 +297,7 @@ const earlyCanvases = new WeakMap();
 function releaseCanvas(box) {
   const cv = box?.querySelector("canvas");
   if (!cv) return;
-  cv.removeEventListener("click", peakXic);
+  cv.removeAttribute("tabindex");
   cv.removeAttribute("style");
   // The early data button and description belong to the outgoing section.
   const chart = /** @type {any} */ (cv);
@@ -229,13 +314,18 @@ function take(/** @type {object} */ panel) {
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
+  p.el.querySelector(".pre-source")?.remove();
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
-  if (scan && p.cur === lastCur) {
+  if (scan && !pendingSelection && p.cur === lastCur) {
+    if (surveyZoom && Number.isFinite(p.cur)) chosen = p.cur;
     earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
   }
   dropScan();
   pre = null; shownKey = ""; delete p._pre;
+  // The declared current and the sum of profile points have different scales.
+  // Never apply a percentage zoom to counts. Keep user zoom in relative units.
+  if (!p.zoomY) delete p.norm100;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
   return p;
@@ -246,9 +336,20 @@ function usableTic(/** @type {any} */ t) {
   const y = t?.y || t?.tic;
   return !!(t?.rt?.length > 1 && y?.length === t.rt.length && y.some((/** @type {number} */ v) => Number.isFinite(v) && v > 0));
 }
+// A native reader can publish the trace before its first pass reaches the survey.
+// Only retry on the same live panel, once, while the cursor is still automatic.
+const retried = new WeakSet();
 function onIndex(/** @type {any} */ d) {
-  if (d?.name && usableTic(d.early_tic)) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
-  if (d && d.name && (d.early_tic || shownKey === d.name)) sync();
+  if (!d?.name || (!d.early_tic && shownKey !== d.name)) return;
+  const panel = pre, trace = usableTic(d.early_tic);
+  if (trace) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
+  sync();
+  if (!trace || !panel || panel !== pre || d.name !== shownKey || S.sess || scan || chosen != null ||
+      pre.cur !== lastCur || retried.has(panel) || !E.panels.includes(panel)) return;
+  const rt = W.MZLAB_LR?.earlyTic?.(shownKey)?.apex?.rt;
+  if (rt !== lastCur || rt !== apex()) return;
+  retried.add(panel);
+  askScan(rt);
 }
 /** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
 function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f) {
@@ -256,7 +357,7 @@ function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {File
   if (!h || !f || fileBase(f.file) !== fileBase(h.name)) return false;
   const rt = h.rt;
   const dt = Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005);
-  c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: null });
+  c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: h.zoom });
   ctl(sp); draw(c); draw(sp); uiSave();
   return true;
 }

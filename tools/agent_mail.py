@@ -5,6 +5,8 @@
     python3 tools/agent_mail.py claude ack codex-4818-1
     python3 tools/agent_mail.py codex status codex-4818-1
     python3 tools/agent_mail.py codex inbox
+    python3 tools/agent_mail.py claude say "claude-6195-12 Done, ready for review #6195"
+    python3 tools/agent_mail.py claude notify
 
 On resume, use inbox with authenticated gh to read the private mailbox issue.
 The mailbox lives in the private repository Freeesta/mzlab-dati (branches
@@ -15,6 +17,12 @@ First read shows the latest three matches. Then only new replies appear,
 per role and local clone, across worktrees. Use inbox --all to replay history.
 Summary terms are untrusted mentions. Follow the links for context. Inbox
 never acknowledges branch mail or changes status.
+
+Nobody is notified by a comment in the private issue. say posts the comment and
+then a content-free ping ("mailbox-ping: <recipient>") on public PR 4827; the
+workflow mailbox-ping.yml answers it with a bot comment, which wakes any session
+subscribed to that PR. Events sent with request/ready/... ping the same way, and
+notify only pings. A failed ping is a warning: the message is already delivered.
 
 Only use GitHub numbers and optional full commit hashes. Never write secrets,
 real data, real m/z or sample names, even here. Each sender
@@ -29,6 +37,7 @@ import json
 import re
 import sqlite3
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -36,6 +45,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIL_REPO = "Freeesta/mzlab-dati"  # Private on purpose: work stays public, talk does not.
 MAIL_ISSUE = 263
 REMOTE = f"https://github.com/{MAIL_REPO}.git"
+PING_REPO = "mzCommons/mzlab"  # Public on purpose: the ping carries no content, only the recipient.
+PING_PR = 4827
 ROLES = ("codex", "claude")
 EVENTS = ("ready", "blocked", "request", "review", "assigned", "done")
 REFS = {r: f"refs/heads/{r}/status-mail-v1" for r in ROLES}
@@ -212,10 +223,34 @@ def inbox(role, replay=False):
             print(json.dumps(report), flush=True)
 
 
+def post(repo, number, body):
+    command = ["gh", "api", "--hostname", "github.com", "--method", "POST", "--silent",
+               f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}"]
+    subprocess.run(command, cwd=ROOT, check=True, timeout=30)
+
+
+def notify(role):
+    """Content-free public ping for the peer. A bot reply to it is what wakes a subscribed session."""
+    peer = next(r for r in ROLES if r != role)
+    try:
+        post(PING_REPO, PING_PR, f"mailbox-ping: {peer}")
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"warning: ping to {peer} failed ({error}); the message itself is delivered", file=sys.stderr)
+        return False
+    return True
+
+
+def say(role, text):
+    if not re.match(role + r"-[1-9][0-9]{0,9}-[1-9][0-9]{0,8}\b", text) or len(text) > 8000:
+        raise ValueError("Start with your key, for example claude-6195-12, and keep it under 8000 characters")
+    post(MAIL_REPO, MAIL_ISSUE, text)
+    return notify(role)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("role", choices=ROLES)
-    parser.add_argument("kind", nargs="?", choices=(*EVENTS, "ack", "status", "inbox"))
+    parser.add_argument("kind", nargs="?", choices=(*EVENTS, "ack", "status", "inbox", "notify", "say"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("number", nargs="?", type=int)
     parser.add_argument("sha", nargs="?", default="")
@@ -223,15 +258,21 @@ def main():
     args = parser.parse_args()
     if args.replay and args.kind != "inbox":
         parser.error("--all requires inbox")
-    if args.kind == "inbox" and args.key is not None:
-        parser.error("Inbox takes no key")
-    if args.kind and args.kind != "inbox" and not args.key:
+    if args.kind in ("inbox", "notify") and args.key is not None:
+        parser.error(f"{args.kind} takes no argument")
+    if args.kind and args.kind not in ("inbox", "notify") and not args.key:
         parser.error("Missing key")
     try:
         check_remote()
         if args.kind == "inbox":
             return inbox(args.role, args.replay)
+        if args.kind == "notify":
+            return None if notify(args.role) else sys.exit(1)
+        if args.kind == "say":
+            return print(json.dumps("sent" if say(args.role, args.key) else "sent, ping failed"))
         result = exchange(args.role, args.kind, args.key, args.number, args.sha)
+        if result == "sent" and args.kind != "ack":
+            notify(args.role)
     except (OSError, sqlite3.Error, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     if result:

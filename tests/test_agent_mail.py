@@ -214,3 +214,49 @@ def test_conversation_reply_is_not_a_receipt(clones, monkeypatch, capsys):
     assert list(mail.exchange("codex")) == ["claude-12-1"]
     assert mail.git("ls-remote", mail.REMOTE) == before
     assert not mail.git("status", "--porcelain")
+
+
+@pytest.fixture()
+def posted(monkeypatch):
+    sent = []
+    monkeypatch.setattr(mail, "post", lambda repo, number, body: sent.append((repo, number, body)))
+    return sent
+
+
+def test_say_posts_privately_then_pings_without_content(posted):
+    assert mail.say("claude", "claude-6195-12 Done, review #6195") is True
+    assert posted == [("Freeesta/mzlab-dati", 263, "claude-6195-12 Done, review #6195"),
+                      ("mzCommons/mzlab", 4827, "mailbox-ping: codex")]
+    assert "6195" not in posted[1][2]
+
+
+def test_say_needs_the_senders_key(posted):
+    for text in ("Done", "codex-1-1 text", "claude-x-1 text", "claude-1-1" + "x" * 8000):
+        with pytest.raises(ValueError, match="key"):
+            mail.say("claude", text)
+    assert not posted
+
+
+def test_failed_ping_is_a_warning(monkeypatch, capsys):
+    def refuse(*args):
+        raise subprocess.CalledProcessError(1, "gh")
+
+    monkeypatch.setattr(mail, "post", refuse)
+    assert mail.notify("codex") is False
+    assert "claude failed" in capsys.readouterr().err
+
+
+def test_events_ping_but_acks_do_not(clones, posted, monkeypatch):
+    a, b, _ = clones
+    monkeypatch.setattr(mail, "check_remote", lambda: None)  # REMOTE is the local fixture, never the real one.
+    monkeypatch.setattr(mail, "ROOT", a)
+    monkeypatch.setattr(sys, "argv", ["agent_mail.py", "codex", "ready", "codex-5-1", "5"])
+    mail.main()
+    assert posted == [("mzCommons/mzlab", 4827, "mailbox-ping: claude")]
+    monkeypatch.setattr(mail, "ROOT", b)
+    monkeypatch.setattr(sys, "argv", ["agent_mail.py", "claude", "ack", "codex-5-1"])
+    mail.main()
+    assert len(posted) == 1
+    monkeypatch.setattr(sys, "argv", ["agent_mail.py", "claude", "notify"])
+    mail.main()
+    assert posted[-1][2] == "mailbox-ping: codex"

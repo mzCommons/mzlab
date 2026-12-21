@@ -117,3 +117,8 @@ pub fn lettori_bruker(data: &[u8]) {
     lettori_famiglia(&["x.d/analysis.tdf", "x.d/analysis.tdf_bin"], data);
     lettori_famiglia(&["x.d/analysis.tsf", "x.d/analysis.tsf_bin"], data);
 }
+
+/// The reader of the family `mzpeak` (a ZIP of Parquet files) over arbitrary bytes.
+pub fn lettori_mzpeak(data: &[u8]) {
+    lettori_famiglia(&["x.mzpeak"], data);
+}

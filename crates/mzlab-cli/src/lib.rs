@@ -70,6 +70,7 @@ pub mod flow;
 #[cfg(test)]
 mod flow_align_join_tests;
 mod flow_apply;
+mod flow_background;
 mod flow_base;
 #[cfg(test)]
 mod flow_bentazone_export_tests;

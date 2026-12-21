@@ -1,5 +1,6 @@
 """Desktop files opened from outside and the notice «make mzLab the default app?» (mzlab/web/predefinito.js) with a simulated Tauri:
-the queue goes into the Data view, the dialog (Yes / Not now / Don't ask again, Esc, focus, labels), the guide for the system, the event of a second launch, the settings row."""
+the queue goes into the Data view, the dialog (Yes / Not now / Don't ask again, Esc, focus, labels), what Yes shows for each answer of the system (done, partial, Windows settings, steps),
+the question at a start of the app, the event of a second launch, the settings row."""
 # covers: mzlab/web/predefinito.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -9,10 +10,12 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_predefinito.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
-FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = [];
+FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__apply = {outcome: 'steps'}; window.__start = false; window.__standing = 'other';
 window.MZLAB_TOFILE = f => ({ fake: f.name, id: f.id });
 window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.answer ? c + ':' + a.answer : c);
     if (c === 'take_opened') { const o = window.__open; window.__open = {files: [], ask: false}; return o; }
+    if (c === 'assoc_answer' && a && a.answer === 'si') return window.__apply;
+    if (c === 'assoc_get') return {answer: null, count: 0, standing: window.__standing, due: !!(a && a.start && window.__start)};
     return JSON.stringify({}); } },
   event: { listen: async (n, f) => { window.__handlers[n] = f; return () => {}; } } };"""
 r = Run(port=8927, wd="/tmp/wd_predefinito")
@@ -73,22 +76,54 @@ try:
             arrive(F("f.mzML"), True); pg.wait_for_selector("#predefdlg[open]"); pg.click("#predefdlg button:nth-child(3)"); pg.wait_for_function("!document.getElementById('predefdlg')")
             assert "assoc_answer:mai" in pg.evaluate("window.__calls")
         step("Don't ask again answers «mai»", never)
-        def yes():
+        def yes_with(res):
+            pg.evaluate("r => { window.__apply = r; }", res)
             arrive(F("g.mzML"), True); pg.wait_for_selector("#predefdlg[open]"); pg.click("#predefdlg button:nth-child(1)")
             pg.wait_for_function("document.querySelectorAll('#predefdlg button').length === 1")
             assert "assoc_answer:si" in pg.evaluate("window.__calls")
-            txt = pg.inner_text("#predefdlg"); assert "xdg-mime default mzlab.desktop" in txt, txt     # headless Chromium reports Linux
             assert pg.evaluate("document.activeElement.textContent") == pg.evaluate("I18N.t('predef.done')")
+            txt = pg.inner_text("#predefdlg"); title = pg.inner_text("#predef-t")
             pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
-        step("Yes records «si» and shows the guide of the system, with a Close button that has the focus", yes)
+            return title, txt
+        def yes():
+            title, txt = yes_with({"outcome": "steps"})
+            assert title == pg.evaluate("I18N.t('predef.guide.title')") and "xdg-mime default mzlab.desktop" in txt, txt     # headless Chromium reports Linux
+        step("Yes records «si», asks the app to do it in the same call and, when the system gives no way, shows the steps of this system with a Close button that has the focus", yes)
+        def done():
+            title, txt = yes_with({"outcome": "done", "done": [".mzML"], "skipped": []})
+            assert title == pg.evaluate("I18N.t('predef.applied.title')") and pg.evaluate("I18N.t('predef.applied.done')") in txt and "xdg-mime" not in txt, txt
+        step("when the app did it, Yes says so and shows no steps", done)
+        def partial():
+            title, txt = yes_with({"outcome": "partial", "done": [".mzML", ".wiff"], "skipped": [".raw (Thermo)"]})
+            assert ".mzML, .wiff" in txt and ".raw (Thermo)" in txt and "xdg-mime default mzlab.desktop" in txt, txt
+        step("when another program owns some kinds, Yes names both groups and shows the steps for the rest", partial)
+        def settings_page():
+            title, txt = yes_with({"outcome": "settings"})
+            assert pg.evaluate("I18N.t('predef.applied.settings')") in txt and "xdg-mime" not in txt, txt
+        step("on Windows the system's page was opened: Yes says the user confirms there", settings_page)
+        def at_start():
+            pg.evaluate("window.__start = false"); pg.evaluate("DESKDEF.start()")
+            assert pg.query_selector("#predefdlg[open]") is None, "a start that is not due shows nothing"
+            pg.evaluate("window.__start = true"); pg.evaluate("DESKDEF.start()"); pg.wait_for_selector("#predefdlg[open]")
+            assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.title')")
+            pg.keyboard.press("Escape"); pg.wait_for_function("!document.getElementById('predefdlg')")
+            pg.evaluate("window.__start = false")
+        step("the question comes by itself only at a start the native counter calls due", at_start)
         def settings_row():
+            pg.evaluate("window.__standing = 'default'; window.__apply = {outcome: 'done', done: ['.mzML'], skipped: []}")
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
-            pg.wait_for_selector("#uip-predef"); pg.evaluate("window.__calls = []"); pg.click("#uip-predef")
-            pg.wait_for_selector("#predefdlg[open]"); pg.wait_for_function("document.querySelectorAll('#predefdlg button').length === 1")
-            assert "assoc_reset" in pg.evaluate("window.__calls") and "assoc_answer:si" in pg.evaluate("window.__calls")
-            assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.guide.title')"), "straight to the steps, not the question about a double click"
+            pg.wait_for_selector("#uip-predef"); pg.evaluate("window.__calls = []")
+            pg.wait_for_function("document.getElementById('uip-predef-st').textContent.length > 0")
+            assert pg.inner_text("#uip-predef-st") == pg.evaluate("I18N.t('predef.settings.state.default')")
+            pg.click("#uip-predef")
+            pg.wait_for_selector("#predefdlg[open]")
+            assert "assoc_reset" in pg.evaluate("window.__calls")
+            assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.title')"), "the question first: nothing changes before Yes"
+            assert "assoc_answer:si" not in pg.evaluate("window.__calls")
+            pg.click("#predefdlg button:nth-child(1)"); pg.wait_for_function("document.querySelectorAll('#predefdlg button').length === 1")
+            assert "assoc_answer:si" in pg.evaluate("window.__calls")
             pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
-        step("the setting forgets the old answer and shows at once how to make mzLab open these files", settings_row)
+        step("the setting row tells when mzLab is already the default, forgets the old answer and asks again; only Yes changes anything", settings_row)
         def opened_files_reach_the_side_list():
             # the real upload (not the recorder above): the files appear in the side list; the drop area stays visible and usable while they load,
             # and a second file added during loading is queued next to the first
@@ -115,7 +150,7 @@ try:
         def lang_en():
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_function("window.DESKDEF", timeout=20000)
             pg.evaluate("DESKDEF.ask()"); pg.wait_for_selector("#predefdlg[open]")
-            assert "default app" in pg.inner_text("#predefdlg") and "Don't ask again" in pg.inner_text("#predefdlg")
+            assert "double-click" in pg.inner_text("#predefdlg") and "Don't ask again" in pg.inner_text("#predefdlg")
         step("the texts come from the English catalog too", lang_en)
 finally:
     r.close()

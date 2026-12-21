@@ -38,6 +38,7 @@ from pathlib import Path
 
 import librerie_ei as ei
 import librerie_extra as extra
+import librerie_trasporto as wire
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -244,13 +245,13 @@ def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str
             "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
-def build_package(builder: list[str], completer: list[str], inputs: list[tuple[Path, int | None]], work: Path, lib_id: str) -> tuple[Path, Path, dict]:
+def build_package(builder: list[str], completer: list[str], inputs: list[tuple[Path, int | None]], work: Path, lib_id: str, *, replicates=False) -> tuple[Path, Path, dict]:
     """Builds the slim file from `inputs` (path, peak cap) in this order, adds the index to a copy and returns (slim, full, report of the builder).
     The first input stays when two repeat each other, so the order is the order of trust."""
     slim, full, rep = work / f"{lib_id}.slim.mzlib", work / f"{lib_id}.mzlib", work / f"{lib_id}.report.json"
     first, *more = inputs
     arg = lambda f: f"{f[0]}@{f[1]}" if f[1] else str(f[0])      # noqa: E731
-    cmd = [*builder, arg(first), str(slim), "--dedup", "--near", "--slim", "--report", str(rep)]
+    cmd = [*builder, arg(first), str(slim), *([] if replicates else ["--dedup", "--near"]), "--slim", "--report", str(rep)]
     for f in more:
         cmd += ["--also", arg(f)]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -265,21 +266,25 @@ def build_package(builder: list[str], completer: list[str], inputs: list[tuple[P
     return slim, full, json.loads(rep.read_text(encoding="utf-8"))
 
 
-def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dict], slim: Path, full: Path, rep: dict, out_dir: Path) -> dict:
+def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dict], slim: Path, full: Path, rep: dict, out_dir: Path, *, profile=None) -> dict:
     """Catalog entry of a merged package: the slim file is what is downloaded (pieces, size, SHA-256), `full` the complete file the reader builds from it."""
     h = header(slim)
     pieces = split(slim, out_dir, lib_id)
     attribution = " ".join(p["attribution"] for p in parts)
     sources = ", ".join(f"{p['source']} ({p['kept']})" for p in parts)
-    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, sources, version, "CC-BY-SA-4.0", h["spectra"],
-                       attribution + " The package as a whole is used under CC BY-SA 4.0. A spectrum keeps its accession (MassBank: MSBNK-…; GNPS: CCMSLIB…; "
-                       "MSnLib and the lab standards: their own ids) and its own licence; repeats of one compound and spectrum were left out"
-                       + (" and GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks." if any(p["source"] == "GNPS" for p in parts) else "."))
+    only_msn = lib_id.startswith("msnlib-")
+    terms = "CC-BY-4.0" if only_msn else "CC-BY-SA-4.0"
+    note = " Each record retains its accession and licence. " if only_msn else " The package as a whole is used under CC BY-SA 4.0. Records retain their accessions (MassBank: MSBNK-…, GNPS: CCMSLIB…) and licences. "
+    if profile:
+        note += "Replicates retained without a peak cap."
+    else:
+        note += "repeats of one compound and spectrum were left out" + (" and GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks." if any(p["source"] == "GNPS" for p in parts) else ".")
+    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, sources, version, terms, h["spectra"], attribution + note)
     return {"id": lib_id, "name": name, "version": version, "source": ", ".join(p["source"] for p in parts), "source_url": "https://github.com/mzCommons/mzlab",
-            "license": "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
+            "license": terms if only_msn else "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
-            "repeats_left_out": rep["merged"], **({"optional": True} if lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+            "repeats_left_out": rep["merged"], **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -364,8 +369,26 @@ def merged_records(work: Path) -> dict[str, int]:
     return n
 
 
+def build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, completer, work, version, out_dir, transport, libs):
+    from librerie_ampliate import profiles
+    for key, title, tag, files, origins in profiles(pol, inputs, parts, extra_cache, prov["packages"]):
+        if key not in wire.PROFILES:  # no pseudo-MS2 in experimental search
+            continue
+        slim, full, rep = build_package(builder, completer, files, work, key, replicates=True)
+        for q, got in zip(origins, rep["inputs"], strict=True):
+            q["kept"] = got["kept"]
+        ver = version + "+" + sha256_file(slim)[:16]
+        lib = merged_entry(key, f"{title} · {label}", sign, ver, origins, slim, full, rep, out_dir, profile=tag)
+        lib.update(profile=tag, kind="experimental", description="Replicates retained without a peak cap." if tag == "expanded" else title + " with replicates retained.")
+        libs.append(lib)
+        if transport:
+            wire.attach(lib, slim, work, out_dir, example, split, sha256_file)
+        slim.unlink()
+        full.unlink()
+
+
 def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version: str = VERSION, extra_cache: Path | None = None,
-        extra_sources: dict | None = None, completer: list[str] | None = None) -> dict | None:
+        extra_sources: dict | None = None, completer: list[str] | None = None, *, expanded=False, transport=False) -> dict | None:
     with tempfile.TemporaryDirectory(prefix="mzlab-lib-") as tmp:
         work = Path(tmp)
         if zip_path is None:
@@ -379,7 +402,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
         stats = filter_zip(zip_path, work)
         builder = builder or default_builder()
         completer = completer or default_completer()
-        prov = extra.prepare(extra_cache, extra_sources) if extra_cache is not None else {"packages": {}}
+        prov = extra.prepare(extra_cache, extra_sources, expanded=expanded) if extra_cache is not None else {"packages": {}}
         if extra_cache is not None:
             local = None if extra_sources is None else {k: extra_sources.get(k, []) for k in ("msdial", "mona")}
             prov["packages"].update(ei.prepare(extra_cache, extra.fetch, local))
@@ -413,8 +436,12 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 q["kept"] = got["kept"]
             digest = hashlib.sha256(" ".join([ZIP_SHA256, extra.pin(), *(sha256_file(f) for f, _ in inputs)]).encode()).hexdigest()[:8]
             libs.append(merged_entry(lib_id, f"mzLab · {label}" + ("" if pol == "ei" else " · MS2"), sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
+            if transport:
+                wire.attach(libs[-1], slim, work, out_dir, example, split, sha256_file)
             for f in (slim, full):
                 f.unlink()
+            if expanded:
+                build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, completer, work, version, out_dir, transport, libs)
         p = prov["packages"].get("mona-lc")
         if p and p["records"]:                                  # LC-MS/MS records of MoNA: optional, both polarities, never in the default pick
             print(f"mzLab MoNA LC-MS/MS: {p['records']} records")
@@ -423,9 +450,12 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             part["kept"] = rep["inputs"][0]["kept"]
             digest = hashlib.sha256(" ".join([ei.pin_lc(), sha256_file(extra_cache / p["file"])]).encode()).hexdigest()[:8]
             libs.append(merged_entry("mzlab-mona", "mzLab \u00b7 MoNA LC-MS/MS", 0, f"{version}+{digest}", [part], slim, full, rep, out_dir))
+            if transport:
+                wire.attach(libs[-1], slim, work, out_dir, example, split, sha256_file)
             for f in (slim, full):
                 f.unlink()
         sources = load_sources()
+        wire.expanded_sources(sources, libs)
         bad = check_sources(sources)
         if bad:
             raise SystemExit("tools/librerie_catalogo.json: " + "; ".join(bad))
@@ -448,6 +478,8 @@ def main() -> None:
     ap.add_argument("--extra", type=Path, help="cache folder of the MSnLib and GNPS downloads (filtered); without it only MassBank and the lab standards are built")
     ap.add_argument("--builder", nargs="+", help="command that builds IN OUT.mzlib [options] (default: the `build` example of crates/mzlab-lib)")
     ap.add_argument("--completer", nargs="+", help="command that adds the index to FILE.mzlib in place (default: the `complete` example of crates/mzlab-lib)")
+    ap.add_argument("--expanded", action="store_true", help="also build optional experimental packages by polarity")
+    ap.add_argument("--slim-only", action="store_true", help="omit the optional compressed transport")
     a = ap.parse_args()
     if a.check_catalog:
         bad = check_sources(load_sources())
@@ -455,7 +487,7 @@ def main() -> None:
         sys.exit(1 if bad else 0)
     if not a.out:
         ap.error("--out is required")
-    run(a.out, a.zip, a.builder, extra_cache=a.extra, completer=a.completer)
+    run(a.out, a.zip, a.builder, extra_cache=a.extra, completer=a.completer, expanded=a.expanded, transport=not a.slim_only)
 
 
 if __name__ == "__main__":

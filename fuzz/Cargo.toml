@@ -125,3 +125,10 @@ test = false
 doc = false
 bench = false
 
+
+[[bin]]
+name = "lettori_mzpeak"
+path = "fuzz_targets/lettori_mzpeak.rs"
+test = false
+doc = false
+bench = false

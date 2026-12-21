@@ -3,12 +3,14 @@
 // (`flags` of libmatch/1, the same bytes as `spectrum match --set flags=true`); this file only reads the survey scan next to the MS2 scan and the blank of the
 // session for the request, and draws the answer. Information only: nothing is hidden, blocked or reordered, and the assignment stays the user's.
 
+import { idOf } from "./ident-controlli.js";
+
 /** @type {Map<string, Promise<{ mz: number[], it: number[] } | null>>} */
 const memo = new Map();
 
 /** The peaks of the survey scan (level 1) nearest to `rt` in the file `f`, centroids as the engine reads them; null when the file has none. */
 function survey(/** @type {any} */ f, /** @type {number} */ rt) {
-  const key = `${f.k}|${rt.toFixed(3)}`, W = /** @type {any} */ (window), get = (/** @type {string} */ u) => fetch(u).then(r => r.json()).then(j => (j && !j.error ? j : null));
+  const key = `${idOf(f)}|${f.k}|${rt}`, W = /** @type {any} */ (window), get = (/** @type {string} */ u) => fetch(u).then(r => r.json()).then(j => (j && !j.error ? j : null));
   if (!memo.has(key)) {
     const p = get(`api/nearest_scan?k=${f.k}&rt=${rt}&level=1`).then(n => (n && n.sid != null ? get(`api/scan?k=${f.k}&sid=${n.sid}` + (W.HR ? W.HR.q() : "")) : null))
       .then(j => (j && Array.isArray(j.mz) && Array.isArray(j.y) ? { mz: j.mz, it: j.y } : null)).catch(() => null);

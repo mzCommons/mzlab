@@ -1,4 +1,7 @@
 {
+  "lib.cover.title": "Manual selection of measured LC-MS2 libraries by polarity.",
+  "lib.cover.disk": "Installed package size. {n} spectra, {mb} megabytes after indexing.",
+  "lib.cover.limit": "Explains why bulk download would exceed the search limit.",
   "lw.opt.scoring": "Read-only note in the Options popup of the library window: which score ranks the candidates.",
   "lib.about": "Short line under the list of downloadable libraries in the Spectral libraries window: where the mzLab libraries come from.",
   "lib.about.link": "Link text after that line; opens the documentation page on how the libraries are built.",

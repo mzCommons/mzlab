@@ -74,3 +74,16 @@ pub fn flow_halogen(params_json: &str, table: &[u8]) -> std::result::Result<Stri
     let params = json_params(params_json).map_err(crate::js_err)?;
     mzlab_feat::halogen::halogen_text(&params, table).map_err(crate::js_err)
 }
+
+/// The `background/1` text of `table.background` on `table`, with an optional `samples/1` (empty = no blank rule) and the bytes of `contaminanti.json` the site serves.
+/// Errors are JSON `{"error_key","params"}` texts.
+#[wasm_bindgen]
+pub fn flow_background(
+    params_json: &str,
+    table: &[u8],
+    samples: &[u8],
+    lists: &[u8],
+) -> std::result::Result<String, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    mzlab_feat::background::background_text(&params, table, samples, lists).map_err(crate::js_err)
+}

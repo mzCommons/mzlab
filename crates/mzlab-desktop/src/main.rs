@@ -502,7 +502,7 @@ fn main() {
         .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
-        open::run_event(handle, &event); quit_guard::run_event(handle, &event);
+        open::run_event(handle, &event); quit_guard::run_event(handle, &event); window_keep::run_event(handle, &event);
         if let RunEvent::Exit = event {
             state.cleanup();
         }

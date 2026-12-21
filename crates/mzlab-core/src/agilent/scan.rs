@@ -107,6 +107,8 @@ pub struct Layout {
     pub record_len: usize,
     /// Fields of an unknown type skipped by their size: one note each, English text for `meta.notDecoded`.
     pub skipped: Vec<String>,
+    /// The fields (first, past the last) of one `SpectrumParamValues` block, when the layout knows them: `with_spectra` repeats it.
+    block: Option<(usize, usize)>,
 }
 
 impl Layout {
@@ -129,11 +131,13 @@ impl Layout {
         for (k, f) in fields.iter().enumerate() {
             index.entry(f.name.clone()).or_insert(k);
         }
+        let block = (!spectrum.is_empty()).then_some((scan.len(), scan.len() + spectrum.len()));
         Ok(Layout {
             fields,
             index,
             record_len: at,
             skipped: Vec::new(),
+            block,
         })
     }
 
@@ -510,3 +514,5 @@ pub fn parse(
 #[cfg(feature = "estesi")]
 #[path = "../agilent_ext/scan_lc.rs"]
 mod lc;
+#[path = "../agilent/scan_spectra.rs"]
+mod spectra;
