@@ -4,7 +4,7 @@
 
 Writes OUT/fsmrm.wiff(.scan) (experiment 1 Full Scan, experiment 2 MRM of three transitions, three cycles), OUT/duemrm.wiff(.scan) (two MRM experiments of two
 and three transitions, three cycles) and OUT/solofs.wiff(.scan) (one Full Scan experiment, three cycles), and OUT/attesi.json: the chromatogram ids each
-sample must list, in order ('SRM' stands for any SRM chromatogram). Built with the Writer of wiff_riferimento.py. No laboratory data is used.
+sample must list, in order (one `TIC` and one `BPC` for the sample) ('SRM' stands for any SRM chromatogram). Built with the Writer of wiff_riferimento.py. No laboratory data is used.
 """
 import json
 import sys
@@ -42,10 +42,9 @@ def main():
     w = Writer()
     w.sample(1, [("scan", scans[k], 3000.0 * k + 1000.0, 1000.0 + k) for k in range(3)], experiment(0, 15))
     w.save(out, "solofs")
-    many = lambda kind, e: f"{kind} sample=1 period=1 experiment={e}"
     (out / "attesi.json").write_text(json.dumps({
-        "fsmrm": [many("TIC", 1), many("TIC", 2), many("BPC", 2), "SRM", "SRM", "SRM", many("BPC", 1)],
-        "duemrm": [many("TIC", 1), many("BPC", 1), "SRM", "SRM", many("TIC", 2), many("BPC", 2), "SRM", "SRM", "SRM"],
+        "fsmrm": ["TIC", "BPC", "SRM", "SRM", "SRM"],
+        "duemrm": ["TIC", "BPC", "SRM", "SRM", "SRM", "SRM", "SRM"],
         "solofs": ["TIC", "BPC"],
     }, indent=1))
 
