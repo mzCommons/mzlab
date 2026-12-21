@@ -346,5 +346,29 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1797845785
+  },
+  "WIFF-EPI-TIC": {
+    "branch": "claude/wiff-epi-tic",
+    "created": 1797846764,
+    "expires": 1797875564,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/bpc.rs",
+      "crates/mzlab-core/src/wiff/chromatograms.rs",
+      "crates/mzlab-core/src/wiff/experiments.rs",
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "crates/mzlab-core/src/wiff/run_extended.rs",
+      "crates/mzlab-core/tests/wiff_epi_tic.rs",
+      "crates/mzlab-core/tests/wiff_modes.rs",
+      "crates/mzlab-core/tests/wiff_same_mzml.rs",
+      "crates/mzlab-core/tests/wiff_variants.rs",
+      "docs/agenti/wiff-variants.md",
+      "tools/wiff_modes.py",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1797846764
   }
 }
