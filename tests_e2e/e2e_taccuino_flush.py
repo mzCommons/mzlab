@@ -74,6 +74,43 @@ try:
             pg.evaluate("nbEnsure()")          # the notebook is read after the files are back (same as quick_reload)
             assert pg.evaluate("NB.flushMark") == "ui", "the debounced uiSave was lost"
         step("a change queued in uiSave (800 ms) survives an immediate reload", ui_change)
+        def legacy_drawing():
+            import json
+            # A fresh browser store keeps this older notebook separate from the open measurement.
+            page = r.b.new_page()
+            try:
+                def reopen():
+                    page.reload()
+                    page.wait_for_function("typeof nbEnsure === 'function'", timeout=60000)
+                    page.evaluate("nbEnsure()")
+                    return page.evaluate("NB")
+
+                page.goto(f"http://127.0.0.1:{r.port}/")
+                page.wait_for_selector("#start:not([hidden])", timeout=60000)
+                page.evaluate("nbEnsure()")
+                atom = {"label": "C", "location": [0, 0, 0]}
+                ket = {"root": {"nodes": [{"$ref": "mol0"}]},
+                       "mol0": {"type": "molecule", "atoms": [atom], "bonds": []}}
+                point = {"rt": 1, "mz": 100, "shape": "circle", "note": "α"}
+                old = {"_v": 1, "_t": 123, "labels": False, "ket": json.dumps(ket),
+                       "ui": {"panels": [{"type": "spec"}]}, "mappaPunti": {"A||1": [point]}}
+                assert page.evaluate("""async n => (await fetch("api/notebook",
+                    {method:"POST", body:JSON.stringify(n)})).ok""", old)
+                initial = reopen()
+                slot = initial["ui"]["panels"][0]["spectrumSlot"]
+                assert slot and initial["labels"] is False
+                assert json.loads(initial["ket"]) == ket and initial["mappaPunti"] == old["mappaPunti"]
+                atom["label"] = "O"
+                point["note"] = "β"
+                page.evaluate("""k => { NB.ket = k; NB.mappaPunti["A||1"][0].note = "β"; nbSave(); }""",
+                              json.dumps(ket))
+                hold(page, 50)
+                edited = reopen()
+                assert edited["ui"]["panels"][0]["spectrumSlot"] == slot
+                assert json.loads(edited["ket"]) == ket and edited["mappaPunti"] == old["mappaPunti"]
+            finally:
+                page.close()
+        step("legacy drawing and map annotation survive edits and immediate reload", legacy_drawing)
         pg.close()
 finally:
     r.close()
