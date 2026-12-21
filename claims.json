@@ -49,6 +49,20 @@
     ],
     "seen": 1797865886
   },
+  "LIB-SOURCE-RECOVERY": {
+    "branch": "codex/lib-source-recovery",
+    "created": 1797869667,
+    "expires": 1797912867,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_librerie_ampliate.py",
+      "tests/test_librerie_extra.py",
+      "tools/librerie_ampliate.py",
+      "tools/librerie_extra.py"
+    ],
+    "seen": 1797869667
+  },
   "LIB-ZSTD-CODEC": {
     "branch": "codex/lib-zstd",
     "checkout": "f573ee11400d43818bf1125982ad91cf",
