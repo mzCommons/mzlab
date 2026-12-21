@@ -85,6 +85,18 @@
     ],
     "seen": 1797869698
   },
+  "OPEN-READER-MATRIX": {
+    "branch": "codex/reader-matrix",
+    "created": 1797869922,
+    "expires": 1797913122,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "docs/progressive-readers.md",
+      "tests/test_progressive_readers.py"
+    ],
+    "seen": 1797869922
+  },
   "OPEN-TRACE-SOURCE": {
     "branch": "codex/trace-source",
     "checkout": "be2b25e2aafc42bc87351acd610b5bae",
