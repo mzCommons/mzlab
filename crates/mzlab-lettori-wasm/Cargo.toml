@@ -19,6 +19,8 @@ thermo = ["lettura", "mzlab-lettori/thermo"]
 thermo-cold = ["thermo", "mzlab-lettori/thermo-cold"]
 agilent = ["lettura", "mzlab-lettori/agilent"]
 sciex = ["lettura", "mzlab-lettori/sciex"]
+# the SCIEX reader again, with the text of the method document (the mzML of a `.wiff` carries it, `mzLab method/1`): the module `sciex-cold` of the page, loaded by lettori-worker.js when «Download .mzML» of a `.wiff` asks. The module `sciex` (the sessions of the engine) leaves the text out
+sciex-cold = ["sciex", "mzlab-core/wiff-method"]
 waters = ["lettura", "mzlab-lettori/waters"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
@@ -30,7 +32,7 @@ lettura = []
 valida = ["mzlab-core/valida"]
 # the read-only .wiff inventory and verify (`mzlab-cli file inventory|verify`) alone: the module `wiffwrite` of the page
 wiffwrite = ["mzlab-core/wiffwrite"]
-# the document of the method of a `.wiff` (`method/1`, `mzlab-cli method`) alone: the module `sciexmetodo` of the page, loaded in the background when a `.wiff` is opened and asked at its first request; the module `sciex` leaves the text out
+# the document of the method of a `.wiff` (`method/1`, `mzlab-cli method`) alone: the module `sciexmetodo` of the page, loaded at the first Method view of a `.wiff`; the module `sciex` leaves the text out
 sciexmetodo = ["mzlab-core/estesi", "mzlab-core/wiff-method"]
 tutte = ["lettura", "mzlab-lettori/tutte"]
 
