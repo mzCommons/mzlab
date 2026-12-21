@@ -13,6 +13,7 @@
   },
   "LIB-ZSTD-DELIVERY": {
     "branch": "codex/lib-zstd-delivery",
+    "checkout": "ed65b87cefdf4947b76bf32b89738797",
     "created": 1797870856,
     "expires": 1797914056,
     "lease": 43200,
