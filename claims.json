@@ -95,6 +95,7 @@
   },
   "FIELDS-BUILD-FORMULA": {
     "branch": "claude/fields-build-formula",
+    "checkout": "0b287e7321e04bbb80bb30bb4933e982",
     "created": 1797894102,
     "expires": 1797922902,
     "lease": 28800,
