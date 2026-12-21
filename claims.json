@@ -25,6 +25,7 @@
   },
   "OPEN-AGILENT-DUAL": {
     "branch": "claude/agilent-record-256",
+    "checkout": "7a17b32bebe549d5920b26bfe4bb18f3",
     "created": 1797866894,
     "expires": 1797895694,
     "lease": 28800,
