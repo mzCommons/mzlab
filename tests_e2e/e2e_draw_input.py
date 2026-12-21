@@ -16,7 +16,7 @@ PASTE = """([sel, text]) => { const d = document.querySelector('#kframe').conten
   if (!el) return null;
   const dt = new w.DataTransfer(); dt.setData('text/plain', text);
   const ev = new w.ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true});
-  let reached = false; el.addEventListener('paste', e => { reached = true; e.preventDefault(); e.stopPropagation(); }, {once: true});
+  let reached = false; el.addEventListener('paste', e => { reached = true; window.__repaste = e.clipboardData.getData('text/plain'); e.preventDefault(); e.stopPropagation(); }, {once: true});
   el.dispatchEvent(ev); return [reached, ev.defaultPrevented && !reached]; }"""
 steps = []
 def step(name, fn):
@@ -60,8 +60,17 @@ try:
             clear()
             got = pg.evaluate(PASTE, [".cliparea", "aspirin"])
             assert got == [False, True], got
+            wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)       # the reader answers, then the note
             assert "not found" in note(), note()
         step("a name pasted on the canvas is still stopped with the note", canvas_name)
+
+        def canvas_structure():
+            clear()
+            got = pg.evaluate(PASTE, [".cliparea", "CCO ethanol"])
+            assert got == [False, True], "held until the reader answers: " + str(got)
+            wait_for_js(pg, "window.__repaste === 'CCO ethanol'", timeout=30000)
+            assert note() == "", note()
+        step("a SMILES with its title is held, read, and handed to Ketcher as typed", canvas_structure)
 
         def one_line_xml():
             clear()

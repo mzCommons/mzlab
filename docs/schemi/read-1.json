@@ -45,7 +45,7 @@
           "kind",
           "score"
         ],
-        "description": "Fields by kind. number: value. mz: mz, and tol {value, unit: da|ppm|mda} or base + offset_da. rt: rt. range: axis (mz, rt or empty), lo, hi. expr: value, ans. formula: formula, neutral_da, adduct, polarity, mz, offset_da, default_adduct, default_mz, case_guessed. smiles: smiles, atoms. inchi: inchi, formula.",
+        "description": "Fields by kind. number: value. mz: mz, and tol {value, unit: da|ppm|mda} or base + offset_da. rt: rt. range: axis (mz, rt or empty), lo, hi. expr: value, ans. formula: formula, neutral_da, adduct, polarity, mz, offset_da, default_adduct, default_mz, case_guessed. smiles: smiles, atoms, reaction (true for a>b>c). inchi: inchi, formula. smiles and inchi: title or cxsmiles, the text after the structure on its line.",
         "properties": {
           "kind": {
             "enum": [
@@ -150,6 +150,15 @@
             "type": "integer"
           },
           "inchi": {
+            "type": "string"
+          },
+          "reaction": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cxsmiles": {
             "type": "string"
           }
         }
