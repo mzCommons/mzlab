@@ -1,0 +1,62 @@
+// @ts-check
+// Flow (hidden): the plan compiler of the Flow button in this browser. `flow_facts` and `flow_auto` of the `flowplan` .wasm (mzlab-flowplan-wasm, a module of its
+// own, never in the page engine) are `mzlab_core::flow::auto`, the code `mzlab-cli flow auto --json` runs, so the page and the CLI write the same `flowauto/1` bytes
+// (tests/test_flowplan_wasm.py). The files of the module come down in the background at low priority when the page is idle (`warm`), never at start-up and never
+// against an action of the user; `plan` loads them if they are not there yet. No DOM.
+(() => {
+  "use strict";
+  const F = /** @type {any} */ (globalThis).FLOW;
+  const BRIDGE = "flowplan/1";
+
+  /** the three URLs of the module (manifest.json of wasm-feat says the files and their hash) */
+  const where = async () => {
+    const c = await F.tpCtx("feat-worker.js"), u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href;
+    const man = await (await fetch(u("manifest.json"))).json();
+    if (!man.flowplan) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
+    return { js: u(man.flowplan.js), wasm: u(man.flowplan.wasm) };
+  };
+
+  /** @type {Promise<any> | null} */ let loading = null;
+  const load = () => {
+    if (!loading) loading = (async () => {
+      const w = await where();
+      const m = await import(/* webpackIgnore: true */ w.js);
+      await m.default({ module_or_path: w.wasm });
+      if (m.version() !== BRIDGE) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
+      return m;
+    })().catch(e => { loading = null; throw e; });
+    return loading;
+  };
+
+  /** @type {Promise<void> | null} */ let warming = null;
+  /** downloads the module in the background at low priority (the browser keeps it in its cache); safe to call again @param {{when?: "idle" | "now"}} [o] */
+  const warm = (o = {}) => {
+    if (!warming) warming = new Promise(done => {
+      const go = async () => {
+        try {
+          const w = await where();
+          await Promise.all([w.js, w.wasm].map(url => fetch(url, /** @type {any} */ ({ priority: "low" })).then(r => r.arrayBuffer())));
+        } catch (_) { warming = null; }      // a later call tries again; the plan itself loads the module when it needs it
+        done(undefined);
+      };
+      const ric = /** @type {any} */ (globalThis).requestIdleCallback;
+      if (o.when !== "now" && typeof ric === "function") ric(go); else setTimeout(go, 0);
+    });
+    return warming;
+  };
+
+  /**
+   * The `flowauto/1` document for the files: `infos` are the `file info` documents (bytes of the JSON) with the name, kind and size of each file.
+   * @param {{name: string, kind: "mzml" | "raw", bytes: number, info: Uint8Array}[]} files
+   * @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], steps: string}} o `steps` = the registry of the page (registry_json)
+   * @returns {Promise<string>}
+   */
+  const plan = async (files, o) => {
+    const m = await load();
+    const facts = files.map(f => JSON.parse(m.flow_facts(f.name, f.kind, f.bytes, f.info)));
+    return m.flow_auto(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps);
+  };
+
+  F.planWasm = { warm, plan };
+  warm();      // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle
+})();

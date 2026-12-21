@@ -62,7 +62,7 @@ LANES = {
               "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-sequence-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-zip-wasm", "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-ion-wasm", "mzlab-cascadefig-wasm", "mzlab-specdeconv-wasm",
               "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
-        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-feat-slots-wasm",
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-feat-slots-wasm",
               "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
         # the modules on mzlab-core with every isotope, then the MSn graph
         _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm"),
