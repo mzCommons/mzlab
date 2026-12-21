@@ -2,6 +2,8 @@
 //! of the feature table (`mzlab_feat::isotopes::group`) and of the charge deconvolution of one spectrum (`specdeconv`): one code, so a spectrum and a
 //! table group alike. A peak is the isotopologue of a lighter one when it lies one step above it divided by the charge within the tolerance, at the
 //! same time (within `rt_tol`) and with a ratio natural abundance allows for an averagine of that neutral mass (`isoscore::fine_pattern`).
+//! The 13C2 step owes nothing to halogens: its ratio is bound by the averagine alone. A +2 step at charge 2 or more needs the M+1 peak at one 13C over
+//! the charge, since 13C2 at charge 2 is the same distance as one 13C at charge 1 (a 13C-labelled ion above its M-1).
 
 use crate::isoscore::fine_pattern;
 
@@ -13,7 +15,7 @@ const AVERAGINE_DA: f64 = 111.1254;
 const MASS_BIN: f64 = 25.0;
 
 /// The rule: highest charge, time tolerance (minutes), m/z tolerance (ppm if positive, Da if negative: unit resolution looks only for +1 and +2) and
-/// the old cap of 1.2 on M+2/M in place of the halogen bound.
+/// the old rule of the +2 steps (a cap of 1.2 on M+2/M, no proof of the charge) in place of the bounds of today.
 #[derive(Clone, Copy, Debug)]
 pub struct Rule {
     pub max_charge: i32,
@@ -117,10 +119,12 @@ pub fn plus2_cap(mass: f64, averagine: f64) -> f64 {
     (br.max(cl) + averagine).max(1.2)
 }
 
-/// Whether the area ratio `r` (isotopologue over its parent of neutral `mass`) is one natural abundance allows for a step of `k` mass units.
-fn plausible(r: f64, k: u8, expect: (f64, f64), mass: f64, legacy: bool) -> bool {
+/// Whether the area ratio `r` (isotopologue over its parent of neutral `mass`) is one natural abundance allows for the step `(k, d)`.
+fn plausible(r: f64, (k, d): (u8, f64), expect: (f64, f64), mass: f64, legacy: bool) -> bool {
     if k == 1 {
         r >= 0.25 * expect.0 - 0.005 && r <= 2.5 * expect.0 + 0.05
+    } else if d == D_PLUS2[0] && !legacy {
+        r >= 0.2 * expect.1 && r <= 2.5 * expect.1 + 0.05
     } else {
         r >= 0.2 * expect.1
             && r <= if legacy {
@@ -155,6 +159,25 @@ pub fn near(mz: &[f64], mut at: usize, keep: impl Fn(f64) -> bool) -> usize {
         at += 1;
     }
     at
+}
+
+/// Whether the M+1 of feature `i` read at charge `z` (neutral `mass`) is among the peaks: the proof of a charge above 1 for a +2 step.
+fn has_m1(f: &Peaks, i: usize, z: i32, mass: f64, expect: (f64, f64), p: &Rule) -> bool {
+    let want = f.mz[i] + D_13C / z as f64;
+    let tol = half(want, p.tol) + 3e-4;
+    let a = f.mz.partition_point(|&m| m < want - tol);
+    (a..f.mz.len())
+        .take_while(|&m| f.mz[m] <= want + tol)
+        .any(|m| {
+            (f.rt[m] - f.rt[i]).abs() as f64 <= p.rt_tol
+                && plausible(
+                    f.area[m] / f.area[i].max(1e-300),
+                    (1, D_13C),
+                    expect,
+                    mass,
+                    p.legacy_plus2_cap,
+                )
+        })
 }
 
 /// Best lighter parent of feature `j`: `(parent, charge)` with the smallest error in ppm (ties: lower charge, lower index).
@@ -202,7 +225,13 @@ fn parent_of(
                 };
                 let mass = (f.mz[i] - ep) * z as f64;
                 let r = f.area[j] / f.area[i].max(1e-300);
-                if !plausible(r, k, ex.ratios(mass), mass, p.legacy_plus2_cap) {
+                let expect = ex.ratios(mass);
+                if !plausible(r, (k, d), expect, mass, p.legacy_plus2_cap)
+                    || (k == 2
+                        && z > 1
+                        && !p.legacy_plus2_cap
+                        && !has_m1(f, i, z, mass, expect, p))
+                {
                     continue;
                 }
                 let err = ((f.mz[i] + d / z as f64 - f.mz[j]) / f.mz[j]).abs() * 1e6;

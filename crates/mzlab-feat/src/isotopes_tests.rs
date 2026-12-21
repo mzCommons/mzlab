@@ -1,5 +1,5 @@
 use super::*;
-use mzlab_core::isogroup::{near, D_PLUS2, ELECTRON_PROTON};
+use mzlab_core::isogroup::{near, D_13C, D_PLUS2, ELECTRON_PROTON};
 
 /// Features at `mz` with the same apex and the given window areas, sorted by m/z.
 fn feats(mz: &[f64], area: &[f64]) -> FileFeatures {
@@ -49,6 +49,40 @@ fn the_halogen_bound_follows_the_mass() {
     // a 150 Da ion holds one Br at most (0.97 + averagine): a ratio of 1.95 is still refused
     let g = groups_of(150.0, &[100.0, 195.0], false);
     assert_eq!(g, vec![0, 0]);
+}
+
+/// Group and charge of peaks at `mz` with the areas `area`, default rule.
+fn grouped(mz: &[f64], area: &[f64]) -> (Vec<u32>, Vec<i8>) {
+    let mut f = feats(mz, area);
+    group(&mut f, &IsoParams::default()).unwrap();
+    (f.iso_group, f.charge)
+}
+
+#[test]
+fn a_labelled_ion_is_no_isotopologue_of_its_m_minus_1() {
+    // invented ion with 18 13C at 99 %: M-1 is 18 % of M; 13C2 at charge 2 lies at the same distance as one 13C at charge 1
+    let m = 412.3;
+    let (g, z) = grouped(&[m - D_13C, m], &[18.0, 100.0]);
+    assert_eq!((g, z), (vec![0, 0], vec![0, 0]));
+}
+
+#[test]
+fn chlorine_clusters_still_group() {
+    // Cl4: M+2/M 1.28, M+4/M 0.61
+    let mz: Vec<f64> = (0..3).map(|i| 350.0 + i as f64 * D_PLUS2[2]).collect();
+    let (g, z) = grouped(&mz, &[100.0, 128.0, 61.0]);
+    assert_eq!((g, z), (vec![1, 1, 1], vec![1, 1, 1]));
+}
+
+#[test]
+fn a_doubly_charged_ion_groups_on_its_half_step() {
+    // neutral mass about 1200: M+1/M 0.65, M+2/M 0.26
+    let mz: Vec<f64> = (0..3).map(|i| 601.0 + f64::from(i) * D_13C / 2.0).collect();
+    let (g, z) = grouped(&mz, &[100.0, 65.0, 26.0]);
+    assert_eq!((g, z), (vec![1, 1, 1], vec![2, 2, 2]));
+    // the same first and third peak without the half step: no proof of charge 2
+    let (g, z) = grouped(&[mz[0], mz[2]], &[100.0, 26.0]);
+    assert_eq!((g, z), (vec![1, 1], vec![1, 1]));
 }
 
 #[test]
