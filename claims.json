@@ -254,6 +254,7 @@
   },
   "LIB-EI-OWN-MSP": {
     "branch": "claude/lib-ei-own-msp",
+    "checkout": "6ec33449ef70497fadd07906ff314fce",
     "created": 1797894529,
     "expires": 1797916129,
     "lease": 21600,
