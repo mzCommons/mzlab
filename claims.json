@@ -126,26 +126,6 @@
     ],
     "seen": 1797858858
   },
-  "NIGHT-RED-21DEC-DRAWLABELS": {
-    "branch": "claude/night-draw-labels",
-    "checkout": "c02aa91653994069be793afc0ac8339a",
-    "created": 1797860858,
-    "expires": 1797889658,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e24.py",
-      "tests_e2e/e2e5.py",
-      "tests_e2e/e2e6.py",
-      "tests_e2e/e2e_disegno_chimica.py",
-      "tests_e2e/e2e_memoria.py",
-      "tests_e2e/e2e_radicali.py",
-      "tests_e2e/e2e_radicali_ms.py",
-      "tests_e2e/e2e_taglio.py",
-      "tests_e2e/lib.py"
-    ],
-    "seen": 1797860858
-  },
   "OPEN-FIRST-CLI": {
     "branch": "codex/early-cli",
     "checkout": "7e815846c8ff4a5da6393c8b00332a3b",
