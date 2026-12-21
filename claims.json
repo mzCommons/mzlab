@@ -40,6 +40,7 @@
   },
   "OPEN-TRACE-SOURCE": {
     "branch": "codex/trace-source",
+    "checkout": "be2b25e2aafc42bc87351acd610b5bae",
     "created": 1797865901,
     "expires": 1797909101,
     "lease": 43200,
