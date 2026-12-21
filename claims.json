@@ -40,6 +40,7 @@
   },
   "BASELINE-ARPLS": {
     "branch": "claude/arpls-background",
+    "checkout": "cfcba9f4d2e54d8da88af99aef8b4e22",
     "created": 1797896111,
     "expires": 1797924911,
     "lease": 28800,
