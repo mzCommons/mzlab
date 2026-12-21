@@ -26,18 +26,6 @@
     ],
     "seen": 1797892580
   },
-  "APP-PORTABLE-WINDOW-CHECK": {
-    "branch": "claude/portable-window-check",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797882050,
-    "expires": 1797896450,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_smoke.py"
-    ],
-    "seen": 1797882050
-  },
   "BASELINE-ARPLS": {
     "branch": "claude/arpls-background",
     "checkout": "cfcba9f4d2e54d8da88af99aef8b4e22",
@@ -91,23 +79,6 @@
       "docs/schemi/commands-2.json"
     ],
     "seen": 1797890993
-  },
-  "COVERAGE-MORE-FILES": {
-    "branch": "claude/coverage-msconvert",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797880785,
-    "expires": 1797902385,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/chroms.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/tests/waters_names.rs",
-      "crates/mzlab-lettori/tests/waters_synthetic.rs",
-      "docs/agenti/reader-coverage.md",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1797880785
   },
   "FIELDS-QUICK-DRAW": {
     "branch": "claude/fields-quick-draw",
@@ -259,26 +230,6 @@
       "tools/verifica.py"
     ],
     "seen": 1797896033
-  },
-  "FLOW-TP": {
-    "branch": "claude/flow-tp-6267",
-    "checkout": "fbda2f56d6c843e1aabf1251764274c9",
-    "created": 1797883691,
-    "expires": 1797898091,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-core/src/flow/auto.rs",
-      "crates/mzlab-core/src/flow/auto_json.rs",
-      "crates/mzlab-core/src/flow/auto_plan.rs",
-      "crates/mzlab-core/src/flow/auto_tp.rs",
-      "crates/mzlab-core/src/flow/mod.rs",
-      "docs/agenti/cli-flow.md",
-      "docs/schemi/flowauto-1.json"
-    ],
-    "seen": 1797883691
   },
   "LAYOUT-PILOT": {
     "branch": "claude/project-thread-0svgdg",
