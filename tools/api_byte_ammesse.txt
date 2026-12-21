@@ -48,3 +48,5 @@ mzlab-isofit-wasm/lib.rs::iso_fit_bytes
 mzlab-lettori-wasm/zstd_decoder.rs::zstd_decode
 # the optical matrix of one run (a few hundred KB at most), read once per UV analysis and handed to the lazy `dad` module
 mzlab-wasm/items.rs::item_pda_matrix
+# the Flow package (tables and texts of one result, no raw data) is one download the user asks for: the ZIP is made whole, with the hash of each member in the manifest that opens it
+mzlab-feat-wasm/run_package.rs::flow_package
