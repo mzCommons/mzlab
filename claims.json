@@ -215,6 +215,7 @@
   },
   "OPEN-TRIO": {
     "branch": "codex/dda-trio",
+    "checkout": "43c9e76b93c34b069d5a62f88b76eec3",
     "created": 1797852839,
     "expires": 1797896039,
     "lease": 43200,
