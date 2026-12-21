@@ -238,3 +238,34 @@ fn each_precursor_has_its_own_quantifier_and_time() {
     assert!(ratios.get("400>250").is_none());
     assert!(ratios.get("400>300").and_then(Value::f64).is_some());
 }
+
+#[test]
+fn the_verdict_of_each_qualifier_is_decided_on_the_unrounded_ratio() {
+    // reference ratio 0.4018; the sample is a hair inside the fixed ±30 %: its ratio is 0.5224 once rounded, which would fail against 0.4018
+    let files = [
+        file3("s1", "standard", [Some(1000.0), Some(400.0), Some(150.0)]),
+        file3("s2", "standard", [Some(2000.0), Some(800.0), Some(300.0)]),
+        file3("x", "sample", [Some(1000.0), Some(519.52016), Some(150.0)]),
+    ];
+    let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
+    let rf = v
+        .get("ratio_ref")
+        .and_then(|r| r.get("300>200"))
+        .and_then(Value::f64)
+        .unwrap();
+    let row = &v.get("rows").map(Value::arr).unwrap()[2];
+    let r = row
+        .get("ratios")
+        .and_then(|r| r.get("300>200"))
+        .and_then(Value::f64)
+        .unwrap();
+    assert!(
+        (r - rf).abs() / rf > 0.30,
+        "the rounded numbers alone would fail it: {r} {rf}"
+    );
+    let q = row
+        .get("ratio_ok_each")
+        .and_then(|e| e.get("300>200"))
+        .unwrap();
+    assert_eq!(q.get("fixed").and_then(Value::bool), Some(true));
+}

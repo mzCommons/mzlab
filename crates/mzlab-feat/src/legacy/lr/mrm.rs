@@ -279,6 +279,7 @@ fn ratios_json(
 ) {
     o.raw("},\"ratios\":{");
     let (mut ok, mut ok_eu, mut ok_40) = (Vec::new(), Vec::new(), Vec::new());
+    let mut each = String::new();
     for n in (1..names.len()).filter(|&n| qidx[n] != n) {
         let v = ratio(row, n);
         o.raw(if o.0.ends_with('{') { "" } else { "," })
@@ -286,13 +287,25 @@ fn ratios_json(
             .raw(":")
             .opt(v.map(|x| round(x, 4)));
         let off = |t: f64| refs[n - 1].zip(v).map(|(r, v)| (v - r).abs() / r <= t);
-        ok.push(off(RATIO_TOL));
-        ok_eu.push(tols[n - 1].and_then(off));
-        ok_40.push(off(TOL_2021_808));
+        let (a, e, f) = (off(RATIO_TOL), tols[n - 1].and_then(off), off(TOL_2021_808));
+        ok.push(a);
+        ok_eu.push(e);
+        ok_40.push(f);
+        // the verdicts of this qualifier as the engine decided them, on the unrounded ratio
+        let w = |v: Option<bool>| v.map_or("null", |b| if b { "true" } else { "false" });
+        let sep = if each.is_empty() { "" } else { "," };
+        each += &format!(
+            "{sep}\"{}\":{{\"fixed\":{},\"eu\":{},\"eu40\":{}}}",
+            names[n],
+            w(a),
+            w(e),
+            w(f)
+        );
     }
     o.raw("},\"ratio_ok\":").raw(verdict(&ok));
     o.raw(",\"ratio_ok_eu\":").raw(verdict(&ok_eu));
-    o.raw(",\"ratio_ok_40\":").raw(verdict(&ok_40)).raw("}");
+    o.raw(",\"ratio_ok_40\":").raw(verdict(&ok_40));
+    o.raw(",\"ratio_ok_each\":{").raw(&each).raw("}}");
 }
 
 /// Serialise the per-transition integration table.

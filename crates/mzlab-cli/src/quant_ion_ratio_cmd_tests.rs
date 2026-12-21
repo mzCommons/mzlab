@@ -87,3 +87,14 @@ fn json_names_its_schema_and_without_standards_it_is_a_usage_error() {
     );
     assert_eq!(run(f).code, 2);
 }
+
+#[test]
+fn the_csv_prints_the_verdict_the_engine_decided_not_one_from_rounded_numbers() {
+    // rounded 0.5224 against 0.4018 is outside ±30 %, but the engine decided on the unrounded ratio and said pass
+    let doc = mzlab_core::json::parse(
+        br#"{"rows":[{"file":"x.mzML","type":"sample","ratios":{"300>200":0.5224},"ratio_ok_each":{"300>200":{"fixed":true,"eu":false,"eu40":null}}}],"ratio_ref":{"300>200":0.4018},"ratio_tol_eu":{"300>200":0.25}}"#,
+    )
+    .unwrap();
+    let t = super::csv(&doc);
+    assert!(t.lines().nth(1).unwrap().ends_with(",pass,fail,n/a"), "{t}");
+}
