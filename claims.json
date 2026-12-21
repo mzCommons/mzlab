@@ -48,6 +48,35 @@
     ],
     "seen": 1797881995
   },
+  "FLOW-BATCH": {
+    "branch": "claude/flow-batch-6265",
+    "created": 1797884424,
+    "expires": 1797913224,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/flow.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_batch_doc.rs",
+      "crates/mzlab-cli/src/flow_batch_facts.rs",
+      "crates/mzlab-cli/src/flow_batch_tests.rs",
+      "crates/mzlab-cli/src/flow_out.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/flow/prov.rs",
+      "crates/mzlab-core/src/flow/run.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/flow-batch.md",
+      "docs/agenti/index/flow-batch.md",
+      "docs/schemi/flowbatch-1.json",
+      "mzlab/web/lang/contesto/errors-flow.json",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1797884424
+  },
   "FLOW-LEVELS": {
     "branch": "claude/flow-levels",
     "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
