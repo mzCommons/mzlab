@@ -28,26 +28,6 @@
     ],
     "seen": 1797880785
   },
-  "FLOW-ATTRIB": {
-    "branch": "claude/flow-attrib-6264",
-    "checkout": "98cf91a7ca684051922c7d694edf6090",
-    "created": 1797881995,
-    "expires": 1797903595,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/attrib",
-      "crates/mzlab-feat/src/lib.rs",
-      "crates/mzlab-feat/tests/attrib.rs",
-      "crates/mzlab-ops/src/run/table/core.rs",
-      "crates/mzlab-ops/src/run/table/feature.rs",
-      "docs/agenti/attrib.md",
-      "docs/agenti/index/attrib.md",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js"
-    ],
-    "seen": 1797881995
-  },
   "FLOW-PLAN-SITE": {
     "branch": "claude/flow-plan-site",
     "checkout": "89bfcc53c5d34100860cd79511bbcf02",
