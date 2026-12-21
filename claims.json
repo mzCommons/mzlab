@@ -1,4 +1,18 @@
 {
+  "FILES-GROUP-MODE-TESTS": {
+    "branch": "claude/files-mode-test-fixes",
+    "created": 1797861576,
+    "expires": 1797868776,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_shim.py",
+      "tests_e2e/e2e_blocco2.py",
+      "tests_e2e/e2e_lista_hr.py",
+      "tests_e2e/e2e_lr.py"
+    ],
+    "seen": 1797861576
+  },
   "LIB-ANALOG-EXPORT": {
     "branch": "codex/lib-analog-export",
     "checkout": "3b7b42bd00d44e69a8d4a2113ff52b78",
