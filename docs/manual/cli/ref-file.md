@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 
 ## `file list`
 
-What "Open folder" lists.
+What «Open folder» lists.
 
 ```
 mzlab-cli file list DIR [--json] [--out PATH]
