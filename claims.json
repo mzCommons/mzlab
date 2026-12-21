@@ -49,6 +49,17 @@
     ],
     "seen": 1797865886
   },
+  "MAILBOX-PING-AGENTS": {
+    "branch": "claude/mailbox-ping-agents",
+    "created": 1797868761,
+    "expires": 1797875961,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md"
+    ],
+    "seen": 1797868761
+  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
