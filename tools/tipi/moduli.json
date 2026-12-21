@@ -188,6 +188,7 @@
     "../../mzlab/web/leaf-leaves.js",
     "../../mzlab/web/leaf-magnet.js",
     "../../mzlab/web/leaf-names.js",
+    "../../mzlab/web/leaf-pile.js",
     "../../mzlab/web/leaf-snow.js",
     "../../mzlab/web/leaf-wind.js",
     "../../mzlab/web/mappa3d.js",
