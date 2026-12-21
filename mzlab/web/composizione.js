@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // «Formule compatibili»: elemental composition of an ion from its exact m/z (Rust engine, /api/composition). High-resolution world only.
-// The answer is a list of CANDIDATES with their errors and checks, never an identification. Classic script, loaded after hr.js.
+// The answer is a list of CANDIDATES with their errors and checks, never an identification. Classic script, read on its first use (loadScript from composizione-voci.js).
 const COMP = (() => {
   // saved presets of the elements in use (localStorage, this browser only)
   const KEY = NOMI.KEY("comp");
@@ -173,12 +173,6 @@ const COMP = (() => {
       if (dda) import("./msn-elenco.js").then(m => m.tabs(f, go)).catch(() => { Q("#mt-ptree").hidden = false; go(); }); else go();
     });
   }
-  // the chromatogram menu: the fragmentation tree of a high-resolution MS2 file
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.tree", group: "lib", order: 2, views: ["chrom"], name: () => I18N.t("ctx.chrom.tree"),
-    visible: c => !!window.HR && HR.isHr(E.files[c.k], 2) && E.files[c.k].kind === ESP.ms2, run: c => tree(c.k) });
-  // the chromatogram menu: the mass error of the contaminant ions of a high-resolution MS1 file (masscal.js, loaded on first use)
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.masscal", group: "lib", order: 3, views: ["chrom"], name: () => I18N.t("ctx.chrom.masscal"),
-    visible: c => !!window.HR && HR.isHr(E.files[c.k], 1) && E.files[c.k].kind !== ESP.ms2, run: c => import("./masscal.js").then(m => m.open(c.k)) });
   return { open, tree, rd, wr, num, IONS, BUILTIN, qs, scoreParams };
 })();
 window.COMP = COMP;
