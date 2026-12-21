@@ -193,6 +193,7 @@
   },
   "OPEN-PROGRESS": {
     "branch": "codex/sidebar-progress",
+    "checkout": "27283e45668d4799b8e8ab05086b202a",
     "created": 1797852849,
     "expires": 1797896049,
     "lease": 43200,
