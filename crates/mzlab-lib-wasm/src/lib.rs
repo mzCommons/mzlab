@@ -20,6 +20,7 @@ mod fdr;
 mod finder;
 mod identity_key;
 mod matchset;
+mod transport;
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
