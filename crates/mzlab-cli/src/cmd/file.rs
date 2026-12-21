@@ -25,7 +25,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file unpack", "mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files", unpack_run).schema("unpack-run/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("file convert", "mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML", crate::convert::run).schema("convert/1").exits(&[0, 1, 2, 3, 4, 5]),
-    Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid", crate::raw_cmd::info_run)
+    Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid", raw_info)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
@@ -115,4 +115,15 @@ fn unpack_run(_: Vec<String>) -> Outcome {
 #[cfg(target_family = "wasm")]
 fn verify_run(_: Vec<String>) -> Outcome {
     Outcome::fail("unknown command file check-pack")
+}
+
+// Keep the scan selector in detailed help only. The compact usage also defines the MCP arguments.
+fn raw_info(args: Vec<String>) -> Outcome {
+    let mut o = crate::raw_cmd::info_run(args);
+    if o.stdout.starts_with(crate::raw_cmd::INFO_HELP.as_bytes()) {
+        o.stdout.extend_from_slice(b"  --tic --scan child:apex|child:K|child:@RT   include the first verified adjacent Thermo MS2 in child.
+  Exit 5 if unavailable (child null, raw-tic/1 in error/1.report or --out). K is zero-based.
+");
+    }
+    o
 }
