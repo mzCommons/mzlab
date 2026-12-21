@@ -16,7 +16,7 @@ const TERMS: &[(&str, &str)] = &[
     ("MS:1000435", "photodissociation"),
     (
         "MS:1002631",
-        "Electron-Transfer/Higher-Energy Collision Dissociation (EThcD)",
+        "electron-transfer/higher-energy collision dissociation",
     ),
     ("MS:1000514", "m/z array"),
     ("MS:1000515", "intensity array"),
@@ -40,8 +40,9 @@ const TERMS: &[(&str, &str)] = &[
     ("MS:1000576", "no compression"),
     ("MS:1000235", "total ion current chromatogram"),
     ("MS:1000627", "selected ion current chromatogram"),
-    ("MS:1001472", "selected reaction monitoring chromatogram"),
-    ("MS:1000810", "basepeak chromatogram"),
+    ("MS:1001472", "selected ion monitoring chromatogram"),
+    ("MS:1001473", "selected reaction monitoring chromatogram"),
+    ("MS:1000628", "basepeak chromatogram"),
     ("MS:1000812", "absorption chromatogram"),
     ("MS:1000813", "emission chromatogram"),
     ("UO:0000031", "minute"),
@@ -55,7 +56,7 @@ const TERMS: &[(&str, &str)] = &[
     ("MS:1000814", "counts per second"),
     ("MS:1000138", "normalized collision energy"),
     ("MS:1000043", "intensity unit"),
-    ("MS:1002814", "volt per square centimeter per second"),
+    ("MS:1002814", "volt-second per square centimeter"),
 ];
 
 /// The name of `curie`, or the CURIE itself.

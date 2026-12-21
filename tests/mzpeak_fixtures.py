@@ -252,7 +252,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     build_zip("synth_point.mzpeak", "0.9.0", False)
     build_zip("synth_chunked.mzpeak", "0.9.0", True)
-    build_zip("synth_future.mzpeak", "1.2.0", False)
+    build_zip("synth_future.mzpeak", "7.3.0", False)
     build_zip("synth_zstd.mzpeak", "0.9.0", True, "zstd")
     build_dir("synth_unpacked")
     for p in sorted(OUT.rglob("*")):

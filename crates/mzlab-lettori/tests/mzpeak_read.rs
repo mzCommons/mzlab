@@ -103,7 +103,7 @@ fn another_version_is_opened_with_a_note_not_refused() {
     check(&mut *l, "future");
     let out = String::from_utf8(written_mzml(&mut l)).unwrap();
     assert!(
-        out.contains("mzPeak note") && out.contains("1.2.0"),
+        out.contains("mzPeak note") && out.contains("7.3.0"),
         "the note of the version is missing"
     );
     let mut ok = open("run.mzpeak", POINT).unwrap();
