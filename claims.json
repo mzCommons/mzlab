@@ -203,22 +203,5 @@
       "docs/agenti/rust-desktop.md"
     ],
     "seen": 1797851165
-  },
-  "UI-FOCUS-RING": {
-    "branch": "claude/ui-focus-ring",
-    "checkout": "6e879dc6c4b64aeb822cbc309c28b6c7",
-    "created": 1797850942,
-    "expires": 1797879742,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/app-draw.css",
-      "mzlab/web/app-touch-map.css",
-      "tests_e2e/e2e_a11y_dati.py",
-      "tests_e2e/e2e_a11y_disegno.py",
-      "tests_e2e/e2e_a11y_hr.py"
-    ],
-    "seen": 1797850942
   }
 }
