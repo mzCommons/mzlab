@@ -143,7 +143,9 @@ fn the_samples_port_is_optional_and_the_parameters_reach_the_engine() {
             false
         )
     );
-    assert!(neg.contains("\"matched\":0"), "{neg}");
+    // the polarity reaches the engine: the negative lists see fewer of these positive-mode rows (diethyl phthalate [M+H]+ is isobaric with the computed [M+HCOO]- of PEG n=3, so one row still matches)
+    assert!(plain.contains("\"matched\":2"), "{plain}");
+    assert!(neg.contains("\"polarity\":-1") && neg.contains("\"matched\":1"), "{neg}");
     let _ = std::fs::remove_dir_all(&d);
 }
 
