@@ -64,7 +64,8 @@ try:
                      {"name": "opentfraw.agc_target", "value": "1000000"}, {"name": "opentfraw.analyzer_temperature", "value": "33.04159000393"},
                      {"name": "opentfraw.max_ion_time_ms", "value": "54"}, {"name": "opentfraw.scan_description", "value": "a long free text of the scan that has to wrap in the cell"}]
             tab("hdr")
-            pairs += [{"name": "opentfraw.base_peak_mz", "value": "445.1200", "unit": "m/z"}, {"name": "opentfraw.base_peak_intensity", "value": "1.2345678e+08"}, {"name": "total ion current", "value": "9.87654321e+09"}]
+            pairs += [{"name": "opentfraw.base_peak_mz", "value": "445.1200", "unit": "m/z"}, {"name": "opentfraw.base_peak_intensity", "value": "1.2345678e+08"}, {"name": "total ion current", "value": "9.87654321e+09"},
+                      {"name": "base peak intensity", "value": "3.699e+6", "unit": "number of detector counts"}, {"name": "total ion current", "value": "2.071e+8", "unit": "number of detector counts"}]
             pairs.append({"name": "opentfraw.long_word", "value": "W" * 28}); pairs.append({"name": "collision energy (eV)", "value": "20 / 40"})
             for theme in ("light", "dark"):
                 pg.evaluate(f"document.documentElement.dataset.theme='{theme}'")
@@ -73,17 +74,19 @@ try:
                     pg.evaluate("p=>{document.querySelector('#hri-body').innerHTML=BFIL.paramsHtml(p)}", pairs); frames(pg, 2)
                     m = pg.evaluate("""() => { const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; };
                       const b = document.querySelector('#hri-body'); return { rows: [...b.querySelectorAll('.hp-r')].map(r => r.innerText.replace(/\\n/g, ' | ')), over: b.scrollWidth - b.clientWidth,
-                        broken: [...b.querySelectorAll('.hp dd.num,.hp dd:not(.hp-t)')].filter(e => lines(e) > 1).map(e => e.textContent), nums: getComputedStyle(b.querySelector('.hp dd')).fontVariantNumeric }; }""")
-                    assert not m["broken"] and m["over"] <= 1 and "tabular" in m["nums"], (theme, w, m)
+                        broken: [...b.querySelectorAll('.hp dd.num,.hp dd:not(.hp-t)')].filter(e => lines(e) > 1).map(e => e.textContent),
+                        labels: [...b.querySelectorAll('.hp dt')].filter(e => lines(e) > 2 || e.getBoundingClientRect().width < 3 * parseFloat(getComputedStyle(e).fontSize)).map(e => e.textContent), nums: getComputedStyle(b.querySelector('.hp dd')).fontVariantNumeric }; }""")
+                    assert not m["broken"] and not m["labels"] and m["over"] <= 1 and "tabular" in m["nums"], (theme, w, m)
             rows = " # ".join(m["rows"])
             for t in ("Ion injection time", "6.18 ms", "AGC enabled", "AGC target", "1,000,000", "Analyzer temperature", "33.04 °C", "Max ion time", "54 ms"):
                 assert t in rows, (t, rows)
             assert "445.12 m/z" not in rows and "445.12" in rows and "Base peak m/z" in rows, ("the unit stays in the label only", rows)
             assert "20 / 40 eV" in rows, ("the unit of the name stays for a text value", rows)
+            assert "3.699e+6 counts" in rows and "detector" not in rows, ("a long unit is shortened and a label is never cut letter by letter", rows)
             assert "opentfraw" not in rows and "6.1792" not in rows, rows
             assert pg.evaluate("document.querySelector('.hp dd').title") == "6.179229822009802 millisecond", "the full value stays in the tooltip"
             assert pg.evaluate("document.querySelectorAll('.hp dt')[1].title") == "opentfraw.agc_enabled", "the reader's key stays in the tooltip"
-        step("header parameters from 200 to 900 px, light and dark: numbers never break, text wraps, rounded with abbreviated units, names without the reader prefix, full text in the tooltip", params)
+        step("header parameters from 200 to 900 px, light and dark: numbers never break, a label takes at most 2 lines and is never cut inside a word, text wraps, rounded with abbreviated units, names without the reader prefix, full text in the tooltip", params)
         def lst():
             tab("lst"); pg.wait_for_selector("#hri-list .r", timeout=15000)
             h = pg.inner_text("#sb-title"); n = pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.sr[0].x.length")

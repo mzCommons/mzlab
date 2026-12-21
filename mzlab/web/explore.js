@@ -236,12 +236,12 @@ function nbSave(now = false) {
     let remote = nbRemote;
     if (!now) { await nbFlight; try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
-    // Keep edits and deletions relative to the last confirmed base until this write succeeds.
-    nbLast = ""; if (now) NBP.keep(body);
-    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).then(r => {
-      if (!r.ok || post !== nbPost || window.QQ_RESETTING) return;
+    nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
+    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
+      if (post !== nbPost || window.QQ_RESETTING) return;
+      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
       nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body);
-    }).catch(() => { /* retry on the next save */ });
+    });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }

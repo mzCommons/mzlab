@@ -2,6 +2,7 @@
 //! `table.compare` in `flowcompare`, `flow_compare`; `table.kinetic_class` in `flowkinclass`), never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
 
 use crate::plausible::Limits;
+use mzlab_core::statcmp::fileresp::BAND;
 use mzlab_core::statref::{RefOpts, FLOOR};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
@@ -194,6 +195,7 @@ pub(super) fn compare() -> Step {
             .doc("Auto judges presence by the noise of each row in the time-0 files when there is no blank"),
         Param::number("floor", "Pseudocount floor").min(0.0).advanced().doc("Smallest estimated pseudocount (default 1000)"),
         Param::number("rho_min", "Smallest rho").min(0.0).max(1.0).advanced().doc("Spearman rho over time that makes a rise or a fall (default 0.5)"),
+        Param::number("response_band", "Response band").min(0.0).max(1.0).advanced().doc("A file under this response, or over its inverse, is named in warnings (default 0.5)"),
         Param::text("states", "Accepted states")
             .advanced()
             .doc("Comma list of the cell states whose area counts, the others being missing; below_loq is refused"),
@@ -230,6 +232,7 @@ pub(super) fn kinetic_class() -> Step {
             .doc("Auto judges presence by the noise of each row in the time-0 files when there is no blank"),
         Param::number("floor", "Pseudocount floor").min(0.0).default_num(FLOOR).advanced().doc("Smallest estimated pseudocount"),
         Param::number("drop", "Fall of a bell").min(0.0).max(1.0).default_num(d.drop).advanced().doc("A course that peaks inside the series and ends at or below this fraction of its peak is a bell"),
+        Param::number("response_band", "Response band").min(0.0).max(1.0).default_num(BAND).advanced().doc("A file under this response, or over its inverse, is named in warnings"),
         Param::choice("columns", "Class columns", &["off", "on"]).default_str("off").doc("on also writes the table with class columns per condition (port features, .mzfeat only); off writes the report only"),
     ];
     Step {

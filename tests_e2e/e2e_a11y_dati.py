@@ -134,7 +134,8 @@ try:
                 pg.keyboard.press(TAB_KEY)
                 info = pg.evaluate("""() => { const e = document.activeElement; if (!e || e === document.body) return null;
                     const s = getComputedStyle(e), r = e.getBoundingClientRect();
-                    const ring = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== 'none');
+                    const w = e.closest('.sb-search-box, #quick-card .bar'), ws = w && getComputedStyle(w);   // a search field shows its ring on the box around it
+                    const ring = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== 'none') || !!(ws && ws.outlineStyle !== 'none' && parseFloat(ws.outlineWidth) > 0);
                     const k = e.id || e.dataset.a || e.dataset.o || e.getAttribute('aria-label') || e.className || e.tagName;
                     return [k + '#' + [...document.querySelectorAll(e.tagName)].indexOf(e), !!ring, r.width * r.height > 0]; }""")
                 if info is None: continue

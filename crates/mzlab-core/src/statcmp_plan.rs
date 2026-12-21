@@ -4,6 +4,7 @@
 use crate::glob::glob;
 use crate::json::Value;
 use crate::jsonb::{num, opt, text, Obj};
+use crate::statcmp::fileresp::{band_ok, BAND};
 use crate::statcmp::{CmpIn, CmpOpts, RULES};
 use crate::statistics::{bad, user, R};
 use crate::statref::FLOOR;
@@ -23,6 +24,7 @@ pub(crate) struct Plan {
     pub(crate) factor: f64,
     pub(crate) floor: f64,
     pub(crate) rho_min: f64,
+    pub(crate) response_band: f64,
     pub(crate) choices: Vec<Value>,
 }
 
@@ -175,6 +177,7 @@ struct Params {
     factor: f64,
     floor: f64,
     rho_min: f64,
+    response_band: f64,
 }
 
 fn params_of(o: &CmpOpts) -> R<(Params, Vec<Value>)> {
@@ -187,6 +190,13 @@ fn params_of(o: &CmpOpts) -> R<(Params, Vec<Value>)> {
         o.floor.unwrap_or(FLOOR),
         o.rho_min.unwrap_or(0.5),
     );
+    let band = o.response_band.unwrap_or(BAND);
+    if !band_ok(band) {
+        return user(
+            "err.compare.param",
+            "response_band must be above 0 and at most 1",
+        );
+    }
     if factor.is_nan()
         || factor <= 0.0
         || floor.is_nan()
@@ -226,6 +236,12 @@ fn params_of(o: &CmpOpts) -> R<(Params, Vec<Value>)> {
             num(0.5),
             "smallest Spearman rho of a rise or a fall",
         ),
+        (
+            "response_band",
+            o.response_band.is_some(),
+            num(BAND),
+            "a file whose response is under this or over its inverse is named in warnings",
+        ),
     ] {
         if !given {
             choices.push(choice(key, v, &format!("default; {why}")));
@@ -239,6 +255,7 @@ fn params_of(o: &CmpOpts) -> R<(Params, Vec<Value>)> {
             factor,
             floor,
             rho_min,
+            response_band: band,
         },
         choices,
     ))
@@ -308,6 +325,7 @@ pub(crate) fn plan_of(inp: &CmpIn, o: &CmpOpts) -> R<Plan> {
         factor: par.factor,
         floor: par.floor,
         rho_min: par.rho_min,
+        response_band: par.response_band,
         choices,
     })
 }
@@ -366,6 +384,7 @@ pub fn plan(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         .put("pseudocount", pseudo)
         .n("floor", p.floor)
         .n("rho_min", p.rho_min)
+        .n("response_band", p.response_band)
         .done();
     Ok(Obj::new()
         .put("schema", text("compare-plan/1"))

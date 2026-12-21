@@ -174,3 +174,59 @@ fn ei_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
         "stein_cosine"
     );
 }
+
+/// The warning flags (`flags: true` with a survey scan and a blank) take the same three routes: the app op, `spectrum match --set flags=true` on a spectrum document and the library `.wasm`.
+#[test]
+fn flags_are_the_same_in_the_app_the_cli_and_the_wasm() {
+    let dir = tempfile::tempdir().unwrap();
+    let libs = [dir.path().join("one.mzlib")];
+    library(&libs[0], "one", "AAAAAAAAAAAAAA-AAAAAAAAAA-N", 1.0);
+    let ms1 = json!({"mz": [211.2, 229.210565], "it": [1000.0, 400.0]});
+    let blank = json!({"mz": [211.2], "it": [50.0]});
+    let request = json!({"prec": 211.2, "pol": 1, "mz": MZ, "it": IT, "tol": 10, "tol_unit": "ppm",
+        "frag_da": 0.01, "top": 15, "names": ["one"], "flags": true, "ms1": ms1, "blank": blank})
+    .to_string();
+    let file = dir.path().join("request.json");
+    std::fs::write(&file, &request).unwrap();
+    let want = mzlab_lib::libmatch_req::match_files(&libs, &request).unwrap();
+    let st = State::new();
+    let app = match st
+        .rpc("libmatch", &json!({"paths": libs, "request": request}), &[])
+        .unwrap()
+    {
+        Answer::Text(t) => t,
+        Answer::Bytes(_) => panic!("bytes"),
+    };
+    assert_eq!(app, want);
+    let doc = dir.path().join("spec.json");
+    std::fs::write(
+        &doc,
+        json!({"mz": MZ, "it": IT, "prec": 211.2, "polarity": 1, "ms1": ms1, "blank": blank})
+            .to_string(),
+    )
+    .unwrap();
+    let a: Vec<String> = [
+        "spectrum",
+        "match",
+        "--spectrum",
+        &doc.to_string_lossy(),
+        "--lib",
+        &libs[0].to_string_lossy(),
+        "--set",
+        "tol=10,tol_unit=ppm,flags=true",
+    ]
+    .iter()
+    .map(|x| x.to_string())
+    .collect();
+    let o = mzlab_cli::execute(&a);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
+    if let Some(w) = wasm(&file, &libs) {
+        assert_eq!(w["s"].as_str(), Some(want.as_str()), "{w}");
+    }
+    let v: serde_json::Value = serde_json::from_str(&want).unwrap();
+    assert_eq!(
+        v["flags"]["checked"],
+        json!(["lead", "in_source", "adduct", "blank"])
+    );
+}
