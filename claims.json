@@ -1,59 +1,4 @@
 {
-  "ADR-LINK": {
-    "branch": "claude/fix-adr-security-link",
-    "checkout": "f6b5f3f648c846e6bfb9b37b28809761",
-    "created": 1797846019,
-    "expires": 1797860419,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/adr/002-local-storage.md"
-    ],
-    "seen": 1797846019
-  },
-  "AGENT-DELIVERY-CHECK": {
-    "branch": "codex/delivery-check",
-    "checkout": "19126fc824fa4824bcaa041fd9a73484",
-    "created": 1797850978,
-    "expires": 1797879778,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests/test_delivery_check.py",
-      "tools/delivery_check.py"
-    ],
-    "seen": 1797850978
-  },
-  "AGENT-MAIL-PRIVATE": {
-    "branch": "claude/project-thread-d5e1ik",
-    "checkout": "65e274d990d843e58d6b8d7410a695c2",
-    "created": 1797845191,
-    "expires": 1797855991,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "AGENTS.md",
-      "docs/agenti/agent-mail.md",
-      "docs/agenti/index/agent-mail.md",
-      "tests/test_agent_mail.py",
-      "tools/agent_mail.py"
-    ],
-    "seen": 1797845191
-  },
-  "ALIGN-SNR-BUDGET": {
-    "branch": "claude/align-snr-budget",
-    "checkout": "d9772422d729487890c251c56469de40",
-    "created": 1797844854,
-    "expires": 1797859254,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/slab_route.rs",
-      "crates/mzlab-feat/src/slabs.rs",
-      "crates/mzlab-feat/tests/slab_snr_budget.rs"
-    ],
-    "seen": 1797844854
-  },
   "APP-DEFAULT-OPEN": {
     "branch": "claude/app-default-open",
     "checkout": "4f515f63ca9640ab996ab441a07d651f",
@@ -320,36 +265,6 @@
     ],
     "seen": 1797852839
   },
-  "PORTABLE-REST": {
-    "branch": "claude/portable-rest",
-    "checkout": "ade91360f4e04adfac1b4913020742b6",
-    "created": 1797844649,
-    "expires": 1797859049,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_portable_zip_check.py",
-      "tools/portable_zip_check.py"
-    ],
-    "seen": 1797844649
-  },
-  "PUBLIC-ENTRY-POINTS": {
-    "branch": "codex/public-entry",
-    "checkout": "c6cad5fe371842b88d183cc2fe7e83bb",
-    "created": 1797850987,
-    "expires": 1797879787,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      ".github/CONTRIBUTING.md",
-      "DOWNLOAD.md",
-      "README.md",
-      "docs/download-app.md",
-      "tests/test_note_app_main.py",
-      "tools/note_app_main.py"
-    ],
-    "seen": 1797850987
-  },
   "RAW-SILENT-READS": {
     "branch": "claude/project-thread-x9j44h",
     "checkout": "d89559f023ea42e28a05b56a1df5db28",
@@ -386,58 +301,6 @@
       "tests/test_root_layout.py"
     ],
     "seen": 1797852942
-  },
-  "SESSION-RECOVERY-MATRIX": {
-    "branch": "codex/notebook-recovery",
-    "checkout": "0d2dfb487ded432cb508e71e4a6182ca",
-    "created": 1797850969,
-    "expires": 1797879769,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/update-chip.js",
-      "mzlab/web/nb-non-salvato.js",
-      "mzlab/web/rust-worker.js",
-      "tests/nb_lost_node.mjs",
-      "tests/test_nb_lost.py",
-      "tests_e2e/e2e_taccuino_flush.py"
-    ],
-    "seen": 1797850969
-  },
-  "SLOTS-ESTIMATES-BIND": {
-    "branch": "claude/slots-estimates-bind",
-    "checkout": "d9772422d729487890c251c56469de40",
-    "created": 1797844463,
-    "expires": 1797858863,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_slots_cmd_tests.rs",
-      "crates/mzlab-feat/src/flow_semi.rs",
-      "crates/mzlab-feat/src/slots_semi.rs",
-      "crates/mzlab-feat/tests/slots.rs",
-      "tests/test_feat_slots_wasm.py"
-    ],
-    "seen": 1797844463
-  },
-  "THREADS-CORES-MEASURE": {
-    "branch": "claude/threads-cap-4",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797851165,
-    "expires": 1797872765,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/budget_auto.rs",
-      "crates/mzlab-core/src/budget_auto/tests.rs",
-      "docs/agenti/flow-live.md",
-      "docs/agenti/measurements-speed-raw.md",
-      "docs/agenti/measurements-speed.md",
-      "docs/agenti/rust-desktop.md"
-    ],
-    "seen": 1797851165
   },
   "WIFF-ONE-TIC": {
     "branch": "claude/wiff-ems-empty-rows",
