@@ -76,7 +76,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   per-sample content
+       mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
@@ -262,7 +262,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   per-sample content
+       mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
@@ -448,7 +448,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   per-sample content
+       mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
@@ -1032,7 +1032,7 @@ usage: mzlab-cli sample vars NAME...   file names as variables
        mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   per-sample content
+       mzlab-cli sample list FILE...   what a file holds per sample
        mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
