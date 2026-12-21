@@ -115,6 +115,7 @@
   },
   "MZPEAK-ZSTD-HDF5": {
     "branch": "claude/mzmlb-zstd",
+    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
     "created": 1797872884,
     "expires": 1797901684,
     "lease": 28800,
