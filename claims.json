@@ -88,6 +88,18 @@
     ],
     "seen": 1797870801
   },
+  "OPEN-TRIO-UNDO": {
+    "branch": "codex/trio-undo",
+    "created": 1797870823,
+    "expires": 1797899623,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_dda_flag_hover.py"
+    ],
+    "seen": 1797870823
+  },
   "PANEL-BAR-CORNERS": {
     "branch": "claude/panel-bar-corners",
     "checkout": "c84b6c2d3cc54c70a85bd1eb604c8d5b",
