@@ -115,10 +115,10 @@ def hr_ms1():
                 b = pg.evaluate(BTN + "('#np-map')"); assert b["off"] == "false" and b["tip"] != "No full-scan file open", b
             step("HR file: + MRM is off with the reason, + Map is a plain button", mrm_button)
             def dda_tools():
-                bar = "[...document.querySelectorAll('#pbar [data-a]')].filter(b => !b.hidden).map(b => [b.dataset.a, b.getAttribute('aria-disabled'), b.title])"
+                bar = "[...document.querySelectorAll('#pbar [data-a]')].filter(b => !b.hidden).map(b => [b.dataset.a, b.getAttribute('aria-disabled'), b.title || b.dataset.tip || ''])"
                 pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))"); frames(pg, 4)
                 got = {a: [d, t] for a, d, t in pg.evaluate(bar)}
-                hd = pg.evaluate("(()=>{const b=E.panels.find(q => q.type === 'spec').el.querySelector('.hd [data-a=ms2mk]');return b&&!b.hidden?[b.getAttribute('aria-disabled'), b.title]:null})()")      # the flags switch lives in the spectrum header
+                hd = pg.evaluate("(()=>{const b=E.panels.find(q => q.type === 'spec').el.querySelector('.hd [data-a=ms2mk]');return b&&!b.hidden?[b.getAttribute('aria-disabled'), b.title || b.dataset.tip || '']:null})()")      # the flags switch lives in the spectrum header
                 assert got.get("ddaw") == ["true", "This file has no MS2 scans"] and hd == ["true", "This file has no MS2 scans"], (got, hd)
                 if SHOTS: pg.locator("#pbar").screenshot(path=f"{SHOTS}/needs-pbar-spec.png")
                 n = pg.evaluate("E.panels.length"); pg.click("#pbar [data-a=ddaw]", force=True); frames(pg, 3)
