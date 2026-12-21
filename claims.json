@@ -13,6 +13,27 @@
     ],
     "seen": 1797844854
   },
+  "APP-FILE-GONE-WINDOWS": {
+    "branch": "claude/app-file-gone-windows",
+    "created": 1797845071,
+    "expires": 1797873871,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/mapped.rs",
+      "crates/mzlab-desktop/src/mapped_tests.rs",
+      "crates/mzlab-desktop/src/mapped_volume.rs",
+      "crates/mzlab-desktop/src/mapped_volume_tests.rs",
+      "crates/mzlab-desktop/src/natives.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/mapped_remote.rs",
+      "docs/agenti/rust-desktop.md",
+      "docs/agenti/rust.md"
+    ],
+    "seen": 1797845071
+  },
   "BENCH-COLD-MACOS": {
     "branch": "claude/bench-cold-macos",
     "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
