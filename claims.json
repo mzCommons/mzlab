@@ -23,6 +23,20 @@
     ],
     "seen": 1797865886
   },
+  "MAILBOX-PING": {
+    "branch": "claude/mailbox-ping",
+    "created": 1797866215,
+    "expires": 1797880615,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/mailbox-ping.yml",
+      "docs/agenti/agent-mail.md",
+      "tests/test_agent_mail.py",
+      "tools/agent_mail.py"
+    ],
+    "seen": 1797866215
+  },
   "OPEN-NATIVE-FIRST": {
     "branch": "codex/native-first",
     "checkout": "fb4c00ec83b145ff98e25b854f38cccd",
