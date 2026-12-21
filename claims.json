@@ -169,6 +169,7 @@
   },
   "REF-PAIR-CONTROLLER": {
     "branch": "claude/project-thread-99k2kn",
+    "checkout": "47c09c76c12a49feb3e735feff87260f",
     "created": 1797836984,
     "expires": 1797851384,
     "lease": 14400,
