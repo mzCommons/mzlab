@@ -44,6 +44,13 @@
     "created": 1797875642,
     "expires": 1797962042,
     "lease": 86400,
+    "notes": [
+      {
+        "at": 1797876308,
+        "by": "unknown",
+        "text": "PR 6286 open; site wasm parity of flow auto still to do"
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "crates/mzlab-cli/src/cmd/docs.rs",
