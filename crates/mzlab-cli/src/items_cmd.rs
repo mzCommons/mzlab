@@ -20,7 +20,7 @@ usage: mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
   --out PATH  write there instead of the standard output
 
 info.ms2_exps lists {prec (m/z), ce (eV, or % when info.nce), ce_mid, ce_spread, n}: ce_mid and ce_spread (35 and 15 for a stepped 20/35/50) are null with a single CE.
-exit codes: 0 ok, 2 usage, 4 file unreadable, 5 a sample id the file does not have, 6 no usable data";
+exit codes: 0 ok, 2 usage, 3 the file was read only in part (the answer stays whole on stdout, stderr says how many spectra were read), 4 file unreadable, 5 a sample id the file does not have, 6 no usable data";
 
 /// The arguments: the file, `--out`, `--no-points`, `--sample`.
 type Parsed = (PathBuf, Option<PathBuf>, bool, Option<u32>);
