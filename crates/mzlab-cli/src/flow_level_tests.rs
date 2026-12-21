@@ -85,7 +85,12 @@ fn the_native_rule_gives_the_levels_of_the_shared_cases() {
         );
         // the failing gates are the reason of the level: the same ids as the page
         if let Some(Value::Arr(want)) = c.get("failed") {
-            let got: Vec<&str> = a.gates.iter().filter(|g| !g.ok).map(|g| g.id.as_str()).collect();
+            let got: Vec<&str> = a
+                .gates
+                .iter()
+                .filter(|g| !g.ok)
+                .map(|g| g.id.as_str())
+                .collect();
             let want: Vec<&str> = want.iter().filter_map(Value::str).collect();
             assert_eq!(got, want, "{name}: failing gates");
         }
