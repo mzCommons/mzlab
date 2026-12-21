@@ -76,37 +76,6 @@
     ],
     "seen": 1797856787
   },
-  "LIB-IDENT-HEADER": {
-    "branch": "claude/identify-in-library-header",
-    "checkout": "971a5ccac8554848a58ce1ff8b643d73",
-    "created": 1797856138,
-    "expires": 1797870538,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/spectral-match.md",
-      "mzlab/web/app-spectrum.css",
-      "mzlab/web/azioni-barra.js",
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-match.js",
-      "mzlab/web/libreria.js",
-      "mzlab/web/panel-header.js",
-      "mzlab/web/spectrum-list.css",
-      "mzlab/web/spectrum-list.js",
-      "mzlab/web/spettro-ident.js",
-      "mzlab/web/spettro.js",
-      "mzlab/web/tabella-picchi.js",
-      "tests/test_azioni.py",
-      "tests_e2e/e2e_ident_header.py",
-      "tests_e2e/e2e_spectrum_list.py",
-      "tests_e2e/e2e_spectrum_list_sources.py",
-      "tools/tipi/manuale.d.ts",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797856138
-  },
   "OPEN-FIRST-CLI": {
     "branch": "codex/early-cli",
     "checkout": "7e815846c8ff4a5da6393c8b00332a3b",
