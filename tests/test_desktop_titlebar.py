@@ -93,7 +93,7 @@ def test_empty_header_drags_and_double_click_zooms():
 
 
 def test_free_space_of_tab_strip_and_toolbar_drags():
-    """The toolbar (#stbar) and the tab strip (#nav) fill most of the header: their empty space must drag the window (it did not in 1.2.0), only controls keep their click.
+    """The toolbar (#stbar) and the tab strip (#nav) fill most of the header: their empty space must drag the window (it did not before 21 Dec 2026), only controls keep their click.
     The behaviour is in e2e_shim_titlebar.py; here the rule's text: no container is excluded, the listener is on the document at once, and full screen is left out."""
     js = (ROOT / "crates/mzlab-desktop/shim/header-drag.js").read_text(encoding="utf-8")
     line = next(l for l in js.splitlines() if l.startswith("const CONTROLS ="))
