@@ -56,6 +56,7 @@ mod llm;
 pub mod mapped;
 #[cfg(unix)]
 mod mapped_guard;
+mod mapped_volume;
 pub mod menu_table;
 pub mod msstore;
 mod nat_xic;

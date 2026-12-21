@@ -433,6 +433,10 @@ impl State {
 }
 
 pub(crate) fn io_error(e: &std::io::Error) -> Error {
+    // a copy of a file whose disk went away while it was read (`mapped.rs`)
+    if let Some(g) = e.get_ref().and_then(|x| x.downcast_ref::<crate::mapped::Gone>()) {
+        return Error::new("err.file.gone").with("name", &g.0);
+    }
     Error::new("err.file.raw").with("detail", e.to_string())
 }
 
@@ -450,7 +454,7 @@ pub(crate) fn opt(a: Option<String>) -> Result<Answer> {
 
 pub(crate) fn map_file(path: &std::path::Path) -> Result<(MapAt, u64)> {
     let m = Arc::new(Mapped::open(path).map_err(|e| io_error(&e))?);
-    let n = m.bytes().len() as u64;
+    let n = m.len();
     Ok((MapAt(m), n))
 }
 
@@ -477,11 +481,7 @@ pub struct MapAt(pub Arc<Mapped>);
 
 impl ReadAt for MapAt {
     fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        let b = self.0.bytes();
-        let a = off as usize;
-        let src = a.checked_add(buf.len()).and_then(|e| b.get(a..e)).ok_or_else(|| mzlab_core::idxread::read_error(off, buf.len()))?;
-        buf.copy_from_slice(src);
-        self.0.check() // after the copy: a file that shrank under the map is an error, not zeros
+        self.0.read_at(off, buf)
     }
 }
 
