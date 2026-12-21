@@ -24,6 +24,7 @@ export const FORMATI = [
   { re: /\.cdf$/i, ext: ".cdf", vendors: ["ANDI"], fmt: ".cdf", st: "read" },
   { re: /\.mzml\.gz$/i, ext: ".mzml.gz", vendors: ["PSI"], fmt: "mzML (gzip)", st: "read" },
   { re: /\.mzmlb$/i, ext: ".mzmlb", vendors: ["PSI"], fmt: "mzMLb", st: "read" },
+  { re: /\.mzpeak$/i, ext: ".mzpeak", vendors: ["PSI"], fmt: "mzPeak", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.mzxml$/i, ext: ".mzxml", vendors: ["ISB"], fmt: "mzXML", st: "read" },
 ];
