@@ -226,22 +226,6 @@
     ],
     "seen": 1797896637
   },
-  "NIGHT-RED-21DEC-E": {
-    "branch": "claude/night-red-21dec-e",
-    "checkout": "471372b6bb594686a5c299fad5351a7f",
-    "created": 1797897323,
-    "expires": 1797911723,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/leaf-names.js",
-      "mzlab/web/tooltip.js",
-      "tests_e2e/e2e_foglia.py",
-      "tests_e2e/e2e_foglia_pila.py",
-      "tests_e2e/e2e_ms2_invariante.py"
-    ],
-    "seen": 1797897323
-  },
   "OPEN-CHILD-PARITY": {
     "branch": "codex/child-parity",
     "checkout": "f8e5b54586144a84b3c73d11ef40cacb",
