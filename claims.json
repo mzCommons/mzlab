@@ -218,19 +218,6 @@
     ],
     "seen": 1797852080
   },
-  "NIGHT-RED-21DEC-SLOTPAGE": {
-    "branch": "claude/night-slot-page",
-    "checkout": "5300fa569d724769a2cd60b45b2c4e1e",
-    "created": 1797852064,
-    "expires": 1797880864,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_ms2links_slot_page.py",
-      "tests_e2e/e2e_pillars_slot_page.py"
-    ],
-    "seen": 1797852064
-  },
   "OPEN-FIRST-SCAN": {
     "branch": "codex/early-child",
     "checkout": "400ea8d220134a3c82676aa2074aaeeb",
