@@ -1,6 +1,7 @@
 I18N.add("en", {
   "err.msnfigura.png.render": "The PNG of the MSn figure could not be drawn ({detail}).",
   "error.noIndex": "This file has no index yet: open it again so that it is indexed.",
+  "warn.feat.rtwarp.oneRt": "The RT correction is off: the anchors found (peaks that most of the files share) all have the same RT, so no curve can be fitted. The files are aligned without it.",
   "warn.export.precMismatch": "Note: formula and precursor differ by {ppm} ppm.",
   "warn.export.noCe": "The spectrum does not state the collision energy: the record will leave it out.",
   "warn.export.adductAssumed": "The adduct was not given: the {polarity} polarity of the spectrum gives {adduct}.",
