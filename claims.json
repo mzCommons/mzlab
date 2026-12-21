@@ -15,6 +15,7 @@
   },
   "GUIDE-TEXT-RESIDUE": {
     "branch": "claude/guide-text-residue",
+    "checkout": "17d1351bc002435e82bd6910b9a9bb8c",
     "created": 1797859999,
     "expires": 1797888799,
     "lease": 28800,
