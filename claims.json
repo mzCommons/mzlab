@@ -56,5 +56,20 @@
       "tools/external_reference.py"
     ],
     "seen": 1797844126
+  },
+  "SLOTS-ESTIMATES-BIND": {
+    "branch": "claude/slots-estimates-bind",
+    "created": 1797844463,
+    "expires": 1797858863,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_slots_cmd_tests.rs",
+      "crates/mzlab-feat/src/flow_semi.rs",
+      "crates/mzlab-feat/src/slots_semi.rs",
+      "crates/mzlab-feat/tests/slots.rs",
+      "tests/test_feat_slots_wasm.py"
+    ],
+    "seen": 1797844463
   }
 }
