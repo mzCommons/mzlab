@@ -212,6 +212,13 @@ pub(super) fn extern_inf(t: &str) -> Extern {
                     None => e.polarita = e.polarita.or(p),
                 }
             }
+            // a "TOF MS" function can isolate a mass too: its own line says so
+            ("MSMSMode", Some(n)) if v.trim().eq_ignore_ascii_case("MSMS") => {
+                let f = e.funzioni.entry(n).or_default();
+                if f.mode == Mode::Ms {
+                    f.mode = Mode::Msms;
+                }
+            }
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
             }

@@ -53,6 +53,34 @@ fn the_mrm_function_is_chromatograms_not_spectra() {
 }
 
 #[test]
+fn a_channel_with_q3_equal_to_q1_is_a_transition_only_beside_other_products() {
+    let ids = |channels: &[(f32, f32, f32)]| -> Vec<String> {
+        let mut f = folder_file();
+        let mut table = function_record(0x12, 0x25, 1.0, &[(100.0, 1000.0, 0.0)]);
+        table.extend(function_record(0x29, 0x01, 1.0, channels));
+        f[0].1 = table;
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito())
+            .unwrap_or_else(|e| panic!("{}", e.key));
+        let ch = l.chromatograms(0).unwrap();
+        ch.iter().skip(1).map(|c| c.id.clone()).collect()
+    };
+    assert_eq!(
+        ids(&[(200.1, 100.2, 0.05), (300.3, 300.3, 0.05)]),
+        [
+            "SRM SIC Q1=200.1 Q3=100.2 function=2 offset=0",
+            "SRM SIC Q1=300.3 Q3=300.3 function=2 offset=1"
+        ]
+    );
+    assert_eq!(
+        ids(&[(200.1, 200.1, 0.05), (300.3, 300.3, 0.05)]),
+        [
+            "SIC 200.1 function=2 offset=0",
+            "SIC 300.3 function=2 offset=1"
+        ]
+    );
+}
+
+#[test]
 fn the_method_and_the_header_carry_the_header_txt_and_hide_the_operator() {
     let mut l = open();
     let m = l.method(0).unwrap();
