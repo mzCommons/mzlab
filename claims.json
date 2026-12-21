@@ -237,6 +237,17 @@
     ],
     "seen": 1797854004
   },
+  "NIGHT-RED-21DEC-PORT2": {
+    "branch": "claude/night-port-reuse",
+    "created": 1797854449,
+    "expires": 1797883249,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/lib.py"
+    ],
+    "seen": 1797854449
+  },
   "OPEN-FIRST-SCAN": {
     "branch": "codex/early-child",
     "checkout": "400ea8d220134a3c82676aa2074aaeeb",
