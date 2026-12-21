@@ -204,6 +204,7 @@
   },
   "WIFF-TOF-COVERAGE": {
     "branch": "claude/wiff-tof-coverage",
+    "checkout": "0bb1306f9664447ab961620355f8e6da",
     "created": 1797857386,
     "expires": 1797886186,
     "lease": 28800,
