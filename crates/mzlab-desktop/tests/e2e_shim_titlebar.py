@@ -33,6 +33,8 @@ SCAN = """(sel) => { const e = document.querySelector(sel).getBoundingClientRect
   for (let x = Math.ceil(e.left) + 1; x < e.right - 1; x += 5) { const t = document.elementFromPoint(x, y);
     out.push([x, y, !!(t && t.closest('button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],#win-ctl'))]); } return out; }"""
 CTL_AT = "([x, y]) => { const t = document.elementFromPoint(x, y); return !!(t && t.closest('button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],#win-ctl')); }"
+# the steps press every button of the header, «Full screen» too, an odd or even number of times: full screen is not entered here (there the header rightly neither drags nor zooms: last step)
+NO_FULL = "Element.prototype.requestFullscreen = async () => {};"
 UA = {"windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
       "mac": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 try:
@@ -41,12 +43,13 @@ try:
         for system, ua in UA.items():
             for width in (1440, 700):
                 ctx = b.new_context(user_agent=ua, viewport={"width": width, "height": 800})
-                ctx.add_init_script(FAKE); ctx.add_init_script(RECORD)
+                ctx.add_init_script(FAKE); ctx.add_init_script(RECORD); ctx.add_init_script(NO_FULL)
                 ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
                 ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
                 pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
                 pg.goto(f"http://127.0.0.1:{PORT}/index.html")
                 pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
+                pg.wait_for_function("!!document.getElementById('avvio-errore')", timeout=60000)          # no engine here: its notice comes above the header and moves it down, so only then its points stay put
                 # the toolbar is empty without the engine: give it controls and a free gap, as in the app
                 pg.evaluate("document.getElementById('stbar').innerHTML = '<button>Files</button><button>Libraries</button><span style=\"width:40px\"></span><button>Search</button>'")
                 tag = f"{system} {width}px: "
