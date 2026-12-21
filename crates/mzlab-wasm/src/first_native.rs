@@ -27,20 +27,61 @@ fn trace(rows: &[ScanEntry]) -> Option<(Vec<f64>, Vec<f64>)> {
     (n >= 2 && positive).then(|| readers::tic_ms1(rows))
 }
 
-pub(super) fn preview(reader: &mut dyn Reader, c: usize, phase: &Function) {
+pub(crate) struct Apex {
+    pub(crate) k: usize,
+    pub(crate) entry: ScanEntry,
+}
+
+impl Apex {
+    fn select(rows: &[ScanEntry]) -> Option<Self> {
+        let mut best = 0.;
+        let mut apex = None;
+        for (k, row) in rows.iter().enumerate() {
+            if row.livello == 1 && row.tic > best {
+                best = row.tic;
+                apex = Some((k, row));
+            }
+        }
+        let (k, entry) = apex?;
+        if entry.id.len() + entry.filtro.len() > 65536 {
+            return None;
+        }
+        Some(Self {
+            k,
+            entry: entry.clone(),
+        })
+    }
+
+    pub(crate) fn packet(&self, s: &mzlab_core::mzml::Spectrum, n: usize) -> Option<Vec<u8>> {
+        let len = s.mz.len();
+        if s.level != 1
+            || !(1..=250_000).contains(&len)
+            || s.wide.as_ref().map_or(s.intensity.len(), Vec::len) != len
+            || s.mz
+                .iter()
+                .enumerate()
+                .any(|(i, x)| !x.is_finite() || !s.intensity_f64(i).is_finite())
+        {
+            return None;
+        }
+        Some(mzlab_core::early_scan::bytes_of(&self.entry, self.k, n, s))
+    }
+}
+
+pub(super) fn preview(reader: &mut dyn Reader, c: usize, phase: &Function) -> Option<Apex> {
     // Thermo already publishes its trace during the copy, with random access.
     if reader.format() == Format::ThermoRaw {
-        return;
+        return None;
     }
-    let Some((rt, tic)) = reader.index(c).ok().and_then(trace) else {
-        return;
-    };
+    let rows = reader.index(c).ok()?;
+    let (rt, tic) = trace(rows)?;
     let _ = phase.call3(
         &JsValue::NULL,
         &0.into(),
         &Float64Array::from(rt.as_slice()),
         &Float64Array::from(tic.as_slice()),
     );
+    Apex::select(rows)
 }
 
 #[cfg(test)]
@@ -59,6 +100,28 @@ mod tests {
             precursore: None,
             position: None,
         }
+    }
+
+    #[test]
+    fn first_tied_apex_uses_physical_row_and_bounded_survey() {
+        let rows = [row(0.1, 2, 100.), row(0.2, 1, 7.), row(0.3, 1, 7.)];
+        let apex = Apex::select(&rows).unwrap();
+        assert_eq!(apex.k, 1);
+        let mut s = mzlab_core::mzml::Spectrum {
+            level: 1,
+            mz: vec![111.],
+            wide: Some(vec![2.]),
+            ..Default::default()
+        };
+        let packet = apex.packet(&s, 3).unwrap();
+        assert!(packet.ends_with(&2f64.to_le_bytes()));
+        s.level = 2;
+        assert!(apex.packet(&s, 3).is_none());
+        s.level = 1;
+        s.wide = None;
+        assert!(apex.packet(&s, 3).is_none());
+        s.intensity.push(f32::NAN);
+        assert!(apex.packet(&s, 3).is_none());
     }
 
     #[test]

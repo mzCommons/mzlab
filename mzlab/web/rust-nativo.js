@@ -88,17 +88,26 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
     // scans begin: the page clears old previews on every "open" event.
     /** @type {{rt: Float64Array, tic: Float64Array, y: Float64Array} | undefined} */
     let trace;
+    let sent = false;
     const enter = (/** @type {number} */ p, /** @type {Float64Array} */ rt, /** @type {Float64Array} */ tic) => {
       if (p === 0) { if (!j.st.rt && rt && tic) trace = { rt, tic, y: tic }; return; }
       phase = PHASES[p] || phase; high.fill(0); from = done;
-      if (p === 2 && trace) {
+      if (p === 2 && trace && !sent) {
         postMessage({ op: "progress", frac: base(), phase: SHOWN[phase], done: 0, total, early_tic: trace });
-        trace = undefined;
+        sent = true;
       } else tell(true);
     };
     const stats = build_mzidx_native(j.st.members.map(x => x.name), Float64Array.from(sizes), rd, j.st.c, name, j.st.centroid, write, budget,
       enter, given, put, get, writeCen,
-      (/** @type {number} */ d, /** @type {number} */ n) => { done = d; total = n; tell(false); }, cap);
+      (/** @type {number} */ d, /** @type {number} */ n, /** @type {number} */ rt, /** @type {Uint8Array} */ packet) => {
+        done = d; total = n;
+        if (phase === "scans" && sent && trace && packet?.byteLength && Number.isFinite(rt)) {
+          // wasm-bindgen copies this one packet into a dedicated JS array.
+          const buf = packet.buffer, early_tic = { ...trace, apex: { rt, buf } };
+          trace = undefined;
+          postMessage({ op: "progress", frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: done - from, total, early_tic }, [buf]);
+        } else tell(false);
+      }, cap);
     return stats;
   } finally { fonti.forEach(f => f.close()); }
 }
