@@ -1,6 +1,7 @@
 {
   "CONT-TABLE-UI": {
     "branch": "claude/cont-table-ui",
+    "checkout": "c709990282f845038a7b60e0f4264c60",
     "created": 1797876452,
     "expires": 1797890852,
     "lease": 14400,
