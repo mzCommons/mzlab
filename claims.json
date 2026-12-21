@@ -1,4 +1,27 @@
 {
+  "LIB-MATCH-VIEW": {
+    "branch": "codex/lib-match-view",
+    "created": 1797865886,
+    "expires": 1797909086,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/ident-flags.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-finestra-css.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-review.js",
+      "mzlab/web/libreria-revisione.js",
+      "mzlab/web/livelli.js",
+      "tests_e2e/e2e_libreria_revisione.py",
+      "tests_e2e/e2e_ricerca_ms2.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797865886
+  },
   "NIGHT-RED-21DEC-TESTS": {
     "branch": "claude/night-tests-misc",
     "checkout": "c02aa91653994069be793afc0ac8339a",
