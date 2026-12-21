@@ -67,6 +67,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `response_band` of table.compare and table.kinetic_class)
   // (the step table.background)
   // (the input ports hits and keys of table.background)
+  // (the parameter `resolution` of annot.level)
+  if (tools.includes("33f438c323697656f9a418bb04133fd0ab7a10bd22747ce41dc05cc924020a5c")) {
+    tools.push("1447264e3cf26aeeaf942bf97a180722ce8cd530402fb45b78300df095c65889");
+  }
   if (tools.includes("1447264e3cf26aeeaf942bf97a180722ce8cd530402fb45b78300df095c65889")) {
     tools.push("ea8bd776326634bf255a3ef7fd2f31dff0a55e1b222d66f0a15b8543a5dca4dd");
   }

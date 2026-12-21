@@ -12,6 +12,8 @@ pub struct Params {
     pub std_score_min: f64,
     pub std_ppm_max: f64,
     pub suspect_fragments_min: f64,
+    /// Unit resolution (`resolution=unit`): a library match is a nominal clue and gives no level.
+    pub unit: bool,
 }
 
 impl Default for Params {
@@ -21,6 +23,7 @@ impl Default for Params {
             std_score_min: 0.7,
             std_ppm_max: 5.0,
             suspect_fragments_min: 2.0,
+            unit: false,
         }
     }
 }
@@ -41,6 +44,9 @@ impl Params {
             std_score_min: num("std_score_min", d.std_score_min),
             std_ppm_max: num("std_ppm_max", d.std_ppm_max),
             suspect_fragments_min: num("suspect_fragments_min", d.suspect_fragments_min),
+            unit: p
+                .iter()
+                .any(|(k, v)| k == "resolution" && v.str() == Some("unit")),
         }
     }
 
