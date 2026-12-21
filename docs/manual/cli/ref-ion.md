@@ -98,7 +98,7 @@ See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
 
 ## `ion read`
 
-Readings of a text.
+Readings of a text; row filter.
 
 ```
 mzlab-cli ion read TEXT [--set NAME=VALUE...]
@@ -112,10 +112,12 @@ mzlab-cli ion read TEXT [--set NAME=VALUE...]
 |---|---|---|
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
+| `--rows` | path | TEXT filters the rows of this table (CSV, TSV or `;`, first line = names; - = standard input), as the filter fields of the page do |
+| `--format` | json\|csv | see usage line |
 
 Output: JSON, schema `read/1`.
 
-Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 ## `ion match`
 

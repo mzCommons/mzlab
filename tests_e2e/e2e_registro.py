@@ -101,11 +101,11 @@ try:
         step("channels are grouped by section, «Per scan» for the trailer", pick)
         def search():
             pg.evaluate(f"(() => {{const i={TIC}.el.querySelector('input[data-regq]'); i.value='fore'; i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")
-            n = pg.evaluate(f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length"); assert n == 1, n
+            wait_for_js(pg, f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length === 1")
             assert pg.evaluate(f"{TIC}.el.querySelector('select[data-o=reg]').selectedIndex") == -1
             assert pg.evaluate(f"{TIC}.reg") == "status:Ion Source/Spray Voltage (kV)"
             pg.evaluate(f"(() => {{const i={TIC}.el.querySelector('input[data-regq]'); i.value='';i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")
-            assert pg.evaluate(f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length") == 5
+            wait_for_js(pg, f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length === 5")
         step("the search box filters the channels", search)
         def drawn():
             pg.evaluate(f"(() => {{const s={TIC}.el.querySelector('select[data-o=reg]'); s.value='status:Vacuum/Fore Pressure (mbar)'; s.dispatchEvent(new Event('change',{{bubbles:true}}))}})()")
