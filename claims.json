@@ -1,4 +1,18 @@
 {
+  "APP-REAL-WINDOW-CHECKS": {
+    "branch": "claude/mac-window-checks",
+    "created": 1797862090,
+    "expires": 1797876490,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/smoke.rs",
+      "crates/mzlab-desktop/tests/e2e_smoke.py",
+      "docs/agenti/rust-desktop-window-state.md",
+      "docs/agenti/rust-desktop-window.md"
+    ],
+    "seen": 1797862090
+  },
   "HELP-CENTROID-DESC": {
     "branch": "claude/help-centroid-desc",
     "checkout": "6fd387c2b567423aa59a0e5163389ce8",
