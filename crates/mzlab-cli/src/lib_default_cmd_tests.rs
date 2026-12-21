@@ -3,7 +3,7 @@ use mzlab_core::json::parse;
 use crate::extract::tests::{dir, run, synthetic};
 
 const CAT: &str = r#"{"format":"libraries/2","piece":4194304,"libraries":[
- {"id":"x-pos","name":"X ESI+","polarity":1,"size":20000000},
+ {"id":"x-pos","name":"X ESI+","description":"Positive-mode spectra of X.","polarity":1,"size":20000000},
  {"id":"x-neg","name":"X ESI-","polarity":-1,"size":8000000},
  {"id":"std","name":"Standards","polarity":0,"size":40000}],"sources":[]}"#;
 
@@ -33,6 +33,16 @@ fn no_file_means_both_polarities_with_the_sizes_of_the_catalogue() {
         (Some("both"), Some("no_file"))
     );
     assert_eq!(v.get("total_bytes").unwrap().f64(), Some(28_040_000.0));
+    // the one line of the catalogue comes with each package (empty when the catalogue has none)
+    let text = |i: usize| {
+        v.get("packages").unwrap().arr()[i]
+            .get("description")
+            .unwrap()
+            .str()
+            .map(str::to_string)
+    };
+    assert_eq!(text(0).as_deref(), Some("Positive-mode spectra of X."));
+    assert_eq!(text(1).as_deref(), Some(""));
     let _ = std::fs::remove_dir_all(d);
 }
 

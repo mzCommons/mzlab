@@ -105,13 +105,7 @@ fn one_check_a_week_names_only_the_installed_packages_that_changed() {
         ("", vec!["massbank-pos".to_string()])
     );
     assert_eq!(catalog_hits(&srv), 1);
-    assert_eq!(
-        auto::read_state(&folder),
-        AutoState {
-            on: true,
-            checked: T0
-        }
-    );
+    assert_eq!(auto::read_state(&folder), AutoState { checked: T0 });
     // a day and six days later: no network call at all
     for d in [1, 6] {
         let p = auto::plan(&folder, &src, T0 + d * DAY);
@@ -131,7 +125,7 @@ fn one_check_a_week_names_only_the_installed_packages_that_changed() {
 }
 
 #[test]
-fn the_switch_off_and_an_empty_folder_make_no_network_call() {
+fn an_empty_folder_makes_no_network_call() {
     let t = tempfile::tempdir().unwrap();
     let folder = Folder::new(t.path().join("L"));
     let (v2, b2) = package("massbank-pos", "2", 9);
@@ -140,19 +134,52 @@ fn the_switch_off_and_an_empty_folder_make_no_network_call() {
     // nothing installed: nothing to update, and the week is not used up
     assert_eq!(auto::plan(&folder, &src, T0).skipped, "none");
     assert_eq!(auto::read_state(&folder).checked, 0);
+    assert_eq!(catalog_hits(&srv), 0);
+}
+
+#[test]
+fn an_off_switch_saved_by_an_earlier_version_is_ignored() {
+    let t = tempfile::tempdir().unwrap();
+    let folder = Folder::new(t.path().join("L"));
     let (v1, b1) = package("massbank-pos", "1", 1);
     install(&folder, site(&[(v1.clone(), b1)]).port, &v1);
-    let s = auto::set_on(&folder, false).unwrap();
-    assert!(!s.on);
-    let p = auto::plan(&folder, &src, T0);
-    assert_eq!(
-        (p.on, p.skipped.as_str(), p.ids.is_empty()),
-        (false, "off", true)
-    );
-    assert_eq!(catalog_hits(&srv), 0);
-    // on again: the old time of the check stays, so the next call is due
-    assert!(auto::set_on(&folder, true).unwrap().on);
+    let (v2, b2) = package("massbank-pos", "2", 9);
+    let srv = site(&[(v2.clone(), b2)]);
+    let src = http(srv.port);
+    // the file of the old window: update switched off, last check long ago
+    let old = br#"{"v":1,"on":false,"checked":5}"#;
+    folder
+        .put(".mzlab/autoupdate.json", 0, old.len() as u64, old)
+        .unwrap();
+    assert_eq!(auto::read_state(&folder).checked, 5);
     assert_eq!(auto::plan(&folder, &src, T0).ids, ["massbank-pos"]);
+    assert_eq!(auto::read_state(&folder), AutoState { checked: T0 });
+    let text = fs::read_to_string(t.path().join("L/.mzlab/autoupdate.json")).unwrap();
+    assert!(
+        !text.contains("\"on\""),
+        "the saved file has no switch: {text}"
+    );
+}
+
+#[test]
+fn the_update_asks_only_the_site_it_was_given() {
+    let t = tempfile::tempdir().unwrap();
+    let folder = Folder::new(t.path().join("L"));
+    let (v1, b1) = package("massbank-pos", "1", 1);
+    install(&folder, site(&[(v1.clone(), b1)]).port, &v1);
+    let (v2, b2) = package("massbank-pos", "2", 9);
+    let srv = site(&[(v2.clone(), b2)]);
+    let src = http(srv.port);
+    let ids = auto::plan(&folder, &src, T0).ids;
+    assert_eq!(ids, ["massbank-pos"]);
+    download_package(&folder, &src, &v2, &no_cancel(), &mut |_| {}).unwrap();
+    let hits = srv.hits.lock().unwrap();
+    assert!(!hits.is_empty());
+    assert!(
+        hits.keys().all(|p| p.starts_with("/static/librerie/")),
+        "a request left the library folder of the site: {:?}",
+        hits.keys()
+    );
 }
 
 #[test]
