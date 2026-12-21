@@ -88,6 +88,17 @@
     ],
     "seen": 1797850845
   },
+  "NIGHT-RED-21DEC-MODIRR": {
+    "branch": "claude/night-modirr",
+    "created": 1797851181,
+    "expires": 1797879981,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_modulo_irraggiungibile.py"
+    ],
+    "seen": 1797851181
+  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
