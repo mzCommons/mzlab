@@ -124,6 +124,7 @@
   },
   "OPEN-READER-PROOF": {
     "branch": "codex/reader-proof",
+    "checkout": "f75ee81689b54daca491661d106ef13c",
     "created": 1797862191,
     "expires": 1797905391,
     "lease": 43200,
