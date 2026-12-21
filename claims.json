@@ -125,6 +125,17 @@
     ],
     "seen": 1797873611
   },
+  "OPEN-TRIO-TABLET": {
+    "branch": "codex/trio-tablet",
+    "created": 1797881904,
+    "expires": 1797925104,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_hr_dda.py"
+    ],
+    "seen": 1797881904
+  },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
     "checkout": "19fc649cd8b743f2a842e374baa123fb",
