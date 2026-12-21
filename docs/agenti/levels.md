@@ -8,6 +8,9 @@ Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2
 - **L2b**: probable structure supported by diagnostic fragments and in silico spectra (MetFrag, CFM-ID, SIRIUS/CSI:FingerID), or by unambiguous chemical-context evidence without a library standard. **The chemist assigns 2b; the program writes it by itself only with `[levels] auto_2b = true` (off by default, marked "auto-2b", counted separately, with a log)**: as a rule the program proposes the evidence and the chemist can always change what is written automatically; the level lives in "decided" (`LIVELLI.decide`: from 2a, 3a, 3b or 4; rejected on 5 and 0).
 - **L3a**: few positional/isomeric candidates among homologues (proposed by the program for a candidate that fails confirmation, provisional, conflicting names, indistinct isomers, RT isomer, expert review, CSI:FingerID). 
   A library entry with up to 6 peaks gets 3a `few_peaks` when ≥2 and half of its peaks are found, they hold ≥60 % of the query intensity (`explained_share`) and the precursor is within 5 ppm (`few_*` thresholds of `livelli-1.js`; `fewPeaks` in `livelli.js`, `few_peaks` in `flow_level/mod.rs`); never 2a.
+  A match under weak noise gets 3a `noisy` when entropy is the only source gate that fails and the entropy without the unmatched query peaks under 10 % of the base peak
+  is ≥ 0.75 (`noisy_entropy_min`; `noise_peak_max` states the share, equal to `NOISE_SHARE` of `mzlab-lib/src/prep.rs`; `noisyMatch` in `livelli.js`, `noisy` in Rust); never 2a.
+  The engine gives the number: `entropy_denoised` in `candidates/1`, `entDn` in the page. It never ranks. `spectra.match` still drops hits under `min_score` (0.6): lower it to see `noisy` in the Flow.
   Below the gates the «What is it?» tab reads «Below the gates (n)» with the failing gates under each row (`libreria-sotto-soglia.js`).
 - **L3b**: generic classes with many plausible isomers (proposed for the analogue only; partial structures of the Drawing `parz/1`, `level: "3b"`).
 - **L4** unique formula; **L5** exact mass, **L0** detected without annotation.
@@ -66,3 +69,18 @@ Tabui emits `level` null even where the table says yes: the chemist chooses the 
 - `scans_min` counts scans with the same best hit. It was 2 when these measures were taken (one scan never reached 2a; with 1 the 1-scan rows are now: small 3a 50 failing `shared`, chimeric 2a 23 / 3a 27, pure 2a 50, `level_gates_measure`); since 11 Dec 2026 it is 1 in the `mzlab` and `lr` profiles: Schymanski et al. 2014 set no scan count, and in DDA the dynamic exclusion leaves one MS2 per peak (owner's review of the «Identify all» levels).
 - Every threshold of the profiles is mzLab's choice, not the paper's: the paper gives no numbers.
 - The JS cascade (`mzlab/web/livelli-1.js`) reads the same data and the same thresholds; parity stays in `tests/livelli_casi.json`.
+
+### Entropy gate under noise (`noisy`, issue #6190)
+Public MassBank LC-ESI-QFT spectra, positive mode: 6,261 queries, searched against the records of other laboratories only, precursor within 5 ppm. Noise: random peaks at 1-10 % of the base peak.
+Wrong compounds: the best hit of the same search is another compound, or the true compound was taken out of the library. Decoys: fragments replaced (`decoy.rs`).
+
+| Query | Right compound at L5, before → after | Wrong best hit at L5 | True compound absent at L5 | Decoy library at L5 |
+|---|---|---|---|---|
+| clean | 1,209 → 1,209 of 5,877 | 95 → 95 of 259 | 1,378 → 1,378 of 1,746 | 6,097 → 6,097 of 6,098 |
+| 10 noise peaks | 1,977 → 1,930 of 5,881 | 119 → 119 of 255 | 1,489 → 1,489 of 1,746 | 6,092 → 6,092 of 6,092 |
+| 30 noise peaks | 3,400 → 2,676 of 5,864 | 183 → 159 of 270 | 1,604 → 1,558 of 1,745 | 6,084 → 6,084 of 6,084 |
+| 60 noise peaks | 4,716 → 2,933 of 5,861 | 250 → 183 of 272 | 1,707 → 1,586 of 1,745 | 6,100 → 6,100 of 6,100 |
+| 30 noise peaks, 1-20 % | 4,614 → 4,614 of 5,862 | 249 → 249 of 272 | 1,700 → 1,700 of 1,744 | 6,101 → 6,101 of 6,101 |
+
+- 2a does not change in any row. Noise up to 20 % is mostly above the 10 % share, so the rule hardly helps there.
+- Rejected: dropping every weak peak on both sides (half of the right matches have two or fewer peaks above 10 %), and the reverse score (it also forgives strong foreign peaks).

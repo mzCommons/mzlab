@@ -365,7 +365,7 @@ fn hit_json(lib: &Library<JsIo>, h: &Hit) -> Value {
         meta_json(lib, h.index),
         json!({
             "pos": h.index, "prec": h.prec, "polarity": h.pol, "lic": h.licence,
-            "ent": h.entropy, "cos": h.cosine, "forward": h.forward, "reverse": h.reverse, "shared": h.shared, "explained": h.explained, "nlShared": h.nl_shared,
+            "ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "forward": h.forward, "reverse": h.reverse, "shared": h.shared, "explained": h.explained, "nlShared": h.nl_shared,
             "dprec": h.dprec, "pairs": h.pairs.iter().map(|p| json!([p.0, p.1])).collect::<Vec<_>>(), "mz": h.spec.mz, "it": h.spec.it,
         }),
     )
@@ -471,7 +471,7 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained}));
+        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained}));
         let key = |h: &Hit| {
             let m = self.inner.meta(h.index).unwrap_or_default();
             identity_key::key(&m.inchikey, &m.name)
