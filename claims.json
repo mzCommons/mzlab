@@ -194,5 +194,23 @@
       "tests_e2e/e2e_msn_relative.py"
     ],
     "seen": 1797856208
+  },
+  "STARTUP-WEIGHT-TRIM": {
+    "branch": "claude/startup-weight-trim",
+    "created": 1797856989,
+    "expires": 1797871389,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/startup.md",
+      "mzlab/web/banco.js",
+      "mzlab/web/composizione.js",
+      "mzlab/web/elementare-pannello.js",
+      "mzlab/web/elementare.js",
+      "mzlab/web/elements.js",
+      "mzlab/web/perf.js",
+      "tests_e2e/e2e_perf.py"
+    ],
+    "seen": 1797856989
   }
 }
