@@ -15,6 +15,8 @@ mod aligned_perm;
 #[cfg(feature = "attributio")]
 pub mod attributio;
 pub mod axis;
+pub mod background;
+pub mod blank_fold;
 pub mod blank_subtract;
 pub mod broad;
 pub mod broad_blank;

@@ -60,6 +60,7 @@
           "structure.moiety",
           "structure.reactivity",
           "structure.render",
+          "table.background",
           "table.compare",
           "table.drift",
           "table.filter",
@@ -143,6 +144,7 @@
               "structure.moiety@1",
               "structure.reactivity@1",
               "structure.render@1",
+              "table.background@1",
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
@@ -260,6 +262,7 @@
               "structure.moiety@1",
               "structure.reactivity@1",
               "structure.render@1",
+              "table.background@1",
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
@@ -3007,6 +3010,50 @@
           },
           {
             "properties":{
+              "step":{"const":"table.background@1"},
+              "name":{"enum":["ppm","da","polarity","blank_fold","min_series","lists"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":5,
+                    "description":"Window around a listed ion for a high-resolution table"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.5,
+                    "description":"Window around a listed ion for a unit-resolution table; an m/z hit alone gives no verdict there"
+                  },
+                  {
+                    "enum":["auto","pos","neg"],
+                    "default":"auto",
+                    "description":"Polarity of the listed ions searched; auto reads it from the table and searches both when the table does not say"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":3,
+                    "description":"A matched row whose best sample area is under this many times its blank level is likely background"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":2,
+                    "default":3,
+                    "description":"Members of one homologous series (PEG, PPG, siloxane, surfactant) that must be in the table for the ladder to count"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of built-in list ids to search; empty = every background list"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.compare@1"},
               "name":{
                 "enum":["ref","blank","quantity","factor","pseudocount","pseudocount_rule","floor","rho_min","states"]
@@ -4309,6 +4356,7 @@
                 "structure.moiety@1",
                 "structure.reactivity@1",
                 "structure.render@1",
+                "table.background@1",
                 "table.compare@1",
                 "table.drift@1",
                 "table.filter@2",
