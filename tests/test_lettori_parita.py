@@ -80,11 +80,11 @@ def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
-def da_wasm(tools, fam, ds: Path) -> bytes:
+def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:
     piano = tools["tmp"] / f"piano_{fam}.json"
     out = tools["tmp"] / f"wasm_{fam}.mzML"
     piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out)}))
-    r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, fam + "-cold" if fam in ("thermo", "sciex") else fam)), str(piano)])
+    r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, fam + "-cold" if fam in ("thermo", "sciex") else fam)), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
     assert r.returncode == 0, r.stderr[-2000:]
     return out.read_bytes()
 
@@ -170,24 +170,24 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
     assert sha(wasm) == sha(cli), (fam, len(wasm), len(cli), first_diff(wasm, cli))
 
 
-@pytest.mark.parametrize("name", ["synth.mzMLb", "synth_contiguous.mzMLb", "synth_bigendian.mzMLb", "synth_many_chunks.mzMLb", "synth.mz5", "synth_plain.mz5"])
+@pytest.mark.parametrize("name", ["synth.mzMLb", "synth_contiguous.mzMLb", "synth_bigendian.mzMLb", "synth_many_chunks.mzMLb", "synth_zstd.mzMLb", "synth.mz5", "synth_plain.mz5"])
 def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
     """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `hdf5`
     module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/hdf5" / name
     cli = da_cli(tools, f"hdf5_{ds.stem}_{ds.suffix[1:]}", ds)
-    wasm = da_wasm(tools, "hdf5", ds)
+    wasm = da_wasm(tools, "hdf5", ds, zstd=name == "synth_zstd.mzMLb")   # the zstd chunks go to the module `zstd`, as the page loads it
     assert cli.count(b"<spectrum ") == (2 if name == "synth_plain.mz5" else 3)
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
 
 
-@pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak"])
+@pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak"])
 def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
     """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, a version this reader was not written for) give the
     same mzML from the `mzpeak` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak" / name
     cli = da_cli(tools, f"mzpeak_{ds.stem}", ds)
-    wasm = da_wasm(tools, "mzpeak", ds)
+    wasm = da_wasm(tools, "mzpeak", ds, zstd=name == "synth_zstd.mzpeak")
     assert cli.count(b"<spectrum ") == 4
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
 
