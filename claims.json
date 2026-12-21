@@ -110,6 +110,7 @@
   },
   "DROP-OVERLAY-UNIFY": {
     "branch": "claude/drop-overlay-unify",
+    "checkout": "03d7ab96e7d84b3aaa676ea2d373fbb8",
     "created": 1797852325,
     "expires": 1797866725,
     "lease": 14400,
