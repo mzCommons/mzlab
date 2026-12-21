@@ -77,6 +77,7 @@ pub fn auto_from_json(
         preset: preset.into(),
         libraries: libs,
         sets: sets.to_vec(),
+        tp: None,
     };
     Ok(auto_json(&compile(files, &opts, &reg)?))
 }
