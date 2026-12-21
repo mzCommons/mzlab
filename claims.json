@@ -1,24 +1,4 @@
 {
-  "LEAF-PILE": {
-    "branch": "claude/leaf-pile-landing",
-    "checkout": "6424654e3285473f87ea05c63a25f46e",
-    "created": 1797854240,
-    "expires": 1797875840,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/header.md",
-      "docs/agenti/leaf-names.md",
-      "mzlab/web/leaf-pile.js",
-      "mzlab/web/leaf-wind.js",
-      "tests/test_foglia.py",
-      "tests_e2e/e2e_foglia.py",
-      "tests_e2e/e2e_foglia_pannelli.py",
-      "tests_e2e/e2e_foglia_pila.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797854240
-  },
   "LEAK-SCAN": {
     "branch": "claude/project-thread-50yi3m",
     "checkout": "7a97487fbab047d28c4d66f09c8cd968",
