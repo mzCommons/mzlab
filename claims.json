@@ -72,28 +72,6 @@
     ],
     "seen": 1797875642
   },
-  "NIGHT-RED-21DEC-C": {
-    "branch": "claude/night-reds-1721",
-    "checkout": "c02aa91653994069be793afc0ac8339a",
-    "created": 1797874727,
-    "expires": 1797889127,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_aggiorna.py",
-      "tests_e2e/e2e_amdis_export.py",
-      "tests_e2e/e2e_draw_summary.py",
-      "tests_e2e/e2e_ident_librerie.py",
-      "tests_e2e/e2e_isolamento.py",
-      "tests_e2e/e2e_ms23.py",
-      "tests_e2e/e2e_ms2_invariante.py",
-      "tests_e2e/e2e_ms2_precursori.py",
-      "tests_e2e/e2e_origine_colonna.py",
-      "tests_e2e/e2e_transizioni.py"
-    ],
-    "seen": 1797874727
-  },
   "OPEN-SCAN-HANDOFF": {
     "branch": "codex/exact-handoff",
     "created": 1797873611,
