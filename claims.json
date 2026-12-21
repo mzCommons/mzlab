@@ -73,26 +73,6 @@
     ],
     "seen": 1797880785
   },
-  "FIELDS-BUILD-FORMULA": {
-    "branch": "claude/fields-build-formula",
-    "checkout": "0b287e7321e04bbb80bb30bb4933e982",
-    "created": 1797894102,
-    "expires": 1797922902,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/textread/formula.rs",
-      "crates/mzlab-core/src/textread/tests.rs",
-      "crates/mzlab-desktop/tests/parity_read.rs",
-      "docs/agenti/periodic-table.md",
-      "docs/agenti/text-read.md",
-      "mzlab/web/ricerca.js",
-      "mzlab/web/tables.js",
-      "mzlab/web/tavola-periodica.js",
-      "tests/dati/text_read.json"
-    ],
-    "seen": 1797894102
-  },
   "FLOW-ATTRIB": {
     "branch": "claude/flow-attrib-6264",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
