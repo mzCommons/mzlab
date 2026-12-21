@@ -62,21 +62,6 @@
     ],
     "seen": 1797858847
   },
-  "LIB-MATCH-STRUCTURE": {
-    "branch": "codex/lib-match-structure",
-    "checkout": "74bee80e3ad54df68642d811ff78b3b5",
-    "created": 1797861926,
-    "expires": 1797890726,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria-struttura.js",
-      "tests_e2e/e2e_libreria_struttura.py",
-      "tools/tipi/moduli.json",
-      "tools/verifica.py"
-    ],
-    "seen": 1797861926
-  },
   "LIB-REVIEW-LEDGER": {
     "branch": "codex/lib-review-ledger",
     "checkout": "6bb08365957047a1a043f64af139d41f",
