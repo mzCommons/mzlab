@@ -38,28 +38,6 @@
     ],
     "seen": 1797882050
   },
-  "BIOTRANSFORMER-FORMAT": {
-    "branch": "claude/biotransformer-format",
-    "checkout": "e492b32996354781815f68fa236b9d6d",
-    "created": 1797894390,
-    "expires": 1797915990,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mol_biot_cmd.rs",
-      "crates/mzlab-feat/src/hypo/biot.rs",
-      "crates/mzlab-feat/tests/biot.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "docs/agenti/biotransformer.md",
-      "docs/schemi/biot-input-1.json",
-      "flow/lazy/flow-biot.js",
-      "mzlab/web/lang/en/flow-card.js",
-      "tests/dati/biotransformer.json",
-      "tests/dati/biotransformer_columns.csv",
-      "tests_e2e/e2e_flow_biot.py"
-    ],
-    "seen": 1797894390
-  },
   "CLI-CATALOG-SLIM": {
     "branch": "claude/cli-catalog-shorten",
     "checkout": "4365291f455d44368764976e396f9c53",
