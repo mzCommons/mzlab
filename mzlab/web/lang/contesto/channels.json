@@ -36,6 +36,8 @@
   "canali.allLevels": "Aggregate channel across scan levels. {name} is TIC or Base Peak.",
   "canali.level": "Signal for one acquisition channel. {name} contains the MS level and precursor details.",
   "canali.row.scans": "Accessible channel description. {n} is a count of mass scans.",
+  "canali.row.events": "Detail text on the row that opens the list of instrument events; {n} = number of entries in the error log of the files.",
+  "canali.tip.level": "Hover text on a TIC row that covers one MS level; {name} = the level, for example MS².",
   "canali.row.points": "Accessible channel description. {n} is a count of sampled chromatogram points.",
   "canali.row.time": "Accessible channel description. {a} and {b} are the time limits in minutes.",
   "canali.kind.aria": "Accessible name of the button that chooses what the chromatogram traces; {v} = button text (for example TIC or TIC + 1).",
