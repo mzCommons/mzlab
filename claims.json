@@ -108,6 +108,31 @@
     ],
     "seen": 1797851739
   },
+  "DROP-OVERLAY-UNIFY": {
+    "branch": "claude/drop-overlay-unify",
+    "created": 1797852458,
+    "expires": 1797866858,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-loading.md",
+      "mzlab/web/app-cards.css",
+      "mzlab/web/app-files-panel.css",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/drop-ovunque.js",
+      "mzlab/web/drop-unico.js",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_aggiungi_togli.py",
+      "tests_e2e/e2e_apertura_fluida.py",
+      "tests_e2e/e2e_drop_ovunque.py",
+      "tests_e2e/e2e_elenco_file.py",
+      "tests_e2e/misura_caricamento.py"
+    ],
+    "seen": 1797852458
+  },
   "NIGHT-RED-21DEC-IDENT": {
     "branch": "claude/night-ident-title",
     "checkout": "52b90eb46c434fa9b24ad78bc84d53dc",
