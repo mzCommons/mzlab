@@ -330,7 +330,10 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         }
     }
     fold_blanks(&mut keyed);
+    #[cfg(feature = "flow-tp")]
     let tp = opts.tp.as_ref().map(auto_tp::resolve);
+    #[cfg(not(feature = "flow-tp"))]
+    let tp: Option<auto_tp::Parent> = None;
     let mut groups = Vec::new();
     for members in keyed.values() {
         let first = lead(members);

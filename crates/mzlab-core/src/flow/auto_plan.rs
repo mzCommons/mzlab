@@ -283,6 +283,38 @@ fn preset_decisions(
     }
 }
 
+/// The TP chain of a group, when the caller asked for one (the plan module of the page leaves the chain out: core feature `flow-tp`).
+#[cfg(feature = "flow-tp")]
+fn chain_of(
+    tp: Option<&Parent>,
+    opts: &Options,
+    members: &[&Facts],
+    pol: i8,
+    list: &[samples::Sample],
+) -> Option<auto_tp::Chain> {
+    match (tp, &opts.tp) {
+        (Some(p), Some(req)) => Some(auto_tp::chain_of(
+            req,
+            p,
+            super::auto::lead(members),
+            pol,
+            list,
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(not(feature = "flow-tp"))]
+fn chain_of(
+    _: Option<&Parent>,
+    _: &Options,
+    _: &[&Facts],
+    _: i8,
+    _: &[samples::Sample],
+) -> Option<auto_tp::Chain> {
+    None
+}
+
 /// The group: plan, samples, roles, decisions and the problems of the check.
 pub(super) fn group(
     id: &str,
@@ -296,16 +328,7 @@ pub(super) fn group(
     let (list, roles_list) = roles(members);
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
-    let chain = match (tp, &opts.tp) {
-        (Some(p), Some(req)) => Some(auto_tp::chain_of(
-            req,
-            p,
-            super::auto::lead(members),
-            pol,
-            &list,
-        )),
-        _ => None,
-    };
+    let chain = chain_of(tp, opts, members, pol, &list);
     let none = auto_tp::Chain::default();
     let mut plan = parse(
         plan_text(
