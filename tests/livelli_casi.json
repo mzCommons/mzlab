@@ -292,7 +292,38 @@
     "nScans": 3
    },
    "level": "5",
-   "why": "none"
+   "why": "none",
+   "failed": ["prec", "score"]
+  },
+  {
+   "name": "two shared peaks and a weak entropy stay L5, with both gates named",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.478,
+      "cos": 0.607,
+      "shared": 2,
+      "dprec": -1.4,
+      "lib": "LIB"
+     },
+     {
+      "name": "B",
+      "ik": "BBBBBBBBBBBBBB-X",
+      "ent": 0.181,
+      "cos": 0.09,
+      "shared": 2,
+      "dprec": -1.4,
+      "lib": "LIB"
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": ["score", "shared"]
   },
   {
    "name": "weak match and a unique formula",
