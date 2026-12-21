@@ -139,6 +139,7 @@
   },
   "OPEN-TRIO-TABLET": {
     "branch": "codex/trio-tablet",
+    "checkout": "626e15813c6249e4bc690cd134b75661",
     "created": 1797881904,
     "expires": 1797925104,
     "lease": 43200,
