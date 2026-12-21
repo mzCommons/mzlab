@@ -58,7 +58,7 @@ try:
             pg.evaluate("""() => { const c = LIB.call; window.__skip = {libraries: [1], entries: 3}; LIB.call = async (op, m) => { const r = await c.call(LIB, op, m); if (op === 'match' && r.text && window.__skip) { const d = JSON.parse(r.text); d.skipped = window.__skip; r.text = JSON.stringify(d); } return r; }; }""")
             pg.evaluate(RENDER); pg.wait_for_function("document.querySelector('#idn-go')?.getAttribute('aria-disabled') === 'false'"); pg.click("#idn-go"); pg.wait_for_selector("#idn-skip", timeout=15000)
             t = pg.inner_text("#idn-skip"); assert "damaged: lc." in t and "left out: 3." in t and "again" in t, t
-            assert pg.get_attribute("#idn-skip", "role") == "status" and "Right one" in rows()[0], rows()
+            assert pg.get_attribute("#idn-skip", "role") == "status" and rows() == ["✓ Right one", "Wrong one"], rows()      # one assigned: entries with no accession are told apart by name
             pg.evaluate("window.__skip = null"); pg.click("#idn-go"); pg.wait_for_function("!document.querySelector('#idn-skip') && document.querySelector('#idn-res tbody tr')", timeout=15000)
         step("a damaged library is named above the candidates of the others; no line when nothing was skipped", skipped)
         def lc_scan():
