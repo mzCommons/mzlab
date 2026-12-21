@@ -723,7 +723,7 @@ const LISTE = (() => {
       const qMz = hasMz ? numIt(qRaw) : NaN;
       const qTxt = hasMz ? "" : qRaw.toLowerCase();
       const compact = state.mode === "da";
-      const o = CALCQUI.opts(CALCQUI.arg(state.q, 0)), byDa = o.unit === "da", tolVal = o.tol;     // the choice of the Adducts & losses panel: Da or ppm
+      const o = CALCQUI.opts(await CALCQUI.read(state.q, 0)), byDa = o.unit === "da", tolVal = o.tol;     // the choice of the Adducts & losses panel: Da or ppm
 
       /** @type {Bag[]} */ let items = [];
       if (hasMz) {

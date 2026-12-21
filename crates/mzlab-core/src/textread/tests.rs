@@ -283,3 +283,73 @@ fn hydrates_isotopes_charges_in_brackets_and_free_adducts_are_formula_readings()
     assert!((mz("C8H11N4O2+") - 195.0877).abs() < 1e-3);
     assert_eq!(kinds("C9H8O4 [M+H]+"), "formula");
 }
+
+/// The cases of the old `tests/test_calcola.py`: what the header calculator asks of the reader (`want` = expression, number, formula).
+fn calc(t: &str, ans: f64) -> (Vec<String>, Option<f64>, String) {
+    let c = Ctx {
+        want: ["expr", "number", "formula"].map(String::from).to_vec(),
+        ans,
+        ..ctx()
+    };
+    let a = answer(t, &c);
+    let rs = a.get("readings").unwrap().arr();
+    let kinds = rs
+        .iter()
+        .map(|r| r.get("kind").unwrap().str().unwrap().to_string())
+        .collect();
+    let v = rs.first().and_then(|r| r.get("value")).and_then(Value::f64);
+    let key = a
+        .get("error")
+        .and_then(|e| e.get("key"))
+        .and_then(Value::str)
+        .unwrap_or("")
+        .to_string();
+    (kinds, v, key)
+}
+
+#[test]
+fn the_calculator_values_signs_and_ans() {
+    let cases = [
+        ("364.4-194.2", 170.2),
+        ("364,4 − 194,2", 170.2),
+        ("(229.1-171.2)*2", 115.8),
+        ("305+18", 323.0),
+        ("5x3", 15.0),
+        ("8 ÷ 2", 4.0),
+        ("2+3*4", 14.0),
+        ("-3+5", 2.0),
+        ("10/4", 2.5),
+        ("1,5+1,5", 3.0),
+        ("1,5", 1.5),
+        ("2", 2.0),
+    ];
+    for (t, want) in cases {
+        let (k, v, _) = calc(t, 0.0);
+        assert!(k[0] == "expr" || k[0] == "number", "{t}: {k:?}");
+        assert!((v.unwrap() - want).abs() < 1e-9, "{t}: {v:?}");
+    }
+    assert_eq!(calc("Ans*2", 170.2).1, Some(340.4));
+    assert_eq!(calc("Ans+1", 1.0).1, Some(2.0));
+    assert_eq!(calc("Ans", 7.0).1, Some(7.0));
+}
+
+#[test]
+fn the_calculator_keeps_an_unfinished_expression_apart_from_a_formula() {
+    let unfinished = ["(", "+", "364.4-", "(1+2", "5*", "-"];
+    for t in unfinished {
+        let (k, _, key) = calc(t, 0.0);
+        assert!(
+            k.is_empty() && key == "err.read.exprUnfinished",
+            "{t}: {k:?} {key}"
+        );
+    }
+    assert_eq!(calc("1+2)", 0.0).2, "err.read.exprClose");
+    for t in [")", "×", "x", ","] {
+        assert_eq!(calc(t, 0.0).2, "err.read.exprSign", "{t}");
+    }
+    assert_eq!(calc("1/0", 0.0).2, "err.read.divZero");
+    for t in ["C9H10Cl2N2O", "c9h10n2o", "CO", "Xe", "H2O", "C9H8O4+Na"] {
+        let (k, _, _) = calc(t, 0.0);
+        assert_eq!(k.first().map(String::as_str), Some("formula"), "{t}: {k:?}");
+    }
+}
