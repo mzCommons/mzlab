@@ -226,6 +226,7 @@
   },
   "NB-DOUBLE-FAILURE": {
     "branch": "claude/nb-double-failure",
+    "checkout": "193b9f3a25954208a8c90140a80c361e",
     "created": 1797846581,
     "expires": 1797875381,
     "lease": 28800,
