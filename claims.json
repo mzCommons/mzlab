@@ -41,20 +41,6 @@
     ],
     "seen": 1797844854
   },
-  "BENCH-COLD-MACOS": {
-    "branch": "claude/bench-cold-macos",
-    "checkout": "8a044fe8d1724d6f9de90bb580c68a67",
-    "created": 1797844504,
-    "expires": 1797873304,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reference-library.md",
-      "tests/test_bench_cold.py",
-      "tools/bench_cold.py"
-    ],
-    "seen": 1797844504
-  },
   "FILE-RESPONSE-EVIDENCE": {
     "branch": "claude/file-response-evidence",
     "checkout": "ee7729258510457e996b641ed3e0a294",
