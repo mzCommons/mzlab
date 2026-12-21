@@ -111,6 +111,7 @@
   "mol.import.errors": "Title of the error list of a rejected molecules file; {n} = number of errors.",
   "mol.err.row": "Start of an import error row; {riga} = row number in the file (or position of the record in the JSON).",
   "mol.err.more": "End of the truncated error list; {n} = errors not shown.",
+  "predef.applied.partial": "Shown after Yes when only some kinds of file could be set; {done} = the kinds set, {skipped} = the kinds another program owns (comma-separated, e.g. .mzML, .wiff).",
   "predef.ket.error": "Error (alert) if a .ket drawing opened by the system cannot be read; {name} = file name, {detail} = cause (may be empty).",
   "int.lrAll.done": "Notice after «Integrate every peak shown» (low resolution); {n} = peaks added, {w} = smoothing window in points (odd), {a} = text of int.lrAll.auto or empty, {v} = valley depth in %, {sn} = minimum S/N, {noise} = trace noise in counts (scientific notation), {split} = how touching peaks are split (pk.split.0 or pk.split.1), {c} = baseline ends lowered onto the trace, {e} = all ends, {below} = total area under the line.",
   "int.lrAll.skip": "Tail of the int.lrAll.done notice; {n} = peaks found but not added because they overlap integrations already there.",

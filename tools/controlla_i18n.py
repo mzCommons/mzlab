@@ -435,7 +435,7 @@ VENDOR_RE = re.compile(r"Thermo|Agilent|Bruker|Waters|Shimadzu|SCIEX", re.I)
 TOOL_RE = re.compile(r"MSConvert|ProteoWizard|PubChem|BioTransformer|Ketcher|OpenChemLib|MassBank", re.I)
 NAME_FORMAT_OK = {"cart.method", "cart.method.one", "cart.none", "help.convert.body", "err.file.agilent", "err.file.agilentCalibration", "err.file.agilentNoEngine", "err.file.brukerBaf", "err.file.brukerCalibration", "err.file.brukerDamaged", "err.file.brukerFlex", "err.file.brukerFtms",
              "err.file.brukerNoBin", "err.file.brukerYep", "err.file.raw", "err.file.rawDamaged", "err.file.rawTruncated", "err.file.rawUnfinished", "err.file.rawVersion", "err.file.shimadzu", "err.file.wiff",
-             "help.filegrandi.body", "method.m.title", "predef.guide.linux.cmd", "predef.settings.title", "predef.text", "uv.none"}
+             "help.filegrandi.body", "method.m.title", "predef.applied.done", "predef.guide.linux.cmd", "predef.settings.title", "predef.text", "uv.none"}
 NAME_TOOL_OK = {"pal.go.bio", "pal.go.pubchem", "error.biot.columns", "flow.card.biot.inputTip", "flow.card.biot.label", "flow.card.biot.pick", "error.biot.empty", "error.biot.format", "error.biot.smiles", "cmd.bio.kw", "cmd.bio.lab", "cmd.bio.name", "cmd.bio.tip", "cmd.pubchem.kw", "cmd.pubchem.lab", "cmd.pubchem.name",
            "cmd.pubchem.tip", "help.convert.body", "ctx.spec.exportMassbank", "draw.error.ketcherNotStarted", "draw.tools.file",
            "err.file.notAccepted", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.over4gb", "err.memory.tooBig",

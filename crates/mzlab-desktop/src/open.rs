@@ -2,11 +2,14 @@
 //! `RunEvent::Opened` on macOS) and the commands the page calls (`predefinito.js`). The rules are in `opening.rs`.
 
 use super::{data_dir, register, save_config, PickedFile};
+use mzlab_desktop::assoc::{Applied, Standing};
+use mzlab_desktop::assoc_os;
 use mzlab_desktop::libraries;
 use mzlab_desktop::opening::{self, NoticeAnswer, Pending};
 use mzlab_desktop::State;
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -81,7 +84,7 @@ pub fn take_opened(
             let mut c = libraries::read_config(&d);
             let ask = opening::record_opening(&mut c);
             let _ = libraries::write_config(&d, &c);
-            ask
+            ask && standing(&app) != Standing::Default
         });
     Opened {
         files,
@@ -109,25 +112,50 @@ fn hand_over(app: &AppHandle, plan: opening::Plan) {
     }
 }
 
-/// The notice and the setting: `{answer, count}` as kept in `config.json` (the answer is "si", "mai" or null).
-#[tauri::command]
-pub fn assoc_get(app: AppHandle) -> serde_json::Value {
-    let c = data_dir(&app)
-        .map(|d| libraries::read_config(&d))
-        .unwrap_or_default();
-    serde_json::json!({ "answer": c.risposta, "count": c.aperture })
+fn standing(app: &AppHandle) -> Standing {
+    assoc_os::standing(&app.config().identifier)
 }
 
-/// The answer to the notice: "si", "mai" (both end it) or "no" (not now: the counter goes on).
+/// The notice and the setting: `{answer, count}` as kept in `config.json` (the answer is "si", "mai" or null) and whether mzLab already opens these files
+/// (`standing`: "default", "other" or "unknown"). With `start` the page says it has just started: the start is counted once per process (a reload of the page is not
+/// another start) and `due` tells whether the question is due now (never when mzLab already opens the files).
 #[tauri::command]
-pub fn assoc_answer(app: AppHandle, answer: String) -> Result<(), String> {
+pub fn assoc_get(app: AppHandle, start: Option<bool>) -> serde_json::Value {
+    static COUNTED: AtomicBool = AtomicBool::new(false);
+    let dir = data_dir(&app);
+    let mut c = dir
+        .as_ref()
+        .map(|d| libraries::read_config(d))
+        .unwrap_or_default();
+    let standing = standing(&app);
+    let mut due = false;
+    if start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed) {
+        due = opening::record_launch(&mut c) && standing != Standing::Default;
+        if let Ok(d) = &dir {
+            let _ = libraries::write_config(d, &c);
+        }
+    }
+    serde_json::json!({ "answer": c.risposta, "count": c.aperture, "standing": standing, "due": due })
+}
+
+/// The answer to the notice: "si" (does the setting for the system, as far as it lets a program do it: `assoc_os.rs`, and tells what was done), "mai" (never ask again)
+/// or "no" (not now: the counter goes on). "si" and "mai" end the notice.
+#[tauri::command]
+pub async fn assoc_answer(app: AppHandle, answer: String) -> Result<Applied, String> {
     let r = match answer.as_str() {
         "si" => Some(NoticeAnswer::Yes),
         "mai" => Some(NoticeAnswer::Never),
         "no" => None,
         _ => return Err("bad answer".into()),
     };
-    save_config(&app, |c| opening::answer_notice(c, r))
+    save_config(&app, |c| opening::answer_notice(c, r))?;
+    if r != Some(NoticeAnswer::Yes) {
+        return Ok(Applied::default());
+    }
+    let id = app.config().identifier.clone();
+    tauri::async_runtime::spawn_blocking(move || assoc_os::apply(&id))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// The setting «ask again»: forgets the answer, so the next file opened from outside asks.
