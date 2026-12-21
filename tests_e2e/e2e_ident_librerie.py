@@ -213,7 +213,9 @@ try:
             pg.evaluate("(() => { LIB.call = window.__lc; })()")
         step("a scan picked while a search is busy is searched when that search ends", pending)
         def catalog():
-            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b")
+            try: pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
+            except Exception: raise AssertionError("the catalog list did not show: " + str(pg.evaluate("(() => { const b = document.querySelector('#cat-box'); return b && [b.hidden, b.getAttribute('aria-busy'), b.innerText.slice(0, 120), document.querySelector('#cat-b').getAttribute('aria-expanded')]; })()"))) from None
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")
             assert pg.evaluate("document.querySelector('#cat-b').getAttribute('aria-expanded')") == "true"
             sites = pg.evaluate("[...document.querySelectorAll('#cat-box a[target=_blank]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")

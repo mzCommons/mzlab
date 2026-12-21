@@ -23,10 +23,11 @@ SHOWN = """() => E.panels.filter(p => p.tab === 'ms2' && p.el && p.el.offsetPare
   data: p.type === 'spec' ? !!(p._a && p._a.data && p._a.data[0] && p._a.data[0].d.mz.length) : !!(p._a && (p._a.sr || []).some(s => s.y.some(v => v > 0))) }))"""
 
 def show(pg, name, dbl=False):
-    k, kind = pg.evaluate(f"(f => [f.k, f.kind])(E.files.find(f => f.file === {json.dumps(name)} && !f.gone))")
+    k = pg.evaluate(f"(f => f.k)(E.files.find(f => f.file === {json.dumps(name)} && !f.gone))")
     row = pg.locator(f"#flst .fl[data-k='{k}'] .nm")
-    if not row.is_visible():          # only the first group of the list starts open: open the one of the file, as a student does
-        pg.click(f"#flst .fgh[data-gt='{kind}'] .chv"); row.wait_for(state="visible")
+    # only the first group of the list starts open; the groups are the acquisition modes of the engine, not the kind of the file: open the folded ones until the file shows
+    while not row.is_visible() and pg.locator("#flst .fgh .chv[aria-expanded=false]").count(): pg.click("#flst .fgh .chv[aria-expanded=false] >> nth=0")
+    row.wait_for(state="visible")
     row.dblclick() if dbl else row.click()
     ready(pg); frames(pg, 3)
     return k
