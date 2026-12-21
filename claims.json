@@ -74,6 +74,18 @@
     ],
     "seen": 1797858858
   },
+  "NIGHT-RED-21DEC-EXPORTCLICK": {
+    "branch": "claude/night-export-click",
+    "created": 1797862018,
+    "expires": 1797890818,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-riquadri.js",
+      "tests_e2e/e2e_draw_sections.py"
+    ],
+    "seen": 1797862018
+  },
   "OPEN-MZML-FIRST": {
     "branch": "codex/mzml-first",
     "checkout": "f8a1587fbfb1451f819da3e8bae6b34e",
