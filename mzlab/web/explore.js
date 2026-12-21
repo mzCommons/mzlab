@@ -901,15 +901,15 @@ function toolbar() {
   Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
 }
 // ------------------------------------------------------------------ piccole finestre e menu
-function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({})) {   // opts.suggest: ASKSUG rows under the field (lazy ask-suggerisci.js); opts.tip: its tooltip
+function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({})) {   // opts.suggest: COMBO rows under the field (lazy combobox.js); opts.tip: its tooltip
   return new Promise(res => {
-    const d = Q("#askdlg"), i = Q("#askin"), sug = opts.suggest ? ASKSUG.attach(i, opts.suggest) : null;
+    const d = Q("#askdlg"), i = Q("#askin"), sug = opts.suggest ? COMBO.attach(i, { id: "asksug", cls: "asksug", min: 2, label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), ...opts.suggest }) : null;
     i.hidden = false; Q("#askno").hidden = false; i.title = opts.tip || "";
     Q("#asktxt").innerHTML = title; i.value = def;
     const done = (/** @type {string | null} */ v) => { if (sug) sug.detach(); d.close(); Q("#askok").onclick = Q("#askno").onclick = i.onkeydown = null; res(v); };
     Q("#askok").onclick = () => done(i.value.trim());
     Q("#askno").onclick = () => done(null);
-    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (sug && sug.key(e)) return; if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
+    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
     d.oncancel = () => done(null);
     d.showModal(); i.focus(); const dot = opts.stem ? def.lastIndexOf(".") : -1; if (dot > 0) i.setSelectionRange(0, dot); else i.select();
   });
