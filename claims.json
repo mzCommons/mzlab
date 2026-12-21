@@ -96,6 +96,7 @@
   },
   "LIB-PACKAGE-NOTES": {
     "branch": "claude/lib-package-notes",
+    "checkout": "62b382b3043d44a18bdf57e1c42dcfdf",
     "created": 1797852771,
     "expires": 1797881571,
     "lease": 28800,
