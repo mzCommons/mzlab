@@ -161,6 +161,5 @@
   "uv.leg.one": "Legend of the UV spectrum of a single instant; {rt} = RT (min).",
   "tdati.etpk": "Table row for a labelled peak (the time of the peak); {v} = label text, e.g. \"14.26 min\".",
   "load.note.logs.one": "Loading note for a skipped log file (for example the .wiff.log of msconvert); {names} = file name.",
-  "load.note.logs": "Loading note for the skipped log files (for example the .wiff.log files of msconvert); {n} = how many, {names} = the first names.",
-  "xic.nameMany": "Error under the ion field: a short name shared by compounds of different formula; {names} = the compounds with their formulas."
+  "load.note.logs": "Loading note for the skipped log files (for example the .wiff.log files of msconvert); {n} = how many, {names} = the first names."
 }

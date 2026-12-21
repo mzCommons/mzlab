@@ -34,7 +34,7 @@ const LISTENOMI = (() => {
   /** The one compound with exactly this name, or null. A name that stands for compounds of different formula throws an error that lists them: the user picks. */
   async function one(/** @type {string} */ text) {
     const all = (await read(text)).filter(r => r.exact);
-    if (new Set(all.map(r => r.formula)).size > 1) throw Object.assign(new Error(I18N.t("xic.nameMany", { names: all.map(r => `${r.name} (${r.formula})`).join(", ") })), { key: "xic.nameMany" });
+    if (new Set(all.map(r => r.formula)).size > 1) throw Object.assign(new Error(I18N.t("ctx.ask.many", { names: all.map(r => `${r.name} (${r.formula})`).join(", ") })), { key: "ctx.ask.many" });
     return all[0] || null;
   }
   /** The signed shift of a reading as it is typed («+16», «-18»), "" without one. */

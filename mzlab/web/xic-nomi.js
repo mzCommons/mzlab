@@ -5,7 +5,7 @@
 const XICNOMI = (() => {
   let /** @type {any} */ sug = null, /** @type {HTMLInputElement | null} */ on = null;
   const load = () => Promise.all([loadScript("combobox.js"), loadScript("liste-nomi.js")]).then(() => LISTENOMI.ready());
-  const CALM = new Set(["err.formula.offset", "err.formula.mzLow", "xic.nameMany"]);   // errors of the engine shown as they are (not a name to look up, not «invalid formula»)
+  const CALM = new Set(["err.formula.offset", "err.formula.mzLow", "ctx.ask.many"]);   // errors of the engine shown as they are (not a name to look up, not «invalid formula»)
   /** The answer of api/formula for a text the engine refused: a name (adduct of the row, else the one of the name) with its shift; else the first error stands. */
   async function ask(/** @type {string} */ t, /** @type {string} */ ad) {
     try { return await getFormula(t, ad); } catch (e_) {
