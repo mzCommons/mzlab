@@ -349,6 +349,7 @@
   },
   "WIFF-EPI-TIC": {
     "branch": "claude/wiff-epi-tic",
+    "checkout": "f97810c7f2e0415e9bdada13a1486274",
     "created": 1797846764,
     "expires": 1797875564,
     "lease": 28800,
