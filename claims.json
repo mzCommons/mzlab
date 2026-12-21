@@ -259,6 +259,20 @@
     ],
     "seen": 1797881591
   },
+  "MOL-CORE-BUGS": {
+    "branch": "claude/project-thread-di6wul",
+    "created": 1797896637,
+    "expires": 1797911037,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-mol/src/aromatic.rs",
+      "crates/mzlab-mol/src/molfile_stereo.rs",
+      "crates/mzlab-mol/tests/aromatic_bridge.rs",
+      "crates/mzlab-mol/tests/stereo.rs"
+    ],
+    "seen": 1797896637
+  },
   "MZML-SRM-MSCONVERT-IDS": {
     "branch": "claude/project-thread-xxmxff",
     "checkout": "923ca42fff6f4f00a628488dee748257",
