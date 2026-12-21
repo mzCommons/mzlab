@@ -87,6 +87,7 @@
   },
   "OPEN-READER-MATRIX": {
     "branch": "codex/reader-matrix",
+    "checkout": "4eed87e88de04bec98b7734d2a2ae452",
     "created": 1797869922,
     "expires": 1797913122,
     "lease": 43200,
