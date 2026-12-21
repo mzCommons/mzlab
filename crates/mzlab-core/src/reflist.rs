@@ -1,8 +1,9 @@
 //! Reference lists of known m/z values (`reflist/1`): the CSV a person adds as a list in the Known contaminants panel, read here for the page,
 //! the app and `mzlab-cli db ref-list`. A good row is an ion (m/z, adduct, polarity); a wrong row gives an error with its line number.
 
-use crate::elements::{adducts, ion_mz, mass, parse_formula};
+use crate::elements::{adducts, ion_mz, mass};
 use crate::error::{Error, Result};
+use crate::formula_any::parse_formula_any;
 use crate::json::{parse, Value};
 use crate::jsonb::{int, num, text, write, Obj};
 
@@ -189,7 +190,7 @@ fn item<'a>(line: usize, get: impl Fn(usize) -> &'a str) -> std::result::Result<
     let neutral = if formula.is_empty() {
         None
     } else {
-        match parse_formula(formula) {
+        match parse_formula_any(formula) {
             Ok(f) => Some(mass(&f)),
             Err(_) => return Err(error(line, "err.reflist.formula", "formula", formula)),
         }
