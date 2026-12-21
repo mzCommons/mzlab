@@ -32,6 +32,7 @@ Tests: `rawms2_find_tests.rs`, `raw_ms2_cmd_tests.rs`, `tests/test_raw_ms2_wasm.
   - DIA: windows cycling (>= 3 scans per centre), >= 5 m/z wide (`wide_windows_cycling`) or >= 8 centres no further apart than 1.5 widths (`tiled_windows_cycling`).
   - PRM: an MS2-only precursor list cycling over the run (>= 2 centres, >= 5 scans each, each over half the run: `precursor_list_cycling`), also when tied to survey scans.
   - DDA: every scan tied to a survey (`tied_to_survey`); `dda` is false for DIA and PRM.
+  - SRM scans (the filter says `SRM`, triple quadrupole) are not plain MS2: no PRM or DDA name, as for an MRM file.
   - A PRM of >= 5 min is no infusion for a method without LC (`infusion.rs`, `MIN_GRADIENT`); the file name can still say infusion.
 
 ## `raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--tol DA|--ppm P]` (LIB-QUERY-CHECKS)
