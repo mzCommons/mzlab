@@ -21,6 +21,7 @@ const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => {
 /** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
 /** @type {HTMLElement | null} */ let childBox = null;
 /** @type {ReturnType<typeof parse> | null} */ let child = null;
+let pendingSelection = false;
 let seq = 0, lastCur = NaN, autoHeight = 0;
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
@@ -39,6 +40,9 @@ function series() {
 function lock(/** @type {boolean} */ on) {
   if (!pre) return;
   [...pre.el.querySelectorAll(".tbs, .ctl, .ttl"), document.getElementById("pbar")].forEach(e => { if (e) /** @type {HTMLElement} */ (e).inert = on; });      // #pbar: the panel bar (pbar.js) holds the same tools
+  // Invisible controls otherwise reserve width and split the preview across rows on tablets.
+  const controls = pre.el.querySelector(".ctl");
+  if (controls) controls.style.display = on ? "none" : "";
   pre.el.classList.toggle("pre", on); if (on) pre.el.setAttribute("aria-busy", "true"); else pre.el.removeAttribute("aria-busy");
 }
 // ---- the scan under the panel
@@ -106,7 +110,8 @@ function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null}
   const h = d.h, level = h.level === 2 ? "MS² · " : h.level === 1 ? "MS¹ · " : "";
   const precursor = h.level === 2 && Number.isFinite(h.prec) && h.prec > 0
     ? T("dda.kid.prec", { prec: "m/z " + I18N.fix(h.prec, 4) }) + " · " : "";
-  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
+  const pending = id === "scanprov" && pendingSelection ? " · " + T("load.sprov.pending", { rt: I18N.fix(lastCur, 2) }) : "";
+  const title = level + precursor + T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) }) + pending;
   /** @type {HTMLElement} */ (box.querySelector("h3")).textContent = title;
   /** @type {HTMLElement} */ (box.querySelector("p")).textContent = h.filter || "";
   cv.setAttribute("role", "img"); cv.setAttribute("aria-label", title);
@@ -128,6 +133,7 @@ function dropScan() {
   if (pre && Number.isFinite(pre.cur) && pre.cur !== lastCur) chosen = pre.cur;
   if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
   childBox?.remove(); childBox = null; child = null;
+  pendingSelection = false;
   seq++; scan = null; chosen = null; lastCur = NaN;
   if (sbox) sbox.remove(); sbox = null; axis = null;
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -136,6 +142,18 @@ function dropScan() {
 async function askScan(/** @type {number} */ rt) {
   const lr = W.MZLAB_LR, name = shownKey, mine = ++seq, cursor = pre?.cur;
   const current = () => mine === seq && name === shownKey && pre && pre.cur === cursor && E.panels.includes(pre) && !S.sess;
+  // A prepared table may expose just one survey. Keep its actual time visible
+  // while the requested time is reserved for the indexed session.
+  const cached = lr?.earlyTic?.(name)?.apex;
+  pendingSelection = !!cached?.buf && cached.rt !== rt;
+  if (pendingSelection && current()) {
+    childBox?.remove(); child = null;
+    try {
+      if (scan?.h.rt !== cached.rt) scan = parse(cached.buf);
+      if (scan?.h.level === 1 && scan.h.rt === cached.rt) { showScan(); return; }
+    } catch (_) { /* A malformed cache must not supply a spectrum. */ }
+    pendingSelection = false;
+  }
   scan = child = axis = null;
   sbox?.remove(); childBox?.remove();
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
@@ -172,16 +190,34 @@ function apex() {
   }
   return b < 0 ? null : t.rt[b];
 }
+// This total comes from the file. The indexed TIC can instead sum the decoded peaks.
+function traceSource() {
+  const label = document.createElement("span"), note = document.createElement("span");
+  label.className = "pre-source sm muted";
+  label.style.whiteSpace = "nowrap";
+  label.textContent = T("load.tprov.source", {});
+  label.title = T("load.tprov.note", {});
+  note.className = "sr-only"; note.textContent = " " + label.title;
+  label.append(note);
+  return label;
+}
 function create() {
   // the time chosen on an earlier panel of this same file stays (the panel is made again when the loading list changes)
   if (handed && handed.name !== shownKey) handed = null;
   const [hc] = W.ticSpecHeights(), at = handed ? handed.rt : apex();
   autoHeight = hc;
-  pre = addPanel("chrom", { tab: "pre", kind: "tic", x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
+  pre = addPanel("chrom", { tab: "pre", kind: "tic", norm100: true, x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
   ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
   // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
   if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
+  const hd = pre.el.querySelector(".hd");
+  hd.insertBefore(traceSource(), hd.querySelector(".ctl"));
   lock(true); XP.wire(pre);
+  const xic = hd.querySelector(".pre-xic");
+  if (xic) {
+    Object.assign(xic.style, { minWidth: "0", whiteSpace: "nowrap" });
+    xic.querySelector("input").style.minWidth = "0";
+  }
   syncWork(); fitWidth();      // the panels take the place of the landing; the width is the real one from now on
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */
@@ -229,13 +265,17 @@ function take(/** @type {object} */ panel) {
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
+  p.el.querySelector(".pre-source")?.remove();
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
-  if (scan && p.cur === lastCur) {
+  if (scan && !pendingSelection && p.cur === lastCur) {
     earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
   }
   dropScan();
   pre = null; shownKey = ""; delete p._pre;
+  // The declared current and the sum of profile points have different scales.
+  // Never apply a percentage zoom to counts. Keep user zoom in relative units.
+  if (!p.zoomY) delete p.norm100;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
   return p;
@@ -246,9 +286,20 @@ function usableTic(/** @type {any} */ t) {
   const y = t?.y || t?.tic;
   return !!(t?.rt?.length > 1 && y?.length === t.rt.length && y.some((/** @type {number} */ v) => Number.isFinite(v) && v > 0));
 }
+// A native reader can publish the trace before its first pass reaches the survey.
+// Only retry on the same live panel, once, while the cursor is still automatic.
+const retried = new WeakSet();
 function onIndex(/** @type {any} */ d) {
-  if (d?.name && usableTic(d.early_tic)) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
-  if (d && d.name && (d.early_tic || shownKey === d.name)) sync();
+  if (!d?.name || (!d.early_tic && shownKey !== d.name)) return;
+  const panel = pre, trace = usableTic(d.early_tic);
+  if (trace) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
+  sync();
+  if (!trace || !panel || panel !== pre || d.name !== shownKey || S.sess || scan || chosen != null ||
+      pre.cur !== lastCur || retried.has(panel) || !E.panels.includes(panel)) return;
+  const rt = W.MZLAB_LR?.earlyTic?.(shownKey)?.apex?.rt;
+  if (rt !== lastCur || rt !== apex()) return;
+  retried.add(panel);
+  askScan(rt);
 }
 /** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
 function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f) {
