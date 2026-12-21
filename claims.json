@@ -197,6 +197,7 @@
   },
   "STARTUP-WEIGHT-TRIM": {
     "branch": "claude/startup-weight-trim",
+    "checkout": "34df9b248b624e48871f2d82e0f8b4a5",
     "created": 1797856989,
     "expires": 1797871389,
     "lease": 14400,
