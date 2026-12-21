@@ -2,10 +2,10 @@
 // Display controls operate on the rendered table. Level assessment always sees the full search.
 // Both references in a comparison must index the same experimental peak list.
 import { acquisitionContext, retentionDelta } from "./libreria-contesto.js";
-import { createLedger } from "./libreria-registro.js";
+import { sessionLedger as history } from "./libreria-registro.js";
 import { structureController } from "./libreria-struttura.js";
 const t = I18N.t.bind(I18N);
-const history = createLedger();
+
 
 /** @param {any} V */
 export function mount(V) {
@@ -130,6 +130,41 @@ export function compare(V, ref) {
   show();
 }
 
+/** List the measured points, not canvas bins or inferred co-isolations. Build rows only on demand.
+ * @param {HTMLElement} panel @param {any} event @param {number[]} indices */
+function neighbors(panel, event, indices) {
+  const details = document.createElement("details"), summary = document.createElement("summary");
+  summary.textContent = t("lw.view.neighbors", { n: indices.length });
+  if (!indices.length) { panel.append(summary.textContent); return; }
+  details.append(summary); panel.append(details);
+  details.ontoggle = () => {
+    if (!details.open) return;
+    details.ontoggle = null;
+    const table = document.createElement("table"), head = table.createTHead().insertRow();
+    table.style.overflowWrap = "anywhere";
+    const mass = (/** @type {number} */ value) => Number(value.toFixed(4)) === value ? value.toFixed(4) : String(value);
+    table.createCaption().textContent = Number.isFinite(event.precursor)
+      ? t("lw.view.selectedIon", { mz: mass(event.precursor) }) : t("lw.view.ms1");
+    for (const key of ["lw.view.mz", "lw.view.signal"]) {
+      const th = document.createElement("th");
+      th.scope = "col"; th.textContent = t(key); head.append(th);
+    }
+    const body = table.createTBody(), { mz, y } = event.ms1;
+    let next = 0;
+    function append() {
+      const end = Math.min(next + 30, indices.length);
+      while (next < end) {
+        const i = indices[next++], row = body.insertRow();
+        row.insertCell().textContent = mass(mz[i]);
+        row.insertCell().textContent = String(y[i]);
+      }
+      more.hidden = next === indices.length;
+    }
+    const more = button(t("lw.view.morePoints"), append);
+    details.append(table, more); append();
+  };
+}
+
 /** One min/max envelope per pixel preserves narrow peaks on long traces.
  * @param {HTMLElement} host @param {any} event @param {boolean} survey */
 function chart(host, event, survey) {
@@ -144,9 +179,11 @@ function chart(host, event, survey) {
   if (!(hi > lo)) { panel.append(t("lw.view.unavailable")); return; }
   const w = 640, h = 104;
   const pos = (/** @type {number} */ v) => Math.round((v - lo) / (hi - lo) * (w - 1));
+  const indices = [];
   const top = new Float64Array(w), bottom = new Float64Array(w).fill(Infinity);
   for (let i = 0; i < x.length; i++) {
     if (!Number.isFinite(x[i]) || x[i] < lo || x[i] > hi || !Number.isFinite(y[i])) continue;
+    if (survey && x[i] >= bounds.lo && x[i] <= bounds.hi && y[i] > 0) indices.push(i);
     const k = pos(x[i]); top[k] = Math.max(top[k], y[i]); bottom[k] = Math.min(bottom[k], Math.max(0, y[i]));
   }
   const max = top.reduce((peak, v) => Math.max(peak, v), 0);
@@ -198,6 +235,7 @@ function chart(host, event, survey) {
       if (a.assumed) notes.push(t("lw.view.assumed"));
     }
     label.textContent = notes.join(" · "); panel.append(label);
+    neighbors(panel, event, indices);
   }
 }
 

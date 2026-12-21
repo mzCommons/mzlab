@@ -7,47 +7,50 @@ This is a routing matrix for a fresh import. It describes **possible early data*
 Each code covers the TIC and an individual scan **before the final index is ready**. On the Thermo **H** route, a warm reader can answer a physical parent request with the verified adjacent dependent MS² in `early_scan/1`. The response includes `parent`, `parentSource` and `prec`. Older modules and ambiguous cases must wait for the full index. A scan number, level, polarity, time and ID alone do not establish parentage. Keep automatic MS² empty until the engine supplies the parent link. Final DDA panels use the indexed acquisition data.
 
 - **H** — Thermo scan head. TIC first, then a scan when available. The browser fast path uses sample zero without centroid conversion. A head miss can fall back to a reader. Desktop reads the head for sample zero and serves scans through the native reader.
-- **T** — mzML scan table. TIC only. A scan table cannot supply the spectrum arrays through the native sample request.
+- **T** — mzML scan table. Both platforms can show the TIC. Only the browser worker preparing its own table can also read one MS¹ at the apex. A supplied table, an older engine or an unsupported scan leaves the TIC alone.
 - **R** — desktop native sample. TIC from the opened reader's scan index. A requested scan can follow through `natscan` if the sample is still available. Opening the reader itself can dominate latency.
-- **I** — wait for indexing. No dedicated early TIC or scan for this browser reader. If an import is converted to ordinary mzML first, **T** applies to the converted file only.
+- **N** — browser native index builder. A reader that exposes valid MS¹ totals can supply a TIC and later one survey during the scan pass. Otherwise wait for the index. This is a shared capability, not a successful file test for each row.
 - **–** — no scan preview on this route. Includes methods and unsupported containers.
 
-Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIEX .dam is a method and takes **–**. The table covers the union of build features in `crates/mzlab-lettori/src/lib.rs`. Desktop **R** describes the native sample route only. Any reader that hands over plain mzML instead uses **T**.
+Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIEX .dam is a method and takes **–**. The table covers the union of build features in `crates/mzlab-lettori/src/lib.rs`. Desktop **R** describes the native sample route only. Any reader that hands over plain mzML instead uses **T**. The codes apply after a format has been recognised and its reader has opened. MGF is a spectral library input (`ident-catalogo.js`), outside the acquisition registry.
 
 | Reader ID | Family | Web | Desktop | Input and limits |
 |---|---|---|---|---|
 | thermo-raw | thermo | H | H | Thermo .raw file. Do not select this route from a Waters folder name. |
 | thermo-meth | thermo | – | – | .meth instrument method, no spectra. |
-| sciex-wiff | sciex | I | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. |
-| agilent-d | agilent | I | R | Agilent .d. Check acquisition members and available scans. |
-| bruker-tdf | bruker | I | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. |
-| bruker-tsf | bruker | I | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. |
-| waters-raw | waters | I | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. |
-| shimadzu | shimadzu | I | R | .qgd or supported .lcd scans. MRM chromatograms have no survey spectrum. Q-TOF QTFL is refused. |
-| andi-ms | andi | I | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. |
-| mzml-numpress | aperti | I | R | MS-Numpress arrays need decoding. |
-| mzml-xml | aperti | I | R | .xml with mzML root. Identify by content. |
-| mzml-enc | aperti | I | R | Transcode supported UTF-16 or Latin encodings before reading. |
-| mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory module fallback uses I. |
-| mzxml-gz | aperti | I | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
+| sciex-wiff | sciex | N | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. |
+| agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. |
+| bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. |
+| bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. |
+| waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. |
+| shimadzu | shimadzu | N | R | .qgd or supported .lcd scans. MRM chromatograms have no survey spectrum. Q-TOF QTFL is refused. |
+| andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. |
+| mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. |
+| mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. |
+| mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. |
+| mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. |
+| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. |
-| mzxml | aperti | I | R | .mzXML scanning data. Preserve SRM channels separately. |
-| mzdata | aperti | I | R | .mzData or .xml with an mzData root. |
-| mzmlb | hdf5 | I | R | .mzMLb with external arrays in HDF5. |
-| mz5 | hdf5 | I | R | .mz5 HDF5 tables. |
-| mzpeak | mzpeak | I | R | .mzPeak archive or folder with its index. |
+| mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. |
+| mzdata | aperti | N | R | .mzData or .xml with an mzData root. |
+| mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. |
+| mz5 | hdf5 | N | R | .mz5 HDF5 tables. |
+| mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. |
 
 Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .baf, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Routing evidence
 
 - Browser **H** starts at `mzlab/web/rust-nativo.js` and `tic-nativo.js` on a matching member. `idx-worker.js` serves warm, first and fallback requests. `rust-worker.js` sends `natscan` to that live native job. A reader's ability to decode spectra after opening does not imply a browser preview.
+- Browser **N** uses `build_mzidx_native` in `crates/mzlab-wasm/src/natives.rs`. `first_native.rs` accepts 2 to 262,144 survey rows with finite, nondecreasing times and finite, nonnegative totals including a positive value. Thermo keeps **H**. `rust-nativo.js` skips the snapshot if a trace already exists. `counted.rs` captures the first highest MS¹ when the indexer decodes it, without a second scan read. Forced centroid conversion, more than 250,000 points, invalid data or oversized metadata can leave only the TIC.
 - Browser **T** uses `idx-aiuti.js` from `idx-worker.js` or `una-passata.js`. See also `rust-worker.js` for precomputed tables and `gz-flusso.js` for gzip routing. Without MS¹ the table retains other levels. Do not label those traces MS¹. The existing preview requires more than one time point. Check for missing declared intensities before choosing an apex. A zero placeholder cannot establish a maximum.
+- For a freshly prepared **T** table, `idx-worker.js` passes the physical row of the first highest MS¹ to `early_mzml_scan`. `crates/mzlab-wasm/src/first_mzml.rs` limits the table to 8 MiB, the row to 64 KiB, the byte span to 4 MiB and the scan to 250,000 points. Arrays requiring file-level parameter groups wait for the index.
+- On both **N** and **T**, `lr.js` serves the cached packet only for its exact apex time. This does not enable random scan access or linked products. The file's declared totals can differ from sums of indexed peaks. Compare each trace with its own source.
 - Desktop **T** uses `crates/mzlab-desktop/src/idxbuild.rs`. **R** uses `idxbuild_nat.rs` and `early.rs`. Check the payload in `crates/mzlab-core/src/early_scan.rs` before enabling any new child association.
 
 ## Acceptance checks for each new early route
 
-Run `python3 tests/test_progressive_readers.py` for registry parity and the browser scan-table contract. This checks source coverage and synthetic inputs only. For file-level evidence use the reader fixtures in `crates/mzlab-lettori/tests` and the paused-index pattern in `tests_e2e/e2e_tic_provvisorio.py` and `tests_e2e/e2e_scan_provvisorio.py`.
+Run `python3 tests/test_progressive_readers.py` for registry parity and the browser scan-table contract. Run `python3 -m pytest tests/test_mzml_first.py tests/test_native_first.py` for worker delivery. These checks cover source and synthetic inputs only. For file-level evidence use the reader fixtures in `crates/mzlab-lettori/tests` and the paused-index pattern in `tests_e2e/e2e_tic_provvisorio.py` and `tests_e2e/e2e_scan_provvisorio.py`.
 
 1. Hold the final index. Record reader ID, platform, sample, polarity, acquisition, first real trace and first readable scan. Verify time, intensity, scan identity and points against the released index. Include missing TIC, tied times, mixed polarity, single scan and MS²-only cases.
 2. Require an explicit parent reference for automatic DDA children. Keep DIA, PRM, transition-only and analog views distinct. A match by time or precursor mass is insufficient.

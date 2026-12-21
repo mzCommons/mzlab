@@ -5,7 +5,7 @@
 // The search itself is the engine's (LIB.call("match", {ids}): one libmatch/1 document, compounds with their spectra); JS only chooses the libraries and draws. Loaded by banco.js on first use.
 import { menu as catalogMenu } from "./ident-catalogo.js";
 import { paintEnvelope, envelopeNote } from "./ident-envelope.js";
-import { livePeaks, clearMuted, wireMute } from "./ident-mute.js";
+import { livePeaks, mutedList, clearMuted, wireMute } from "./ident-mute.js";
 import { cmpKeys, clearCmp, cmpable, cmpChecked, cmpFull, wireCompare, paintCompare, compareTable } from "./ident-compare.js";
 import { toolsHtml, paintLoss, wireTools } from "./ident-specchio.js";
 import { assignHtml, wireAssign, isAssigned } from "./ident-assign.js";
@@ -231,7 +231,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")));
     b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
-    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp);
+    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp, q, mutedList());
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
   /** Reads what the engine knows (msp, mgf, json, mzlib); the rest of a folder is counted and listed with the reason, never dropped silently. */

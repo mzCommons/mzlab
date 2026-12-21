@@ -42,6 +42,24 @@ try:
             assert pg.get_attribute("#flst", "aria-busy") == "true"
             assert pg.evaluate("window.__t.length && window.__t[0] - window.__t0") < 5000
         step("the others are grey rows with their bar, aria-busy, under the open file", grey_rows)
+        def retry():
+            pg.evaluate("""() => {
+              CONVROWS.add("retry.mzML", "read");
+              CONVROWS.finish("retry.mzML", "fail", {msg:"Read failed"});
+            }""")
+            row = pg.locator('#flst [data-up="retry.mzML"]')
+            button = row.locator("[data-up-retry]")
+            assert pg.locator("#flst [data-up-retry]").count() == 1
+            assert "retry.mzML" in button.get_attribute("aria-label")
+            with pg.expect_file_chooser(timeout=5000) as picker:
+                button.press("Enter")
+            assert picker.value.element.get_attribute("id") == "pick"
+            # Leave the chooser without selecting a file. The error stays until explicit dismissal.
+            assert row.is_visible()
+            row.locator("[data-up-x]").click()
+            assert not row.count()
+            assert pg.locator("#flst .fl.up[aria-busy=true]").count() == 2
+        step("Retry opens the file picker without dismissing the failure or cancelling other rows", retry)
         def first_click():
             pg.click("#flst .fl:not(.up) .nm"); wait_for_js(pg, "E.files.some(f => f.vis && !f.gone)")
             pg.wait_for_selector(".pnl.chrom canvas", timeout=60000)

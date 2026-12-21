@@ -47,6 +47,7 @@ fn package() -> (Package, Vec<Vec<u8>>, Vec<u8>) {
         spectra: 60,
         peaks: 600,
         polarity: 1,
+        transport: None,
         index: Some("rebuild".into()),
         full: Some(Full {
             size: full.len() as u64,
