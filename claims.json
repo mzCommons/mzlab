@@ -157,6 +157,20 @@
     ],
     "seen": 1797857590
   },
+  "REAL-DATA-TESTS-RED": {
+    "branch": "claude/mac-real-data-tests",
+    "created": 1797858316,
+    "expires": 1797879916,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/tests_pin.rs",
+      "crates/mzlab-core/tests/raw_early_tic.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-core/tests/wiff_variants_real.rs"
+    ],
+    "seen": 1797858316
+  },
   "RECOVERY-FLOW-CHECK": {
     "branch": "codex/recovery-flow-check",
     "checkout": "3da7b828c8224fa8bbc4e48f80c1b6a4",
