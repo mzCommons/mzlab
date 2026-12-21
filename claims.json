@@ -196,6 +196,7 @@
   },
   "LEAF-PILE": {
     "branch": "claude/leaf-pile-landing",
+    "checkout": "6424654e3285473f87ea05c63a25f46e",
     "created": 1797854240,
     "expires": 1797875840,
     "lease": 21600,
