@@ -41,38 +41,6 @@
     ],
     "seen": 1797844854
   },
-  "FILE-RESPONSE-EVIDENCE": {
-    "branch": "claude/file-response-evidence",
-    "checkout": "ee7729258510457e996b641ed3e0a294",
-    "created": 1797848354,
-    "expires": 1797877154,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_fileresp_tests.rs",
-      "crates/mzlab-cli/src/flow_tablecmp.rs",
-      "crates/mzlab-cli/src/table_compare_cmd.rs",
-      "crates/mzlab-core/src/statcmp",
-      "crates/mzlab-core/src/statcmp.rs",
-      "crates/mzlab-core/src/statcmp_plan.rs",
-      "crates/mzlab-feat/src/flow_compare.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/steps/stats.rs",
-      "docs/agenti/stat.md",
-      "docs/manual/cli/ref-table.md",
-      "docs/schemi/compare-1.json",
-      "docs/schemi/kinetic-class-1.json",
-      "docs/schemi/steps-1.json",
-      "docs/schemi/tools-1.json",
-      "docs/schemi/tools-demo-1.json",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "tests/data/assist/reg/fs_pos.jsonl",
-      "tests/data/assist/reg/fuori_tema.jsonl",
-      "tests/golden/compare_lr.json"
-    ],
-    "seen": 1797848354
-  },
   "PORTABLE-REST": {
     "branch": "claude/portable-rest",
     "checkout": "ade91360f4e04adfac1b4913020742b6",
