@@ -662,7 +662,7 @@ async function calcEquals() {
   const t = Q("#calcin").value.trim(), r = await CALCQUI.read(t, CALC.ans);
   if (r.kind !== "num" || Q("#calcin").value.trim() !== t) return;                      // not a calculation, or typed on meanwhile
   const f = calcFmt(r.v); CALC.tape.unshift({ e: calcPretty(t.replace(/ans/gi, "Ans")), r: f }); CALC.tape.length = Math.min(CALC.tape.length, 10);
-  CALC.ans = r.v; Q("#calcin").value = f; CALC.fresh = true; calcRun();
+  CALC.ans = r.v; Q("#calcin").value = f; CALC.fresh = true; calcTape(); calcRun();      // the tape shows the new line at once; the rest waits for the reader
 }
 function calcKey(k) {
   const i = Q("#calcin");
