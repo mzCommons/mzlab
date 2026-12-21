@@ -48,6 +48,7 @@
   },
   "LIB-ANALOG-EXPORT": {
     "branch": "codex/lib-analog-export",
+    "checkout": "3b7b42bd00d44e69a8d4a2113ff52b78",
     "created": 1797859562,
     "expires": 1797888362,
     "lease": 28800,
