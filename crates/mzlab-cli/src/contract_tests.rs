@@ -210,6 +210,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["flow", "verify", "/nonexistent/r.json"],
     &["flow", "bp4nta", "/nonexistent/r.json"],
     &["flow", "command", "/nonexistent/p.json"],
+    &["flow", "auto", "/nonexistent/a.mzML"],
     &["mol", "label", "/nonexistent/r.json"],
     &["mol", "anal", "/nonexistent/r.json"],
     &["mol", "check", "/nonexistent/r.json"],

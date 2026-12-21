@@ -1,0 +1,300 @@
+//! The plan of one group of `flow auto`: the steps of the preset with the placeholders filled, the edits of the user applied, the check against the
+//! descriptors, and the list of values with their origin.
+
+use super::auto::{roles, Decision, Facts, Group, Options, PresetDef};
+use super::{apply_sets, check, parse, Plan, Platform};
+use crate::budget::sha256_hex;
+use crate::error::Result;
+use crate::json::{Out, Value};
+use crate::samples;
+use crate::step::Step;
+
+fn text(v: &Value) -> String {
+    super::value_text(v)
+}
+
+/// The inputs of the plan: the files, the sample list and the libraries, as `mzflow/2` writes them.
+fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8) -> String {
+    let mut o = Out::default();
+    o.raw("[");
+    for (k, f) in members.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(&f.name);
+        if !f.sha256.is_empty() {
+            o.raw(",\"sha256\":").str(&f.sha256);
+        }
+        if let Some(b) = f.bytes {
+            o.raw(",\"bytes\":").num(b as f64);
+        }
+        o.raw(",\"type\":")
+            .str(if f.kind == "mzml" { "mzml" } else { "raw" });
+        let mut facets = Vec::new();
+        if !f.resolution.is_empty() {
+            facets.push(format!("\"resolution\":[\"{}\"]", f.resolution));
+        }
+        if pol != 0 {
+            facets.push(format!("\"polarity\":[{pol}]"));
+        }
+        if !facets.is_empty() {
+            o.raw(&format!(",\"facets\":{{{}}}", facets.join(",")));
+        }
+        o.raw("}");
+    }
+    o.raw(",{\"name\":\"samples.json\",\"type\":\"samples\",\"sha256\":")
+        .str(samples_sha)
+        .raw("}");
+    for l in &opts.libraries {
+        o.raw(",{\"name\":").str(&l.name);
+        if !l.sha256.is_empty() {
+            o.raw(",\"sha256\":").str(&l.sha256);
+        }
+        o.raw(",\"type\":\"library\"}");
+    }
+    o.raw("]");
+    o.0
+}
+
+/// A reference of the preset: `@files`, `@samples`, `@libraries` or `inst.port`.
+fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
+    match r {
+        "@files" => members.iter().map(|f| format!("file:{}", f.name)).collect(),
+        "@samples" => vec!["file:samples.json".into()],
+        "@libraries" => opts
+            .libraries
+            .iter()
+            .map(|l| format!("file:{}", l.name))
+            .collect(),
+        other => vec![other.into()],
+    }
+}
+
+/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`)?
+fn wanted(when: Option<&str>, acq: &str, has_library: bool) -> bool {
+    let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
+    match when {
+        None => true,
+        Some("ms2") => ms2,
+        Some("ms2+library") => ms2 && has_library,
+        Some(_) => false,
+    }
+}
+
+/// The `mzflow/2` text of the preset for these files.
+fn plan_text(
+    def: &PresetDef,
+    members: &[&Facts],
+    samples_sha: &str,
+    pol: i8,
+    opts: &Options,
+) -> String {
+    let acq = members[0].acquisition.as_str();
+    let mut o = Out::default();
+    o.raw("{\"format\":\"mzflow/2\",\"inputs\":")
+        .raw(&inputs(members, samples_sha, opts, pol))
+        .raw(",\"steps\":[");
+    let mut first = true;
+    for s in &def.steps {
+        let when = s.get("when").and_then(|v| v.str());
+        if !wanted(when, acq, !opts.libraries.is_empty()) {
+            continue;
+        }
+        let g = |k: &str| s.get(k).and_then(|v| v.str()).unwrap_or("");
+        o.raw(if first { "" } else { "," })
+            .raw("{\"id\":")
+            .str(g("id"))
+            .raw(",\"step\":")
+            .str(g("step"));
+        first = false;
+        if !g("preset").is_empty() {
+            o.raw(",\"preset\":").str(g("preset"));
+        }
+        o.raw(",\"in\":{");
+        let ins = match s.get("in") {
+            Some(Value::Obj(m)) => m.as_slice(),
+            _ => &[],
+        };
+        for (k, (port, r)) in ins.iter().enumerate() {
+            let list = refs(r.str().unwrap_or(""), members, opts);
+            o.raw(if k > 0 { "," } else { "" }).str(port).raw(":[");
+            for (i, x) in list.iter().enumerate() {
+                o.raw(if i > 0 { "," } else { "" }).str(x);
+            }
+            o.raw("]");
+        }
+        o.raw("}");
+        if let Some(Value::Obj(ps)) = s.get("params") {
+            o.raw(",\"params\":{");
+            for (k, (name, v)) in ps.iter().enumerate() {
+                let v = if v.str() == Some("@polarity") {
+                    Value::Num(f64::from(pol))
+                } else {
+                    v.clone()
+                };
+                o.raw(if k > 0 { "," } else { "" })
+                    .str(name)
+                    .raw(":")
+                    .raw(&text(&v));
+            }
+            o.raw("}");
+        }
+        o.raw("}");
+    }
+    o.raw("]}");
+    o.0
+}
+
+/// Every value the plan carries beyond the defaults, and the parameters the step measures itself.
+fn decisions(plan: &Plan, reg: &[Step], def: &PresetDef, sets: &[String]) -> Vec<Decision> {
+    let mut out = Vec::new();
+    for inst in &plan.steps {
+        let Some(step) = reg
+            .iter()
+            .find(|s| s.id == inst.step && s.version == inst.version)
+        else {
+            continue;
+        };
+        let unit_of = |name: &str| {
+            step.params
+                .iter()
+                .chain(step.algorithms.iter().flat_map(|a| a.params.iter()))
+                .find(|p| p.name == name)
+                .and_then(|p| p.unit)
+                .unwrap_or("")
+                .to_string()
+        };
+        let edited = |name: &str| {
+            sets.iter()
+                .any(|s| s.starts_with(&format!("{}.{name}=", inst.id)))
+        };
+        if let Some(pid) = &inst.preset
+            && let Some(p) = step.presets.iter().find(|p| p.id == pid)
+        {
+            for (name, v) in &p.params {
+                let (origin, reason) = if edited(name) {
+                    ("edit", "set by the user".to_string())
+                } else {
+                    ("recipe", format!("preset {pid} of {}: {}; features.estimate proposes values from the files, a value you write wins", inst.step, p.evidence))
+                };
+                let value = inst
+                    .params
+                    .iter()
+                    .find(|(k, _)| k == name)
+                    .map_or_else(|| text(v), |(_, v)| text(v));
+                out.push(Decision {
+                    instance: inst.id.clone(),
+                    param: (*name).into(),
+                    value,
+                    unit: unit_of(name),
+                    origin,
+                    reason,
+                });
+            }
+        }
+        for (name, v) in &inst.params {
+            if out
+                .iter()
+                .any(|d| d.instance == inst.id && d.param == *name)
+            {
+                continue;
+            }
+            let (origin, reason) = if edited(name) {
+                ("edit", "set by the user".to_string())
+            } else if name == "polarity" {
+                ("group", "polarity of the files of the group".to_string())
+            } else {
+                ("recipe", format!("preset {} of flow auto", def.id))
+            };
+            out.push(Decision {
+                instance: inst.id.clone(),
+                param: name.clone(),
+                value: text(v),
+                unit: unit_of(name),
+                origin,
+                reason,
+            });
+        }
+        let measured: Vec<_> = step
+            .params
+            .iter()
+            .filter(|p| {
+                p.estimate
+                    && !out
+                        .iter()
+                        .any(|d: &Decision| d.instance == inst.id && d.param == p.name)
+            })
+            .collect();
+        for p in measured {
+            out.push(Decision {
+                instance: inst.id.clone(),
+                param: p.name.into(),
+                value: "measured at the run".into(),
+                unit: p.unit.unwrap_or("").into(),
+                origin: "estimate",
+                reason: format!(
+                    "{} measures it from each file; a value you write wins",
+                    inst.step
+                ),
+            });
+        }
+    }
+    out
+}
+
+/// The group: plan, samples, roles, decisions and the problems of the check.
+pub(super) fn group(
+    id: &str,
+    def: &PresetDef,
+    why: &str,
+    members: &[&Facts],
+    pol: i8,
+    opts: &Options,
+    reg: &[Step],
+) -> Result<Group> {
+    let (list, roles_list) = roles(members);
+    let samples_json = samples::to_json(&list);
+    let sha = sha256_hex(samples_json.as_bytes());
+    let mut plan = parse(plan_text(def, members, &sha, pol, opts).as_bytes())?;
+    apply_sets(&mut plan, reg, &opts.sets)?;
+    let problems = check(&plan, reg, Platform::Native)
+        .into_iter()
+        .map(|p| (p.instance, p.error_key.to_string()))
+        .collect();
+    let mut notes = Vec::new();
+    if def.id == "hrms"
+        && matches!(members[0].acquisition.as_str(), "dda" | "ms2-targeted")
+        && opts.libraries.is_empty()
+    {
+        notes.push("no library given: the match of the spectra is left out".to_string());
+    }
+    if roles_list.iter().any(|r| r.doubtful) {
+        notes.push(
+            "some roles are doubtful: no word of the name decided them, those files are samples"
+                .to_string(),
+        );
+    }
+    if let Some(f) = members.iter().find(|f| f.samples > 1) {
+        notes.push(format!(
+            "{} holds {} samples: only the first is planned",
+            f.name, f.samples
+        ));
+    }
+    let decisions = decisions(&plan, reg, def, &opts.sets);
+    let first = members[0];
+    Ok(Group {
+        id: id.into(),
+        files: members.iter().map(|f| f.name.clone()).collect(),
+        acquisition: first.acquisition.clone(),
+        resolution: first.resolution.clone(),
+        polarity: pol,
+        lc: first.lc.clone(),
+        preset: def.id.clone(),
+        reason: why.into(),
+        plan,
+        samples_json,
+        roles: roles_list,
+        decisions,
+        notes,
+        problems,
+    })
+}

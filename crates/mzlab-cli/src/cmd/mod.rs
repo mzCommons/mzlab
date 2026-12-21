@@ -35,6 +35,7 @@ const JSON_FLAG: &[&str] = &[
     "report",
     "spectrum export",
     "flow run",
+    "flow auto",
     "flow check",
     "flow verify",
     "flow bp4nta",
