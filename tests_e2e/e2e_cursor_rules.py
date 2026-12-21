@@ -6,10 +6,10 @@ from lib import *
 PROBE = ("<button id=k-on>a</button><button id=k-off disabled><span id=k-off-in>b</span></button>"
          "<div role=tab id=k-tab>t</div><div role=menuitem aria-disabled=true id=k-mi><span id=k-mi-in>m</span></div>"
          "<label id=k-tick><input type=checkbox>x</label><label id=k-name>n <input id=k-field type=text></label><details><summary id=k-sum>s</summary></details>"
-         "<label id=k-tick-off><input type=checkbox disabled><span id=k-tick-off-in>x</span></label><label id=k-radio><input type=radio name=k> r</label>"
-         "<label id=k-radio-off><input type=radio name=k disabled><span id=k-radio-off-in>r</span></label><label id=k-lab-aria aria-disabled=true><input type=checkbox><span id=k-lab-aria-in>a</span></label>")
+         "<label id=k-tick-off class=dis><input type=checkbox disabled><span id=k-tick-off-in>x</span></label><label id=k-radio><input type=radio name=k> r</label>"
+         "<label id=k-radio-off class=dis><input type=radio name=k disabled><span id=k-radio-off-in>r</span></label><label id=k-lab-aria aria-disabled=true><input type=checkbox><span id=k-lab-aria-in>a</span></label>")
 WANT = {"k-on": "pointer", "k-off": "default", "k-off-in": "default", "k-tab": "pointer", "k-mi": "default", "k-mi-in": "default",
-        "k-tick": "pointer", "k-name": "default", "k-field": "text", "k-sum": "pointer",
+        "k-tick": "pointer", "k-name": "pointer", "k-field": "text", "k-sum": "pointer",
         "k-tick-off": "default", "k-tick-off-in": "default", "k-radio": "pointer", "k-radio-off": "default", "k-radio-off-in": "default",
         "k-lab-aria": "default", "k-lab-aria-in": "default"}
 steps = []
@@ -26,10 +26,10 @@ try:
             assert got == WANT, got
         step("controls: hand when a click runs, arrow when off, I-beam in a field", controls)
         def off_look():
-            got = pg.evaluate("""() => { const d = document.createElement('div'); d.innerHTML = '<button id=k-a disabled>a</button><span id=k-m style="color:var(--muted)">m</span><label id=k-l><input type=checkbox disabled>l</label>'; document.body.appendChild(d);
-              const c = s => getComputedStyle(d.querySelector(s)); const o = { op: +c('#k-a').opacity, off: +getComputedStyle(document.documentElement).getPropertyValue('--off'), grey: c('#k-l').color === c('#k-m').color }; d.remove(); return o; }""")
-            assert got["op"] == got["off"] and got["grey"], got
-        step("a disabled button and its check box label look off", off_look)
+            got = pg.evaluate("""() => { const d = document.createElement('div'); d.innerHTML = '<button id=k-a disabled>a</button>'; document.body.appendChild(d);
+              const c = s => getComputedStyle(d.querySelector(s)); const o = { op: +c('#k-a').opacity, off: +getComputedStyle(document.documentElement).getPropertyValue('--off') }; d.remove(); return o; }""")
+            assert got["op"] == got["off"], got
+        step("a disabled button dims with --off", off_look)
         def page_controls():
             assert pg.evaluate("getComputedStyle(document.querySelector('#sb-toggle')).cursor") == "pointer", "the side panel button shows no hand"
         step("the side panel button shows the hand", page_controls)

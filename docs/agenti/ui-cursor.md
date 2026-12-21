@@ -15,8 +15,8 @@ The cursor tells a mouse or pen user what a press will do before they press. mzL
 ## The set
 | Cursor | Meaning | Where |
 |---|---|---|
-| `default` | nothing happens on click, or the control is off | page, plain text, every disabled control (`:disabled`, `aria-disabled=true`) and everything inside it, labels of a disabled check box or radio |
-| `pointer` | a click does something | `button`, `summary`, `select`, `a[href]`, check/radio and their `label`, roles button, tab, menuitem*, option, switch, link |
+| `default` | nothing happens on click, or the control is off | page, plain text, every disabled control (`:disabled`, `aria-disabled=true`) and everything inside it, a label with class `dis` |
+| `pointer` | a click does something | `button`, `summary`, `select`, `a[href]`, check/radio, `label`, roles button, tab, menuitem*, option, switch, link |
 | `text` | you can type here | text fields (browser default), names you rename in place |
 | `grab` / `grabbing` | you can drag this to move it / you are dragging | panel headers, side panel header, group grips, plot pan (Shift), baseline points, map box |
 | `crosshair` | the plot reads the value under the pointer | chromatogram, spectrum and map canvas; Draw cut tools |
@@ -29,7 +29,7 @@ The cursor tells a mouse or pen user what a press will do before they press. mzL
 
 ## Disabled look
 - One dim for every disabled control: `opacity:var(--off)` (`--off` in `app-base.css`). `button:disabled` gets it by default; a component rule changes it only to keep its colours readable (the toolbar uses `--muted` text instead).
-- The label of a disabled check box or radio turns `--muted`. A disabled control shows no hover change (`button:hover:where(:not(:disabled))`).
+- A label around a disabled check box or radio gets the class `dis` from its code (no `:has()`: it restyles whole panels on each write, `e2e_hover_restyle`). A disabled control shows no hover change (`button:hover:where(:not(:disabled))`).
 - The tooltip of a disabled control says why (`docs/agenti/actions.md`).
 
 ## Touch, pen and iPad
