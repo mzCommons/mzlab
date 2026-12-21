@@ -95,22 +95,6 @@
     ],
     "seen": 1797861497
   },
-  "OPEN-FIRST-CLI": {
-    "branch": "codex/early-cli",
-    "checkout": "7e815846c8ff4a5da6393c8b00332a3b",
-    "created": 1797857841,
-    "expires": 1797901041,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/raw_cmd.rs",
-      "crates/mzlab-cli/src/raw_tic_cmd.rs",
-      "crates/mzlab-cli/tests/raw_scan_cli.rs",
-      "docs/schemi/raw-tic-1.json"
-    ],
-    "seen": 1797857841
-  },
   "OPEN-MZML-FIRST": {
     "branch": "codex/mzml-first",
     "checkout": "f8a1587fbfb1451f819da3e8bae6b34e",
@@ -130,39 +114,6 @@
       "tools/api_byte_ammesse.txt"
     ],
     "seen": 1797859592
-  },
-  "OPEN-PANELS": {
-    "branch": "codex/adopt-spectra",
-    "checkout": "c97d2b76595b4164a265261ee77338b3",
-    "created": 1797858890,
-    "expires": 1797902090,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/tests/shim_first_window.py",
-      "mzlab/web/dda.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/tabs.js",
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_scan_provvisorio.py",
-      "tests_e2e/misura_raw_primo.py"
-    ],
-    "seen": 1797858890
-  },
-  "OPEN-READERS": {
-    "branch": "codex/reader-capabilities",
-    "checkout": "a2dde4344b404b2db9738ad7caff4f74",
-    "created": 1797857590,
-    "expires": 1797900790,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "docs/progressive-readers.md",
-      "tests/test_progressive_readers.py"
-    ],
-    "seen": 1797857590
   },
   "OPEN-SPEC-RENDER": {
     "branch": "codex/first-render",
@@ -206,17 +157,5 @@
       "crates/mzlab-core/tests/wiff_variants_real.rs"
     ],
     "seen": 1797858316
-  },
-  "RECOVERY-FLOW-CHECK": {
-    "branch": "codex/recovery-flow-check",
-    "checkout": "3da7b828c8224fa8bbc4e48f80c1b6a4",
-    "created": 1797857616,
-    "expires": 1797886416,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_flow_live.py"
-    ],
-    "seen": 1797857616
   }
 }
