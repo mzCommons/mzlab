@@ -49,9 +49,9 @@ try:
         step("the file menu keeps at least 100 px, and is not shown where it could not act", menu)
         def active():
             pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))")
-            st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e), b = getComputedStyle(e, '::after'); return [c.outlineStyle, c.borderLeftWidth, b.borderLeftWidth, b.borderLeftStyle, b.width]; })()")
-            # the side bar of the active (or paired) panel is the 2 px left border of its ::after (app-side-panels.css), which follows the corner radius; no frame around the panel
-            assert st[0] == "none" and st[1] == "1px" and st[2] == "2px" and st[3] == "solid" and st[4] == "6px", st
+            st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e); return [c.outlineStyle, c.borderLeftWidth, c.borderLeftColor, c.backgroundImage.startsWith('linear-gradient'), c.backgroundSize.split(' ')[0]]; })()")
+            # the side bar of the active (or paired) panel is a 3 px background layer under its transparent 1 px left border (app-side-panels.css): the rounded edge of the panel clips it; no frame around the panel
+            assert st[0] == "none" and st[1] == "1px" and st[2] == "rgba(0, 0, 0, 0)" and st[3] and st[4] == "3px", st
         step("the active panel has no frame, a bar on the left", active)
 finally:
     r.close()

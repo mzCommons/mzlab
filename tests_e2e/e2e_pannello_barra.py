@@ -19,9 +19,17 @@ ARC = """e=>{
          w:a.borderLeftWidth,radius:(framed?face:getComputedStyle(e)).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
          extent:a.width,curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
 }"""
-PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect();
- return {...(""" + ARC + """)(e),act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
+# A panel paints its bar as a background layer under a transparent left border (app-side-panels.css): the rounded outer edge of the panel clips it.
+PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after');
+ const on=cs.backgroundImage.startsWith('linear-gradient');
+ return {shown:on,w:cs.backgroundSize,radius:cs.borderTopLeftRadius,bc:cs.borderLeftColor,col:cs.backgroundImage,after:a.content,
+ act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
  x:Math.round((h.left-r.left)*10)/10,out:cs.outlineStyle}})""")
+
+def check_bar(q):
+    # 3px bar drawn under the left border, clipped by the 6px outer radius: no ::after, the 1px card border stays on the other sides
+    assert q["shown"] and q["w"].startswith("3px") and q["radius"] == "6px", q
+    assert q["bc"] == "rgba(0, 0, 0, 0)" and q["bw"] == "1px" and q["after"] in ("none", "normal"), q
 
 def check_arc(q, width="2px", inset="0px"):
     assert q["shown"] and q["w"] == width and q["radius"] == "6px", q
@@ -54,13 +62,13 @@ try:
                 ps = pg.evaluate(PANELS); assert len(ps) >= 2, ps
                 act = [q for q in ps if q["act"] or q["pair"]]; ina = [q for q in ps if not q["act"] and not q["pair"]]
                 assert act, ps
-                for q in act: check_arc(q)
-                for q in ina: assert not q["shown"] and q["bw"] == "1px", ("inactive panel: no bar, the 1px card border", q)
+                for q in act: check_bar(q)
+                for q in ina: assert not q["shown"] and q["bw"] == "1px" and q["bc"] != "rgba(0, 0, 0, 0)", ("inactive panel: no bar, the 1px card border", q)
                 assert len({q["x"] for q in ps}) == 1, ("content moved", ps)
                 if shots: pg.screenshot(path=f"{shots}/barra-{theme}.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
             return f
-        step("light: active bar 2px, content does not move", check("light"))
-        step("dark: active bar 2px, content does not move", check("dark"))
+        step("light: active bar 3px, content does not move", check("light"))
+        step("dark: active bar 3px, content does not move", check("dark"))
         def toolbar():
             bar = pg.locator("#pbar")
             size, old = pg.viewport_size, pg.evaluate("scrollY")
@@ -81,16 +89,16 @@ try:
                 frames(pg, 3)
         step("shared toolbar keeps its rounded corners and accent while scrolling", toolbar)
         def pair():
-            # paired panels: the same 2px bar in the one accent colour for every pair (no per-pair colour); the hover highlight adds no outline (one indication only: the bar)
+            # paired panels: the same 3px bar in the one accent colour for every pair (no per-pair colour); the hover highlight adds no outline (one indication only: the bar)
             pg.evaluate("document.querySelectorAll('.pnl').forEach((e,i)=>{e.dataset.pair=String(i+1)})"); pg.evaluate("document.querySelector('.pnl').classList.add('pair-hi')"); frames(pg, 2)
             ps = pg.evaluate(PANELS)
-            for q in ps: check_arc(q)
+            for q in ps: check_bar(q)
             assert ps[0]["out"] == "none", ps[0]
             cols = {q["col"] for q in ps if not q["act"]}
             assert len(cols) == 1, ("pair bars differ in colour", ps)
             assert len({q["x"] for q in ps}) == 1, ("content moved with the pair bar", ps)
             if shots: pg.screenshot(path=f"{shots}/barra-pair.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
-        step("pair bars 2px, no outline on the hover highlight", pair)
+        step("pair bars 3px, no outline on the hover highlight", pair)
         def nounderline():
             # file names in the list (they contain "_"): no underline in any state, the active row stays bold
             drawer(pg, "file", pin=True); frames(pg, 2)

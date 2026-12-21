@@ -76,12 +76,15 @@ body.sb-resizing{-webkit-user-select:none!important;user-select:none!important;c
 .cmp-grid{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.cmp-grid label{display:inline-flex;gap:5px;align-items:center}
 .mwarn{margin:6px 14px;padding:8px 12px;border:1px solid var(--bad);border-left-width:5px;border-radius:6px;background:color-mix(in srgb,var(--bad) 9%,var(--panel));font-size:calc(13.5px*var(--tz,1))}.mwarn button{float:right;border:0;background:none;font-size:calc(18px*var(--tz,1));cursor:pointer;color:var(--ink)}
 #dpanels{position:relative;min-height:520px}#dpanels:has(.pnl){min-height:0}
-/* Follow the inside of the 6px corners, tapering to zero at the horizontal edges. */
-#pbar::after,.pnl:is(.act,[data-pair])::after,.fl.cur:not(.pr)::after{
+/* The bar of a row or of the tool bar follows the inside of the 6px corners, tapering to zero at the horizontal edges. */
+#pbar::after,.fl.cur:not(.pr)::after{
  content:"";position:absolute;pointer-events:none;inset:0 auto 0 0;width:6px;box-sizing:border-box;
  border-left:2px solid var(--pc,var(--accent));border-radius:5px 0 0 5px
 }
-.pnl[data-pair]:not(.act)::after{border-color:color-mix(in srgb,var(--pc,var(--accent)) 40%,var(--line))}
+/* A panel paints its bar as a background layer under a transparent left border: the panel's own rounded outer edge clips it (no white wedge at the corners, no gap against the border). */
+.pnl:is(.act,[data-pair]){--edge:var(--pc,var(--accent));border-left-color:transparent;background-image:linear-gradient(var(--edge),var(--edge));background-repeat:no-repeat;background-size:3px 100%;background-position:left top}
+.pnl[data-pair]:not(.act){--edge:color-mix(in srgb,var(--pc,var(--accent)) 40%,var(--line))}
+@media (forced-colors:active){.pnl:is(.act,[data-pair]){border-left-color:Highlight}}
 .fl.cur:not(.pr)::after{border-left-width:3px;width:7px;border-color:var(--accent);border-radius:6px 0 0 6px}
 #inf-tree tbody tr[aria-selected=true] td:first-child,.manint tr[data-org="unmatched"]>th[scope=row]{position:relative}
 body .msnl-r.cur{box-shadow:none;border-radius:6px 0 0 6px}
