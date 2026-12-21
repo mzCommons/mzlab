@@ -261,6 +261,7 @@
   },
   "MOL-CORE-BUGS": {
     "branch": "claude/project-thread-di6wul",
+    "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
     "created": 1797896637,
     "expires": 1797911037,
     "lease": 14400,
