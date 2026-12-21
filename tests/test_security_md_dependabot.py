@@ -11,7 +11,7 @@ def configured():
 
 
 def documented():
-    m = re.search(r"Dependabot \(([^;)]+)[;)]", (ROOT / "SECURITY.md").read_text(encoding="utf-8"))
+    m = re.search(r"Dependabot \(([^;)]+)[;)]", (ROOT / ".github" / "SECURITY.md").read_text(encoding="utf-8"))
     assert m, "SECURITY.md has no «Dependabot (<ecosystems>; ...)» sentence"
     return {x.strip().lower().replace(" ", "-") for x in m.group(1).split(",")}
 

@@ -25,9 +25,9 @@ MS_MZ_ARR, MS_INT_ARR, MS_TIME_ARR = "MS:1000514", "MS:1000515", "MS:1000595"
 MS_F32, MS_F64, MS_ZLIB = "MS:1000521", "MS:1000523", "MS:1000574"
 NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747", "MS:1002748"}
 MS_TIC_CHROM, MS_SRM_CHROM, MS_SIM_CHROM = "MS:1000235", "MS:1001473", "MS:1001472"
-UO_MIN, UO_SEC = "UO:0000031", "UO:0000010"
+UO_MIN, UO_SEC, UO_MS = "UO:0000031", "UO:0000010", "UO:0000028"
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "isolation", "selected_ion", "activation",
-          "collision_energy", "scan_terms", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
+          "collision_energy", "scan_terms", "charge", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired", "chrom_time", "chrom_q1q3", "chrom_polarity")
 
 
 def banner(text: str) -> None:
@@ -65,7 +65,11 @@ def _array(bda, groups: dict):
     if MS_ZLIB in p and data:
         data = zlib.decompress(data)
     w, f = (4, "f") if MS_F32 in p else (8, "d")
-    return kind, list(struct.unpack(f"<{len(data) // w}{f}", data[: len(data) // w * w]))
+    vals = list(struct.unpack(f"<{len(data) // w}{f}", data[: len(data) // w * w]))
+    if kind == MS_TIME_ARR:  # the time axis is compared in minutes, whatever unit the file states
+        div = 60.0 if any(u == UO_SEC for _, u in p.values()) else 60000.0 if any(u == UO_MS for _, u in p.values()) else 1.0
+        vals = [v / div for v in vals]
+    return kind, vals
 
 
 def _minutes(val: str, unit: str) -> float | None:
@@ -73,7 +77,7 @@ def _minutes(val: str, unit: str) -> float | None:
         v = float(val)
     except ValueError:
         return None
-    return v / 60.0 if unit == UO_SEC else v
+    return v / 60.0 if unit == UO_SEC else v / 60000.0 if unit == UO_MS else v
 
 
 def _polarity(p: dict) -> str | None:
@@ -278,6 +282,8 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
                 abs(x - y) <= tol["precursor_mz"] for x, y in zip(pa["selected"], pb["selected"]))
             res.add("selected_ion", sel, f"{w}: {pa['selected']} vs {pb['selected']}")
             res.add("activation", pa["activation"] == pb["activation"], f"{w}: {pa['activation']} vs {pb['activation']}")
+            if pb["charge"] is not None:
+                res.add("charge", pa["charge"] == pb["charge"], f"{w}: {pa['charge']} vs {pb['charge']}")
             if pb["ce"] is not None:
                 res.add("collision_energy", _close(pa["ce"], pb["ce"], tol["collision_energy"]), f"{w}: {pa['ce']} vs {pb['ce']}")
         if not arrays or b["mz"] is None or b["intensity"] is None:
@@ -286,8 +292,9 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
         if nonzero:
             am, ai = _drop_zeros(am, ai)
             b = dict(b, **dict(zip(("mz", "intensity"), _drop_zeros(b["mz"], b["intensity"]))))
-        res.add("points", len(am) == len(b["mz"]), f"{where}: {len(am)} vs {len(b['mz'])} points")
-        if len(am) != len(b["mz"]):
+        same = len(am) == len(b["mz"]) and len(ai) == len(b["intensity"])
+        res.add("points", same, f"{where}: {len(am)} m/z and {len(ai)} intensities vs {len(b['mz'])} and {len(b['intensity'])}")
+        if not same:
             continue
         bad_mz = next((k for k, (x, y) in enumerate(zip(am, b["mz"])) if not _ppm_ok(x, y, tol["mz_ppm"])), None)
         res.add("mz", bad_mz is None, f"{where} point {bad_mz}: {am[bad_mz] if bad_mz is not None else ''} vs "
@@ -343,6 +350,9 @@ def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None
         # Among traces with equal data, the one whose labels are closest.
         a = min(cands, key=lambda c: abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0)))
         cands.remove(a)
+        ta, tb = a["time"] or [], b["time"] or []
+        res.add("chrom_time", len(ta) == len(tb) and all(abs(x - y) <= tol["rt_min"] for x, y in zip(ta, tb)),
+                f"{b['id']}: time axis {ta[:3]}.. ({len(ta)}) vs {tb[:3]}.. ({len(tb)}) min")
         k1, k3 = _q_class(a["q1"], b["q1"], tol), _q_class(a["q3"], b["q3"], tol)
         res.add("chrom_q1q3", k1 == "exact" and k3 == "exact",
                 f"{b['id']}: Q1 {a['q1']} vs {b['q1']} ({k1}), Q3 {a['q3']} vs {b['q3']} ({k3})")

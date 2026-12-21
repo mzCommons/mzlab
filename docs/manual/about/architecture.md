@@ -34,3 +34,7 @@ Nothing leaves your computer ([Privacy](privacy.md)): the engine runs where the 
 ## For agents
 
 `mzlab-cli` is built to be driven by programs: stable JSON keys, distinct exit codes, data on stdout, and a machine-readable catalog of commands. See [mzlab-cli](../cli/index.md) and [AI assistants (MCP)](../cli/mcp.md).
+
+## For contributors
+
+The [architecture decisions and reader exercise](https://github.com/mzCommons/mzlab/blob/main/docs/adr/README.md) trace an ANDI-MS file from the browser and command line to the Rust reader. They explain how to check units, local storage and reproducibility with public examples.

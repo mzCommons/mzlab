@@ -9,7 +9,7 @@
 - See [GitHub privacy](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Cloudflare privacy](https://www.cloudflare.com/privacypolicy/) for provider practices.
 - Reports: in public issues, do not attach laboratory data or personal data.
 - Donating a file: the "Donate this file" link, shown when a file cannot be read fully, opens a public form on GitHub. The format, size, version and error message travel in the link so the form is filled in; the file name and paths do not. Nothing is published until you submit the form yourself, and mzLab never uploads the file. See [send-files.md](send-files.md).
-- Questions about privacy: open a private report at <https://github.com/mzCommons/mzlab/security/advisories/new> (as in [SECURITY.md](../../SECURITY.md)).
+- Questions about privacy: open a private report at <https://github.com/mzCommons/mzlab/security/advisories/new> (as in [SECURITY.md](../../.github/SECURITY.md)).
 
 <!-- assistant-on: when the public assistant is switched on (proxy PHASE above "0" and its host added to the security policy), replace this comment with the section below, unchanged. tests/test_privacy_csp.py fails until then.
 ## The assistant (only if you turn it on)

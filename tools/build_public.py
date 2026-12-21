@@ -254,7 +254,7 @@ def community() -> str:
 <section class="split">
 <div>
 <h2>Write code or documentation</h2>
-<p>Read {link(REPO + "/blob/main/CONTRIBUTING.md", "how to contribute")} first. We follow a {link(REPO + "/blob/main/CODE_OF_CONDUCT.md", "code of conduct")}. A security problem goes to the {link(REPO + "/security/advisories/new", "private form")}, not to a public issue.</p>
+<p>Read {link(REPO + "/blob/main/.github/CONTRIBUTING.md", "how to contribute")} first. We follow a {link(REPO + "/blob/main/.github/CODE_OF_CONDUCT.md", "code of conduct")}. A security problem goes to the {link(REPO + "/security/advisories/new", "private form")}, not to a public issue.</p>
 </div>
 <div>
 <h2>Thanks</h2>
