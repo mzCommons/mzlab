@@ -98,6 +98,17 @@
     ],
     "seen": 1797873611
   },
+  "SESSION-RECOVERY-UPDATE": {
+    "branch": "codex/recovery-update",
+    "created": 1797881597,
+    "expires": 1797924797,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_taccuino_flush.py"
+    ],
+    "seen": 1797881597
+  },
   "XIC-PROV-MARGINS": {
     "branch": "claude/xic-prov-margins",
     "created": 1797874880,
