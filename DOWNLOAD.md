@@ -1,6 +1,6 @@
 # Download mzLab
 
-mzLab runs in the browser with nothing to install: <https://mzcommons.github.io/mzlab/>. The desktop app and the command-line tool are on the [latest release](https://github.com/mzCommons/mzlab/releases/latest).
+mzLab runs in the browser with nothing to install: <https://mzcommons.github.io/mzlab/>. For a first installation, open the [latest stable release](https://github.com/mzCommons/mzlab/releases/latest). Under **Assets**, look for your platform. Here `<version>` stands for the release number without the leading `v`.
 
 ## Desktop app
 - **Windows, Intel or AMD**: `mzLab-<version>-Windows.exe`
@@ -9,10 +9,27 @@ mzLab runs in the browser with nothing to install: <https://mzcommons.github.io/
 - **Linux, Intel or AMD (x86_64)**: `mzLab-<version>-Linux.AppImage` or `mzLab-<version>-Linux.deb`
 - **Linux ARM64**: no app yet, use the browser version or the command line
 
-`SHA256SUMS` on the release page lists the checksum of every file. Your files never leave your computer. Opening the app the first time on a Mac or on Windows: [`docs/download-app.md`](docs/download-app.md).
+Download `SHA256SUMS` from the same release. [Check your file and open the app](docs/download-app.md). The `.sig` files are for the updater. They are not installers.
+
+When a release includes a build attestation, you can also check its origin with the GitHub CLI. Replace `FILE` with the downloaded filename in `gh attestation verify "FILE" --repo mzCommons/mzlab`.
 
 ## Command line
-`mzlab-cli-<system>-<chip>` for Linux, macOS and Windows (Intel/AMD and ARM64 each), on the same release page; it needs no app. Linux and Mac: `curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh` (checks `SHA256SUMS`, installs in `~/.local/bin`). Windows: `curl.exe -LO` the file and `SHA256SUMS`, then compare `Get-FileHash`. A Mac file saved with a browser needs `xattr -d com.apple.quarantine FILE` once. The app contains the same program: `mzlab cli ...`. Use it with Claude: [`docs/use-with-claude.md`](docs/use-with-claude.md). The Linux `.deb` also installs `mzlab-cli`, which runs on a server with no desktop (`mzlab cli` needs the desktop libraries of the app).
+On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](docs/download-app.md#check-the-download-optional) before running it.
+
+On Linux and macOS, download and review the [installer](tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](docs/use-with-claude.md).
+
+## Preview builds
+
+Only for testing changes from `main`: [app-prebuilt](https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt) replaces its files up to three times a day when the app changes. Check the commit and date in the notes. In these filenames, `latest` means the latest **preview**.
+
+- **Mac** (Apple silicon and Intel, one file): `mzLab-latest-Mac.dmg`
+- **Windows, Intel or AMD**: `mzLab-latest-Windows.exe`
+- **Windows on ARM** (Snapdragon PCs): `mzLab-latest-Windows-ARM64.exe`
+- **Linux, Intel or AMD (x86_64)**: `mzLab-latest-Linux.AppImage` or `mzLab-latest-Linux.deb`. On Linux ARM64 use the browser version or the command line.
+
+[Check and open the preview](docs/download-app.md#check-the-download-optional) with its own `SHA256SUMS`.
 
 ## Source and license
 <https://github.com/mzCommons/mzlab>, MIT license. Cite mzLab with the DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752).
+
+For third-party terms, see the [component licenses](THIRD-PARTY-LICENSES.md) and [generated notices](THIRD-PARTY-NOTICES.txt).
