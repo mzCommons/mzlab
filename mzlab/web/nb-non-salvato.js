@@ -1,7 +1,8 @@
 // @ts-strict
 // Notebook, double failure: the engine did not confirm the write AND localStorage refused the pending copy (quota, private mode), so a reload would
 // reopen the old notebook. While that holds, the page says so: the shared registry (dirty-registry.js) arms the browser prompt and the app's quit question,
-// and a notice offers «Try again». The edit stays in the page (NB) and nothing is promised. Called by nb-pendiente.js. Page only: no CLI route, nothing in the engine.
+// and a notice offers «Try again». The edit stays in the page (NB) and nothing is promised. Loaded with errori.js; nb-pendiente.js (a classic script) calls it
+// through `window.NBL`. Page only: no CLI route, nothing in the engine.
 import { register, setDirty } from "./dirty-registry.js";
 
 const W = /** @type {any} */ (window);
@@ -48,3 +49,5 @@ export function safe(/** @type {string} */ body) {
   if (timer) { clearTimeout(timer); timer = null; }
   if (box) { box.remove(); box = null; }
 }
+
+W.NBL = { lost, safe };
