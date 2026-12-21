@@ -112,5 +112,16 @@
       "tests_e2e/e2e_spettro_header.py"
     ],
     "seen": 1797868708
+  },
+  "SESSION-RECOVERY-ROUNDTRIP": {
+    "branch": "codex/recovery-roundtrip",
+    "created": 1797869815,
+    "expires": 1797898615,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_taccuino_flush.py"
+    ],
+    "seen": 1797869815
   }
 }
