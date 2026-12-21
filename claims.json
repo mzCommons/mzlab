@@ -274,21 +274,6 @@
     ],
     "seen": 1797858546
   },
-  "SPEC-Y-UNIT-PARITY": {
-    "branch": "claude/project-thread-uaheh0",
-    "checkout": "e2e0a88138a54b74b42386e8d291f5e5",
-    "created": 1797858527,
-    "expires": 1797872927,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/grafici.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/scala-valore.js",
-      "tests_e2e/e2e_msn_relative.py"
-    ],
-    "seen": 1797858527
-  },
   "STARTUP-WEIGHT-TRIM": {
     "branch": "claude/startup-weight-trim",
     "checkout": "34df9b248b624e48871f2d82e0f8b4a5",
