@@ -1,9 +1,11 @@
 //! The module `mzpeak` reads mzPeak 0.9 (docs/agenti/readers-mzpeak.md). The archives in `tests/data/mzpeak` come from pyarrow (`tests/mzpeak_fixtures.py`, values by formula):
 //! the point layout with null marking, the chunk layout (delta and basic encodings), an unpacked folder and an archive of a version this reader was not written for.
-//! The official examples of the format run when `MZPEAK_EXAMPLES` names a folder with them (they are not in this repository).
+//! The official examples of the format are in the private data repository (`MZLAB_DATI`), or in the folder that `MZPEAK_EXAMPLES` names; their tests are skipped without them.
 #![cfg(feature = "mzpeak")]
 
 mod common;
+#[path = "../../../tools/dati_percorsi.rs"]
+mod dati_percorsi;
 
 use common::{file_set, written_mzml};
 use mzlab_core::error::Result;
@@ -21,6 +23,8 @@ fn open(name: &str, b: &[u8]) -> Result<Box<dyn Reader>> {
 fn close(a: &[f64], b: &[f64]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-9)
 }
+
+const GRID: &[u8] = include_bytes!("data/mzpeak/synth_grid.mzpeak");
 
 /// The four spectra the generator writes.
 fn check(l: &mut dyn Reader, what: &str) {
@@ -69,6 +73,27 @@ fn the_point_layout_is_read_and_null_marked_ends_are_filled() {
 #[test]
 fn the_chunk_layout_gives_the_same_spectra() {
     check(&mut *open("run.mzpeak", CHUNKED).unwrap(), "chunked");
+}
+
+#[test]
+fn the_grid_encoding_gives_the_same_spectra() {
+    check(&mut *open("run.mzpeak", GRID).unwrap(), "grid");
+}
+
+#[test]
+fn an_unknown_grid_model_is_an_error_that_names_it() {
+    // the model of the first chunk becomes one that nobody has defined
+    let mut b = GRID.to_vec();
+    let at: Vec<usize> = (0..b.len() - 10)
+        .filter(|i| &b[*i..*i + 10] == b"MS:1003824")
+        .collect();
+    assert!(!at.is_empty());
+    for i in at {
+        b[i..i + 10].copy_from_slice(b"MS:1003829");
+    }
+    let mut l = open("run.mzpeak", &b).unwrap();
+    let e = l.scan(0, 0).err().expect("an unknown grid model");
+    assert!(format!("{e:?}").contains("MS:1003829"), "{e:?}");
 }
 
 #[test]
@@ -142,85 +167,122 @@ fn files_that_are_not_mzpeak_are_refused_with_the_format_message() {
 #[test]
 fn damaged_archives_never_panic() {
     // every byte of a stretch of the archive flipped, one at a time: an error or a read, never a panic
-    for src in [POINT, CHUNKED] {
-        for at in (0..src.len()).step_by(19) {
-            let mut b = src.to_vec();
-            b[at] ^= 0xFF;
-            if let Ok(mut l) = open("run.mzpeak", &b) {
-                for k in 0..l.samples()[0].scansioni {
-                    let _ = l.scan(0, k);
+    std::thread::scope(|t| {
+        for src in [POINT, CHUNKED, GRID] {
+            t.spawn(move || {
+                for at in (0..src.len()).step_by(19) {
+                    let mut b = src.to_vec();
+                    b[at] ^= 0xFF;
+                    if let Ok(mut l) = open("run.mzpeak", &b) {
+                        for k in 0..l.samples()[0].scansioni {
+                            let _ = l.scan(0, k);
+                        }
+                    }
                 }
-            }
+            });
         }
-    }
+    });
 }
 
-/// The official examples, compared with the mzML of the same run (`small.mzML` in the same folder).
-#[test]
-fn the_official_examples_match_their_mzml() {
-    let Ok(dir) = std::env::var("MZPEAK_EXAMPLES") else {
-        return;
-    };
+/// The folder of the official examples, if there is one.
+fn examples() -> Option<std::path::PathBuf> {
+    let dir = std::env::var_os("MZPEAK_EXAMPLES")
+        .map(Into::into)
+        .or_else(|| dati_percorsi::path("dati/formati/aperti/mzPeak_ufficiali_psi"));
+    if dir.is_none() {
+        eprintln!("SKIP mzpeak_read: no official examples (MZLAB_DATI or MZPEAK_EXAMPLES)");
+    }
+    dir
+}
+
+fn official(dir: &std::path::Path, name: &str) -> Box<dyn Reader> {
+    let b = std::fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+    open(name, &b).unwrap_or_else(|e| panic!("{name}: {}", e.key))
+}
+
+/// An official example against the mzML of the same run (`small.mzML`).
+fn matches_its_mzml(name: &str) {
+    let Some(dir) = examples() else { return };
     let r = mzlab_core::mzml::read(std::io::BufReader::new(
-        std::fs::File::open(format!("{dir}/small.mzML")).unwrap(),
+        std::fs::File::open(dir.join("small.mzML")).unwrap(),
     ))
     .unwrap();
-    for name in ["small.mzpeak", "small.chunked.mzpeak"] {
-        let mut a = open(name, &std::fs::read(format!("{dir}/{name}")).unwrap())
-            .unwrap_or_else(|e| panic!("{name}: {}", e.key));
-        assert_eq!(a.samples()[0].scansioni, r.spectra.len(), "{name}");
-        for (k, y) in r.spectra.iter().enumerate() {
-            let x = a.scan(0, k).unwrap();
-            assert_eq!(
-                (x.level, x.polarity, &x.id),
-                (y.level, y.polarity, &y.id),
-                "{name} scan {k}"
-            );
-            assert!((x.rt - y.rt).abs() < 1e-6, "{name} scan {k}");
-            assert_eq!(
-                x.precursor.map(|v| (v * 1e4).round()),
-                y.precursor.map(|v| (v * 1e4).round()),
-                "{name} scan {k}"
-            );
-            // zero runs are stripped in the mzPeak profile data: the points that are not zero are the same
-            let nz = |m: &[f64], i: &[f32]| -> Vec<(f64, f32)> {
-                m.iter()
-                    .copied()
-                    .zip(i.iter().copied())
-                    .filter(|p| p.1 > 0.0)
-                    .collect()
-            };
-            let (xn, yn) = (nz(&x.mz, &x.intensity), nz(&y.mz, &y.intensity));
-            assert_eq!(xn.len(), yn.len(), "{name} scan {k}");
-            assert!(
-                xn.iter().zip(&yn).all(|(p, q)| (p.0 - q.0).abs() < 1e-6
+    let mut a = official(&dir, name);
+    assert_eq!(a.samples()[0].scansioni, r.spectra.len(), "{name}");
+    for (k, y) in r.spectra.iter().enumerate() {
+        let x = a.scan(0, k).unwrap();
+        assert_eq!(
+            (x.level, x.polarity, &x.id),
+            (y.level, y.polarity, &y.id),
+            "{name} scan {k}"
+        );
+        assert!((x.rt - y.rt).abs() < 1e-6, "{name} scan {k}");
+        assert_eq!(
+            x.precursor.map(|v| (v * 1e4).round()),
+            y.precursor.map(|v| (v * 1e4).round()),
+            "{name} scan {k}"
+        );
+        // zero runs are stripped in the mzPeak profile data: the points that are not zero are the same
+        let nz = |m: &[f64], i: &[f32]| -> Vec<(f64, f32)> {
+            m.iter()
+                .copied()
+                .zip(i.iter().copied())
+                .filter(|p| p.1 > 0.0)
+                .collect()
+        };
+        let (xn, yn) = (nz(&x.mz, &x.intensity), nz(&y.mz, &y.intensity));
+        assert_eq!(xn.len(), yn.len(), "{name} scan {k}");
+        assert!(
+            xn.iter()
+                .zip(&yn)
+                .all(|(p, q)| (p.0 - q.0).abs() < 1e-6
                     && (p.1 - q.1).abs() <= 1e-3 * q.1.abs() + 1e-3),
-                "{name} scan {k}"
-            );
-        }
-        let c = a.chromatograms(0).unwrap();
-        let tic = a.chromatogram(0, &c[0].id).unwrap();
-        assert_eq!(tic.time.len(), r.chromatograms[0].time.len(), "{name}");
+            "{name} scan {k}"
+        );
     }
-    // the other examples open without an error (ion mobility frames, a UV trace, an image); the grid encoding is refused with its reason
+    let c = a.chromatograms(0).unwrap();
+    let tic = a.chromatogram(0, &c[0].id).unwrap();
+    assert_eq!(tic.time.len(), r.chromatograms[0].time.len(), "{name}");
+}
+
+#[test]
+fn the_official_point_example_matches_its_mzml() {
+    matches_its_mzml("small.mzpeak");
+}
+
+#[test]
+fn the_official_chunked_example_matches_its_mzml() {
+    matches_its_mzml("small.chunked.mzpeak");
+}
+
+/// A numpress run, a UV trace, an image.
+#[test]
+fn the_other_official_examples_open_without_an_error() {
+    let Some(dir) = examples() else { return };
     for name in [
         "has_uv.mzpeak",
-        "diaPASEF.ref.mzpeak",
         "Example_Processed.img.mzpeak",
         "small.numpress.mzpeak",
     ] {
-        let mut a = open(name, &std::fs::read(format!("{dir}/{name}")).unwrap())
-            .unwrap_or_else(|e| panic!("{name}: {}", e.key));
+        let mut a = official(&dir, name);
         for k in 0..a.samples()[0].scansioni {
             a.scan(0, k)
                 .unwrap_or_else(|e| panic!("{name} scan {k}: {}", e.key));
         }
     }
-    let e = open(
-        "diaPASEF.grid.mzpeak",
-        &std::fs::read(format!("{dir}/diaPASEF.grid.mzpeak")).unwrap(),
-    )
-    .err()
-    .expect("the grid encoding is not read yet");
-    assert_eq!(e.key, "err.file.notThisFormat");
+}
+
+/// The same run with its coordinates on the grid and as plain doubles.
+#[test]
+fn the_official_grid_example_matches_its_plain_twin() {
+    let Some(dir) = examples() else { return };
+    let mut a = official(&dir, "diaPASEF.grid.mzpeak");
+    let mut b = official(&dir, "diaPASEF.ref.mzpeak");
+    assert_eq!(a.samples()[0].scansioni, b.samples()[0].scansioni);
+    for k in 0..b.samples()[0].scansioni {
+        let (x, y) = (a.scan(0, k).unwrap(), b.scan(0, k).unwrap());
+        assert!(!y.mz.is_empty(), "diaPASEF scan {k}");
+        assert!(close(&x.mz, &y.mz), "diaPASEF scan {k}");
+        assert_eq!(x.intensity, y.intensity, "diaPASEF scan {k}");
+    }
 }
