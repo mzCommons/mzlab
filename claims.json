@@ -239,6 +239,7 @@
   },
   "NIGHT-RED-21DEC-PORT2": {
     "branch": "claude/night-port-reuse",
+    "checkout": "ada7ddf6741341f69ee3064d481bd469",
     "created": 1797854449,
     "expires": 1797883249,
     "lease": 28800,
