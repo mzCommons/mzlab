@@ -1,4 +1,4 @@
-"""File list: «Full Scan» is always the first group (MS2 after it) whatever the load order; the Groups menu has «Experiment type» (checked by default) and «None» (a flat list) as separate items; no second × on the panel header of a wide screen."""
+"""File list: «Full Scan» is always the first group (MS2 after it) whatever the load order; the Groups menu has «Acquisition mode» (checked by default) and «None» (a flat list) as separate items; no second × on the panel header of a wide screen."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
@@ -19,14 +19,14 @@ try:
         step("Full Scan group first, MS2 after", lambda: same(pg.evaluate(G)[:2], ["full", "ms2"]))
         def menu():
             pg.click("#sb-by"); pg.wait_for_selector(".gby-menu [role=menuitemradio]")
-            same(pg.evaluate(ITEMS + ".map(x => [x.textContent, x.getAttribute('aria-checked')])"), [["Experiment type", "true"], ["None", "false"]])
+            same(pg.evaluate(ITEMS + ".map(x => [x.textContent, x.getAttribute('aria-checked')])"), [["Acquisition mode", "true"], ["None", "false"]])
             pg.click(".gby-menu [role=menuitemradio]:nth-child(2)"); ready(pg)
             assert pg.locator("#flst .fgh").count() == 0 and pg.locator("#flst .fl:not(.pr)").count() == 3, "flat list"
             pg.click("#sb-by"); pg.wait_for_selector(".gby-menu [role=menuitemradio]")
             same(pg.evaluate(ITEMS + ".map(x => x.getAttribute('aria-checked'))"), ["false", "true"])
             pg.click(".gby-menu [role=menuitemradio]:nth-child(1)"); ready(pg)
             same(pg.evaluate(G)[:2], ["full", "ms2"])
-        step("Groups menu: Experiment type default, None = flat list, and back", menu)
+        step("Groups menu: Acquisition mode default, None = flat list, and back", menu)
         def nox():
             assert not pg.is_visible("#sb-x") and pg.is_visible("#sb-toggle")
             close_side(pg); wait_for_js(pg, "(() => { const e = Q('#flst'); return !e || e.getBoundingClientRect().width === 0 })()")
