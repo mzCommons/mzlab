@@ -1,8 +1,9 @@
 //! The text of `annot.level@1` (`annot/1`): the inputs it reads, one row per query and how a row is written. Takes bytes and returns the text; `flow run` and the browser call it.
 
 use super::{
-    assess_with, extra, formula_counts, from_hits, scans_of, Assessment, Evidence, GateResult,
-    Params,
+    assess_with, extra, formula_counts, from_hits, scans_of,
+    state::{self, Searched, State},
+    Assessment, Evidence, GateResult, Params,
 };
 use mzlab_core::error::Result;
 use mzlab_core::json::{self, round, Out, Value};
@@ -72,6 +73,10 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             rows.push((id.clone(), Evidence::default()));
         }
     }
+    let ids: Option<Vec<String>> = inp
+        .spectra
+        .map(|_| rts.iter().map(|(i, _)| i.clone()).collect());
+    let searched = Searched::new(&libs, ids);
     let snapshot = rows.clone();
     let over = p.overrides();
     let mut out = Out::default();
@@ -87,14 +92,23 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             let rt = rts.iter().find(|(q, _)| q == id).map(|(_, r)| *r);
             e.std = extra::std_of(&e.cands, st, rt);
         }
-        write_row(&mut out, k, id, &assess_with(e, "mzlab", &over)?);
+        let mut a = assess_with(e, if p.unit { "lr" } else { "mzlab" }, &over)?;
+        let st = if p.unit {
+            state::unit_clue(&mut a)
+        } else {
+            None
+        };
+        let st = st.or_else(|| {
+            (a.best.is_none() && matches!(a.why, "empty" | "none")).then(|| searched.of_empty(id))
+        });
+        write_row(&mut out, k, id, &a, st);
     }
     out.raw("]}");
     Ok(out.0)
 }
 
 /// The row of one query: the level, why, the evidence named and the gates.
-fn write_row(out: &mut Out, k: usize, id: &str, a: &Assessment) {
+fn write_row(out: &mut Out, k: usize, id: &str, a: &Assessment, st: Option<State>) {
     out.raw(if k > 0 { "," } else { "" })
         .raw("{\"id\":")
         .str(id)
@@ -102,6 +116,9 @@ fn write_row(out: &mut Out, k: usize, id: &str, a: &Assessment) {
         .str(&a.level)
         .raw(",\"why\":")
         .str(a.why);
+    if let Some(s) = st {
+        state::write(out, s);
+    }
     let named = a.std.as_ref().filter(|_| a.why == "standard");
     if let Some(s) = named {
         out.raw(",\"name\":")

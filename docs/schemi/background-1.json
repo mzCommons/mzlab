@@ -45,7 +45,8 @@
      "bg_hit": {"type": "string", "description": "Name of the best library hit of the row (with bg_ms2); empty when none."},
      "bg_entropy": {"type": ["number", "null"], "description": "Score of the best hit (with bg_ms2); null when none or not scored by entropy."},
      "bg_peaks": {"type": ["integer", "null"], "description": "Peaks the best hit shares with the row spectrum (with bg_ms2); null when none."},
-     "bg_reason": {"type": "string", "description": "The list entry, the window and the rule that gave the level."}
+     "bg_reason": {"type": "string", "description": "The list entry, the window and the rule that gave the level."},
+     "bg_predicted": {"const": true, "description": "Only when the matched ion is a predicted adduct (computed from the formula, not observed in a paper): its evidence counts for the level, and the reason says so."}
     }
    }
   }

@@ -226,3 +226,4 @@ pub(crate) fn top_peaks_hash(mz: &[u32], it: &[u16]) -> u64 {
 }
 
 mod search;
+pub use search::Keep;

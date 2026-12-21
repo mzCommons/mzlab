@@ -254,3 +254,46 @@ fn a_chosen_list_that_is_not_background_stays_out() {
     let text = background_text(&p("pesticides"), &table, &[], LISTS).unwrap();
     assert!(text.contains("list(s) pesticides left out"), "{text}");
 }
+
+/// A table with one row per m/z (one file), in the order given.
+fn rows_at(mzs: &[f64]) -> Vec<u8> {
+    let mut t = Aligned::with_capacity(1, mzs.len());
+    for (k, &mz) in mzs.iter().enumerate() {
+        t.mz.push(mz);
+        t.rt.push(2.0 + k as f64);
+        t.area.push(1e6);
+        t.height.push(1e5);
+        t.apex_rt.push(5.0);
+        t.width.push(0.1);
+        t.state.push(CELL_DETECTED);
+    }
+    let origin = Origin {
+        inputs: vec![("a.mzML".into(), String::new())],
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
+}
+
+/// A PEG ladder of negative formate adducts (computed from the formula) keeps the series evidence and says the adducts are predicted; an observed ion does not.
+#[test]
+fn a_predicted_adduct_keeps_its_series_level_and_is_flagged() {
+    let neg = vec![("polarity".to_string(), Value::Str("neg".into()))];
+    let hcoo: Vec<f64> = [3, 4, 5]
+        .iter()
+        .map(|&n| ion("keller", "peg", "[M+HCOO]-", Some(n)))
+        .collect();
+    let text = background_text(&neg, &rows_at(&hcoo), &[], LISTS).unwrap();
+    let rows = rows_of(&text);
+    assert_eq!(rows.len(), 3, "{text}");
+    for r in &rows {
+        assert_eq!(r.get("bg_level").and_then(Value::str), Some("mass+series"));
+        assert_eq!(r.get("bg_predicted").and_then(Value::bool), Some(true));
+        let why = r.get("bg_reason").and_then(Value::str).unwrap();
+        assert!(why.contains("predicted adduct"), "{why}");
+    }
+    let obs = ion("keller", "peg", "[M+Na]+", Some(5));
+    let text = background_text(&[], &rows_at(&[obs]), &[], LISTS).unwrap();
+    let rows = rows_of(&text);
+    assert_eq!(rows.len(), 1, "{text}");
+    assert!(rows[0].get("bg_predicted").is_none() && !text.contains("predicted adduct"));
+}

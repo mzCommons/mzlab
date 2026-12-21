@@ -73,6 +73,7 @@ const METODO_DOC = (() => {
     try { d = ((await J("api/metodo?k=" + f.k)) || {}).method; } catch (_) { d = null; }
     if (!d) return `<section class="msec">${title}<div class="muted sm">${EH(T("method.doc.none"))}</div></section>`;
     const pmax = (d.lc || {}).pressure_max;
+    if ((d.log || []).length) await loadScript("m:metodo-registro.js").catch(() => 0);   // lazy: the table of the timed error log (a click on a time moves the cursor)
     const org = await loadScript("m:metodo-origine.js").then(() => /** @type {any} */ (window).METODO_ORIGIN.rows(d.origin), () => "");   // lazy: acquired and original location
     const rows = head(d, org) + ms(d) + rowOf(T("method.doc.pmax"), pmax ? withUnit(pmax) : "");
     // the parameters by segment (file_method/1): a lazy module, never a reason to lose the rest of the section

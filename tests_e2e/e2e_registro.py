@@ -52,14 +52,29 @@ try:
         TIC = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"       # the first chromatogram of the tab, whatever its kind becomes
         def option():
             pg.wait_for_function(f"!!{TIC}.el.querySelector('.can-row[data-kind=reg]')")
-            t = pg.evaluate(f"{TIC}.el.querySelector('.can-row[data-kind=reg]').getAttribute('aria-label')"); assert t == "Instrument status log", t
-        step("the selector offers «Instrument status log» when a file has series", option)
+            t = pg.evaluate(f"{TIC}.el.querySelector('.can-row[data-kind=reg]').getAttribute('aria-label')"); assert t == "Instrument parameters", t
+        step("the selector offers «Instrument parameters» when a file has series", option)
+        def events_row():
+            # the error log is a list of events, not a trace: its own row under «Status and events» that opens the list, never a kind of the panel
+            pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';ctl(p)}})()"); pg.click(".pnl.chrom [data-o=kind]")
+            wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) .can-row[data-kind=events]')")
+            row = pg.evaluate("(r => [r.getAttribute('aria-label'), r.getAttribute('aria-description'), r.closest('[role=group]').getAttribute('aria-label'), r.getAttribute('aria-selected')])(document.querySelector('.can-pop:not([hidden]) .can-row[data-kind=events]'))")
+            assert row == ["Instrument events", "3 entries", "Status and events", "false"], row
+            pg.click(".can-pop:not([hidden]) .can-row[data-kind=events]")
+            pg.wait_for_selector("#bigdlg[open] button[data-mreg-rt]", state="attached")
+            assert pg.evaluate("Q('#bigtt').textContent") == "Instrument events"
+            rows = pg.evaluate("[...document.querySelectorAll('#bigdlg button[data-mreg-rt]')].map(b=>b.dataset.mregRt)")
+            assert rows == ["1.5", "4", "7.25"], rows
+            assert pg.evaluate(f"{TIC}.kind") == "tic", "the list is not a kind of the panel"
+            pg.click("#bigdlg button[data-mreg-rt='7.25']"); wait_for_js(pg, "!Q('#bigdlg').open")
+            assert abs(pg.evaluate(f"{TIC}.cur") - 7.25) < 1e-9
+        step("«Instrument events» opens the list of the error log and a time moves the cursor", events_row)
         def temperature_rows():
             # a temperature of the status log is a row of its own under Instrument, chosen by its unit; the detail says where it comes from
             pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';ctl(p)}})()"); pg.click(".pnl.chrom [data-o=kind]")
             wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]')")
             row = pg.evaluate("(r => [r.getAttribute('aria-label'), r.getAttribute('aria-description'), r.closest('[role=group]').getAttribute('aria-label')])(document.querySelector('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]'))")
-            assert row == ["Ambient Temperature", "Status log · Temperatures · °C", "Instrument"], row
+            assert row == ["Ambient Temperature", "Parameter · Temperatures · °C", "Instrument"], row
             n = pg.evaluate("document.querySelectorAll('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]').length"); assert n == 1, n
             pg.click(".can-pop:not([hidden]) .can-row[data-kind^='reg:']"); ready(pg); frames(pg, 6)
             assert pg.evaluate(f"[{TIC}.kind, {TIC}.reg]") == ["reg", "status:Temperatures/Ambient Temperature (°C)"]
@@ -82,7 +97,7 @@ try:
             pg.wait_for_function(f"!!{TIC}.el.querySelector('select[data-o=reg]')")
             g = pg.evaluate(f"[...{TIC}.el.querySelectorAll('select[data-o=reg] optgroup')].map(o=>[o.label,o.children.length])")
             assert g == [["Ion Source", 2], ["Vacuum", 1], ["Temperatures", 1], ["Per scan", 1]], g
-            assert pg.evaluate(f"{TIC}.el.querySelector('select[data-o=reg]').getAttribute('aria-label')") == "Log channel"
+            assert pg.evaluate(f"{TIC}.el.querySelector('select[data-o=reg]').getAttribute('aria-label')") == "Instrument parameter"
         step("channels are grouped by section, «Per scan» for the trailer", pick)
         def search():
             pg.evaluate(f"(() => {{const i={TIC}.el.querySelector('input[data-regq]'); i.value='fore'; i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")

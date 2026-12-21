@@ -4,6 +4,7 @@
 //! Level 1 comes only from a standards file of the user (`extra`), and suspect fragments of a `screen/1` give 3a; without them every output is unchanged.
 
 mod extra;
+mod state;
 mod text;
 
 pub use extra::{Params, Std, Suspect};
