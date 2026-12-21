@@ -40,6 +40,7 @@ Each command is listed under the name the box shows. The commands of a panel wor
 | Command | What it does |
 |---|---|
 | Smoothing of active chart | Smooths the active chromatogram. |
+| Automatic integration in all panels | Turns the automatic peak integration on or off in every chromatogram panel. |
 | Display options | Sets the m/z decimals, the labels and the scale of the active chart. |
 | Scan markers on spectrum | Shows or hides the MS² scan triangles on the active spectrum. |
 | Remove contaminants from spectrum | Removes contaminant peaks from the active spectrum. |
