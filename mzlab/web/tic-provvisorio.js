@@ -39,6 +39,9 @@ function series() {
 function lock(/** @type {boolean} */ on) {
   if (!pre) return;
   [...pre.el.querySelectorAll(".tbs, .ctl, .ttl"), document.getElementById("pbar")].forEach(e => { if (e) /** @type {HTMLElement} */ (e).inert = on; });      // #pbar: the panel bar (pbar.js) holds the same tools
+  // Invisible controls otherwise reserve width and split the preview across rows on tablets.
+  const controls = pre.el.querySelector(".ctl");
+  if (controls) controls.style.display = on ? "none" : "";
   pre.el.classList.toggle("pre", on); if (on) pre.el.setAttribute("aria-busy", "true"); else pre.el.removeAttribute("aria-busy");
 }
 // ---- the scan under the panel
@@ -176,6 +179,7 @@ function apex() {
 function traceSource() {
   const label = document.createElement("span"), note = document.createElement("span");
   label.className = "pre-source sm muted";
+  label.style.whiteSpace = "nowrap";
   label.textContent = T("load.tprov.source", {});
   label.title = T("load.tprov.note", {});
   note.className = "sr-only"; note.textContent = " " + label.title;
@@ -194,6 +198,11 @@ function create() {
   const hd = pre.el.querySelector(".hd");
   hd.insertBefore(traceSource(), hd.querySelector(".ctl"));
   lock(true); XP.wire(pre);
+  const xic = hd.querySelector(".pre-xic");
+  if (xic) {
+    Object.assign(xic.style, { minWidth: "0", whiteSpace: "nowrap" });
+    xic.querySelector("input").style.minWidth = "0";
+  }
   syncWork(); fitWidth();      // the panels take the place of the landing; the width is the real one from now on
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */

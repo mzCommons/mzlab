@@ -13,7 +13,7 @@ I18N.add("en", {
   "load.ph.read": "Reading the files",
   "load.ph.scans": "Scan index",
   "load.ph.chrom": "Chromatograms",
-  "load.tprov.source": "TIC · File preview",
+  "load.tprov.source": "TIC · Preview",
   "load.tprov.note": "The file total may differ from the sum of peak intensities.",
   "load.tprov.ix": "Indexing {pc} %: spectra, XIC and map follow",
   "load.xprov.field": "XIC m/z",
