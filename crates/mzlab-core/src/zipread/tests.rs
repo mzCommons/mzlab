@@ -285,7 +285,7 @@ fn the_room_is_asked_before_the_first_file_and_only_for_new_files() {
         let r = unzip(&mut m, l, &mut s, Limit::Usual(1 << 30), true, false);
         (r.map(|_| ()).map_err(|e| e.key), s.begun)
     };
-    assert_eq!(go(9_999, false), (Err("full".into()), 0));
+    assert_eq!(go(9_999, false), (Err("full"), 0));
     assert_eq!(go(10_000, false), (Ok(()), 2));
     assert_eq!(go(0, true), (Ok(()), 2));
 }
