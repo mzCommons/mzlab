@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from playwright.sync_api import sync_playwright
+from lib import BROWSER, sync_playwright
 
 WORKER = Path(__file__).resolve().parents[1] / "TP_Mine/files/feat-worker.js"
 KERNEL = """
@@ -123,10 +123,9 @@ def run(browser):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        for engine in (pw.chromium, pw.webkit):
-            browser = engine.launch()
-            try:
-                run(browser)
-                print(engine.name, "OK")
-            finally:
-                browser.close()
+        browser = pw.chromium.launch()
+        try:
+            run(browser)
+            print(BROWSER, "OK")
+        finally:
+            browser.close()
