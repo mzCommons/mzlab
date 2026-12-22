@@ -280,6 +280,22 @@
     ],
     "seen": 1797935551
   },
+  "OLD-NOTICE-PLAIN": {
+    "branch": "claude/plain-notice",
+    "created": 1797935779,
+    "expires": 1797950179,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/export-data.md",
+      "docs/agenti/org-move.md",
+      "mzlab/web/esporta-dati.js",
+      "tests_e2e/e2e_work_copy.py",
+      "tools/moved_stub/404.html",
+      "tools/moved_stub/index.html"
+    ],
+    "seen": 1797935779
+  },
   "OPEN-TRIO": {
     "branch": "codex/trio-level",
     "checkout": "31887ad61d714c419b14b821e9920f03",
