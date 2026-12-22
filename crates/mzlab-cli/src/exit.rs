@@ -209,6 +209,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.fukui.severalRecords",
         "error.fukui.protonation",
         "error.fukui.stereo",
+        "error.fukui.shape",
     ];
     const CHEM_INPUT_KEYS: &[&str] = &[
         "error.label.request",

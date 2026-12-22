@@ -194,9 +194,7 @@ pub fn run_facts_full(
     Option<String>,
 ) {
     let (log, _, _, props) = read_parts(ole, &format!("SampleSubtree/Sample{n}/"));
-    let cfg = log
-        .iter()
-        .find(|r| r.starts_with("Mass Spectrometer:") && r.contains("Config Table"));
+    let cfg = instrument_record(&log);
     let model = cfg
         .and_then(|r| field(r, "Component ID:"))
         .map(str::to_string);
@@ -262,11 +260,7 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
             .map(|(_, s)| s.as_str())
     };
 
-    let ms_rec = |tag: &str| {
-        log.iter()
-            .find(|r| r.starts_with("Mass Spectrometer:") && r.contains(tag))
-    };
-    let cfg = ms_rec("Config Table");
+    let cfg = instrument_record(&log);
     let driver = log.iter().find(|r| r.contains("driver:User="));
     let entries = driver.map(|r| driver_entries(r)).unwrap_or_default();
     let get = |sec: &str, k: &str| {
@@ -411,7 +405,18 @@ fn source_type(log: &[String]) -> Option<String> {
         .map(String::from)
 }
 
-/// The `instrument` section from the "Config Table" record of the log, the acquisition software and its version (`CFR_INFO`).
+/// The log record that names the instrument: `Config Table Version` in Analyst; SCIEX OS writes it with no such words, only the component.
+fn instrument_record(log: &[String]) -> Option<&String> {
+    let find = |tag: &str| {
+        log.iter()
+            .find(|r| r.starts_with("Mass Spectrometer:") && field(r, tag).is_some())
+    };
+    log.iter()
+        .find(|r| r.starts_with("Mass Spectrometer:") && r.contains("Config Table"))
+        .or_else(|| find("Component ID:"))
+}
+
+/// The `instrument` section from the record of the instrument in the log, the acquisition software and its version (`CFR_INFO`).
 fn strumento(cfg: Option<&String>, software: &str, version: Option<&String>) -> Option<V> {
     let f = |k| cfg.and_then(|r| field(r, k)).and_then(text);
     let sw = obj(vec![

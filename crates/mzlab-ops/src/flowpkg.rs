@@ -28,19 +28,22 @@ pub enum Role {
     Table,
     /// The attribution table of the feature table with the same stem (`attrib/1`: key map, evidence, decisions).
     Attrib,
+    /// The user's free tags on the rows of the feature table with the same stem (`tags/1`).
+    Tags,
     /// The registry of the transformation products.
     Tp,
     /// Any other output of the run (spectra, library matches).
     Output,
 }
 
-const ROLES: [(Role, &str); 8] = [
+const ROLES: [(Role, &str); 9] = [
     (Role::Plan, "plan"),
     (Role::Prov, "prov"),
     (Role::Report, "report"),
     (Role::Samples, "samples"),
     (Role::Table, "table"),
     (Role::Attrib, "attrib"),
+    (Role::Tags, "tags"),
     (Role::Tp, "tp"),
     (Role::Output, "output"),
 ];
@@ -58,6 +61,7 @@ impl Role {
             }
             Role::Table => format!("tables/{name}"),
             Role::Attrib => format!("attrib/{name}"),
+            Role::Tags => format!("tags/{name}"),
             Role::Tp => format!("tp/{name}"),
             Role::Output => format!("outputs/{name}"),
         }
@@ -71,6 +75,7 @@ impl Role {
             Role::Report => Some(("schema", "run-report/2")),
             Role::Samples => Some(("schema", "samples/1")),
             Role::Attrib => Some(("schema", "attrib/1")),
+            Role::Tags => Some(("schema", "tags/1")),
             Role::Table | Role::Tp | Role::Output => None,
         }
     }
@@ -216,13 +221,15 @@ fn check(parts: &[Part]) -> Result<Vec<Input>> {
                 }
                 inputs = inputs_of(&doc);
             }
-            Role::Attrib => {
+            Role::Attrib | Role::Tags => {
                 let table = |t: &&Part| t.role == Role::Table && stem(&t.name) == stem(&p.name);
                 parts
                     .iter()
                     .find(table)
                     .ok_or_else(|| missing(Role::Table))?;
-                decisions_have_rows(&doc, path)?;
+                if p.role == Role::Attrib {
+                    decisions_have_rows(&doc, path)?;
+                }
             }
             _ => {}
         }

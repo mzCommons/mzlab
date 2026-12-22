@@ -43,6 +43,7 @@
     "../../mzlab/web/sw-avviso.js",
     "../../mzlab/web/bug-report-dati.js",
     "../../mzlab/web/bug-report.js",
+    "../../mzlab/web/docs-panel.js",
     "../../mzlab/web/bug-report-testo.js",
     "../../mzlab/web/errore-rapporto.js",
     "../../mzlab/web/esporta-dati.js",
