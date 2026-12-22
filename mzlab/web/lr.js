@@ -40,6 +40,20 @@ async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @t
 async function warmRun(rpc, n, blob) {
   try { return JSON.parse((await rpc({ op: "lr_warm", name: n, blob, mtime: /** @type {any} */ (blob).lastModified || 0 })).info || "{}"); } catch (_) { return { skipped: "failed" }; }
 }
+/** The files that lack some scans, kept in the database beside the notebook: after a reload their rows still say it. name -> [scans missing, cause, 1 = a maker's file its reader understood in part].
+ * @param {(m: any) => Promise<any>} rpc @param {{ missing: Map<string, number>, causes: Map<string, string>, byReader: Set<string> }} api */
+const partialStore = (rpc, api) => { let last = "{}"; const key = "partial"; return {
+  async save() {
+    const now = JSON.stringify(Object.fromEntries([...api.missing].filter(([, n]) => n).map(([f, n]) => [f, [n, api.causes.get(f) || "", api.byReader.has(f) ? 1 : 0]])));
+    if (now !== last) try { await rpc({ op: "lr_kv_set", key, value: now }); last = now; } catch (_) { /* the notice of this visit is there: only the next one lacks it */ }
+  },
+  /** @param {(name: string) => boolean} here */
+  async load(here) {
+    try {
+      last = JSON.parse((await rpc({ op: "lr_kv_get", key })).info).value || "{}";
+      for (const [f, [n, cause, reader]] of Object.entries(JSON.parse(last))) if (here(f) && !api.missing.has(f)) { api.missing.set(f, n); api.causes.set(f, cause); if (reader) api.byReader.add(f); }
+    } catch (_) { /* no list: no chip */ }
+  } }; };
 /** the engine's answer to «is this file warm already?»: { files, missing, cause } when its copy and index are there, else null */
 async function warmClaim(rpc, /** @type {string} */ n, /** @type {Blob} */ blob) {
   try { const r = await rpc({ op: "lr_warm_claim", name: n, blob, mtime: /** @type {any} */ (blob).lastModified || 0 }), j = JSON.parse(r.info || "{}"); return j.hit ? { files: r.files, missing: j.missing || 0, cause: j.cause || "" } : null; } catch (_) { return null; }
@@ -79,7 +93,7 @@ export function createLr({ rb, notify = () => {} }) {
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
   const mr = createMethodRoutes({ rpc: m => rpc(m), json: (o, st) => json(o, st), items: () => items });      // the methods (.dam) and how the items were acquired
   const missing = new Map(), causes = new Map();      // name -> scans its index lacks (a truncated data file, `build_mzidx_native`) and why (`Losses::cause`: a .raw may hold them without their event; noteKey = the row text then, not a cut file): for the row of the loading, not part of the row of App.files()
-  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => ({ "warn.raw.eventsRefused": "conv.row.noEvent", "warn.raw.damaged": "conv.row.damaged", "warn.file.damaged": "conv.row.damaged", "warn.file.damagedTrace": "conv.row.damagedTrace", "warn.file.arrayWidth": "conv.row.arrayWidth", "warn.raw.headerRebuilt": "conv.row.headerRebuilt", "warn.agilent.damaged": "conv.row.leftOut", "warn.bruker.noCalibration": "conv.row.noCalibration" })[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
+  const api = { files, missing, causes, byReader: /** @type {Set<string>} */ (new Set()), noteKey: (/** @type {string} */ n) => ({ "warn.raw.eventsRefused": "conv.row.noEvent", "warn.raw.damaged": "conv.row.damaged", "warn.file.damaged": "conv.row.damaged", "warn.file.damagedTrace": "conv.row.damagedTrace", "warn.file.arrayWidth": "conv.row.arrayWidth", "warn.raw.headerRebuilt": "conv.row.headerRebuilt", "warn.agilent.damaged": "conv.row.leftOut", "warn.bruker.noCalibration": "conv.row.noCalibration" })[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
   const rpc = async (msg, onp) => {
     const tr = /** @type {any} */ (window).MZLAB_TRACE, t0 = tr ? performance.now() : 0;      // tests: where the time goes
     const r = await rb.rpc(msg, onp);
@@ -87,7 +101,7 @@ export function createLr({ rb, notify = () => {} }) {
     if (r.dead || r.error) throw Object.assign(new Error(r.error || "engine lost"), { raw: r.error, dead: !!r.dead, lost: !!r.dead && !r.error });
     return r;
   };
-  const json = (obj, status = 200) => ({ status, text: JSON.stringify(obj) });
+  const partial = partialStore(rpc, api), json = (obj, status = 200) => ({ status, text: JSON.stringify(obj) });
   const fail = (key, params = {}, text = key, status = 400) => json({ error: text, error_key: key, params }, status);
   const sorted = () => [...files.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const state = () => ({ error: null, phase: "start", app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION });
@@ -117,7 +131,7 @@ export function createLr({ rb, notify = () => {} }) {
       } catch (_) { /* unreadable: it is left out of the list */ }
     }
     await mr.refresh();
-    if (fresh) return;
+    if (fresh) return; await partial.load(n => files.has(n));
     try {
       const kv = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value || "{}"), nb = (typeof NBP !== "undefined" && NBP.peek(kv)) || kv;  // a newer copy kept at pagehide (nb-pendiente.js) wins: its files open
       const list = sessionFiles(nb.session, f => safeName(f) && files.has(safeName(f)), nb.ui && nb.ui.files);
@@ -136,7 +150,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (nat && rb.markNative) rb.markNative(n);
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
       if (/\.dam$/i.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
-      else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const ix = hit ? { missing: hit.missing, cause: hit.cause } : JSON.parse((await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p))).info || "{}"); fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); }
+      else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const ix = hit ? { missing: hit.missing, cause: hit.cause } : JSON.parse((await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p))).info || "{}"); fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (window.LETTORI_MOD?.missing?.get(n)) api.byReader.add(n); else api.byReader.delete(n); await partial.save(); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)

@@ -5,6 +5,7 @@
   "files.ions.negative": "Description of − in the file list, with no assumption about the ion source.",
   "files.ions.mixed": "Description of ± for a file with scans of both polarities.",
   "files.row.partial": "Short chip on a file row of the file list when the file was read only in part.",
+  "files.row.cut.tip": "Tooltip of the chip of a file copied only in part; {n} = the scans missing, {declared} = the scans the file declares.",
   "files.row.partial.tip": "Tooltip of that chip; {n} = the number of scans that could not be read.",
   "files.row.remove": "Label and tooltip of the × on a file row of the file list; {name} = the label of the file it removes.",
   "files.removeAll.what": "What the \"Removed · Undo\" notice names after \"Removed:\" when the \"remove all files\" button of the file list took out {n} files at once.",
