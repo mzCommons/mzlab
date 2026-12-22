@@ -107,6 +107,17 @@ function fitColumns(L, V) {
   L.style.setProperty("--nw", `${Math.max(8, w.n + 4)}ch`); L.style.setProperty("--rw", `${Math.max(13, w.r)}ch`);
 }
 
+/** The text filter of the scans: each scan has the precursor m/z of its group; `done` gets the scans kept (null: all), for the last text typed only. @param {Vista} V @param {(hit: Set<number> | null) => void} done */
+function scanFilter(V, done) {
+  const { D, lev, G } = V, at = G.flatMap(g => g.idx), of = G.flatMap(g => g.idx.map(() => g)), col = (/** @type {(i: number) => number | null} */ v) => at.map(v);
+  const cols = { mz: of.map(g => g.mz), rt: col(i => D.rt[i]), z: of.map(g => g.z), ce: col(i => D.ce[i]), int: col(i => V.B[i]) }, words = at.map(i => `MS${lev[i]} ${D.act[i] || ""}`);
+  let turn = 0;
+  return async (/** @type {string} */ q) => {
+    const mine = ++turn, keep = await filterRows(q, words, cols);
+    if (mine === turn) done(keep && new Set([...keep].map(r => at[r])));
+  };
+}
+
 /** Mounts the view in `host` for the file `f` (an item of a DDA file). @param {HTMLElement} host @param {FileAperto} f */
 export async function mount(host, f) {
   host.innerHTML = h`<div class="muted sm">${T("comp.calculating")}</div>`;
@@ -164,14 +175,7 @@ export async function mount(host, f) {
     paint(true);
   };
   host.querySelectorAll("[role=columnheader][data-c] button").forEach(b => { /** @type {HTMLElement} */ (b).onclick = () => { const c = /** @type {HTMLElement} */ (b.parentElement).dataset.c || "prec"; st.dir = st.col === c ? -st.dir : 1; st.col = c; L.scrollTop = 0; build(); }; });
-  // the rows of the filter are the scans, with the precursor m/z of their group: `at` takes a row back to its scan
-  const at = G.flatMap(g => g.idx), of = G.flatMap(g => g.idx.map(() => g)), col = (/** @type {(i: number) => number | null} */ v) => at.map(v);
-  const cols = { mz: of.map(g => g.mz), rt: col(i => D.rt[i]), z: of.map(g => g.z), ce: col(i => D.ce[i]), int: col(i => V.B[i]) }, words = at.map(i => `MS${lev[i]} ${D.act[i] || ""}`);
-  let turn = 0;
-  const filter = async (/** @type {string} */ q) => {
-    const mine = ++turn, keep = await filterRows(q, words, cols); if (mine !== turn) return;
-    st.hit = keep && new Set([...keep].map(r => at[r])); L.scrollTop = 0; st.cur = 0; build();
-  };
+  const filter = scanFilter(V, hit => { st.hit = hit; L.scrollTop = 0; st.cur = 0; build(); });
   host.querySelectorAll("[data-f]").forEach(el_ => {
     const el = /** @type {HTMLInputElement} */ (el_);
     // `input` only: a `change` on blur would rebuild the rows under a click that has just started

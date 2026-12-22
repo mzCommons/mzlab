@@ -96,7 +96,13 @@ fn bodies() -> Vec<(&'static str, String)> {
             .extend(extra.as_object().unwrap().clone());
         v.push(("lr_read", r.to_string()));
     }
-    // the same reader as the filter of a list (`rowfilter/1`)
+    v.extend(filters());
+    v
+}
+
+/// The same route as the filter of a list (`rowfilter/1`), and the requests that are none.
+fn filters() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
     let (rows, cols) = (
         json!(["Polyethylene glycol PEG", "Caffeine", "Acide benzoïque"]),
         json!({"mz": [305.12, 195.0877, null], "rt": [4.2, null, 5.5]}),

@@ -31,25 +31,26 @@ try:
         step("words in any order without accents, open and closed ranges, a ppm window, a missing value, an unfinished condition", rule)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")
-        pg.evaluate("setTab('full',true)"); pg.wait_for_timeout(500)
+        pg.evaluate("setTab('full',true)"); ready(pg)
         pg.evaluate("reveal(addPanel('map', { k: E.files.find(f => f.kind === 'full').k }))"); ready(pg)
         wait_for_js(pg, M + "?._mz?.grid && " + M + "._a", 30000)
         shown = "[...document.querySelectorAll('.pnl.map .mztab tbody tr[data-i]')].filter(t => !t.hidden).map(t => +t.dataset.i).join()"
         def map_table():
             for rt, mz in ((9.0, 300.2), (14.3, 410.1), (14.31, 411.1)): pg.evaluate(f"MAPPA.addPointAt({M}, {rt}, {mz}, 0.01)")
-            wait_for_js(pg, f"({M}._mz.rows || []).length === 3 && !!document.querySelector('{Q}')", 15000); pg.wait_for_timeout(400)
+            wait_for_js(pg, f"({M}._mz.rows || []).length === 3 && !!document.querySelector('{Q}')", 15000); ready(pg)
+            wait_for_js(pg, shown + ".split(',').length === 3")
             every = pg.evaluate(shown); assert len(every.split(",")) == 3, every
             pg.fill(Q, "mz > 400"); wait_for_js(pg, shown + ".split(',').length === 2")
             assert "2/3" in pg.inner_text(".pnl.map .mztab [data-n]")
             pg.fill(Q, "mz < 400"); wait_for_js(pg, shown + " === '0'")
             assert pg.locator(".pnl.map .mztab tr.mzgr:visible").count() == 0, "a group without rows keeps its line"
-            pg.click(".pnl.map .mztab th[data-c=mz]"); pg.wait_for_timeout(500)                       # the table is drawn again: the text and its effect stay
+            pg.click(".pnl.map .mztab th[data-c=mz]"); wait_for_js(pg, "/[▲▼]/.test(document.querySelector('.pnl.map .mztab th[data-c=mz]').textContent)")     # the table is drawn again: the text and its effect stay
             assert pg.input_value(Q) == "mz < 400"; wait_for_js(pg, shown + " === '0'")
             pg.fill(Q, ""); wait_for_js(pg, shown + ".split(',').length === 3")
         step("map points table: a condition hides rows and empty groups, stays through a redraw, an empty field shows all", map_table)
         def sizes():
             for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(400)
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 20)
                 pg.locator(Q).scroll_into_view_if_needed(); b = pg.locator(Q).bounding_box(); shot(pg, f"rowfilter-map-{w}")
                 assert b and b["height"] >= 24 and b["width"] >= 90 and b["x"] >= 0 and b["x"] + b["width"] <= w, (w, b)
             pg.set_viewport_size({"width": 1440, "height": 950})
@@ -77,8 +78,8 @@ try:
             pg.fill("#ts-filter-txt", "rt 2-3"); wait_for_js(pg, n + f" === {every}"); shot(pg, "rowfilter-targets")
         step("target screening: the hits are filtered by retention time", targets)
         def failed():
-            pg.evaluate("window.__f0 = window.fetch; window.fetch = (u, o) => String(u).includes('api/read') ? Promise.resolve(new Response('{}', { status: 500 })) : window.__f0(u, o); 0")
-            pg.fill("#ts-filter-txt", "rt > 5"); pg.wait_for_timeout(400)
+            pg.evaluate("window.__f0 = window.fetch; window.__asked = 0; window.fetch = (u, o) => String(u).includes('api/read') ? ++window.__asked && Promise.resolve(new Response('{}', { status: 500 })) : window.__f0(u, o); 0")
+            pg.fill("#ts-filter-txt", "rt > 5"); wait_for_js(pg, "window.__asked > 0"); frames(pg, 10)
             assert pg.locator("#ts-tbody tr[data-m-idx]").count() > 0, "a failed filter hid the rows"
             pg.evaluate("window.fetch = window.__f0; 0")
             r.errs[:] = [e for e in r.errs if "row filter" not in str(e)]
