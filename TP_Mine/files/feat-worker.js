@@ -208,12 +208,12 @@ function rowOps(submit, call) {
       });
     },
     crossPolarity: ({ pos, neg, params }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "cross_polarity", pos: own(pos), neg: own(neg), params: params || "" })).text; }),
-    interpBuild: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "interp_build", ...m, table: own(m.table) })).bytes; }),
-    interpRow: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "table_interp", ...m, table: own(m.table) })).text; }),
-    linkEvidence: m => submit(async (slot, load) => { await load("proofs"); const r = await call(slot, { op: "tp_link_evidence", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) }); slot.recycle = true; return r; }),
-    tpPost: m => submit(async (slot, load) => { await load(m.kind === "network" ? "table" : "interp"); return (await call(slot, { op: "tp_post", ...m, tp: own(m.tp), table: m.table && own(m.table), rules: m.rules && own(m.rules) })).text; }),
-    linkInterp: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "tp_link_interp", ...m, table: own(m.table) })).bytes; }),
-    digLr: m => submit(async (slot, load) => { await load("proofs"); await load("finder_lr"); return (await call(slot, { op: "dig_lr", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) })).text; }),
+    interpBuild: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "interp_build", ...m, table: own(m.table) })).bytes; }, undefined, m.paths),
+    interpRow: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "table_interp", ...m, table: own(m.table) })).text; }, undefined, m.paths),
+    linkEvidence: m => submit(async (slot, load) => { await load("proofs"); const r = await call(slot, { op: "tp_link_evidence", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) }); slot.recycle = true; return r; }, undefined, m.paths),
+    tpPost: m => submit(async (slot, load) => { await load(m.kind === "network" ? "table" : "interp"); return (await call(slot, { op: "tp_post", ...m, tp: own(m.tp), table: m.table && own(m.table), rules: m.rules && own(m.rules) })).text; }, undefined, m.paths),
+    linkInterp: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "tp_link_interp", ...m, table: own(m.table) })).bytes; }, undefined, m.paths),
+    digLr: m => submit(async (slot, load) => { await load("proofs"); await load("finder_lr"); return (await call(slot, { op: "dig_lr", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) })).text; }, undefined, m.paths),
     ident: (mod, op, m, full) => submit(async (slot, load) => { await load(mod); const r = await call(slot, { op, ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v instanceof Uint8Array || v instanceof ArrayBuffer ? own(v) : v])) }); return full ? r : r.text; }, undefined, m.paths || m.path),   // flow-web-ident.js: flow_ms2 (`proofs`), flow_formula_ms2, flow_level (`attributio_ms2`), table_match_rows (`table`)
   };
 }

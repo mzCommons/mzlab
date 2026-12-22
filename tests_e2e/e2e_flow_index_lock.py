@@ -77,7 +77,7 @@ CHECK = """async () => {
     const [first] = await pool.detectAll([files[0]], "{}");
     const parallel = !finished;
     const [second] = await queued;
-    const products = (parent, paths) => pool.ident("interp","tp_link_interp",{parent,paths,table:new Uint8Array(1)},true).then(r=>Array.from(r.bytes));
+    const products = (parent, paths) => pool.linkInterp({parent,paths,table:new Uint8Array(1)}).then(r=>Array.from(r));
     const pending = products("hold",files.map(f=>f.path));
     const readOnly = await Promise.race([opened,pending]);
     const reversed = products("next",[files[1].path,files[0].path,files[1].path]);
