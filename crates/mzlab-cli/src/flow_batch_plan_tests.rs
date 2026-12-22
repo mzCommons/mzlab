@@ -52,11 +52,11 @@ fn the_plan_of_the_user_gives_the_table_of_its_own_values() {
 #[test]
 fn the_sample_list_beside_the_plan_is_the_one_that_runs() {
     let root = dir("own_samples");
-    let plan = plan_file(&root, &[], |s| s.replacen("\"blank\"", "\"control\"", 1));
+    let plan = plan_file(&root, &[], |s| s.replacen("\"blank\"", "\"dark\"", 1));
     let (code, doc) = batch(&root, &series(), "out", &["--plan", &plan]);
     assert_eq!(code, 0, "{doc:?}");
     let files = group(&doc).get("files").unwrap().arr();
-    assert_eq!(text(&files[0], "role"), Some("control"));
+    assert_eq!(text(&files[0], "role"), Some("dark"));
     let ran = std::fs::read(root.join("out/g1/samples.json")).unwrap();
     assert_eq!(ran, std::fs::read(root.join("mine/samples.json")).unwrap());
     let _ = std::fs::remove_dir_all(&root);
