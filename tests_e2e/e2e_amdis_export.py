@@ -61,6 +61,18 @@ try:
             assert d.value.suggested_filename.endswith("_amdis.msp"), d.value.suggested_filename
             assert t.startswith("Name: Peak A\nRT: ") and "Num Peaks: " in t and "; " in t, t[:300]
         step("one integrated peak of the EI file: the AMDIS library is downloaded", writes_the_library)
+        def follows_the_name():
+            # an LC file opened after the EI one takes its place once that one is removed and its storage freed
+            synth.write_full(D / "lc_after.mzML", 5)
+            pg.set_input_files("#pick", str(D / "lc_after.mzML"))
+            pg.wait_for_function("E.files.some(f => !f.gone && /lc_after/.test(f.file)) && !OPENNOW.busy()", timeout=120000)
+            pg.evaluate("window.dispatchEvent(new CustomEvent('mzlab-index', { detail: { name: 'x' } }))")
+            pg.wait_for_function("EI_FILES.any()", timeout=60000)
+            pg.evaluate("(async () => { const r = fileRemoval(E.files.find(f => /gcsynth/.test(f.file))); r.take(); await r.free(); await reindexAfterFree(); })()")
+            pg.wait_for_function("E.files.length && /lc_after/.test(E.files.find(f => f.k === 0).file)", timeout=60000)
+            pg.evaluate("E.files[0].vis = true")
+            assert not pg.evaluate("EI_FILES.any()"), "the file that took the place of the EI one is not EI"
+        step("the EI file removed: the file that takes its place is not taken for EI", follows_the_name)
         b.close()
 finally:
     srv.terminate()

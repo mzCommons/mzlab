@@ -114,6 +114,27 @@ fn the_maps_and_the_atoms_each_sum_to_one_and_the_picture_follows_the_drawing() 
 }
 
 #[test]
+fn atoms_that_would_cover_each_other_are_set_apart_by_a_tilt() {
+    // 2-acetoxybenzoic acid: seen on its widest face, a carbonyl oxygen lies on the ester oxygen (0.4 angstrom).
+    let v = view(&serde_json::json!({
+        "schema": "fukui-drawn/1",
+        "el": [8, 6, 8, 6, 6, 6, 6, 6, 6, 8, 6, 6, 8, 1, 1, 1, 1, 1, 1, 1, 1],
+        "charge": vec![0; 13],
+        "bonds": [0, 1, 1, 1, 2, 2, 1, 3, 1, 3, 4, 4, 3, 8, 4, 4, 5, 4, 5, 6, 4, 6, 7, 4, 7, 8, 4, 8, 9, 1, 9, 10, 1, 10, 11, 1, 10, 12, 2, 0, 13, 1, 4, 14, 1, 5, 15, 1, 6, 16, 1, 7, 17, 1, 11, 18, 1, 11, 19, 1, 11, 20, 1],
+        "xy": [0.469, -2.6725, 1.5826, -1.6676, 3.0097, -2.1295, 1.2691, -0.2007, 2.3827, 0.8043, 2.0691, 2.2711, 0.642, 2.733, -0.4715, 1.7281, -0.158, 0.2612, -1.2716, -0.7438, -2.6987, -0.2818, -3.8123, -1.2868, -3.0122, 1.185],
+    }));
+    let p: Vec<_> = (0..13).map(|i| place(&v, i)).collect();
+    let mut near = f64::INFINITY;
+    for i in 0..13 {
+        for k in 0..i {
+            near = near.min((p[i][0] - p[k][0]).hypot(p[i][1] - p[k][1]));
+        }
+    }
+    assert!(near > 0.7, "{near}");
+    assert!((total(&v, "f_minus") - 1.0).abs() < 0.01);
+}
+
+#[test]
 fn a_3d_record_keeps_its_distances_and_the_indices_of_the_fixed_geometry() {
     let el = [8u8, 1, 1];
     let xyz = [

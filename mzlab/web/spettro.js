@@ -56,7 +56,7 @@ function measClear(p) { COMMANDS.run("spec.ruler", p, () => { p.meas = null; p.r
 // Adduct exchanges between two peaks: the short symbol on the chart, the full form in the tooltip. One list for the spectrum ruler and the map (mappa.js).
 const AD_PAIRS = /** @type {Record<string, [number, string, string][]>} */ ({
   positive: [[21.9819, "Na⁺/H⁺", "[M+Na]⁺ / [M+H]⁺"], [17.0265, "NH₄⁺/H⁺", "[M+NH₄]⁺ / [M+H]⁺"], [37.9559, "K⁺/H⁺", "[M+K]⁺ / [M+H]⁺"]],
-  negative: [[35.9767, "[M+Cl]⁻/[M−H]⁻", "[M+Cl]⁻ / [M−H]⁻"], [45.9929, "[M+HCOO]⁻/[M−H]⁻", "[M+HCOO]⁻ / [M−H]⁻"]]
+  negative: [[35.9767, "[M+Cl]⁻/[M−H]⁻", "[M+Cl]⁻ / [M−H]⁻"], [46.0055, "[M+HCOO]⁻/[M−H]⁻", "[M+HCOO]⁻ / [M−H]⁻"]]
 });
 /** @param {number} dm difference in m/z @param {boolean} hr @param {string=} polarity "positive" | "negative" | unknown (then the positive list, as the map always did) */
 function adductPair(dm, hr, polarity) {
@@ -219,7 +219,7 @@ function drawWindow(p, g, X, d0, f, H) {
     J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
     return;
   }
-  if (j && j.prec > 0) p._prec = j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  if (j && j.prec > 0) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
   if (!j || j.lo == null || j.hi == null) return;
   p._win = j;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);

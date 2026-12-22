@@ -270,6 +270,26 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     ])
 }
 
+/// A triple-quadrupole `.lcd` of three records with two transitions, the second record at the ceiling of the detector: the instrument sets the top bit of
+/// the counts and the top bit of the TIC.
+pub fn lcd_tlm_marked() -> Vec<u8> {
+    let (mut raw, mut idx) = (Vec::new(), Vec::new());
+    for (i, y) in [900u32, 5000 | 1 << 31, 1100].into_iter().enumerate() {
+        idx.extend(u32s(&[0, i as u32, raw.len() as u32, 0, 0, 0]));
+        raw.extend(tlm_record(
+            1,
+            false,
+            &[(17610, 15910, y), (20050, 10020, 7)],
+        ));
+    }
+    ole(&[
+        ("TLM Raw Data/MS Raw Data", raw),
+        ("TLM Raw Data/Spectrum Index", idx),
+        ("TLM Raw Data/Retention Time", u32s(&[0, 600, 1200])),
+        ("TLM Raw Data/TIC Data", u64s(&[907, 5007 | 1 << 63, 1107])),
+    ])
+}
+
 /// A triple-quadrupole `.lcd` of `n` cycles of three events that measure one transition (300.1 > 150.2): events 1 and 2 positive (event 1 has it twice, at two
 /// collision energies), event 3 negative.
 pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
@@ -302,12 +322,12 @@ pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
 
 /// An LCMS-2020 `.lcd` of four records: a positive scan, a negative one, one whose intensities need 4 bytes (width code 1), and a profile scan.
 pub fn lcd2020_kinds() -> Vec<u8> {
-    let head = |flags: u8, code: u16, npk: u16, bytes: u32| {
+    let head = |flags: u8, code: u16, npk: u16, samples: u32| {
         let mut r = vec![0u8; 64];
         r[44] = flags;
         r[52..54].copy_from_slice(&code.to_le_bytes());
         r[54..56].copy_from_slice(&npk.to_le_bytes());
-        r[60..64].copy_from_slice(&bytes.to_le_bytes());
+        r[60..64].copy_from_slice(&samples.to_le_bytes());
         r
     };
     let mut raw = Vec::new();
@@ -325,7 +345,7 @@ pub fn lcd2020_kinds() -> Vec<u8> {
         }
     }
     off.push(raw.len() as u32);
-    raw.extend(head(0x51, 0, 0, 200));
+    raw.extend(head(0x51, 0, 0, 100));
     raw.extend(vec![1u8; 200]);
     ole(&[
         ("Mass Raw Data/MS Raw Data", raw),

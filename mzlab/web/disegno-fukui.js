@@ -26,7 +26,7 @@ let box = /** @type {HTMLElement | null} */ (null), timer = 0;
 /** The export: how it was computed, then one line per atom, hydrogens included; plain numbers, the sign kept. @param {View} v */
 export function fukuiCsv(v) {
   const shape = v.geometry === "file" ? "3D file of the user" : `3D shape made by mzLab (lowest GFN2-xTB energy of ${v.conformers} conformers)`;
-  const head = `# mzLab ${v.schema}; ${v.method}; ${v.engine}; ${v.solvent === "water" ? "implicit water" : "gas phase"}; ${shape}; vertical N, N+1, N-1`;
+  const head = `# mzLab ${v.schema}; ${v.method}; ${v.engine}; ${v.solvent === "water" ? "implicit water" : "gas phase"}; ${shape}; vertical N, N+1, N-1${unbound(v) ? "; the ion with one more electron is not stable" : ""}`;
   return [head, "atom,element,f_minus,f_plus,f_zero,charge,x_angstrom,y_angstrom,z_angstrom",
     ...v.atoms.map(a => [a.i + 1, a.el, a.f_minus, a.f_plus, a.f_zero, a.q, a.x, a.y, a.z].join(","))].join("\n") + "\n";
 }
@@ -34,6 +34,8 @@ export function fukuiCsv(v) {
 const heavyAtoms = (/** @type {string} */ molfile) => { const n = parseInt((molfile.split("\n")[3] || "").slice(0, 3), 10); return n || Number(/V30 COUNTS (\d+)/.exec(molfile)?.[1]) || 0; };
 const phase = (/** @type {View} */ v) => t(v.solvent === "water" ? "draw.fukui.inWater" : "draw.fukui.inGas", { method: v.method });
 const shapeText = (/** @type {View} */ v) => (v.geometry === "file" ? t("draw.fukui.shapeFile", { name: S.own?.name || "" }) : t("draw.fukui.shapeMade", { n: v.conformers }));
+/** the three energies are of N, N-1 and N+1 electrons */
+const unbound = (/** @type {View} */ v) => v.energy_eh[2] > v.energy_eh[0];
 const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (box).querySelector(s));
 
 function segment(/** @type {string} */ name, /** @type {string} */ label, /** @type {[string, string, string][]} */ items, /** @type {string} */ on) {
@@ -84,7 +86,7 @@ function paint() {
   $("#fk-out").hidden = !v;
   $("#fk-water").textContent = t(S.water ? "draw.fukui.useGas" : "draw.fukui.useWater");
   $("#fk-own").textContent = t(S.own ? "draw.fukui.useDrawing" : "draw.fukui.useFile");
-  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", covered(v) ? t("draw.fukui.covered") : ""].filter(Boolean).join(" ") : "";
+  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", covered(v) ? t("draw.fukui.covered") : "", S.index !== "f_minus" && unbound(v) ? t("draw.fukui.unbound") : ""].filter(Boolean).join(" ") : "";
   if (!v) return;
   const top = highest(v, S.index), scale = scaleOf(v, S.mode), css = scaleCss(scale);
   const atoms = top.map(a => `${a.el}${a.i + 1} ${signed(a[S.index], 3)}`).join(", ");

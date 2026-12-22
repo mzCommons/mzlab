@@ -96,6 +96,9 @@ with sync_playwright() as pw:
         def own():
             pg.set_input_files("#fk-file", str(tmp / "w.sdf")); wait_for_js(pg, DONE + " && document.querySelector('#fk-meta').textContent.includes('w.sdf')", 120000)
             assert len(top_atoms(pg)) == 1 and top_atoms(pg)[0].startswith("O1"), top_atoms(pg)
+            assert "not stable" not in pg.inner_text("#fk-meta")
+            pg.check("input[name=fk-index][value=f_plus]", force=True); assert "not stable" in pg.inner_text("#fk-meta"), "water does not hold one more electron"
+            pg.check("input[name=fk-index][value=f_minus]", force=True)
             pg.set_input_files("#fk-file", str(tmp / "flat.sdf")); wait_for_js(pg, "document.querySelector('#fk-state').classList.contains('bad')", 60000)
             assert "3D" in pg.inner_text("#fk-state") and not pg.is_visible("#fk-out"), "a refused file leaves no number"
             pg.click("#fk-own"); wait_for_js(pg, DONE, 60000); assert top_atoms(pg)[0].startswith("O1") and len(top_atoms(pg)) == 3

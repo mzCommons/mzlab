@@ -277,7 +277,7 @@ impl Reader for Centroidato {
         self.l.dad_wavelength(c, nm0, nm1)
     }
     #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { self.l.dad_propose(c, rt0, rt1) }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.l.dad_data(c)
     }

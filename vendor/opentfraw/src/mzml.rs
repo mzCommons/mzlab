@@ -317,29 +317,22 @@ pub fn scan_metadata_with(
                     },
                 )
             });
-            // an MSn chain (two or more steps, not simultaneous): the trailer's monoisotopic m/z and charge are its first step's, not the final one's
+            // an MSn chain (two or more steps, not simultaneous): the trailer's charge is the final step's (in MS3 runs it differs from the charge the
+            // MS2 of the first step has), unless its monoisotopic m/z fits only the first step
             let msn_chain = reactions.len() >= 2 && !reactions.iter().any(|r| r.multiple);
             // the selected ion is the trailer's monoisotopic m/z when it lies where the window could have taken it from, else the target
-            let sm = if msn_chain {
-                tm
+            let width = if msn_chain {
+                reactions.last().and_then(|r| r.isolation_width)
             } else {
-                let kept = mono.filter(|&m| plausible_selected_ion(m, tm, iw, ch));
-                selected_ion_rejected = mono.is_some() && kept.is_none();
-                kept.or(tm)
+                iw
             };
-            let final_charge = if msn_chain { None } else { ch };
-            if msn_chain {
-                if let Some(first) = reactions.first_mut() {
-                    first.selected_mz = mono
-                        .filter(|&m| plausible_selected_ion(m, Some(first.precursor_mz), None, ch));
-                    selected_ion_rejected = mono.is_some() && first.selected_mz.is_none();
-                    first.charge = ch;
-                }
-            }
+            let (sm, final_charge, rejected) =
+                place_ion(&mut reactions, msn_chain, mono, ch, tm, width);
+            selected_ion_rejected = rejected;
             PrecursorInfo {
                 target_mz: tm,
                 selected_mz: sm,
-                isolation_width: iw_shown,
+                isolation_width: if msn_chain { width } else { iw_shown },
                 charge: final_charge,
                 collision_energy: ae,
                 ce_is_nce: ae_is_nce,
@@ -453,6 +446,32 @@ pub fn plausible_selected_ion(
     let isotopes = 3.0 * 1.003_355 / f64::from(z.unwrap_or(1).max(1));
     let d = mono - t;
     d.abs() <= half + 0.01 || (d < 0.0 && -d <= half + isotopes + 0.01)
+}
+
+/// Gives the trailer's monoisotopic m/z `mono` and charge `ch` to the step of `steps` they belong to: the final one, or the first of a `chain` when the
+/// m/z fits only that. Returns the selected ion and the charge of the final step, and whether `mono` fits no step.
+fn place_ion(
+    steps: &mut [crate::reaction::ReactionInfo],
+    chain: bool,
+    mono: Option<f64>,
+    ch: Option<i32>,
+    target: Option<f64>,
+    width: Option<f64>,
+) -> (Option<f64>, Option<i32>, bool) {
+    let kept = mono.filter(|&m| plausible_selected_ion(m, target, width, ch));
+    let rejected = mono.is_some() && kept.is_none();
+    if let (true, [first, .., last]) = (chain, steps) {
+        let (t, w) = (Some(first.precursor_mz), first.isolation_width);
+        let fits = |&m: &f64| plausible_selected_ion(m, t, w, ch);
+        if let Some(m) = mono.filter(|_| rejected).filter(fits) {
+            first.selected_mz = Some(m);
+            first.charge = ch;
+            return (target, None, false);
+        }
+        last.selected_mz = kept;
+        last.charge = ch;
+    }
+    (kept.or(target), ch, rejected)
 }
 
 /// Extract a single spectrum's record from `raw` at scan-index `idx`
@@ -1469,6 +1488,53 @@ where
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    #[test]
+    fn the_trailer_charge_goes_to_the_final_step_unless_its_ion_is_the_first() {
+        let steps = |isolation_width| {
+            [800.0, 500.0].map(|precursor_mz| crate::reaction::ReactionInfo {
+                precursor_mz,
+                isolation_width,
+                ..Default::default()
+            })
+        };
+        let place_in = |width, mono| {
+            let mut s = steps(width);
+            let got = place_ion(&mut s, true, mono, Some(2), Some(500.0), Some(2.0));
+            (got, s.map(|r| (r.selected_mz, r.charge)))
+        };
+        let place = |mono| place_in(Some(2.0), mono);
+        let last = Some(2);
+        assert_eq!(
+            place(None),
+            ((Some(500.0), last, false), [(None, None), (None, last)])
+        );
+        assert_eq!(
+            place(Some(499.5)),
+            (
+                (Some(499.5), last, false),
+                [(None, None), (Some(499.5), last)]
+            )
+        );
+        assert_eq!(
+            place(Some(799.5)),
+            (
+                (Some(500.0), None, false),
+                [(Some(799.5), last), (None, None)]
+            )
+        );
+        // above the target of the first step: only its own width says that the ion is inside its window
+        assert_eq!(
+            place(Some(800.5)),
+            (
+                (Some(500.0), None, false),
+                [(Some(800.5), last), (None, None)]
+            )
+        );
+        assert!(place_in(None, Some(800.5)).0 .2);
+        // an ion of neither step is dropped and said
+        assert!(place(Some(650.0)).0 .2);
+    }
 
     #[test]
     fn every_registry_model_has_its_own_term_or_is_a_listed_family_name() {

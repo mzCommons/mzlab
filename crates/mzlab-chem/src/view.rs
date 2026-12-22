@@ -21,6 +21,8 @@ const ROUNDS: u64 = 4;
 /// Step of the map and of the sum across it, and the margin around the atoms (angstrom).
 const STEP: f64 = 0.25;
 const MARGIN: f64 = 3.0;
+/// Two atoms nearer than this in the picture hide each other (angstrom).
+const CLEAR: f64 = 0.9;
 
 /// The request as numbers. `xyz` is empty for a drawing.
 struct Input {
@@ -204,6 +206,42 @@ impl Input {
             let d: [f64; 3] = std::array::from_fn(|k| p[k] - mean[k]);
             *p = [u, v, w].map(|a| d[0] * a[0] + d[1] * a[1] + d[2] * a[2]);
         }
+        self.tilt(&used);
+    }
+
+    /// Two atoms one above the other hide each other's value: the picture is then tilted, as little as it takes, up to 40 degrees around x and y.
+    fn tilt(&mut self, used: &[usize]) {
+        // Half-angle tangents: an exact rotation without sines.
+        let turned = |p: &[f64; 3], a: i32, b: i32| {
+            let [(sa, ca), (sb, cb)] = [a, b].map(|k| {
+                let t = f64::from(k) * 0.09;
+                (2.0 * t / (1.0 + t * t), (1.0 - t * t) / (1.0 + t * t))
+            });
+            let (y, z) = (p[1] * ca - p[2] * sa, p[1] * sa + p[2] * ca);
+            [p[0] * cb + z * sb, y, z * cb - p[0] * sb]
+        };
+        let hidden = |a: i32, b: i32| {
+            let at: Vec<_> = used.iter().map(|&i| turned(&self.m.xyz[i], a, b)).collect();
+            let mut sum = 0.0;
+            for (i, p) in at.iter().enumerate() {
+                for q in &at[..i] {
+                    let (x, y) = (p[0] - q[0], p[1] - q[1]);
+                    sum += (CLEAR - (x * x + y * y).sqrt()).max(0.0);
+                }
+            }
+            sum
+        };
+        let mut best = (hidden(0, 0), 0, 0);
+        if best.0 > 0.0 {
+            for (a, b) in (-4..=4).flat_map(|a| (-4..=4).map(move |b| (a, b))) {
+                let cost = hidden(a, b) + 0.01 * f64::from(a * a + b * b);
+                if cost < best.0 {
+                    best = (cost, a, b);
+                }
+            }
+            let (_, a, b) = best;
+            self.m.xyz.iter_mut().for_each(|p| *p = turned(p, a, b));
+        }
     }
 
     fn grid(&self) -> Grid {
@@ -265,15 +303,10 @@ pub fn fukui_view_json(request: &str) -> Result<String> {
         }
         o.raw("}");
     }
-    o.raw("],\"bonds\":[");
-    for (k, b) in m.bonds.iter().enumerate() {
-        o.raw(if k > 0 { ",[" } else { "[" }).int(b.0 as i64);
-        o.raw(",")
-            .int(b.1 as i64)
-            .raw(",")
-            .int(i64::from(b.2))
-            .raw("]");
-    }
+    bonds(&mut o, m);
+    o.raw("],\"energy_eh\":[").num(round(n.energy, 8));
+    o.raw(",").num(round(c.energy, 8));
+    o.raw(",").num(round(a.energy, 8));
     o.raw("],\"map\":{\"unit\":\"e/A2\",\"step\":").num(STEP);
     o.raw(",\"nx\":").int(g.n[0] as i64);
     o.raw(",\"ny\":").int(g.n[1] as i64);
@@ -303,3 +336,16 @@ const ATOM_KEYS: [&str; 7] = [
     ",\"f_zero\":",
     ",\"f_minus\":",
 ];
+
+/// Rows atom, atom, order (4 = aromatic).
+fn bonds(o: &mut Out, m: &Mol3d) {
+    o.raw("],\"bonds\":[");
+    for (k, b) in m.bonds.iter().enumerate() {
+        o.raw(if k > 0 { ",[" } else { "[" }).int(b.0 as i64);
+        o.raw(",")
+            .int(b.1 as i64)
+            .raw(",")
+            .int(i64::from(b.2))
+            .raw("]");
+    }
+}

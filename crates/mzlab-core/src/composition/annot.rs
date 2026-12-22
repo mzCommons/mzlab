@@ -75,9 +75,9 @@ pub struct Peak {
     pub truncated: bool,
 }
 
-/// Valence of the elements the DBE is defined for.
+/// Valence of the elements the DBE is defined for; an isotope (`13C`) has the one of its element.
 fn valence(e: &str) -> Option<i64> {
-    Some(match e {
+    Some(match e.trim_start_matches(|c: char| c.is_ascii_digit()) {
         "C" | "Si" => 4,
         "N" | "P" | "B" => 3,
         "O" | "S" | "Se" | "Zn" | "Mn" => 2,

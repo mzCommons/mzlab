@@ -2,6 +2,12 @@
 //! `Spectrum Index`, each a header and `npk` points of a `u16` m/z (m/z × 20) and an intensity of `w` little-endian bytes. A `.qgd` MRM record has two `u16` before the intensity: Q1 and Q3
 //! (both × 20). The layout is read from the files (docs/agenti/shimadzu.md); a record whose length is not `head + npk × size` is not decoded.
 
+/// The counts of a 4-byte intensity. The top bit is a mark of the instrument: in the MRM of a triple quadrupole it sits on the points at and near the
+/// ceiling of the detector. Without it the points add up to the TIC.
+pub(super) const COUNTS: u32 = 0x7FFF_FFFF;
+/// The counts of a value of `TIC Data`: the TIC of a record with a marked point carries the mark in its own top bit.
+pub(super) const TIC_COUNTS: u64 = u64::MAX >> 1;
+
 /// The widest intensity (bytes) a record may use.
 const W_MAX: usize = 8;
 
@@ -102,14 +108,14 @@ pub(super) fn lc_polarity(r: &[u8]) -> i8 {
     }
 }
 
-/// A profile scan of `Mass Raw Data`: no points, a stream of `u16` samples after the head whose length in bytes is the `u32` at 60. The record does not
+/// A profile scan of `Mass Raw Data`: no points, `u16` samples after the head, their number in the `u32` at 60. The record does not
 /// say the m/z of the first sample, so it is counted and not read.
 pub(super) fn is_profile(r: &[u8]) -> bool {
     let len = r.get(60..64).and_then(|b| b.try_into().ok());
     r.get(44).is_some_and(|b| b & LC_PROFILE != 0)
         && len.is_some_and(|b| {
             let n = u32::from_le_bytes(b) as usize;
-            n > 0 && n.is_multiple_of(2) && n.checked_add(64) == Some(r.len())
+            n > 0 && n.checked_mul(2).and_then(|b| b.checked_add(64)) == Some(r.len())
         })
 }
 
@@ -140,9 +146,8 @@ pub(super) fn point(r: &[u8], f: &Shape, j: usize) -> (u16, Option<u16>, u64) {
     for (i, b) in r.get(y0..y0 + f.w).unwrap_or(&[]).iter().enumerate() {
         y |= u64::from(*b) << (8 * i);
     }
-    // the top bit of a 4-byte intensity is a mark, not counts: without it the points add up to the TIC and equal msconvert
     if f.w == 4 {
-        y &= 0x7FFF_FFFF;
+        y &= u64::from(COUNTS);
     }
     (a, q3, y)
 }

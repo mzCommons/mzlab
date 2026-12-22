@@ -5,7 +5,7 @@
 
 /** @typedef {{ i: number, el: string, x: number, y: number, z: number, q: number, f_plus: number, f_zero: number, f_minus: number }} Atom */
 /** @typedef {{ unit: string, step: number, nx: number, ny: number, x0: number, y0: number, f_plus: number[], f_minus: number[] }} DensityMap */
-/** @typedef {{ schema: string, engine: string, method: string, solvent: string, geometry: string, conformers: number, open_stereo: number, atoms: Atom[], bonds: [number, number, number][], map: DensityMap }} View */
+/** @typedef {{ schema: string, engine: string, method: string, solvent: string, geometry: string, conformers: number, open_stereo: number, atoms: Atom[], bonds: [number, number, number][], energy_eh: [number, number, number], map: DensityMap }} View */
 /** @typedef {"f_minus" | "f_plus" | "f_zero"} Index */
 /** @typedef {"density" | "atoms"} Mode */
 

@@ -33,6 +33,7 @@ I18N.add("en", {
   "draw.fukui.shapeFile": "3D shape from {name}.",
   "draw.fukui.openStereo": "Stereo not drawn at {n} sites: mzLab chose one form.",
   "draw.fukui.covered": "The molecule is not flat: some atoms cover others in the picture.",
+  "draw.fukui.unbound": "The ion with one more electron is not stable in this calculation: read f⁺ and f⁰ with care.",
   "draw.fukui.useWater": "Use water",
   "draw.fukui.useGas": "Use gas phase",
   "draw.fukui.useFile": "Use my 3D file…",

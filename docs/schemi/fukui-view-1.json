@@ -14,6 +14,7 @@
     "open_stereo",
     "atoms",
     "bonds",
+    "energy_eh",
     "map"
   ],
   "properties": {
@@ -101,6 +102,15 @@
         },
         "description": "atom, atom, order (4 = aromatic)"
       }
+    },
+    "energy_eh": {
+      "description": "Total energies in hartree of N, N-1 and N+1 electrons. The ion with one more electron is not stable when the third is above the first.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
     },
     "map": {
       "type": "object",
