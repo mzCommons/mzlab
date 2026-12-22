@@ -48,3 +48,24 @@ fn an_inflated_chunk_cannot_be_larger_than_its_size() {
             || inflate(&packed[..packed.len() / 2], 4096).unwrap().len() < 4096
     );
 }
+
+#[test]
+fn a_chunk_that_fails_its_checksum_is_an_error() {
+    // known sums of the algorithm, by hand: words 0x0102 0x0304, then with the odd byte 05 as the word 0x0500
+    assert_eq!(fletcher32(&[1, 2, 3, 4]), 0x0508_0406);
+    assert_eq!(fletcher32(&[1, 2, 3, 4, 5]), 0x0e0e_0906);
+    for n in [0usize, 1, 7, 720, 721, 5000] {
+        let data: Vec<u8> = (0..n).map(|i| (i * 37 % 251) as u8).collect();
+        let sum = fletcher32(&data).to_le_bytes();
+        let good = [&data[..], &sum].concat();
+        assert_eq!(verified(good.clone()).unwrap(), data, "{n} bytes");
+        let swapped = [&data[..], &[sum[1], sum[0], sum[3], sum[2]]].concat();
+        assert_eq!(verified(swapped).unwrap(), data, "old library, {n} bytes");
+        for at in [0, n / 2, n, n + 3] {
+            let mut b = good.clone();
+            b[at] ^= 0x10;
+            assert_eq!(verified(b).unwrap_err().key, "err.file.zlib", "{n}, {at}");
+        }
+    }
+    assert!(verified(vec![0; 3]).is_err());
+}

@@ -105,6 +105,7 @@ export class SiteClient {
     const f = document.createElement("iframe");
     f.src = new URL("./trasporto.html", import.meta.url).href; f.title = title; f.className = "llm-frame";
     f.setAttribute("style", "width:100%;height:150px;border:1px solid var(--line);border-radius:6px;background:var(--panel)");
+    // every load, not only the first: the Flow panel moves the box of the demo, and a moved iframe starts again without its labels and its port
     f.addEventListener("load", () => {
       if (this.frame !== f) return;
       const ch = new MessageChannel();
@@ -114,7 +115,7 @@ export class SiteClient {
       /** @type {Window} */ (f.contentWindow).postMessage({ op: "init", provider: p.id, local: p.local, owner, labels }, location.origin, [ch.port1]);
       this.readyProvider = p.id;
       for (const finish of this.waiting.values()) finish(false);
-    }, { once: true });
+    });
     this.frame = f;
     box.appendChild(f);
   }

@@ -885,6 +885,10 @@ impl RawFileReader {
         }
         reader.check_guessed_layout(&mut source)?;
         reader.check_event_coherence();
+        if reader.flat_peaks && reader.device_family != crate::device::DeviceFamily::SingleQuad {
+            let srm = reader.srm_run();
+            reader.scan_events.drop_default_srm_energy(srm);
+        }
         if reader.num_scans == 0 {
             let (traces, _) = reader.analog_traces_counted(&mut source);
             if traces.is_empty() && !matches!(reader.pda_field(&mut source), Ok(Some(_))) {

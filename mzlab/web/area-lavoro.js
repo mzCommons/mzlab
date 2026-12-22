@@ -12,7 +12,9 @@ const SHEETLBL = {
     tg.dataset.lbl = "1";      // from now on .tl holds the label (app.css shows .tln before)
     tg.style.minInlineSize = narrow ? "10em" : "";      // «Files (N)» (Data) and «Hide/Show panels» (Drawing) differ in width: the button, and the tabs after it, stay put between the two views
     if (!narrow || S.view !== "data") { delete tg.dataset.sheet; return false; }
-    const txt = I18N.t("cmd.panel.files", { n: ST.files.length });
+    // the list is closed at this width: the button tells how far the first files have got
+    const busy = !S.sess && typeof PROGRESSO !== "undefined" && PROGRESSO.busy();
+    const txt = busy ? I18N.t("cmd.panel.filesBusy", { pc: PROGRESSO.state().pc }) : I18N.t("cmd.panel.files", { n: ST.files.length });
     delete tl.dataset.i18n; tl.textContent = txt; tg.dataset.sheet = "1";
     return true;
   },
@@ -20,6 +22,7 @@ const SHEETLBL = {
 };
 // a turn of the tablet or a resize across 900 px: the label (and the minimum width) of the toggle follow at once, not at the next view change
 if (typeof matchMedia === "function") matchMedia("(max-width:899.98px)").addEventListener("change", () => SHEETLBL.refresh());
+if (typeof PROGRESSO !== "undefined") PROGRESSO.subscribe(() => { if (!S.sess) SHEETLBL.refresh(); });
 const workQ = (/** @type {string} */ s) => /** @type {HTMLElement & { disabled: boolean }} */ (document.querySelector(s));
 // every panel was closed with the X of the toolbar: the files stay ticked but the landing shows until a panel or a file is opened again
 let closedAll = false;
@@ -38,7 +41,7 @@ function workState() {
 // rows of the sample table that are not removed files (a removed file keeps its row unticked until its notice closes: all removed = the landing)
 function workRows(/** @type {FileAperto[]} */ fs) {
   const src = (/** @type {FileAperto} */ f) => String(f.file).split("#")[0];
-  const gone = new Set(fs.filter(f => f.gone).map(src)), open = new Set(fs.filter(f => !f.gone).map(src));
+  const gone = new Set(fs.filter(f => f.gone).map(src)), open = new Set(fs.filter(f => !f.gone && !f._pre).map(src));
   return ST.files.some((/** @type {FileRiga} */ r) => open.has(r.name) || !gone.has(r.name));
 }
 
@@ -60,7 +63,7 @@ let openedData = NOMI.get("opening.imported") === "1";
 function syncWork(/** @type {boolean} */ force = false) {
   SHEETLBL.refresh();
   const w = workState(), ws = workQ("#v-workspace"), up = UPBUSY > 0 || OPENNOW.busy() > 0;
-  const none = typeof E === "undefined" || !E.files.some((/** @type {FileAperto} */ f) => !f.gone), tab = up || !none, sig = [w, none, up, !!S.sess, tab, workRows(typeof E !== "undefined" ? E.files : [])].join();
+  const none = typeof E === "undefined" || !E.files.some((/** @type {FileAperto} */ f) => !f.gone && !f._pre), tab = up || !none, sig = [w, none, up, !!S.sess, tab, workRows(typeof E !== "undefined" ? E.files : [])].join();
   // the card of the manual integrations follows the state written here (integrazioni-manuali.js); the provisional TIC of a first loading too (tic-provvisorio.js)
   const simtab = () => { /** @type {any} */ (window).MANINT?.sync(); /** @type {any} */ (window).TICPROV?.sync(); };
   if (sig === _workSig && !force) { simtab(); syncLeaf(none && !up); return; }

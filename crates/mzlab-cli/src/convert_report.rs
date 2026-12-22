@@ -509,7 +509,7 @@ pub(crate) fn failure(n: &[usize; 4], message: String, hint: &str) -> Box<crate:
 /// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 2) when the file cannot be written.
 pub(crate) fn write_report(path: Option<&Path>, items: &[Item], out: &Path) -> Option<Outcome> {
     let path = path?;
-    let e = std::fs::write(path, report(items, out, false)).err()?;
+    let e = crate::emit::write_whole(path, report(items, out, false).as_bytes()).err()?;
     Some(fail(
         2,
         &format!("{}: {e}", path.display()),
