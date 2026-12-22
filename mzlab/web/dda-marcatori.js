@@ -193,7 +193,7 @@ function autoPick(I, p, s2, d0, kids) {
   if (s2.ion != null || !(empty || s2.auto)) return;
   const D = I.ready(p.k); if (!D) return;
   if (kids.length) { I.selectMs2(s2, D.sid[kids[0]], { parent: false, zoom: false, auto: true }); return; }
-  if (s2.auto) { s2.sid = null; s2.auto = false; s2.title = "MS2"; drawSoon(s2); }
+  if (s2.auto) { Object.assign(s2, { sid: null, auto: false, title: "MS2", r0: null, r1: null }); ctl(s2); drawSoon(s2); }      // the header too: no ion and no time of the MS2 that went
 }
 /** The isolation window of the MS2 shown, as a band over the Full Scan of a DIA file (any scan: every cycle has the same windows).
  * @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} D @param {Bag} s2 */

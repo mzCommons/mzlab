@@ -46,6 +46,16 @@ try:
             wait_for_js(pg, f"(() => {{ const r = {box}.getBoundingClientRect(); return r.left >= 0 && r.right <= 820 && document.documentElement.scrollWidth <= 820; }})()", 5000)
             pg.context.close()
         step("a box open over a panel stays on the page when the tablet turns", popup)
+        def values():
+            """a tap leaves the line and the box of the values on the chart: they stand at a place of the old width"""
+            pg = page(820, 1180, "HRMS-0min.mzML", "HRMS-10min.mzML")
+            x, y = pg.evaluate("(() => { const r = E.panels.find(p => p.type === 'chrom').cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"); pg.touchscreen.tap(x, y)
+            shown = "E.panels.some(p => p.vl && !p.vl.hidden || p.tip && !p.tip.hidden)"
+            wait_for_js(pg, shown, 5000); hold(pg, 400); assert pg.evaluate(shown), "the values stay after the tap"
+            pg.set_viewport_size({"width": 1180, "height": 820}); hold(pg, 600)
+            assert not pg.evaluate(shown), "landscape: the line and the box are still at the old place"
+            pg.context.close()
+        step("the values of a tap leave the chart when the tablet turns", values)
         def gcms(w, h):
             pg = page(w, h, "GC-EI.mzML"); hold(pg, 500)
             assert pg.evaluate(FREE, "#sb-toggle"), f"Files is covered at {w} px"

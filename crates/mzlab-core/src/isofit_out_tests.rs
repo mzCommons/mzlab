@@ -238,3 +238,29 @@ fn a_multiply_protonated_ion_is_read_beyond_the_catalogue() {
     assert!((gap - 0.2).abs() < 0.01, "{gap}");
     assert!((v.get("score").unwrap().get("value").unwrap().f64().unwrap() - 1.0).abs() < 1e-9);
 }
+
+/// The pattern of C10H12Cl2N2O at unit resolution: the bar of M+1 is low beside the tall one of M+2.
+fn chlorinated(scale: f64) -> String {
+    let y = [1e6, 1.15e5, 6.4e5, 7.2e4, 1.04e5].map(|v| (v * scale).to_string());
+    format!(
+        "{{\"formula\":\"C10H12Cl2N2O\",\"adduct\":\"[M+H]+\",\"format\":\"svg\",\"mz\":[247.04,248.04,249.04,250.04,251.03],\"y\":[{}]}}",
+        y.join(",")
+    )
+}
+
+#[test]
+fn a_label_moved_beside_another_bar_is_tied_to_its_own() {
+    let svg = fit_text(&chlorinated(1.0)).unwrap();
+    let ties = svg.matches("stroke-width=\"0.7\"").count();
+    assert!(ties > 0 && svg.contains(">M+1 "), "{svg}");
+    let single = fit_text(&req(",\"format\":\"svg\"")).unwrap();
+    assert_eq!(single.matches("stroke-width=\"0.7\"").count(), 0);
+}
+
+#[test]
+fn the_intensity_axis_of_a_normalised_spectrum_names_its_real_top() {
+    let svg = fit_text(&chlorinated(1e-6)).unwrap();
+    let top = svg.split("text-anchor=\"end\"").nth(1).unwrap();
+    let top = &top[top.find('>').unwrap() + 1..top.find("</").unwrap()];
+    assert!(top.parse::<f64>().unwrap() > 1.05, "{top}");
+}

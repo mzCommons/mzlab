@@ -20,8 +20,9 @@ Structures can also be checked and labelled from the command line (`mzlab-cli mo
 
 ## Side cards
 
-The cards beside the editor work on the structure on the canvas, and each has a command in `mzlab-cli mol`. The ones you use now and then ("Labels", "Substructure search", "Drawing check" and "Stereodescriptors (CIP)") are in the Editor menu at the bottom of the panel, and in the command palette (Ctrl or Cmd K) while you draw:
+The cards beside the editor work on the structure on the canvas, and each has a command in `mzlab-cli mol`. Ctrl/⌘+B hides them, so the canvas takes the whole window, and brings them back. The cards you use now and then ("Labels", "Substructure search", "Drawing check" and "Stereodescriptors (CIP)") are in the Editor menu at the bottom of the panel, and in the command palette (Ctrl or Cmd K) while you draw:
 
 - [Check and stereodescriptors](draw-check.md): "Drawing check" and "Stereodescriptors (CIP)".
 - [Substructure search and evidence colors](draw-search.md): "Substructure search" and "Evidence colors".
 - [Cuts, mechanism and formula](draw-pieces.md): "Bond cuts" ("Fragments" tab), "Mechanism" ("Scheme" tab) and "Formula analysis" ("Structure" tab).
+- [Reactivity](draw-reactivity.md): where the molecule may react, with the Fukui indices.
