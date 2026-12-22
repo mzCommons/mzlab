@@ -330,6 +330,7 @@
   },
   "SITE-ZIP-LIB-ONCE": {
     "branch": "claude/site-zip-lib-once",
+    "checkout": "01d6a672eda04bca9341e7f651f5ec53",
     "created": 1797911248,
     "expires": 1797954448,
     "lease": 43200,
