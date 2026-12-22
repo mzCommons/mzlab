@@ -21,5 +21,5 @@ The UI reads the group table in OPFS using the existing table module. No new Was
 The result keeps engine order and displays one expanded signal at a time.
 
 The synthetic test in tests_e2e/e2e_flow_button.py isolates the interface from the engine; e2e_flow_nascosto.py checks the page, the canvas and the opt-out on the site.
-In the other tests a click on the Flow tab goes on to the canvas (`tests_e2e/lib_flow.py`); a test of the page clicks `#flow-start`.
+In the other tests a click on the Flow tab goes on to the canvas (`tests_e2e/lib_flow_page.py`); a test of the page clicks `#flow-start`.
 For batch parity use tests_e2e/e2e_flow_web_batch.py. The synthetic test does not exercise native storage.
