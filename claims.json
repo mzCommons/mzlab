@@ -494,6 +494,7 @@
   },
   "RAW-PROFILE-REPLICATES": {
     "branch": "claude/rest-figures-exports",
+    "checkout": "d4e771a7e2a649e1a88f2e7257195429",
     "created": 1797947670,
     "expires": 1797962070,
     "lease": 14400,
