@@ -327,6 +327,30 @@
     ],
     "seen": 1797911013
   },
+  "SITE-ZIP-LIB-ONCE": {
+    "branch": "claude/site-zip-lib-once",
+    "created": 1797911248,
+    "expires": 1797954448,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/release.yml",
+      "DOWNLOAD.md",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/libraries.md",
+      "docs/agenti/optimizations-tried.md",
+      "docs/agenti/release.md",
+      "tests/test_ci_pages_lib.py",
+      "tests/test_install_sh.py",
+      "tests/test_note_release.py",
+      "tests/test_package_indexes.py",
+      "tools/ci_pages_lib.py",
+      "tools/install.sh",
+      "tools/note_release.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1797911248
+  },
   "SW-CACHE-TEST-FLAKY": {
     "branch": "claude/sw-cache-test",
     "checkout": "9c5f4bf2d3a64dd0af0e16ace8b0b3f3",
