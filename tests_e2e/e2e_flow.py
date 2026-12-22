@@ -197,9 +197,11 @@ try:
             choose_table_during_refresh(pg)
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
             pg.click('.fln:has-text("Confidence level")')
-            assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 2, pg.inner_text(".fl-insp")
-            pg.click('.fl-fix:has-text("Molecular formulas")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 1")
+            assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 1, pg.inner_text(".fl-insp")
+            pg.click('.fl-fix:has-text("Match to library")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 0")
             assert "Remove" in pg.inner_text(".fl-insp")
+            # the fix is one change: Undo brings the need back, and the next step reads it in Issues
+            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
         step("canvas: a missing input is said on the card with a one-click fix; removing can be undone", needs_and_fix)
         def issues_and_hints():
             # after the previous step «Confidence level» still needs the library match: Issues lists it with its remedy; an estimated value says how and can be fixed; each step of the base has a «?» to the Theory

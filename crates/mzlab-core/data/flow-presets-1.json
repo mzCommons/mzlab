@@ -38,7 +38,7 @@
     {
       "id": "hrms",
       "title": "HRMS MS1 / DDA",
-      "doc": "High-resolution full-scan or data-dependent files: feature table with isotope and adduct groups; MS2 scans linked to their feature; library match only when a library is given. The noise floor, the minimum height and the m/z tolerances come from the files, never from a fixed instrument.",
+      "doc": "High-resolution full-scan or data-dependent files: feature table with isotope and adduct groups; MS2 scans linked to their feature; library match, with the level each name reaches, only when a library is given. The noise floor, the minimum height and the m/z tolerances come from the files, never from a fixed instrument.",
       "acquisition": ["full", "dda", "ms2-targeted"],
       "resolution": ["hr"],
       "steps": [
@@ -51,6 +51,7 @@
         {"id": "grp", "step": "features.group@1", "in": {"table": "gap.table"}},
         {"id": "lnk", "step": "features.ms2_link@1", "when": "ms2", "in": {"index": "idx.index", "table": "gap.table"}},
         {"id": "mat", "step": "table.match@1", "when": "ms2+library", "in": {"table": "gap.table", "samples": "@samples", "index": "idx.index", "library": "@libraries"}},
+        {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "@samples"}}
       ]
     },

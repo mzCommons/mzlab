@@ -66,6 +66,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
 | `--whole` | bool | every point, no cap |
+| `--id` | string | step or channel id |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--rt-ref` | string | RT reference |
 | `--background` | string | background SPEC |
