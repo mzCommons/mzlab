@@ -138,9 +138,9 @@ impl Transformation {
             self.map.iter().map(|m| (p(m.0), m.1.map(q))).collect();
         map.sortm_by_key(|m| m.0);
         let mut out = Transformation {
-            parent: parent.renumbered(&po)?.core_hash_hex(),
+            parent: parent.in_order(&po).core_hash_hex(),
             product: match (product, &qo) {
-                (Some(m), Some(o)) => Some(m.renumbered(o)?.core_hash_hex()),
+                (Some(m), Some(o)) => Some(m.in_order(o).core_hash_hex()),
                 _ => None,
             },
             map,

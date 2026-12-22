@@ -1,7 +1,7 @@
 """«Identify in library» in the header of the MS² spectrum panel: always there (grey with its reason when no library is installed, a click opens the libraries), the
 first library answer next to it as soon as a library is added (best candidate and entropy, no click), the word of the button gives way to its icon in a narrow panel,
 and the button belongs to every level from MS² up, never to a survey spectrum. Synthetic file and library; nothing leaves the page."""
-# covers: mzlab/web/spettro-ident.js, mzlab/web/azioni-barra.js, mzlab/web/panel-header.js, mzlab/web/libreria.js, mzlab/web/libreria-corpo.js
+# covers: mzlab/web/spettro-ident.js, mzlab/web/azioni-barra.js, mzlab/web/panel-header.js, mzlab/web/libreria.js, mzlab/web/libreria-corpo.js, mzlab/web/banco.js, mzlab/web/ident-specchio.js, mzlab/web/ident-pannello.js
 from lib import Run, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load, synth
 
@@ -44,7 +44,7 @@ def first_answer(page):
     page.evaluate("""async () => {
         const p = _ms2, d = p._a.data[0].d, y = d.y0 || d.y, prec = LIB.queryOf(p).prec;
         const peaks = Array.from(d.mz, (m, i) => [m, y[i]]).filter(q => q[1] > 0);
-        const t = `Name: Self hit\\nPrecursorMZ: ${prec}\\nIon_mode: Positive\\nPrecursor_type: [M+H]+\\nNum Peaks: ${peaks.length}\\n` +
+        const t = `Name: Self hit\\nPrecursorMZ: ${prec * (1 - 1e-8)}\\nIon_mode: Positive\\nPrecursor_type: [M+H]+\\nNum Peaks: ${peaks.length}\\n` +
           peaks.map(q => q[0].toFixed(5) + '\\t' + q[1].toFixed(2)).join('\\n') + '\\n\\n';
         await LIB.call('add', {file: new File([t], 'self.msp')});
     }""")
@@ -58,6 +58,21 @@ def first_answer(page):
     page.locator(BTN).click()
     wait_for_js(page, "document.querySelector('#libwhat') && document.querySelector('#libwhat').open")
     page.evaluate("document.querySelector('#libwhat').close()")
+
+
+def survey_active(page):
+    # the search tab with the Full Scan active, or the chromatogram above it: it takes the MS2 spectrum open below
+    page.evaluate("BARRA.setTab('idn')")
+    for pick in ("_ms1", "E.panels.find(p => p.id === _ms1.link)"):
+        page.evaluate(f"setActive({pick})")
+        wait_for_js(page, "document.querySelector('#idn-go')?.getAttribute('aria-disabled') === 'false'")
+    page.click("#idn-go")      # the precursor of the library is 0.01 ppm below: the row says zero without a minus sign
+    wait_for_js(page, "document.querySelector('#idn-res tbody tr')?.innerText.includes('Self hit')")
+    row = page.inner_text("#idn-res tbody tr")
+    assert "Δ 0.0 ppm" in row, row
+    delta = page.evaluate("""async () => { const m = await import(new URL('static/ident-specchio.js', document.baseURI));
+        return [[-0.02, 'ppm'], [0.02, 'ppm'], [-1.26, 'ppm'], [-0.00001, 'Da'], [0.0012, 'Da'], [-0.0012, 'Da']].map(a => m.deltaText(...a)); }""")
+    assert delta == ["0.0", "0.0", "-1.3", "+0.0000", "+0.0012", "-0.0012"], delta
 
 
 def narrow(page):
@@ -88,6 +103,8 @@ try:
         print("OK button always there, grey with its reason, click opens the libraries")
         first_answer(page)
         print("OK first answer next to the button as soon as a library exists; the chip opens the candidates")
+        survey_active(page)
+        print("OK the search takes the open MS2 spectrum when the Full Scan or the chromatogram is active")
         narrow(page)
         print("OK the word gives way to the icon in a narrow panel")
         levels(page)
