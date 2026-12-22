@@ -45,7 +45,9 @@ window.DESKDEF = (() => {
   };
 
   if (live()) {
-    addEventListener("load", () => setTimeout(async () => { const opened = await take(); if (!opened) setTimeout(start, 3000); }, 0));
+    // carica.js puts its tags in by slices: in the app's own webview the load event can come before this script, and the files stayed in the queue
+    const first = () => setTimeout(async () => { const opened = await take(); if (!opened) setTimeout(start, 3000); }, 0);
+    if (document.readyState === "complete") first(); else addEventListener("load", first, { once: true });
     if (T().event) T().event.listen("mzlab-open", () => { take(); });
   }
   return { row, bind, ask, take, start };

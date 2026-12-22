@@ -217,7 +217,7 @@ pub(crate) fn plan_text(
                 &mut crate::idx_open::open(&idxs[k])?,
                 recipe.detect.polarity,
             )?;
-            eprint!("{}", crate::mz_offset::lines(&x.name, &f));
+            crate::said::say(&crate::mz_offset::lines(&x.name, &f));
             o.raw(",").raw(&f.members());
         }
         if let Some(spec) = recipe.screen.rt_ref {
@@ -230,7 +230,7 @@ pub(crate) fn plan_text(
             };
             let tol = mzlab_feat::rtref_align::tol(recipe, &spec);
             let sh = routes.rt_shift(spec, tol, 1)?;
-            eprint!("{}", rt_ref_lines(&x.name, &sh));
+            crate::said::say(&rt_ref_lines(&x.name, &sh));
             o.raw(",").raw(&sh.members());
         }
         o.raw("}");
@@ -445,13 +445,13 @@ pub(crate) fn report_text(
         .map(|e| e.take())
         .unwrap_or_default();
     for (x, f) in m.iter().zip(&log.offsets) {
-        eprint!("{}", crate::mz_offset::lines(&x.name, f));
+        crate::said::say(&crate::mz_offset::lines(&x.name, f));
     }
     for (x, sh) in m.iter().zip(&log.rt_refs) {
-        eprint!("{}", rt_ref_lines(&x.name, sh));
+        crate::said::say(&rt_ref_lines(&x.name, sh));
     }
     if let Some(n) = near_notice(&log) {
-        eprintln!("note: {}", crate::error_text::warning(&n));
+        crate::said::say(&format!("note: {}", crate::error_text::warning(&n)));
     }
     let mut o = Out::default();
     o.raw("{\"schema\":\"features-report/1\",\"recipe\":")

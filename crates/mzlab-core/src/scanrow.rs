@@ -17,6 +17,14 @@ fn posizione(v: &Value) -> Option<Option<Position>> {
     }))
 }
 
+/// The scan type of a row as `Scan::kind` holds it.
+fn kind_of_row(r: &Value) -> u8 {
+    r.at(20)
+        .and_then(Value::str)
+        .and_then(|k| KINDS.iter().position(|x| *x == k))
+        .map_or(0, |i| i as u8 + 1)
+}
+
 /// The scan of a row of the index: `start,end` (version 1) or `[membro,offset,length] | null, k` (version 2, `nativo`) in its first two columns.
 pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
     let f = |i: usize| r.at(i).and_then(Value::f64);
@@ -60,7 +68,7 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
         }
         None => (f32::NAN, 0),
     };
-    Some(Scan {
+    let mut scan = Scan {
         start,
         end,
         position: pos,
@@ -82,11 +90,7 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
         path,
         charge: f(18).map(|v| v as i64),
         native: s(19).unwrap_or_default(),
-        kind: r
-            .at(20)
-            .and_then(Value::str)
-            .and_then(|k| KINDS.iter().position(|x| *x == k))
-            .map_or(0, |i| i as u8 + 1),
+        kind: kind_of_row(r),
         mob,
         mob_unit,
         fill: f(22)
@@ -97,7 +101,23 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
             .map(|(e, rt)| e - rt)
             .filter(|d| *d > 0.0 && d.is_finite())
             .map_or(0.0, |d| d as f32),
-    })
+        shift: 0.0,
+    };
+    loss_apart(&mut scan);
+    Some(scan)
+}
+
+/// The mass in the row of a neutral-loss or gain scan is its loss or gain, not a precursor; a window around it is the reader's, not one of the instrument.
+fn loss_apart(scan: &mut Scan) {
+    if matches!(scan.kind_name(), Some("NL" | "NG")) {
+        scan.shift = scan
+            .precursor
+            .take()
+            .filter(|l| *l > 0.0 && l.is_finite())
+            .map_or(0.0, |l| l as f32);
+        let l = f64::from(scan.shift);
+        scan.iso = scan.iso.filter(|(a, b)| l < *a || l > *b);
+    }
 }
 
 #[cfg(test)]

@@ -38,8 +38,10 @@ pub(crate) fn dir() -> Option<PathBuf> {
 /// `f` for a thread of a pool: it runs there with the cache of the thread that called `carry`.
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
     let (c, l) = (ctx(), crate::flow_out::limit::current());
+    let ear = crate::said::ear();
     move || {
         set(c);
+        crate::said::set(ear);
         crate::flow_out::limit::set(l);
         f()
     }

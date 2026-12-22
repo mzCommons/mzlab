@@ -329,7 +329,7 @@ fn int(q: &Query, k: &str) -> Option<i64> {
 }
 
 /// The peaks of one scan merged per bin of `bin` Da (`Item.scans`), m/z weighted by intensity.
-fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
     if let Some(out) = crate::analysis::bin_ascending(mz, y, bin) {
         return out;
     }

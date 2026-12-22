@@ -7,6 +7,8 @@ use crate::flow_bentazone_tests::{fixture, mzml, plan, NAMES, POS};
 
 #[path = "flow_neglr_facets_tests.rs"]
 mod facets;
+#[path = "flow_neglr_levels_tests.rs"]
+mod levels;
 #[path = "flow_neglr_ms2tol_tests.rs"]
 mod ms2tol;
 
