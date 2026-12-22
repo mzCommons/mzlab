@@ -149,34 +149,6 @@
     ],
     "seen": 1797942725
   },
-  "MANY-FILES-PAGE": {
-    "branch": "claude/project-thread-5ahrrc",
-    "checkout": "ded11abf9ef641c3932586b441bf1647",
-    "created": 1797942948,
-    "expires": 1797971748,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/measurements-speed-site.md",
-      "docs/agenti/optimizations-tried.md",
-      "docs/agenti/rust-mzidx.md",
-      "mzlab/web/amdis-azione.js",
-      "mzlab/web/archivio.js",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/idxpool.js",
-      "mzlab/web/infusione-albero.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/lr-method.js",
-      "mzlab/web/rust-worker-lab.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/upload-rows.js",
-      "tests/test_archivio.py",
-      "tests/test_idxpool.py",
-      "tests/test_righe_carico.py",
-      "tests_e2e/e2e_amdis_export.py"
-    ],
-    "seen": 1797942948
-  },
   "MSCONVERT-DIFF-REST": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
