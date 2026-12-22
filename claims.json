@@ -59,6 +59,18 @@
     ],
     "seen": 1797949869
   },
+  "SAFARI-DIALOG-FOCUS": {
+    "branch": "claude/safari-dialog-focus",
+    "created": 1797950190,
+    "expires": 1797964590,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/azioni-esc.js",
+      "tests_e2e/e2e_reset.py"
+    ],
+    "seen": 1797950190
+  },
   "SAMPLES-IDENTITY": {
     "branch": "claude/project-thread-lcnbah",
     "checkout": "646457f380cc48b486fb337be965edfb",
