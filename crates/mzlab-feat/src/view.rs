@@ -54,7 +54,7 @@ pub enum Order {
 }
 
 impl Order {
-    fn sort(self, t: &Aligned, rows: &mut [u32]) {
+    fn arrange(self, t: &Aligned, rows: &mut [u32]) {
         if self == Order::Table || t.n_files < 2 {
             return;
         }
@@ -317,6 +317,6 @@ pub fn from_spec(t: &Aligned, samples: &[Sample], spec: &[u8]) -> Result<View> {
         Some(Some("evidence")) => Order::Evidence,
         _ => return Err(norm::bad()),
     };
-    view.order.sort(t, &mut view.rows);
+    view.order.arrange(t, &mut view.rows);
     Ok(view)
 }
