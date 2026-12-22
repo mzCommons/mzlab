@@ -77,6 +77,7 @@ I18N.add("en", {
   "canali.manint.cp.aria": "Copy {c}: {v}",
   "int.anchor.a": "Start: {rt} min, {y}, {m}. Arrows ← →: move; ↑ ↓: level (manual); S: snap; Shift+F10: menu",
   "int.anchor.b": "End: {rt} min, {y}, {m}. Arrows ← →: move; ↑ ↓: level (manual); S: snap; Shift+F10: menu",
+  "int.trace.lost": "Not drawn, their transition was not found: integrations of {files}. They stay in the saved work.",
   "int.snap.curve": "Follow the curve",
   "int.snap.zero": "To zero",
   "int.snap.man": "Manual",

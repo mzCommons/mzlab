@@ -24,6 +24,7 @@
   "canali.manint.cp.aria": "Accessible name of a copyable cell (apex, area, height) of the \"Manual integrations\" table; {c} = column header, {v} = value shown.",
   "int.anchor.a": "Tooltip (title and aria-label) of the first anchor point of a SIM/MRM integration; {rt} = time in minutes, {y} = intensity, {m} = anchoring mode (Follow the curve, At zero, Manual).",
   "int.anchor.b": "Like int.anchor.a, for the second anchor point.",
+  "int.trace.lost": "Notice after opening a saved work: some MRM or SIM integrations have no transition with their masses at their time in the file as it is read now. {files} = file names, each with the number of integrations.",
   "canali.manint.title": "Title of the manual integrations card in Data; {n} = number of integrated windows.",
   "canali.manint.show.aria": "Label of the button that shows the chart of an integration; {ch} = channel (m/z or transition), {s} = sample.",
   "canali.manint.del.aria": "Label of the button that deletes an integration; {ch} = channel (m/z or transition), {s} = sample.",
