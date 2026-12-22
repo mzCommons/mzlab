@@ -8,7 +8,8 @@ if (typeof AZIONI !== "undefined") {
   // whether a file is EI, by the rule of ei.rs: asked once per file, the first time it is shown (a load of 200 files does not ask 200 times for files nobody looks at).
   // Kept by name: the place of a file changes when another one is removed or the list is put in another order
   /** @type {Map<string, boolean>} */ const ei = new Map();
-  /** @type {Set<string>} */ const asking = new Set();
+  /** the requests on their way; `missed`: an index step arrived meanwhile, so an empty answer may be older than the index @type {Map<string, { missed: boolean }>} */
+  const asking = new Map();
   const nameOf = (/** @type {number} */ k) => String(E.files[k]?.file ?? "");
   /** Whether file `k` is electron ionisation, by its scan filters or, when they are empty (MSConvert of a GC run), by the source of its header; null: not indexed yet.
    * @param {number} k @returns {Promise<boolean | null>} */
@@ -22,12 +23,19 @@ if (typeof AZIONI !== "undefined") {
   function probe(k) {
     const n = nameOf(k);
     if (!n || ei.has(n) || asking.has(n) || typeof J !== "function") return;
-    asking.add(n);
-    ask(k).then(yes => {
-      if (nameOf(k) !== n) return;      // the list changed while the answer travelled: it may be of another file
-      if (yes !== null) ei.set(n, yes);
-      if (ei.get(n)) W.BARRA?.syncMode();      // the Libraries tab opens for an EI file (barra.js)
-    }).catch(() => { /* not a file with scan filters: stays unknown, which is grey */ }).finally(() => asking.delete(n));
+    const me = { missed: false };
+    asking.set(n, me);
+    ask(k).catch(() => null /* not a file with scan filters: stays unknown, which is grey */).then(yes => {
+      if (asking.get(n) !== me) return;      // another file has taken this name meanwhile
+      asking.delete(n);
+      if (nameOf(k) === n && yes !== null) {      // else the list changed while the answer travelled: it may be of another file
+        ei.set(n, yes);
+        if (yes) W.BARRA?.syncMode();      // the Libraries tab opens for an EI file (barra.js)
+      } else if (me.missed) {
+        const f = E.files.find((/** @type {Bag} */ q) => q && !q.gone && q.file === n);
+        if (f) probe(f.k);
+      }
+    });
   }
   /** @type {Set<string>} */ const tried = new Set();
   addEventListener("mzlab-index", (/** @type {any} */ e) => {
@@ -35,8 +43,11 @@ if (typeof AZIONI !== "undefined") {
     const d = e.detail || {};
     // a file loaded again under a name already seen can be another file
     const old = [...new Set([...tried, ...ei.keys()])].filter(n => fileBase(n) === d.name);
-    if (old.length && !E.files.some((/** @type {Bag} */ f) => !f.gone && old.includes(f.file))) old.forEach(n => { ei.delete(n); tried.delete(n); });
-    E.files.forEach((/** @type {Bag} */ f) => { if (f && !f.gone && tried.has(f.file)) probe(f.k); });
+    if (old.length && !E.files.some((/** @type {Bag} */ f) => !f.gone && old.includes(f.file))) old.forEach(n => { ei.delete(n); tried.delete(n); asking.delete(n); });
+    E.files.forEach((/** @type {Bag} */ f) => { if (!f || f.gone || !tried.has(f.file)) return;
+      const on = asking.get(f.file);
+      if (on) on.missed = true; else probe(f.k);
+    });
   });
   // the bar asks this at every repaint: a file not seen yet is probed once from here, then again only by mzlab-index
   W.EI_FILES = { ask, any: () => {
