@@ -106,6 +106,20 @@
     ],
     "seen": 1797924304
   },
+  "OPEN-TRIO": {
+    "branch": "codex/trio-level",
+    "created": 1797924915,
+    "expires": 1797939315,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/barra-spettro.js",
+      "mzlab/web/titoli.js",
+      "tests/test_titoli.py",
+      "tests_e2e/e2e_hr_dda.py"
+    ],
+    "seen": 1797924915
+  },
   "PRINT-PAGE": {
     "branch": "claude/print-page",
     "checkout": "2d702ea550ac49b38a8237408f6915c0",
