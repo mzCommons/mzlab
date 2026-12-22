@@ -450,28 +450,6 @@
     ],
     "seen": 1797927694
   },
-  "SHIMADZU-MRM-RECORDS": {
-    "branch": "claude/shimadzu-product-ion",
-    "checkout": "f40c699195d44839a2a8e7029e22d1c7",
-    "created": 1797927267,
-    "expires": 1797938067,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/src/shimadzu/meta.rs",
-      "crates/mzlab-lettori/src/shimadzu/mod.rs",
-      "crates/mzlab-lettori/src/shimadzu/product.rs",
-      "crates/mzlab-lettori/src/shimadzu/reader.rs",
-      "crates/mzlab-lettori/src/shimadzu/rec.rs",
-      "crates/mzlab-lettori/tests/common/shimadzu.rs",
-      "crates/mzlab-lettori/tests/shimadzu_data.rs",
-      "crates/mzlab-lettori/tests/shimadzu_product.rs",
-      "docs/agenti/shimadzu.md",
-      "docs/reader-coverage.md"
-    ],
-    "seen": 1797927267
-  },
   "THERMO-SCIEX-MZML-DIFF": {
     "branch": "claude/project-thread-hsuck2",
     "checkout": "c937a57ab0cd4442ba2113d6ac3578d4",
