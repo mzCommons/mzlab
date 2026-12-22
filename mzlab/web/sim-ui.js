@@ -212,13 +212,13 @@
     if (b.dataset.i18n !== k) { b.dataset.i18n = k; b.textContent = I18N.t(k); }
   }
 
-  /** the tint under each trace of the MRM / SIM panels: the line colour at low opacity (a light tint of it in the exported figure) @param {CanvasRenderingContext2D} g @param {any} p @param {any} s @param {number[]} v @param {(y: number) => number} V @param {boolean} exporting @param {(c: string) => string} tint */
-  function fill(g, p, s, v, V, exporting, tint) {
+  /** the tint under each trace of the MRM / SIM panels: the line colour at low opacity (paler in the exported figure, never opaque: the area of one transition would hide the trace of another) @param {CanvasRenderingContext2D} g @param {any} p @param {any} s @param {number[]} v @param {(y: number) => number} V @param {boolean} exporting */
+  function fill(g, p, s, v, V, exporting) {
     if (!area(p) || v.length < 4) return;
     const b = V(0); g.save(); g.beginPath(); g.moveTo(v[0], b);
     for (let k = 0; k < v.length; k += 2) g.lineTo(v[k], v[k + 1]);
     g.lineTo(v[v.length - 2], b); g.closePath();
-    if (exporting) g.fillStyle = tint(s.color); else { g.fillStyle = s.color; g.globalAlpha = 0.22; }
+    g.fillStyle = s.color; g.globalAlpha = exporting ? 0.15 : 0.22;
     g.fill(); g.restore();
   }
   /** the saved value of the «Area» toggle of a panel (undefined for the other types) @param {any} p */

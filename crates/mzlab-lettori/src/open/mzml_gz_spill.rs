@@ -61,6 +61,27 @@ fn free_bytes(_: &Path) -> Option<u64> {
     None
 }
 
+/// `err.run.output` when the volume of `dir`, or of its nearest folder that exists, has less than `need` bytes free.
+pub fn room(dir: &Path, need: u64) -> Result<()> {
+    let here = |d: &&Path| d.is_dir() || d.as_os_str().is_empty();
+    let near = match dir.ancestors().find(here) {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => Path::new("."),
+    };
+    match free_bytes(near) {
+        Some(free) if need > free => Err(Error::new("err.run.output").with(
+            "detail",
+            format!(
+                "{}: {} MB needed, {} MB free",
+                dir.display(),
+                need.div_ceil(1 << 20),
+                free >> 20
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// The ISIZE of the last member (inflated size modulo 2^32): a lower bound of what the stream inflates to.
 fn isize_hint(m: &mut Member) -> u64 {
     let mut b = [0u8; 4];

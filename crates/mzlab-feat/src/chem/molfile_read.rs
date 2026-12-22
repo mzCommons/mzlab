@@ -112,7 +112,7 @@ fn atom_line(t: &[&str], l: &str, i: usize, props: &mut Props) -> Result<(usize,
         e => (e, 0),
     };
     // a symbol that is no element; the readers of the V2000 text apply their own rules to the elements (mech takes explicit H)
-    if elements::mass_of(el).is_none() {
+    if elements::nuclide(el, None).is_none() {
         return Err(Error::new("error.grafo.element").with("element", el));
     }
     // the sixth field is the atom-atom mapping number: 0 or absent

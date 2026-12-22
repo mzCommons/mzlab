@@ -16,7 +16,7 @@ const FILES = { "index.html": "<html>", "static/app.js": "app()", "static/lazy.j
 const manifest = (over = {}) => JSON.stringify({ app: "abc", files: Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, sha(v)])), nofill: ["static/esempi/a.mzML"], ...over });
 
 /** Runs sw.js; `net` maps a path to its body (undefined: 404, "throw": offline). */
-function mondo(net = { ...FILES }, man = manifest()) {
+function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
   const listeners = {}, timers = [], stores = new Map(), st = { fetches: [], updates: 0, waits: 0, offline: false, net, skew: 0, preload: [], posted: [], skip: 0 };
   const key = (r, o) => { const u = new URL(typeof r === "string" ? r : r.url); if (o?.ignoreSearch) u.search = ""; return u.href; };
   const open = async name => {
@@ -32,7 +32,7 @@ function mondo(net = { ...FILES }, man = manifest()) {
   const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() {}, matchAll: async () => [{ postMessage: m => st.posted.push(m) }] },
     registration: { update: async () => { st.updates++; }, navigationPreload, active: null, installing: null, waiting: null } };
   const ctx = {
-    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {},
+    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {}, NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: isolates },
     setTimeout: (f, ms) => { f.ms = ms; timers.push(f); return timers.length; },
     caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => stores.has(o.cacheName) ? (await open(o.cacheName)).match(r, o) : undefined },
     fetch: async (r, init) => {
@@ -53,7 +53,7 @@ function mondo(net = { ...FILES }, man = manifest()) {
     const res = await out;
     // the store of a miss runs after the answer (waitUntil): settled here so the next request sees it (the fill waits for a timer the mock never fires)
     await Promise.all(later.map(x => Promise.race([x, new Promise(r => setTimeout(r, 20))])));
-    assert.equal(res.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
+    assert.equal(res.headers.get("Cross-Origin-Embedder-Policy"), isolates ? "require-corp" : null);
     assert.equal(res.headers.get("Cache-Control"), "no-cache", "the browser must ask the worker every time");
     return res;
   };
@@ -273,6 +273,18 @@ function mondo(net = { ...FILES }, man = manifest()) {
   assert.ok(!old.dalCache && headed(old), "a copy without the headers (older worker) is wrapped");
   assert.equal(await old.text(), "lazy()");
   assert.equal(w.netCount("static/lazy.js"), 0);
+}
+{ // WebKit (NOMI.ISOLATES false): no COEP, also on a copy an older worker stored with them; a hit is still the cache's own answer
+  const w = mondo(undefined, undefined, false);
+  await w.get("static/app.js");
+  assert.ok((await w.get("static/app.js")).dalCache);
+  const old = { "Cross-Origin-Embedder-Policy": "require-corp", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin", "Cache-Control": "no-cache" };
+  await (await w.ctx.caches.open("mzlab-app-abc")).put(new Request(O + "static/lazy.js"), new Response("lazy()", { status: 200, headers: old }));
+  assert.equal((await w.get("static/lazy.js")).headers.get("Cross-Origin-Embedder-Policy"), null);
+  const names = { Chrome: ["(X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36", true], Firefox: ["(X11; rv:146.0) Gecko/20100101 Firefox/146.0", true],
+    Safari: ["(Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15", false], ChromeOnIpad: ["(iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Safari/604.1", false] };
+  const nomi = fs.readFileSync(path.join(root, "mzlab/web/nomi.js"), "utf8");
+  for (const [n, [ua, want]] of Object.entries(names)) { const self = {}; vm.runInNewContext(nomi, { self, navigator: { userAgent: "Mozilla/5.0 " + ua } }); assert.equal(self.NOMI.ISOLATES, want, n); }
 }
 { // a stale worker with headed copies still answers only the ones whose bytes are the newer version's
   const NEW = { ...FILES, "static/lazy.js": "lazy() v2" };

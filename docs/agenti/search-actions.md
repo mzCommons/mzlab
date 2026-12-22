@@ -27,5 +27,9 @@ A group of compound, ion or loss rows has a small **Copy** button on its title: 
 The **☆** at the right of the field pins the typed text (★ = pinned; a second press unpins). Up to 10, kept in `localStorage["mzlab.pal.pins"]` of this browser or app, never in a session file. When the field is empty the box lists them first under «Pinned searches».
 Enter on one puts it in the field and searches. Tab or → on one opens: Search it, Move up, Move down, Remove pin (reorder and removal need no mouse).
 
+## Commands only the search lists (`search-commands.js`)
+Lazy, loaded at the first opening of the box. «help», «save» and «compare» find `help` (About box), `keys` (shortcuts), `savechart` (Download menu of the active panel) and `compare` (two files: both shown; more: the file chooser). They are put first in `BARRA.commands`, so with the same score they come before the others. Their reasons (`why.two`, `why.chart`) are added to `NEEDS`.
+In the engine «xic 364», «eic 364» and «extract ion 364» read as «m/z 364», and «M+H 363.07» gives the ion of that neutral mass (`read.rs`, `formula::for_adduct_mass`).
+
 ## Tests
 `tests/test_search_actions.py` (text line, TSV, pins, order, limit), `tests_e2e/e2e_search_actions.py` (Tab on an ion row, «Copy m/z» in the clipboard, text line, ←, group TSV, pin survives a reload, move, remove). The existing `e2e_ricerca*.py` keep the rest of the box.

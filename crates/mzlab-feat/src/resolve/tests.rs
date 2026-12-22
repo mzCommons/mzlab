@@ -81,6 +81,20 @@ fn separated_ions_become_two_rows() {
 }
 
 #[test]
+fn a_small_ion_beside_a_large_one_is_cut_whatever_the_shape() {
+    // a twentieth of the large one: the shape of the whole row stays good
+    let y = two(25.0, 50.0, 4.0);
+    let (mut f, rt) = row(&y);
+    f.shape[0] = 0.99;
+    let mut out = Found::default();
+    let (p, q) = (Params::default(), QParams::default());
+    let rp = ResolveParams::default();
+    look(&f, 0, f.shape[0], &rt, &y, 0, &p, &q, &rp, &mut out).unwrap();
+    assert_eq!(out.pieces.len(), 2);
+    assert!((out.pieces[1].1.apex[0] as i64 - 65).abs() <= 1);
+}
+
+#[test]
 fn apexes_closer_than_the_limit_stay_one() {
     // 3 scans = 0.03 min apart with a deep valley: not two ions
     let f = run(&two(3.0, 900.0, 0.7));

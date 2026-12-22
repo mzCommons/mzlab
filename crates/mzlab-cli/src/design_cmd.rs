@@ -159,7 +159,11 @@ fn jstr(s: &str) -> String {
 
 fn write_out(path: &str, text: &str) -> Result<(), Outcome> {
     crate::emit::write_whole(Path::new(path), format!("{text}\n").as_bytes()).map_err(|e| {
-        Outcome::fail_error(&Error::new("err.cli.out").with("path", format!("{path}: {e}")))
+        Outcome::fail_error(
+            &Error::new("err.cli.out")
+                .with("path", path)
+                .with("detail", e),
+        )
     })
 }
 

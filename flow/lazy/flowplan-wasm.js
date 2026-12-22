@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const BRIDGE = "flowplan/1";
+  const BRIDGE = "flowplan/2";
 
   /** the three URLs of the module (manifest.json of wasm-feat says the files and their hash) */
   const where = async () => {
@@ -45,6 +45,19 @@
     return warming;
   };
 
+  /** the facts of one file (`flow_facts`) @param {{name: string, kind: "mzml" | "raw", bytes: number, info: Uint8Array}} f */
+  const factsOf = async f => JSON.parse((await load()).flow_facts(f.name, f.kind, f.bytes, f.info));
+
+  /** the batch of the files (`FlowBatch`, the engine of `mzlab-cli flow batch`), from facts already read; the caller frees it (flow-web-batch.js)
+   * @param {any[]} facts @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], unreadable?: {file: string, detail: string}[], steps: string}} o */
+  const batch = async (facts, o) => {
+    const m = await load();
+    try { return new m.FlowBatch(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps, JSON.stringify(o.unreadable || [])); } catch (e) {
+      let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ }
+      throw j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e;
+    }
+  };
+
   /**
    * The `flowauto/1` document for the files: `infos` are the `file info` documents (bytes of the JSON) with the name, kind and size of each file.
    * @param {{name: string, kind: "mzml" | "raw", bytes: number, info: Uint8Array}[]} files
@@ -52,11 +65,10 @@
    * @returns {Promise<string>}
    */
   const plan = async (files, o) => {
-    const m = await load();
-    const facts = files.map(f => JSON.parse(m.flow_facts(f.name, f.kind, f.bytes, f.info)));
+    const m = await load(), facts = await Promise.all(files.map(factsOf));
     return m.flow_auto(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps);
   };
 
-  F.planWasm = { warm, plan };
+  F.planWasm = { warm, plan, facts: factsOf, batch };
   warm();      // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle
 })();
