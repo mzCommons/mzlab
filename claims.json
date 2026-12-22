@@ -246,6 +246,38 @@
     ],
     "seen": 1797956379
   },
+  "OPEN-HR-UNDECLARED": {
+    "branch": "claude/open-hr-undeclared",
+    "created": 1797962814,
+    "expires": 1797977214,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml/mend.rs",
+      "crates/mzlab-core/src/mzml_draft_tests.rs",
+      "crates/mzlab-core/src/mzmlarray.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/mzmlhead/reading.rs",
+      "crates/mzlab-core/src/readers_mzml.rs",
+      "crates/mzlab-core/src/scan_window_tests.rs",
+      "crates/mzlab-core/src/scantable/analyzer.rs",
+      "crates/mzlab-core/src/scantable/resolution.rs",
+      "crates/mzlab-core/src/scantable/tests_activations.rs",
+      "crates/mzlab-core/src/scantable/tests_resolution.rs",
+      "crates/mzlab-core/src/scantable/tests_undeclared.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-core/src/spechead/terms.rs",
+      "crates/mzlab-lettori/src/open/mzml_enc.rs",
+      "crates/mzlab-lettori/src/open/mzml_header.rs",
+      "crates/mzlab-lettori/src/open/mzml_header_tests.rs",
+      "crates/mzlab-lettori/src/open/mzxml_index.rs",
+      "crates/mzlab-lettori/src/open/mzxml_precursors.rs",
+      "crates/mzlab-lettori/tests/open_enc.rs",
+      "crates/mzlab-lettori/tests/open_mzxml.rs"
+    ],
+    "seen": 1797962814
+  },
   "OPFS-WRITE-COUNT": {
     "branch": "codex/opfs-tiles",
     "checkout": "15bd77053828466db7e60ad99484ded2",
