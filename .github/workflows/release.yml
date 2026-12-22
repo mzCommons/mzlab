@@ -304,6 +304,9 @@ jobs:
         with:
           path: site/static/insilico
           key: insilico-${{ steps.pin.outputs.fonti }}-${{ hashFiles('crates/mzlab-cli/src/insilico_pack.rs', 'crates/mzlab-feat/src/flow_insilico.rs', 'crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs', 'tools/pubchemlite_pacchetto.py', 'Cargo.lock') }}
+      # after the caches are saved and before the manifest: only the zips of the release lose the second copy, the published site keeps it
+      - name: One form of each library in the zips (SITE-ZIP-LIB-ONCE)
+        run: python tools/ci_pages_lib.py one-form
       - name: Record the .wasm modules in static/build.json (they are in place now)
         run: python3 tools/build_site.py --build-json
       # The same steps as pages.yml (build job): a release ships exactly the site that would be published.
@@ -575,6 +578,8 @@ jobs:
           one mzlab-cli-macos-x86_64 'mzlab-cli-*-macos-x86_64' mzlab-cli-macos-x86_64
           one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
           one mzlab-cli-windows-aarch64 'mzlab-cli-*-windows-aarch64.exe' mzlab-cli-windows-aarch64.exe
+          # a compressed copy of each (less than half the download); the plain names stay for scripts that already fetch them
+          python3 tools/package_indexes.py pack --dist dist
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
           # The libraries for an app with no internet: the folder static/librerie/ of the site, stored (the pieces are already compressed).
           mkdir lib-zip && unzip -q "dist/${p}sito.zip" 'static/librerie/*' -d lib-zip

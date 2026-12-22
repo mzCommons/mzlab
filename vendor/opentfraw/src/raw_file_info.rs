@@ -21,6 +21,8 @@ pub struct RawFileInfoPreamble {
     pub run_header_addr: u64,
     /// All run header addresses (one per controller). Index 0 == run_header_addr.
     pub run_header_addrs: Vec<u64>,
+    /// The device word and number of each controller of `run_header_addrs`: they come before its address in the file.
+    pub devices: Vec<(u32, u32)>,
     /// Second RunHeader address (for multi-controller files).
     pub run_header_addr_2: u64,
 }
@@ -192,9 +194,9 @@ impl RawFileInfoPreamble {
             r.skip(760)?;
 
             // Controller address table. Layout is:
-            //   [data_addr: u64] [u32] [u32]           -- scan data entry
-            //   [run_hdr[0]: u64] [u32] [u32]          -- controller 0
-            //   [run_hdr[1]: u64] [u32] [u32]          -- controller 1
+            //   [data_addr: u64]
+            //   [device: u32] [number: u32] [run_hdr[0]: u64]   -- controller 0
+            //   [device: u32] [number: u32] [run_hdr[1]: u64]   -- controller 1
             //   ... (for every controller beyond 2, each entry is 16 bytes
             //        and lives at the start of what used to be "unknown_area[2]")
             //   [padding zeros to fill 1048-byte region]
@@ -202,18 +204,18 @@ impl RawFileInfoPreamble {
             // The total region (from data_addr through the skip) is 1048 bytes for
             // a 2-controller file. Each extra controller takes 16 bytes from the skip.
             let data_addr = r.read_u64()?;
-            let _unk7 = r.read_u32()?;
-            let _unk8 = r.read_u32()?;
+            let mut device = (r.read_u32()?, r.read_u32()?);
 
             let mut run_header_addrs = Vec::new();
+            let mut devices = Vec::new();
             // Always read at least 2 entries for compatibility
             let n_read = controller_count.max(2) as usize;
 
             for _ in 0..n_read {
                 let addr = r.read_u64()?;
-                let _unk_a = r.read_u32()?;
-                let _unk_b = r.read_u32()?;
                 run_header_addrs.push(addr);
+                devices.push(device);
+                device = (r.read_u32()?, r.read_u32()?);
             }
 
             let run_header_addr = run_header_addrs[0];
@@ -242,6 +244,7 @@ impl RawFileInfoPreamble {
                 data_addr,
                 run_header_addr,
                 run_header_addrs,
+                devices,
                 run_header_addr_2,
             })
         } else {
@@ -250,23 +253,21 @@ impl RawFileInfoPreamble {
             let data_addr = r.read_u32()? as u64;
             let controller_count = r.read_u32()?;
             let _controller_n2 = r.read_u32()?;
-            let _unk5 = r.read_u32()?;
-            let _unk6 = r.read_u32()?;
+            let first = (r.read_u32()?, r.read_u32()?);
             let run_header_addr = r.read_u32()? as u64;
-            let _unk7 = r.read_u32()?;
-            let _unk8 = r.read_u32()?;
+            let mut devices = vec![first, (r.read_u32()?, r.read_u32()?)];
             let run_header_addr_2 = r.read_u32()? as u64;
 
-            // The entries of the controllers beyond the second (12 bytes each: address and two words) follow the second entry's two words, inside the unknown area (744 bytes).
+            // The entries of the controllers beyond the second (12 bytes each: device word, number, address) follow the second address, inside the unknown area (744 bytes).
             let mut run_header_addrs = vec![run_header_addr, run_header_addr_2];
-            r.skip(8)?;
+            let mut device = (r.read_u32()?, r.read_u32()?);
             let extra = (controller_count as usize)
                 .saturating_sub(2)
                 .min((744 - 8) / 12);
             for _ in 0..extra {
                 run_header_addrs.push(r.read_u32()? as u64);
-                let _unk_a = r.read_u32()?;
-                let _unk_b = r.read_u32()?;
+                devices.push(device);
+                device = (r.read_u32()?, r.read_u32()?);
             }
             r.skip(744 - 8 - extra * 12)?;
 
@@ -284,6 +285,7 @@ impl RawFileInfoPreamble {
                 data_addr,
                 run_header_addr,
                 run_header_addrs,
+                devices,
                 run_header_addr_2,
             })
         }
@@ -304,6 +306,7 @@ mod tests {
         millisecond: u16,
     ) -> RawFileInfoPreamble {
         RawFileInfoPreamble {
+            devices: Vec::new(),
             method_file_present: false,
             year,
             month,

@@ -43,32 +43,23 @@ const HR = (() => {
   }
   // ---------------------------------------------------------------- isotope pattern with the fine structure (high resolution)
   // isoPattern() of tables.js groups isotopologues by nominal mass (right for unit resolution). Here every different exact mass stays a peak
-  // (13C and 34S at M+2 are 2.7 mDa apart); masses closer than 0.5 mDa are one peak. The engine computes it (api/isotope_fine);
+  // (13C2 and 34S at M+2 are 11 mDa apart); masses closer than 0.5 mDa are one peak. The engine computes it (api/isotope_fine);
   // n = element counts of the ion, z = charge.
-  /** @param {Record<string, number>} n @param {number} z @param {number} [minRel] @returns {Promise<{ mz: number, rel: number }[]>} */
-  const isoFine = async (n, z = 1, minRel = 0.1) => (await J(`api/isotope_fine?n=${Object.entries(n).filter(e => e[1] > 0).map(e => e.join(":")).join(",")}&z=${z}&min=${minRel}`)).map(/** @param {number[]} r */ r => ({ mz: r[0], rel: r[1] }));
-  // Peaks closer than their width are not resolved: at resolving power R the fine structure of the pattern fuses into one peak. R200 = resolving power at
-  // m/z 200 as Thermo writes it (Orbitrap: R falls with 1/sqrt(m/z)); two neighbours merge when their distance is below the FWHM = m/R(m).
+  // fw = peak width (fwhmFn): with it, the peaks an instrument of that width shows of the fine structure (the rule of the isotope score and of the overlay).
+  /** @param {Record<string, number>} n @param {number} z @param {number} [minRel] @param {any} [fw] @returns {Promise<{ mz: number, rel: number }[]>} */
+  const isoFine = async (n, z = 1, minRel = 0.1, fw = null) => (await J(`api/isotope_fine?n=${Object.entries(n).filter(e => e[1] > 0).map(e => e.join(":")).join(",")}&z=${z}&min=${minRel}${fw ? fw.q : ""}`)).map(/** @param {number[]} r */ r => ({ mz: r[0], rel: r[1] }));
+  // R200 = resolving power at m/z 200 as Thermo writes it (Orbitrap: R falls with 1/sqrt(m/z)); the FWHM at m/z is m/R(m)
   const resAt = (R200, mz) => R200 * Math.sqrt(200 / mz);
-  // generic: two neighbours merge when their distance is below the width fw(m) at the peak
-  function mergeBy(pat, fw) {
-    if (!fw) return pat;
-    const out = []; let cur = null;
-    for (const r of pat) {
-      if (cur && r.mz - cur.last <= fw(r.mz)) { cur.s += r.mz * r.rel; cur.rel += r.rel; cur.last = r.mz; } else { cur = { s: r.mz * r.rel, rel: r.rel, last: r.mz }; out.push(cur); }
-    }
-    const top = maxOf(out.map(c => c.rel));
-    return out.map(c => ({ mz: c.s / c.rel, rel: 100 * c.rel / top }));
-  }
   // the width of a peak of the simulation: from the resolving power (at m/z 200, scaling with 1/sqrt(m/z)), or fixed in Da, or in ppm; given as FWHM or as the width at 10% / 5% of the height
+  // the function carries `q`, the same width as the query of api/isotope_fine
   const WDEF = { fwhm: 1, "10": 1.8227, "5": 2.3223 };            // width at that fraction of a Gaussian / FWHM
   function fwhmFn(iso, f, level) {
     const k = WDEF[iso.def || "fwhm"] || 1;
-    if (iso.fw && iso.fw.v > 0) return iso.fw.mode === "ppm" ? (m => m * iso.fw.v * 1e-6 / k) : (() => iso.fw.v / k);
+    if (iso.fw && iso.fw.v > 0) { const v = iso.fw.v / k; return iso.fw.mode === "ppm" ? Object.assign(m => m * v * 1e-6, { q: `&ppm=${v}` }) : Object.assign(() => v, { q: `&da=${v}` }); }
     const R = iso.R === 0 ? 0 : (iso.R || (f && (level > 1 ? f.res2 : f.res1)) || 0);
-    return R > 0 ? (m => m / resAt(R, m)) : null;
+    return R > 0 ? Object.assign(m => m / resAt(R, m), { q: `&r200=${R}` }) : null;
   }
-  // the Gaussian profile of the merged peaks (points = points per FWHM): {x, y}, highest point = 100
+  // the Gaussian profile of the lines of a pattern (points = points per FWHM): {x, y}, highest point = 100
   function isoCurve(pat, fw, pts = 10) {
     const sg = m => fw(m) / 2.3548, a = pat[0].mz - 5 * sg(pat[0].mz), b = pat[pat.length - 1].mz + 5 * sg(pat[pat.length - 1].mz);
     const step = minOf(pat.map(r => fw(r.mz))) / Math.max(3, pts), n = Math.min(6000, Math.max(20, Math.ceil((b - a) / step))), x = [], y = [];
@@ -95,8 +86,8 @@ const HR = (() => {
   }
   // the combined pattern of the simulation, 100 = its most intense peak; every peak knows the first peak (m0) of its own ion, and a tag when there are several ions
   async function isoPat(iso, fw) {
-    const parts = isoSeries(iso), out = [], fine = await Promise.all(parts.map(sr => isoFine(sr.ion.n, sr.ion.z)));
-    parts.forEach((sr, i) => { const pt = fw ? mergeBy(fine[i], fw) : fine[i], m0 = pt[0].mz; pt.forEach(r => out.push({ ...r, rel: r.rel * sr.w, m0, tag: parts.length > 1 ? sr.tag : "" })); });
+    const parts = isoSeries(iso), out = [], pats = await Promise.all(parts.map(sr => isoFine(sr.ion.n, sr.ion.z, 0.1, fw)));
+    parts.forEach((sr, i) => { const pt = pats[i], m0 = pt[0].mz; pt.forEach(r => out.push({ ...r, rel: r.rel * sr.w, m0, tag: parts.length > 1 ? sr.tag : "" })); });
     out.sort((a, b) => a.mz - b.mz);
     const mx = maxOf(out.map(r => r.rel)) || 1;
     return out.map(r => ({ ...r, rel: 100 * r.rel / mx }));
@@ -105,7 +96,7 @@ const HR = (() => {
   async function isoAsSpectrum(p, f, dObs) {
     const fw = fwhmFn(p.iso, f, p.level), pat = await isoPat(p.iso, fw);
     const top = maxOf((dObs && dObs.y ? dObs.y : [0]), 0) || 1e6, o = { mz: pat.map(r => r.mz), y: pat.map(r => top * r.rel / 100), mode: "centroid" };
-    if (p.iso.style === "profilo" && fw) { const c = isoCurve(pat, fw, p.iso.pts || 10); o.pmz = c.x; o.py = c.y.map(v => top * v / 100); o.mode = "profile"; }
+    if (p.iso.style === "profilo" && fw) { const c = isoCurve(await isoPat(p.iso, null), fw, p.iso.pts || 10); o.pmz = c.x; o.py = c.y.map(v => top * v / 100); o.mode = "profile"; }
     return o;
   }
   // ---------------------------------------------------------------- XIC of an ion
@@ -135,6 +126,6 @@ const HR = (() => {
     if (!t.ion || !q) return null;
     const d = q.dec, w = t.wda != null ? t.wda : t.mz * (t.ppm ?? q.tol) * 1e-6; return [+(t.mz - w).toFixed(d + 1), +(t.mz + w).toFixed(d + 1)];
   }
-  return { isoSeries, isoPat, mergeBy, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, ionTrace, ionText, xicArgs, xicEdges, xicFiles };
+  return { isoSeries, isoPat, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, ionTrace, ionText, xicArgs, xicEdges, xicFiles };
 })();
 window.HR = HR;
