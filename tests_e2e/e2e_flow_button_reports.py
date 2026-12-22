@@ -2,7 +2,7 @@
 # covers: flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
 import hashlib
 import json
-from e2e_flow_button import BATCH, TABLE, ROOT, WEB, sync_playwright, expect
+from e2e_flow_button import BATCH, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
 
 MODULE = """
 export default async function init() {}
@@ -58,7 +58,7 @@ def serve_reports(page, requests, unexpected, evidence):
     html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css">
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
     window.goToFileTab=f=>window.selectedFile=f.file;
-    window.I18N={{add:(_,d)=>window.labels=d,t:k=>labels[k]}};</script>
+    window.I18N={{add:(_,d)=>window.labels=d,{TEXT}}};</script>
     <script src="/labels.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
     def serve(route):
         url = route.request.url
@@ -108,6 +108,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
       document.dispatchEvent(new CustomEvent("tpview", {detail: {view: v}})); }; }""")
     page.locator("#flow-start").click()
     dialog = page.locator("#flow-review")
+    dialog.get_by_role("tab", name="Export").click()
     summary = dialog.get_by_text("Optional reports", exact=True)
     expect(summary).to_be_visible()
     assert "flow-button-reports.js" not in requests

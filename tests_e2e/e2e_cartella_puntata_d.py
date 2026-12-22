@@ -71,12 +71,12 @@ try:
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             assert names(pg) == ["gcsynth"], names(pg)
             pg.wait_for_function("Array.from(document.querySelectorAll('.cprow.done .cpn')).some(e => e.textContent.endsWith('gcsynth.D'))")
-            assert "has no AcqData" not in pg.inner_text("#up"), pg.inner_text("#up")
+            assert "has no AcqData" not in pg.inner_text("#unopen"), pg.inner_text("#unopen")
         step("a click on a .D row loads it as one file and the row turns «loaded»", load_d)
         def notice():
             add_page(pg); pg.click('.cprow:has-text("incompleta.D")')
-            pg.wait_for_function("/has no AcqData/.test(document.querySelector('#up').innerText)", timeout=60000)
-            t = pg.inner_text("#up"); assert "AcqData/Contents.xml (" in t and "GC.ini (" in t, t
+            pg.wait_for_function("/has no AcqData/.test(document.querySelector('#unopen').innerText)", timeout=60000)
+            t = pg.inner_text("#unopen"); assert "AcqData/Contents.xml (" in t and "GC.ini (" in t, t
         step("a .D without data.ms gets the notice that lists the files received", notice)
         def mzml():
             add_page(pg); pg.click('.cprow:has-text("a.mzML")')

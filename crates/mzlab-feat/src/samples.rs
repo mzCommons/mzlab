@@ -252,6 +252,29 @@ pub(crate) fn by_name_only((name, sha): (&str, &str), (file, row_sha): (&str, &s
     file == name && !sha.is_empty() && sha != name && !row_sha.is_empty() && row_sha != sha
 }
 
+/// The names of the columns `cols` (the rows `columns` gave to `inputs`) taken by name against their SHA-256.
+pub(crate) fn taken_by_name<'a>(inputs: &'a [(String, String)], cols: &[Sample]) -> Vec<&'a str> {
+    let pairs = inputs.iter().zip(cols);
+    pairs
+        .filter(|((name, sha), c)| by_name_only((name, sha), (&c.file, &c.sha256)))
+        .map(|((name, _), _)| name.as_str())
+        .collect()
+}
+
+/// Adds `files_by_name` (the names of `taken_by_name`) to the JSON object `text`; the same bytes when there is none.
+pub(crate) fn with_by_name(mut text: String, names: &[&str]) -> String {
+    if names.is_empty() || text.pop() != Some('}') {
+        return text;
+    }
+    let mut o = mzlab_core::json::Out::default();
+    o.raw(",\"files_by_name\":[");
+    for (i, n) in names.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(n);
+    }
+    o.raw("]}");
+    text + &o.0
+}
+
 /// The one row of a column by `rows_of`. `like` finds the rows whose name is the same but for the extension (a converted file),
 /// asked last and never when their SHA-256 is the one of another column.
 pub fn row_of<'a>(
