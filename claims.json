@@ -252,6 +252,7 @@
   },
   "REF-LIB-POINTER": {
     "branch": "claude/reference-library-pointer",
+    "checkout": "8e90a74572ba46cf8bf903241cf447de",
     "created": 1797931862,
     "expires": 1797946262,
     "lease": 14400,
