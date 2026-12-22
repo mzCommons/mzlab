@@ -161,6 +161,23 @@
     ],
     "seen": 1797945587
   },
+  "FLOWSTAT-CAP": {
+    "branch": "claude/flowstat-cap",
+    "created": 1797956919,
+    "expires": 1797971319,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/bp4nta/fields.rs",
+      "crates/mzlab-core/src/pca.rs",
+      "crates/mzlab-core/src/statmat.rs",
+      "crates/mzlab-core/src/statref.rs",
+      "crates/mzlab-core/src/stats.rs",
+      "crates/mzlab-feat/src/background/ms2.rs",
+      "crates/mzlab-feat/src/mrm/step.rs"
+    ],
+    "seen": 1797956919
+  },
   "GC-SCAN-SIM-TRACE": {
     "branch": "claude/scan-sim-trace",
     "checkout": "dd8d77dc063c49a68929b5ff09ee7247",
