@@ -60,6 +60,20 @@ fn calc_cases() -> Vec<(&'static str, Value, bool)> {
     ]
 }
 
+/// A command word before an m/z, and an adduct with a neutral mass.
+fn word_and_number_cases() -> Vec<(&'static str, Value, bool)> {
+    vec![
+        ("xic 364", json!(false), true),
+        ("XIC: 317.1642", json!(true), false),
+        ("eic m/z 317,1642", Value::Null, false),
+        ("extract ion 364.1", Value::Null, false),
+        ("M+H 363.07", json!(true), true),
+        ("M+H 363", json!(false), false),
+        ("363.07 [M+Na]+", Value::Null, false),
+        ("[M-H]- 0.5", Value::Null, false),
+    ]
+}
+
 fn ion_cases() -> Vec<(&'static str, Value, bool)> {
     vec![
         ("dbp M+Na", json!(true), true),
@@ -121,14 +135,6 @@ fn bodies() -> Vec<String> {
         ("−22,9892", json!(true), false),
         ("7.4", json!(false), true),
         ("m/z 305.2", Value::Null, false),
-        ("xic 364", json!(false), true),
-        ("XIC: 317.1642", json!(true), false),
-        ("eic m/z 317,1642", Value::Null, false),
-        ("extract ion 364.1", Value::Null, false),
-        ("M+H 363.07", json!(true), true),
-        ("M+H 363", json!(false), false),
-        ("363.07 [M+Na]+", Value::Null, false),
-        ("[M-H]- 0.5", Value::Null, false),
         ("mz=181,0707", json!(true), true),
         ("rt 2", Value::Null, true),
         ("1.5 min", Value::Null, true),
@@ -165,7 +171,7 @@ fn bodies() -> Vec<String> {
     for (t, hr, tb) in calc_cases() {
         v.push(page(t, hr, tb));
     }
-    for (t, hr, tb) in ion_cases() {
+    for (t, hr, tb) in ion_cases().into_iter().chain(word_and_number_cases()) {
         v.push(page(t, hr, tb));
     }
     // the page asks first without the lists, then with the one the engine names; a negative-only session and bad requests
