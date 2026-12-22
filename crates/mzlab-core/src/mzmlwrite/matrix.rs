@@ -6,7 +6,7 @@ use base64::Engine;
 
 use super::encoding::{Data, Encoding};
 use super::text::esc;
-use super::{spectrum_head_into, SpectrumExtra};
+use super::{spectrum_head_into, Frame, SpectrumExtra};
 use crate::error::Result;
 use crate::mzml::Spectrum;
 use crate::numpress::{self, Np};
@@ -20,7 +20,11 @@ impl Encoding {
         extra: &SpectrumExtra,
         s: &mut String,
     ) -> Result<()> {
+        let frame = extra.frame.as_ref().filter(|f| f.belongs(sp));
         spectrum_head_into(s, index, sp, extra);
+        if let Some(f) = frame {
+            return self.frame(s, f);
+        }
         // an extra array of another length than the peaks does not belong to them
         let own = || {
             extra
@@ -40,6 +44,21 @@ impl Encoding {
                 self.array_as(s, Data::F64(&a.values), (&a.cv, label, value), None)
             })
         });
+        *s += "</binaryDataArrayList></spectrum>\n";
+        res
+    }
+
+    /// The arrays of a frame: its m/z and intensities, then the mobility of each point.
+    fn frame(&mut self, s: &mut String, f: &Frame) -> Result<()> {
+        *s += "<binaryDataArrayList count=\"3\">\n";
+        let res = if self.opz.numpress && f.mz.len() >= 3 {
+            self.array(s, "mz", "mz", Data::Np(Np::Linear, &f.mz))
+                .and_then(|()| self.array(s, "intensity", "counts", Data::NpF32(&f.intensity)))
+        } else {
+            self.array(s, "mz", "mz", Data::F64(&f.mz))
+                .and_then(|()| self.array(s, "intensity", "counts", Data::F32(&f.intensity)))
+        }
+        .and_then(|()| self.array(s, "mobility", "k0", Data::F32(&f.mobility)));
         *s += "</binaryDataArrayList></spectrum>\n";
         res
     }
@@ -157,6 +176,7 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "nm" => ("UO:0000018", "nanometer"),
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
+        "k0" => ("MS:1002814", "volt-second per square centimeter"),
         _ => ("MS:1000131", "number of detector counts"),
     }
 }
@@ -168,6 +188,7 @@ fn kind_term(kind: &str) -> (&'static str, &'static str) {
         "mz" => ("MS:1000514", "m/z array"),
         "wavelength" => ("MS:1000617", "wavelength array"),
         "pressure" => ("MS:1000821", "pressure array"),
+        "mobility" => ("MS:1003008", "raw inverse reduced ion mobility array"),
         _ => ("MS:1000515", "intensity array"),
     }
 }

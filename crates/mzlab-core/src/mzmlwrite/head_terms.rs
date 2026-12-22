@@ -227,7 +227,7 @@ pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra)
     Some(Head {
         id: sp.id.clone(),
         index: Some(index),
-        length: Some(sp.mz.len()),
+        length: Some(super::head::points(sp, extra)),
         terms: crate::spechead::Terms(item_terms(sp, extra)),
         scans: 1 + usize::from(extra.rt_end.is_some() && extra.combination.is_some()),
         precursors,

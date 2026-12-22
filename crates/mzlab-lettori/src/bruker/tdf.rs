@@ -20,12 +20,14 @@ use mzlab_core::readers::{
     Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO, SPECTRUM_DAMAGED,
 };
 
-use mzlab_core::mzmlwrite::{Header, Precursore, SpectrumExtra};
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use traces::maximum;
 
 /// Cause of the spectra whose frames lie past the end of a `*_bin` cut short (`Reader::losses`).
 pub const CUT_BIN: &str = mzlab_core::readers::BRUKER_CUT_BIN;
 
+#[path = "extra.rs"]
+mod extra;
 #[path = "traces.rs"]
 mod traces;
 
@@ -82,6 +84,7 @@ impl BrukerReader {
         let uncalibrated = keep_calibrated(&mut desc, &data)?;
         let mut header = BrukerHeader::read(&data, tsf);
         header.uncalibrated = uncalibrated;
+        header.no_mobility = if tsf { 0 } else { data.without_mobility() };
         header.left_out = std::mem::take(&mut db.left_out);
         let unlisted = super::tables::unlisted(&header.left_out, &data.frames);
         let (compression, guessed) = match tsf {
@@ -283,7 +286,10 @@ impl Reader for BrukerReader {
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        crate::not_carried::BRUKER
+        match self.testata.no_mobility {
+            0 => crate::not_carried::BRUKER,
+            _ => crate::not_carried::BRUKER_NO_MOBILITY,
+        }
     }
 
     fn samples(&self) -> &[Sample] {
@@ -342,6 +348,14 @@ impl Reader for BrukerReader {
             let r: Vec<String> = d.scan.iter().map(|s| format!("{}-{}", s.0, s.1)).collect();
             o.push(field("mobility scans [begin-end)", r.join(","), None, None));
             o.push(field("accumulation scans", f.scans.to_string(), None, None));
+            if let Some((a, b)) = self.k0_range(d) {
+                o.push(field(
+                    "inverse reduced ion mobility range",
+                    format!("{a:.4}-{b:.4}"),
+                    Some("V·s/cm²"),
+                    None,
+                ));
+            }
         }
         if let Some(w) = d.iso {
             o.push(field(
@@ -412,45 +426,16 @@ impl Reader for BrukerReader {
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
-        let num = |k: &str| self.data.meta.get(k).and_then(|v| v.parse::<f64>().ok());
-        let mut params = Vec::new();
-        let mut precursors = Vec::new();
-        if let Some(d) = self.desc.get(s.index) {
-            if !self.tsf {
-                let r: Vec<String> = d.scan.iter().map(|x| format!("{}-{}", x.0, x.1)).collect();
-                params.push(("mzLab mobility scans".to_string(), r.join(",")));
-            }
-            if let Some(w) = d.iso {
-                params.push((
-                    "mzLab isolation width (m/z)".to_string(),
-                    w.width.to_string(),
-                ));
-                params.push(("mzLab collision energy (eV)".to_string(), w.ce.to_string()));
-                // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied; the dissociation method is not said in the file
-                let meta = w.width / 2.0;
-                let charge = d
-                    .load
-                    .filter(|&z| z != 0)
-                    .and_then(|z| i32::try_from(z).ok());
-                precursors.extend(s.precursor.map(|mz| Precursore {
-                    selected_mz: Some(mz),
-                    charge,
-                    iso_target: Some(w.mz),
-                    iso_lower: Some(meta),
-                    iso_upper: Some(meta),
-                    energy: (w.ce > 0.0).then(|| ("MS:1000045".to_string(), w.ce)),
-                    ..Precursore::default()
-                }));
-            }
-        }
-        SpectrumExtra {
-            sim: false,
-            observed: false,
-            window: num("MzAcqRangeLower").zip(num("MzAcqRangeUpper")),
-            params,
-            precursors,
-            ..SpectrumExtra::default()
-        }
+        self.header_extra(s)
+    }
+
+    fn scan_extra(&mut self, _c: usize, _k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.whole_extra(s)
+    }
+
+    // no row reads the points of the frame
+    fn row_extra(&mut self, _c: usize, _k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.header_extra(s)
     }
 }
 
