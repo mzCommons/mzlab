@@ -393,7 +393,7 @@ fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
             };
             s
         };
-        // no `catch_unwind`: the workspace builds with `panic = "abort"`, so a panic ends the process and nothing could be caught
+        // no `catch_unwind`: a panic ends the process (`panic_exit.rs`), nothing could be caught
         let r = convert_fresh(&s.root, &s.out, s.stamp);
         lock(&inner).finish(s.id, r);
     }

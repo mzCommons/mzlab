@@ -184,7 +184,7 @@
   function compare(panel, r, m, o, cmp) {
     if (!document.getElementById("ft-cmp-css")) { const c = document.createElement("style"); c.id = "ft-cmp-css"; c.textContent = `.ft-cmp{margin:8px 0;width:100%;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:6px}.ft-cmp[hidden],.ft-cmp button[hidden]{display:none}.ft-cmp button{min-height:28px;min-width:28px;align-self:flex-start;text-align:left}.ft-cmp-p{display:flex;gap:6px;flex-wrap:wrap}.ft-cmp-b[aria-pressed=true]{outline:2px solid var(--accent);font-weight:600}.ft-cmp canvas{max-width:100%}@media (pointer:coarse){.ft-cmp button{min-height:40px}}`; document.head.appendChild(c); }
     const sp = m.spectrum2, L = G.LIB;
-    if (!L || !sp || !sp.mz || !sp.mz.length) return;
+    if (!L || !sp || sp.other || !sp.mz || !sp.mz.length) return;
     const box = document.createElement("div"); box.className = "ft-cmp"; panel.appendChild(box);
     const st = cmp.get(r.id) || { sel: 0 }; cmp.set(r.id, st);
     const say = (/** @type {string} */ t) => { const el = box.querySelector(".ft-cmp-m"); if (el) el.textContent = t; };

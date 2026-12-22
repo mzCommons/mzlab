@@ -79,10 +79,11 @@ fn absent(n: &str) -> Error {
     Error::new("err.file.shimadzu").with("detail", format!("stream {n} is missing"))
 }
 
-fn u64_at(b: &[u8], i: usize) -> f64 {
+/// The TIC of record `i`, without the mark of the instrument.
+fn tic_at(b: &[u8], i: usize) -> f64 {
     b.get(8 * i..8 * i + 8)
         .and_then(|s| s.try_into().ok())
-        .map_or(0.0, |s| u64::from_le_bytes(s) as f64)
+        .map_or(0.0, |s| (u64::from_le_bytes(s) & rec::TIC_COUNTS) as f64)
 }
 
 fn moment(rt: &[u8], i: usize) -> f64 {
@@ -140,7 +141,7 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
             q3: None,
             unit: UNITS.into(),
             time: (0..n).map(|i| moment(&rt, i)).collect(),
-            intensity: (0..n).map(|i| u64_at(&tic, i)).collect(),
+            intensity: (0..n).map(|i| tic_at(&tic, i)).collect(),
         });
     }
     let da = d.cromat.len();
@@ -175,7 +176,7 @@ fn tlm(
         if let Some(p) = Product::of(&r) {
             limits.ok_entries(d.indice.len() as u64 + 1)?;
             d.indice
-                .push(product_entry(&p, i, moment(rt, i), u64_at(tic, i)));
+                .push(product_entry(&p, i, moment(rt, i), tic_at(tic, i)));
             let len = mrm::end(raw, off).unwrap_or(off) - off;
             d.pos.push((off, len, Shape::default()));
             d.products.push(p);
@@ -277,7 +278,7 @@ fn scans(
             } else {
                 0
             },
-            tic: u64_at(tic, i),
+            tic: tic_at(tic, i),
             base_peak: None,
             filtro: filter,
             precursore: None,
