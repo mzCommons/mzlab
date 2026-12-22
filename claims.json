@@ -204,6 +204,7 @@
   },
   "ION-DOT-REST": {
     "branch": "claude/project-thread-s382rx",
+    "checkout": "e2a9f8ebd1b84b84ba8f651071c7a7c6",
     "created": 1797966286,
     "expires": 1797980686,
     "lease": 14400,
