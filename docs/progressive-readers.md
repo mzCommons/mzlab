@@ -26,7 +26,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
 | bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
-| shimadzu | shimadzu | N | R | .qgd or supported .lcd scans. MRM chromatograms have no survey spectrum. Q-TOF QTFL is refused. | `shimadzu_synthetic.rs` |
+| shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |

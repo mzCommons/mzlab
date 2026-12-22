@@ -71,8 +71,9 @@ SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intesta
 # The three Flow «This browser» tests build a site, run the native `flow run` and the page for every case: e2e_flow_neg_lr alone is 9 min per case (6 cases),
 # e2e_flow_web_group 20 min and e2e_flow_web_modelli 13 min when three run together (measured with the .wasm already built).
 # e2e_chem_tempo and e2e_disegno_fukui build the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
+# e2e_normative_screen builds the debug test binary of mzlab-cli to write its run folder: over 150 s on a cold CI runner.
 # e2e_reset empties the browser storage and starts the page again 18 times: 126-130 s alone on a fast machine, killed at 150 s on a CI runner.
-CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_disegno_fukui": 600, "e2e_reset": 300, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800}
+CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_disegno_fukui": 600, "e2e_reset": 300, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800, "e2e_normative_screen": 1200}
 def cap_of(name: str, timeout: int) -> int:
     return max(timeout, CAP_PROPRIO.get(name, 0))
 NOT_TESTS = {"lib", "synth"}          # helpers and measurements, not tests
