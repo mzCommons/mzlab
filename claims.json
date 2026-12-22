@@ -38,5 +38,20 @@
       "tools/kmd_reference.py"
     ],
     "seen": 1797951610
+  },
+  "LIB-FLAGS-POLARITY": {
+    "branch": "claude/match-flags-pol-179795180825830",
+    "created": 1797951889,
+    "expires": 1797966289,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres/adduct.rs",
+      "crates/mzlab-lib/src/matchres/flags.rs",
+      "crates/mzlab-lib/src/matchres/flags_tests.rs",
+      "crates/mzlab-lib/tests/matchres_flags.rs"
+    ],
+    "seen": 1797951889
   }
 }
