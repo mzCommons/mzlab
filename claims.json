@@ -90,26 +90,6 @@
     ],
     "seen": 1797907454
   },
-  "FIGURE-PNG-TRUTH": {
-    "branch": "claude/project-thread-oqvi1n",
-    "checkout": "8c5ccfcfd8e64a0dbfc48600b4d4fdc0",
-    "created": 1797909807,
-    "expires": 1797938607,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "mzlab/web/panel-image.js",
-      "mzlab/web/panel-names.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/sim-ui.js",
-      "tests_e2e/e2e_panel_image.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797909807
-  },
   "FLOW-ATTRIB-IDENT": {
     "branch": "claude/flow-attrib-ident",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
