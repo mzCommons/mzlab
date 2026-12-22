@@ -196,19 +196,6 @@
     ],
     "seen": 1797977275
   },
-  "MZDATA-INVALID-FIELDS": {
-    "branch": "ag/mzdata-invalid-fields",
-    "created": 1797977101,
-    "expires": 1797991501,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-lettori/src/open/mzdata.rs",
-      "crates/mzlab-lettori/src/open/mzdata_scan.rs",
-      "crates/mzlab-lettori/tests/open_mzdata.rs"
-    ],
-    "seen": 1797977101
-  },
   "NIGHT-STABLE-PORTS": {
     "branch": "claude/night-ports-6341",
     "checkout": "0b52e51d1d93428eb90ed47673a899f1",
