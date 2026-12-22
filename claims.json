@@ -1,17 +1,4 @@
 {
-  "6311": {
-    "branch": "claude/fix-e2e-files-mode-lettori-modulo",
-    "checkout": "e010542e0b964f1a8d688ff4a251d5e4",
-    "created": 1797892580,
-    "expires": 1797906980,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_files_mode.py",
-      "tests_e2e/e2e_lettori_modulo.py"
-    ],
-    "seen": 1797892580
-  },
   "APP-LINUX-OPEN": {
     "branch": "claude/linux-open-files",
     "checkout": "c8c22284d4fb4fbfba177b194e335b7e",
@@ -163,21 +150,6 @@
     ],
     "seen": 1797881591
   },
-  "MOL-CORE-BUGS": {
-    "branch": "claude/project-thread-di6wul",
-    "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
-    "created": 1797896637,
-    "expires": 1797911037,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-mol/src/aromatic.rs",
-      "crates/mzlab-mol/src/molfile_stereo.rs",
-      "crates/mzlab-mol/tests/aromatic_bridge.rs",
-      "crates/mzlab-mol/tests/stereo.rs"
-    ],
-    "seen": 1797896637
-  },
   "MS2-ID-COMPOUNDS": {
     "branch": "claude/project-thread-5we057",
     "checkout": "bf66747f685e491e90c41e5d1d94cc3f",
@@ -216,23 +188,6 @@
       "tests/test_livelli.py"
     ],
     "seen": 1797902448
-  },
-  "NIGHT-RED-21DEC-E": {
-    "branch": "claude/night-red-21dec-e",
-    "checkout": "471372b6bb594686a5c299fad5351a7f",
-    "created": 1797897419,
-    "expires": 1797911819,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/leaf-names.js",
-      "mzlab/web/tooltip.js",
-      "tests_e2e/e2e_foglia.py",
-      "tests_e2e/e2e_foglia_pila.py",
-      "tests_e2e/e2e_ms2_invariante.py",
-      "tests_e2e/e2e_xic_provvisorio.py"
-    ],
-    "seen": 1797897419
   },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
