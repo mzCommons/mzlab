@@ -293,6 +293,20 @@
     ],
     "seen": 1797927496
   },
+  "GUARDIE-MEMORIA-PROOFS": {
+    "branch": "claude/proofs-memory-6738",
+    "created": 1797929179,
+    "expires": 1797939979,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/evid.rs",
+      "crates/mzlab-feat/src/evid/out.rs",
+      "crates/mzlab-feat/tests/evid_graph.rs",
+      "crates/mzlab-ops/src/run/feat/run_evid.rs"
+    ],
+    "seen": 1797929179
+  },
   "MZML-OUT-TERMS": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
