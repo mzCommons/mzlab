@@ -73,14 +73,15 @@ fn polarity_comes_from_the_method_table() {
 }
 
 #[test]
-fn uv_channels_are_pda_traces_and_the_3d_field_is_a_warning() {
+fn uv_channels_are_pda_traces_and_the_3d_field_is_read() {
     let Some(p) = file("thermo/pda/MTBLS9839_MET-2021-P17-YG_neg_MS2dd30k_1121_EB_076.raw") else {
         return;
     };
     let mut l = open(&p);
     let v = l.chromatograms(0).unwrap();
     let uv: Vec<_> = v.iter().filter(|c| c.tipo == ChromKind::Pda).collect();
-    assert_eq!(uv.len(), 4);
+    // the total of the field, then the channels
+    assert_eq!((uv.len(), uv[0].id.as_str()), (5, "DAD TWC"));
     for c in uv {
         let t = l.chromatogram(0, &c.id).unwrap();
         assert!(t.time.len() > 1000 && t.time.len() == t.intensity.len());
@@ -88,7 +89,8 @@ fn uv_channels_are_pda_traces_and_the_3d_field_is_a_warning() {
     }
     assert!(v.iter().any(|c| c.tipo == ChromKind::Pressure));
     let m = l.method(0).unwrap();
-    assert!(m.contains("detectors") && m.contains("UV 3D field"));
+    assert!(m.contains("detectors") && !m.contains("UV 3D field"));
+    assert!(l.dad_data(0).unwrap().is_some());
     // UV never shows up as a mass spectrum
     let idx = l.index(0).unwrap();
     assert!(idx

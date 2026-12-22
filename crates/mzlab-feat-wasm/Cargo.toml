@@ -18,6 +18,7 @@ flow_ms2 = []
 flow_formula = ["mzlab-feat/untargeted"]
 # `flow_tab` = the Flow table steps that do not fit `table` (`run_tab.rs`: `table.drift`): a .wasm of its own, `flowtab`, loaded only by their executors; NOT among the defaults.
 flow_tab = []
+flow_reports = []
 # `flow_stat` = `table.stats`, `table.pca`, `table.kmd` of the Flow (`run_stat.rs`): a .wasm of its own, `flowstat`, loaded only by their executor (`flow-web-stat.js`); NOT among the defaults.
 flow_stat = []
 # `flow_compare` = `table.compare` of the Flow (`run_compare.rs`): a .wasm of its own, `flowcompare`, loaded only by its executor (`flow-web-stat.js`); NOT among the defaults.

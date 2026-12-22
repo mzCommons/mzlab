@@ -40,6 +40,13 @@ try:
             pg.click("#np-undo"); wait_for_js(pg, f"E.files[{k}].gone === false"); ready(pg)
             pg.evaluate(OPEN); assert pg.locator(f"#flst .fl[data-k='{k}']").count() == 1
         step("the Undo button takes it back and its row is in the list again", undo_button)
+        def other_type():
+            q = pg.evaluate("(() => { const p = E.panels.find(p => p.tab === 'full' && p.type !== 'spec'); pushZh(p); p.zoom = [1, 2]; draw(p); setTab('ms2'); return p.id; })()"); ready(pg)
+            assert pg.evaluate("E.tab") == "ms2" and pg.is_visible(f"#dpanels .pnl[data-id='{q}'], #dpanels .pnl canvas") and not pg.is_disabled("#np-undo"), "the Undo button is on"
+            pg.mouse.click(5, 5); pg.keyboard.press("Control+z"); ready(pg); assert pg.evaluate(f"!E.panels.find(p => p.id === {q}).zoom"), "the zoom of the Full Scan panel is undone"
+            n = pg.evaluate("E.panels.length"); pg.evaluate(f"closePanelWithUndo(E.panels.find(p => p.id === {q}))"); ready(pg); assert pg.evaluate("E.panels.length") == n - 1 and pg.evaluate("E.tab") == "ms2"
+            assert not pg.is_disabled("#np-undo"); pg.click("#np-undo"); ready(pg); assert pg.evaluate("E.panels.length") == n and pg.evaluate("E.panels.some(p => p.tab === 'full' && p.type !== 'spec')")
+        step("with the MS2 type in use, a zoom and a closed panel of the Full Scan type are undone", other_type)
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
     r.close()
 except Exception as e:

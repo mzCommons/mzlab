@@ -489,6 +489,9 @@ fn warnings(run: &Run<'_>) -> Vec<String> {
 #[cfg(test)]
 #[path = "curve_area_tests.rs"]
 mod area_tests;
+#[cfg(test)]
+#[path = "curve_guard_tests.rs"]
+mod guard_tests;
 #[path = "curve_limits.rs"]
 mod limits_of_run;
 #[cfg(test)]

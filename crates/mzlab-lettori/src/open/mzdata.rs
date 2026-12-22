@@ -17,6 +17,7 @@ use mzlab_core::readers::{
 use super::mzdata_head::{cabin, Cabin};
 use super::mzdata_pass::{pass, Row};
 use super::mzdata_scan::{self as sc, Desc};
+use super::mzml_extra::{by_id, has_scan};
 use super::mzxml_scan::{attr, name, tags};
 
 const HEAD: usize = 4096;
@@ -62,7 +63,8 @@ pub struct MzdataReader {
     dropped: usize,
     declared: usize,
     cabin: Cabin,
-    ids: std::collections::HashSet<String>,
+    /// The positions of `indice` sorted by id.
+    by_id: Vec<u32>,
     sha1: Option<Option<String>>,
     last: RefCell<Option<(usize, SpectrumExtra)>>,
 }
@@ -160,8 +162,9 @@ impl MzdataReader {
                         .map(|(a, n)| vec![(a.to_string(), n.to_string())])
                         .unwrap_or_default(),
                     energy: p.energy.map(|e| ("MS:1000045".to_string(), e)),
-                    spectrum_ref: (!p.spectrum_ref.is_empty() && self.ids.contains(&r))
-                        .then_some(r),
+                    spectrum_ref: (!p.spectrum_ref.is_empty()
+                        && has_scan(&self.indice, &self.by_id, &r))
+                    .then_some(r),
                     ..Precursore::default()
                 })
             })
@@ -377,7 +380,7 @@ impl Reader for MzdataReader {
         h.extra_software = c
             .software
             .iter()
-            .map(|(n, v)| ("MS:1000531".to_string(), n.clone(), v.clone()))
+            .map(|(n, v)| ("MS:1000799".to_string(), n.clone(), v.clone()))
             .collect();
         h.run_params.push((method::USERPARAM.to_string(), doc));
         Ok(Some(h))
@@ -391,13 +394,9 @@ impl Reader for MzdataReader {
     }
 }
 
-/// The index entries of the spectra, from the description at the start of each (the arrays are not read), and the ids the file has.
-fn build_index(
-    data: &mut Box<dyn ReadAt>,
-    rows: &[Row],
-) -> Result<(Vec<ScanEntry>, std::collections::HashSet<String>)> {
+/// The index entries of the spectra, from the description at the start of each (the arrays are not read).
+fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry>> {
     let mut index = Vec::with_capacity(rows.len());
-    let mut ids = std::collections::HashSet::new();
     for (k, r) in rows.iter().enumerate() {
         let mut n = 16384u64.min(r.end - r.start);
         let d = loop {
@@ -416,7 +415,6 @@ fn build_index(
             }
             n = (n * 4).min(r.end - r.start);
         };
-        ids.insert(d.0.clone());
         index.push(ScanEntry {
             id: d.0,
             rt: d.2.unwrap_or(0.0),
@@ -433,7 +431,7 @@ fn build_index(
             }),
         });
     }
-    Ok((index, ids))
+    Ok(index)
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -462,7 +460,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         true
     });
     // `<spectrumList count>` sits before the first spectrum, in the head read above
-    let (index, ids) = build_index(&mut data, &rows)?;
+    let index = build_index(&mut data, &rows)?;
     let bpi = vec![0.0; index.len()];
     let stem = name
         .rsplit_once('.')
@@ -480,13 +478,13 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             size: None,
         }],
         rows,
+        by_id: by_id(&index),
         indice: index,
         bpi,
         summed: false,
         dropped,
         declared,
         cabin: cabin(&head),
-        ids,
         sha1: None,
         last: RefCell::new(None),
     }))

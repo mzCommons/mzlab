@@ -105,15 +105,18 @@ try:
         step("a failed update shows the failed file and «Copy details» copies key, detail, commit and manifest version", error_detail_copy)
         def upd(): return pg.evaluate("__calls.filter(c => c.startsWith('update'))")       # the page makes other desktop calls on load (the data folder)
         def every_start():
+            # a real start first: a new page, with nobody calling the check
+            pg2 = ctx.new_page(); pg2.add_init_script(FAKE); pg2.add_init_script("window.MZLAB_NO_AUTO_UPD = false")
+            pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_function("window.__calls.some(c => c === 'update_check')", timeout=30000); pg2.close()
             # every start asks (in the background); up to date or offline shows nothing, an update shows the proposal
             pg.evaluate("document.getElementById('updbox')?.remove(); window.MZLAB_NO_AUTO_UPD = false; window.__calls=[]; window.__reply={update_check:{status:'uptodate'}}")
-            pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
+            pg.evaluate("DESKUPD.auto()"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
             assert upd() == ["update_check"], upd(); pg.evaluate("new Promise(r => setTimeout(r, 200))"); assert box() == "", "up to date: nothing shown"
             pg.evaluate("document.getElementById('updbox')?.remove(); window.__calls=[]; window.__reply={update_check:{status:'error',error_key:'update.error.offline'}}")
-            pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
+            pg.evaluate("DESKUPD.auto()"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
             pg.evaluate("new Promise(r => setTimeout(r, 200))"); assert box() == "", "offline: nothing shown"
             pg.evaluate("window.__calls=[]; window.__reply={update_check:{status:'available',files:2,bytes:2000,version:'abc123'}}")
-            pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_selector("#updbox [data-a=go]", timeout=15000)
+            pg.evaluate("DESKUPD.auto()"); pg.wait_for_selector("#updbox [data-a=go]", timeout=15000)
             pg.evaluate("window.MZLAB_NO_AUTO_UPD = true")
         step("the start check runs at every start and shows only a proposal to update", every_start)
         def rel(reply, force=True):

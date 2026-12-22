@@ -16,7 +16,7 @@ pub use event::{Event, Precursor};
 pub use event::{EVENT_LEN, PREAMBLE_V64};
 pub use head::{header, HEADER_LEN};
 pub use packet::{FtPacket, Orbitrap, Profile, ProfileChunk, Window, WIDE_MZ};
-pub use writer::{Analog, IndexRow, Instrument, MsTail, MsWriter, RawWriter};
+pub use writer::{Analog, IndexRow, Instrument, MsTail, MsWriter, Pda, RawWriter, COUNTS_PER_AU};
 
 /// An index offset past the end of every synthetic file: an entry that points nowhere.
 pub const PAST_THE_END: u64 = 0x7fff_0000;

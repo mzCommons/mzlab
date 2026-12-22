@@ -291,6 +291,11 @@ fn note(doc: &str) -> String {
     let n = v.get("compounds").map_or(0, |c| c.arr().len());
     let libs = v.get("libraries").map_or(0, |c| c.arr().len());
     let mut out = format!("note: {n} compounds in {libs} libraries\n");
+    // the peaks left after the cleaning of the query (those near the precursor are taken off)
+    let none = |q: &Value| q.get("mz").is_some_and(|m| m.arr().is_empty());
+    if v.get("query").is_some_and(none) {
+        out = "note: the spectrum has no peak to compare, so no library was searched\n".into();
+    }
     // a damaged file is dropped and counted, never silent (exit code stays 0: the intact libraries answered)
     if let Some(sk) = v.get("skipped") {
         let bad = sk.get("libraries").map_or(0, |c| c.arr().len());
