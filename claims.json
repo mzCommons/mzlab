@@ -36,32 +36,6 @@
     ],
     "seen": 1797902904
   },
-  "FEAT-TABLE-TRUTH": {
-    "branch": "claude/project-thread-x8snad",
-    "checkout": "e120871402614ce2b34bdd45e5519f89",
-    "created": 1797903833,
-    "expires": 1797932633,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/facts.rs",
-      "crates/mzlab-feat/src/family.rs",
-      "crates/mzlab-feat/src/filters.rs",
-      "crates/mzlab-feat/src/filters_blank.rs",
-      "crates/mzlab-feat/src/gapfill.rs",
-      "crates/mzlab-feat/src/gapfill/own.rs",
-      "crates/mzlab-feat/src/gapfill_tests.rs",
-      "crates/mzlab-feat/src/resolve.rs",
-      "crates/mzlab-feat/src/resolve/tests.rs",
-      "crates/mzlab-feat/src/untargeted/pipeline.rs",
-      "crates/mzlab-feat/tests/blank_opts.rs",
-      "crates/mzlab-feat/tests/family_polarity.rs",
-      "crates/mzlab-feat/tests/gapfill_parity.rs",
-      "crates/mzlab-feat/tests/untargeted_common/synth.rs",
-      "docs/agenti/mzfeat-tests.md"
-    ],
-    "seen": 1797903833
-  },
   "FIGURE-PNG-TRUTH": {
     "branch": "claude/project-thread-oqvi1n",
     "checkout": "8c5ccfcfd8e64a0dbfc48600b4d4fdc0",
