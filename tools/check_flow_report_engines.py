@@ -178,6 +178,60 @@ def emerging(history):
                 new=bool(first and all(x is False for x in history[:first])))
 
 
+def history_case(values, shuffle, flag):
+    files = fixture(2, False, False)[:3]
+    order = ["spring", "summer", "fall"]
+    mappings = []
+    for f, value, campaign in zip(files, values, order):
+        f["x"] = value
+        f["sample"]["extra"]["campaign"] = campaign
+        mappings.append(dict(track_id="unknown", row_uid="x", file_uid=f["uid"],
+                             campaign=campaign, match="unique", evidence=["spectrum"],
+                             aligned_rt_min=1, mz=float(len(order)), method_version="a",
+                             sensitivity_version="current", drift=False, background=False))
+    if flag == "method_change":
+        mappings[-1]["method_version"] = "b"
+    elif flag == "incomplete_history":
+        mappings.pop(0)
+    elif flag == "ambiguous_mapping":
+        mappings[1]["alternatives"] = ["other"]
+    elif flag:
+        mappings[1][flag] = True
+    if shuffle:
+        files.reverse()
+        mappings.append(mappings.pop(0))
+    data = request(files, False)
+    data["reports"] = {"emerging": dict(sources=dict(history="synthetic"),
+                                        campaigns=order, mappings=mappings)}
+    return data
+
+
+def history_check(cli, shuffle, incomplete):
+    cases = [([None, None, 2], "new"), ([3, None, 2], "recurring"),
+             ([2, 2, 2], "persistent"), ([2, 3, 4], "rising"),
+             ([2, None, None], "historical"), ([None, None, None], "not_detected")]
+    flags = ["incomplete_history", "method_change", "ambiguous_mapping", "drift", "background"]
+    for i, (values, status) in enumerate(cases):
+        flag = flags[i % len(flags)] if incomplete else None
+        data = history_case(values, shuffle, flag)
+        node = run(cli, data)["emerging"]
+        if node.get("payload") is None:
+            return None if node["status"] != "failed" else False
+        payload = node["payload"]
+        track, = payload["tracks"]
+        first = emerging([x is not None for x in values])["first"]
+        campaign = None if incomplete or first is None else ["spring", "summer", "fall"][first]
+        expected = "unassessable" if incomplete else status
+        if (track["status"] != expected or track["first_detected"] != campaign
+                or track["flags"] != ([flag] if flag else []) or track["carry_decision"] is not False):
+            return False
+        candidates = payload["review_candidates"]
+        eligible = expected in {"new", "recurring", "persistent", "rising"}
+        if [c["track_id"] for c in candidates] != (["unknown"] if eligible else []):
+            return False
+    return True
+
+
 def follow_up(actions, resolved):
     """Count distinct open questions per feasible action, before cost weighting."""
     return {name: len(set(ids) - resolved) for name, ids, feasible in actions if feasible}
@@ -345,7 +399,8 @@ def main():
             if not same(expected, value):
                 errors += 1
                 print(k, dict(blank=blank, zero=zero, shuffled=shuffled), "expected", expected, "got", value)
-    for name, check in [("fingerprint", profile_check), ("paired", paired_check), ("follow_up", plan_check)]:
+    for name, check in [("fingerprint", profile_check), ("paired", paired_check), ("follow_up", plan_check),
+                        ("emerging", history_check)]:
         for shuffled in (False, True):
             for incomplete in (False, True):
                 try:
