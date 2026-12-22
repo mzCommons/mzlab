@@ -1,23 +1,4 @@
 {
-  "FLOW-BATCH-BROWSERS": {
-    "branch": "claude/flow-batch-browsers-6306",
-    "checkout": "410d529319034991b5ddc0802f49f490",
-    "created": 1797909809,
-    "expires": 1797920609,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "TP_Mine/files/tpmine-worker.js",
-      "docs/agenti/compat-safari.md",
-      "flow/lazy/flow-web-batch.js",
-      "flow/lazy/worker-flow-web.js",
-      "mzlab/web/idx-worker.js",
-      "tests_e2e/e2e_flow_web_batch.py",
-      "tests_e2e/e2e_opfs_promote.py"
-    ],
-    "seen": 1797909809
-  },
   "NIGHT-STABLE": {
     "branch": "claude/night-follow-up",
     "checkout": "213399f4d0804cd187269c9a0046fa50",
