@@ -42,8 +42,29 @@ Scope (`SCOPE` in the tool): `tests/golden/`, `tests_e2e/fixtures/`, `crates/*/t
 - A binary or large file (over 5 MB) is reported as changed with no values.
 - Rename detection needs 50% similarity; a bigger edit shows as `deleted` plus `added`, which is still sensitive.
 
-## Not done here
+## Review step in CI (`tools/pr_reference_review.py`, workflow `reference-review.yml`)
 
-The trusted CI step that requires an independent review on the current head, invalidates a stale approval and treats a change to the guard as sensitive. It needs a workflow that runs from the base branch with read-only credentials and never runs PR code. It stays open in #6071.
+    python3 tools/pr_reference_review.py --repo OWNER/NAME (--sha HEAD | --pr N) [--json] [--summary FILE] [--post] [--enforce] [--report-only]
 
-Tests: `tests/test_reference_diff.py` (synthetic repositories, invented values, positive and negative cases).
+The step runs the report on a PR to the default branch and writes the commit status `reference-review` on the head it judged. The full report is in the job summary. A sensitive change (table above) is met only when:
+
+1. the PR text has the two lines above;
+2. a person approved the current head. The person is an owner, member or collaborator, is not a bot, did not open the PR and did not write or commit any commit in it;
+3. no such person has an open request for changes.
+
+| `state` (`reference-review/1`) | Met |
+|---|---|
+| `not_needed`, `approved` | yes |
+| `text_missing`, `changes_requested`, `review_missing` | no |
+| `review_stale`: the approval is for an older head | no |
+| `authors_unknown`: 250 commits or more, the API lists no more | no |
+
+Exit 0 met or not needed, 3 not met, 2 error. On an error nothing is posted, so a required status stays missing and blocks.
+
+- **Trust.** `workflow_run` takes the workflow and the tools from the default branch. The PR is read through the API and as git objects; its code never runs. The token can write commit statuses and nothing else. `pull_request_target` is not used: GitHub blocks it by default in public repositories since 2 December 2026.
+- **When it runs.** After `PR digest` (push, review, dismissal) and `PR issue link` (text edited). Renaming one of them silences the step; a test pins the names. A new push has a new head, so it starts with no status and the old approval is stale.
+- **Report mode (now).** An unmet review is a success whose description starts with "Report only. NOT MET". It blocks nothing.
+- **To enforce** (owner): give a second person access, set the repository variable `REFERENCE_REVIEW` to `enforce`, then add `reference-review` to the required checks of `main`. Do not enforce with one account: GitHub does not let an author approve their own PR, so every sensitive PR would stay blocked.
+- **Limits.** Someone with write access can post a status with the same name from another workflow; such a change shows as `guard_changed`. Commits whose email is not linked to an account do not name their author. A reviewer whose organization membership is private can look like an outsider and then does not count.
+
+Tests: `tests/test_reference_diff.py` (synthetic repositories, invented values, positive and negative cases), `tests/test_pr_reference_review.py`.
