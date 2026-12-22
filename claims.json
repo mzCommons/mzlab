@@ -190,6 +190,7 @@
   },
   "MS2-PURITY-PROFILE": {
     "branch": "claude/project-thread-f2ngc9",
+    "checkout": "4fda93b02c1f44a78086220430042d64",
     "created": 1797927114,
     "expires": 1797955914,
     "lease": 28800,
