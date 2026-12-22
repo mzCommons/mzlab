@@ -61,6 +61,31 @@
     ],
     "seen": 1797907031
   },
+  "EI-RESULTS": {
+    "branch": "claude/ei-results",
+    "created": 1797907454,
+    "expires": 1797921854,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/inchikey.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/group.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/src/read.rs",
+      "crates/mzlab-lib/tests/ei_results.rs",
+      "docs/agenti/ei-search-tab.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-ei.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "tests_e2e/e2e_ident_ei.py"
+    ],
+    "seen": 1797907454
+  },
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
