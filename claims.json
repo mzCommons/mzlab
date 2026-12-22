@@ -161,6 +161,7 @@
   },
   "FLOW-RPT-06": {
     "branch": "codex/report-emerging",
+    "checkout": "31887ad61d714c419b14b821e9920f03",
     "created": 1797939275,
     "expires": 1797953675,
     "lease": 14400,
