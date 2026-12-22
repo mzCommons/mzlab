@@ -52,7 +52,7 @@ try:
         step("«only this file», then the group shown again", solo)
         def reload():
             pg.evaluate("E.panels.sort(LAYOUT.ordine)"); before = [s.split("|")[4:] for s in pg.evaluate(SHAPE) if "|mrm|" in s]
-            box("mrm", False); pg.evaluate("uiSave(true)"); pg.wait_for_timeout(1200); pg.reload(); ready(pg)
+            box("mrm", False); pg.evaluate("uiSave(true)"); ready(pg); pg.reload(); ready(pg)
             wait_for_js(pg, "E.panels.some(q => q.tab === 'full' && q.el)"); ready(pg)
             assert tabs() == ["full"], tabs(); box("mrm", True)
             after = [s.split("|")[4:] for s in pg.evaluate(SHAPE) if "|mrm|" in s]
