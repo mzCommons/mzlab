@@ -1,4 +1,34 @@
 {
+  "FLOW-META-IMPORT": {
+    "branch": "claude/bug-hunt-uncovered",
+    "created": 1797942326,
+    "expires": 1797963926,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/csv.rs",
+      "crates/mzlab-core/src/samples/csv_over.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/tests/samples3/csv_over.rs",
+      "crates/mzlab-core/tests/samples3/mod.rs",
+      "crates/mzlab-desktop/tests/parity_routes/route_steps.rs",
+      "docs/agenti/flow-meta-grid.md",
+      "docs/agenti/samples.md",
+      "flow/lazy/flow-import.js",
+      "flow/lazy/flow-meta-grid.js",
+      "flow/lazy/flow-xlsx.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/workflow.js",
+      "tests/flow_import_meta.js",
+      "tests/test_export_cells.py",
+      "tests/test_flow_grafico.py",
+      "tests_e2e/e2e_flow_meta_grid.py",
+      "tests_e2e/e2e_libreria_wasm.py",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1797942326
+  },
   "FLOW-PAGE": {
     "branch": "claude/project-thread-sb8ydx",
     "checkout": "a1512ede8502409788aca319badd1f8d",
