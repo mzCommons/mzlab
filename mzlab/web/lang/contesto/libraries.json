@@ -1,5 +1,10 @@
 {
   "lib.cover.title": "Manual selection of measured LC-MS2 libraries by polarity.",
+  "lib.cover.review": "Disclosure for {n} eligible packages. {used} active libraries before installation, {add} extra slots required.",
+  "lib.cover.transfer": "Package transfer before indexing, {mb} megabytes.",
+  "lib.cover.local": "Bulk installation preserves this user file.",
+  "lib.cover.kept": "All matching packages are installed or have a local file.",
+  "lib.cover.empty": "No experimental package for the selected polarity.",
   "lib.cover.disk": "Installed package size. {n} spectra, {mb} megabytes after indexing.",
   "lib.cover.limit": "Explains why bulk download would exceed the search limit.",
   "lw.opt.scoring": "Read-only note in the Options popup of the library window: which score ranks the candidates.",
