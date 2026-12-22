@@ -190,24 +190,6 @@
     ],
     "seen": 1797915644
   },
-  "SITE-WORKER-BENCH": {
-    "branch": "claude/site-worker-bench-1797915993",
-    "checkout": "25182fdf15fc4e82b3c0feb18edb2b1a",
-    "created": 1797917493,
-    "expires": 1797931893,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/index/site-reads.md",
-      "docs/agenti/site-reads.md",
-      "mzlab/web/rust-read-ahead.js",
-      "mzlab/web/rust-worker.js",
-      "tests/rust_loading_node.mjs",
-      "tests/test_rust_loading.py",
-      "tools/bench_site_reads.py"
-    ],
-    "seen": 1797917493
-  },
   "SW-CACHE-TEST-FLAKY": {
     "branch": "claude/sw-cache-test",
     "checkout": "9c5f4bf2d3a64dd0af0e16ace8b0b3f3",
