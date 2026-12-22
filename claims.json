@@ -93,6 +93,24 @@
     ],
     "seen": 1797949221
   },
+  "FIGURE-TIFF": {
+    "branch": "claude/figure-tiff-rgb",
+    "created": 1797956044,
+    "expires": 1797970444,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/figure.rs",
+      "crates/mzlab-core/src/figure_tiff.rs",
+      "crates/mzlab-desktop/src/protocol.rs",
+      "crates/mzlab-desktop/tests/parity_figure_tiff.rs",
+      "crates/mzlab-rotte-wasm/src/lib.rs",
+      "docs/agenti/figure-formats.md",
+      "tests/test_figure_tiff_wasm.py",
+      "tests_e2e/e2e_figure_tiff.py"
+    ],
+    "seen": 1797956044
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797954410,
