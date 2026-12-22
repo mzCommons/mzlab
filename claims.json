@@ -1,6 +1,7 @@
 {
   "APP-REOPEN-EMPTY": {
     "branch": "claude/project-thread-3xns2q",
+    "checkout": "ed080e56a0114c609be764acc92ae76e",
     "created": 1797928731,
     "expires": 1797957531,
     "lease": 28800,
