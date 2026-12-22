@@ -416,5 +416,29 @@
       "tools/wasm_paralleli.sh"
     ],
     "seen": 1797937129
+  },
+  "WATERS-6BYTE-EXPONENT": {
+    "branch": "claude/waters-6byte-exponent",
+    "created": 1797938026,
+    "expires": 1797952426,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/dat_tests.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/idx.rs",
+      "crates/mzlab-lettori/src/waters/mrm.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/src/waters/scans.rs",
+      "crates/mzlab-lettori/src/waters/uv.rs",
+      "crates/mzlab-lettori/tests/waters_energy.rs",
+      "crates/mzlab-lettori/tests/waters_flags.rs",
+      "crates/mzlab-lettori/tests/waters_six_bytes.rs",
+      "docs/agenti/waters.md",
+      "tests/test_lettori_parita.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1797938026
   }
 }
