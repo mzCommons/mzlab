@@ -105,6 +105,41 @@ fn no_such_standard(all: &[String], std_names: &[&str]) -> Option<Outcome> {
     Some(o)
 }
 
+/// Every file read as a standard or a sample, or the answer to give when one cannot be read.
+fn read_files(paths: &[String], std_names: &[&str]) -> Result<Vec<mrm::MrmFile>, Outcome> {
+    let mut files = Vec::new();
+    for path in paths {
+        let Ok(f) = File::open(path) else {
+            return Err(Outcome::fail_error(
+                &Error::new("err.session.fileNotFound").with("name", path),
+            ));
+        };
+        let size = f.metadata().map_or(0, |m| m.len());
+        let name = shown(paths, path);
+        let meta = FileLr {
+            name: name.clone(),
+            label: name.clone(),
+            kind_type: if std_names.contains(&name.as_str()) {
+                "standard"
+            } else {
+                "sample"
+            }
+            .into(),
+            kind: "mrm".into(),
+            ..FileLr::default()
+        };
+        match mrm::file_from_mzml(&meta, &mut Mzml::new(f, size), 0) {
+            Ok(m) => files.push(m),
+            Err(e) => {
+                let mut o = Outcome::fail_error(&e);
+                o.code = 3;
+                return Err(o);
+            }
+        }
+    }
+    Ok(files)
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let p = match crate::extract::parse(args, &["--standards", "--rt-tol", "--out"], &[]) {
@@ -136,34 +171,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if let Some(o) = no_such_standard(&p.pos, &std_names) {
         return o;
     }
-    let mut files = Vec::new();
-    for path in &p.pos {
-        let Ok(f) = File::open(path) else {
-            return Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path));
-        };
-        let size = f.metadata().map_or(0, |m| m.len());
-        let name = shown(&p.pos, path);
-        let meta = FileLr {
-            name: name.clone(),
-            label: name.clone(),
-            kind_type: if std_names.contains(&name.as_str()) {
-                "standard"
-            } else {
-                "sample"
-            }
-            .into(),
-            kind: "mrm".into(),
-            ..FileLr::default()
-        };
-        match mrm::file_from_mzml(&meta, &mut Mzml::new(f, size), 0) {
-            Ok(m) => files.push(m),
-            Err(e) => {
-                let mut o = Outcome::fail_error(&e);
-                o.code = 3;
-                return o;
-            }
-        }
-    }
+    let files = match read_files(&p.pos, &std_names) {
+        Ok(v) => v,
+        Err(o) => return o,
+    };
     let Some(text) = mrm::analyse(&files, tol) else {
         let mut o = Outcome::fail_error(
             &Error::new("err.cli.usage").with("message", "no SRM transition in the files"),
