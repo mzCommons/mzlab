@@ -223,26 +223,6 @@
     ],
     "seen": 1797908166
   },
-  "MRM-INTS-BY-MASS": {
-    "branch": "claude/mrm-ints-by-mass",
-    "checkout": "3331a8e9b59f492cb67625c0ad4227e5",
-    "created": 1797907836,
-    "expires": 1797922236,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/saved-work.md",
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js",
-      "mzlab/web/lang/en/reset-guard.js",
-      "mzlab/web/mrm-rebind.js",
-      "mzlab/web/nb-tabs.js",
-      "tests_e2e/e2e_session_files.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797907836
-  },
   "NIGHT-STABLE": {
     "branch": "claude/night-follow-up",
     "checkout": "213399f4d0804cd187269c9a0046fa50",
