@@ -1,21 +1,4 @@
 {
-  "FLOW-SAVE-TP": {
-    "branch": "claude/flow-save-tp",
-    "checkout": "93e35e1e553440f18ba5e2a7a780ef93",
-    "created": 1797969322,
-    "expires": 1798012522,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_limit.rs",
-      "crates/mzlab-cli/src/flow_limit_tests.rs",
-      "crates/mzlab-cli/src/flow_package_cmd.rs",
-      "crates/mzlab-cli/src/flow_package_cmd_tests.rs",
-      "docs/agenti/flow-package.md"
-    ],
-    "seen": 1797969322
-  },
   "OPEN-DAMAGED-SILENT": {
     "branch": "claude/damaged-open-files",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
