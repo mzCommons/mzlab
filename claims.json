@@ -231,6 +231,21 @@
     ],
     "seen": 1797964126
   },
+  "OPFS-WRITE-COUNT": {
+    "branch": "codex/opfs-write-count",
+    "created": 1797964421,
+    "expires": 1797986021,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/compat-scrivi-worker.js",
+      "mzlab/web/export-worker.js",
+      "mzlab/web/normative-importa-worker.js",
+      "mzlab/web/zip-worker.js",
+      "tests/test_opfs_write_counts.py"
+    ],
+    "seen": 1797964421
+  },
   "WORKER-ERROR-END": {
     "branch": "claude/worker-error-end",
     "checkout": "aa2c2d8a88f6452fa19ecf6a52a25eaa",
