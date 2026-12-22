@@ -271,5 +271,31 @@
       "tests_e2e/e2e_cursore_aperto.py"
     ],
     "seen": 1797916676
+  },
+  "WIFF-NL-LOSS-SHOWN": {
+    "branch": "claude/wiff-nl-loss-179790942514762",
+    "created": 1797916770,
+    "expires": 1797931170,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/items_cmd.rs",
+      "crates/mzlab-core/src/cespread.rs",
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/iteminfo/parts.rs",
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_checks.rs",
+      "crates/mzlab-core/src/rawms2_find.rs",
+      "crates/mzlab-core/src/rawms2_where.rs",
+      "crates/mzlab-core/src/scanrow.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/tests/iteminfo_parity.rs",
+      "crates/mzlab-core/tests/scan_types.rs",
+      "docs/agenti/mzidx.md",
+      "docs/agenti/wiff-variants.md",
+      "docs/schemi/items-1.json"
+    ],
+    "seen": 1797916770
   }
 }
