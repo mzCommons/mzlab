@@ -330,6 +330,23 @@
     ],
     "seen": 1797950900
   },
+  "LIBDATA-MEASURE": {
+    "branch": "claude/libdata-measure",
+    "created": 1797952527,
+    "expires": 1797966927,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/examples/libdata_measure.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/tests/ei_results.rs",
+      "docs/agenti/ei-search-tab.md",
+      "docs/agenti/libraries.md",
+      "tests/test_librerie_ei.py",
+      "tools/librerie_ei.py"
+    ],
+    "seen": 1797952527
+  },
   "LOCK-MASS-CORRECT": {
     "branch": "claude/lock-mass-correct",
     "checkout": "816d32b8385d4d368074895bc819f28b",
