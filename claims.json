@@ -196,6 +196,7 @@
   },
   "LIB-CANCEL-REFRESH": {
     "branch": "codex/lib-cancel-refresh",
+    "checkout": "66d693fd21b849a6b22ad54bdeed97a6",
     "created": 1797942632,
     "expires": 1797957032,
     "lease": 14400,
