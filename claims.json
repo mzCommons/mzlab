@@ -193,20 +193,6 @@
     ],
     "seen": 1797971514
   },
-  "GZIP-CUT-SIZE-WEB": {
-    "branch": "codex/gzip-cut-size-web",
-    "checkout": "7c9024c711d04c6e975cbe40054b1c73",
-    "created": 1797972353,
-    "expires": 1797993953,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/rust-carica.js",
-      "tests/carica_worker_node.mjs",
-      "tests_e2e/e2e_gz_flusso.py"
-    ],
-    "seen": 1797972353
-  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "checkout": "c38bb64cb3f3490aa9f295d6fd9f1602",
