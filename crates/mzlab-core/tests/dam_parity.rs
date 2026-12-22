@@ -11,6 +11,7 @@ use mzlab_core::analog::{detector_delay, pressure_to_bar, reduce_minmax};
 use mzlab_core::gradient::{from_dam, model_from_json, Gradient};
 use mzlab_core::json::{self, Out};
 use mzlab_core::labmethods::{method_json, warnings_json, Lab};
+use mzlab_core::methodinfo::Kind;
 use mzlab_core::methodcheck::{check_against, method_kind, write_rows};
 use serde_json::Value;
 
@@ -137,6 +138,31 @@ fn methods_match_python() {
             same(&format!("{name} check {i}"), &parsed(&o.0), &f["checks"][i]);
         }
     }
+}
+
+/// The TOF and older-layout methods of the reference: the scan range of the header, no precursor where the header holds a placeholder, and an MRM table
+/// nobody can read said to be unread (one `na` row) instead of a difference for every transition.
+#[test]
+fn tof_and_older_methods_say_what_they_hold() {
+    let Some((dir, _)) = reference() else { return };
+    let read = |name: &str| lab(&dir, name).res.unwrap();
+    let scans = |name: &str| -> Vec<(Option<[f64; 2]>, Vec<f64>, Option<f64>)> {
+        let of = |k: Kind| match k {
+            Kind::Scan { range, ce, precursor, .. } => (range, ce, precursor),
+            Kind::Mrm(_) => panic!("{name}: a scan read as MRM"),
+        };
+        read(name).experiments.into_iter().map(|e| of(e.kind)).collect()
+    };
+    let old = scans("older TOF.dam");
+    assert_eq!(old[0], (Some([120.0, 1700.0]), vec![], None));
+    assert_eq!(old[1], (Some([60.0, 900.0]), vec![22.0, 44.0], Some(432.1)));
+    assert_eq!(old[2], (Some([60.0, 900.0]), vec![22.0], None), "mass 1 is a placeholder");
+    assert_eq!(scans("newer TOF.dam")[0], (Some([90.0, 1300.0]), vec![31.0], Some(512.3)));
+    let m = read("older MRM.dam");
+    assert_eq!(m.experiments[0].damaged, ["mass_range"]);
+    let data = json::parse(br#"{"kind":"mrm","transitions":[{"q1":301.2,"q3":121.4},{"q1":402.2,"q3":98.7}]}"#).unwrap();
+    let states: Vec<&str> = check_against(&data, &m).iter().map(|r| r.status).collect();
+    assert_eq!(states, ["ok", "na"]);
 }
 
 #[test]
