@@ -63,10 +63,14 @@ fn a_kekule_parent_gets_the_aromatic_flags_of_its_twin() {
     );
 }
 
+/// The graph holds every element, the geometry only the ten it has parameters for: a selenide is read and then refused by `Mol3d`.
 #[test]
 fn an_unsupported_element_is_refused() {
     let s = "C[Se]C";
-    assert!(Mol::parse(s).is_err());
+    assert!(Mol::parse(s).is_ok());
     let rec = mzlab_mol::Mol::from_smiles(s).unwrap();
-    assert!(mol3d_from_record(&rec).is_err());
+    let e = mol3d_from_record(&rec).expect_err("no geometry for selenium");
+    assert_eq!(e.key, "error.chem.element");
+    let bad = mzlab_mol::Mol::from_smiles("C[Zn]C").unwrap();
+    assert!(mol3d_from_record(&bad).is_err());
 }

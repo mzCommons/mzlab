@@ -223,7 +223,7 @@ function nbClean(/** @type {Bag} */ j) {
 function nbMerge(/** @type {Bag} */ remote) {
   const out = { ...nbClean(remote) }, same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => a === b || JSON.stringify(a) === JSON.stringify(b);
   for (const k of new Set([...Object.keys(NB), ...Object.keys(nbBase)])) {
-    if (same(NB[k], nbBase[k])) continue;
+    if (same(NB[k], nbBase[k]) || nbHeld && (k === "ui" || k === "session")) continue;
     if (NB[k] === undefined) delete out[k]; else out[k] = NB[k];
   }
   out._v = NB_V; out._t = Date.now(); return out;
@@ -241,12 +241,14 @@ function nbSave(now = false) {
     return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
       if (post !== nbPost || window.QQ_RESETTING) return;
       if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
-      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body);
+      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body); nbOther?.postMessage(1);
     });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
 let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open or removed), read by restoreRows (shell.js)
+let nbHeld = false;        // another tab saved other work: ui and session are not written until the user chooses (nb-tabs.js)
+const nbOther = typeof BroadcastChannel === "function" ? new BroadcastChannel("mzlab-notebook") : null; if (nbOther) nbOther.onmessage = () => nbSync();
 let nbUnread = false;      // the stored notebook could not be read: nothing is written over it (nb-non-salvato.js says so and tries again)
 /** The stored notebook; null = the store did not answer, three times. */
 async function nbRead() {
@@ -272,6 +274,9 @@ async function nbSync(again = false) {
   const post = nbPost; await nbFlight;
   const r = await nbRead(); if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false;      // null = offline engine: nothing to refresh
   for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
+  if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
+  const m = await import("./nb-tabs.js"); if (nbHeld || post !== nbPost || m.work(r) === m.work(nbBase)) return;
+  nbHeld = true; m.ask({ keep: () => { nbHeld = false; nbBase.ui = nbBase.session = null; nbLast = ""; uiSave(true); } });
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") nbSync(); });
 // the Disegno tab can be opened before any data file is loaded: the notebook (with the drawing) must be read first, otherwise the first save
@@ -569,7 +574,7 @@ function restoreUi(resolved = new Map()) {
   const names = new Set(E.files.map((/** @type {FileAperto} */ f) => f.file));
   const saved = u.files.filter((/** @type {Bag} */ sf) => !sf.gone || names.has(sf.file));  // a removed file's entry only records the removal: it must not make the restore fail
   if (!saved.every((/** @type {FileAperto} */ f) => names.has(f.file))) return false;
-  if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (f && sf.ugrp && !sf.gone) f.ugrp = sf.ugrp; }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
+  if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (!f || sf.gone) return; f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (/^#[0-9a-f]{6}$/i.test(sf.color || "")) { f.color = sf.color; f.colorSet = true; } }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
   saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; f.vis = sf.vis !== false; if (typeof sf.color === "string" && /^#[0-9a-f]{6}$/i.test(sf.color)) { f.color = sf.color; f.colorSet = true; } if (sf.gone) { f.gone = true; f.vis = false; } });
   if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved));
   const order = u.files.map((/** @type {Bag} */ f) => f.file), gone = new Set(u.files.filter((/** @type {Bag} */ f) => f.gone).map((/** @type {Bag} */ f) => f.file));      // the places of the saved records are the ones of this list
@@ -723,7 +728,7 @@ const typeTag = (/** @type {boolean} */ blank) => `<abbr class="ftag" title="${b
 // While files are still being read or opened, renders are throttled to one per interval (files arrive one every ~150 ms, so one frame merges nothing); the trailing render always runs. Outside loading the call is synchronous; renderFileList.now() always renders at once.
 const FLQ = { tm: 0, force: false }; renderFileList.now = () => { FLQ.tm = 0; FLQ.force = true; try { renderFileList(); } finally { FLQ.force = false; } };
 // a long file name is cut in the MIDDLE, never at the end: the start and the last characters (replicate, time point, polarity...) stay readable; the full name is the tooltip of the row. Two spans: the first shrinks with an ellipsis, the tail never does, so the cut follows the width of the list with no measuring. The text of .nm stays the whole name
-const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || ""); if (s.length <= 16) return EH(s); let t = 9; for (let j = 7; j <= 12; j++) if (/[_\-. ]/.test(s[s.length - j - 1])) { t = j + 1; break; }
+const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || ""); if (s.length <= 16) return `<span class="nm-a">${EH(s)}</span>`; let t = 9; for (let j = 7; j <= 12; j++) if (/[_\-. ]/.test(s[s.length - j - 1])) { t = j + 1; break; }
   return `<span class="nm-a">${EH(s.slice(0, s.length - t))}</span><span class="nm-b">${EH(s.slice(s.length - t))}</span>`;
 };
 function renderFileList() {

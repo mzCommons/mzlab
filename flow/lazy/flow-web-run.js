@@ -127,6 +127,6 @@
   const preflight = async S => (!available() || !F.live ? null : F.live.preflight(S));
 
   /** the pieces the live session uses: the pool of workers, the list of the indexes, the estimates, the recipe */
-  const kit = { getPool, listIdx, stima, stimaDetect, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
+  const kit = { getPool, listIdx, ask, stima, stimaDetect, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
   F.runners.web = { name: "This browser", available, run, preflight, small, highMb, recipeOf, kit };
 })();

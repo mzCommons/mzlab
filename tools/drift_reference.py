@@ -73,6 +73,8 @@ def correct(files, areas, method, span=None):
                 if files[k][2] != b:
                     continue
                 at = float(files[k][1])
+                if not min(x) <= at <= max(x):      # outside the QC peaks of the row: no extrapolation
+                    continue
                 c = wline(x, y, [1.0] * len(x), at) if method == "linear" else loess(x, y, span, at)
                 cur[k] = c
                 if c > 0 and ref is not None:

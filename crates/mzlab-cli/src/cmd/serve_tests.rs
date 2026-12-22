@@ -86,10 +86,16 @@ fn check_reports_without_opening_a_port_and_a_bad_folder_is_exit_4() {
 }
 
 #[test]
-fn help_is_its_own_text_and_the_catalog_has_no_row() {
+fn help_is_its_own_text_and_the_catalog_lists_it_but_mcp_does_not() {
     let o = execute(&["serve".into(), "--help".into()]);
     assert_eq!(o.code, 0);
     assert!(String::from_utf8_lossy(&o.stdout).contains("127.0.0.1 only"));
     let c = execute(&["commands".into(), "--json".into()]);
-    assert!(!String::from_utf8_lossy(&c.stdout).contains("\"serve\""));
+    let c: serde_json::Value = serde_json::from_slice(&c.stdout).unwrap();
+    let rows = c["commands"].as_array().unwrap();
+    let line = |r: &serde_json::Value| r["synopsis"].as_str().unwrap_or("").to_string();
+    assert!(rows.iter().any(|r| line(r).starts_with("serve ")));
+    // a call would never answer: the command runs until it is stopped
+    let t = execute(&["mcp".into(), "--list-tools".into(), "--json".into()]);
+    assert!(!String::from_utf8_lossy(&t.stdout).contains("mzlab-cli serve"));
 }

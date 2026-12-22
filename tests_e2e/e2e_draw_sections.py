@@ -20,6 +20,8 @@ def selected(page, name):
 def exercise(page, touch):
     page.click("#nav [data-v=draw]")
     wait_for_js(page, "window.TPDraw?.ready() && document.querySelector('#chk-card .rq-tg')", 60000)
+    if touch:      # Draw hides its side cards by itself on a tablet, a moment after it is ready: a press before that would be undone by it
+        wait_for_js(page, "document.querySelector('#v-draw').classList.contains('noside')")
     if page.evaluate("document.querySelector('#v-draw').classList.contains('noside')"):
         page.click("#sb-toggle")
         page.locator("#draw-sections").wait_for(state="visible")

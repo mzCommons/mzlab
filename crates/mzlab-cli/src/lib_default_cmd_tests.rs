@@ -144,3 +144,37 @@ fn usage_and_input_errors_have_their_own_exit_codes() {
         .contains("lib-default/1"));
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// The same answer for a GC-MS run of any maker: the word EI in the scan filters, or the source of the header when the scans have no filter (MSConvert).
+#[test]
+fn an_electron_ionisation_mzml_gets_no_lc_package() {
+    let (d, cat) = catalog("libdef_ei");
+    let run_with = |source: &str, filter: &str| {
+        let filter = match filter {
+            "" => String::new(),
+            f => format!("<scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000512\" name=\"filter string\" value=\"{f}\"/></scan></scanList>"),
+        };
+        let text = format!(
+            "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\"><instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\"><componentList count=\"1\"><source order=\"1\">{source}</source></componentList></instrumentConfiguration></instrumentConfigurationList><run id=\"r\" defaultInstrumentConfigurationRef=\"IC1\"><spectrumList count=\"1\"><spectrum index=\"0\" id=\"scan=1\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/>{filter}<binaryDataArrayList count=\"0\"></binaryDataArrayList></spectrum></spectrumList></run></mzML>"
+        );
+        let f = d.join("run.mzML");
+        std::fs::write(&f, text).unwrap();
+        let f = f.to_string_lossy();
+        let v = doc(run(&["lib", "default", &f, "--catalog", &cat]));
+        v.get("reason").unwrap().str().map(str::to_string)
+    };
+    let cv = |acc: &str, name: &str| {
+        format!("<cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"{name}\" value=\"\"/>")
+    };
+    let (ei, esi) = (
+        cv("MS:1000389", "electron ionization"),
+        cv("MS:1000073", "electrospray ionization"),
+    );
+    assert_eq!(run_with(&ei, "").as_deref(), Some("gc_ei"));
+    let thermo = "+ c EI Full ms [50.00-450.00]";
+    assert_eq!(run_with("", thermo).as_deref(), Some("gc_ei"));
+    assert_ne!(run_with(&esi, "").as_deref(), Some("gc_ei"));
+    let lc = "+ p ESI Full ms [50.00-450.00]";
+    assert_ne!(run_with(&esi, lc).as_deref(), Some("gc_ei"));
+    let _ = std::fs::remove_dir_all(d);
+}

@@ -23,7 +23,7 @@ mzlab-cli layout check FILE [--data FILE...] [--out PATH]
 
 Output: JSON.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 ## `layout render`
 

@@ -9,7 +9,7 @@ import { mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont } from "./disegno-font.js";
 import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
-import { initCerca, nameToSmiles, laidOut, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
+import { initCerca, nameToSmiles, laidOut, beside, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
@@ -762,7 +762,7 @@ async function quickDraw() { let record = Q("#ex-load").dataset.record || ""; co
   let late = false, timer = 0;   // after the 20 s limit nothing more is added and the field is left alone; an addFragment already sent to Ketcher cannot be called back
   try {   // ADDS next to what is drawn (never setMolecule: it would erase the student's work); Ketcher ignores some invalid SMILES without an error; an Indigo that never answers must not leave «Draw» dead
     const empty = !pieces().length;
-    const changed = await Promise.race([(async () => { const before = await K.getKet(); if (late) return null; await K.addFragment((await laidOut(v)) || v); return await K.getKet() !== before; })(), new Promise(ok => { timer = setTimeout(() => { late = true; ok(null); }, 20000); })]);
+    const changed = await Promise.race([(async () => { const before = await K.getKet(); if (late) return null; const text = (await laidOut(v)) || v; if (late) return null; await K.addFragment(text, beside(K.editor.struct())); return await K.getKet() !== before; })(), new Promise(ok => { timer = setTimeout(() => { late = true; ok(null); }, 20000); })]);
     if (changed === null) dnote(I18N.t("draw.quick.slow")); else if (!changed) dnote(I18N.t("draw.quick.invalidNone"));
     else { if (empty && record) summary.remember(record); if (Q("#ex-smi").value === typed) { Q("#ex-smi").value = ""; Q("#ex-smi").dispatchEvent(new Event("input")); } fitZoom(K, Q("#kframe")); /* Ketcher brings the zoom back to 100 % after a paste */ drawLabels(); } }
   catch (e_) { const e = /** @type {Lanciato} */ (e_); dnote(I18N.t("draw.quick.invalid", { message: e.message })); }

@@ -3,6 +3,8 @@
 "Search" in the toolbar, or Ctrl/⌘+K, opens one box for everything:
 
 - a number: an m/z is matched against adducts, neutral losses and [known contaminants](contaminants.md), each candidate with its error;
+- `xic` before the number (`xic 317.1642`): the ion chromatogram of that m/z;
+- an adduct with a neutral mass (`M+H 363.07`): the m/z of that ion and its chromatogram;
 - a formula: its mass and the m/z of its adducts;
 - a compound name of three letters or more, with or without an adduct (`caffeine M+Na`): the ion, its chromatogram and its rows in the table, from the compound catalogue and the contaminant lists;
 - a command or a tool: every tool that is not in the toolbar is listed here by name and by keyword, for example "Isotope simulation", "List of the scans", "Close all panels", "Reset layout".
@@ -42,6 +44,7 @@ Each command is listed under the name the box shows. The commands of a panel wor
 |---|---|
 | Smoothing of active chart | Smooths the active chromatogram. |
 | Automatic integration in all panels | Turns the automatic peak integration on or off in every chromatogram panel. |
+| Save figure or data of active chart… | Opens the download menu of the chart: picture, figure, Excel, CSV. |
 | Display options | Sets the m/z decimals, the labels and the scale of the active chart. |
 | Scan markers on spectrum | Shows or hides the MS² scan triangles on the active spectrum. |
 | Remove contaminants from spectrum | Removes contaminant peaks from the active spectrum. |
@@ -71,4 +74,12 @@ Each command is listed under the name the box shows. The commands of a panel wor
 |---|---|
 | Subtract reference (blank or t0) | Subtracts the reference from every file. |
 | Series statistics | Opens the metadata, the time profile of an ion, the blank subtraction and the PCA. |
+| Compare files in same chart… | With two files open, shows both in the charts; with more, opens the list of files to tick. |
 | Study report | Writes a printable HTML report with the files, the instrument and the parameters. |
+
+### Help
+
+| Command | What it does |
+|---|---|
+| Help and about | Opens the box with the guided tour, the documentation, the contacts and the citation. |
+| Keyboard shortcuts | Lists the keys that work in the page. |

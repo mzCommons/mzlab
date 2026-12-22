@@ -100,13 +100,24 @@
     for (const t of all) { const i = row.indexOf(t); t.toggleAttribute("data-pm", ph && i < 0); if (ph && i >= 0) t.style.setProperty("--po", String(i)); else t.style.removeProperty("--po"); }
     if (mb) mb.hidden = !(ph && all.some(t => t.hasAttribute("data-pm") && !t.hidden));
     if (more && (!ph || (mb && mb.hidden))) setMore(false);
+    end();
+  }
+  /** Wide: when the tools do not fit, the row (.pbrow) scrolls on its own and a button after it moves it to the hidden tools, and back once the last one shows. With room for everything .pbrow has no box.
+   *  The button is no toolbar stop: the arrow keys already bring every tool into view. The row must fit with 12 px to spare before the button goes: the chip takes a share of the width, which grows a little without it. */
+  function end() {
+    const b = host(), w = b?.querySelector(".pbrow"), x = /** @type {HTMLElement | null | undefined} */ (b?.querySelector(".pbend")); if (!b || !w || !x) return;
+    const over = !PHONE.matches && (x.hidden ? b.scrollWidth > b.clientWidth + 1 : w.scrollWidth + 28 > b.clientWidth);
+    if (x.hidden === over) { x.hidden = !over; b.classList.toggle("over", over); }
+    if (!over) return;
+    const d = w.scrollLeft + w.clientWidth >= w.scrollWidth - 2 ? "-1" : "1", t = T(d === "1" ? "pbar.end" : "pbar.start");
+    if (x.dataset.d !== d) { x.dataset.d = d; x.innerHTML = chevron(+d); x.title = t; x.setAttribute("aria-label", t); }
   }
   /** the bar for the panel p (null: the hint) */
   function render(/** @type {Pannello | null} */ p) {
     const b = host(); if (!b) return;
     shown = p; said = p ? said : ""; more = false; delete b.dataset.more;
     if (!p) { hintXic = scanOk(); b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>${raw(hintXic ? `<button type="button" class="bt pbxic" data-a="xic">${T("ctx.chrom.xic")}</button>` : "")}`; const x = b.querySelector(".pbxic"); if (x) x.onclick = () => AZIONI.run("data.xic", { view: "data", p: null }); b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
-    b.innerHTML = h`<span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><div class="pbscrim" hidden></div>`;
+    b.innerHTML = h`<span class="pbrow"><span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><button type="button" class="bt pbend" hidden tabindex="-1"></button><div class="pbscrim" hidden></div>`;
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
     paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);
     read(p, undefined);
@@ -145,17 +156,19 @@
     // --tbh: the height of the sticky tools row above it (back, file, + panels, Method), so the panel bar sticks right under it and scrolled controls stop below both
     const t = document.getElementById("tools"), root = document.documentElement.style;
     const size = () => { const th = t && t.offsetParent ? Math.ceil(t.getBoundingClientRect().height) + 4 : 0; root.setProperty("--tbh", th + "px"); root.setProperty("--pbh", (b.offsetParent ? b.offsetHeight + 6 + th : 0) + "px"); };
-    FRAME.ro(b, size); if (t) FRAME.ro(t, size);
+    FRAME.ro(b, () => { size(); end(); }); b.addEventListener("scroll", end, { passive: true, capture: true }); if (t) FRAME.ro(t, size);
   }
   const key = (/** @type {KeyboardEvent} */ e) => {   // arrows, Home and End move inside the bar (one Tab stop)
     const l = tools(), i = l.indexOf(/** @type {HTMLElement} */ (document.activeElement)); if (i < 0 || /SELECT/.test(document.activeElement?.tagName || "")) return;
     const j = e.key === "ArrowRight" ? (i + 1) % l.length : e.key === "ArrowLeft" ? (i + l.length - 1) % l.length : e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : -1;
-    if (j < 0) return; e.preventDefault(); rove(l[j]); l[j].focus();
+    if (j < 0) return; e.preventDefault(); rove(l[j]); l[j].focus(); l[j].scrollIntoView({ block: "nearest", inline: "nearest" });      // the focus alone leaves a half hidden tool where it is
   };
   host()?.addEventListener("keydown", key);
   host()?.addEventListener("click", e => {   // «More» opens the sheet, a tool used in it closes it, a tap outside closes it
     const t = /** @type {Element} */ (e.target);
-    if (t.closest(".pbmore")) setMore(!more, true); else if (t.closest(".pbscrim")) setMore(false, true); else if (more && t.closest(".pbtools [data-a]") && !t.closest("select")) setMore(false);
+    const x = /** @type {HTMLElement | null} */ (t.closest(".pbend")), w = host()?.querySelector(".pbrow");
+    if (x && w) w.scrollTo({ left: x.dataset.d === "1" ? w.scrollLeft + w.clientWidth * .7 : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+    else if (t.closest(".pbmore")) setMore(!more, true); else if (t.closest(".pbscrim")) setMore(false, true); else if (more && t.closest(".pbtools [data-a]") && !t.closest("select")) setMore(false);
   });
   PHONE.addEventListener("change", () => { if (shown) phone(shown); });
   /** the focus into the bar (key Shift+P): the tool that holds the tab stop, or the bar itself when it has none */

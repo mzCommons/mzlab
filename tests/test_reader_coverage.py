@@ -91,3 +91,24 @@ def test_the_evidence_prefers_the_msconvert_tree_and_the_totals_drop_its_numbers
     assert rc.proof_class("reference (msconvert), 2 samples: data equal, headers differ in isolation") == "reference (msconvert): headers differ"
     assert rc.proof_class("reference (msconvert), 2 samples: 1 differ in mz") == "reference (msconvert): data differ"
     assert rc.proof_class("second reader differs: points") == "second reader differs" and rc.proof_class("none") == "none"
+
+
+def test_the_matrix_counts_only_what_the_rows_prove():
+    row = lambda fmt, acq, n, out, proof: f"| {fmt} | X | {acq} | D | {n} | {out} | {proof} |"  # noqa: E731
+    text = "\n".join(["# T", "", "| Format | Instrument (as the file states it) | Acquisition | Dataset | Files | Outcome | Proof |", "|---|---|---|---|---|---|---|",
+                      row("sciex-wiff", "ms2, MS2, NL PREC", 2, "reads", "reference (msconvert), 9 samples: data equal, headers differ in precursors"),
+                      row("sciex-wiff", "mrm, MRM", 1, "reads", "reference (msconvert), 6 samples: 2 differ in chrom_paired, chrom_time"),
+                      row("sciex-wiff", "mrm, MRM", 3, "reads", "none"), row("wiff", "needs .wiff2 (refused)", 1, "refused", "none")]) + "\n"
+    page = rc.with_matrix(text)
+    sciex = next(l for l in page.splitlines() if l.startswith("| SCIEX |"))
+    assert [c.strip() for c in sciex.split("|")[2:-1]] == [
+        "not tested", "not tested", "not tested", "4 read: 1 different, 3 unchecked", "not tested", "2 read: 2 equal", "2 read: 2 equal", "1"]
+    assert rc.with_matrix(page) == page
+    assert rc.experiments("ms2, MS2, EPI MRM") == {"Product ion (MS2)", "MRM / SRM"}
+    assert [rc.verdict(p) for p in ("second reader agrees", "second reader differs: m/z", "reference: differs in count")] == ["equal", "unsettled", "different"]
+    assert rc.experiments("infusion, MS2, MRM") == {"MRM / SRM"}
+
+
+def test_the_public_matrix_is_the_one_of_its_rows():
+    page = rc.TABLE.read_text(encoding="utf-8")
+    assert rc.with_matrix(page) == page, "python3 tools/reader_coverage.py matrix --write"

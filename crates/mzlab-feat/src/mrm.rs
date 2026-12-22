@@ -15,7 +15,9 @@ use std::collections::BTreeMap;
 mod resolver;
 mod step;
 use resolver::{area_above, boxcar, odd_points, resolve, strongest, Span, Stabilise};
-pub use step::{mrm_table, Tabled, WARN_CUT, WARN_NO_TRANSITIONS, WARN_REPEATED};
+pub use step::{
+    mrm_table, mrm_table_of, Shell, Tabled, WARN_CUT, WARN_NO_TRANSITIONS, WARN_REPEATED,
+};
 
 use crate::gapfill::{expected_window, FillParams};
 use crate::recipe::Recipe;

@@ -11,7 +11,7 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 /// Prefix of `Mol::can`; changes when the algorithm changes, so stored `props` can be told apart and remapped.
-pub const CAN_VERSION: &str = "mol1";
+pub const CAN_VERSION: &str = "mol2";
 /// Leaves of the search tree visited at most; past it the best leaf so far is used (only molecules with huge symmetry get there).
 const LEAF_LIMIT: usize = 20_000;
 /// Largest whole search (in leaves, counted without labels) kept for records with tied units of different stereo; past it the units
@@ -30,8 +30,24 @@ impl Mol {
             .unwrap_or_else(|w| ((0..self.atoms.len() as u32).collect(), w))
     }
 
-    /// The canonical order, or the work done when the search passed `limit` work units (the search stops there).
+    /// The canonical order, or the work done when the search passed `limit` work units (the search stops there). With an aromatic ring
+    /// the order is searched twice: first on the record whose aromatic bonds all carry one label, which no Kekule form can tell apart but
+    /// which ties the labellings a Kekule form would separate, then on the record that first order kekulizes again, which has no tie left.
     fn order_within(&self, limit: u64) -> Result<(Vec<u32>, u64), u64> {
+        let flat = crate::canon_kekule::flat(self);
+        if flat.bonds == self.bonds {
+            return self.search_within(limit);
+        }
+        let (first, w1) = flat.search_within(limit)?;
+        let mut once = self.renumbered(&first).unwrap_or_else(|_| self.clone());
+        crate::canon_kekule::normalize(&mut once);
+        let (then, w2) = once.search_within(limit.saturating_sub(w1))?;
+        let order = first.iter().map(|&a| then[a as usize]).collect();
+        Ok((order, w1 + w2))
+    }
+
+    /// The canonical order of the record as it is written, from one search.
+    fn search_within(&self, limit: u64) -> Result<(Vec<u32>, u64), u64> {
         let mut s = Search::new(self);
         s.limit = limit;
         let start = s.refine(s.initial());
@@ -71,10 +87,15 @@ impl Mol {
     /// `canonical_counted`, or the work done when the search passed `limit` work units.
     pub(crate) fn canonical_within(&self, limit: u64) -> Result<(Mol, u64), u64> {
         let (order, work) = self.order_within(limit)?;
-        Ok((
-            self.renumbered(&order).unwrap_or_else(|_| self.clone()),
-            work,
-        ))
+        Ok((self.in_order(&order), work))
+    }
+
+    /// The record in the given order with its aromatic rings kekulized again from that order: what `canonical` gives, and what a user of
+    /// `canonical_order` must hash, since the Kekule form of the writing is not part of the molecule.
+    pub(crate) fn in_order(&self, order: &[u32]) -> Mol {
+        let mut out = self.renumbered(order).unwrap_or_else(|_| self.clone());
+        crate::canon_kekule::normalize(&mut out);
+        out
     }
 
     /// Identity string of the molecule: the version and the core hash of the canonical record; stereo (and its status) is part of it.
@@ -84,7 +105,7 @@ impl Mol {
 }
 
 impl<'a> Search<'a> {
-    fn new(mol: &'a Mol) -> Search<'a> {
+    pub(crate) fn new(mol: &'a Mol) -> Search<'a> {
         let mut adj = vec![Vec::new(); mol.atoms.len()];
         for b in &mol.bonds {
             adj[b.a as usize].push((b.b as usize, b.o));
@@ -106,7 +127,7 @@ impl<'a> Search<'a> {
     /// searched alone (equal writings once). Two units the refinement ties (the same classes) but with different canonical records
     /// (equal constitution, different stereo) make the search try every interleaving of them; past `SEARCH_SIZE` leaves the order is
     /// then the units sorted by canonical record, each in its own order, one after the other. Otherwise the whole search runs.
-    fn by_units(&self, cls: &[usize]) -> Units {
+    pub(crate) fn by_units(&self, cls: &[usize]) -> Units {
         let (label, count) = self.units();
         if count < 2 {
             return Units::Autos(self.component_autos(None));
@@ -278,7 +299,7 @@ impl<'a> Search<'a> {
     }
 
     /// Ranks of the atom invariants (element, isotope, charge, radical, hydrogens, degree).
-    fn initial(&self) -> Vec<usize> {
+    pub(crate) fn initial(&self) -> Vec<usize> {
         let key = |i: usize| {
             let a = &self.mol.atoms[i];
             (a.el.clone(), a.iso, a.chg, a.rad, a.h, self.adj[i].len())
@@ -288,7 +309,7 @@ impl<'a> Search<'a> {
     }
 
     /// Equitable refinement: classes split by the multiset of (neighbour class, bond order) until no class splits any more.
-    fn refine(&self, mut cls: Vec<usize>) -> Vec<usize> {
+    pub(crate) fn refine(&self, mut cls: Vec<usize>) -> Vec<usize> {
         let n = cls.len();
         let mut count = {
             let mut d = cls.clone();
@@ -333,7 +354,7 @@ impl<'a> Search<'a> {
     }
 
     /// Visits the tree of individualisations; at a discrete partition the renumbered core JSON is the certificate.
-    fn explore(&mut self, cls: Vec<usize>, prefix: &mut Vec<usize>) {
+    pub(crate) fn explore(&mut self, cls: Vec<usize>, prefix: &mut Vec<usize>) {
         let n = cls.len();
         let mut size = vec![0usize; n];
         for &c in &cls {
@@ -397,18 +418,18 @@ type Piece = (String, Vec<u32>, Vec<Vec<usize>>, u64);
 type Searched = (Vec<Vec<usize>>, Vec<String>, HashMap<String, Piece>);
 
 /// The order of the whole record from its units alone, or the automorphisms they seed the whole search with.
-enum Units {
+pub(crate) enum Units {
     Order(Vec<u32>),
     Autos(Vec<Vec<usize>>),
 }
 
-struct Search<'a> {
+pub(crate) struct Search<'a> {
     mol: &'a Mol,
     adj: Vec<Vec<(usize, u8)>>,
     /// Certificate (core JSON) of every leaf seen, with its labelling.
     leaves: HashMap<String, Vec<u32>>,
     best: Option<(String, Vec<u32>)>,
-    autos: Vec<Vec<usize>>,
+    pub(crate) autos: Vec<Vec<usize>>,
     visited: usize,
     work: Cell<u64>,
     /// Work past which the search stops (the caller then has no order).
