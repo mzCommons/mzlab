@@ -110,13 +110,15 @@ impl State {
             opts.tp = Some(input::tp_request(&p["tp"].to_string())?);
         }
         let mut unreadable = input::unread(&list_text(&p["unreadable"]))?;
+        let names = fresh(&self.flow_root().join("batch-files"))?;
         let files = self.held_files(
             input::facts_list(&list_text(&p["files"]))?,
             &stop,
             &mut unreadable,
         );
+        let files: Result<Vec<_>> = files.into_iter().map(|f| named(f, &names)).collect();
         let request = page::Request {
-            files,
+            files: files?,
             unreadable,
             opts,
             libs,
@@ -191,10 +193,28 @@ fn list_text(v: &Value) -> String {
     }
 }
 
-/// Writes the libraries of the page in `dir`, which holds nothing else.
-fn libraries(dir: &Path, list: &Value) -> Result<Vec<PathBuf>> {
+/// The folder `dir`, empty.
+fn fresh(dir: &Path) -> Result<PathBuf> {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| io_error(&e))?;
+    Ok(dir.to_path_buf())
+}
+
+/// The steps name a file after its path, and a file can have another name on disk than in the page: a sample of a `.wiff`, the second of two files with one
+/// name. Such a file is given as a link in `dir` with the name of the page (a copy where the disk has no links).
+fn named((path, f): (PathBuf, Facts), dir: &Path) -> Result<(PathBuf, Facts)> {
+    if path.file_stem() == Path::new(&f.name).file_stem() || path.is_dir() {
+        return Ok((path, f));
+    }
+    let ext = path.extension().unwrap_or_default();
+    let to = dir.join(Path::new(&crate::store::clean(&f.name)?).with_extension(ext));
+    crate::flow_run::link(&path, &to).map_err(|e| io_error(&e))?;
+    Ok((to, f))
+}
+
+/// Writes the libraries of the page in `dir`, which holds nothing else.
+fn libraries(dir: &Path, list: &Value) -> Result<Vec<PathBuf>> {
+    fresh(dir)?;
     let mut out = Vec::new();
     for l in list.as_array().into_iter().flatten() {
         let to = dir.join(crate::store::clean(l["name"].as_str().unwrap_or(""))?);

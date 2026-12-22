@@ -55,7 +55,7 @@ fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
     out
 }
 
-/// The app with the two files open, and the request of the page for them.
+/// The app with the two files open, both with another name on disk than in the page (a sample of a `.wiff`, one of two files with one name), and the request of the page for them.
 fn opened(root: &Path) -> (State, Value) {
     let st = State::new();
     st.set_data_folder(root.join("app"));
@@ -64,7 +64,10 @@ fn opened(root: &Path) -> (State, Value) {
     let mut list = Vec::new();
     for (name, src) in FILES {
         std::fs::copy(ex.join(src), root.join(name)).unwrap();
-        let (id, _) = st.pick(root.join(name)).unwrap();
+        let disk = root.join("disk").join(src);
+        std::fs::create_dir_all(disk.parent().unwrap()).unwrap();
+        std::fs::copy(ex.join(src), &disk).unwrap();
+        let (id, _) = st.pick(disk).unwrap();
         st.rpc("lr_put", &json!({ "name": name, "fid": id }), &[])
             .unwrap();
         list.push(facts(root, name));
