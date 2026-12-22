@@ -369,6 +369,25 @@
     ],
     "seen": 1797954953
   },
+  "SODIUM-FREE-FRAGMENTS": {
+    "branch": "claude/sodium-free-6892",
+    "created": 1797957821,
+    "expires": 1797986621,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_formula_web_tests.rs",
+      "crates/mzlab-feat/src/attributio/review/explain.rs",
+      "crates/mzlab-feat/src/attributio/review/explain/metal.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2.rs",
+      "crates/mzlab-feat/src/steps/ident_formula.rs",
+      "docs/agenti/rust-flow.md",
+      "docs/schemi/steps-attributio-1.json",
+      "flow/lazy/flow-views-attributio.js",
+      "tests/flow_modello_nodo.js"
+    ],
+    "seen": 1797957821
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
