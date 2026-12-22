@@ -12,26 +12,6 @@
     ],
     "seen": 1797892580
   },
-  "A11Y-FOCUS-KEPT": {
-    "branch": "claude/project-thread-0km77b",
-    "checkout": "4e24eb9bf9ac422d8a33d9027b459d73",
-    "created": 1797898834,
-    "expires": 1797920434,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/accessibility.md",
-      "flow/lazy/flow-page.js",
-      "flow/lazy/flow-run-ui.js",
-      "flow/lazy/flow-terminal.js",
-      "mzlab/web/app-base.css",
-      "mzlab/web/barra.js",
-      "mzlab/web/history.js",
-      "mzlab/web/tavola-periodica.js",
-      "tests_e2e/e2e_a11y_focus_kept.py"
-    ],
-    "seen": 1797898834
-  },
   "CLI-CATALOG-SLIM": {
     "branch": "claude/cli-catalog-shorten",
     "checkout": "4365291f455d44368764976e396f9c53",
