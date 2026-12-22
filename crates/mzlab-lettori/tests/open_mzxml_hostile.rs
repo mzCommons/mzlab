@@ -1,6 +1,6 @@
 //! The module `aperti` against hostile mzXML files, and (with the private data repository, `MZLAB_DATI`) the mzXML files of msconvert against the mzML of the same raw file; the real-data
 //! tests are skipped without it.
-#![cfg(feature = "aperti")]
+#![cfg(feature = "mzxml")]
 
 mod common;
 

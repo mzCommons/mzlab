@@ -4,7 +4,7 @@
 //! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
-//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent).
+//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms), an optional number.
 use super::guasto;
 use crate::error::Result;
 use crate::mzmlwrite::{combination_name, SpectrumExtra};
@@ -113,23 +113,21 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.product);
     o.number(e.product_half);
     o.texts(&e.params);
+    o.pair(e.base_peak);
     #[cfg(feature = "precursori")]
     {
-        o.pair(e.base_peak);
         o.precursors(&e.precursors);
         o.terms(&e.scan_params);
         o.terms(&e.cv_params);
     }
     #[cfg(not(feature = "precursori"))]
-    {
-        o.pair(None);
-        for _ in 0..3 {
-            o.count(0);
-        }
+    for _ in 0..3 {
+        o.count(0);
     }
     o.arrays(&e.arrays);
     // the instrument configuration of the scan, after everything else
     o.0.push(e.ic);
+    o.number(e.fill_ms);
     o.0
 }
 
@@ -179,10 +177,9 @@ impl In<'_> {
             .map(|_| Ok((self.text()?, self.text()?)))
             .collect()
     }
-    /// Step over the base peak and the three lists of a build with `precursori` (the build without it keeps none of them).
+    /// Step over the three lists of a build with `precursori` (the build without it keeps none of them).
     #[cfg(not(feature = "precursori"))]
     fn skip_precursor_block(&mut self) -> Result<()> {
-        self.pair()?;
         for _ in 0..self.count()? {
             (0..6).try_for_each(|_| self.number().map(drop))?;
             self.texts()?;
@@ -288,9 +285,9 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;
+    e.base_peak = i.pair()?;
     #[cfg(feature = "precursori")]
     {
-        e.base_peak = i.pair()?;
         e.precursors = i.precursors()?;
         e.scan_params = i.terms()?;
         e.cv_params = i.terms()?;
@@ -299,6 +296,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
     i.skip_precursor_block()?;
     e.arrays = i.arrays()?;
     e.ic = i.take(1)?.first().copied().unwrap_or(0);
+    e.fill_ms = i.number()?;
     Ok(e)
 }
 

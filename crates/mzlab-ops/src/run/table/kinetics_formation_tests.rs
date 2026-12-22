@@ -103,3 +103,33 @@ fn the_default_document_has_no_formation_keys_and_bad_settings_are_param_errors(
         Some("no_parent_k")
     );
 }
+
+/// A series from 1440 min on (#6943): the parent had `A` null and the product k2 0.028, both called reliable.
+#[test]
+fn a_late_series_gives_its_constants_and_a_warning() {
+    let times = [0.0, 5.0, 10.0, 20.0, 60.0];
+    let (k1, k2) = (0.6_f64, 0.2_f64);
+    let mut a = "file,id,area\n".to_string();
+    let mut cs = Vec::new();
+    for (i, t) in times.iter().enumerate() {
+        let n = format!("s{i}.mzML");
+        let prod = 1.0e5 * k1 / (k2 - k1) * ((-k1 * t).exp() - (-k2 * t).exp());
+        a += &format!("{n},parent,{}\n{n},prod,{prod}\n", 1.0e5 * (-k1 * t).exp());
+        let mut c = mzlab_core::samples::Sample::new(&n, "", i as u32 + 1);
+        c.series = "A".into();
+        c.set_time(Some(1440.0 + t), "min");
+        cs.push(c);
+    }
+    let samples = mzlab_core::samples::to_json(&cs).into_bytes();
+    let p = parse(br#"{"products":"prod","parent":"parent"}"#).unwrap();
+    let (text, warnings) = kinetics_text(p.entries(), a.as_bytes(), &samples, b"").unwrap();
+    assert!(warnings.contains(&"warn.flow.kinetics.lateStart".to_string()));
+    let doc = parse(text.as_bytes()).unwrap();
+    let n = |id: &str, k: &str| fit(&doc, id, "A").get(k).unwrap().f64().unwrap();
+    assert!((n("parent", "A") / 1.0e5 - 1.0).abs() < 1e-3);
+    assert!((n("prod", "k2") / k2 - 1.0).abs() < 0.03 && n("prod", "r2") > 0.999);
+    assert_eq!(
+        (n("parent", "t_zero"), n("prod", "t_zero")),
+        (1440.0, 1440.0)
+    );
+}

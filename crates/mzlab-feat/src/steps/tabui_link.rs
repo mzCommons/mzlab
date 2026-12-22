@@ -69,7 +69,7 @@ pub(super) fn link() -> Step {
         }],
         ..tabui_step(
             "tp.link",
-            "Link the MS2 of the products",
+            "Link MS2 of products",
             "Gives each row that passes the filters the modification it carries (formula change from the parent and isotope check of the MS1 at the apex), every DDA MS2 of its series with the purity of the isolation, and the comparison of the fragments with the MS2 and the MSn tree of the parent. Evidence for the chemist: it never names the product.",
             INTERP_WASM,
             INTERP_CEILING,

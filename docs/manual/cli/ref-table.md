@@ -19,7 +19,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | Flag | Type | Meaning |
 |---|---|---|
 | `--ref` | string | ref columns |
-| `--blank` | string | blank columns/trace |
+| `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
@@ -206,7 +206,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 
 Output: JSON, schema `attrib/1`.
 
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 ## `table long`
 
@@ -224,7 +224,7 @@ mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table 
 |---|---|---|
 | `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
 | `--table` | string | feature table |
-| `--tsv` | bool | tabs, not commas |
+| `--tsv` | bool | tabs |
 | `--out` | path | output file |
 
 Output: Text.
@@ -271,7 +271,7 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--pda` | path | run with DAD |
-| `--blank` | path | blank columns/trace |
+| `--blank` | path | blank |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output file |

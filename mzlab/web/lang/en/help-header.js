@@ -11,6 +11,8 @@ I18N.add("en", {
   "help.header.bibtex.tip": "Copies the BibTeX entry of mzLab",
   "help.header.bibtex.text": "@software{lb}cristaudo_mzlab,\n  author = \"Cristaudo, Federico\",\n  title = \"mzLab: an open-source platform for mass spectrometry data analysis\",\n  year = \"2026\",\n  version = \"{version}\",\n  publisher = \"Zenodo\",\n  doi = \"10.5281/zenodo.24946752\",\n  url = \"https://doi.org/10.5281/zenodo.24946752\"\n{rb}",
   "help.header.copied": "Copied",
+  "help.header.mrmGuide": "MRM tutorial with public data",
+  "help.header.fullTab": "Open in a new tab",
   "help.header.docs": "Documentation",
   "help.header.download": "Download desktop app",
   "help.header.motto": "Open tools for open science",

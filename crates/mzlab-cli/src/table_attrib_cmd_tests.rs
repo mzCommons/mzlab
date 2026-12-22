@@ -138,3 +138,56 @@ fn the_names_of_the_annotation_and_the_hits_reach_the_rows() {
     let (code, _, _) = run(&[t.to_str().unwrap(), "--annot", "/nonexistent/a.json"]);
     assert_eq!(code, 4);
 }
+
+#[test]
+fn a_decision_made_on_a_name_survives_a_later_decision_without_the_names() {
+    let c = case("aside");
+    let (t, who) = (c.dir.join("t.mzfeat"), c.dir.join("who.json"));
+    let (t, w) = (t.to_str().unwrap(), who.to_str().unwrap());
+    let ids = r#"[{"id":1,"level":"L3","name":"Alpha","alternatives":[],"polarity":"+"}]"#;
+    std::fs::write(&who, ids).unwrap();
+    let decide = |id: &str, level: &str, more: &[&str]| {
+        run(&[&[t, "--decide", id, "--level", level], more].concat())
+    };
+    let saved = || std::fs::read_to_string(c.dir.join("t.attrib.json")).unwrap();
+    assert_eq!(decide("1", "L2", &["--identities", w]).0, 0);
+    // the names are forgotten: the first decision does not count, and is not erased
+    let (code, out, err) = decide("2", "L4", &[]);
+    assert_eq!(code, 0, "{err}");
+    assert!(!out.contains("\"decided\":\"L2\"") && err.contains("1 decision(s) do not count now"));
+    assert!(saved().contains("\"level\":\"L2\"") && saved().contains("\"level\":\"L4\""));
+    let (_, out, err) = run(&[t, "--identities", w]);
+    assert!(out.contains("\"decided\":\"L2\"") && out.contains("\"decided\":\"L4\""));
+    assert!(err.is_empty(), "{err}");
+    // the list beside the table, as `flow open` writes it, is read by itself
+    std::fs::copy(&who, c.dir.join("t.identities.json")).unwrap();
+    let (_, out, err) = decide("2", "L5", &[]);
+    assert!(
+        out.contains("\"decided\":\"L2\"") && err.is_empty(),
+        "{err}"
+    );
+    std::fs::remove_file(c.dir.join("t.identities.json")).unwrap();
+    // a decision set aside is still one per row, and can be cleared
+    assert_eq!(decide("1", "L1", &[]).0, 0);
+    assert!(!saved().contains("\"level\":\"L2\""));
+    assert_eq!(run(&[t, "--identities", w, "--clear", "1"]).0, 0);
+    assert!(!saved().contains("\"level\":\"L1\"") && saved().contains("\"level\":\"L5\""));
+}
+
+#[test]
+fn only_the_user_changes_a_decision_of_the_user() {
+    let c = case("actor");
+    let t = c.dir.join("t.mzfeat");
+    let t = t.to_str().unwrap();
+    let decide =
+        |level: &str, actor: &str| run(&[t, "--decide", "1", "--level", level, "--actor", actor]).0;
+    assert_eq!(decide("L4", "agent"), 0);
+    assert_eq!(decide("L3", "auto"), 0);
+    assert_eq!(decide("L2", "user"), 0);
+    let before = std::fs::read(c.dir.join("t.attrib.json")).unwrap();
+    assert_eq!(decide("rejected", "agent"), 1);
+    assert_eq!(run(&[t, "--clear", "1", "--actor", "auto"]).0, 1);
+    assert_eq!(std::fs::read(c.dir.join("t.attrib.json")).unwrap(), before);
+    assert_eq!(decide("L1", "user"), 0);
+    assert_eq!(run(&[t, "--clear", "1"]).0, 0);
+}
