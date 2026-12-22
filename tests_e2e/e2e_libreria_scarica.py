@@ -78,7 +78,7 @@ def publish(msp, version, wrong_total=False):
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "p.mzlib"; f.write_bytes(raw)
         if OUT.exists(): shutil.rmtree(OUT)
-        e = lp.entry("prova-pos", "Prova · ESI+ · MS2", 1, version, "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "Attribuzione di prova " + version)
+        e = lp.entry("prova-pos", "Prova ESI+ MS2", 1, version, "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "Attribuzione di prova " + version)
     if wrong_total: e["sha256"] = "0" * 64
     e["description"] = "Test package with its own one-line description."
     (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e], "external": []}), encoding="utf-8")
@@ -109,20 +109,41 @@ try:
             pg.click("#lib-tab-spectra")
         step("the regulatory controls are visible in the real dialog (its CSS hides only the legend)", reg_visible)
         def show():
-            t = pg.text_content("#lib-avail-list"); tip = pg.get_attribute("#lib-avail-list tr", "title"); assert "Prova · ESI+ · MS2" in t, t
+            t = pg.text_content("#lib-avail-list"); tip = pg.get_attribute("#lib-avail-list td.num", "title"); assert "Prova ESI+ MS2" in t, t
             assert "CC0" in tip and "Attribuzione di prova 1" in tip, tip
             assert any(u.endswith("catalogo.json") for u in reqs) and not any(u.endswith(".bin") for u in reqs), reqs
-            # the one line of the catalogue sits under the name (a package and a web link alike) and no width of the window grows from it
-            assert "Test package with its own one-line description." in pg.inner_text("#lib-avail-list tr .lib-desc"), t
-            assert "Curated and checked record by record" in pg.inner_text("#lib-avail-list"), t
+            # the list has only the names: the description of a package or a web link is in its tooltip, and spectra and disk space are not under the name
+            seen = pg.inner_text("#lib-avail-list")
+            assert "one-line description" not in seen and "Curated and checked" not in seen and "spectra" not in seen and "on disk" not in seen and "·" not in seen, seen
+            row = pg.locator("#lib-avail-list tr", has_text="Prova ESI+ MS2"); t1 = row.locator(".lib-tip")
+            row.locator("td").first.hover(); t1.wait_for(state="visible", timeout=5000)
+            assert "Test package with its own one-line description." in t1.inner_text(), t1.inner_text()
+            t1.hover(); frames(pg, 30); assert t1.is_visible(), "WCAG 1.4.13: stays while the pointer is over it"
+            pg.hover("#lib-about"); t1.wait_for(state="hidden", timeout=5000)
+            # keyboard: the focus of the link shows its tooltip, Esc closes only the tooltip
+            row.locator("[data-one]").focus(); pg.keyboard.press("Tab")
+            t2 = pg.locator("#lib-tip-massbank"); t2.wait_for(state="visible", timeout=5000)
+            assert "Curated and checked record by record" in t2.inner_text() and "MassBank_NIST.msp" in t2.inner_text(), t2.inner_text()
+            assert pg.evaluate("document.activeElement.getAttribute('aria-describedby')") == "lib-tip-massbank"
+            pg.keyboard.press("Escape"); t2.wait_for(state="hidden", timeout=5000); assert pg.evaluate("document.getElementById('libdlg').open")
             for w, h in ((1440, 900), (820, 1180)):
                 pg.set_viewport_size({"width": w, "height": h}); assert pg.evaluate("(() => { const d = document.querySelector('#libdlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (w, h)
             pg.set_viewport_size({"width": 1400, "height": 1000})
-        step("the list shows the name with its one line; version, licence, size and attribution are in the row tooltip", show)
+        step("the list shows only names; the description is in the tooltip (pointer and keyboard), version, licence and attribution in the one of the size", show)
+        def touch_tip():
+            # a finger has no hover: the «i» of the row opens its tooltip and closes it again, and the tooltip stays inside the screen
+            for w, h in ((1180, 820), (820, 1180)):
+                c2 = b.new_context(viewport={"width": w, "height": h}, has_touch=True, is_mobile=True, locale="en-US"); c2.add_init_script("window.MZLAB_AUTO_CATALOGS = true"); g = c2.new_page()
+                g.goto(URL); g.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000); g.evaluate("LIB.open()")
+                i = g.locator("#lib-avail-list tr", has_text="Prova ESI+ MS2").locator(".lib-i"); i.wait_for(state="visible", timeout=20000)
+                g.wait_for_selector("#lib-ff #lib-ff-go", timeout=20000); i.tap(); t = g.locator("#lib-tip-prova-pos"); t.wait_for(state="visible", timeout=5000)
+                r = t.bounding_box(); assert i.get_attribute("aria-expanded") == "true" and r["x"] >= 0 and r["y"] >= 0 and r["x"] + r["width"] <= w and r["y"] + r["height"] <= h, r
+                i.tap(); t.wait_for(state="hidden", timeout=5000); c2.close()
+        step("on a touch screen the «i» of a row opens and closes its description", touch_tip)
         def for_this_file():
             # no file open: both polarities; the button names the size and starts nothing by itself
             pg.wait_for_selector("#lib-ff #lib-ff-go", timeout=20000)
-            t = pg.inner_text("#lib-ff"); assert "For this file" in t and "No file open" in t and "MB" in t, t
+            t = pg.inner_text("#lib-ff"); assert "For this file" in t and "MB" in t and "No file open" not in t and "No file open" in pg.text_content("#lib-tip-ff"), t
             assert not any(u.endswith(".bin") for u in reqs), reqs
         step("«For this file» offers the compatible packages with their size and downloads nothing on open", for_this_file)
         def gc_file():
@@ -151,7 +172,16 @@ try:
             pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[open] #lib-list", timeout=10000)      # the window closed for the rerun: the checks below read it, so open it again
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" in names and not any(n.endswith((".piece", ".new")) for n in names), names
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s
-            assert pg.locator("#lib-avail-list [data-one]").count() == 0 and "prova-pos" in pg.inner_text("#lib-list")
+            cell = pg.locator("#lib-list td[title='prova-pos.mzlib']")
+            cell.wait_for(state="visible")
+            assert pg.locator("#lib-avail-list [data-one]").count() == 0
+            try:
+                for width, height in [(1440, 900), (1280, 800), (820, 1180), (1180, 820)]:
+                    pg.set_viewport_size({"width": width, "height": height})
+                    assert cell.inner_text() == "Prova ESI+ MS2", cell.inner_text()
+                    assert cell.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width
+            finally:
+                pg.set_viewport_size({"width": 1400, "height": 1000})
             r = pg.evaluate("T.search", [[[m + 3, v] for m, v in PEAKS], 321.1]); assert "Voce3" in r, r
         step("the download resumes from the first missing piece and the package is ready and searchable", resumed)
         # a second version, published while the first one is installed
@@ -193,6 +223,18 @@ try:
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "aggiornamento", "2"]], s
             assert len(reqs) == before, "no network call without a click"
         step("«update available» is known at the next visit without asking the network", known_next_visit)
+        def local_name():
+            pg.evaluate("""async () => {
+                const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie");
+                const src = await (await dir.getFileHandle("prova-pos.mzlib")).getFile();
+                const out = await (await dir.getFileHandle("local-copy.mzlib", {create:true})).createWritable();
+                await out.write(src);
+                await out.close();
+                LIB.open();
+            }""")
+            assert pg.locator("#lib-list td[title='local-copy.mzlib']").inner_text() == "local-copy"
+            assert pg.locator("#lib-list td[title='prova-pos.mzlib']").inner_text() == "Prova ESI+ MS2"
+        step("a local package keeps its file stem beside the catalog title", local_name)
         def cancel():
             pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
             plan["prova-pos/001.bin"] = lambda n: "hold"
@@ -226,7 +268,7 @@ try:
             with tempfile.TemporaryDirectory() as d:
                 f = Path(d) / "p.mzlib"; f.write_bytes(RAW[0])
                 if OUT.exists(): shutil.rmtree(OUT)
-                ea = lp.entry("prova-pos", "Prova · ESI+ · MS2", 1, "1", "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "A")
+                ea = lp.entry("prova-pos", "Prova ESI+ MS2", 1, "1", "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "A")
                 eb = lp.entry("prova-due", "Seconda · ESI+ · MS2", 1, "1", "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "B")
             (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [ea, eb], "external": []}), encoding="utf-8")
             boot(); plan["prova-pos/001.bin"] = lambda n: "hold"
@@ -245,7 +287,10 @@ try:
         def auto_update():
             # LIB-UPDATE-AUTO: version 1 installed, version 2 on the site, the last check older than a week -> the window updates by itself, once, and says so
             pg.evaluate("T.wipe()"); plan.clear(); hits.clear(); held.clear()
-            e1 = publish(MSP1, "1"); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
+            publish(MSP1, "1")
+            pg.evaluate("LIB.open()")
+            pg.wait_for_selector("#libdlg[data-auto='recent'] #lib-list > p")
+            pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             keep, side, cat = pg.evaluate("T.b64", "prova-pos.mzlib"), pg.evaluate("T.b64", ".mzlab/prova-pos.mzlib.pkg.json"), pg.evaluate("T.b64", ".mzlab/catalogo.json")
             e2 = publish(MSP2, "2")
@@ -260,7 +305,7 @@ try:
             st = pg.evaluate("T.autoState()"); assert "on" not in st and abs(st["checked"] - time.time() * 1000) < 120000, st
             assert len([u for u in reqs if u.endswith(".bin")]) > n_bins
             # the window sums up the space and the browser's answer about keeping the data is one calm line (hidden when it was granted)
-            assert " MB" in pg.inner_text("#libdlg .lib-sum"), pg.inner_text("#libdlg .lib-sum")
+            s = pg.locator("#libdlg .lib-sum"); assert s.inner_text() == "1 library" and " MB" in s.get_attribute("title"), s.inner_text()
             assert pg.is_hidden("#lib-fpersist") == pg.evaluate("navigator.storage.persisted()")
             if not pg.is_hidden("#lib-fpersist"): assert "does not guarantee" in pg.inner_text("#lib-fpersist")
             shots = os.environ.get("MZLAB_SHOTS")
