@@ -281,19 +281,6 @@
     ],
     "seen": 1797964787
   },
-  "THERMO-UV-REST": {
-    "branch": "claude/project-thread-tf4qi3",
-    "checkout": "1c48fd0ef5fa43b1b6c8034c1a02ddc2",
-    "created": 1797964832,
-    "expires": 1797975632,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/titoli.js",
-      "tests_e2e/e2e_uv_delay_panels.py"
-    ],
-    "seen": 1797964832
-  },
   "TIMS-K0-MZML": {
     "branch": "claude/timstof-mobility",
     "checkout": "e3f57e525bec451bbbe94f0dd4329996",
