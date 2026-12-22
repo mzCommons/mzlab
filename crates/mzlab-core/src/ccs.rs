@@ -131,6 +131,7 @@ pub fn route(q: &Query) -> Result<String> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

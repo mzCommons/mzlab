@@ -134,12 +134,15 @@ fn points_of(mz: Vec<f64>, y: Vec<f64>, m: crate::mzml::Mobility) -> Option<Spec
 fn frame_of(l: &mut dyn Reader, c: usize, k: usize) -> Result<Option<SpectrumPoints>> {
     let s = crate::mzidx_reader::spettro(&mut *l, c, k)?;
     let wide = |v: Vec<f32>| v.into_iter().map(f64::from).collect();
-    Ok(l.scan_extra(c, k, &s).frame.filter(|f| !f.mz.is_empty()).map(|f| SpectrumPoints {
-        mz: f.mz,
-        y: wide(f.intensity),
-        mob: wide(f.mobility),
-        unit: "k0",
-    }))
+    Ok(l.scan_extra(c, k, &s)
+        .frame
+        .filter(|f| !f.mz.is_empty())
+        .map(|f| SpectrumPoints {
+            mz: f.mz,
+            y: wide(f.intensity),
+            mob: wide(f.mobility),
+            unit: "k0",
+        }))
 }
 
 /// The bytes `start..end` of the `<spectrum>` of a row, after what the start of the file says of them.
