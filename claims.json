@@ -212,6 +212,17 @@
     ],
     "seen": 1797924304
   },
+  "OPEN-TRIO": {
+    "branch": "codex/trio-level",
+    "created": 1797926927,
+    "expires": 1797941327,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_hr_vista.py"
+    ],
+    "seen": 1797926927
+  },
   "PFAS-EVIDENCE": {
     "branch": "claude/project-thread-xcu3h9",
     "checkout": "90cf7d20ff114120b892a0534713981e",
