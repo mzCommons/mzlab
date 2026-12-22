@@ -342,7 +342,7 @@ async function summaries() {
   return out;
 }
 /** One line per summary: median and largest difference, rows compared of rows. */
-const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct ?? "–", x: v.max_abs_diff_pct ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
+const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct?.toFixed(1) ?? "–", x: v.max_abs_diff_pct?.toFixed(1) ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
   const n = ++st.busy;
