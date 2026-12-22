@@ -184,6 +184,22 @@
     ],
     "seen": 1797881591
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-follow-up",
+    "created": 1797906603,
+    "expires": 1797935403,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/upload-rows.js",
+      "tests/test_ci_night_plan.py",
+      "tests/test_ci_pytest_aree.py",
+      "tests_e2e/e2e_integra_hr.py",
+      "tests_e2e/e2e_predefinito.py",
+      "tools/ci_night_plan.py"
+    ],
+    "seen": 1797906603
+  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
