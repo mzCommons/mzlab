@@ -269,3 +269,26 @@ fn an_mse_scan_carries_its_energy_and_no_precursor() {
         );
     }
 }
+
+/// A function that scans is a segment with its kind and its range: no transition is read from its channel records, and the UV range is no m/z.
+#[test]
+fn a_scanning_function_is_no_transition_in_the_method() {
+    let mut l = open(folder());
+    let method = l.method(0).unwrap();
+    common_waters::check_schema(&method, "UV folder");
+    let items = r#"{"schema":"items/1","items":[]}"#;
+    let text = mzlab_core::filemethod::document(None, Some(&method), items).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let rows: Vec<_> = doc["segments"].as_array().unwrap().iter().collect();
+    let of = |k: &str| rows.iter().map(|r| r[k].clone()).collect::<Vec<_>>();
+    assert_eq!(of("scan"), ["MS", "MS2", "lock mass", "DAD"]);
+    assert_eq!(
+        of("ms_level"),
+        [1.into(), 2.into(), 1.into(), serde_json::Value::Null]
+    );
+    assert!(rows
+        .iter()
+        .all(|r| r["precursor_mz"].is_null() && r["q3_mz"].is_null()));
+    assert_eq!(rows[0]["mz_range"], serde_json::json!([100, 1200]));
+    assert!(rows[3]["mz_range"].is_null());
+}

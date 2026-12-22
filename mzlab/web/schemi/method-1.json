@@ -183,6 +183,9 @@
                         "type": "number"
                       }
                     },
+                    "ms_level": {
+                      "type": "number"
+                    },
                     "scan_type": {
                       "type": "string"
                     },
