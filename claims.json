@@ -36,6 +36,24 @@
     ],
     "seen": 1797959187
   },
+  "FLOW-FIND-MASS": {
+    "branch": "codex/flow-find-mass",
+    "created": 1797961044,
+    "expires": 1797975444,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_row_mass_tests.rs",
+      "crates/mzlab-desktop/src/feat.rs",
+      "crates/mzlab-desktop/src/feat_row.rs",
+      "crates/mzlab-feat-table-wasm/src/lib.rs",
+      "crates/mzlab-ops/src/run/table/find_mass.rs",
+      "crates/mzlab-ops/src/run/table/mod.rs"
+    ],
+    "seen": 1797961044
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797960023,
