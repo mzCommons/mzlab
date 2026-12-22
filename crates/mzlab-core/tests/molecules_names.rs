@@ -18,7 +18,8 @@ const LISTS: &str = r#"{"lists":[{"id":"inv","name":"Invented list","items":[
 {"name":"dibutylphthalo (DBP)","formula":"C16H22O4","adduct":"[M+Na]+","mz":301.1410},
 {"name":"dibutylphthalo (DBP)","formula":"C16H22O4","adduct":"[M+H]+","mz":279.1591},
 {"name":"PEG invented n=2","formula":"C4H8Ox2","adduct":"[M+H]+","mz":107.0703},
-{"name":"Cafferol","formula":"C7H8N4O2","adduct":"[M+H]+","mz":181.0720}]}]}"#;
+{"name":"Cafferol","formula":"C7H8N4O2","adduct":"[M+H]+","mz":181.0720},
+{"name":"Provolone B (PVB)","formula":"C12H17NO2","adduct":"[M+H]+","mz":208.1332}]}]}"#;
 
 fn load() {
     let body = format!(
@@ -233,6 +234,17 @@ fn a_typed_name_is_read_with_its_adduct_and_shift() {
     assert_eq!(readings("PEG invented n=2")[0].1, "C8H16O2");
     assert_eq!(readings("Exa-1")[0].0, "Exampline");
     assert_eq!(readings("Exampline")[0].2, "");
+    // also when the name of the list carries its abbreviation in brackets
+    assert_eq!(
+        readings("Provolone B"),
+        [(
+            "Provolone B".into(),
+            "C12H17NO2".into(),
+            "[M+H]+".into(),
+            None,
+            true
+        )]
+    );
     // the same compound in the catalogue and in a list is one reading, with the adduct of the list
     assert_eq!(
         readings("cafferol")[0],

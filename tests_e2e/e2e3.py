@@ -97,7 +97,7 @@ try:
         pg.screenshot(path=SH + "20_restored.png")
         print("after reload", pg.evaluate("({f:E.files.length,p:E.panels.map(p=>p.type+':'+(p.traces||[]).length+':'+p.ints.length)})"))
         wait_for_js(pg, "!!document.querySelector('#nav button[data-v=flow]')", 60000)
-        step("tabs Data, Drawing and Flow at first load", lambda: (lambda n: None if sorted(n) == sorted(["data", "draw", "flow"]) else (_ for _ in ()).throw(AssertionError(n)))(pg.evaluate("[...document.querySelectorAll('#nav button')].map(b=>b.dataset.v)")))
+        step("tabs Data, Drawing and Flow at first load", lambda: (lambda n: None if sorted(n) == sorted(["data", "draw", "flow"]) else (_ for _ in ()).throw(AssertionError(n)))(pg.evaluate("[...document.querySelectorAll('#nav button[data-v]')].map(b=>b.dataset.v)")))
         pg.click("text=Drawing"); wait_for_js(pg, "!document.querySelector('#v-draw').hidden"); pg.screenshot(path=SH + "22_draw.png")
         b = None
 finally:

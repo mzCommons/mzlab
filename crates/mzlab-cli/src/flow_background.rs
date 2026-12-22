@@ -19,8 +19,10 @@ pub fn background_text(
     table: &[u8],
     samples: &[u8],
     ms2: Option<Ms2>,
+    levels: &[u8],
 ) -> Result<String> {
-    mzlab_feat::background::background_text_ms2(&job.resolved.params, table, samples, LISTS, ms2)
+    let p = &job.resolved.params;
+    mzlab_feat::background::background_text_ms2(p, table, samples, LISTS, ms2, levels)
 }
 
 fn background_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
@@ -43,7 +45,7 @@ fn background_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     write_made(
         r,
         job,
-        background_text(job, &table.1, &samples, ms2)?,
+        background_text(job, &table.1, &samples, ms2, &file("levels")?)?,
         DataType::Report,
     )
 }

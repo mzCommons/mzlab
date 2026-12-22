@@ -208,7 +208,7 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
             .iter()
             .find(|c| c.id == id)
             .cloned()
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))?;
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         let (time, intensity) = self.m.chromatogram(&c)?;
         Ok(Chromatogram {
             index: c.index,

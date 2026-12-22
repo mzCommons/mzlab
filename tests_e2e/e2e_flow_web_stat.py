@@ -1,4 +1,4 @@
-"""Flow «This browser» runs table.stats@1, table.pca@1, table.kmd@1, table.halogen@1 and table.compare@1 (modules `flowstat` and `flowcompare`): a synthetic series of 2 blanks and 2 conditions of 4 injections (some compounds up in the treatment,
+"""Flow «This browser» runs table.stats@1, table.pca@1, table.kmd@1, table.halogen@1, table.background@1 and table.compare@1 (modules `flowstat` and `flowcompare`): a synthetic series of 2 blanks and 2 conditions of 4 injections (some compounds up in the treatment,
 a CH2 homologous series for the Kendrick mass defect). The plan detect → align → gapfill → stats, pca (two scalings) and kmd (CF2 and CH2) goes to `mzlab-cli flow run`, and every text the browser
 keeps is the native file byte for byte (same SHA-256); every job is `done` with `via: "browser"`, a second run takes the texts from OPFS, no request is left unserved (`MZLAB_LR_MISS`), and the
 `flowstat` .wasm (`flowcompare` for table.compare) is fetched only when one of these steps runs. On a table.filter view of the table the same steps give the native texts too. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
@@ -27,8 +27,8 @@ FILES += [{"name": f"ST_R{k}", "kind": "sample", "series": "ref", "gains": [1, 1
 FILES += [{"name": f"ST_T{k}", "kind": "sample", "series": "trt", "gains": [4, 1, 0.25, 1.1, 1.3, 1.6, 1]} for k in range(4)]
 for i, f in enumerate(FILES): f["order"] = i + 1
 NAMES = [f["name"] for f in FILES]
-# m/z, RT (min), height: three up/down/equal, a CH2 homologous series of three, and a compound of the blank
-COMPOUNDS = [(301.1234, 1.0, 1.0e6), (357.2011, 1.6, 8.0e5), (415.3102, 2.2, 1.2e6), (283.2632, 1.3, 7.0e5), (297.2788, 1.9, 7.5e5), (311.2945, 2.5, 8.0e5), (523.4417, 2.8, 9.0e5)]
+# m/z, RT (min), height: three up/down/equal, a CH2 homologous series of three, and a listed background ion (dibutyl phthalate [M+H]+) that is in the blank too
+COMPOUNDS = [(301.1234, 1.0, 1.0e6), (357.2011, 1.6, 8.0e5), (415.3102, 2.2, 1.2e6), (283.2632, 1.3, 7.0e5), (297.2788, 1.9, 7.5e5), (311.2945, 2.5, 8.0e5), (279.15909, 2.8, 9.0e5)]
 CYCLE, RT_FROM, RT_TO, SIGMA = 0.01, 0.6, 3.4, 0.04
 
 def write_mzml(path, gains, seed):
@@ -53,7 +53,7 @@ def sample(f):
 SAMPLES = json.dumps({"samples": [sample(f) for f in FILES], "schema": "samples/1"}, separators=(",", ":"))
 DESIGN = json.dumps({"conditions": [{"levels": {}, "name": n, "replicates": 4} for n in ("ref", "trt")], "comparisons": [{"kind": "vs_reference"}], "factors": [], "batches": [],
                      "reference": "ref", "schema": "design/1"}, separators=(",", ":"))
-IDS = ("st", "pc", "pa", "kf", "kc", "hg", "cm", "cs")   # cm: compare with no samples file (the roles by the names), cs: with it
+IDS = ("st", "pc", "pa", "kf", "kc", "hg", "bg", "cm", "cs")   # cm: compare with no samples file (the roles by the names), cs: with it
 VIEW = ("vst", "vpc", "vkm", "vcm")   # the same steps on a table.filter view of the table
 
 def plan(stat):
@@ -70,6 +70,7 @@ def plan(stat):
                {"id": "kf", "step": "table.kmd@1", "in": {"table": "gap.table"}},
                {"id": "kc", "step": "table.kmd@1", "in": {"table": "gap.table"}, "params": {"unit": "CH2", "tol_mda": 2}},
                {"id": "hg", "step": "table.halogen@1", "in": {"table": "gap.table"}, "params": {"series": "CH2"}},
+               {"id": "bg", "step": "table.background@1", "in": {"table": "gap.table", "samples": "file:samples.json"}},
                {"id": "cm", "step": "table.compare@1", "in": {"table": "gap.table"}, "params": {"ref": "ST_R*", "blank": "ST_B*"}},
                {"id": "cs", "step": "table.compare@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"ref": "ST_R*", "blank": "role:blank"}},
                {"id": "flt", "step": "table.filter@2", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"min_detected": 4, "normalize": "sum"}},
@@ -93,6 +94,7 @@ nat_run = subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", 
 assert nat_run.returncode == 0, nat_run.stderr[-1500:]
 data = site / "static" / "dati_flow_stat"; data.mkdir()
 for n in NAMES: shutil.copy2(next(out.glob("*-" + n + ".mzidx")), data / (n + ".mzidx"))
+shutil.copy2(out / "gap.mzfeat", data / "gap.mzfeat")
 NATIVE = {i: (out / (i + ".json")).read_bytes() for i in IDS + VIEW}
 
 PUT = """async (names) => {
@@ -170,6 +172,21 @@ try:
                 web = kept.get(i + ".json"); assert web is not None, (i, list(kept))
                 assert hashlib.sha256(web.encode()).hexdigest() == hashlib.sha256(NATIVE[i]).hexdigest(), (i, NATIVE[i][:300], web[:300])
             assert kept["vst.json"] != kept["st.json"] and kept["vpc.json"] != kept["pc.json"], "the view did not reach the engine"
+        def background():
+            # the table view asks the verdict itself (FLOW.bgTag → the worker): no stub, so a missing op of the worker is seen here
+            rows = [x for x in json.loads(NATIVE["bg"])["rows"] if x["bg_level"] == "mass+blank" and x["bg_ion"].startswith("dibutyl phthalate")]
+            assert len(rows) == 1, NATIVE["bg"][:600]
+            pg.evaluate("""async (samples) => { FLOW.current.samples = { 'samples.json': JSON.parse(samples) }; const b = await (await fetch('static/dati_flow_stat/gap.mzfeat')).arrayBuffer(); FLOW.openResult({ label: 'gap.mzfeat', type: 'table', file: new File([b], 'gap.mzfeat') }); }""", SAMPLES)
+            pg.wait_for_function("""() => { const c = document.querySelector('[data-kbg]'); return c && !c.disabled && c.getAttribute('aria-disabled') !== 'true'; }""", timeout=60000)
+            # both chips are on from the start: the blank rule hides the row, then the background chip does and counts it; with both off the row is back with its level
+            pg.click('.flw-feat [data-fc="blank"]'); pg.wait_for_function("document.querySelector('.flw-feat').innerText.includes('1 hidden as known background ions')", timeout=20000)
+            pg.click('.flw-feat [data-kbg]'); pg.wait_for_selector('.flw-feat .ft-bg[data-bg="likely"]', timeout=20000)
+            wide = pg.evaluate("[document.querySelector('.flw-feat .tpt-wrap'), document.querySelector('.flw-feat')].map(e => Math.round(e.getBoundingClientRect().width))")
+            assert wide[0] > 0.9 * wide[1], ("the table is squeezed in its view", wide)
+            tips = pg.evaluate("[...document.querySelectorAll('.flw-feat .ft-bg[data-bg=likely]')].map(c => c.title)")
+            assert any("dibutyl phthalate" in t for t in tips), (tips, pg.inner_text(".flw-feat")[:800])
+        step("the feature table shows the background ion in its column", background)
+
         step("on a table.filter view the browser gives the native texts of the same plan", view)
 
         def again():

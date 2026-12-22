@@ -18,7 +18,7 @@ use std::io::{Read, Seek, Write};
 use crate::error::Result;
 use crate::extra::{scan_extras_with, ExtraFields};
 use crate::scan_event::ScanEvent;
-use crate::types::{Activation, MsPower, Polarity};
+use crate::types::{Activation, MsPower, Polarity, ScanType};
 use crate::RawFileReader;
 
 // -- Structured spectrum record (vendor-neutral, no mzML) --
@@ -144,6 +144,8 @@ pub struct ScanMetadata {
     pub high_mz: f64,
     pub ion_injection_time_ms: Option<f64>,
     pub faims_cv: Option<f64>,
+    /// The source fragmentation voltage (V) of the event, when it is on (`sid=` of the filter).
+    pub source_offset: Option<f64>,
     pub precursor: Option<PrecursorInfo>,
     /// Whether the scan has a readable scan event (level, polarity and filter come from it).
     pub has_event: bool,
@@ -195,12 +197,7 @@ pub fn scan_metadata_with(
     let event = raw.scan_event(idx as usize);
     let event = event.as_ref();
 
-    let (is_srm, level) = scan_level(
-        raw.flat_peaks,
-        raw.version,
-        !raw.srm_q1_by_event.is_empty(),
-        event,
-    );
+    let (is_srm, level) = scan_level(raw.flat_peaks, raw.srm_run(), event);
     // an SRM run without scan events (older TSQ layouts) does not say its polarity: unknown, not positive
     let polarity = event
         .and_then(|e| e.preamble.polarity())
@@ -214,7 +211,7 @@ pub fn scan_metadata_with(
         Some(e) => raw.scan_filter_of(idx as usize, Some(e), params.as_ref()),
         None => raw
             .scan_filter_with(scan_number, params.as_ref())
-            .or_else(|| raw.method_scan.as_ref().map(|m| m.filter())),
+            .or_else(|| raw.method_scan_filter(entry)),
     };
     let is_ms1 = !is_srm && level == Some(1);
     let is_dia = event.is_some_and(|e| e.preamble.is_dia());
@@ -383,6 +380,9 @@ pub fn scan_metadata_with(
         high_mz: entry.high_mz,
         ion_injection_time_ms,
         faims_cv,
+        source_offset: event
+            .filter(|e| e.preamble.source_fragmentation())
+            .and_then(|e| e.voltages.first().copied()),
         precursor,
         has_event: event.is_some(),
         selected_ion_rejected,
@@ -614,22 +614,27 @@ pub fn iter_spectra<'a, R: Read + Seek>(
 }
 // -- Helpers used by extract_spectrum --
 
-/// Whether a scan is SRM, and its MS level, from the run's layout (`flat_peaks`, `version`, whether the transition table names a Q1) and its event:
-/// the one rule of [`scan_metadata`] and of [`crate::reader::ScanHead`].
+/// Whether a scan is SRM, and its MS level, from the run's layout (`flat_peaks`), whether that run measures transitions (`srm_run`, see
+/// [`RawFileReader::srm_run`]) and its event: the one rule of [`scan_metadata`] and of [`crate::reader::ScanHead`].
 pub fn scan_level(
     flat_peaks: bool,
-    version: u32,
-    srm_q1_named: bool,
+    srm_run: bool,
     event: Option<&crate::scan_event::ScanEvent>,
 ) -> (bool, Option<u32>) {
-    // A v66 flat-peak run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) is a full scan, as RawFileReader reports it; the older TSQ layouts without a readable transition table stay SRM.
-    let q3_scan = flat_peaks && version >= 66 && !srm_q1_named;
-    let is_srm = flat_peaks && !q3_scan;
-    // SRM is MS2 by construction, and a Q3 full scan is MS1 as RawFileReader reports it; any other scan says its level only through its event
+    // the event's own word (full, zoom, SIM) wins: a triple quadrupole writes its full scans in the same flat layout as its transitions
+    let scanning = event.is_some_and(|e| {
+        matches!(
+            e.preamble.scan_type(),
+            Some(ScanType::Full | ScanType::Zoom | ScanType::Sim | ScanType::Q1 | ScanType::Q3)
+        )
+    });
+    // SRM is MS2 by construction; any other flat scan is MS1 unless its event says more, as RawFileReader reports it; the rest says its level only
+    // through its event
     let event_level = event.and_then(|e| e.preamble.ms_power()).and_then(ms_level);
+    let is_srm = flat_peaks && srm_run && !scanning;
     let level = if is_srm {
         Some(2)
-    } else if q3_scan {
+    } else if flat_peaks {
         event_level.or(Some(1))
     } else {
         event_level
@@ -735,6 +740,9 @@ fn native_id_format_cv() -> msc::CvTerm {
 /// The PSI-MS term of each model the registry of `device` can name: (model, accession, term name). A registry model with no term of its own
 /// (a family name such as "Orbitrap Exploris", "LCQ", "LCQ Deca XP", "LCQ DUO", "TSQ Quantum Discovery", "Orbitrap Exploris MX") is absent.
 const MODEL_TERMS: &[(&str, &str, &str)] = &[
+    ("Orbitrap Astral Zoom", "MS:1003442", "Orbitrap Astral Zoom"),
+    ("Orbitrap IQ-X", "MS:1003411", "Orbitrap IQ-X"),
+    ("Orbitrap ID-X", "MS:1003112", "Orbitrap ID-X"),
     ("Orbitrap Astral", "MS:1003378", "Orbitrap Astral"),
     ("Orbitrap Ascend", "MS:1003356", "Orbitrap Ascend"),
     (
@@ -808,6 +816,11 @@ const MODEL_TERMS: &[(&str, &str, &str)] = &[
     ("TSQ Quantiva", "MS:1002418", "TSQ Quantiva"),
     ("TSQ Quantum Ultra AM", "MS:1000743", "TSQ Quantum Ultra AM"),
     ("TSQ Quantum Ultra", "MS:1000751", "TSQ Quantum Ultra"),
+    (
+        "TSQ Quantum Access MAX",
+        "MS:1003498",
+        "TSQ Quantum Access MAX",
+    ),
     ("TSQ Quantum Access", "MS:1000644", "TSQ Quantum Access"),
     ("TSQ Quantum", "MS:1000199", "TSQ Quantum"),
     ("TSQ Vantage", "MS:1001510", "TSQ Vantage"),
@@ -816,7 +829,12 @@ const MODEL_TERMS: &[(&str, &str, &str)] = &[
     ("TSQ Altis", "MS:1002874", "TSQ Altis"),
     ("TSQ 8000 Evo", "MS:1002525", "TSQ 8000 Evo"),
     ("TSQ 9000", "MS:1002876", "TSQ 9000"),
+    ("TSQ 8000", "MS:1003503", "TSQ 8000"),
+    ("TSQ Quantis", "MS:1002875", "TSQ Quantis"),
     ("TSQ", "MS:1000750", "TSQ"),
+    ("ISQ 7000", "MS:1003449", "ISQ 7000"),
+    ("ISQ LT", "MS:1003500", "ISQ LT"),
+    ("ISQ", "MS:1001908", "ISQ"),
 ];
 
 /// The term of the exact model `model`, when the vocabulary has one.

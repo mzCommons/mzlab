@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "frag-atoms/1",
+  "title": "frag-atoms/1: the atoms behind MS2 peaks",
+  "description": "The answer of `mzlab-cli mol frag-atoms`: for each peak every piece of the structure (one cut single bond, or the uncut molecule) that explains it. Hypotheses, never an assignment. Code: crates/mzlab-feat/src/chem/peak_atoms.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "smiles",
+    "polarity",
+    "ppm",
+    "atoms",
+    "bonds",
+    "peaks",
+    "regions",
+    "warnings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "frag-atoms/1"
+    },
+    "smiles": {
+      "type": "string"
+    },
+    "polarity": {
+      "enum": [
+        1,
+        -1
+      ]
+    },
+    "ppm": {
+      "type": "number"
+    },
+    "atoms": {
+      "type": "integer",
+      "description": "Heavy atoms of the structure (0 for a mixture)."
+    },
+    "bonds": {
+      "type": "integer",
+      "description": "Bonds that were cut, one at a time."
+    },
+    "peaks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "mz",
+          "kind",
+          "explanations"
+        ],
+        "properties": {
+          "mz": {
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "shifted"
+            ]
+          },
+          "explanations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "atoms",
+                "bond",
+                "formula",
+                "variant",
+                "theoretical_mz",
+                "ppm"
+              ],
+              "properties": {
+                "atoms": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "bond": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  ],
+                  "description": "The two atoms of the cut bond; null = the uncut molecule."
+                },
+                "formula": {
+                  "type": "string"
+                },
+                "variant": {
+                  "type": "string"
+                },
+                "theoretical_mz": {
+                  "type": "number"
+                },
+                "ppm": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "regions": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kept",
+            "changed",
+            "undecided"
+          ],
+          "properties": {
+            "kept": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "changed": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "undecided": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "mixture",
+          "charged",
+          "conflict"
+        ]
+      }
+    }
+  }
+}

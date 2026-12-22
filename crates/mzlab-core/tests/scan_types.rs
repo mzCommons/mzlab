@@ -234,3 +234,65 @@ fn an_index_without_types_keeps_20_columns() {
         .iter()
         .all(|r| r.as_array().unwrap().len() == 20));
 }
+
+/// Two neutral-loss experiments of one collision energy are two items, each with its loss, whether the file keeps the loss as a userParam (mzLab)
+/// or as the selected ion (msconvert); the loss is never a precursor.
+#[test]
+fn neutral_loss_experiments_are_told_apart_by_their_loss() {
+    let own =
+        |l: f64| format!("{NL}<userParam name=\"constant neutral loss (Da)\" value=\"{l}\"/>");
+    let ours: Vec<String> = (0..4)
+        .map(|i| spectrum(i, 2, 1.0 + i as f64, &own([98.0, 44.5][i % 2]), "", None))
+        .collect();
+    let other: Vec<String> = (0..4)
+        .map(|i| spectrum(i, 2, 1.0 + i as f64, NL, "", Some([98.0, 44.5][i % 2])))
+        .collect();
+    for sp in [ours, other] {
+        let (mut idx, bytes) = index_of(mzml(&sp));
+        assert!(idx
+            .scans
+            .iter()
+            .all(|s| s.precursor.is_none() && s.iso.is_none()));
+        assert!(idx.scans.iter().all(|s| s.ion(-1.0) == -1.0));
+        let parts = file_parts(&idx.scans, false);
+        let tags: Vec<&str> = parts.iter().map(|p| p.tag.as_str()).collect();
+        assert_eq!(tags, ["NL 44.5", "NL 98"]);
+        let names: Vec<String> = parts.iter().map(|p| part_label(p, &idx.scans)).collect();
+        assert_eq!(names, ["Neutral loss 44.5", "Neutral loss 98"]);
+        let n = |p| {
+            idx.scans
+                .iter()
+                .filter(|s| mzlab_core::iteminfo::matches(s, Some(p)))
+                .count()
+        };
+        assert_eq!((n(&parts[0]), n(&parts[1])), (2, 2));
+        let end = idx.scans.last().map_or(0, |s| s.end);
+        let size = bytes.len() as u64;
+        let facts = facts_from(&mut Mzml::new(bytes, size), end, 0, false).unwrap();
+        let whole = item_info(&mut idx, &facts, &Meta::default(), None).unwrap();
+        for l in ["44.5", "98"] {
+            assert!(
+                whole.contains(&format!("{{\"prec\":null,\"shift\":{l},")),
+                "{whole}"
+            );
+        }
+        let info = item_info(&mut idx, &facts, &Meta::default(), Some(&parts[1])).unwrap();
+        assert!(
+            info.contains("\"precursors\":[]") && info.contains("\"shift\":98"),
+            "{info}"
+        );
+    }
+}
+
+/// One loss next to another kind of scan: the plain tag (the one saved projects have), the loss in the name.
+#[test]
+fn a_single_loss_keeps_the_plain_tag() {
+    let sp = vec![
+        spectrum(0, 1, 1.0, "", "", None),
+        spectrum(1, 2, 1.1, NL, "", Some(98.0)),
+    ];
+    let (idx, _) = index_of(mzml(&sp));
+    let parts = file_parts(&idx.scans, false);
+    assert_eq!(parts[1].tag, "NL");
+    assert_eq!(part_label(&parts[1], &idx.scans), "Neutral loss 98");
+}

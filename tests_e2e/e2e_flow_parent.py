@@ -46,11 +46,7 @@ try:
 
         def by_name():
             ANY = "document.querySelectorAll('.flx-parent-box [role=option]').length > 0"
-            for k in range(3):      # the first search wakes the molecules archive: a runner under load can drop that first one (seen in the nightly), so type it again
-                pg.fill(BOX, ""); pg.fill(BOX, "bentazon")
-                try: wait_for_js(pg, ANY, 20000); break
-                except Exception:
-                    if k == 2: raise
+            pg.fill(BOX, "bentazon"); wait_for_js(pg, ANY, 60000)      # the first search wakes the molecules archive
             assert "bentazon" in options()[0].lower(), options()
             pg.press(BOX, "ArrowDown"); pg.press(BOX, "Enter")
             wait_for_js(pg, "/M = 240\\.0569/.test(document.querySelector('.flx-parent-box p.fl-note').textContent)")
@@ -59,6 +55,17 @@ try:
             assert pg.locator(".flx-parent-kind").is_hidden()
             assert pg.evaluate("() => /^[0-9a-f]{64}$/.test(FLOW.current.plan.inputs.find(i => i.type === 'structure').sha256)")
         step("a name is picked from the list with the keyboard and the node holds the molecule", by_name)
+
+        def typing():
+            # a redraw that comes from outside (a file that ends loading, a late module) falls between two keys: the text, the focus and the list stay
+            pg.fill(BOX, ""); pg.type(BOX, "benta")
+            pg.evaluate("() => { FLOW.current.refresh(null); FLOW.current.redraw(); }"); pg.keyboard.type("zon")
+            assert pg.input_value(BOX) == "bentazon" and pg.evaluate("document.activeElement.matches('.flx-parent-box input[role=combobox]')"), pg.input_value(BOX)
+            wait_for_js(pg, "document.querySelectorAll('.flx-parent-box [role=option]').length > 0")
+            # Esc before the rows arrive: the list stays closed and the text is not cleared
+            pg.fill(BOX, "bentazo"); pg.press(BOX, "Escape"); wait_for_js(pg, "new Promise(r => setTimeout(() => r(true), 1500))")
+            assert pg.input_value(BOX) == "bentazo" and pg.get_attribute(BOX, "aria-expanded") == "false", pg.input_value(BOX)
+        step("a redraw between two keys keeps the text; Esc stops the rows on their way", typing)
 
         def slip():
             pg.fill(BOX, "bentazan"); wait_for_js(pg, "document.querySelectorAll('.flx-parent-box [role=option]').length > 0")
