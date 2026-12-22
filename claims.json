@@ -246,6 +246,24 @@
     ],
     "seen": 1797935375
   },
+  "PROFILE-MZ-DECIMALS": {
+    "branch": "claude/profile-mz-decimals-1797936375",
+    "created": 1797943155,
+    "expires": 1797957555,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/hrscans.rs",
+      "crates/mzlab-core/src/profspec.rs",
+      "crates/mzlab-core/src/specpeaks.rs",
+      "crates/mzlab-core/tests/profile_mixed.rs",
+      "crates/mzlab-core/tests/scan_profile_peaks.rs",
+      "mzlab/app.py",
+      "mzlab/explore.py",
+      "mzlab/peaks.py"
+    ],
+    "seen": 1797943155
+  },
   "SHIMADZU-TIC-HUGE": {
     "branch": "claude/shimadzu-tic-huge",
     "checkout": "aecbdc08e958498983b38db43b276805",
