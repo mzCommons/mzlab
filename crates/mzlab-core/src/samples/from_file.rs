@@ -22,7 +22,7 @@ pub struct FileSummary {
 }
 
 /// The `[low-high]` of a filter string (`FTMS + p ESI Full ms [100.0000-1000.0000]`).
-fn filter_range(f: &str) -> Option<(f64, f64)> {
+pub(crate) fn filter_range(f: &str) -> Option<(f64, f64)> {
     let inner = f.split_once('[')?.1.split_once(']')?.0;
     let (a, b) = inner.split_once('-')?;
     let (a, b) = (a.trim().parse::<f64>().ok()?, b.trim().parse::<f64>().ok()?);

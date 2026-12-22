@@ -8,7 +8,8 @@ import base64, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT
-from lib import frames, copy_file as lib_copy_file, write_file as lib_write_file
+from lib import frames
+from lib_copie import copy_site_file
 
 sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp
@@ -29,11 +30,11 @@ if not wasm.exists():
     else:
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
 for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js"):
-    lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+    copy_site_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 # the area files only: lang/en.js of the site is the bundled first part (tools/build_site.py bundle_lang), and the loader of the source would replace it for every test that runs after this one in the shard
 for f in (ROOT / "mzlab" / "web" / "lang").rglob("*/*.js"):
     (ROOT / "site" / "static" / "lang" / f.relative_to(ROOT / "mzlab" / "web" / "lang")).parent.mkdir(parents=True, exist_ok=True)
-    lib_copy_file(f, ROOT / "site" / "static" / "lang" / f.relative_to(ROOT / "mzlab" / "web" / "lang"))
+    copy_site_file(f, ROOT / "site" / "static" / "lang" / f.relative_to(ROOT / "mzlab" / "web" / "lang"))
 
 def rec(name, prec, peaks):
     return f"Name: {name}\nPrecursorMZ: {prec}\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: {len(peaks)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in peaks) + "\n"

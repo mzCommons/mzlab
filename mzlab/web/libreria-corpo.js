@@ -18,7 +18,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       if (m.type === "progress") { r.prog && r.prog(m); return; }
       pend.delete(m.reqId); if (m.type === "error") { const er = I18N.err(m); er.fatal = !!m.fatal; r.no(er); } else r.ok(m);
     };
-    me.onerror = e => { const er = new Error(I18N.t("lib.err.worker", { message: e.message || "error" })); /** @type {any} */ (er).fatal = true; pend.forEach(r => r.no(er)); pend.clear(); if (worker === me) worker = null; };
+    me.onerror = e => { if (worker !== me) return; const er = new Error(I18N.t("lib.err.worker", { message: e.message || "error" })); /** @type {any} */ (er).fatal = true; pend.forEach(r => r.no(er)); pend.clear(); me.terminate(); worker = null; };
     // the engine's .wasm exists only in the built site (window.MZLAB_BROWSER, browser.js) and in the app
     // phone or tablet as the page sees it (the rule of rust-budget.js device()): the worker cannot see the touch points of an iPad with the Mac user agent
     const n = /** @type {any} */ (navigator), small = !!(/** @type {any} */ (window).MZLAB_PHONE) || /iPad|iPhone|iPod|Android/i.test(n.userAgent || "") || (n.platform === "MacIntel" && n.maxTouchPoints > 1);
