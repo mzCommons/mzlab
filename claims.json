@@ -1,6 +1,7 @@
 {
   "EI-DETECT": {
     "branch": "claude/gc-source-type",
+    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
     "created": 1797908645,
     "expires": 1797923045,
     "lease": 14400,
