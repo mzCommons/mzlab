@@ -152,7 +152,7 @@ def create(fam: str, d: Path) -> Path:
     raise AssertionError(fam)
 
 
-SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "andi": "andi/synt.cdf"}
+SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "bruker_mobility": "bruker_mobility/ramp.d", "andi": "andi/synt.cdf"}
 
 
 def synthetic(base: Path):
@@ -316,6 +316,15 @@ def test_bruker_with_one_frame_without_calibration_equals_cli(tools):
     wasm = da_wasm(tools, "bruker", ds)
     assert cli.count(b"<spectrum ") == 2
     assert b"warn.bruker.noCalibration" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_bruker_with_ion_mobility_equals_cli(tools):
+    """A PASEF `.d` with the constants of its mobility ramp: the mzML of both faces holds the 1/K0 of every point, byte for byte."""
+    ds = create("bruker_mobility", tools["tmp"] / "in_bruker_mobility")
+    cli = da_cli(tools, "bruker_mobility", ds)
+    wasm = da_wasm(tools, "bruker", ds)
+    assert cli.count(b'"MS:1003008"') == cli.count(b"<spectrum ") > 1
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
