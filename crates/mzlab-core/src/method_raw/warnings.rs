@@ -6,7 +6,7 @@ use opentfraw::RawFileReader;
 
 /// The warning that the file has scans but no readable scan trailer.
 pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
-    let missing = raw.version >= 64 && raw.num_scans > 0 && raw.scan_parameters.is_empty();
+    let missing = raw.num_scans > 0 && raw.scan_parameters.is_empty();
     missing
         .then(|| {
             obj(vec![

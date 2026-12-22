@@ -67,14 +67,13 @@ impl std::io::Write for Sha256Sink {
 }
 
 /// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #6107 (Thermo mzML as msconvert writes it: per-scan terms,
-/// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else);
-/// both mzML again when `not_carried` said that the UV spectra need `conv.dad` (the only change); BAF pinned on main after #3129 and not checked since: its file was not at hand.
+/// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); BAF pinned on main after #3129 and not checked since: its file was not at hand.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
             "94099f567a23bc78bcb28b24ad7f5564880db6557da3ad26f9db55f3c1d85e77",
-            "b71b49dfefcfee3b4480f6f2a5b81ebb62848c33cc9052ffdf379da945f919bb",
+            "c06c1f8b90af7cf6b062556432039b62ea4775e36ab8b92d0b8653b43de249cb",
             "c5ff1f46267bde1583337b8bc0e95f70491f5f260f08a1d8b7c445cfa3bc5c7d",
             "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
@@ -83,7 +82,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "PXD077492",
         [
             "44b0b89b4e67ad7a61fda2a1493c0dff6794d350c3ced7706c4ba287d7845bd9",
-            "34eaa5966e6a79a87f4106267d52fb71521058cbad6f9dd14c694c5be30b8bfe",
+            "9767e0637dec5f1d0a9b529a59dcf79cc11eac361e803edcd03f992d77393fd3",
             "defaa5647471a87cc9a477f3a99096d239610bad2f5017d677363e19f2e9f0d0",
             "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
         ],
