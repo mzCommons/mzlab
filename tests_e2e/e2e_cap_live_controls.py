@@ -51,6 +51,7 @@ def check(browser, width, height, touch):
     }""")
     page.locator("#flow-start").click()
     dialog = page.locator("#flow-review")
+    dialog.get_by_role("tab", name="Export").click()
     dialog.get_by_text("Optional reports", exact=True).click()
     dialog.get_by_label("Batch quality").check()
     expect(notice).to_be_visible()
