@@ -31,6 +31,18 @@
     ],
     "seen": 1797925076
   },
+  "FEAT-HOLD-BUDGET": {
+    "branch": "claude/feat-hold-budget",
+    "created": 1797926711,
+    "expires": 1797948311,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "tests/test_feat_pool_budget.py"
+    ],
+    "seen": 1797926711
+  },
   "FLOW-ATTRIB-RIVALS": {
     "branch": "claude/flow-attrib-rivals-3",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
