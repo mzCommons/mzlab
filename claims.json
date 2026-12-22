@@ -18,6 +18,7 @@
   },
   "CLI-ASSET-GZ": {
     "branch": "claude/project-thread-nnw526",
+    "checkout": "5fc61e9232a94f2c85484ece47289c44",
     "created": 1797910138,
     "expires": 1797938938,
     "lease": 28800,
