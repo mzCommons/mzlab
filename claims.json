@@ -320,6 +320,7 @@
   },
   "SPECTRUM-BG-PROFILE-STEP": {
     "branch": "claude/project-thread-oad1wx",
+    "checkout": "aef031add002492f93ee7fbad0a85360",
     "created": 1797926485,
     "expires": 1797955285,
     "lease": 28800,
