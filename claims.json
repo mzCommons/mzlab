@@ -308,5 +308,21 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "TOUCH-REDS-22DEC": {
+    "branch": "claude/project-thread-2xn6w8",
+    "created": 1797901358,
+    "expires": 1797930158,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/app-spectrum.css",
+      "mzlab/web/grafici.js",
+      "mzlab/web/panel-header.js",
+      "tests_e2e/e2e_back_to_work.py",
+      "tests_e2e/e2e_lista_tocco.py"
+    ],
+    "seen": 1797901358
   }
 }
