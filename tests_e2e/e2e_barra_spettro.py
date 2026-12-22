@@ -35,7 +35,7 @@ try:
         def follow():
             f = pg.evaluate(f"(()=>{{const b={SPEC}.el.querySelector('.fol');return [b.textContent,b.getAttribute('aria-label'),b.title]}})()"); print(f)
             assert f[0].strip().isdigit() and len(f[0]) <= 3 and f[1] and f[2] and pg.locator(".pnl.spec .fol svg.plk").count() >= 1, f   # the link glyph and the number
-            pg.click('.pnl.spec .fol'); frames(pg, 3)
+            pg.click('.pnl.spec .fol'); wait_for_js(pg, "!!document.querySelector('#ctx')&&!document.querySelector('#ctx').hidden")      # the first click loads the menu script (panel-reveal.js): a count of frames is not enough on a slow machine
             assert pg.locator("#ctx").count() and pg.evaluate("document.querySelector('#ctx')&&!document.querySelector('#ctx').hidden"), "menu not reachable"
             pg.keyboard.press("Escape")
         step("follow is a symbol with aria-label and tooltip, the menu opens", follow)
@@ -63,6 +63,8 @@ try:
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 8)
                 bad = pg.evaluate(f"(()=>{{const e={SPEC}.el,o=[];e.querySelectorAll('.hd .ttl,.hd .rtl,.hd .ctl button,.hd .ctl select').forEach(x=>{{if(x.offsetParent&&x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).textOverflow==='ellipsis')o.push(x.className||x.tagName)}});return o}})()")
                 assert not bad, (w, bad)
+                t = pg.evaluate(f"(()=>{{const t={SPEC}.el.querySelector('.hd .ttl'),r=document.createRange();r.selectNodeContents(t);return [t.getBoundingClientRect().width,r.getBoundingClientRect().width]}})()")
+                assert t[0] >= t[1] - .02, (w, "the title is cut", t)      # a few hundredths of a pixel are enough for the ellipsis: scrollWidth does not see it
         step("no truncated element in the panel header between 700 and 2000 px", widths)
         print([e for e in r.errs if e[0] != "console.warning"])
         assert not pg.evaluate("window.MZLAB_LR_MISS&&window.MZLAB_LR_MISS.length")
