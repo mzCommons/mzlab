@@ -1,17 +1,4 @@
 {
-  "DRAW-TOUCH-GHOST": {
-    "branch": "claude/project-thread-ynnthy",
-    "checkout": "af0b7c30aa3143d29e2f3b849d41b8ec",
-    "created": 1797905955,
-    "expires": 1797934755,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/touch.js",
-      "tests_e2e/e2e_tocco_disegno.py"
-    ],
-    "seen": 1797905955
-  },
   "EI-FRAG-WINDOW": {
     "branch": "claude/ei-frag-window",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
