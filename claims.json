@@ -13,6 +13,29 @@
     ],
     "seen": 1797950284
   },
+  "FLOW-MATCH-FAMILY": {
+    "branch": "claude/flow-match-family",
+    "created": 1797950666,
+    "expires": 1797954266,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_tablematch.rs",
+      "crates/mzlab-cli/src/flow_tablematch_ions_tests.rs",
+      "crates/mzlab-lib/src/flowmatch/analogue.rs",
+      "crates/mzlab-lib/src/flowmatch/ion.rs",
+      "crates/mzlab-lib/src/flowmatch/json.rs",
+      "crates/mzlab-lib/src/flowmatch/mod.rs",
+      "crates/mzlab-ops/src/run/table/core.rs",
+      "crates/mzlab-ops/src/run/table/mod.rs",
+      "crates/mzlab-ops/src/run/table/rows_ions.rs",
+      "crates/mzlab-ops/src/run/table/rows_mgf.rs",
+      "docs/agenti/rust-flow.md",
+      "tests/test_bench_flow.py",
+      "tools/bench/flow_names.py"
+    ],
+    "seen": 1797950666
+  },
   "FLOW-META-IMPORT": {
     "branch": "claude/bug-hunt-uncovered",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
