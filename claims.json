@@ -273,6 +273,7 @@
   },
   "NOTEBOOK-TWO-TABS": {
     "branch": "claude/two-tabs-work",
+    "checkout": "471f652abee44fbaa4dbb4142a611803",
     "created": 1797907270,
     "expires": 1797921670,
     "lease": 14400,
