@@ -401,5 +401,35 @@
       "tests_e2e/e2e_tablet_turn.py"
     ],
     "seen": 1797906263
+  },
+  "WIFF-PREC-SCAN-MZML": {
+    "branch": "claude/project-thread-8e28g1",
+    "created": 1797906506,
+    "expires": 1797935306,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/head.rs",
+      "crates/mzlab-core/src/mzmlwrite/head_terms.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_head_terms.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs",
+      "crates/mzlab-core/src/scantable/inert.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/scantable/tests_variants.rs",
+      "crates/mzlab-core/src/transport/extra.rs",
+      "crates/mzlab-core/src/transport/extra_tests.rs",
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "crates/mzlab-core/src/wiff/modes.rs",
+      "crates/mzlab-core/src/wiff/reader_extra.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "crates/mzlab-core/tests/wiff_modes.rs",
+      "crates/mzlab-core/tests/wiff_variants.rs",
+      "docs/agenti/reader-coverage.md",
+      "docs/agenti/wiff-variants.md",
+      "docs/agenti/wiff.md",
+      "tools/wiff_modes.py"
+    ],
+    "seen": 1797906506
   }
 }
