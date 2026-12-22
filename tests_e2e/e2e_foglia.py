@@ -19,7 +19,7 @@ try:
             wait_for_js(pg, "window.LEAFWIND && document.getElementById('fl-hint').dataset.leafLive === '1'")
             pg.evaluate("LEAFWIND.replay('ginkgo')")
             v = pg.evaluate(f"""(() => {{ const s = document.querySelector('{S}'), sw = parseFloat(getComputedStyle(s.querySelector('path:not(.lf)')).strokeWidth), r = s.getBoundingClientRect(), b = s.querySelector('.lf').getBoundingClientRect();
-              return {{w: r.width, h: r.height, hid: s.getAttribute('aria-hidden'), sw, paths: s.querySelectorAll('path').length, inside: [b.left - r.left, b.top - r.top, r.right - b.right, r.bottom - b.bottom]}}; }})()""")
+              return {{w: s.clientWidth, h: s.clientHeight, hid: s.getAttribute('aria-hidden'), sw, paths: s.querySelectorAll('path').length, inside: [b.left - r.left, b.top - r.top, r.right - b.right, r.bottom - b.bottom]}}; }})()""")
             assert v["w"] == 72 and v["h"] == 48 and v["hid"] == "true" and v["sw"] == 1.5, v
             assert all(x >= 0 for x in v["inside"]), ("the leaf does not fit its box", v)
             assert v["w"] > 1.4 * v["h"], ("the leaf is not drawn horizontal", v)
@@ -159,10 +159,17 @@ try:
             pg.mouse.move(cx, cy - 80); idle(150); pg.mouse.move(cx, cy); idle(300); pg.mouse.move(cx, cy - 80)
             idle(2500)
             assert pg.evaluate("document.getElementById('qtip').hidden")
-            # dwell: shown after about 700 ms, with the class code
-            pg.mouse.move(cx, cy - 80); idle(150); pg.mouse.move(cx, cy)
+            # dwell: shown after about 700 ms, with the class code. The pile (leaf-pile.js) sends the next object about 2 s after a landing, so the crystal lands again first and the whole dwell is inside that time
+            pg.mouse.move(5, 5)
+            pg.evaluate("LEAFWIND.replay('snow-4')")
+            wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            box = pg.locator("#fl-hint svg.leaf").bounding_box()
+            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            pg.mouse.move(cx, cy - 80); idle(150); pg.mouse.move(cx, cy, steps=10)   # in steps, as a hand arrives: the leaf may stir under it and the name comes once it rests
             assert pg.evaluate("document.getElementById('qtip').hidden")   # not at once: the delay comes first
-            wait_for_js(pg, "!document.getElementById('qtip').hidden", 8000)
+            SNAP = pg.evaluate("""(() => { const s = document.querySelector('#fl-hint svg.leaf'), r = s.getBoundingClientRect(); return JSON.stringify({ tip: !!s.dataset.tip, box: [r.left, r.top], want: [%f, %f], st: LEAFWIND.state(), hov: s.matches(':hover'), hit: (document.elementFromPoint(%f, %f) || {}).tagName }); })()""" % (cx, cy, cx, cy))
+            try: wait_for_js(pg, "!document.getElementById('qtip').hidden", 8000)
+            except Exception: raise AssertionError(SNAP + ' | ' + pg.evaluate("""(() => { const s = document.querySelector('#fl-hint svg.leaf'), r = s.getBoundingClientRect(); return JSON.stringify({ tip: s.dataset.tip, box: [r.left, r.top, r.width, r.height], want: [%f, %f], st: LEAFWIND.state(), hov: s.matches(':hover'), hit: (document.elementFromPoint(%f, %f) || {}).tagName }); })()""" % (cx, cy, cx, cy)))
             assert "Ordinary dendritic crystal" in pg.evaluate("document.getElementById('qtip').textContent")
             # a replay removes the name and the tooltip with it
             pg.evaluate("LEAFWIND.replay('snow-6')")

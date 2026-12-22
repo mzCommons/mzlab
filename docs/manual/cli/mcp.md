@@ -21,7 +21,7 @@ With the desktop app installed you need nothing else: `mzlab cli --mcp-config --
 
 `--share` decides how much of the results goes back to the assistant, and so to the provider of its model: `none`, a `summary`, or whole `tables`. `--root` and `--share` are set in the configuration only; no tool can change them.
 
-`mzlab-cli mcp --list-tools --json` prints the tools without starting a server. There is one tool per command, named by its path (`file_info`, `trace_xic`, `quant_targets`).
+`mzlab-cli mcp --list-tools --json` prints the tools without starting a server. Most tools are one command each, named by its path (`file_info`, `trace_xic`, `quant_targets`). `read_output` reads a file an earlier tool wrote, and `plan_propose`, `plan_review` and `plan_execute` prepare a multi-step plan, show it and run it.
 
 ## Results stay yours
 

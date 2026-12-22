@@ -826,5 +826,326 @@
         }
       ]
     }
+  },
+  {
+    "expect": [
+      "a.fbmn||err.flow.instance.output|first=a,second=a.fbmn,name=a.fbmn.mgf",
+      "a.fbmn.quant||err.flow.instance.output|first=a,second=a.fbmn.quant,name=a.fbmn.quant.csv"
+    ],
+    "name": "a step with a dot in its name would write a file of the FBMN bundle",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "t.mzfeat",
+          "type": "table"
+        },
+        {
+          "name": "s.csv",
+          "type": "samples"
+        },
+        {
+          "name": "s.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "m.mzML",
+          "type": "mzml"
+        }
+      ],
+      "steps": [
+        {
+          "id": "a",
+          "in": {
+            "spectra": "file:s.mgf",
+            "table": "file:t.mzfeat"
+          },
+          "step": "export.fbmn_bundle@1"
+        },
+        {
+          "id": "a.fbmn",
+          "in": {
+            "source": "file:m.mzML"
+          },
+          "step": "spectra.ms2@1"
+        },
+        {
+          "id": "a.fbmn.quant",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "export.table_csv@1"
+        },
+        {
+          "id": "a.fbmn.pairs",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [],
+    "name": "names with dots that share no file are taken",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "t.mzfeat",
+          "type": "table"
+        },
+        {
+          "name": "s.csv",
+          "type": "samples"
+        },
+        {
+          "name": "m.mzML",
+          "type": "mzml"
+        }
+      ],
+      "steps": [
+        {
+          "id": "a",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "a.csv",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "export.table_csv@1"
+        },
+        {
+          "id": "a.json",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "a.b",
+          "in": {
+            "source": "file:m.mzML"
+          },
+          "step": "spectra.ms2@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "u||err.flow.instance.output|first=u.union,second=u,name=u.union.json",
+      "k.features||err.flow.instance.output|first=k,second=k.features,name=k.features",
+      "s|standards|err.flow.type|from=samples,to=report",
+      "s.semi||err.flow.instance.output|first=s,second=s.semi,name=s.semi.json",
+      "s.model||err.flow.instance.output|first=s,second=s.model,name=s.model"
+    ],
+    "name": "a step named as the second output of another",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "t.mzfeat",
+          "type": "table"
+        },
+        {
+          "name": "s.csv",
+          "type": "samples"
+        }
+      ],
+      "steps": [
+        {
+          "id": "u.union",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "u",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "step": "features.union@1"
+        },
+        {
+          "id": "k",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.kinetic_class@1"
+        },
+        {
+          "id": "k.features",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "s",
+          "in": {
+            "standards": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "quant.semi_estimate@1"
+        },
+        {
+          "id": "s.semi",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "s.model",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "export.table_csv@1"
+        },
+        {
+          "id": "s.table",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "ix-a||err.flow.instance.output|first=ix,second=ix-a,name=ix-a-b.mzidx",
+      "est-c_d||err.flow.instance.output|first=est,second=est-c_d,name=est-c_d.json"
+    ],
+    "name": "a step run once per file and a step named after one of the files",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "t.mzfeat",
+          "type": "table"
+        },
+        {
+          "name": "s.csv",
+          "type": "samples"
+        },
+        {
+          "name": "a-b.raw",
+          "type": "raw"
+        },
+        {
+          "name": "b.raw",
+          "type": "raw"
+        },
+        {
+          "name": "c d.raw",
+          "type": "raw"
+        }
+      ],
+      "steps": [
+        {
+          "id": "ix",
+          "in": {
+            "source": [
+              "file:a-b.raw",
+              "file:c d.raw"
+            ]
+          },
+          "step": "index.mzidx@1"
+        },
+        {
+          "id": "ix-a",
+          "in": {
+            "source": "file:b.raw"
+          },
+          "step": "index.mzidx@1"
+        },
+        {
+          "id": "ix-c",
+          "in": {
+            "source": "file:b.raw"
+          },
+          "step": "index.mzidx@1"
+        },
+        {
+          "id": "est",
+          "in": {
+            "index": "ix.index"
+          },
+          "step": "features.estimate@1"
+        },
+        {
+          "id": "est-c_d",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "est-b",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [],
+    "name": "two inputs of one name have a longer name in the files of a step",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "b.raw",
+          "type": "raw"
+        },
+        {
+          "name": "b.mzML",
+          "type": "mzml"
+        }
+      ],
+      "steps": [
+        {
+          "id": "ix",
+          "in": {
+            "source": [
+              "file:b.raw",
+              "file:b.mzML"
+            ]
+          },
+          "step": "index.mzidx@1"
+        },
+        {
+          "id": "ix-b",
+          "in": {
+            "source": [
+              "file:b.raw"
+            ]
+          },
+          "step": "index.mzidx@1"
+        }
+      ]
+    }
   }
 ]

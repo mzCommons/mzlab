@@ -8,6 +8,7 @@ use mzlab_core::json::Out;
 use mzlab_lib::parse::{detect, parse_all};
 
 use self::trial::{decoy, measure, registry_expectations, Registry};
+use crate::msn_graph::value;
 use crate::Outcome;
 
 mod sum;
@@ -66,15 +67,15 @@ fn parse_args(mut a: impl Iterator<Item = String>) -> Result<Option<Args>, Strin
     while let Some(x) = a.next() {
         match x.as_str() {
             "--help" | "-h" => return Ok(None),
-            "--list" => r.list = a.next().map(PathBuf::from),
-            "--smiles" => r.smiles = a.next(),
-            "--activation" => r.att = a.next(),
+            "--list" => r.list = Some(PathBuf::from(value(a.next(), &x)?)),
+            "--smiles" => r.smiles = Some(value(a.next(), &x)?),
+            "--activation" => r.att = Some(value(a.next(), &x)?),
             "--rules" => r.rules = true,
             "--decoy" => {
                 let s = a.next().and_then(|v| v.parse().ok());
                 r.decoy = Some(s.ok_or("--decoy needs a number")?);
             }
-            "--out" => r.out = a.next().map(PathBuf::from),
+            "--out" => r.out = Some(PathBuf::from(value(a.next(), &x)?)),
             f if !f.starts_with("--") => r.file.push(PathBuf::from(f)),
             f => return Err(format!("unknown argument {f}")),
         }
@@ -127,9 +128,9 @@ fn read_registry(p: &PathBuf, a: &Args) -> Result<Registry, Skip> {
         .0
         .into_iter()
         .next()
-        .ok_or("spettro")?;
+        .ok_or("spectrum")?;
     if field(&text, "MS_TYPE").is_some_and(|t| t != "MS2") {
-        return Err("ms_tipo");
+        return Err("ms_type");
     }
     let mode = field(&text, "FRAGMENTATION_MODE")
         .or(a.att.clone())

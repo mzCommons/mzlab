@@ -235,7 +235,13 @@ fn lost_of(g: &Group, run: &Run) -> Lost {
     let mut files = Vec::new();
     let mut whole = None;
     for (a, e) in bad {
-        let mine: Vec<&String> = e.files.iter().filter(|f| g.files.contains(f)).collect();
+        // a step that reads the files of the group in one job (`features.mrm`) names the file it stopped at in its error
+        let named = e.params.iter().filter(|p| p.0 == "file").map(|p| &p.1);
+        let mine: Vec<&String> = if e.files.is_empty() {
+            named.filter(|f| g.files.contains(f)).collect()
+        } else {
+            e.files.iter().filter(|f| g.files.contains(f)).collect()
+        };
         if mine.is_empty() {
             whole.get_or_insert((a.instance.clone(), e.error_key.clone()));
         }

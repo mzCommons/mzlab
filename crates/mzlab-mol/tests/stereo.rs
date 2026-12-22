@@ -204,3 +204,37 @@ fn many_equal_pieces_finish() {
         assert_eq!(got, Ok((k, 4 * k)), "{k} pieces within 10 s");
     }
 }
+
+/// A wedge says which side of the plane a substituent is on, and nothing else: stretching one of the plain bonds of a centre leaves the
+/// parity alone. The lengths used to weigh on the signed volume, and three substituents drawn at very different distances could read as
+/// the other enantiomer (the artemisinin skeleton laid out by RDKit, whose peroxide oxygens nearly overlap).
+#[test]
+fn a_longer_bond_does_not_turn_a_centre_over() {
+    // one centre, four distinct ligands at 90, 200, 220 and 340 degrees, the one at 340 wedged up
+    let drawing = |third: f64| {
+        let at = |deg: f64, len: f64, el: &str| {
+            let (x, y) = (
+                len * (deg * std::f64::consts::PI / 180.0).cos(),
+                len * (deg * std::f64::consts::PI / 180.0).sin(),
+            );
+            format!("{x:>10.4}{y:>10.4}    0.0000 {el:<3} 0  0  0  0  0  0  0  0  0  0  0  0\n")
+        };
+        let mut s = String::from(
+            "stretch\n  mzLab             2D\n\n  5  4  0  0  1  0  0  0  0  0999 V2000\n",
+        );
+        s += &at(0.0, 0.0, "C");
+        s += &at(90.0, 0.5, "F");
+        s += &at(200.0, 0.5, "Cl");
+        s += &at(220.0, third, "Br");
+        s += &at(340.0, 0.5, "C");
+        s += "  1  2  1  0  0  0  0\n  1  3  1  0  0  0  0\n  1  4  1  0  0  0  0\n  1  5  1  1  0  0  0\nM  END\n";
+        s
+    };
+    let read = |third: f64| {
+        let m = Mol::from_molfile(&drawing(third)).expect("molfile");
+        format!("{:?}", m.stereo)
+    };
+    // RDKit reads both drawings as the same enantiomer, C[C@](F)(Cl)Br
+    assert_eq!(read(0.5), read(1.5), "a three times longer bond");
+    assert_eq!(read(0.5), read(2.5));
+}
