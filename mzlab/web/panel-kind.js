@@ -27,20 +27,20 @@ const PANELKIND = (() => {
   /** @param {Pannello} p @param {string} to */
   function switchTo(p, to) {
     if (KINDS[p.type] === to || !E.panels.includes(p)) return null;
-    const old = JSON.stringify(panelRec(p)), after = () => { relayout(); fitHost(); uiSave(); redrawAll(); };
+    const old = JSON.stringify(panelRec(p)), places = placesNow(), after = () => { relayout(); fitHost(); uiSave(); redrawAll(); };
     const shown = /** @type {Pannello} */ (make(p, to)), live = (/** @type {number} */ id) => E.panels.find((/** @type {Pannello} */ x) => x.id === id);
-    let cur = shown.id, gone = p.id, now = "";      // ids (a closed panel must not live as long as the stack): cur = the panel shown; gone = the old one (closed, or open again after the undo)
+    let cur = shown.id, gone = p.id, now = "", shownAt = places;      // ids (a closed panel must not live as long as the stack): cur = the panel shown; gone = the old one (closed, or open again after the undo)
     closePanel(p); after(); setActive(shown);
     HISTORY?.opened({ what: I18N.t("history.panel"), tab: shown.tab, data: old,
       follows: (/** @type {Pannello} */ a, /** @type {Pannello} */ b) => { if (a.id === cur) cur = b.id; },
       undo: () => {
         const was = live(cur); if (!was) return;
-        now = JSON.stringify(panelRec(was)); closePanel(was);
-        const q = reopenPanel(JSON.parse(old)); HISTORY.follow({ id: gone }, q); gone = q.id; after(); ctl(q);
+        now = JSON.stringify(panelRec(was)); shownAt = placesNow(); closePanel(was);
+        const q = reopenAs(gone, JSON.parse(old)); placesBack(places); gone = q.id; after(); ctl(q);
       },
       redo: () => {
         const was = live(gone); if (!was || !now) return;
-        const q = reopenPanel(JSON.parse(now)); closePanel(was); HISTORY.follow({ id: cur }, q); cur = q.id; after(); ctl(q);
+        closePanel(was); const q = reopenAs(cur, JSON.parse(now)); placesBack(shownAt); cur = q.id; after(); ctl(q);
       } });
     return shown;
   }

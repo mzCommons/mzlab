@@ -4,9 +4,6 @@
 // name, colour, group, visibility and order of the files are one undoable action (commands.js): the snapshot is the list of all the files
 // the box of a file row is drawn in the colour of its trace: the tick takes black or white, whichever reads better on it
 const fcOn = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return "#fff"; const v = [0, 2, 4].map(i => { const x = parseInt(m[1].slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] > .35 ? "#000" : "#fff"; };
-/** the panels a step closed, by id (never the panels: they would stay in memory): when the undo or redo opens them again as new objects, the history entries of the old object follow (a redo of a later step is not lost) */
-const FV_GONE = /** @type {Map<number, { id: number }>} */ (new Map());
-const goneTrack = (/** @type {() => void} */ fn) => { const had = new Map((E.panels || []).map((/** @type {any} */ q) => [q.id, q])); fn(); had.forEach((q, id) => { if (!(E.panels || []).includes(q)) FV_GONE.set(id, { id }); }); };
 COMMANDS.handler("files.view", {
   // the panels are part of the snapshot: hiding a file closes the panels that only showed it, and the undo opens them again
   read: () => JSON.stringify({ f: E.files.map((/** @type {any} */ f) => [f.file, !!f.vis, f.label, f.color, !!f.colorSet, f.ugrp ?? null]), u: [E.ugBy ?? null, E.ugOrder ?? null, window.GROUPS?.stg() ?? null, E.ugNone ?? null, ST.order ?? null],
@@ -17,20 +14,20 @@ COMMANDS.handler("files.view", {
     rows.map((/** @type {any[]} */ r) => r[0]).filter((/** @type {string} */ n) => E.files.some((/** @type {any} */ f) => f.file === n)).forEach((/** @type {string} */ n, /** @type {number} */ i) => {      // the order back, one move at a time (reorderFiles renumbers the panels)
       if (E.files[i].file !== n) { const j = E.files.findIndex((/** @type {any} */ f) => f.file === n); reorderFiles(E.files[j].k, E.files[i].k, true); }
     });
-    goneTrack(cleanupOrphanPanels);
-    const made = /** @type {Map<number, any>} */ (new Map());
-    panels.forEach((/** @type {any[]} */ [id, rec]) => {
-      const live = E.panels.find((/** @type {any} */ q) => q.id === id);
-      if (!live) { const q = reopenPanel(rec); made.set(id, q); const was = FV_GONE.get(id); if (was) { HISTORY?.follow(was, q); FV_GONE.delete(id); } return; }      // the redo entries that point at the closed panel follow the new one
+    cleanupOrphanPanels();
+    const id = (/** @type {number} */ was) => HISTORY ? HISTORY.idNow(was) : was;      // closed and opened again since this step: the panel of now, not a second copy
+    let made = false;
+    panels.forEach((/** @type {any[]} */ [was, rec]) => {
+      const live = E.panels.find((/** @type {any} */ q) => q.id === id(was));
+      if (!live) { reopenAs(was, rec); made = true; return; }
       const k = E.files.findIndex((/** @type {any} */ f) => f.file === rec.k); if (rec.k && k >= 0 && live.k !== k) live.k = k;      // a spectrum that moved to another file comes back
     });
-    const now = (/** @type {number | null} */ id) => id == null ? null : made.has(id) ? made.get(id).id : E.panels.some((/** @type {any} */ q) => q.id === id) ? id : null;
-    made.forEach((q, id) => { const rel = panels.find((/** @type {any[]} */ x) => x[0] === id)[2]; for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = now(rel[k]); });
+    if (made) placesBack(panels.map((/** @type {any[]} */ [was, rec, rel]) => [was, rec.y, rec.riga, rec.quota, PANEL_REL.map(k => rel[k] ?? null)]));      // the others moved up meanwhile
     relayout(); fitHost(); renderFileList(); renderNav(); redrawAll();
   },
 });
 /** @param {() => void} fn */
-const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { const had = new Set(E.files.filter(f => f.vis).map(f => f.k)); goneTrack(() => { fn(); ESP.unici(had); cleanupOrphanPanels(); }); });   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
+const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { const had = new Set(E.files.filter(f => f.vis).map(f => f.k)); fn(); ESP.unici(had); cleanupOrphanPanels(); });   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
   fileViewDo(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
@@ -47,7 +44,7 @@ function soloFile(/** @type {any} */ f0) {
 // Keep one snapshot per removal, including a batch: after its first file leaves,
 // a spectrum can temporarily move to a different file before it closes.
 function filePanelUndo() {
-  const before = E.panels.map(q => ({id:q.id, rec:panelRec(q)}));
+  const before = E.panels.map(q => ({id:q.id, rec:panelRec(q)})), places = placesNow();
   const live = new Set(before.map(row => row.id));
   let pending = 0;
   return {
@@ -58,18 +55,8 @@ function filePanelUndo() {
     },
     restore() {
       if (--pending || live.size === before.length) return;
-      // panelRec stores relation targets as indices into the original panel order.
-      const current = new Map(E.panels.map(q => [q.id, q]));
-      const closed = before.filter(row => !live.has(row.id));
-      for (const {id, rec} of closed) current.set(id, reopenPanel(rec));
-      for (const {id, rec} of closed) {
-        const panel = current.get(id);
-        if (!panel) continue;
-        for (const key of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) {
-          const index = rec[key];
-          panel[key] = index == null ? null : current.get(before[index]?.id)?.id ?? null;
-        }
-      }
+      for (const {id, rec} of before) if (!live.has(id)) reopenAs(id, rec);
+      placesBack(places);
       relayout(); fitHost();
     }
   };

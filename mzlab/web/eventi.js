@@ -305,13 +305,14 @@ function liveSpec(s, from) {
   if (from.cur != null && (s.uv || s.r0 == null)) { const dt = s.uv ? 0 : scanStep() / 2, sh = s.uv && window.DISP ? DISP.pdaShift(from) : 0; s.r0 = from.cur - dt - sh; s.r1 = from.cur + dt - sh; }
   draw(s); uiSave();
 }
-COMMANDS.handler("panel.link", { read: p => JSON.stringify([p.link ?? null, p.src ?? null, p.title, p.r0 ?? null, p.r1 ?? null]), apply: (p, snap) => { [p.link, p.src, p.title, p.r0, p.r1] = JSON.parse(snap); ctl(p); rtLabel(p); } });   // freeze/follow from the menu or the bar is one undoable step; newSpec freezes without one
+COMMANDS.handler("panel.link", { read: p => JSON.stringify([p.link ?? null, p.src ?? null, p.title, p.r0 ?? null, p.r1 ?? null]), apply: (p, snap) => { [p.link, p.src, p.title, p.r0, p.r1] = JSON.parse(snap); p.link = HISTORY.idNow(p.link); p.src = HISTORY.idNow(p.src); ctl(p); rtLabel(p); } });   // freeze/follow from the menu or the bar is one undoable step; the freeze of newSpec belongs to the step that opens the spectrum (openWithUndo)
 /** @param {any} s */
 const spLinkFreeze = s => COMMANDS.run("panel.link", s, () => freezeSpec(s));
 /** @param {any} s @param {any} from */
 const spLinkFollow = (s, from) => COMMANDS.run("panel.link", s, () => liveSpec(s, from));
 function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
-  if (link) E.panels.filter(q => q.type === "spec" && q.link === from.id).forEach(freezeSpec);
+  const state = COMMANDS.handlerOf("panel.link").read;
+  const frozen = link ? E.panels.filter(q => q.type === "spec" && q.link === from.id).map(q => { const live = state(q); freezeSpec(q); return { id: q.id, live, still: state(q) }; }) : [];
   // Selected ranges include chromatograms, maps and background-subtracted spectra.
   const averageWindow = r0 < r1 && from.sel?.[0] === r0 && from.sel[1] === r1 ? [r0, r1] : undefined;
   const s = addPanel("spec", { link, src: from.id, k, r0, r1, averageWindow, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
@@ -325,7 +326,7 @@ function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
   
   stackAfter(s, from); relayout(); fitHost();
   // Do NOT reveal(s) so the viewport does not shift randomly
-  return openWithUndo(s);
+  return openWithUndo(s, frozen);
 }
 
 // The peak a click on the spectrum means: a click inside the box of a peak label gives exactly that peak; otherwise the peak the mouse box highlights (p._a.snap).

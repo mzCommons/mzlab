@@ -162,29 +162,44 @@ function focusAfterClose(/** @type {boolean} */ had) {
   if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
 }
 
+const PANEL_REL = /** @type {const} */ (["link", "src", "dda", "dock", "duo"]);
+/** Where every panel stands (height, row, share of the row) and what it is tied to, by id: a step that closes or opens panels moves the others and cuts their ties, and rows are renumbered, so a panel that comes back needs all of them. */
+const placesNow = () => E.panels.map((/** @type {any} */ p) => [p.id, p.y, p.riga, p.quota, PANEL_REL.map(k => p[k] ?? null)]);
+/** A tie made meanwhile stays. @param {any[][]} l */
+function placesBack(l) {
+  const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
+  l.forEach(([id, y, riga, quota, rel]) => {
+    const q = /** @type {any} */ (live(id)); if (!q) return;
+    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { if (!live(q[k])) q[k] = live(rel[i])?.id ?? null; });
+  });
+}
+/** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
+function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => { q[k] = null; }); HISTORY?.follow({ id }, q); return q; }
+
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
-  const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
-  const pid = p.id, primary = p.dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === rel.dda)?.duo === pid;
+  const snapshot = JSON.stringify(panelRec(p)), places = placesNow(), tab = p.tab;
+  const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
-  let cur = p;
-  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); cur = /** @type {any} */ ({ id: cur.id }); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
+  let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
+  const chiudi = () => {
+    const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll(); after(); focusAfterClose(had);
+  };
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
     visBack(vis0);
-    const sp = JSON.parse(snapshot); sp.y = (sp.y || 0) - 0.5;  // ahead of the panels that moved up into its place (relayout sorts by y)
-    const q = reopenPanel(sp);
-    for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some((/** @type {Pannello} */ x) => x.id === rel[k]) ? rel[k] : null;
+    const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places);
     // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
     if (q.dda != null && !q.extra) {
       const survey = E.panels.find((/** @type {Pannello} */ x) => x.id === q.dda);
-      if (primary && survey && survey.duo == null) survey.duo = q.id;
+      if (primary && survey && (survey.duo == null || survey.duo === q.id)) survey.duo = q.id;
       else q.extra = true;
     }
-    HISTORY.follow(cur, q); cur = q; after(); ctl(q); redrawAll();
+    after(); ctl(q); redrawAll();
   } });
 }
 
@@ -196,7 +211,7 @@ function visBack(/** @type {number[]} */ ks) { E.files.forEach((/** @type {MzFil
 
 /** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
 function closeAllPanels() {
-  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any, any]} */ ([p.id, panelRec(p), { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo }])), vis0 = visNow();
+  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any]} */ ([p.id, panelRec(p)])), places = placesNow(), vis0 = visNow();
   const go = () => {
     const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
     untickAll(); relayout(); fitHost(); uiSave();
@@ -208,11 +223,8 @@ function closeAllPanels() {
   if (!HISTORY || !recs.length) return;
   HISTORY.removed({ what: I18N.t("history.panels"), data: JSON.stringify(recs.map((/** @type {any[]} */ r) => r[1])), redo: go, undo: () => {
     visBack(vis0); workClosedAll(false);
-    const made = /** @type {Map<number, Pannello>} */ (new Map());
-    recs.forEach((/** @type {[number, any, any]} */ [id, rec]) => made.set(id, reopenPanel(rec)));
-    const now = (/** @type {number | null} */ id) => id == null ? null : made.get(id)?.id ?? null;
-    recs.forEach((/** @type {[number, any, any]} */ [id, , rel]) => { const q = /** @type {any} */ (made.get(id)); for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = now(rel[k]); });
-    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach(q => ctl(q)); redrawAll();
+    const made = recs.map((/** @type {[number, any]} */ [id, rec]) => reopenAs(id, rec)); placesBack(places);
+    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach((/** @type {Pannello} */ q) => ctl(q)); redrawAll();
   } });
 }
 

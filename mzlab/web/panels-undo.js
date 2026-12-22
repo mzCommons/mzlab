@@ -1,23 +1,23 @@
 // @ts-strict
 // Opening a panel as one undoable step (commands.js / history.js); used by the buttons and dialogs that add panels. Classic script, loaded after pannelli.js.
-/** A panel the student opened (a button, a double click, the XIC window): one undo step that closes it again and a redo that opens it as it was then. @param {any} p */
-function openWithUndo(p) {
+/** A panel the student opened (a button, a double click, the XIC window): one undo step that closes it again and a redo that opens it as it was then.
+ * `frozen`: the live spectra this one took the place of, with their link before and after; they go back to it with the undo. @param {any} p @param {any[]} [frozen] */
+function openWithUndo(p, frozen = []) {
   if (!HISTORY || !p) return p;
+  const relink = (/** @type {string} */ side) => frozen.forEach(f => { const s = E.panels.find(x => x.id === HISTORY.idNow(f.id)); if (s) COMMANDS.restore("panel.link", s, f[side]); });
   // the id, not the panel: a closed one must not live as long as the stack
-  let id = p.id, snapshot = "", rel = /** @type {any} */ ({});
+  let id = p.id, snapshot = "", places = /** @type {any[][]} */ ([]);
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   HISTORY.opened({ what: ptitleP(p) || I18N.t("history.panel"), tab: p.tab, data: JSON.stringify(panelRec(p)),
     follows: (/** @type {any} */ v, /** @type {any} */ n) => { if (v.id === id) id = n.id; },
     undo: () => {
       const cur = E.panels.find(x => x.id === id); if (!cur) return;
-      snapshot = JSON.stringify(panelRec(cur)); rel = { link: cur.link, src: cur.src, dda: cur.dda, dock: cur.dock, duo: cur.duo };
-      closePanel(cur); after();
+      snapshot = JSON.stringify(panelRec(cur)); places = placesNow();
+      closePanel(cur); relink("live"); after();
     },
     redo: () => {
       if (!snapshot) return;
-      const q = reopenPanel(JSON.parse(snapshot));
-      for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some(x => x.id === rel[k]) ? rel[k] : null;
-      HISTORY.follow({ id }, q); id = q.id; after(); ctl(q); redrawAll();
+      const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places); id = q.id; relink("still"); after(); ctl(q); redrawAll();
     } });
   return p;
 }

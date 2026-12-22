@@ -66,7 +66,8 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     }
     else if (e.kind === "fields") { KEYS.forEach(k => { if (k in o) p[k] = o[k]; else delete p[k]; }); if (typeof ctl === "function") ctl(p); AZIONI.refresh({ view: p.type, p }); }
     else if (e.kind === "cmd") { const g = COMMANDS.handlerOf(e.cmd); const prev = g.read(p); COMMANDS.restore(e.cmd, p, st); if (!p.global) draw(p); uiSave(); return prev; }
-    else { p.zoom = o.zoom; p.zoomY = o.zoomY; if (p.type === "spec") { p.lock = null; if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }
+    else { p.zoom = o.zoom; p.zoomY = o.zoomY; p._wz = 0;      // the next wheel step is a new one, not the rest of the undone burst
+      if (p.type === "spec") { p.lock = null; if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }
     draw(p); uiSave(); return cur;
   };
   const label = (/** @type {any} */ e) => e.kind === "removed" ? e.what : e.kind === "cmd" ? T(e.w) : T(e.w || (e.kind === "int" ? "history.int" : e.kind === "fields" ? "history.fields" : "history.zoom"));
@@ -81,7 +82,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   function record(p, kind, w, snap) {
     if (batch) { if (batch.ps.has(p)) return; batch.ps.add(p); }
     const before = capture(p, kind, snap);
-    if (kind === "zoom") { const l = stack.v[HistoryStack.last(stack.v, e => e.p === p && e.kind === "zoom")]; if (l && l.before === before) return; }
+    if (kind === "zoom") { const l = stack.v[stack.v.length - 1]; if (l && l.p === p && l.kind === "zoom" && l.before === before) return; }      // only the step just taken: an older one would leave this zoom with no step of its own
     stack.push({ p, kind, w, before, after: null, g: batch ? batch.id : 0 }); sync();
   }
   /** One gesture = one undo step: every "int" entry recorded while fn runs (one per panel, mirrors included) is undone and redone together. An async fn keeps the step open until it settles. @param {() => any} fn */
@@ -98,14 +99,18 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     if (merge && l && l.kind === "cmd" && l.cmd === id && l.p === p && l.merge === merge && t - l.t < 800) { l.t = t; stack.r.length = 0; sync(); return; }
     stack.push({ p, kind: "cmd", cmd: id, w: COMMANDS.row(id)?.name, merge: merge || "", t, before, after: null }); sync();
   }
+  /** "undo" or "redo" while a step is put back, else "": what closes on its own then must not record a new step (it would empty the redo) */
+  let doing = "";
+  /** @template T @param {string} what @param {() => T} fn @returns {T} */
+  const during = (what, fn) => { doing = what; try { return fn(); } finally { doing = ""; } };
   /** @param {(e: any) => boolean} [only] */
   function undo(only) {
     const ok = only ? (/** @type {any} */ e) => visible(e) && only(e) : visible, i = HistoryStack.last(stack.v, ok), top = i < 0 ? 0 : stack.v[i].n;
     // the last thing done was a change of the arrangement
     if (!only && window.ARRANGE && ARRANGE.last() > top) { ARRANGE.undo(); sync(); return true; }
-    const e = stack.undo(ok, restore);
+    const e = during("undo", () => stack.undo(ok, restore));
     if (!e) { if (!only) say(T("history.nothingToUndo")); return false; }
-    if (e.g) while (stack.undo(x => x.g === e.g, restore));
+    if (e.g) during("undo", () => { while (stack.undo(x => x.g === e.g, restore)); });
     taken(e); say(T("history.undone", { what: label(e) })); sync(); return true;
   }
   /** The undo of a removal is done: its timer stops and the copy in the store is not freed. @param {any} e */
@@ -127,12 +132,15 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     const e = stack.push({ kind: "removed", what: o.what, tab: o.tab, data: o.data || "", before: "U" + (o.data || ""), after: null, undo: o.undo, redo: o.redo, follows: o.follows, expires: null, close: null });
     sync(); return e;
   }
-  /** A closed panel is open again as another object: the entries of the old one follow it, by id. @param {{ id: number }} previous @param {any} next */
-  function follow(previous, next) { stack.v.concat(stack.r).forEach(e => { if (e.p && e.p.id === previous.id && !e.p.global && e.kind !== "removed") e.p = next; if (e.follows) e.follows(previous, next); }); sync(); }
+  const moved = /** @type {Map<number, number>} */ (new Map());
+  /** The id a panel has now: a closed panel opens again with a new one, and the snapshots of older steps still name the first. @param {any} id */
+  const idNow = id => { while (moved.has(id)) id = moved.get(id); return id; };
+  /** A closed panel is open again as another object: the entries of the old one follow it, by id (any id it ever had). @param {{ id: number }} was @param {any} next */
+  function follow(was, next) { const previous = { id: idNow(was.id) }; moved.set(previous.id, next.id); stack.v.concat(stack.r).forEach(e => { if (e.p && e.p.id === previous.id && !e.p.global && e.kind !== "removed") e.p = next; if (e.follows) e.follows(previous, next); }); sync(); }
   function redo() {
-    const e = stack.redo(visible, restore);
+    const e = during("redo", () => stack.redo(visible, restore));
     if (!e) { say(T("history.nothingToRedo")); return false; }
-    if (e.g) while (stack.redo(x => x.g === e.g, restore));
+    if (e.g) during("redo", () => { while (stack.redo(x => x.g === e.g, restore)); });
     say(T("history.redone", { what: label(e) })); sync(); return true;
   }
   // a closed panel stays in its steps as its id only: the panel itself (DOM, map image, traces) would live as long as the stack
@@ -159,7 +167,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   const bu = document.getElementById("np-undo"), br = document.getElementById("np-redo");
   if (bu) bu.addEventListener("click", () => { undo(); });
   if (br) br.addEventListener("click", () => { redo(); });
-  return { record, group, command, removed, opened, follow, undo, redo, sync, clear: () => { stack.clear(); sync(); }, stack };
+  return { record, group, command, removed, opened, follow, idNow, doing: () => doing, undo, redo, sync, clear: () => { stack.clear(); moved.clear(); sync(); }, stack };
 })();
 
 // thin wrappers: the callers (eventi.js, pannelli.js, dda.js, mappa.js, banco.js) keep their names
