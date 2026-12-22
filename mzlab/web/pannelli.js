@@ -91,6 +91,21 @@ document.addEventListener("keydown", e => {
   setActive(q); front(q.el); window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - hdrH() - 12, behavior: FRAME.behavior() });
 });
 function fitHost() { syncWorkEmpty(); if (window.DDA) DDA.sync(); numberPanels(); if (window.ARRANGE) ARRANGE.sync(); Q("#dpanels").style.height = maxOf(tabPanels().map((/** @type {Pannello} */ p) => p.y + p.h + 16), tabPanels().length ? 0 : 520) + "px"; }
+/** A turned tablet: the chromatogram and the spectra of the starting layout take the heights that this window would give them. A height set by hand, a panel in a row
+ *  and one that comes from a saved session (`names`: its height may be the person's) stay as they are. The other tabs are placed when they are shown. */
+let turnUp = innerHeight > innerWidth, turnW = innerWidth;
+function turnHeights() {
+  const up = innerHeight > innerWidth, turned = up !== turnUp && innerWidth !== turnW;      // the width too: a keyboard that opens is not a turn
+  turnUp = up; turnW = innerWidth; if (!turned) return;
+  const top = Q("#dpanels").getBoundingClientRect().top + scrollY, mine = (/** @type {Bag} */ q) => q.full && q.el && !q._hand && !("names" in q) && !dockedP(/** @type {any} */ (q)) && !LAYOUT.inRiga(q, E.panels.filter((/** @type {Bag} */ x) => x.tab === q.tab && x.full));
+  E.panels.filter((/** @type {Bag} */ c) => c.type === "chrom" && c.tab !== "pre").forEach((/** @type {Bag} */ c) => {
+    const sp = E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.id && q.dda == null), s2 = sp && E.panels.find((/** @type {Bag} */ q) => q.dda === sp.id && !dockedP(/** @type {any} */ (q)));
+    if (!sp || ESP.voce(c.tab)?.vista !== "tic-spettro" || ![c, sp, ...(s2 ? [s2] : [])].every(mine)) return;
+    [c.h, sp.h] = firstPlotHeights(innerHeight - top - 14, pnlGap(), !!s2); if (s2) s2.h = sp.h;
+  });
+  relayout(); fitHost();
+}
+addEventListener("resize", () => { FRAME.next(turnHeights); });      // once the page has its new width
 // a full-width panel (with its child spectra) swaps with its neighbour, dragged by its header (movePanel: the same move, for tests)
 function stackOrder() { return tabPanels().filter((/** @type {Pannello} */ q) => q.full && q.el && !dockedP(q)).sort(LAYOUT.ordine); }
 // block that moves together: a chromatogram with its child spectra; the others, in order
@@ -346,7 +361,7 @@ function addPanel(type, o, after) {
   let skip = 2;  // the first notification of each of the two watched elements is the initial size
   const onSize = () => {
     if (skip > 0) { skip--; return; }
-    if (!el.classList.contains("max") && el.offsetWidth > 60) { p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) { if (p._hw != null && Math.abs(Q("#dpanels").clientWidth - p._hw) > 1) fitWidth(); else p.full = false; } if (p.full) relayout(); fitHost(); uiSave(); }
+    if (!el.classList.contains("max") && el.offsetWidth > 60) { if (el.offsetHeight !== p.h) p._hand = true; p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) { if (p._hw != null && Math.abs(Q("#dpanels").clientWidth - p._hw) > 1) fitWidth(); else p.full = false; } if (p.full) relayout(); fitHost(); uiSave(); }
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => drawSized(p));
     if (p._fitW !== el.offsetWidth) { p._fitW = el.offsetWidth; hideHover(p); fitHdNow(p); }  // both observers fire: one fit per width; the hover line and box stand at a place of the old width
   };
@@ -695,8 +710,8 @@ function ctl(/** @type {Pannello} */ p) {
     (p.overlay === "grad" ? `<label class="muted" title="${I18N.t("disp.gdelay.title")}">${I18N.t("disp.gdelay", { input: num("gdelay", p.gdelay || 0, 0, 10, 0.1) })}</label>` : "") +
     (window.DISP && DISP.pdaHere(p) ? `<label class="muted" title="${I18N.t("disp.pdaDelay.title")}">${I18N.t("disp.pdaDelay", { input: num("pdadelay", DISP.pdaDelayValue(p), -2, 2, 0.01, true) })}</label>${chk("pdaAlign", I18N.t("disp.pdaAlign"), false, "", I18N.t("disp.pdaAlign.title"))}` : "");
   const T = p.tab || E.tab, TF = tabFiles(T), sfl = scanFiles(TF), mlo = minOf(sfl.map((/** @type {MzFile} */ x) => x.mz_min ?? Infinity)), mhi = maxOf(sfl.map((/** @type {MzFile} */ x) => x.mz_max ?? -Infinity));
-  const mzbar = `<label class="muted" title="${I18N.t("ctl.mz.title")}"><i>m/z</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz0 != null ? fmz(p.mz0) : ""}" placeholder="${isFinite(mlo) ? mlo.toFixed(mzd(p)) : ""}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz1 != null ? fmz(p.mz1) : ""}" placeholder="${isFinite(mhi) ? mhi.toFixed(mzd(p)) : ""}"></label>`;
-  const rtbar = p.type === "map" ? "" : `<label class="muted" title="${I18N.t("ctl.rt.title")}"><i>RT</i> ${I18N.t("ctl.range.from")} <input data-o="rt0" class="mzf" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[0]) : ""}" placeholder="${I18N.t("ctl.rt.min")}"> ${I18N.t("ctl.range.to")} <input data-o="rt1" class="mzf" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[1]) : ""}" placeholder="${I18N.t("ctl.rt.max")}"> min</label>`;
+  const mzbar = `<label class="muted" title="${I18N.t("ctl.mz.title")}"><i>m/z</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" aria-label="m/z ${I18N.t("ctl.range.from")}" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz0 != null ? fmz(p.mz0) : ""}" placeholder="${isFinite(mlo) ? mlo.toFixed(mzd(p)) : ""}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" aria-label="m/z ${I18N.t("ctl.range.to")}" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz1 != null ? fmz(p.mz1) : ""}" placeholder="${isFinite(mhi) ? mhi.toFixed(mzd(p)) : ""}"></label>`;
+  const rtbar = p.type === "map" ? "" : `<label class="muted" title="${I18N.t("ctl.rt.title")}"><i>RT</i> ${I18N.t("ctl.range.from")} <input data-o="rt0" class="mzf" aria-label="RT ${I18N.t("ctl.range.from")}" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[0]) : ""}" placeholder="${I18N.t("ctl.rt.min")}"> ${I18N.t("ctl.range.to")} <input data-o="rt1" class="mzf" aria-label="RT ${I18N.t("ctl.range.to")}" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[1]) : ""}" placeholder="${I18N.t("ctl.rt.max")}"> min</label>`;
   const hasScan = sfl.length > 0, ms2s = TF.filter((/** @type {MzFile} */ x) => x.kind === "ms2"), hasPda = TF.some((/** @type {MzFile} */ x) => x.pda);
   const firstPress = { done: false }, anKinds = [...new Map(TF.flatMap((/** @type {MzFile} */ x) => x.analog || []).map((/** @type {Bag} */ a) => [a.kind === "pressure" && !firstPress.done && (firstPress.done = true) ? "press" : "an:" + a.id, a])).entries()];  // [value, trace] of the analog traces of the files of the tab
   if (p.type === "chrom" && ((!hasScan && p.kind === "bpc") || (!hasPda && p.kind === "pda") || (isAnalog(p.kind) && p.kind !== "reg" && !anKinds.some(([v]) => v === p.kind)) || (p.kind === "reg" && !(window.REGISTRO && REGISTRO.has(TF) !== false)))) p.kind = "tic";  // options that make no sense for these files are switched off
@@ -868,7 +883,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   const isNum = (/** @type {string} */ t) => /^[\d.,\s]+$/.test(t);
   const ns = (/** @type {string} */ t) => /^[\d.,\s]+[+-]/.test(t);
   const renumber = () => {
-    rows.forEach((r, i) => { r.lab.textContent = i === 0 ? I18N.t("xic.ion1") : I18N.t("xic.ionN", { n: i + 1 }); r.x.hidden = rows.length < 2; r.inp.placeholder = i === 0 ? I18N.t(r.ad.value === "none" ? "xic.placeholderIon" : "xic.placeholder") : I18N.t(r.ad.value === "none" ? "xic.optionalIon" : "xic.optional"); r.inp.id = i === 0 ? "xic-mz" : ""; r.ad.id = i === 0 ? "xic-ad" : ""; r.sum.id = i === 0 ? "xic-sum" : ""; });
+    rows.forEach((r, i) => { r.lab.textContent = i === 0 ? I18N.t("xic.ion1") : I18N.t("xic.ionN", { n: i + 1 }); r.inp.setAttribute("aria-label", r.lab.textContent); r.x.hidden = rows.length < 2; r.inp.placeholder = i === 0 ? I18N.t(r.ad.value === "none" ? "xic.placeholderIon" : "xic.placeholder") : I18N.t(r.ad.value === "none" ? "xic.optionalIon" : "xic.optional"); r.inp.id = i === 0 ? "xic-mz" : ""; r.ad.id = i === 0 ? "xic-ad" : ""; r.sum.id = i === 0 ? "xic-sum" : ""; });
     addB.disabled = rows.length >= XIC_MAXROWS;
   };
   const nt = panel && E.panels.includes(panel) ? panel.tab || E.tab : tabNuovo(true);
@@ -879,7 +894,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     return hf && r.ex != null ? HR.ionText(r.ex, hf).replace("m/z", "<i>m/z</i>") + (lowFiles() ? ` <span class="muted">${I18N.t("xic.lowRes", { unit })}</span>` : "") : unit;
   };
   const evalRow = (/** @type {Bag} */ r) => {
-    const t = r.inp.value.trim(), ed = ++r.edits; err.textContent = ""; r.ex = null; r.range = false;
+    const t = r.inp.value.trim(), ed = ++r.edits; err.textContent = ""; r.inp.removeAttribute("aria-invalid"); r.ex = null; r.range = false;
     r.ad.hidden = isNum(t) || ns(t);
     if (!t) { r.win = null; r.label = ""; r.sum.textContent = ""; r.pending = Promise.resolve(); return; }
     if (isNum(t)) {
@@ -899,7 +914,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   };
   const addRow = (/** @type {Bag} */ init = {}) => {
     const el = document.createElement("div"); el.className = "xrw";
-    el.innerHTML = `<label></label><div class="xin"><input class="mzf" autocomplete="off" inputmode="decimal" style="width:auto"><select title="${I18N.t("xic.adduct.title")}" aria-label="${I18N.t("xic.adduct.title")}">${XIC_ADDUCTS.map(a => `<option ${a === (init.adduct || dAd) ? "selected" : ""}>${a}</option>`).join("")}<option value="none" ${init.adduct === "none" ? "selected" : ""}>${I18N.t("xic.noAdduct")}</option></select><button class="xr-x" type="button" title="${I18N.t("xic.remove.title")}">&times;</button></div><div class="xr-sum"></div>`;
+    el.innerHTML = `<label></label><div class="xin"><input class="mzf" autocomplete="off" inputmode="decimal" style="width:auto"><select title="${I18N.t("xic.adduct.title")}" aria-label="${I18N.t("xic.adduct.title")}">${XIC_ADDUCTS.map(a => `<option ${a === (init.adduct || dAd) ? "selected" : ""}>${a}</option>`).join("")}<option value="none" ${init.adduct === "none" ? "selected" : ""}>${I18N.t("xic.noAdduct")}</option></select><button class="xr-x" type="button" title="${I18N.t("xic.remove.title")}" aria-label="${I18N.t("xic.remove.title")}">&times;</button></div><div class="xr-sum"></div>`;
     const r = /** @type {Bag} */ ({ el, lab: el.querySelector("label"), inp: el.querySelector("input"), ad: el.querySelector("select"), x: el.querySelector(".xr-x"), sum: el.querySelector(".xr-sum"), win: null, label: "", obs: !!init.obs, edits: 0, pending: Promise.resolve(), tq: 0 });
     r.inp.value = init.text || ""; r.inp.onfocus = () => loadScript("xic-nomi.js").then(() => XICNOMI.wire(r.inp), Object);
     r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); r.tq = 0; const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => { r.tq = 0; evalRow(r); }, 500); } };
@@ -927,7 +942,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     await Promise.all(rows.map(r => r.pending));
     const used = rows.filter(r => r.inp.value.trim());
     if (!used.length) { err.textContent = I18N.t("xic.err.empty"); return; }
-    const bad = used.find(r => !r.win); if (bad) { err.textContent = I18N.t("xic.err.row"); bad.inp.focus(); return; }
+    const bad = used.find(r => !r.win); if (bad) { err.textContent = I18N.t("xic.err.row"); bad.inp.setAttribute("aria-invalid", "true"); bad.inp.focus(); return; }
     const /** @type {Bag[]} */ traces = [], seen = new Set();
     used.forEach(r => {
       if (r.ex != null && hrFile()) {  // high resolution: the ion (exact m/z), each file reads it with its own tolerance
