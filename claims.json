@@ -1,6 +1,7 @@
 {
   "BENCH-FLOW-WINDOWS": {
     "branch": "claude/bench-flow-windows",
+    "checkout": "6396a77daa1b4458a612e76fa31c7684",
     "created": 1797916611,
     "expires": 1797931011,
     "lease": 14400,
