@@ -97,7 +97,7 @@ const ATOMIC_NUMBER: [(&str, i64); 16] = [
     ("Mn", 25),
 ];
 type Adduct = (&'static str, &'static [(&'static str, i64)], i32);
-const ADDUCT_ATOMS: [Adduct; 11] = [
+const ADDUCT_ATOMS: [Adduct; 13] = [
     ("[M+H]+", &[("H", 1)], 1),
     ("[M+NH4]+", &[("N", 1), ("H", 4)], 1),
     ("[M+Na]+", &[("Na", 1)], 1),
@@ -105,6 +105,8 @@ const ADDUCT_ATOMS: [Adduct; 11] = [
     ("[M-H]-", &[("H", -1)], -1),
     ("[M+Cl]-", &[("Cl", 1)], -1),
     ("[M+HCOO]-", &[("C", 1), ("H", 1), ("O", 2)], -1),
+    ("[M+CH3COO]-", &[("C", 2), ("H", 3), ("O", 2)], -1),
+    ("[M+H-H2O]+", &[("H", -1), ("O", -1)], 1),
     ("M+.", &[], 1),
     ("M-.", &[], -1),
     ("[M]+", &[], 1),
@@ -443,10 +445,13 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             .map(|(s, a, b)| (s.to_string(), (*a, *b)))
             .collect(),
     };
-    for (sym, n) in add.iter().filter(|(_, n)| *n > 0) {
+    // an atom the ion lost gets a range too, or the neutral would miss it: O of [M+H-H2O]+ when the ranges have no O
+    for &(sym, n) in &add {
+        let n = n.max(0);
         match els.iter_mut().find(|(s, _)| s == sym) {
-            Some(x) => x.1 = (x.1 .0.max(*n), x.1 .1.max(*n)),
-            None => els.push((sym.to_string(), (*n, *n))),
+            Some(x) => x.1 = (x.1 .0.max(n), x.1 .1.max(n)),
+            None if n > 0 || sym != "H" => els.push((sym.to_string(), (n, n))),
+            None => {}
         }
     }
     let par: Option<Formula> = match o.parent {

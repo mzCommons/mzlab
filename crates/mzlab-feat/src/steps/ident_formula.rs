@@ -12,7 +12,7 @@ const UNTARGETED_WASM: &str = "untargeted";
 const UNTARGETED_CEILING: u64 = 512_000;
 
 /// The ions `mzlab_core::composition::compose` knows (`ADDUCT_ATOMS`).
-const IONS: [&str; 11] = [
+const IONS: [&str; 13] = [
     "[M+H]+",
     "[M+NH4]+",
     "[M+Na]+",
@@ -20,6 +20,8 @@ const IONS: [&str; 11] = [
     "[M-H]-",
     "[M+Cl]-",
     "[M+HCOO]-",
+    "[M+CH3COO]-",
+    "[M+H-H2O]+",
     "M+.",
     "M-.",
     "[M]+",
