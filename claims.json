@@ -127,6 +127,7 @@
   },
   "MANUAL-STEPS-CHECK": {
     "branch": "claude/project-thread-phz4vg",
+    "checkout": "5d5b6393f1fc4e99a3ed7149f1b9763c",
     "created": 1797925575,
     "expires": 1797939975,
     "lease": 14400,
