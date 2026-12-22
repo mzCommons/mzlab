@@ -255,6 +255,34 @@
     ],
     "seen": 1797924304
   },
+  "PFAS-EVIDENCE": {
+    "branch": "claude/project-thread-xcu3h9",
+    "created": 1797926285,
+    "expires": 1797955085,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_pfas_cmd.rs",
+      "crates/mzlab-cli/src/table_pfas_cmd_tests.rs",
+      "crates/mzlab-core/src/bp4nta/fields.rs",
+      "crates/mzlab-core/src/bp4nta/tests.rs",
+      "crates/mzlab-desktop/src/rpc_pfas.rs",
+      "crates/mzlab-feat-wasm/src/run_formula.rs",
+      "crates/mzlab-feat/src/flow_pfas.rs",
+      "crates/mzlab-feat/src/flow_pfas_scans.rs",
+      "crates/mzlab-feat/tests/pfas.rs",
+      "docs/agenti/high-resolution-statistics.md",
+      "docs/manual/hr/series.md",
+      "docs/schemi/pfas-1.json",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/pfas.js",
+      "mzlab/web/rust-pfas.js",
+      "tests/pfas_wasm_node.js",
+      "tests_e2e/e2e_kmd.py"
+    ],
+    "seen": 1797926285
+  },
   "SITE-WORKER-BENCH": {
     "branch": "claude/site-worker-bench-1797915993",
     "checkout": "25182fdf15fc4e82b3c0feb18edb2b1a",
