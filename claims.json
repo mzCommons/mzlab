@@ -182,6 +182,7 @@
   },
   "LIB-SOURCE-LOSSES": {
     "branch": "codex/lib-source-losses",
+    "checkout": "358fa19b9674413693cee3039cd367e1",
     "created": 1797939185,
     "expires": 1797953585,
     "lease": 14400,
