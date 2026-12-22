@@ -56,8 +56,12 @@ The `variante` method of the `Lettore` trait and the `cv:` parameters of `mzmlwr
   The intensity and charge of the slot are decoded but not written (msconvert writes neither).
   Checked against msconvert on a public QTRAP IDA file of the reference library: all 1170 precursors equal.
   Without that stream the EPI keeps the header mass. Test `crates/mzlab-core/tests/wiff_ida.rs`, file `ida` of `tools/wiff_riferimento.py`.
-  A public IDA sample with `DDERealTimeData` gives "partial read, 0 of 1170 scans" (`warn.wiff.damaged`): every scan block is counted as damaged by the block check [executed].
-- `.wiff2` (SCIEX OS) and TOF (codes 8, 9): rejected, another codec and no reference mzML.
+- Against msconvert 3.0.26056 on the seven public EPI, precursor-ion and neutral-loss runs of the private data (22 Dec 2026, every MS2 scan paired by id), the four points PR 4270 left open are settled:
+  - precursor of a dependent EPI: equal in every scan;
+  - fixed mass of a precursor-ion scan: the target of `<productList>` in both, the same m/z (#6413); an older ProteoWizard (3.0.20265) wrote it as the selected ion;
+  - activation: beam-type CID in both; a neutral-loss scan has none here, because it has no `<precursor>`;
+  - isolation half-width: 0.35 here, 0.5 in msconvert, on Q1 and on Q3. A stated choice: neither is read from the file. 0.35 is half of the unit resolution (0.7 FWHM), 0.5 is a fixed value of ProteoWizard.
+- `.wiff2` (SCIEX OS): never read, `LEGAL.md`. TOF (codes 8, 9) is read: `wiff-tof-check.md`.
 
 ## DAD
 - 3200 UV/Vis detector (DAD): reading, map, UV spectrum, TWC/XWC, integration and MRM panel in `dad.md`.
@@ -69,7 +73,7 @@ The `variante` method of the `Lettore` trait and the `cv:` parameters of `mzmlwr
 - `tests/wiff_variants.rs` (feature `estesi`): synthetic, rejections, damage (every byte overwritten: no panic); `tests/wiff_variants_real.rs`: with `MZLAB_DATI` the real files (`dati/formati/sciex/wiff`, `scansioni_speciali`): 32 files, 388 samples read, 6 rejected (TOF and `.wiff2`), index TIC always equal; comparison with the ProteoWizard mzMLs of PIS/NL (3594 spectra) and MRM (108 chromatograms, 94 scheduled); `method/1` (name, window, `rt_min`, version, DAD).
 - `tests/wiff_scheduled.rs` (`programmati`: two MRM experiments, one sMRM with a 60 s window; `programmati_finestre`: a window for each transition; `programmati_prolungati`: the real times): one TIC for the sample, `rt=`/`window=` in the ids, traces cut at the window; `tests/wiff_mrm.rs` (`transizioni`): CE, dwell and name up to the mzML.
 - `tests_e2e/e2e_wiff.py`: the synthetic "variant" pair goes through the `sciex` module.
-- Real files are missing for: multiple periods, EMC/ER, Q1/Q3 scans, EPI with precursor (the mass at +42 is the method's).
+- Real files are missing for: multiple periods, EMC/ER.
 - `tools/wiff_modes.py` + `crates/mzlab-core/tests/wiff_modes.rs` (feature `sciex`): matrix of the 14 modes in `modi/<SIGLA>.wiff` and `modi.json` (code, confirmed, expectation: read with level/precursor/CV type or rejected with `scan type code C (experiment 1)`, future expectation); Q1 has 3 samples with only Method1 (samples 2 and 3 take it from `method_no`), read as EMS; codes 1-3, 12-14, 16 are assumptions from Analyst's ScanType enum, the Q1MI/Q3MI blocks (one f32 per ion) too; Q1MI/Q3MI read as SIM. Whoever adds a mode changes `modi.json`.
 - SIM (Q1MI 1, Q3MI 3; no real file, `tools/wiff_sim.py`, `tests/wiff_sim.rs`, `e2e_wiff_sim.py`): blocks read as a dense MRM (one f32 per ion and cycle), every ion is a `ChromKind::Sic` chromatogram with id `SIM SIC Q1=<m/z> sample period experiment transition dwell polarity=positive|negative name` (`Wiff::trace_of`, engine and `sciex`), never SRM; in the mzML the ion is the target of `<precursor>` (without activation), plus `MS_dwell_time` (s); masses from the counted `MassRangeEx` (rows `Q1, Q1, 0, dwell`, empty name; `wiff_massrange.rs`, pair `sim`); without a table: `SIM #<transition>`.
 - SIM on the page: the `SIM SIC Q1=…` header is a transition without Q3 (`mzmlhead::chrom_of`: `kind "srm"`, empty `q3`; in the `source.rs` list it is `ChromKind::Sic` as in the reader), so the SIM-only file is of type "mrm", `/api/mrm` lists the ions with `q3: null` and the page key is Q1 alone (`trKey` in `grafici.js`); in the Data panel it is the `sim:` channel with label `SIM <m/z> (+|−) <dwell> ms "name"` (`channels.rs::sim_label`).
