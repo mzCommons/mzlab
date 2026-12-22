@@ -1,6 +1,7 @@
 {
   "FLOW-DIA-LIBRARY": {
     "branch": "claude/flow-dia-app",
+    "checkout": "8da3b42cfa484efcbacb31c443fb4e88",
     "created": 1797975303,
     "expires": 1798011303,
     "lease": 36000,
