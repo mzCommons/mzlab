@@ -1,13 +1,17 @@
 //! The spectra of a folder: the index of the scans of the scanning functions in the order of time (`build_index`) and, once before the first read
 //! through it, the check of their records (`ready`): a scan with a record no acquisition writes is left out, counted and named, the others are read.
 
-use super::dat::whole;
+use super::dat::{sum_a, whole, Encoding};
 use super::idx;
 use super::inf::Mode;
+use super::mrm::off_tic;
 use super::reader::WatersReader;
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Position, ScanEntry};
 use std::collections::BTreeMap;
+
+/// How far the ion counts of a scan of 6-byte records may lie from the TIC of the index, as a part of it: their rounding is below 1e-4.
+const TIC_PART: f64 = 1e-3;
 
 /// The experiment as MassLynx names it, after the function number in the filter (`scanname.rs` reads it); an unknown kind adds nothing.
 fn mode_name(m: Mode) -> &'static str {
@@ -74,7 +78,7 @@ impl WatersReader {
         }
     }
 
-    /// Every scan of the index read once and its records checked: a damaged one leaves the index, is counted in `bad` (`warn.waters.damaged`) and
+    /// Every scan of the index read once, its records checked and, in the 6-byte ones, their sum against the TIC of the index: a damaged one leaves the index, is counted in `bad` (`warn.waters.damaged`) and
     /// named per function in a notice. Runs before the first read through the index, so the index, the counts and the reads agree.
     pub(super) fn ready(&mut self) -> Result<()> {
         if self.checked {
@@ -82,12 +86,23 @@ impl WatersReader {
         }
         let mut keep = Vec::with_capacity(self.map.len());
         let mut per: BTreeMap<u32, usize> = BTreeMap::new();
+        // per function, the scans of 6-byte records: place in `map`, and sum with the TIC of the index
+        let mut sums: BTreeMap<usize, (Vec<usize>, Vec<(f64, f32)>)> = BTreeMap::new();
         for &(i, r) in &self.map {
             let f = &self.funs[i];
             let ok = match (f.cod, f.dat) {
                 (Some(cod), Some(dat)) => {
                     match idx::extension(&f.righe, r, cod.width() as u64, f.dat_len) {
-                        Ok((off, len)) => whole(cod, &self.c.read_from(dat, off, len)?),
+                        Ok((off, len)) => {
+                            let b = self.c.read_from(dat, off, len)?;
+                            let ok = whole(cod, &b);
+                            if ok && cod == Encoding::A {
+                                let (at, v) = sums.entry(i).or_default();
+                                at.push(keep.len());
+                                v.push((sum_a(&b), f.righe[r].tic));
+                            }
+                            ok
+                        }
                         Err(_) => false,
                     }
                 }
@@ -97,6 +112,12 @@ impl WatersReader {
                 *per.entry(f.f.indice).or_default() += 1;
             }
             keep.push(ok);
+        }
+        for (i, (at, v)) in sums {
+            for (k, _) in at.iter().zip(off_tic(&v, TIC_PART)).filter(|x| x.1) {
+                keep[*k] = false;
+                *per.entry(self.funs[i].f.indice).or_default() += 1;
+            }
         }
         let mut k = keep.iter();
         self.indice.retain(|_| *k.next().unwrap_or(&true));
