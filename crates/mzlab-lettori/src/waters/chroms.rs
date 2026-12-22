@@ -142,7 +142,9 @@ fn tic<'a>(funs: impl Iterator<Item = &'a Fun>, id: &str, kind: ChromKind) -> Op
 pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
     let mut out: Vec<Chromatogram> = Vec::new();
     out.extend(tic(
-        l.funs.iter().filter(|f| !f.f.riferimento()),
+        l.funs
+            .iter()
+            .filter(|f| !f.f.riferimento() && !f.f.optical()),
         "TIC",
         ChromKind::Tic,
     ));
@@ -175,6 +177,10 @@ pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
                 l.warnings.push(("meta.notDecoded".into(), a));
             }
         }
+    }
+    // before the bands of `_CHROMS.INF`: the first UV trace of a file is its total one
+    if let Some(i) = super::uv::detector(&l.funs) {
+        out.push(super::uv::total(&l.funs[i]));
     }
     let (traces, notices) = super::analog::traces(&mut l.c, &l.analogiche, out.len());
     out.extend(traces);

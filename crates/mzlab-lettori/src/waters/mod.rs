@@ -18,5 +18,6 @@ mod load;
 mod mrm;
 mod scans;
 mod sides;
+mod uv;
 
 pub use reader::ENTRY;

@@ -17,6 +17,7 @@ pub(super) struct Analog {
     pub(super) n: u32,
     pub(super) name: String,
     pub(super) units: String,
+    /// Counts of the file in one unit (1000000 for a wavelength in AU, 1 for the others seen).
     pub(super) scale: f64,
     /// The text after the name, as the file wrote it (`$CC$,scale,type,low,high,units`).
     pub(super) raw_value: String,
@@ -75,7 +76,7 @@ fn listed(c: &mut Folder) -> Result<Vec<Analog>> {
                 scale: p
                     .get(1)
                     .and_then(|s| s.trim().parse().ok())
-                    .filter(|x: &f64| x.is_finite())
+                    .filter(|x: &f64| x.is_finite() && *x > 0.0)
                     .unwrap_or(1.0),
                 raw_value,
             }
@@ -114,7 +115,7 @@ fn points(c: &mut Folder, a: &Analog) -> Result<Option<Points>> {
     c.limits.ok_entries(n as u64)?;
     let finite: Vec<(f64, f64)> = b[HEADER..]
         .chunks_exact(RECORD_DAT)
-        .map(|r| (f64::from(f32_at(r, 0)), f64::from(f32_at(r, 4)) * a.scale))
+        .map(|r| (f64::from(f32_at(r, 0)), f64::from(f32_at(r, 4)) / a.scale))
         .filter(|(t, v)| t.is_finite() && v.is_finite())
         .collect();
     let kept = in_order(&finite);

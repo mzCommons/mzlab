@@ -10,7 +10,7 @@ use crate::engine::State;
 use crate::rpc::{map_file, text, Answer};
 
 impl State {
-    /// `pfas {params, table, names, slots}`: `params` is the JSON object of the panel, `table` the CSV `id,mz,rt` of the features (as text), `slots` the files that hold the MS2
+    /// `pfas {params, table, names, slots}`: `params` is the JSON object of the panel, `table` the CSV `id,mz,rt` and one area of the features (as text), `slots` the files that hold the MS2
     /// scans and `names` the name of each one when the page opened it (else the name of the list slot of that number).
     pub(crate) fn op_pfas(&self, p: &Value) -> Result<Answer> {
         let params = json_params(p["params"].as_str().unwrap_or("{}"))?;
@@ -60,6 +60,6 @@ impl State {
             )?);
             n_files += 1;
         }
-        text(pfas_join(&params, &features, &rows, n_files))
+        text(pfas_join(&params, table, &features, &rows, n_files)?)
     }
 }

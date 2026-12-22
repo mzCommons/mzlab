@@ -65,6 +65,8 @@ fn instrument_of(l: &WatersReader) -> (Option<String>, Option<String>) {
 fn kind(f: &Fun) -> &'static str {
     if f.f.mirato() {
         "MRM"
+    } else if f.f.optical() {
+        "DAD"
     } else if f.f.riferimento() {
         "lock mass"
     } else if f.livello == 2 && f.ext.rampa.is_some() {
@@ -337,6 +339,15 @@ pub(super) fn document(l: &mut WatersReader) -> Result<String> {
         .ok_or_else(|| read_error("empty method"))
 }
 
+/// Whether the spectra come from a time of flight: the label of a function of `_extern.inf` or the model says so.
+fn tof(l: &WatersReader, model: Option<&str>) -> bool {
+    let model = model.unwrap_or_default().to_ascii_uppercase();
+    l.funs.iter().any(|f| f.cod.is_some())
+        && (l.funs.iter().any(|f| f.ext.label.contains("TOF"))
+            || model.contains("TOF")
+            || model.contains("SYNAPT"))
+}
+
 /// The header of the mzML: the instrument, the data files with their SHA-1 and the document.
 pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
     let doc = document(l)?;
@@ -349,7 +360,7 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
     let mut h = Header {
         run: name,
         software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
-        instrument: model.map(|m| ("MS:1000031".to_string(), m)),
+        instrument: model.clone().map(|m| ("MS:1000031".to_string(), m)),
         acquired: acquisito(l),
         serial: series,
         source_cv: vec![
@@ -358,6 +369,15 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
         ],
         ..Header::default()
     };
+    if tof(l, model.as_deref()) {
+        // the folder names no analyzer, but its functions or its instrument are of a quadrupole-TOF: the scan table reads the resolution from these
+        for (a, n) in [
+            ("MS:1000081", "quadrupole"),
+            ("MS:1000084", "time-of-flight"),
+        ] {
+            h.components.push(("analyzer".into(), a.into(), n.into()));
+        }
+    }
     for (m, s) in l.c.fs.members.iter().zip(sha) {
         let n = base(&m.name);
         if n.len() == 12

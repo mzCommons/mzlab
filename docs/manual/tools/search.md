@@ -7,7 +7,7 @@
 - an adduct with a neutral mass (`M+H 363.07`): the m/z of that ion and its chromatogram;
 - a formula: its mass and the m/z of its adducts;
 - a compound name of three letters or more, with or without an adduct (`caffeine M+Na`): the ion, its chromatogram and its rows in the table, from the compound catalogue and the contaminant lists;
-- a command or a tool: every tool that is not in the toolbar is listed here by name and by keyword, for example "Isotope simulation", "List of the scans", "Close all panels", "Reset layout".
+- a command or a tool: every tool that is not in the toolbar is listed here by name and by keyword, for example "Isotope simulation", "List of the scans" and "Close all panels". A command shows only when it can act: "Reset layout" needs two panels side by side.
 
 ![The search box with the list of tools](../img/search.png)
 
@@ -15,7 +15,7 @@ Arrows move through the list, Enter runs the selected entry, Esc closes the box.
 
 ## Commands by name
 
-Each command is listed under the name the box shows. The commands of a panel work on the panel in use.
+Each command is listed under the name the box shows. The commands of a panel work on the panel in use, and those of the 3D view ("From above", "Side RT", "Side m/z") only while it is open.
 
 ### Adding panels
 
