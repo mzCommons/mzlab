@@ -52,6 +52,7 @@
   },
   "DRAW-FOCUS-KEPT": {
     "branch": "claude/draw-focus-kept",
+    "checkout": "302a39f9d0f74eab91938ecc7106abf7",
     "created": 1797927650,
     "expires": 1797938450,
     "lease": 10800,
