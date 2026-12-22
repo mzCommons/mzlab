@@ -28,9 +28,19 @@ impl Function {
         self.kind & 0x0F == 9
     }
 
+    /// The spectra of a diode array: wavelengths where a mass function has m/z (`uv.rs`).
+    pub(super) fn optical(&self) -> bool {
+        self.kind & 0x1F == 0x0C
+    }
+
+    /// A function whose scans are mass spectra.
+    pub(super) fn scanning(&self) -> bool {
+        !self.mirato() && !self.optical()
+    }
+
     /// Bit 7 of the subtype marks the function of the lock mass (the reference).
     pub(super) fn riferimento(&self) -> bool {
-        !self.mirato() && self.below & 0x80 != 0
+        self.scanning() && self.below & 0x80 != 0
     }
 
     /// Acquisition range of a scanning function.
