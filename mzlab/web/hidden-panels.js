@@ -45,7 +45,7 @@ const HIDDEN = (() => {
     if (same) placesBack(last);
     else {
       const rows = open.map(h => h.places.find(r => r[0] === h.id) || [h.id, h.rec.y, h.rec.riga, h.rec.quota, []]);
-      const off = Math.max(0, ...others.map((/** @type {any} */ p) => p.y + p.h)) + 24 - Math.min(...rows.map(r => r[1])), top = Math.max(0, ...others.map((/** @type {any} */ p) => (p.riga ?? 0) + 1));
+      const off = others.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, p.y + p.h), 0) + 24 - minOf(rows.map(r => r[1])), top = others.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, (p.riga ?? 0) + 1), 0);
       placesBack(rows.map(([id, y, riga, quota, rel]) => [id, y + off, riga == null ? riga : riga + top, quota, rel]));
     }
     cleanupOrphanPanels(); relayout(); fitHost();
