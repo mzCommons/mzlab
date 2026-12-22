@@ -51,22 +51,6 @@
     ],
     "seen": 1797969249
   },
-  "FLOW-INDEX-LOCK-PAGE": {
-    "branch": "codex/flow-partial-files",
-    "checkout": "45bf9199ef2e46d6b17fe853dae32823",
-    "created": 1797970201,
-    "expires": 1797984601,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-button-reports.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button.js",
-      "mzlab/web/lang/en/flow-button.js",
-      "tests_e2e/e2e_flow_button_reports.py"
-    ],
-    "seen": 1797970201
-  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797970167,
