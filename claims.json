@@ -730,21 +730,5 @@
       "mzlab/web/rapporto-corpo.js"
     ],
     "seen": 1797950561
-  },
-  "WIFF-SCIEX-OS-MODEL": {
-    "branch": "claude/project-thread-aictla",
-    "checkout": "bc68ced520d34792a0e2065b66fb4d96",
-    "created": 1797944867,
-    "expires": 1797973667,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_wiff.rs",
-      "crates/mzlab-core/src/method_wiff/tests.rs",
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "docs/agenti/wiff.md"
-    ],
-    "seen": 1797944867
   }
 }
