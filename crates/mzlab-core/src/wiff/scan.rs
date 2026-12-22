@@ -458,8 +458,8 @@ mod tests {
         assert_eq!(truncate_milli(f64::from(50.0_f32 - 4.0e-6)), 49.999);
         assert_eq!(truncate_milli(50.0), 50.0);
         assert_eq!(truncate_milli(100.05), 100.05);
-        assert_eq!(truncate_milli(100.049_999_999_999_99), 100.049);
-        assert_eq!(truncate_milli(149.979_999_999_999_99), 149.979);
+        assert_eq!(truncate_milli(100.05_f64.next_down()), 100.049);
+        assert_eq!(truncate_milli(149.98_f64.next_down()), 149.979);
         assert_eq!(truncate_milli(1.001), 1.001);
         assert_eq!(truncate_milli(200.0004), 200.0);
     }
