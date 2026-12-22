@@ -242,3 +242,33 @@ fn a_damaged_sim_file_next_to_a_good_data_ms_counts_the_scans_it_lost() {
     .unwrap();
     assert_eq!((d.records.len(), d.missing, d.damaged), (1, 0, 2));
 }
+
+/// A folder with only `data.ms` says what the run is and when it was made: the filter names EI and the mzML has the source and its start time.
+#[test]
+fn a_data_ms_alone_is_an_ei_run_with_its_date() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let open = |b: &[u8]| {
+        let set = FileSet {
+            members: vec![Member {
+                name: "old.D/data.ms".into(),
+                dim: b.len() as u64,
+                data: Box::new(b.to_vec()),
+                sha1: None,
+            }],
+        };
+        readers::open(set, &Limits::sito()).unwrap()
+    };
+    let b = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
+    let mut l = open(&b);
+    assert_eq!(l.index(0).unwrap()[0].filtro, "EI Scan");
+    let out = mzlab_core::readers_mzml::write(l.as_mut(), 0, Vec::new(), &mut |_, _| {}).unwrap();
+    let mzml = String::from_utf8_lossy(&out);
+    assert!(mzml.contains("startTimeStamp=\"2025-01-01T01:00:00\""));
+    assert!(mzml.contains("MS:1000389"));
+    // a text that is no date is left out
+    let mut b = b;
+    b[0xB3..0xB6].copy_from_slice(b"xx ");
+    let mut l = open(&b);
+    let out = mzlab_core::readers_mzml::write(l.as_mut(), 0, Vec::new(), &mut |_, _| {}).unwrap();
+    assert!(!String::from_utf8_lossy(&out).contains("startTimeStamp"));
+}

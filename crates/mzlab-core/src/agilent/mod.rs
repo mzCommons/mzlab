@@ -150,8 +150,14 @@ impl AgilentD {
         }
     }
 
+    /// A GC/MS run: `SeparationTechnique` 2 of `Contents.xml`, or without that file the type text of `data.ms` (an LC/MSD writes another one).
     pub fn is_gc(&self) -> bool {
-        self.contents.as_ref().is_some_and(|c| c.separation == 2)
+        match &self.contents {
+            Some(c) => c.separation == 2,
+            None => self
+                .field("data.ms", "file type")
+                .is_some_and(info::gc_file_type),
+        }
     }
 }
 
@@ -224,8 +230,12 @@ impl AgilentD {
     }
 
     /// Acquisition time as the instrument wrote it, with its UTC offset and without fractions of a second (`2025-05-15T16:00:45+01:00`).
+    /// Without `Contents.xml` the date text of `data.ms`, which has no zone.
     pub fn acquired(&self) -> Option<String> {
-        acquired_text(&self.contents.as_ref()?.acquired)
+        self.contents
+            .as_ref()
+            .and_then(|c| acquired_text(&c.acquired))
+            .or_else(|| info::chemstation_date(self.field("data.ms", "date")?))
     }
 
     /// `Blank`, `Sample`, ... from `sequence.xml`.
