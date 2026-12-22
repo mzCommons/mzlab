@@ -198,6 +198,14 @@ try:
             plan["prova-pos/001.bin"] = lambda n: "hold"
             pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
+            # in a window lower than the list, at the top and at the end of it, the progress and Cancel stay in view
+            for w, h in ((1440, 420), (820, 420)):
+                pg.set_viewport_size({"width": w, "height": h})
+                for y in (0, 99999):
+                    seen = pg.evaluate("""y => { const d = document.querySelector('#libdlg'); d.scrollTop = y; return [d.scrollHeight > d.clientHeight, ...['#lib-avail-cancel', '#lib-avail-st [data-r=bar]'].map(q => {
+                        const e = document.querySelector(q), r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })]; }""", y)
+                    assert seen == [True, True, True], (w, h, y, seen)
+            pg.set_viewport_size({"width": 1400, "height": 1000})
             pg.click("#lib-avail-cancel")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('cancelled')", timeout=30000)
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" not in names and ".mzlab/prova-pos.000.piece" in names, names

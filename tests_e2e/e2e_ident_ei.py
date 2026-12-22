@@ -41,11 +41,12 @@ try:
             assert rows()[0] == "Right one" and "LC entry" not in rows(), rows()
             assert heads()[1].startswith("Score") and heads()[2] == "Reverse", heads()
             assert min(scores()) > 0.98, scores()
-            assert "Δ" not in pg.inner_text("#idn-res tbody") and "null" not in pg.inner_text("#idn-res") and "NaN" not in pg.inner_text("#idn-res")
+            assert "RI 1200" in pg.inner_text("#idn-res tbody") and "Δ" not in pg.inner_text("#idn-res tbody") and "null" not in pg.inner_text("#idn-res") and "NaN" not in pg.inner_text("#idn-res")
             assert json.loads(pg.evaluate("document.querySelector('#idn-mir').dataset.lines")) and pg.locator("#idn-loss").count() == 0 and pg.locator("#idn-lvl").count() == 0
         step("search: the entry of the same compound is first by the Stein score, no LC entry is listed", search)
         def index():
             pg.fill("#idn-ri", "1230"); pg.press("#idn-ri", "Tab"); pg.wait_for_function("+document.querySelector('#idn-res tbody tr td.num').innerText < 0.5", timeout=15000)
+            line = pg.inner_text("#idn-res tbody tr:first-child .sub"); assert "RI 1200, Δ +30, score without RI" in line, line
             pg.fill("#idn-riw", "10"); pg.press("#idn-riw", "Tab"); pg.wait_for_function("!document.querySelector('#idn-res tbody tr')", timeout=15000)
             assert "No EI spectrum" in pg.inner_text("#idn-res") and pg.locator("#idn-steps").count() == 0
             pg.fill("#idn-ri", "x"); pg.press("#idn-ri", "Tab"); pg.wait_for_selector("#idn-res tbody tr", timeout=15000); assert pg.get_attribute("#idn-ri", "aria-invalid") == "true"
@@ -76,8 +77,15 @@ try:
             pg.wait_for_function("EI_FILES.any()", timeout=15000); pg.evaluate("BARRA.setTab('idn')"); pg.evaluate(RENDER); pg.wait_for_selector("#idn-ri-row", timeout=15000)
             assert "0.5" in pg.inner_text("#hri-body") or pg.locator("#hri-body [title*='0.5 Da']").count(), pg.inner_text("#hri-body")
         step("a GC-MS file whose filter is «+ c EI Full ms» is searched as EI, fragments within 0.5 Da", thermo)
+        def msconvert():
+            # the same run without scan filters, as MSConvert writes it: the source of the header says EI
+            t = re.sub(r'\s*<cvParam[^>]*name="filter string"[^>]*/>', "", (ROOT / "mzlab/web/esempi/GC-EI.mzML").read_text()); assert "MS:1000389" in t and "filter string" not in t
+            f = D / "plain_gc.mzML"; f.write_text(t); load(pg, [f], 3000, 4)
+            assert pg.evaluate("EI_FILES.ask(E.files.find(f => /plain_gc/.test(f.file)).k)") is True
+            assert pg.evaluate("EI_FILES.ask(E.files.find(f => !/gc/i.test(f.file)).k)") is False
+        step("a GC-MS file without scan filters is known by the source of its header", msconvert)
         step("no page or console error", lambda: check_errors(r.errs))
 finally:
     r.close()
 for n, s in steps: print(("ok   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else ": " + s))
-sys.exit(0 if len(steps) == 8 and all(s == "ok" for _, s in steps) else 1)
+sys.exit(0 if len(steps) == 9 and all(s == "ok" for _, s in steps) else 1)

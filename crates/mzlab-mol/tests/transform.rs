@@ -226,7 +226,12 @@ fn the_canonical_rewrite_does_not_depend_on_how_the_molecules_were_written() {
         a.canonical(&p, Some(&q)).expect("a"),
         b.canonical(&pb, Some(&qb)).expect("b"),
     );
+    // the two records are the same bytes, and so is the whole transformation: the symmetry of the molecule (the two ring atoms next to
+    // the group are the same atom to the record) leaves more than one valid map, and the rewrite keeps the smallest of them (#6589)
     assert_eq!(ca, cb);
+    assert_eq!(ca.to_json(), cb.to_json());
     ca.validate_against(&p.canonical(), Some(&q.canonical()))
+        .expect("fits the canonical records");
+    cb.validate_against(&pb.canonical(), Some(&qb.canonical()))
         .expect("fits the canonical records");
 }
