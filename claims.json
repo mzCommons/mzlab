@@ -32,6 +32,7 @@
   },
   "CWT-NOISE-SPLIT": {
     "branch": "claude/centwave-split-6753",
+    "checkout": "585074ae13a64702918bd1d9fc96f63b",
     "created": 1797935691,
     "expires": 1797950091,
     "lease": 14400,
