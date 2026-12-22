@@ -8,7 +8,7 @@ Needs the site and the .wasm (python3 tools/prepara_sito.py)."""
 import sys
 from tempfile import TemporaryDirectory
 
-from lib import Run, free_port, ready, sync_playwright, wait_for_js
+from lib import Run, frames, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import ds, load, synth
 
 RATIO = """const cx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
@@ -34,7 +34,7 @@ def check(pg, touch):
     fields.first.wait_for(state="visible")
     for theme in ("light", "dark"):
         pg.evaluate(f"document.documentElement.dataset.theme = '{theme}'")
-        pg.wait_for_timeout(250)      # the colours change in a short transition
+        wait_for_js(pg, "!document.getAnimations().some(a => a.playState === 'running')")      # the colours change in a short transition
         for h in fields.evaluate_all(HINTS):
             assert h["text"] and h["need"] <= h["room"] + .5, (theme, "the hint is cut", h)
             assert h["ratio"] >= 4.5, (theme, "the hint is too faint", h)
@@ -51,7 +51,7 @@ def check(pg, touch):
     ready(pg)
     box = pg.locator(".hri-list").first
     box.evaluate("l => { l.scrollTop += 700; }")
-    pg.wait_for_timeout(300)
+    frames(pg, 4)
     got = box.evaluate(LIST)
     total = pg.evaluate("Number(document.querySelector('.hri-list table').getAttribute('aria-rowcount'))")
     assert got["head"] and not got["cut"] and got["wide"] <= 0, got
