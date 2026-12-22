@@ -115,20 +115,9 @@ fn row(
     let mut cells = BTreeMap::new();
     for c in list(r, "cells")? {
         let id = tag(c, "file_uid");
-        if id.is_empty()
-            || cells
-                .insert(
-                    id,
-                    value(
-                        r,
-                        files.get(id).copied(),
-                        c,
-                        quant.and_then(|q| q.get(id)),
-                        s,
-                    ),
-                )
-                .is_some()
-        {
+        let quantity = quant.and_then(|q| q.get(id));
+        let response = value(r, files.get(id).copied(), c, quantity, s);
+        if id.is_empty() || cells.insert(id, response).is_some() {
             return Err(bad());
         }
     }
