@@ -211,11 +211,12 @@
   /** annot.level: the level of each query from the hits of a spectra.match of this plan (and the screen/1 of a screen.suspects, the same port), the candidate formulas, and the optional standards file and MS2 spectra (the RT of each query)
    * @param {any} x @param {any} spec @param {any} inst */
   const level = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), formulas = await textOf(x, p, inst, "formulas");
+    const j = J().job(spec), p = await kit().getPool();
     const wired = (/** @type {string} */ port) => F.refs(inst, port).length > 0;
+    const formulas = wired("formulas") ? await textOf(x, p, inst, "formulas") : null;
     const files = await Promise.all(F.refs(inst, "candidates").map((/** @type {any} */ _, /** @type {number} */ k) => textOf(x, p, inst, "candidates", k)));
     const standards = wired("standards") ? await textOf(x, p, inst, "standards") : null, spectra = wired("spectra") ? await textOf(x, p, inst, "spectra") : null;
-    if (!files.length || files.some((/** @type {any} */ f) => !f) || !formulas || (wired("standards") && !standards) || (wired("spectra") && !spectra)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (!files.length || files.some((/** @type {any} */ f) => !f) || (wired("formulas") && !formulas) || (wired("standards") && !standards) || (wired("spectra") && !spectra)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const isScreen = (/** @type {any} */ f) => f.text.startsWith('{"format":"screen/1"');
     const hits = files.find((/** @type {any} */ f) => !isScreen(f)), screen = files.find(isScreen), sha = (/** @type {any} */ f) => f ? J().sha(f.text) : "";
     if (!hits) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
