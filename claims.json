@@ -34,6 +34,7 @@
   },
   "CLI-MCP-CATALOG-WHOLE": {
     "branch": "claude/project-thread-a1jg9y",
+    "checkout": "24fdd8b408df4c18b2f695150219ffb0",
     "created": 1797918548,
     "expires": 1797925748,
     "lease": 7200,
