@@ -257,6 +257,7 @@
   },
   "SAVED-WORK-MOVE": {
     "branch": "claude/saved-work-move",
+    "checkout": "e139d34bd2e94c2fb260a8cff5fa7e8f",
     "created": 1797926599,
     "expires": 1797955399,
     "lease": 28800,
