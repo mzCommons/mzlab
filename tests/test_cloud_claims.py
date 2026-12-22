@@ -58,35 +58,47 @@ def test_exclusive_paths_and_expiry():
 
 
 def test_slots_count_tasks_not_agents(monkeypatch):
-    monkeypatch.delenv("MZLAB_COORDINATOR", raising=False)
-    monkeypatch.setenv("MZLAB_CLAIM_SLOTS", "3")
+    monkeypatch.setenv("MZLAB_CLAIM_SLOTS", "13")
     claims = {}
-    for t in "abc":
-        c.reserve(claims, t, t, "Codex", [t], 1, {})  # one agent, several tasks
+    for i in range(3):
+        c.reserve(claims, f"a{i}", f"a{i}", "Copilot", [f"a{i}"], 1, {})  # one agent, several tasks
+    for i in range(9):
+        c.reserve(claims, f"b{i}", f"b{i}", "Codex", [f"b{i}"], 1, {})
     with pytest.raises(SystemExit):
         c.reserve(claims, "d", "d", "Copilot", ["d"], 1, {})
-    c.reserve(claims, "e", "e", "Claude", ["e"], 1, {})  # coordinator always fits
-    claims["a"]["expires"] = claims["b"]["expires"] = 0  # expired leases free slots
+    claims["a0"]["expires"] = 0  # expired leases free slots
     c.reserve(claims, "d", "d", "Copilot", ["d"], 1, {})
 
 
-def test_default_slots_are_twenty_four(monkeypatch):
+def test_default_slots_are_thirty_six(monkeypatch):
     monkeypatch.delenv("MZLAB_CLAIM_SLOTS", raising=False)
     claims = {}
-    for i in range(24):
-        c.reserve(claims, f"t{i}", f"t{i}", f"W{i}", [f"p{i}"], 1, {})
+    for i in range(36):
+        c.reserve(claims, f"t{i}", f"t{i}", "Codex", [f"p{i}"], 1, {})
     with pytest.raises(SystemExit):
-        c.reserve(claims, "x", "x", "W", ["px"], 1, {})
+        c.reserve(claims, "x", "x", "Codex", ["px"], 1, {})
 
 
-def test_coordinator_is_configurable(monkeypatch):
-    monkeypatch.setenv("MZLAB_COORDINATOR", "Codex")
-    monkeypatch.setenv("MZLAB_CLAIM_SLOTS", "1")
+def test_last_ten_slots_are_for_codex(monkeypatch):
+    monkeypatch.delenv("MZLAB_CLAIM_SLOTS", raising=False)
     claims = {}
-    c.reserve(claims, "a", "a", "Wa", ["a"], 1, {})
-    c.reserve(claims, "c", "c", "Codex", ["c"], 1, {})
+    for i in range(26):
+        c.reserve(claims, f"t{i}", f"t{i}", "Claude", [f"p{i}"], 1, {})
+    with pytest.raises(SystemExit):  # the limit holds for the coordinator too
+        c.reserve(claims, "x", "x", "Claude", ["px"], 1, {})
+    for i in range(10):
+        c.reserve(claims, f"c{i}", f"c{i}", "Codex", [f"q{i}"], 1, {})
     with pytest.raises(SystemExit):
-        c.reserve(claims, "d", "d", "Claude", ["d"], 1, {})
+        c.reserve(claims, "y", "y", "Codex", ["py"], 1, {})
+
+
+def test_codex_claims_do_not_use_the_other_slots(monkeypatch):
+    monkeypatch.delenv("MZLAB_CLAIM_SLOTS", raising=False)
+    claims = {}
+    for i in range(10):
+        c.reserve(claims, f"c{i}", f"c{i}", "Codex", [f"q{i}"], 1, {})
+    for i in range(26):  # Codex holding 10 does not shrink the 26 for the others
+        c.reserve(claims, f"t{i}", f"t{i}", "Claude", [f"p{i}"], 1, {})
 
 
 def test_mixed_push_checks_non_deleted_branch(monkeypatch):
