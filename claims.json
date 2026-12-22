@@ -165,6 +165,21 @@
     ],
     "seen": 1797949221
   },
+  "FEATURE-TSV-WRONG-FILE": {
+    "branch": "codex/feature-table-files",
+    "created": 1797953736,
+    "expires": 1797968136,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/ordine.js",
+      "mzlab/web/tabella.js",
+      "tests/test_tabella.py"
+    ],
+    "seen": 1797953736
+  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
