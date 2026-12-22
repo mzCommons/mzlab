@@ -41,7 +41,10 @@ pub const FRAGMENTS: [Fragment; 10] = [
     frag("C4F9", &[("C", 4), ("F", 9)], 1),
 ];
 
-pub const LOSSES: [Loss; 8] = [
+/// The losses that only a labelled ion has, each with the unlabelled loss it is compared with.
+pub const LABELLED: [(&str, &str); 2] = [("13CO2", "CO2"), ("HF13CO2", "HFCO2")];
+
+pub const LOSSES: [Loss; 10] = [
     Loss {
         id: "HF",
         label: "HF",
@@ -81,6 +84,16 @@ pub const LOSSES: [Loss; 8] = [
         id: "SO3",
         label: "SO3",
         parts: &[("S", 1), ("O", 3)],
+    },
+    Loss {
+        id: "13CO2",
+        label: "13CO2",
+        parts: &[("13C", 1), ("O", 2)],
+    },
+    Loss {
+        id: "HF13CO2",
+        label: "HF + 13CO2",
+        parts: &[("H", 1), ("F", 1), ("13C", 1), ("O", 2)],
     },
 ];
 
@@ -244,6 +257,14 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
             });
         }
     }
+    // the M+1 of an unlabelled acid loses 13CO2 too, less often than CO2: the loss counts when it is the higher of the two
+    let rel = |id: &str| ev.losses.iter().find(|h| h.id == id).map_or(0.0, |h| h.rel);
+    let out: Vec<&str> = LABELLED
+        .iter()
+        .filter(|(l, u)| rel(l) <= rel(u))
+        .map(|x| x.0)
+        .collect();
+    ev.losses.retain(|h| !out.contains(&h.id));
     // pairs of peaks that differ by CF2: a ladder of perfluoroalkyl fragments
     let step = cf2();
     for i in 0..pk.len() {
