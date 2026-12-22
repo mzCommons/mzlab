@@ -82,6 +82,7 @@ I18N.add("en", {
   "err.file.mzmlNoItems": "The file declares {count} spectra or chromatograms but none could be read: its markup is not the mzML this program reads. Convert the file to mzML again with the instrument software.",
   "err.file.zlib": "The file is damaged: a compressed peak array cannot be unpacked ({detail}). Copy the file again or export it again from the instrument software.",
   "err.file.diskFull": "There is not enough free disk space to unpack this .gz file ({detail}). Free some space, or unpack the file first and open the .mzML or .mzXML.",
+  "err.file.gzHuge": "This .gz unpacks to more than {gb} GB, far more than a data file of its size can hold, so it was not opened: it is damaged or it is not a mass spectrometry file. Unpack it with another tool (for example 7-Zip) to see what it holds.",
   "err.file.gzStream": "This browser cannot unpack a .gz file piece by piece into its storage (OPFS): unpack the file first (for example with 7-Zip) and open the .mzML or .mzXML, or use the app.",
   "warn.file.mzmlFewer": "The list of spectra in the file declares more spectra than the file holds: the ones it holds are read and written, the count of the list is wrong. Check the copy of the file.",
   "warn.file.truncated": "The file ends before some of the scans it declares: what it holds is read and written, the rest is missing. Check the copy of the file.",

@@ -75,6 +75,7 @@
   "err.file.mzmlCompression": "{term} = accession of the array compression term of the mzML (for example MS:1003781).",
   "err.file.mzmlLengths": "mzML engine error message; {scan} = id or number; {a} and {b} = lengths of the two arrays (m/z and intensity, or time and intensity).",
   "err.file.mzmlNoItems": "mzML engine error message; {count} = spectra and chromatograms declared by the file's lists.",
+  "err.file.gzHuge": "Error shown when a .gz unpacks to far more than its size can hold (a damaged file or one made to fill the disk); {gb} = the limit in GB.",
   "err.file.zlib": "Engine error message; {detail} = technical detail.",
   "err.file.diskFull": "App and CLI: the temp file for a .gz inflate cannot be written; {detail} = needed and free space, or the system error.",
   "err.pack.manifest": "{detail} = what is wrong with the pack manifest (not JSON, wrong schema, inconsistent offsets, bad hash).",

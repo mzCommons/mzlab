@@ -75,7 +75,6 @@ I18N.add("en", {
   "error.memoryBudgetFase.whole.native": "This format is read whole: it would need about {stima_mb} MB and the limit on this computer is {budget_mb} MB. Convert it to mzML first and open the mzML.",
   "error.poolLowered": "Memory ran short: until this loading ends, files are indexed {to} at a time instead of {from}.",
   "err.memory.tooBig": "This file is too big for the memory of the browser. Make it smaller by converting it to mzML with MSConvert (with peak picking and zlib compression), or cut the time range you need, and load that.",
-  "err.memory.over4gb": "File over 4 GB: too big. Make it smaller by converting it to mzML with MSConvert (with peak picking and zlib compression), or cut the time range you need, and load that.",
   "err.session.none": "No session open.",
   "err.origin.needFullScan": "Full scan files are needed.",
   "err.oplog.read": "This line of the operation log is not JSON.",
