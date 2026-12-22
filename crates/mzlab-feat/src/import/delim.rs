@@ -130,6 +130,37 @@ pub fn split_quoted(line: &str, d: u8) -> Vec<String> {
     out
 }
 
+/// The line ends inside a quoted field, so the record goes on in the next one. A quote inside a bare field is text, as in `split_quoted`: MS-DIAL writes
+/// names such as `3-O-(6"-malonylglucoside)` without quoting them, and counting quotes would join that row with the ones that follow.
+fn open_quote(line: &str, d: u8) -> bool {
+    let b = line.as_bytes();
+    let mut i = 0;
+    loop {
+        if b.get(i) == Some(&b'"') {
+            i += 1;
+            loop {
+                match line[i..].find('"') {
+                    None => return true,
+                    Some(k) if b.get(i + k + 1) == Some(&b'"') => i += k + 2,
+                    Some(k) => {
+                        i += k + 1;
+                        break;
+                    }
+                }
+            }
+            if b.get(i) != Some(&d) {
+                return false;
+            }
+            i += 1;
+        } else {
+            match line[i..].find(d as char) {
+                None => return false,
+                Some(k) => i += k + 1,
+            }
+        }
+    }
+}
+
 /// A test of the cells of a candidate header row.
 pub type HeaderTest<'a> = Option<&'a dyn Fn(&[String]) -> bool>;
 
@@ -156,7 +187,7 @@ pub fn each_row<S>(
         } else {
             format!("{}\n{}", std::mem::take(&mut pend), raw).into()
         };
-        if line.matches('"').count() % 2 == 1 {
+        if line.contains('"') && open_quote(&line, d) {
             pend = line.into_owned();
             continue;
         }

@@ -161,6 +161,7 @@
     "tpmine.feat.cancelled": "The pipeline was stopped.",
     "tpmine.pipe.nominal.hint": "Unit-resolution signature: {between} of {rows} candidate rows ({between_pct}%, cut {cut_between_pct}%) lie between height {height_nominal} (this profile) and {height_now} (in force), and {split} ({split_pct}%, cut {cut_split_pct}%) are one ion split across the grids at a reach of {reach_now} Da that {reach_nominal} Da would merge. Tick the profile to apply it; nothing is applied by itself.",
     "warn.export.adductAssumed": "SIRIUS file: the ionisation was not given, the {polarity} polarity gives {adduct}.",
+    "warn.export.siriusCharge": "SIRIUS file: {n} ions with charge 2 or more are only comments, SIRIUS cannot read them.",
     "warn.export.skipped": "SIRIUS file: {n} features without MS2 peaks or mass were left out.",
     "tpmine.centroided": "{name} was in profile: Tabui works on centroids and used a centroided copy.",
   };
