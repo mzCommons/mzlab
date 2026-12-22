@@ -2,7 +2,7 @@
 //! `detected`, `forced`, `filled` and `absent` are the evidence words of `aligned::EVIDENCE`; `na` (the file does not cover the
 //! window, nothing was measured) and `below_loq` (a number under the lower end of the range, still shown) complete the set.
 
-use crate::aligned::{evidence_word, CELL_NA};
+use crate::aligned::{evidence_word, Aligned, CELL_ABSENT, CELL_NA};
 
 /// Every value state, in the order of the documentation.
 pub const VALUE_STATES: [&str; 6] = ["detected", "forced", "filled", "below_loq", "absent", "na"];
@@ -14,6 +14,22 @@ pub fn cell_state(state: u8, rejected: bool) -> &'static str {
     } else {
         evidence_word(state, rejected)
     }
+}
+
+/// Per file, whether it has no area to read at all: the cells with a peak have no finite area (no normalisation factor for the file, `norm.rs`) or
+/// nothing was measured. Such a file is left out: read as 0 it would be a file where every feature is absent.
+pub fn unscaled_files(t: &Aligned) -> Vec<bool> {
+    (0..t.n_files)
+        .map(|f| {
+            let cells = || (0..t.len()).map(|r| r * t.n_files + f);
+            let peak = |c: &usize| !matches!(t.state[*c], CELL_ABSENT | CELL_NA);
+            if cells().any(|c| peak(&c)) {
+                !cells().any(|c| peak(&c) && t.area[c].is_finite())
+            } else {
+                !t.mz.is_empty() && cells().all(|c| t.state[c] == CELL_NA)
+            }
+        })
+        .collect()
 }
 
 /// `below_loq` replaces the state of a number that was measured (`detected`, `forced`, `filled`) when it is under the lower end of the range

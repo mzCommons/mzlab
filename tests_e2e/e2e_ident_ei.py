@@ -68,8 +68,16 @@ try:
             pg.wait_for_function("document.querySelector('#hri-body').innerText.includes('Choose a cell with an MS2 spectrum')", timeout=15000)
             assert pg.get_attribute("#idn-go", "aria-disabled") == "true"
         step("an LC full scan still asks for an MS2 spectrum", lc_scan)
+        def thermo():
+            # the same run with the filters a Thermo GC writes: EI is not the first word
+            t = (ROOT / "mzlab/web/esempi/GC-EI.mzML").read_text().replace('name="filter string" value="EI scan"', 'name="filter string" value="+ c EI Full ms [35.0000-600.0000]"')
+            f = D / "thermo_gc.mzML"; f.write_text(t); load(pg, [f], 3000, 3); pg.evaluate("soloFile(E.files.find(f => /thermo_gc/.test(f.file)))")
+            pg.wait_for_function("E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data[0] && /thermo_gc/.test(p._a.data[0].f.file))", timeout=30000)
+            pg.wait_for_function("EI_FILES.any()", timeout=15000); pg.evaluate("BARRA.setTab('idn')"); pg.evaluate(RENDER); pg.wait_for_selector("#idn-ri-row", timeout=15000)
+            assert "0.5" in pg.inner_text("#hri-body") or pg.locator("#hri-body [title*='0.5 Da']").count(), pg.inner_text("#hri-body")
+        step("a GC-MS file whose filter is «+ c EI Full ms» is searched as EI, fragments within 0.5 Da", thermo)
         step("no page or console error", lambda: check_errors(r.errs))
 finally:
     r.close()
 for n, s in steps: print(("ok   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else ": " + s))
-sys.exit(0 if len(steps) == 7 and all(s == "ok" for _, s in steps) else 1)
+sys.exit(0 if len(steps) == 8 and all(s == "ok" for _, s in steps) else 1)

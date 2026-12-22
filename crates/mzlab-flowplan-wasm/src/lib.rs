@@ -1,14 +1,16 @@
 //! wasm-bindgen bridge of the Flow plan compiler: `flow_auto` calls `mzlab_core::flow::auto_from_json`, the function `mzlab-cli flow auto` calls, so the page and
-//! the CLI write the same `flowauto/1` bytes. A `.wasm` of its own (`flowplan`). Errors are JSON `{"error_key","params"}` strings.
+//! the CLI write the same `flowauto/1` bytes; `FlowBatch` (`batch.rs`) is the batch of `mzlab-cli flow batch` (`flowbatch/1`). A `.wasm` of its own (`flowplan`). Errors are JSON `{"error_key","params"}` strings.
 #![forbid(unsafe_code)]
 use mzlab_core::error::Error;
+mod batch;
 mod input;
-use input::{auto_from_json, facts_of_info};
-use mzlab_core::json::{parse, Out, Value};
+pub use batch::FlowBatch;
+use input::{auto_from_json, facts_list, facts_of_info, options};
+use mzlab_core::json::Out;
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "flowplan/1";
+const BRIDGE: &str = "flowplan/2";
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -60,41 +62,7 @@ pub fn flow_auto(
     sets: &str,
     steps_json: &str,
 ) -> std::result::Result<String, JsValue> {
-    let doc = parse(facts_json.as_bytes()).map_err(js_err)?;
-    let mut files = Vec::new();
-    for v in doc.arr() {
-        let s = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
-        files.push(mzlab_core::flow::auto::Facts {
-            name: s("name"),
-            sha256: s("sha256"),
-            bytes: v
-                .get("bytes")
-                .and_then(Value::f64)
-                .filter(|b| *b >= 0.0)
-                .map(|b| b as u64),
-            kind: s("kind"),
-            acquisition: s("acquisition"),
-            resolution: s("resolution"),
-            polarity: v.get("polarity").map_or(vec![], |p| {
-                p.arr()
-                    .iter()
-                    .filter_map(|x| x.f64())
-                    .map(|x| x as i8)
-                    .collect()
-            }),
-            lc: s("lc"),
-            windows_ok: v.get("windows_ok").and_then(Value::bool).unwrap_or(false),
-            samples: v
-                .get("samples")
-                .and_then(Value::f64)
-                .map_or(1, |n| n as u32),
-        });
-    }
-    let sets: Vec<String> = sets
-        .lines()
-        .filter(|l| !l.is_empty())
-        .map(String::from)
-        .collect();
-    let preset = if preset.is_empty() { "auto" } else { preset };
-    auto_from_json(&files, preset, libraries_json, &sets, steps_json).map_err(js_err)
+    let files = facts_list(facts_json).map_err(js_err)?;
+    let opts = options(preset, libraries_json, sets).map_err(js_err)?;
+    auto_from_json(&files, &opts, steps_json).map_err(js_err)
 }

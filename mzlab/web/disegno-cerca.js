@@ -114,3 +114,11 @@ export function initCerca(t, note) {
   smi.addEventListener("focus", () => { ready().catch(() => { /* the search tries again when the user types */ }); }, { once: true });
   smi.addEventListener("keydown", e => { if (e.key === "Enter" && !e.defaultPrevented) load.click(); });   // after the combobox's own handler; a name with no highlighted row is resolved by the button's handler (first suggestion)
 }
+
+/** Where Ketcher's `addFragment` puts the top left corner of the next structure: 2 bond lengths to the right of the drawing, tops in line. Without a position every
+ * structure lands at the same place, so the third one covered the second. `undefined` on an empty canvas. @param {any} st the drawing (Ketcher's Struct) */
+export function beside(st) {
+  if (st.isBlank()) return undefined;
+  const b = st.getCoordBoundingBox();
+  return { position: { x: b.max.x + 2, y: -b.min.y } };   // the API of Ketcher counts y upwards
+}

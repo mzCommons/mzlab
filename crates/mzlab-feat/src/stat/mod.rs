@@ -22,10 +22,12 @@ pub use kmd::{
 use crate::samples::Sample;
 use mzlab_core::design::{Design, DesignComparison};
 use mzlab_core::error::{Error, Result};
+use mzlab_core::samples::{injections, Injection};
 
 pub const SCHEMA: &str = "stat/1";
 
-/// Features x files; a missing or non-positive area counts as not detected.
+/// Features x files; a non-positive or infinite area counts as not detected, NaN as not available (never measured, or no normalisation factor):
+/// that file is left out of the row.
 pub type Matrix = [Vec<f64>];
 
 /// Which condition each file belongs to (`None` = not a sample of any condition), which files are blanks and which condition is the reference.
@@ -49,12 +51,26 @@ impl Layout {
 }
 
 /// The layout of a design: conditions by name, sample files by their group, blanks by their type; the reference of the design.
-/// A re-injection is not a replicate: it leaves its condition and is counted in `left_out`.
+/// A re-injection is not a replicate: it leaves its condition and is counted in `left_out` (`sample_injections`).
 pub fn layout_from_design(samples: &[Sample], d: &Design) -> Layout {
     layout_with(samples, d, false)
 }
 
-/// `layout_from_design`; with `mean` the re-injections are folded into their first injection by the caller (`reinjection_bases`), so none is reported as left out.
+/// What each file is to its sample (`samples::injections`: same type, condition and sample ID). A QC or a blank counts once per injection.
+pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
+    let keys: Vec<_> = samples
+        .iter()
+        .map(|s| {
+            let vial = matches!(s.kind.as_str(), "sample" | "t0" | "std" | "calibration");
+            let key = (s.kind.as_str(), s.group.as_str(), s.sample_id.as_str());
+            (s.reinjection && vial, Some(key).filter(|k| !k.2.is_empty()))
+        })
+        .collect();
+    injections(&keys)
+}
+
+/// `layout_from_design`; with `mean` the re-injections are folded into their first injection by the caller (`reinjection_bases`), so only one without a
+/// sample ID is reported as left out.
 pub fn layout_with(samples: &[Sample], d: &Design, mean: bool) -> Layout {
     let names: Vec<String> = d.conditions.iter().map(|c| c.name.clone()).collect();
     let cond = |s: &Sample| {
@@ -63,8 +79,14 @@ pub fn layout_with(samples: &[Sample], d: &Design, mean: bool) -> Layout {
             .flatten()
     };
     let mut left_out = vec![0; names.len()];
-    if !mean {
-        for g in samples.iter().filter(|s| s.reinjection).filter_map(cond) {
+    let own = sample_injections(samples);
+    for (s, i) in samples.iter().zip(&own) {
+        let out = match i {
+            Injection::Own => false,
+            Injection::Again(_) => !mean,
+            Injection::Untied => true,
+        };
+        if let Some(g) = cond(s).filter(|_| out) {
             left_out[g] += 1;
         }
     }
@@ -72,7 +94,8 @@ pub fn layout_with(samples: &[Sample], d: &Design, mean: bool) -> Layout {
         left_out,
         group_of: samples
             .iter()
-            .map(|s| if s.reinjection { None } else { cond(s) })
+            .zip(&own)
+            .map(|(s, i)| cond(s).filter(|_| *i == Injection::Own))
             .collect(),
         blank: samples.iter().map(|s| s.kind == "blank").collect(),
         reference: d
@@ -106,36 +129,69 @@ pub fn comparisons_from_design(d: &Design, lay: &Layout) -> Result<Vec<(usize, u
     Ok(out)
 }
 
-/// For every re-injection, the column of the first injection of the same sample (same condition and sample ID); `None` for any other file or a re-injection with no such file.
+/// For every re-injection, the column of the injection that counts for its sample; `None` for any other file.
 pub fn reinjection_bases(samples: &[Sample]) -> Vec<Option<usize>> {
-    samples
-        .iter()
-        .map(|s| {
-            if !s.reinjection || s.sample_id.is_empty() {
-                return None;
-            }
-            samples.iter().position(|b| {
-                !b.reinjection
-                    && b.kind == s.kind
-                    && b.group == s.group
-                    && b.sample_id == s.sample_id
-            })
+    sample_injections(samples)
+        .into_iter()
+        .map(|i| match i {
+            Injection::Again(b) => Some(b),
+            _ => None,
         })
         .collect()
 }
 
-/// Folds the re-injections of a row into their first injection: the mean of the present (finite, above 0) values of the sample.
+/// Folds the re-injections of a row into their first injection: the mean of the present (finite, above 0) values of the sample,
+/// NaN (not available) when no injection of it has a value to read.
 pub fn fold_reinjections(row: &mut [f64], bases: &[Option<usize>]) {
     for b in (0..row.len()).filter(|b| bases.contains(&Some(*b))) {
-        let vals: Vec<f64> = (0..row.len())
+        let all: Vec<f64> = (0..row.len())
             .filter(|&i| i == b || bases[i] == Some(b))
             .map(|i| row[i])
+            .collect();
+        let vals: Vec<f64> = all
+            .iter()
+            .copied()
             .filter(|v| v.is_finite() && *v > 0.0)
             .collect();
-        row[b] = if vals.is_empty() {
+        row[b] = if all.iter().all(|v| v.is_nan()) {
+            f64::NAN
+        } else if vals.is_empty() {
             0.0
         } else {
             vals.iter().sum::<f64>() / vals.len() as f64
         };
     }
+}
+
+/// Takes the files of `unscaled` out of their condition: they have no area to compare. Per condition, how many left.
+pub fn leave_unscaled(lay: &mut Layout, unscaled: &[bool]) -> Vec<usize> {
+    let mut left = vec![0; lay.names.len()];
+    for (g, _) in lay.group_of.iter_mut().zip(unscaled).filter(|(_, u)| **u) {
+        if let Some(g) = g.take() {
+            left[g] += 1;
+        }
+    }
+    left
+}
+
+/// The conditions whose files are at more than one time, with the number of times: their files are compared as replicates though they are points of a
+/// course (`mixedTimes`; the design counts the replicates per time).
+pub fn mixed_times(samples: &[Sample], lay: &Layout) -> Vec<Warning> {
+    let times = |g: usize| {
+        let mut seen: Vec<Option<f64>> = Vec::new();
+        for t in lay.files_of(g).into_iter().map(|f| samples[f].time_min) {
+            if !seen.contains(&t) {
+                seen.push(t);
+            }
+        }
+        seen.len()
+    };
+    (0..lay.names.len())
+        .map(|group| Warning {
+            code: "mixedTimes",
+            group,
+            n: times(group),
+        })
+        .filter(|w| w.n > 1)
+        .collect()
 }

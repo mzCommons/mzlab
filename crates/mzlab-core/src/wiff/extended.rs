@@ -44,8 +44,8 @@ fn periods(ole: &Ole, sample: u32) -> usize {
 }
 
 /// The experiments of `sample` checked: a method of several periods or a scan type this reader does not know is an error. The precursor-ion,
-/// product-ion (6) and neutral-loss scans are MS2. The mass of the header is the selected ion of a product-ion scan and, as ProteoWizard writes it,
-/// of a precursor-ion scan (the m/z Q3 stays on, in its `<precursorList>`) and of a neutral-loss scan, where it is the loss in Da (`fixed`; the scan has no precursor and no isolation window).
+/// product-ion (6) and neutral-loss scans are MS2. The mass of the header is the selected ion of a product-ion scan, the product Q3
+/// stays on of a precursor-ion scan (written in its `<productList>`) and the loss in Da of a neutral-loss scan (`fixed`; the scan has no precursor and no isolation window).
 pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<Vec<Experiment>> {
     let m = method_no(ole, sample);
     if ex.is_empty() && m != sample {

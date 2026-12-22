@@ -129,8 +129,9 @@ fn a_molfile_gives_the_same_graph() {
 
 #[test]
 fn a_record_that_the_graph_cannot_hold_is_refused() {
-    let rec = mzlab_mol::Mol::from_smiles("[Na+].[Cl-]").expect("record");
-    assert!(Mol::from_record(&rec, false).is_err());
+    // a salt is held: every element of the periodic table has its mass, and the metal simply gets no hydrogen
+    let salt = mzlab_mol::Mol::from_smiles("[Na+].[Cl-]").expect("record");
+    assert!(Mol::from_record(&salt, false).is_ok());
     let big = mzlab_mol::Mol::from_smiles(&"C".repeat(201)).expect("record");
     assert!(Mol::from_record(&big, false).is_err());
 }
