@@ -52,6 +52,14 @@ function numberPanels() {
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
   st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.setAttribute("role", "img"); n.setAttribute("aria-label", I18N.t("panel.num.aria", { n: i + 1 })); n.title = I18N.t("panel.num.title", { n: i + 1 }); });
   markPairs(st); }
+// hover or focus on a panel of a pair lights its mate. A function of its own: a listener written inside markPairs would keep the whole list of that moment, so every spectrum closed since
+function pairHover(/** @type {Pannello} */ a) {
+  const el = /** @type {Bag} */ (a.el); if (el._pairBound) return;
+  el._pairBound = true;
+  const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
+  let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
+  a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
+}
 // a spectrum following a chromatogram: both share a coloured side bar and a link-glyph + n title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag (a broken chain: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
   let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
@@ -59,7 +67,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
     if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) panelGo(target); followMenu(a, e); }; } else if (target) t.onclick = () => panelGo(target);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
-  E.panels.forEach((/** @type {Pannello} */ q) => { if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
+  E.panels.forEach((/** @type {Pannello} */ q) => { q._mate = null; if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
   st.forEach((/** @type {Pannello} */ sp) => {
     const src = sp.type === "spec" && sp.link ? st.find((/** @type {Pannello} */ q) => q.id === sp.link) : null;
     if (!src) { const s1 = sp.dda != null ? st.find((/** @type {Pannello} */ q) => q.id === sp.dda) : null; /* the MS2 panel of a DDA trio follows its Full Scan: same colour, its link chip */ if (s1) { sp.el.dataset.pair = s1.el.dataset.pair ||= "1"; tag(sp, "link", s1.num, I18N.t("dda.link.aria", { n: s1.num }), s1); sp._mate = s1; } else if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "unlink", null, I18N.t("spec.follow.none.title"), null); return; }
@@ -68,12 +76,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
     /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "link", sp, "panel.pair.to"], [sp, "link", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
       a.el.dataset.pair = String(c);
       tag(a, arrow, b.num, I18N.t(sp.uv ? (a === sp ? "spec.follow.uv.aria" : "panel.pair.to.uv") : key, { n: b.num }), b);
-      if (!(/** @type {Bag} */ (a.el))._pairBound) {
-        /** @type {Bag} */ (a.el)._pairBound = true;
-        const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
-        a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
-      }
+      pairHover(a);
       a._mate = b;
     });
     if (sp.uv && src.cur != null) cursorLine(src, false);  // Refresh the link label without broadcasting a stale RT while a different trace redraws.
@@ -150,7 +153,9 @@ function closePanel(/** @type {Pannello} */ p) {
   if (p._ac) p._ac.abort(0);  // every listener it put on document/window goes too
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
-  if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
+  if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); p.el.remove(); }
+  // nor may a closed panel lead to the ones closed before it (its chips, its mate, the last active panel of a tab): a long session would keep them all in a chain
+  p._mate = null; for (const t in E.activeBy) if (E.activeBy[t] === p) E.activeBy[t] = null;
   STATO.rimuovi(p, "close");
   if (E.active === p) setActive(null); // after the removal (PBAR.sync)
 }
@@ -606,12 +611,11 @@ function corrInfoWire(/** @type {Pannello} */ p, /** @type {HTMLElement} */ b) {
     m.style.top = Math.round(br.bottom - pr.top + 4) + "px"; m.style.left = hm ? "8px" : Math.max(8, Math.min(Math.round(br.left - pr.left), pr.width - m.offsetWidth - 8)) + "px";
     (m.querySelector("button,input,select") || m).focus();
   };
-  if (p._cinfoOff) p._cinfoOff();
-  const ac = new AbortController(); p._cinfoOff = () => ac.abort(0);  // no stack: an abort() DOMException kept old headers
-  const sig = { signal: AbortSignal.any([ac.signal, p._ac.signal]) };
+  if (p._cinfoMo) return;      // once for each panel: the button is new at each redraw of the header, the box is not. Not a signal joined from two: WebKit then keeps the closed panel for good (compat-safari.md)
+  const sig = { signal: p._ac.signal };
   document.addEventListener("pointerdown", e => { const t = /** @type {HTMLElement} */ (e.target); if (!m.hidden && p.el.isConnected && !t.closest(".corrbar,#subpop,#ctx") && !t.closest('[data-o="cinfo"]')) shut(false); }, { capture: true, ...sig });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden && p.el.isConnected && !document.querySelector("#subpop:not([hidden])")) { e.stopPropagation(); shut(true); } }, { capture: true, ...sig });
-  if (!p._cinfoMo) { p._cinfoMo = new MutationObserver(() => corrInfoSync(p)); p._cinfoMo.observe(m, { childList: true, subtree: true }); }
+  p._cinfoMo = new MutationObserver(() => corrInfoSync(p)); p._cinfoMo.observe(m, { childList: true, subtree: true });
 }
 /** MS2 scans of file x whose precursor is v (the 0.6 Da window of the unit-resolution experiments). */
 const ms2Scans = (/** @type {MzFile} */ x, /** @type {number} */ v) => (x.ms2_exps || []).filter((/** @type {Bag} */ e) => e.prec != null && Math.abs(e.prec - v) < 0.6).reduce((/** @type {number} */ t, /** @type {Bag} */ e) => t + e.n, 0);

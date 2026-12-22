@@ -47,7 +47,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 
 ## Build profiles and memory
 - Toolchain pinned in `rust-toolchain.toml` (with the `wasm32-unknown-unknown` target); `Cargo.lock` is committed. `.wasm` and `pkg/` are never committed: `pages.yml` builds them into `site/static/`.
-- `release`: `opt-level = "z"`, LTO, one codegen unit, `panic = "abort"` (a panic kills the instance; the JS supervisor restarts the worker, and two deaths in a minute make the page ask for a reload). `mzlab-core`, `mzlab-picchi`, `quick-xml`, `base64`, `zlib-rs`, `miniz_oxide` build at opt-level 3 (measured with `tools/banco_wasm.py`). `desktop` and `cli` profiles inherit `release` at opt-level 3.
+- `release`: `opt-level = "z"`, LTO, one codegen unit, `panic = "abort"` (a panic kills the instance; the JS supervisor restarts the worker, and two deaths in a minute make the page ask for a reload). `mzlab-core`, `mzlab-picchi`, `quick-xml`, `base64`, `zlib-rs`, `miniz_oxide` build at opt-level 3 (measured with `tools/banco_wasm.py`). `desktop` and `cli` profiles inherit `release` at opt-level 3; `desktop` has `panic = "unwind"` (macOS web view, `panic_exit.rs`) and a hook that still ends the app on a panic.
 - WASM memory: 32 MB initial, 4 GiB maximum (`.cargo/config.toml`; it reserves nothing). The working budget is chosen by `mzlab-core::budget_auto` (`memory.md`). Large allocations use `try_reserve` and fail with an i18n key, never abort.
 - Numbers: m/z `f64`, intensity `f32` (an array is read only at the width it needs), entropy `f64`.
 

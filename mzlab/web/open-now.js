@@ -96,6 +96,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     if (w !== null && !!f.hr !== w) { f.use = false; const b = /** @type {HTMLElement | null} */ (document.querySelector("#hrmix button:not([hidden])")); if (b) b.focus(); return; }
     f.use = true;
     const gone = E.files.filter((/** @type {FileAperto} */ g) => g.gone && src(g.file) === f.name);
+    if (gone.some((/** @type {any} */ g) => g.freeing)) { f.use = false; return; }      // its copy is going away now, and the row with it
     if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); return; }
     add(f.name);
   }

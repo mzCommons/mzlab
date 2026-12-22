@@ -88,6 +88,7 @@ let manP = null;
 let visto = false;   // this run of the worker has asked the manifest: the browser stops an idle worker and starts it again with `stale` forgotten
 /** @type {Set<string>} */
 let nofill = new Set();
+let packs = false;     // the site has packs for an empty cache (static/packs/, tools/site_packs.py)
 /** Path -> SHA-256 of the files of THIS version (null: manifest unreachable, or it describes another version, which sets `stale`). */
 const manifestoSw = () => manP || (manP = (async () => {
   try {
@@ -101,6 +102,7 @@ const manifestoSw = () => manP || (manP = (async () => {
     /** @type {Record<string, string>} */
     const out = {};
     nofill = new Set(j.nofill || []);
+    packs = !!j.packs;
     for (const [k, v] of Object.entries(j.files || {})) out[k] = String(v);
     return out;
   } catch (_) { manP = null; visto = true; return null; }      // offline: the cache answers
@@ -177,6 +179,76 @@ const traerFill = async (/** @type {Request} */ req, /** @type {string} */ want)
 const guardar = async (/** @type {Cache} */ cache, /** @type {Request} */ req, /** @type {Response} */ res) => {
   try { await cache.put(req, isolata(res.clone())); } catch (_) { /* storage full: serve anyway */ }
 };
+/** The address of a path of the manifest. */
+const dirDe = (/** @type {string} */ p) => new URL(p.split("/").map(encodeURIComponent).join("/"), BASE).href;
+/** Stores a file of the fill; the page is also asked for as its folder. */
+const guardarFill = async (/** @type {Cache} */ cache, /** @type {string} */ p, /** @type {Response} */ res) => {
+  await guardar(cache, new Request(dirDe(p)), res);
+  if (p.endsWith("index.html")) await guardar(cache, new Request(dirDe(p.slice(0, -"index.html".length))), res);
+};
+// Packs: an empty cache takes the files in a few zstd streams, where the modules share their common code (about half the transfer). A file of a
+// pack is stored only with the SHA-256 of the manifest; whatever a pack does not give is taken one by one, as without packs.
+const ZSTD = "static/wasm-lettori/zstd/mzlab_lettori_wasm_bg.wasm";
+/** @type {Record<string, string>} */
+const MIME = { js: "application/javascript; charset=utf-8", json: "application/json; charset=utf-8", css: "text/css; charset=utf-8", html: "text/html; charset=utf-8", svg: "image/svg+xml", wasm: "application/wasm" };
+const QUIET_MS = 1000, QUIET_MAX_MS = 10000;
+let lastAsk = 0;
+/** Waits until the page has asked for nothing for QUIET_MS (at most QUIET_MAX_MS, then only until its open requests end): on a slow PC the fill starts while the page is still loading. */
+const quieto = async () => {
+  for (const end = Date.now() + QUIET_MAX_MS; (pageNet || Date.now() - lastAsk < QUIET_MS) && Date.now() < end;) await new Promise(r => setTimeout(r, 200));
+  while (pageNet) await calm;
+};
+/** The decoder of the module `zstd`: called without its glue, an ES module that a classic worker cannot import. The view it returns lasts until `libre`. */
+const decodificador = async (/** @type {ArrayBuffer} */ bytes) => {
+  const mod = await WebAssembly.compile(bytes);
+  /** @type {Record<string, Record<string, () => undefined>>} */
+  const imp = {};
+  for (const i of WebAssembly.Module.imports(mod)) (imp[i.module] = imp[i.module] || {})[i.name] = () => undefined;     // only the text of an error uses them
+  const x = /** @type {any} */ ((await WebAssembly.instantiate(mod, imp)).exports);
+  return (/** @type {Uint8Array} */ z, /** @type {number} */ size) => {
+    const at = x.__wbindgen_malloc(z.length, 1) >>> 0;
+    new Uint8Array(x.memory.buffer).set(z, at);
+    const [ptr, n, , bad] = x.zstd_decode(at, z.length, size);
+    if (bad || n !== size) throw new Error("pack");
+    return { out: new Uint8Array(x.memory.buffer, ptr >>> 0, n), libre: () => x.__wbindgen_free(ptr, n, 1) };
+  };
+};
+/** Fills from the packs what is not in `have` (and adds it there). A pack is at most 6 MB unpacked: the decoder holds the worker, and with it the
+ * requests of the page, for about 0.05 s a MB on a slow PC, so it runs only when the page is quiet. */
+const llenarPacks = async (/** @type {Cache} */ cache, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have) => {
+  if (!packs || (await previas()).length) return;                    // after a deploy most files are copied from the earlier cache
+  await quieto();
+  const r = await fetch(dirDe("static/packs/index.json"), NC);
+  if (!r.ok) return;
+  /** @type {Awaited<ReturnType<typeof decodificador>> | null} */
+  let dec = null;
+  for (const pk of /** @type {{ file: string, sha256: string, files: [string, number][] }[]} */ (await r.json())) {
+    const size = pk.files.reduce((s, f) => s + f[1], 0);
+    if (pk.files.reduce((s, f) => s + (have.has(dirDe(f[0])) ? 0 : f[1]), 0) * 2 < size) continue;     // mostly here already: one by one is less
+    const { res, ok } = await traerFill(new Request(dirDe(pk.file)), pk.sha256);
+    if (!ok) continue;
+    if (!dec) {
+      const m = await traerFill(new Request(dirDe(ZSTD)), man[ZSTD]);
+      if (!m.ok) return;
+      dec = await decodificador(await m.res.arrayBuffer());
+    }
+    const z = new Uint8Array(await res.arrayBuffer());
+    await quieto();
+    if (stale || ligera) return;
+    const { out, libre } = dec(z, size);
+    let at = 0;
+    for (const [p, n] of pk.files) {
+      const body = out.slice(at, at += n), type = MIME[p.slice(p.lastIndexOf(".") + 1)];
+      if (stale || ligera) return;
+      if (!type || have.has(dirDe(p))) continue;
+      const f = new Response(body, { headers: { "Content-Type": type } });
+      if (await shaDe(f) !== man[p]) continue;
+      await guardarFill(cache, p, f);
+      have.add(dirDe(p));
+    }
+    libre();
+  }
+};
 /** Fills the app cache with every file of the manifest the page has not loaded yet (a few at a time, not blocking anything); true once no
  * further attempt is needed (marked complete, or the worker is stale). */
 const llenar = async () => {
@@ -187,18 +259,18 @@ const llenar = async () => {
     if (!man) return false;
     const todo = Object.keys(man).filter(p => !nofill.has(p));
     const have = new Set((await cache.keys()).map(r => r.url));       // one listing: asking the cache once per file is slow
+    await llenarPacks(cache, man, have).catch(err => console.warn("[mzLab] sw: packs not used", String(err)));
     let failed = 0;
     const worker = async () => {
       for (let p = todo.pop(); p !== undefined; p = todo.pop()) {
         try {
-          const req = new Request(new URL(p.split("/").map(encodeURIComponent).join("/"), BASE).href);
+          const req = new Request(dirDe(p));
           if (stale || ligera) { failed++; continue; }                 // Light mode turned on during the fill: what is stored stays, the rest waits
           if (have.has(req.url)) continue;
           const prev = await heredado(req, man[p]);
           const { res, ok } = prev ? { res: prev, ok: true } : await traerFill(req, man[p]);
           if (ok && !stale) {
-            await guardar(cache, req, res);
-            if (p.endsWith("index.html")) await guardar(cache, new Request(new URL(p.slice(0, -"index.html".length), BASE).href), res);   // the page is also asked for as its folder
+            await guardarFill(cache, p, res);
           } else failed++;
         } catch (_) { failed++; }
       }
@@ -345,6 +417,7 @@ let nudged = 0;
 const empujar = () => { const w = sw.registration.waiting; if (!w || Date.now() - nudged < 1000) return; nudged = Date.now(); navCache().then(on => { if (!on) w.postMessage({ op: "sw-attiva" }); }); };
 sw.addEventListener("fetch", (/** @type {FetchEvent} */ e) => {
   empujar();
+  lastAsk = Date.now();
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || req.headers.has("range")) return;
   if (req.cache === "only-if-cached" && req.mode !== "same-origin") return;

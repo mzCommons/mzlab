@@ -21,9 +21,9 @@ impl State {
         eng.labs.iter().map(|(l, _)| l.clone()).collect()
     }
 
-    /// The methods (`.dam`) of the store, oldest first, loaded again whenever the set changes.
+    /// The methods (`.dam`, `.EXP`) of the store, oldest first, loaded again whenever the set changes.
     pub(crate) fn lab_sync(&self, eng: &mut Eng) -> Result<()> {
-        let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().filter(|(n, _, _)| n.to_ascii_lowercase().ends_with(".dam")).collect();
+        let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().filter(|(n, _, _)| labmethods::is_kept(n)).collect();
         dams.sort_by(|a, b| (a.1.mtime, a.1.seq, &a.0).cmp(&(b.1.mtime, b.1.seq, &b.0)));
         let sig = dams.iter().map(|(n, e, _)| format!("{n}:{}:{}", e.size, e.mtime)).collect::<Vec<_>>().join("|");
         if eng.labs_sig.as_deref() == Some(sig.as_str()) {
@@ -406,7 +406,7 @@ impl State {
         self.early.close();                                                 // the early reader lets go of a file that may be replaced
         self.indexer()?.resume(name);                                       // a file cancelled before builds afresh
         if p["nat"].is_object() {
-            return self.put_native(&mut self.eng.lock().unwrap_or_else(|e| e.into_inner()), name, &p["nat"]);
+            return self.put_native(&mut self.eng.lock().unwrap_or_else(|e| e.into_inner()), name, &p["nat"], p["turn"].as_u64());
         }
         let pk = self.picked(p["fid"].as_u64().unwrap_or(0) as u32)?;
         let path = if self.is_temp(&pk.path) {
@@ -420,13 +420,13 @@ impl State {
         let mut eng = self.eng.lock().unwrap_or_else(|e| e.into_inner());
         Self::drop_slot(&mut eng, name);
         self.indexer()?.remove(name);
-        let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put(name, path)?;
+        let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put(name, path, p["turn"].as_u64())?;
         drop(eng);
         text(json!({ "size": e.size, "id": self.pick_path(&e.path) }).to_string())
     }
 
     /// `lr_put` of a sample of a maker's file: `nat` = `{key, c, id, centroid, members: [{name, fid}]}`; the members stay where they are on the disk.
-    fn put_native(&self, eng: &mut Eng, name: &str, nat: &Value) -> Result<Answer> {
+    fn put_native(&self, eng: &mut Eng, name: &str, nat: &Value, turn: Option<u64>) -> Result<Answer> {
         let mut members = Vec::new();
         for m in nat["members"].as_array().map_or(&[][..], |a| a.as_slice()) {
             let n = m["name"].as_str().unwrap_or("");
@@ -444,7 +444,7 @@ impl State {
             centroid: nat["centroid"].as_bool().unwrap_or(false),
             members,
         };
-        let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put_nat(name, n)?;
+        let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put_nat(name, n, turn)?;
         text(json!({ "size": e.size, "id": self.pick_path(&e.path) }).to_string())
     }
 
