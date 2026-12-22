@@ -40,6 +40,7 @@ I18N.add("en", {
   "method.file.why.not_in_method": "not in the method",
   "method.file.why.not_in_file": "no field in this format",
   "method.file.why.unknown": "not read for this format",
+  "method.file.why.per_scan": "dynamic: a different time for each scan",
   "method.file.why.damaged": "stream damaged, not read",
   "method.file.damaged.experiment_header": "The header of experiment {experiment} is damaged and was not read.",
   "method.file.damaged.mass_range": "The mass range of experiment {experiment} is damaged and was not read.",

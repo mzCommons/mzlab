@@ -243,6 +243,8 @@ pub struct SpectrumExtra {
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
+    pub fill_ms: Option<f64>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
@@ -415,6 +417,10 @@ fn scan_into(s: &mut String, extra: &SpectrumExtra) {
     if let Some(v) = extra.declustering {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
+    }
+    if let Some(v) = extra.fill_ms {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000927\" name=\"ion injection time\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\" unitName=\"millisecond\"/>");
     }
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);

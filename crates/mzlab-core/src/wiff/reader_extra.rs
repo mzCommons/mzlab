@@ -28,6 +28,30 @@ fn header_tic(l: &WiffReader, s: &Spectrum) -> Option<f64> {
     (same && r.tic.is_finite() && r.tic > 0.0).then_some(r.tic)
 }
 
+impl WiffReader {
+    /// Keeps the fill time of scan `k` of injection `c`, read with its points, for the header of its spectrum.
+    pub(super) fn note_fill(&mut self, c: usize, k: usize, fill: Option<f64>) {
+        let (Some(p), Some(ms)) = (self.parts.get_mut(c), fill) else {
+            return;
+        };
+        if p.fills.len() != p.scans.len() {
+            p.fills = vec![f64::NAN; p.scans.len()];
+        }
+        if let Some(slot) = p.fills.get_mut(k) {
+            *slot = ms;
+        }
+    }
+}
+
+/// The fill time (ms) of the trap for the scan of `s`, when `Reader::scan` read one.
+fn fill_time(l: &WiffReader, s: &Spectrum) -> Option<f64> {
+    let p = l
+        .parts
+        .iter()
+        .find(|p| Some(p.w.sample as usize) == id_field(&s.id, "sample="))?;
+    p.fills.get(s.index).copied().filter(|t| t.is_finite())
+}
+
 /// The method stores the energy of a negative-mode experiment with a minus sign; the mzML term is the energy in eV, so its magnitude (as msconvert writes it).
 pub(super) fn energy_magnitude(ce: f64) -> f64 {
     ce.abs()
@@ -54,6 +78,7 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
     }
     // no CV term for a spread (the PSI-MS ramp terms are another thing); the declustering potential has one (`MS:1000875`, written in every build)
     extra.declustering = e.dp;
+    extra.fill_ms = fill_time(l, s);
     if let Some(p) = e.parent {
         extra.params.push((PARENT_PARAM.into(), p.to_string()));
     }

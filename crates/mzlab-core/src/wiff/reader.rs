@@ -55,6 +55,8 @@ pub(super) struct Part {
     /// once all of them were seen, so that listing the chromatograms never decodes a scan.
     pub(super) bpc: Vec<f64>,
     pub(super) bpc_seen: usize,
+    /// Fill time (ms) of each scan of the trap as `scan` read it from the head of its block (NaN: not read, or not known); empty when no experiment is one.
+    pub(super) fills: Vec<f64>,
     /// A scan with points has a block version the engine's reader does not decode (it would list the sample with no scans), or an MRM block is sparse
     /// (the engine reads MRM dense only): the module reads it.
     #[cfg(feature = "sciex")]
@@ -78,6 +80,7 @@ impl Part {
             cycles: Default::default(),
             bpc: Vec::new(),
             bpc_seen: 0,
+            fills: Vec::new(),
             guessed: 0,
             #[cfg(feature = "sciex")]
             other_version: false,
@@ -221,7 +224,10 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
         let scan::Block::Scan(pts) = scan::read_block(&mut self.scan, self.scan_len, r, None)? else {
             return Err(Error::new("err.file.wiff").with("detail", "not a scan"));
         };
-        Ok(p.w.spectrum_of(k, r, pts))
+        let fill = p.w.experiments.get(r.experiment).and_then(|e| e.fill?.of_scan(&pts.ranges));
+        let s = p.w.spectrum_of(k, r, pts);
+        self.note_fill(c, k, fill);
+        Ok(s)
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.ready(c)?;

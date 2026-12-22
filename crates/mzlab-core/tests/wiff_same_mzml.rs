@@ -15,6 +15,12 @@ mod conv_help;
 /// (and the app, which links the readers with `estesi`) adds the DAD header fields to its `method/1` (`method_wiff/extended.rs`), the engine does not.
 const SAME: &[(&str, usize, bool, &str)] = &[
     (
+        "fill_time",
+        0,
+        false,
+        "61494db1931595b3f7c97e51717abbd018e7dd984fbd6ff0623cc6753a317a41",
+    ),
+    (
         "one",
         0,
         false,
