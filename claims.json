@@ -1,19 +1,4 @@
 {
-  "A11Y-PANEL-NAMES": {
-    "branch": "claude/a11y-panel-names",
-    "created": 1797910386,
-    "expires": 1797946386,
-    "lease": 36000,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/lang/contesto/ctl.json",
-      "mzlab/web/lang/en/ctl.js",
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_a11y_hr.py"
-    ],
-    "seen": 1797910386
-  },
   "CLI-ASSET-GZ": {
     "branch": "claude/project-thread-nnw526",
     "checkout": "5fc61e9232a94f2c85484ece47289c44",
