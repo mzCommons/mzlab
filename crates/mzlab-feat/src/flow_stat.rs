@@ -2,7 +2,7 @@
 //! and series). Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call them, so they write the same bytes.
 //! Columns are matched to the samples file by name, else by SHA-256 (`samples::columns`).
 
-use crate::aligned::CELL_NA;
+use crate::aligned::{Aligned, CELL_NA};
 use crate::samples::{columns, samples_of, Sample};
 use crate::stat::{
     compare, comparisons_from_design, fold_reinjections, kmd_json, layout_with, leave_unscaled,
@@ -172,6 +172,58 @@ fn engine_error(body: &str) -> Error {
     Error::new(key.unwrap_or("error.badStatInput")).with("detail", body)
 }
 
+/// The areas the PCA reads, features by files, and how many features it cannot use: a file of the PCA has no factor for them (the row is 0, so the presence
+/// filter drops it). A cell in a state left out, absent or never measured is 0: the engine imputes and counts it. `bases` folds the re-injections.
+fn pca_matrix(
+    t: &Aligned,
+    mask: Option<u8>,
+    roles: &[&str],
+    bases: Option<&Vec<Option<usize>>>,
+) -> (Vec<Vec<f64>>, i64) {
+    let used = |f: usize| !matches!(roles[f], "reinjection" | "unscaled");
+    let mut partial = 0;
+    let rows = (0..t.len()).map(|r| {
+        let mut row: Vec<f64> = (r * t.n_files..(r + 1) * t.n_files)
+            .map(|c| {
+                let (a, state) = (t.area[c], t.state[c]);
+                if !counts(mask, state) || state == CELL_NA || a <= 0.0 {
+                    0.0
+                } else {
+                    a
+                }
+            })
+            .collect();
+        if let Some(b) = bases {
+            fold_reinjections(&mut row, b);
+        }
+        if row.iter().enumerate().any(|(f, a)| used(f) && a.is_nan()) {
+            partial += 1;
+            row.fill(0.0);
+        }
+        row.iter_mut()
+            .filter(|a| !a.is_finite())
+            .for_each(|a| *a = 0.0);
+        row
+    });
+    (rows.collect(), partial)
+}
+
+/// Adds the files and the number of features left out for a missing factor to the answer of the engine, when there are any.
+fn name_unscaled(mut text: String, unscaled: &[bool], features: i64) -> String {
+    if features == 0 && !unscaled.contains(&true) {
+        return text;
+    }
+    text.pop();
+    let mut o = Out::default();
+    o.raw(",\"unscaled\":[");
+    for (i, f) in (0..unscaled.len()).filter(|&f| unscaled[f]).enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).int(f as i64);
+    }
+    o.raw("],\"unscaled_features\":").int(features).raw("}");
+    text.push_str(&o.0);
+    text
+}
+
 /// The answer of the PCA engine for the areas of `table` and the roles of `samples`. A file with no area to read is left out and a feature with no area in
 /// some of the others is not used; both are named (`unscaled`, `unscaled_features`) when there are any.
 pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Result<String> {
@@ -195,41 +247,16 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
             _ => page_role(&s.kind),
         })
         .collect();
-    let mut partial = 0;
     let mask = area_states(params).map_err(|w| {
         Error::new("error.stats.param")
             .with("name", "states")
             .with("value", w)
     })?;
+    let (matrix, partial) = pca_matrix(&t, mask, &roles, mean.then_some(&bases));
     let mut o = Out::default();
     o.raw("{\"matrix\":[");
-    for r in 0..t.len() {
-        o.raw(if r > 0 { "," } else { "" }).raw("[");
-        let mut row: Vec<f64> = t.area[r * t.n_files..(r + 1) * t.n_files]
-            .iter()
-            .enumerate()
-            .map(|(f, a)| {
-                let state = t.state[r * t.n_files + f];
-                if !counts(mask, state) || state == CELL_NA || *a <= 0.0 {
-                    0.0
-                } else {
-                    *a
-                }
-            })
-            .collect();
-        if mean {
-            fold_reinjections(&mut row, &bases);
-        }
-        let used = |f: usize| !matches!(roles[f], "reinjection" | "unscaled");
-        if row.iter().enumerate().any(|(f, a)| used(f) && a.is_nan()) {
-            partial += 1;
-            row.fill(0.0);
-        }
-        for (f, a) in row.iter().enumerate() {
-            o.raw(if f > 0 { "," } else { "" });
-            o.num(if a.is_finite() { *a } else { 0.0 });
-        }
-        o.raw("]");
+    for (r, row) in matrix.iter().enumerate() {
+        o.raw(if r > 0 { "," } else { "" }).floats(row);
     }
     o.raw("],\"roles\":[");
     for (i, r) in roles.iter().enumerate() {
@@ -257,18 +284,8 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
         }
     }
     o.raw("}");
-    let mut text = pca_json(o.0.as_bytes()).map_err(|e| engine_error(&e))?;
-    if partial > 0 || unscaled.contains(&true) {
-        text.pop();
-        let mut end = Out::default();
-        end.raw(",\"unscaled\":[");
-        for (i, f) in (0..unscaled.len()).filter(|&f| unscaled[f]).enumerate() {
-            end.raw(if i > 0 { "," } else { "" }).int(f as i64);
-        }
-        end.raw("],\"unscaled_features\":").int(partial).raw("}");
-        text.push_str(&end.0);
-    }
-    Ok(text)
+    let text = pca_json(o.0.as_bytes()).map_err(|e| engine_error(&e))?;
+    Ok(name_unscaled(text, &unscaled, partial))
 }
 
 /// The `kmd` text of the rows of `table` under the parameters of the job (`unit`, `tol_mda`, `min_members`).
