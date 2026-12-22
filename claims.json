@@ -92,6 +92,7 @@
     "lease": 21600,
     "owner": "Codex",
     "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/plan.rs",
       "crates/mzlab-cli/src/convert.rs",
       "crates/mzlab-cli/src/convert_names.rs",
       "crates/mzlab-cli/src/convert_report.rs",
@@ -101,6 +102,8 @@
       "crates/mzlab-cli/src/flow_lock.rs",
       "crates/mzlab-cli/src/flow_mzrun.rs",
       "crates/mzlab-cli/src/flow_write.rs",
+      "crates/mzlab-cli/src/insilico_pack.rs",
+      "crates/mzlab-cli/src/layout_render.rs",
       "crates/mzlab-cli/src/msn_lib.rs",
       "crates/mzlab-cli/src/msn_outputs.rs",
       "crates/mzlab-cli/src/msn_rules/sum.rs",
