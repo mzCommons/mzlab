@@ -351,6 +351,19 @@
     ],
     "seen": 1797907242
   },
+  "OPEN-APEX-RACE": {
+    "branch": "codex/apex-race",
+    "created": 1797908936,
+    "expires": 1797937736,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py",
+      "tests_e2e/e2e_scan_provvisorio.py"
+    ],
+    "seen": 1797908936
+  },
   "OPEN-PROGRESS-TABLET": {
     "branch": "codex/progress-tablet",
     "checkout": "ecf177ff82c14a6c8656330ca4a2969a",
