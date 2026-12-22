@@ -270,7 +270,13 @@ pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
     #[cfg(not(target_os = "macos"))]
     let in_place = Ok::<bool, String>(false);
     // Windows: the installer runs and this process exits inside `install`
-    let done = in_place.and_then(|yes| if yes { Ok(()) } else { u.install(bytes).map_err(|e| e.to_string()) });
+    let done = in_place.and_then(|yes| {
+        if yes {
+            Ok(())
+        } else {
+            u.install(bytes).map_err(|e| e.to_string())
+        }
+    });
     if let Err(e) = done {
         if let Some((mut c, _)) = WATCHER.lock().ok().and_then(|mut w| w.take()) {
             let _ = c.kill();
