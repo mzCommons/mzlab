@@ -258,6 +258,19 @@ pub fn sample_steps() -> Vec<Value> {
         step(json!({"text": "file\na\n"})),
         step(json!({"files": files})),
     ]);
+    // the metadata table of Flow over the open files: matches by name and stem, hours, a file that is not open, a table with no file column
+    let open: Value = serde_json::from_str(
+        &mzlab_core::samples::route_all("propose", &json!({"files": files}).to_string()).unwrap(),
+    )
+    .unwrap();
+    let texts = [
+        "Sample;Time (min);pH\nMQ_blk;7,5;6.5\nghost.mzML;;\n",
+        "file,time,time_unit,role\nTW_blk.mzML,1.5,h,sample\n",
+        "a,b\n1,2\n",
+    ];
+    steps.extend(texts.map(|t| {
+        json!({"op": "lr_samples", "cop": "csv_over", "body": json!({"text": t, "samples": open}).to_string()})
+    }));
     steps
 }
 

@@ -103,7 +103,7 @@
     if (!paths.length) return;
     const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
-    const lone = f => /\.(dam|exp)$/i.test(f.name) && !f.name.includes("/");          // a method inside a folder comes with its folder
+    const lone = f => /\.(dam|exp|lcm)$/i.test(f.name) && !f.name.includes("/");          // a method inside a folder comes with its folder
     if ((!d || !d.offsetParent) && files.some(f => !lone(f)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
     await deliver(files.filter(f => !lone(f)), "data");
     await deliver(files.filter(lone), "dam");
