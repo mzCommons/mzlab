@@ -89,13 +89,13 @@ pub(super) fn report(b: &Built, name: &str, table: &[u8], rows: Vec<Value>) -> V
         .put("pseudocount_origin", text(b.pc.1))
         .n("floor", o.floor)
         .done();
-    let mut counts = [0i64; 3];
+    let mut counts = [0i64; 4];
     for cs in &b.cells {
-        let best = (1..cs.len()).fold(0, |k, i| if cs[i].trend > cs[k].trend { i } else { k });
+        let best = super::best_condition(cs);
         counts[["rising", "falling", "flat"]
             .iter()
             .position(|d| *d == cs[best].direction)
-            .unwrap_or(2)] += 1;
+            .unwrap_or(3)] += 1;
     }
     let conditions: Vec<Value> = b
         .series
@@ -133,14 +133,18 @@ pub(super) fn report(b: &Built, name: &str, table: &[u8], rows: Vec<Value>) -> V
         .put("params", params)
         .put("choices", Value::Arr(choices(b)))
         .put("conditions", Value::Arr(conditions))
-        .put(
-            "counts",
-            Obj::new()
+        .put("counts", {
+            let count = Obj::new()
                 .i("rising", counts[0])
                 .i("falling", counts[1])
-                .i("flat", counts[2])
-                .done(),
-        )
+                .i("flat", counts[2]);
+            if counts[3] > 0 {
+                count.i("unavailable", counts[3])
+            } else {
+                count
+            }
+            .done()
+        })
         .put("rows", Value::Arr(rows))
         .done()
 }

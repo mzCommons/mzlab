@@ -16,7 +16,7 @@ const MAX_SCANS: usize = 60;
 /// The scans of a single-precision profile level read, at most, to find the spacing of its points.
 const STEP_SCANS: usize = 500;
 /// The spacing of points that lie closer than the engine tells apart (gaps under 1e-4 Da), or of a level with no gap at all.
-const FINEST: f64 = 1e-4;
+pub(crate) const FINEST: f64 = 1e-4;
 
 impl<R: ReadAt> Routes<R> {
     /// m/z and intensity of the scans at the section positions `positions`, each in table order (m/z ascending).
@@ -184,9 +184,20 @@ impl<R: ReadAt> Routes<R> {
     /// `spectra_profile` of a level of single-precision peaks: the points of each scan come from the mzML. Only the reading of the scans is
     /// generic over the source: the checks and the JSON have one copy whatever `M`.
     pub(crate) fn spectra_profile_exact<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
-        let Some(p) = self.profile_picks(q, true)? else { return Ok(None) };
+        let Some(p) = self.profile_picks(q, true)? else { return self.spectra_of_long_table(q, mzml) };
         let pts = p.picks.iter().map(|&(sid, _)| mzml.spettro(&self.idx.scans[sid as usize])).collect::<Result<Vec<_>>>()?;
         Ok(Some(p.json(&pts)))
+    }
+
+    /// `spectra_profile` of a level whose peak table is long: its scans read from the file instead of a walk over the table. `None` = the index answers.
+    fn spectra_of_long_table<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
+        if !self.long_section(q.level()) {
+            return Ok(None);
+        }
+        self.step_from_scans(q.level(), mzml);
+        let Some(p) = self.profile_picks(q, false)? else { return Ok(None) };
+        let pts: Option<Vec<_>> = p.positions.iter().map(|&j| self.table_points(p.si, j, mzml)).collect();
+        Ok(pts.map(|pts| p.json(&pts)))
     }
 
     /// The scans `i0..=i1` a `/api/spectra` request picks on a profile level, `None` for a request Python answers (`exact`: single-precision peaks).
@@ -306,6 +317,15 @@ fn merge_cells(mz: &[f64], y: &[f64], step: f64) -> (Vec<f64>, Vec<f64>) {
     (om, oy)
 }
 
+/// The points of one scan, or of several in the order of m/z (`div`: how many), as `spec_json` writes the peaks and the line of a profile.
+pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, div: f64) -> String {
+    let (mz, mut y) = merge_cells(mz, y, step);
+    y.iter_mut().for_each(|v| *v /= div);
+    let mut o = Out::default();
+    spec_json(&mut o, &mz, &y, step);
+    o.0
+}
+
 /// `"i0":..,"i1":..,"n":..,"sid":..` of `window_scans`, the part both kinds of spectrum share.
 pub(crate) fn window_tail(o: &mut Out, b: &crate::spectrum::Binned) {
     o.raw(",\"i0\":");
@@ -368,7 +388,7 @@ impl StepRead {
 }
 
 /// The spacing from the m/z of one scan: its shortest gap above 1e-4 Da, to 4 decimals.
-fn step_of(mz: &[f64]) -> Option<f64> {
+pub(crate) fn step_of(mz: &[f64]) -> Option<f64> {
     gap_step(mz.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-4).fold(f64::INFINITY, f64::min))
 }
 
