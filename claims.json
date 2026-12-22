@@ -20,6 +20,30 @@
     ],
     "seen": 1797913032
   },
+  "FLOW-BATCH-TP": {
+    "branch": "claude/flow-batch-tp-2",
+    "created": 1797921584,
+    "expires": 1797935984,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/flow.rs",
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_batch_tests.rs",
+      "crates/mzlab-cli/src/flow_batch_tp_tests.rs",
+      "crates/mzlab-cli/src/flow_tp_args.rs",
+      "crates/mzlab-core/src/flow/auto_json.rs",
+      "crates/mzlab-core/src/flow/batch.rs",
+      "crates/mzlab-core/src/flow/batch_json.rs",
+      "crates/mzlab-flowplan-wasm/src/batch.rs",
+      "docs/agenti/flow-batch.md",
+      "docs/schemi/flowbatch-1.json",
+      "tests/flowplan_node.js",
+      "tests/test_flowplan_wasm.py"
+    ],
+    "seen": 1797921584
+  },
   "FLOW-LIVE-STALE-KEY": {
     "branch": "claude/flow-live-stale-key",
     "checkout": "23654191b5944f6ab8400acd58a3e4d9",
