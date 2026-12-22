@@ -104,6 +104,18 @@
     ],
     "seen": 1797945587
   },
+  "LIB-WORKER-START-RACE": {
+    "branch": "codex/lib-worker-start-race",
+    "created": 1797946011,
+    "expires": 1797960411,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/libreria-worker.js",
+      "tests_e2e/e2e_libreria_start.py"
+    ],
+    "seen": 1797946011
+  },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
