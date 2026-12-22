@@ -118,7 +118,7 @@
     let turn = 0;
     const list = async () => {
       const mine = ++turn, q = NL.q; await CALCQUI.read(q, 0);
-      const keep = shared || !q.trim() || isFinite(numIt(q)) ? null : await (await import("./row-filter.js")).filterRows(q, LOSSES.map((/** @type {Bag} */ l) => `${l.f} ${I18N.t(l.name)} ${I18N.t(l.short)}`), { dm: LOSSES.map((/** @type {Bag} */ l) => massOf(l.f)) });
+      const keep = shared || !q.trim() || isFinite(numIt(q)) ? null : await (await loadScript("m:row-filter.js"), window.ROWFILTER).filterRows(q, LOSSES.map((/** @type {Bag} */ l) => `${l.f} ${I18N.t(l.name)} ${I18N.t(l.short)}`), { dm: LOSSES.map((/** @type {Bag} */ l) => massOf(l.f)) });
       if (mine !== turn) return;
       root.querySelector("#nl-list").innerHTML = lossList(keep && new Set(LOSSES.filter((/** @type {Bag} */ _, /** @type {number} */ i) => keep.has(i)).map((/** @type {Bag} */ l) => l.f))); wire(); if (toAd) toAd.hidden = !CALCQUI.numberOf(NL.q); CALCQUI.later(view);
     };

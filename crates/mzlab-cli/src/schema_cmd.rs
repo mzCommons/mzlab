@@ -72,6 +72,7 @@ embed!(
     "filtri-1.json",
     "flowcheck-1.json",
     "flowauto-1.json",
+    "flowbatch-1.json",
     "flowcommand-1.json",
     "recipes-1.json",
     "flowdry-1.json",

@@ -21,7 +21,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
   --out PATH     write there instead of the standard output
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
-items in the order of their paths. kind: data (.mzML .raw .wiff and the folders below), method (.dam), library (.msp .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
+items in the order of their paths. kind: data (.mzML .raw .wiff and the folders below), method (.dam), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
 scan (a .wiff.scan, listed beside its .wiff). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
 loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT; members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
@@ -77,7 +77,7 @@ pub fn kind_of(name: &str) -> Option<&'static str> {
         Some("data")
     } else if ends(&[".dam"]) {
         Some("method")
-    } else if ends(&[".msp", ".mgf", ".mzlib", ".jsonl", ".ndjson"]) {
+    } else if ends(&[".msp", ".msl", ".mgf", ".mzlib", ".jsonl", ".ndjson"]) {
         Some("library")
     } else if ends(&[".csv", ".tsv"]) {
         Some("table")

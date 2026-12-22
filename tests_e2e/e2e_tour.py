@@ -1,6 +1,6 @@
 """Guided tour of the Data view (low-resolution only): invitation, 15 steps, try-it steps, keyboard, no invitation in HR, example file."""
 # covers: mzlab/web/barre-maniglie.js, mzlab/web/tour.js, mzlab/web/barra.js, mzlab/web/arrange.js, mzlab/web/suggerimenti.js, mzlab/web/pannelli.js
-# covers: mzlab/web/grafici.js, mzlab/web/picchi.js, mzlab/web/tooltip.js, mzlab/web/eventi.js, mzlab/web/qaqc.js, mzlab/web/riferimento.js
+# covers: mzlab/web/grafici.js, mzlab/web/picchi.js, mzlab/web/tooltip.js, mzlab/web/eventi.js, mzlab/web/qaqc.js, mzlab/web/qaqc-corpo.js, mzlab/web/riferimento.js
 # covers: mzlab/web/stat.js
 import json, sys, os, shutil
 from pathlib import Path

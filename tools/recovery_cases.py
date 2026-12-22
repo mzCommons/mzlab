@@ -50,6 +50,7 @@ CASES = [
     ("J4", "64 bytes of junk at 2 %", ("junk", 0.02, 64)),
     ("J5", "the head of the file is junk", ("junk", 0.0, 512)),
     ("J6", "4 KB of junk at 85 % (the scan events)", ("junk", 0.85, 4096)),
+    ("J7", "4 KB of junk over the run header", ("junk_run_header", 4096)),
     ("R1", "same name, other content, same size and time", ("swap_same_stat",)),
     ("R2", "same name, other content, other size", ("swap_other_size",)),
     ("I1", "index entry cut to half", ("entry_cut", 0.5)),
@@ -149,6 +150,20 @@ def worst(results):
     return min(results, key=lambda r: WORST.index(r["outcome"]))
 
 
+RUN_HEADER_OWN = 7472                                                 # where a run header of version 66 holds its own address (u64)
+
+
+def run_header_at(data: bytes) -> int:
+    """The byte where the run header of a synthetic file starts: scans numbered from 1 (at 8) and its own address."""
+    i = data.find(b"\x01\0\0\0", 8)
+    while i >= 0:
+        at = i - 8
+        if data[at + RUN_HEADER_OWN:at + RUN_HEADER_OWN + 8] == at.to_bytes(8, "little"):
+            return at
+        i = data.find(b"\x01\0\0\0", i + 1)
+    raise SystemExit("no run header found in the synthetic file")
+
+
 def damage_file(path: Path, spec, other: bytes):
     """Apply a damage to the file at `path`; `other` is a second whole file (another content) for the swaps."""
     data = path.read_bytes()
@@ -157,6 +172,9 @@ def damage_file(path: Path, spec, other: bytes):
         path.write_bytes(data[: int(len(data) * spec[1])])
     elif kind == "cut_bytes":
         path.write_bytes(data[: spec[1]])
+    elif kind == "junk_run_header":
+        at = run_header_at(data)
+        path.write_bytes(data[:at] + JUNK * spec[1] + data[at + spec[1]:])
     elif kind == "junk":
         at = min(int(len(data) * spec[1]), max(0, len(data) - spec[2]))
         path.write_bytes(data[:at] + JUNK * spec[2] + data[at + spec[2]:])
@@ -204,7 +222,7 @@ def run_case(cli, work: Path, case, spec, clean: Path, other: bytes, refs: dict)
     raw, cache, scratch = d / "x.raw", d / "cache", d / "out"
     shutil.copyfile(clean, raw)
     kind = spec[0]
-    file_damage = kind in ("cut", "cut_bytes", "junk", "swap_same_stat", "swap_other_size")
+    file_damage = kind in ("cut", "cut_bytes", "junk", "junk_run_header", "swap_same_stat", "swap_other_size")
     ops = OPS if file_damage else ("info", "items")
     expect = refs["other"] if kind.startswith("swap") else refs["clean"]
     if file_damage:

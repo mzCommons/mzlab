@@ -1,6 +1,7 @@
 // @ts-strict
 // The one filter rule of the lists and tables of the page: the text of a filter field against the rows the caller hands over. The rule is Rust's (`rowfilter/1`,
-// crates/mzlab-core/src/textread/rowfilter.rs, route api/read with `rows`); this file only asks and keeps the last answer. ES module, imported at the first typed character.
+// crates/mzlab-core/src/textread/rowfilter.rs, route api/read with `rows`); this file only asks and keeps the last answer. ES module, asked at the first typed character; the scripts of the start-up packs
+// take it from `window.ROWFILTER` after loadScript("m:row-filter.js"), since a dynamic import() would keep them out of the packs.
 
 /** @typedef {Record<string, (number | null | undefined)[]>} Columns  one value per row for each named column; the first one is the main column */
 
@@ -24,10 +25,10 @@ export async function filterRows(text, rows, cols = {}) {
  */
 export function wireMapTable(box, s, rows, title) {
   const q = /** @type {HTMLInputElement} */ (box.querySelector('[data-t="q"]')), head = /** @type {HTMLElement} */ (box.querySelector("[data-n]"));
-  let turn = 0;
+  // the turn is the panel's, not this drawing's: an answer asked before the table was drawn again must not undo a newer one
   const run = async () => {
-    const mine = ++turn, keep = await filterRows(q.value, rows.map(r => r.note || ""), { mz: rows.map(r => r.mz), rt: rows.map(r => r.rt), sn: rows.map(r => r.sn), int: rows.map(r => r.ia) });
-    if (mine !== turn) return;
+    const mine = s.fltTurn = (s.fltTurn || 0) + 1, keep = await filterRows(q.value, rows.map(r => r.note || ""), { mz: rows.map(r => r.mz), rt: rows.map(r => r.rt), sn: rows.map(r => r.sn), int: rows.map(r => r.ia) });
+    if (mine !== s.fltTurn) return;
     /** @type {HTMLElement | null} */ let group = null;
     box.querySelectorAll("tbody tr").forEach(e => {
       const tr = /** @type {HTMLElement} */ (e);
@@ -38,5 +39,7 @@ export function wireMapTable(box, s, rows, title) {
     head.textContent = title(keep ? keep.size : rows.length, rows.length);
   };
   q.oninput = () => { s.flt = q.value; run(); };
-  if (q.value) run();
+  if (q.value) { s.flt = q.value; run(); }
 }
+
+/** @type {any} */ (window).ROWFILTER = { filterRows };

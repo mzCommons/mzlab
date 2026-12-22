@@ -751,7 +751,7 @@ const LISTE = (() => {
 
       if (qTxt) {
         const rows = items.map(it => `${it.name || ""} ${it.formula || ""} ${it.cls || ""} ${it.source || ""}`);
-        const keep = await (await import("./row-filter.js")).filterRows(qTxt, rows, { mz: items.map(it => it.mz) });
+        const keep = await (await loadScript("m:row-filter.js"), window.ROWFILTER).filterRows(qTxt, rows, { mz: items.map(it => it.mz) });
         if (mine !== renderSeq) return;
         if (keep) items = items.filter((_, i) => keep.has(i));
       }

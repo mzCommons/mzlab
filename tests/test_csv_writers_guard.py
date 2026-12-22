@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PENDING = set()
-# Not a spreadsheet file: the one-row input that mzLab hands to the BioTransformer tool, where the compound name must stay as typed.
-EXEMPT = {"crates/mzlab-feat/src/hypo/biot.rs"}
+# Writers of a file that is not a spreadsheet (none now).
+EXEMPT = set()
 
 
 def quoting_files():
