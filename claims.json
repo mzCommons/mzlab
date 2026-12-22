@@ -225,19 +225,5 @@
       "docs/reader-coverage.md"
     ],
     "seen": 1797923076
-  },
-  "WEBKIT-PAIR-HIGHLIGHT": {
-    "branch": "claude/webkit-pair-highlight",
-    "checkout": "5ebe0431542e4c4aa5b6375654521573",
-    "created": 1797923149,
-    "expires": 1797937549,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_cursore_aperto.py",
-      "tests_e2e/e2e_pannelli_chiudi.py"
-    ],
-    "seen": 1797923149
   }
 }
