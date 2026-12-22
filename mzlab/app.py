@@ -470,8 +470,9 @@ class App:
     def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True) -> dict:
         """A spectrum for the front end. Centroids: the peaks (merged by unit window if asked). Profile: `mz`/`y` are the PEAKS (one per
         nominal mass, `peaks.profile_peaks`) and `pmz`/`py` the profile points, drawn as a line; labels, table, ruler and clicks use the peaks."""
-        hr = item.hr_on(level, hr)                                  # high-resolution centroids: decimals of the profile + 1, never merged by nominal mass
-        d = item.profile(level)["dec"] + 1 if hr else 3
+        prof = item.profile(level, hr)
+        d = prof["dec"] + 1 if prof["hr"] else 3                    # high resolution, centroid or profile: one decimal more than the resolution needs
+        hr = item.hr_on(level, hr)                                  # high-resolution centroids are never merged by nominal mass
         r3 = lambda a: [round(float(v), d) for v in a]
         r1 = lambda a: [round(float(v), 1) for v in a]
         if item.spectrum_mode(level) == "profile":
