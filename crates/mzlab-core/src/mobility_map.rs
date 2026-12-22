@@ -145,7 +145,7 @@ fn map<R: ReadAt, S: Scansioni + ?Sized>(
     // the map is drawn on a colour scale: 32 bits hold more than it shows
     #[allow(clippy::cast_possible_truncation)]
     let v: Vec<f32> = f.axis.sums.iter().map(|y| *y as f32).collect();
-    crate::wiff::dad_map::encode_f32(&v, &mut o.0);
+    crate::json::encode_f32(&v, &mut o.0);
     o.raw("\"}");
     Ok(o.0)
 }
