@@ -351,6 +351,7 @@
   },
   "SPECTRUM-PROFILE-NONE": {
     "branch": "claude/spectrum-profile-none-1797908866",
+    "checkout": "6d3777e2dc09482686577a9c3dc2bce8",
     "created": 1797909176,
     "expires": 1797937976,
     "lease": 28800,
