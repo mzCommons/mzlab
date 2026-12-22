@@ -301,7 +301,7 @@ function activeFile(k) {
   sibsOf(f).forEach(g => { g.vis = true; }); STATO.file(f.k, "file"); syncWork();
   followSpectra(f);
   if (f.kind !== E.tab) setTab(f.kind, false, "file");
-  cleanupOrphanPanels(); ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave();
+  HIDDEN.keep(cleanupOrphanPanels); HIDDEN.back(); ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave();
 }
 /** ‹ ›: the next file of the tab, among the ticked ones when several are shown. */
 function goFile(d) {

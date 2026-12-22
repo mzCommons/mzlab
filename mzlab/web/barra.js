@@ -132,7 +132,7 @@ const BARRA = (() => {
     { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
     { id: "smooth", bar: false, group: "graphs", visible: () => inData(), ic: () => IC('<path d="M2 11c2.5 0 3-6 6-6s3.5 6 6 6"/>'),
-      run: () => { const q = E.active; if (q && E.panels.includes(q) && ["chrom", "xic", "mrm"].includes(q.type)) { q.smooth = !q.smooth; ctl(q); draw(q); uiSave(); } else nearMsg(I18N.t("cmd.smooth.none")); } },
+      run: () => { const q = E.active; if (q && E.panels.includes(q) && ["chrom", "xic", "mrm"].includes(q.type)) { pushFields(q, "history.smooth"); q.smooth = !q.smooth; ctl(q); draw(q); uiSave(); } else nearMsg(I18N.t("cmd.smooth.none")); } },
     // command palette (also reachable from the 🔍 button and Ctrl/⌘ K)
     { id: "search", bar: "end", dom: "tb-search", group: "app", ic: () => ICONS.search, run: () => { loadScript("paletta.js").then(() => PALETTE.open()); } },
     // commands that live elsewhere on the page: found by the palette, never in the bar (group: where they are)
