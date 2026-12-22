@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::FileSet;
+use mzlab_core::zip::Crc32;
 use mzlab_core::zipread;
 
 use super::bad;
@@ -54,6 +55,22 @@ impl Part {
 /// The named members of the archive.
 pub struct Archive {
     members: Vec<(String, Shared, u64, u64)>,
+    /// The members whose bytes do not match the CRC-32 of the ZIP.
+    pub damaged: Vec<String>,
+}
+
+/// The CRC-32 of a byte range, read piece by piece.
+fn crc_of(file: &Shared, off: u64, len: u64) -> Result<u32> {
+    let mut crc = Crc32::new();
+    let mut buf = vec![0u8; len.min(1 << 20) as usize];
+    let mut at = 0;
+    while at < len {
+        let n = (len - at).min(1 << 20) as usize;
+        file.borrow_mut().read_at(off + at, &mut buf[..n])?;
+        crc.update(&buf[..n]);
+        at += n as u64;
+    }
+    Ok(crc.value())
 }
 
 impl Archive {
@@ -61,7 +78,7 @@ impl Archive {
     pub fn from_zip(mut data: Box<dyn ReadAt>, size: u64) -> Result<Archive> {
         let entries = zipread::list(&mut data, size)?;
         let shared: Shared = Rc::new(RefCell::new(data));
-        let mut members = Vec::new();
+        let (mut members, mut damaged) = (Vec::new(), Vec::new());
         for e in entries {
             if e.method != 0 {
                 return Err(bad(format!(
@@ -80,9 +97,12 @@ impl Archive {
             if e.offset.saturating_add(skip).saturating_add(e.size) > size {
                 return Err(bad("a ZIP member past the end of the file"));
             }
+            if crc_of(&shared, e.offset + skip, e.size)? != e.crc {
+                damaged.push(e.name.clone());
+            }
             members.push((e.name, shared.clone(), e.offset + skip, e.size));
         }
-        Ok(Archive { members })
+        Ok(Archive { members, damaged })
     }
 
     /// The files of an unpacked archive: names are relative to the folder, whatever the folder is called.
@@ -95,7 +115,10 @@ impl Archive {
                 (name, Rc::new(RefCell::new(m.data)), 0, m.dim)
             })
             .collect();
-        Archive { members }
+        Archive {
+            members,
+            damaged: Vec::new(),
+        }
     }
 
     /// The member called `name` (matched on the last path component, case as written).

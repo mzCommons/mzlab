@@ -52,6 +52,10 @@ fn group<'a>(head: &'a str, id: &str) -> &'a str {
 /// Arrays kept outside the XML (the datasets of an mzMLb): `fill` gives the fragment of one spectrum or chromatogram its arrays inline, as plain base64.
 pub trait Externals {
     fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>>;
+    /// How many members of the archive are missing or damaged, and the cause (`Losses::with_members`).
+    fn damaged(&self) -> (usize, &'static str) {
+        (0, "")
+    }
 }
 
 /// `xml` with each `referenceableParamGroupRef` replaced by the terms of its group in `head`, where it stands (as `spechead` replays it; an unknown one adds nothing).

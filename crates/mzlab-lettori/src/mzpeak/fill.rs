@@ -15,9 +15,15 @@ pub struct Fill {
     pub chrom: Option<Signal>,
     pub uv: Option<Signal>,
     pub models: Vec<Vec<f64>>,
+    /// The members missing or damaged, and the cause.
+    pub damaged: (usize, &'static str),
 }
 
 impl Externals for Fill {
+    fn damaged(&self) -> (usize, &'static str) {
+        self.damaged
+    }
+
     fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>> {
         let Ok(s) = std::str::from_utf8(&xml) else {
             return Ok(xml);

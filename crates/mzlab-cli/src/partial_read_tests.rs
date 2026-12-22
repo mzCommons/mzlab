@@ -197,3 +197,21 @@ fn a_rebuilt_run_header_comes_back_from_the_cache_sidecar() {
     let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
     assert_eq!((back.losses, back.losses.cause), (lost, HEADER_REBUILT));
 }
+
+/// The members of an archive that are missing or damaged come back from the sidecar too.
+#[test]
+fn a_damaged_archive_comes_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, to_text, Partial};
+    use mzlab_core::readers::{Losses, CHECKSUM};
+    let lost = Losses::complete(4).with_members(2, CHECKSUM);
+    let p = Partial {
+        declared: lost.declared,
+        read: lost.read,
+        cause: lost.cause.to_string(),
+        losses: lost,
+        message: String::new(),
+        printed: false,
+    };
+    let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+    assert_eq!(back.losses, lost);
+}

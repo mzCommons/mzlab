@@ -49,6 +49,37 @@ pub fn read_percent(l: &Losses) -> f64 {
     }
 }
 
+/// What was damaged beside the spectra: chromatograms, headers, members of an archive.
+fn push_damage(parts: &mut Vec<Value>, losses: &Losses) {
+    if losses.traces > 0 {
+        parts.push(part(
+            "chromatograms",
+            SKIPPED,
+            &format!("{} damaged, kept without points", losses.traces),
+            losses.cause,
+        ));
+    }
+    if losses.headers > 0 {
+        parts.push(part(
+            "headers",
+            NOT_DECODED,
+            &format!("damaged headers: {} scans", losses.headers),
+            losses.cause,
+        ));
+    }
+    if losses.members > 0 {
+        parts.push(part(
+            "archive",
+            NOT_DECODED,
+            &format!(
+                "parts of the archive missing or damaged: {}",
+                losses.members
+            ),
+            losses.cause,
+        ));
+    }
+}
+
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
 pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Value {
     let unit = losses.unit_word();
@@ -67,22 +98,7 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
             "",
         )
     }];
-    if losses.traces > 0 {
-        parts.push(part(
-            "chromatograms",
-            SKIPPED,
-            &format!("{} damaged, kept without points", losses.traces),
-            losses.cause,
-        ));
-    }
-    if losses.headers > 0 {
-        parts.push(part(
-            "headers",
-            NOT_DECODED,
-            &format!("damaged headers: {} scans", losses.headers),
-            losses.cause,
-        ));
-    }
+    push_damage(&mut parts, losses);
     if let Some(v) = version.filter(|v| !v.verified) {
         parts.push(part(
             "version",

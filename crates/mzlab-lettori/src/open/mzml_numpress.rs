@@ -12,8 +12,8 @@ use mzlab_core::mzml::{self, ChromKind, Chromatogram, Extra, Item, Spectrum};
 use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry, Sample,
-    ScanEntry, CONTRATTO,
+    ChromatogramEntry, Field, FileSet, Format, Limits, Losses, Position, Reader, ReaderEntry,
+    Sample, ScanEntry, CONTRATTO, TRUNCATED,
 };
 use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
@@ -323,6 +323,12 @@ impl Reader for NumpressReader {
             return 0;
         }
         self.declared.saturating_sub(self.rows.len())
+    }
+
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        let (n, lacking) = (self.index(c)?.len(), self.missing(c));
+        let (members, cause) = self.external.as_ref().map_or((0, ""), |e| e.damaged());
+        Ok(Losses::of(n + lacking, n, TRUNCATED).with_members(members, cause))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
