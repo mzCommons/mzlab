@@ -5,6 +5,8 @@
 //   splat(v, nrt, nmz, sx, sy)   the «Liscia» look of a zoomed region: every cell spreads its value as a gaussian tent (max, not sum: heights stay those of the
 //                                matrix) as wide as the m/z resolution (sy, in bins) and the scan spacing (sx, in bins), so a peak stays one continuous blob
 //   ref(v)                       the intensity that gets the top of the colour scale: the 99.5th percentile of the non-zero values (one huge peak does not flatten the rest)
+//   index(v, T, diff), image()   the colour of each cell (0..255 of the table) and its picture, one pixel per cell
+//   shrink(), draw()             a picture with more cells than screen pixels: each pixel gets its strongest cell (drawImage alone skips whole rows, and an ion with them)
 //   snrOf(mz, y, lo, hi)         S/N of each peak: its intensity over the noise of its neighbourhood (median + 1.4826 MAD of the other peaks within a band in m/z)
 //   pick(mz, y, o)               which peaks get a m/z label, best first: the active peak, then the best S/N of each band of the visible window, then the best S/N left
 (() => {
@@ -148,7 +150,54 @@
     samp.sort();
     return n ? samp[Math.min(n - 1, Math.floor(n * 0.995))] : 1;
   }
-  const MAPREND = { splat, snrOf, pick, ref, GROUP_DA };
+  /** Place of every cell in the colour table; a difference has its zero at the middle. @param {ArrayLike<number>} v @param {(x: number) => number} T @param {boolean} diff */
+  function index(v, T, diff) {
+    const q = new Uint8Array(v.length);
+    for (let i = 0; i < v.length; i++) { const t = T(v[i]); q[i] = diff ? Math.round(127.5 + Math.sign(-v[i]) * t * 127.5) : Math.round(t * 255); }
+    return q;
+  }
+  /** High m/z at the top, one pixel per cell. @param {Uint8Array} q @param {number} nrt @param {number} nmz @param {Uint8ClampedArray | Uint8Array} tab RGBA, 256 colours */
+  function image(q, nrt, nmz, tab) {
+    const off = document.createElement("canvas"); off.width = nrt; off.height = nmz;
+    const ctx = /** @type {CanvasRenderingContext2D} */ (off.getContext("2d")), d = ctx.createImageData(nrt, nmz);
+    // one 32-bit write per pixel, the same bytes as the table
+    const px = new Uint32Array(d.data.buffer), tab32 = new Uint32Array(tab.buffer, tab.byteOffset, 256);
+    for (let i = 0; i < nrt; i++) for (let j = 0; j < nmz; j++) px[(nmz - 1 - j) * nrt + i] = tab32[q[i * nmz + j]];
+    ctx.putImageData(d, 0, 0); return off;
+  }
+  /** One axis: the cells [s, s + len) on `px` screen pixels. Fewer pixels than cells: every cell goes to the pixel under its centre, no cell is left out.
+   * @param {number} s @param {number} len @param {number} n @param {number} px */
+  function axis(s, len, n, px) {
+    const a = Math.min(n - 1, Math.floor(s + 1e-6)), z = Math.max(a + 1, Math.min(n, Math.ceil(s + len - 1e-6))), few = px < len, m = few ? Math.max(1, Math.floor(px)) : z - a, to = new Int32Array(z - a);
+    for (let c = a; c < z; c++) to[c - a] = few ? Math.min(m - 1, Math.max(0, Math.floor((c + 0.5 - s) / len * m))) : c - a;
+    return { a, z, m, to, s: few ? 0 : s - a, len: few ? m : len, few };
+  }
+  /** The strongest cell of each pixel (for a difference the farthest from zero). @param {Uint8Array} q @param {number} nmz @param {boolean} diff
+   * @param {ReturnType<typeof axis>} x scans @param {ReturnType<typeof axis>} y rows from the top (high m/z first) */
+  function shrink(q, nmz, diff, x, y) {
+    const o = new Uint8Array(x.m * y.m); if (diff) o.fill(128);
+    for (let i = x.a; i < x.z; i++) for (let r = y.a, b = x.to[i - x.a] * y.m; r < y.z; r++) {
+      const c = q[i * nmz + nmz - 1 - r], k = b + y.m - 1 - y.to[r - y.a];
+      if (diff ? Math.abs(2 * c - 255) > Math.abs(2 * o[k] - 255) : c > o[k]) o[k] = c;
+    }
+    return o;
+  }
+  /** Draws the part [sx, sy, sw, sh] (cells, from the top left) of a picture on [dx, dy, dw, dh]. The last reduced picture is kept: a redraw of the same view costs nothing.
+   * @param {CanvasRenderingContext2D} g @param {{ off: HTMLCanvasElement, q: Uint8Array, few?: { key: string, off: HTMLCanvasElement } }} R @param {Uint8ClampedArray | Uint8Array} tab @param {boolean} diff
+   * @param {[number, number, number, number]} src @param {[number, number, number, number]} dst */
+  function draw(g, R, tab, diff, src, dst) {
+    const nrt = R.off.width, nmz = R.off.height, t = g.getTransform();
+    // only the part inside the grid, as drawImage does
+    const cut = (/** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ n, /** @type {number} */ d, /** @type {number} */ dl) => { const a = Math.max(0, s), b = Math.min(n, s + l); return [a, b - a, d + (a - s) / l * dl, (b - a) / l * dl]; };
+    const [sx, sw, dx, dw] = cut(src[0], src[2], nrt, dst[0], dst[2]), [sy, sh, dy, dh] = cut(src[1], src[3], nmz, dst[1], dst[3]);
+    if (!(sw > 0 && sh > 0)) return;
+    const x = axis(sx, sw, nrt, dw * Math.abs(t.a)), y = axis(sy, sh, nmz, dh * Math.abs(t.d));
+    if (!x.few && !y.few) { g.drawImage(R.off, sx, sy, sw, sh, dx, dy, dw, dh); return; }
+    const key = [sx, sw, x.m, sy, sh, y.m].join("|");
+    if (R.few?.key !== key) R.few = { key, off: image(shrink(R.q, nmz, diff, x, y), x.m, y.m, tab) };
+    g.drawImage(R.few.off, x.s, y.s, x.len, y.len, dx, dy, dw, dh);
+  }
+  const MAPREND = { splat, snrOf, pick, ref, index, image, axis, shrink, draw, GROUP_DA };
   if (typeof window !== "undefined") /** @type {any} */ (window).MAPREND = MAPREND;
   if (typeof module !== "undefined") module.exports = MAPREND;
 })();

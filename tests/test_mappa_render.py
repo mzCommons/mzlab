@@ -109,3 +109,33 @@ def test_snr_matches_the_sorted_definition_and_is_fast_on_a_full_spectrum():
         noise = max(level(a[w]), floor)
         assert c["noise"] == pytest.approx(noise, rel=1e-12) and c["snr"] == pytest.approx(a[k] / noise, rel=1e-12)
     assert got["ms"] < 250                                           # a pass over every peak of a scan stays far under the 2 s of sorting each band
+
+
+@needs_node
+def test_a_small_picture_keeps_every_row():
+    # one bright row in a grid of 900: with fewer pixels than rows it stays at every height, in one pixel, at the right place
+    body = """const nrt=30,nmz=900,out=[];
+    for(let h=100;h<=900;h+=7)for(const row of [0,1,450,451,898,899]){const q=new Uint8Array(nrt*nmz);for(let i=0;i<nrt;i++)q[i*nmz+nmz-1-row]=200;
+      const x=R.axis(0,nrt,nrt,600),y=R.axis(0,nmz,nmz,h+.4),o=R.shrink(q,nmz,false,x,y),at=[];for(let r=0;r<y.m;r++)if(o[y.m-1-r]===200)at.push(r);
+      out.push([h,row,x.m,y.m,at]);}
+    console.log(JSON.stringify(out))"""
+    for h, row, w, m, at in node(body, {}):
+        assert w == 30 and m == min(h, 900)
+        assert len(at) == 1 and abs((at[0] + 0.5) / m - (row + 0.5) / 900) <= 0.5 / m + 1e-9, (h, row, at)
+
+
+@needs_node
+def test_a_small_picture_of_a_difference_keeps_both_signs():
+    # 128 is zero; the cell farthest from it wins, on both sides, in both directions (RT and m/z)
+    body = """const nrt=8,nmz=8,q=new Uint8Array(64).fill(128);q[0*8+0]=250;q[1*8+1]=140;q[6*8+6]=3;q[7*8+7]=120;
+    const a=R.axis(0,8,8,4);console.log(JSON.stringify(Array.from(R.shrink(q,8,true,a,a))))"""
+    o = np.array(node(body, {})).reshape(4, 4)
+    assert o[0, 0] == 250 and o[3, 3] == 3 and (o == 128).sum() == 14
+
+
+@needs_node
+def test_axis_of_a_part_of_the_grid():
+    # a zoomed part [10.3, 50.8) on 20 pixels: the cells at the two ends are in the first and last pixel; enlarged: the cells themselves, with the fraction kept
+    few, big = node("console.log(JSON.stringify([R.axis(10.3,40.5,100,20),R.axis(10.3,4.5,100,200)].map(a=>({...a,to:Array.from(a.to)}))))", {})
+    assert few["m"] == 20 and (few["a"], few["z"]) == (10, 51) and few["to"][0] == 0 and few["to"][-1] == 19 and set(few["to"]) == set(range(20))
+    assert not big["few"] and big["to"] == [0, 1, 2, 3, 4] and big["s"] == pytest.approx(0.3) and big["len"] == 4.5
