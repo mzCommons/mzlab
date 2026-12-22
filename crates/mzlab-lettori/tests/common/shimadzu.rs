@@ -31,8 +31,11 @@ pub fn file_property() -> Vec<u8> {
     b
 }
 
-/// `.qgd` records (width of an intensity, SIM, points): `kind` and the point count are at 20 in a full scan and at 24 in a SIM record.
-fn scans(weights: &[(u16, bool, &[(u16, u64)])]) -> (Vec<u8>, Vec<u32>) {
+/// A `.qgd` record: width of an intensity, SIM, points.
+type GcRecord<'a> = (u16, bool, &'a [(u16, u64)]);
+
+/// The records as the stream and its index: `kind` and the point count are at 20 in a full scan and at 24 in a SIM record.
+fn scans(weights: &[GcRecord]) -> (Vec<u8>, Vec<u32>) {
     let mut raw = Vec::new();
     let mut off = Vec::new();
     for (w, sim, pts) in weights {
@@ -78,8 +81,7 @@ fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
             ]
         })
         .collect();
-    let mut def: Vec<(u16, bool, &[(u16, u64)])> =
-        spec.iter().map(|s| (2u16, false, s.as_slice())).collect();
+    let mut def: Vec<GcRecord> = spec.iter().map(|s| (2u16, false, s.as_slice())).collect();
     def.extend((0..5).map(|_| (2u16, true, sim)));
     let (raw, off) = scans(&def);
     let tic: Vec<u64> = spec
