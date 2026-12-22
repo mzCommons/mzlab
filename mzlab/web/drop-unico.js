@@ -19,7 +19,7 @@ const DROP = (() => {
   const keep = (/** @type {DataTransfer} */ dt) => { for (const i of [...dt.items || []]) { const n = i.kind === "file" && /\.wiff(\.scan)?$/i.test((i.getAsFile() || { name: "" }).name) && /** @type {any} */ (i).getAsFileSystemHandle ? i : null; if (n) /** @type {any} */ (n).getAsFileSystemHandle().then((/** @type {any} */ h) => { if (h) handles.set(h.name.toLowerCase(), h); }, () => {}); } };
   /** @type {((state: string, held?: boolean) => void) | null} */ let overlay = null;
   /** @type {((on: boolean) => void) | null} */ let active = null;
-  let state = "";
+  let state = "", nativeDrag = false;
   /** @param {string} next @param {boolean} [held] the app's native drag: no dragover keeps it, only drag-leave or the drop ends it */
   const show = (next, held = false) => {
     if (overlay) overlay(next, held);
@@ -27,7 +27,7 @@ const DROP = (() => {
       if (state === "none") window.toast(I18N.t("drop.all.none"));
       state = "";
     });
-    state = next;
+    state = next; nativeDrag = held;
   };
   // a local target only drops its own state: the page-wide overlay stays up between two parts of the window
   const release = () => { if (active) active(false); active = null; };
@@ -91,5 +91,5 @@ const DROP = (() => {
   addEventListener("dragleave", e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) reset(); });
   addEventListener("dragend", reset);
   addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
-  return { has, target, handles, keep, hint, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state); } };
+  return { has, target, handles, keep, hint, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
 })();

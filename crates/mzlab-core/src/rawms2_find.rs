@@ -192,6 +192,14 @@ struct Hit {
 const NEAR_MIN: f64 = 0.05;
 /// Two precursors this close (Da) are the same ion fragmented twice, not a second ion.
 const SAME_ION: f64 = 0.02;
+/// Where the losses of a scan are counted from: its precursor, NaN for a DIA window (its centre is no ion).
+fn loss_origin(s: &crate::idxread::Scan) -> f64 {
+    match s.wide_window() {
+        Some(_) => f64::NAN,
+        None => s.ion(f64::NAN),
+    }
+}
+
 /// The isolation half-width assumed (Da) for a scan whose file gives none; the same as `rawms2_checks`.
 const ASSUMED_HALF: f64 = crate::rawms2_checks::ASSUMED_HALF;
 
@@ -274,17 +282,16 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
         g.tol = tol_used(ask, an);
         let tol = g.tol.tol;
         let mut lut = vec![u32::MAX; ar.rt.len()];
-        let mut pos: Vec<usize> = Vec::new();
-        let mut prec: Vec<f64> = Vec::new();
+        let (mut pos, mut prec, mut from) = (Vec::<usize>::new(), Vec::new(), Vec::<f64>::new());
         for (j, &t) in ar.rt.iter().enumerate() {
-            let p = scans
-                .get(ar.scan_ids[j] as usize)
-                .map_or(f64::NAN, |s| s.ion(f64::NAN));
+            let s = scans.get(ar.scan_ids[j] as usize);
+            let p = s.map_or(f64::NAN, |s| s.ion(f64::NAN));
             g.n_no_precursor += usize::from(!p.is_finite());
             if ask.rt.is_none_or(|(a, b)| t >= a && t <= b) {
                 lut[j] = pos.len() as u32;
                 pos.push(j);
                 prec.push(p);
+                from.push(s.map_or(f64::NAN, loss_origin));
             }
         }
         let targets: Vec<(bool, f64)> = fd.targets().collect();
@@ -295,7 +302,7 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
             self.idx.each_peak_for(si, &lut, |c, mz, y| {
                 base[c] = base[c].max(y);
                 for (t, &(is_loss, v)) in targets.iter().enumerate() {
-                    let want = if is_loss { prec[c] - v } else { v };
+                    let want = if is_loss { from[c] - v } else { v };
                     if want.is_finite() && (mz - want).abs() <= tol.at(want) {
                         let b = &mut best[c * nt + t];
                         if b.is_none_or(|o| y > o.y) {

@@ -226,16 +226,22 @@ impl Ctx<'_> {
 
     fn feature(&self, f: usize) -> Value {
         let (a, q) = (&self.inp.matrix[f], &self.bf.rows[f]);
-        let top_i = self.tr.iter().copied().fold(self.tr[0], |b, i| if a[i] > a[b] { i } else { b });
-        let top = a[top_i];
-        let y: Vec<f64> = self.cols_at.iter().map(|c| mean(&c.iter().map(|&i| a[i]).collect::<Vec<_>>())).collect();
-        let rho = spearman(&self.ser, &y);
-        let rg: Vec<f64> = self.replicates(top_i).iter().map(|&i| a[i]).collect();
+        let finite = |cols: &[usize]| cols.iter().map(|&i| a[i]).filter(|v| v.is_finite()).collect::<Vec<_>>();
+        let mut treated = self.tr.iter().copied().filter(|&i| a[i].is_finite());
+        let n_treated = treated.clone().count();
+        let top_i = treated.next().map(|first| treated.fold(first, |b,i| if a[i] > a[b] {i} else {b}));
+        let top = top_i.map_or(f64::NAN, |i| a[i]);
+        let (times,y): (Vec<_>,Vec<_>) = self.ser.iter().zip(&self.cols_at).filter_map(|(&t,c)| {
+            let v = finite(c);
+            (!v.is_empty()).then(|| (t, mean(&v)))
+        }).unzip();
+        let rho = spearman(&times, &y);
+        let rg = top_i.map(|i| finite(&self.replicates(i))).unwrap_or_default();
         let m = mean(&rg);
         let pc = self.row_pc.as_ref().map_or(self.pseudo, |v| v[f]);
         let absent = q.blank <= pc;
         let kept = self.bf.kept.contains(&f);
-        let reason = if kept {
+        let reason = if !q.blank.is_finite() { "missing_reference" } else if top_i.is_none() { "missing_treated" } else if kept {
             if absent { "absent_in_reference" } else { "above_threshold" }
         } else if top <= 0.0 {
             "no_signal"
@@ -250,11 +256,11 @@ impl Ctx<'_> {
             (ss / (rg.len() - 1) as f64).sqrt() / m * 100.0
         });
         let sh = shape(&y, rho, pc, self.o.rho_min, self.o.drop);
-        Obj::new().n("ref_level", q.blank).n("threshold", q.threshold).n("treated_max", top).i("max_file", top_i as i64)
+        Obj::new().n("ref_level", q.blank).n("threshold", q.threshold).n("treated_max", top).put("max_file", top_i.map_or(Value::Null, |i| int(i as i64)))
             .put("ratio", opt((q.blank != 0.0).then(|| top / q.blank))).n("log2fc", libm::log2((top + pc) / (q.blank + pc)))
-            .b("absent_in_reference", absent).i("n_above", q.n_above as i64).i("n_treated", self.tr.len() as i64)
+            .put("absent_in_reference", if q.blank.is_finite() { Value::Bool(absent) } else { Value::Null }).i("n_above", q.n_above as i64).i("n_treated", n_treated as i64)
             .put("shape", sh.map_or(Value::Null, text)).put("rho", opt(rho))
-            .put("t_max", opt((!y.is_empty() && ytop > 0.0).then(|| self.ser[argmax(&y)]))).n("rep_mean", m).put("rep_cv", opt(cv))
+            .put("t_max", opt((!y.is_empty() && ytop > 0.0).then(|| times[argmax(&y)]))).n("rep_mean", m).put("rep_cv", opt(cv))
             .i("rep_n_detected", rg.iter().filter(|&&v| v > 0.0).count() as i64).i("rep_n", rg.len() as i64).b("kept", kept).put("reason", text(reason)).done()
     }
 }

@@ -147,7 +147,7 @@ const DDA = (() => {
         p.duo = null;
         if (s2) closeLater(s2);
       }
-      if (p.dda != null && !p.extra) { const s1 = byId(p.dda); if (s1) s1.duo = null; }
+      if (p.dda != null && !p.extra) { const s1 = byId(p.dda); if (s1) { s1.duo = null; ctl(/** @type {Pannello} */ (s1)); } }
     } catch (e) { console.info("DDA close", e); }
   }
 

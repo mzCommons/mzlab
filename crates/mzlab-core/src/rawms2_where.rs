@@ -94,7 +94,7 @@ impl<R: ReadAt> Routes<R> {
         Ok(answer(mz, &tol, &t, &ms2))
     }
 
-    /// The MS2 scans whose precursor is within `half` of `mz`: their number, first RT and the one nearest to `apex` (RT, precursor; the first without an apex).
+    /// The MS2 scans whose precursor is within `half` of `mz`, or whose DIA window holds it: their number, first RT and the one nearest to `apex` (RT, precursor; the first without an apex).
     fn ms2_near(&mut self, mz: f64, half: f64, apex: Option<f64>) -> Result<Ms2> {
         let mut o = Ms2 {
             n: 0,
@@ -106,10 +106,15 @@ impl<R: ReadAt> Routes<R> {
         };
         let (ar, scans) = self.idx.arrays_scans(si)?;
         for (j, &t) in ar.rt.iter().enumerate() {
-            let p = scans
-                .get(ar.scan_ids[j] as usize)
-                .map_or(f64::NAN, |s| s.ion(f64::NAN));
-            if !p.is_finite() || (p - mz).abs() > half {
+            let Some(s) = scans.get(ar.scan_ids[j] as usize) else {
+                continue;
+            };
+            let p = s.ion(f64::NAN);
+            let fragmented = match s.wide_window() {
+                Some((a, b)) => mz >= a && mz <= b,
+                None => (p - mz).abs() <= half,
+            };
+            if !p.is_finite() || !fragmented {
                 continue;
             }
             o.n += 1;
