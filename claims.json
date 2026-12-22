@@ -188,6 +188,19 @@
     ],
     "seen": 1797932640
   },
+  "OPEN-PANELS": {
+    "branch": "codex/panels-keys",
+    "created": 1797932751,
+    "expires": 1797947151,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py",
+      "tests_e2e/e2e_scan_provvisorio.py"
+    ],
+    "seen": 1797932751
+  },
   "PFAS-EVIDENCE-FORMULA": {
     "branch": "claude/pfas-formula-179793194719948",
     "checkout": "90cf7d20ff114120b892a0534713981e",
