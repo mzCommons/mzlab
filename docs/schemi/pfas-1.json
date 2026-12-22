@@ -38,10 +38,22 @@
           "id": {"type": "string"},
           "mz": {"type": "number"},
           "rt": {"type": "number"},
-          "formula": {"type": ["string", "null"], "description": "The candidate formula; null when no formula passes."},
+          "formula": {"type": ["string", "null"], "description": "The candidate formula; null when no formula passes or the ion may be a labelled standard."},
           "formula_ppm": {"type": "number"},
           "rdb": {"type": "number", "description": "Rings and double bonds of the candidate formula."},
           "candidates": {"type": "integer", "description": "How many formulas passed the filter."},
+          "labelled": {
+            "type": "object",
+            "description": "Present when the ion may be an internal standard labelled with 13C; `formula` is then null.",
+            "required": ["evidence", "instead_of"],
+            "properties": {
+              "evidence": {"type": "array", "minItems": 1, "items": {"enum": ["native", "loss_13CO2"]}, "description": "native: the unlabelled compound is at the same RT. loss_13CO2: the MS2 loses more 13CO2 than CO2."},
+              "n13c": {"type": "integer", "description": "How many 13C make the difference from the unlabelled compound."},
+              "formula": {"type": "string", "description": "The formula of the unlabelled compound with those 13C, such as [13C]4C4F15O2."},
+              "native": {"type": "object", "required": ["id", "mz", "formula"], "properties": {"id": {"type": "string"}, "mz": {"type": "number"}, "formula": {"type": "string"}}},
+              "instead_of": {"type": ["string", "null"], "description": "The unlabelled formula the search gives to this m/z, not used."}
+            }
+          },
           "carbons": {"type": "integer"},
           "mc": {"type": "number", "description": "Mass per carbon."},
           "mdc": {"type": "number", "description": "Mass defect per carbon."},

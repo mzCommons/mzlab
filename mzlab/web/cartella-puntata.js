@@ -235,7 +235,8 @@ const CartPunt = (() => {
     if (S.native === null && window.MZLAB_DESKTOP) await loadScript("cartella-puntata-desktop.js");   // the desktop side is not in the start-up list
     if (S.native === null) S.native = (typeof CartPuntDesk !== "undefined" && CartPuntDesk.available()) ? CartPuntDesk : false;
     if (S.native) { await S.native.start(S, render); render(); return CartPuntApri.warm(); }
-    if (supported()) { S.handle = await saved(); if (S.handle) { S.name = S.handle.name; await rescan(); follow(); } }
+    // the read can end after the user has chosen a folder (a slow start): the choice stays
+    if (supported() && !S.gen) { const h = await saved(); if (h && !S.gen) { S.handle = h; S.name = h.name; await rescan(); follow(); } }
     render();
   }
   async function choose() {

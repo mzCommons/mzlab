@@ -45,8 +45,11 @@ fn mzml(dir: &std::path::Path, name: &str, quant: f64, qual: f64) -> String {
     f.display().to_string()
 }
 
-fn files(tag: &str) -> Vec<String> {
-    let d = std::env::temp_dir().join(format!("mzlab_ionratio_{tag}_{}", std::process::id()));
+/// The files of one call, in a folder of its own: the tests run at the same time in one process.
+fn files() -> Vec<String> {
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let d = std::env::temp_dir().join(format!("mzlab_ionratio_table_{}_{n}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     vec![
         mzml(&d, "std1.mzML", 1.0e4, 5.0e3),
@@ -57,7 +60,7 @@ fn files(tag: &str) -> Vec<String> {
 }
 
 fn verdicts(extra: &[&str]) -> Vec<(String, String)> {
-    let f = files("table");
+    let f = files();
     let d = std::path::Path::new(&f[0]).parent().unwrap().to_path_buf();
     let w = d.join("w.json");
     let win = |file: usize, tr: usize| {

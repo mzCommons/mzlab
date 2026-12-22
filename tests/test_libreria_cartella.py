@@ -127,6 +127,25 @@ const s = await C.scan(d, null); return { v: s.voci.map(v => [v.nome, v.stato]),
     assert all(v[1] != "pronta" for v in r["v"]), r
 
 
+def test_an_install_record_lost_or_left_behind_is_rebuilt_from_the_catalog():
+    """A tab closed between the swap of the file and the write of its record: the library is whole, and it works offline and can be updated again."""
+    r = run(FAKE + """
+const bytes = "MZLB" + "x".repeat(40), sha = await C.sha256Of(new Blob([bytes])), old = JSON.stringify({ id: "p", version: "1", sha256: "aa", size: 9, mtime: 5 });
+const pkg = { id: "p", version: "2", polarity: 1, spectra: 7, peaks: 8, sha256: "slim", size: 20, full: { size: 44, sha256: sha } }, cat = { libraries: [pkg] };
+const seen = async (side, c = cat, body = bytes) => {
+  const d = mk({ "p.mzlib": F(body), ...(side == null ? {} : { ".mzlab/p.mzlib.pkg.json": F(side) }) });
+  const v = (await C.scan(d, c)).voci[0], kept = d.files[".mzlab/p.mzlib.pkg.json"], again = (await C.scan(d, null)).voci[0];
+  return [v.stato, v.versione || null, v.info && v.info.pos, kept ? new TextDecoder().decode(kept.data).includes(sha) : false, again.stato, again.versione || null];
+};
+return { behind: await seen(old), lost: await seen(null), broken: await seen('{"id":"p","ver'), nocat: await seen(old, null),
+  other: await seen(old, cat, bytes.slice(0, -1) + "y"), mine: await seen(null, cat, bytes.slice(0, -1) + "y"), cut: await seen(null, cat, bytes.slice(0, 40)) };""")
+    whole = ["pronta", "2", 7, True, "pronta", "2"]
+    assert r["behind"] == r["lost"] == r["broken"] == whole, r
+    # no catalog, or other bytes: nothing is claimed
+    assert r["nocat"][0] == r["other"][0] == "danneggiata" and not r["other"][3], r
+    assert r["mine"][:4] == ["pronta", None, 0, False] and r["cut"][:4] == ["pronta", None, 0, False], r
+
+
 def test_the_import_refuses_a_sidecar_over_the_reader_cap_before_writing():
     """The worker needs a browser to run: check the cap is exported (16 MiB) and the refusal comes before the first write of the import."""
     assert run("return C.MAX_SIDE") == 16 << 20

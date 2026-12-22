@@ -52,6 +52,13 @@ const CARTELLA_SWAP = {
     await this.drop(dt, keep); await this.drop(df, from);
   },
 };
+// The install record of a package is lost, broken or still the one of the file before (stopped between the swap and its write): the catalog entry `e` knows the
+// file by its hash. Returns the record as `libreria-scarica.js` writes it, null when the file is not the one of the catalog.
+async function CARTELLA_RECORD(/** @type {LibPkg | undefined} */ e, /** @type {{ size: number, mtime: number }} */ f, /** @type {() => Promise<string>} */ sha) {
+  if (!e || f.size !== (e.full || e).size || (await sha()) !== e.sha256) return null;
+  return { id: e.id, version: e.version, sha256: e.sha256, size: f.size, mtime: f.mtime,
+    info: { n: e.spectra, pos: e.polarity === 1 ? e.spectra : 0, neg: e.polarity === -1 ? e.spectra : 0, dropped: 0, peaks: e.peaks, date: f.mtime } };
+}
 const CARTELLA = (() => {
   const META = ".mzlab", SRC = /\.(msp|msl|mgf|json|jsonl|ndjson)$/i, STATI = ["pronta", "da_indicizzare", "aggiornamento", "danneggiata"];
 
@@ -223,8 +230,8 @@ const CARTELLA = (() => {
         seen.add(f.name);
         voci.push({ nome: f.name, tipo: "sorgente", id: idOf(f.name), size: f.size, mtime: f.mtime, stato: st.stato, info: st.stato === "pronta" || st.stato === "danneggiata" ? meta && meta.info : null });
       } else if (/\.mzlib$/i.test(f.name)) {
-        const side = await readJson(dir, META + "/" + f.name + ".pkg.json", okPkg), file = await dir.file(f.name), head = await readHead(file);
-        const st = await statoPacchetto(f, side, side && catBy.get(side.id), !!head, () => sha256Of(file));
+        const file = await dir.file(f.name), head = await readHead(file), sha = () => sha256Of(file); let side = await readJson(dir, META + "/" + f.name + ".pkg.json", okPkg), st = await statoPacchetto(f, side, side && catBy.get(side.id), !!head, sha);
+        const whole = head && (!side || st.stato === "danneggiata") && await CARTELLA_RECORD(catBy.get(stem(f.name)), f, sha); if (whole) { side = whole; st = { stato: "pronta", mtime: f.mtime, nuova: undefined }; }
         if (st.mtime != null && side) { side.mtime = st.mtime; await dir.write(META + "/" + f.name + ".pkg.json", JSON.stringify(side)); }
         voci.push({ nome: f.name, tipo: "pacchetto", id: idOf(f.name), size: f.size, mtime: f.mtime, stato: st.stato, versione: side && side.version, nuova: st.nuova, info: st.stato === "pronta" || st.stato === "aggiornamento" ? (side && side.info) || (head && { n: head.n, pos: 0, neg: 0, dropped: 0, peaks: head.peaks }) : null });
         seen.add(f.name);
