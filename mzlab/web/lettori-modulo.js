@@ -51,9 +51,7 @@ const LETTORI_MOD = {
   missing: /** @type {Map<string, number>} */ (new Map()),
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
-  causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
-  /** keeps what the conversion of `blob` lost under its name in the list; a whole copy opened under the same name clears what the damaged one left */
-  note: noteLoss,
+  note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
@@ -141,6 +139,7 @@ function carryLoss(/** @type {Blob} */ out, /** @type {any} */ r) {
   for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabRead: r.done || 0, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
 }
 
+/** keeps what the conversion of `blob` lost under its name in the list; a whole copy opened under the same name clears what the damaged one left */
 function noteLoss(/** @type {string} */ name, /** @type {any} */ blob) {
   for (const [map, v] of /** @type {[Map<string, any>, any][]} */ ([[LETTORI_MOD.missing, blob.mzlabMissing], [LETTORI_MOD.read, blob.mzlabRead], [LETTORI_MOD.report, blob.mzlabReport], [LETTORI_MOD.causes, blob.mzlabCause]])) if (v) map.set(name, v); else map.delete(name);
 }

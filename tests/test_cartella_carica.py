@@ -1,6 +1,7 @@
 """Pure parts of the folder loading (mzlab/web/cartella-carica.js, run by node): folder of a file, compatible files, wiff pairing inside the same
 folder, equal names in different folders and the recursive reading of dropped entries (simulated, in batches)."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -24,6 +25,14 @@ def test_dir_of_a_file_chosen_alone_and_of_a_folder():
 def test_split_keeps_compatible_files_and_counts_the_others():
     r = run("(()=>{const s=c.split([F('a.mzML','t/'),F('b.dam','t/'),F('c.wiff','t/'),F('c.wiff.scan','t/'),F('d.raw','t/'),F('notes.txt','t/'),F('e.d','t/'),F('.hid.mzML','t/'),F('x.mzML','t/.cache/')]);return [s.ok.map(f=>f.name),s.ignored.length]})()")
     assert r == [["a.mzML", "b.dam", "c.wiff", "c.wiff.scan", "d.raw"], 3]   # notes.txt is a tool by-product: not counted
+
+def test_a_folder_keeps_every_single_file_format_of_the_readers():
+    """An extension a readers family opens alone (`soloModulo` in lettori-famiglie.js) is never counted as «format not recognized» in an opened folder."""
+    table = (JS.parent / "lettori-famiglie.js").read_text(encoding="utf-8")
+    exts = {e for m in re.findall(r"soloModulo: \[([^\]]*)\]", table) for e in re.findall(r'"(\.\w+)"', m)} - {".d", ".meth"}
+    assert {".mzpeak", ".mzmlb", ".lcd"} <= exts, exts
+    files = ",".join(f"F('a{e}','t/')" for e in sorted(exts))
+    assert run(f"c.split([{files}]).ignored.map(f=>f.name)") == []
 
 
 def test_tool_byproducts_are_skipped_silently():
