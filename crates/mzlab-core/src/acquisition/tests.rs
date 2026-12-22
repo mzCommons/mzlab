@@ -170,3 +170,19 @@ fn a_dense_dda_run_is_dda_by_the_flag_and_dia_without_it() {
         Some(("DIA", "tiled_windows_cycling"))
     );
 }
+
+/// A file cut to one or two cycles is what it was cut from: wide windows that tile the range, or one as wide as MSe, are no DDA.
+#[test]
+fn a_short_excerpt_of_a_wide_window_run_is_dia() {
+    let dia = Some(("DIA", "wide_windows_cycling"));
+    let swath: Vec<f64> = (0..20).map(|i| 412.0 + 24.0 * i as f64).collect();
+    for cycles in [1, 2] {
+        assert_eq!(kind(true, &cycle(&swath, 25.0, cycles, true)), dia);
+        assert_eq!(kind(true, &cycle(&[600.0], 1100.0, cycles, true)), dia);
+    }
+    // 5 m/z windows whose edges are rounded in the file
+    assert_eq!(kind(true, &cycle(&[402.5, 460.0], 4.9999, 4, true)), dia);
+    // a few wide-ish picks far apart stay DDA
+    let picks = cycle(&[301.1, 455.3, 512.8], 8.0, 1, true);
+    assert_eq!(kind(true, &picks), Some(("DDA", "tied_to_survey")));
+}

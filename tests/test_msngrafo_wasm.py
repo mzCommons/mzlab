@@ -66,6 +66,12 @@ def test_complete_adds_the_view_with_the_same_bytes_in_cli_and_wasm(pkg, tmp_pat
     assert r.returncode != 0 and "err.msngrafo.badGraph" in r.stderr
 
 
+def test_the_atoms_behind_the_peaks_are_the_same_bytes(pkg):
+    fixture = ROOT / "tests" / "data" / "frag_atoms" / "analog.json"     # the command line and the app are checked on the same file, in Rust
+    got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), str(fixture), "atoms").stdout
+    assert got == json.loads(fixture.read_text(encoding="utf-8"))["answer"]
+
+
 def test_a_bad_number_is_a_keyed_error(pkg):
     r = subprocess.run(["node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), "ppm_formula=abc"], capture_output=True, encoding="utf-8")
     assert r.returncode != 0 and "err.request.badNumber" in r.stderr

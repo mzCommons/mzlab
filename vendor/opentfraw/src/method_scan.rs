@@ -55,17 +55,28 @@ impl MethodScan {
 
     /// `+ c EI Full ms [50.000-500.000]`: the filter of msconvert for a centroid full scan. Without an ionization line the field is left out.
     pub fn filter(&self) -> String {
+        self.text(3)
+    }
+
+    fn text(&self, decimals: usize) -> String {
         let ion = self
             .ionization
             .as_deref()
             .map(|i| format!("{i} "))
             .unwrap_or_default();
         format!(
-            "{} c {ion}Full ms [{:.3}-{:.3}]",
+            "{} c {ion}Full ms [{:.decimals$}-{:.decimals$}]",
             self.polarity.symbol(),
             self.start_mass,
             self.end_mass
         )
+    }
+}
+
+impl MethodScan {
+    /// `{0,0} + c EI Full ms [50.00-500.00]`: the filter msconvert shows for a single quadrupole (ISQ): segment and event first, two decimals.
+    pub fn single_quad_filter(&self, segment: u16, event: u16) -> String {
+        format!("{{{segment},{event}}} {}", self.text(2))
     }
 }
 
@@ -80,6 +91,10 @@ mod tests {
         let s = MethodScan::parse(METHOD).expect("one scan");
         assert_eq!(s.polarity, Polarity::Positive);
         assert_eq!(s.filter(), "+ c EI Full ms [50.000-500.000]");
+        assert_eq!(
+            s.single_quad_filter(0, 1),
+            "{0,1} + c EI Full ms [50.00-500.00]"
+        );
     }
 
     #[test]

@@ -164,3 +164,36 @@ fn the_index_of_a_file_gives_the_bytes_of_the_mzml() {
     };
     assert_eq!(get(&m, "s.mzML"), get(&ix, "s.mzidx"));
 }
+
+/// A table is sorted by m/z: over the limit the rows kept are the largest of any sample, in table order, and each keeps its own MS2.
+#[test]
+fn a_long_table_keeps_its_largest_ions_and_says_how_many_rows_it_has() {
+    let table = "id,mz,rt,datafile:a:area,datafile:b:area\n1,150.1234,1.0,5,9\n2,301.1234,3.0,,700\n3,350.4321,3.0,10,\n4,412.9664,5.0,900,1\n";
+    let m = mzml();
+    let run = |table: &str, max: f64| {
+        let p = [("max_features".to_string(), mzlab_core::jsonb::num(max))];
+        let t = pfas_text(&p, table.as_bytes(), &[("s.mzML", &m)], usize::MAX).unwrap();
+        parse(t.as_bytes()).unwrap()
+    };
+    let ids = |d: &Value| -> Vec<String> {
+        let rows = d.get("features").unwrap().arr();
+        rows.iter()
+            .map(|r| r.get("id").and_then(Value::str).unwrap().to_string())
+            .collect()
+    };
+    let d = run(table, 2.0);
+    assert_eq!(
+        (ids(&d), f(&d, "table_features")),
+        (vec!["2".into(), "4".into()], 4.0)
+    );
+    let rows = d.get("features").unwrap().arr();
+    assert!(rows[0].get("ms2").unwrap().is_null());
+    assert_eq!(f(rows[1].get("ms2").unwrap(), "evidence"), 6.0);
+    assert_eq!(
+        ids(&run(table, 4.0)).len(),
+        4,
+        "a table within the limit is whole"
+    );
+    let bare = "id,mz,rt\n1,150.1234,1.0\n2,301.1234,3.0\n3,412.9664,5.0\n";
+    assert_eq!(ids(&run(bare, 2.0)), ["1", "2"], "no area: the first rows");
+}
