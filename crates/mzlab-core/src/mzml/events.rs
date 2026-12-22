@@ -8,7 +8,7 @@ use super::{attrs, build, get, xml_error, Item, FEWER};
 use crate::error::{Error, Result};
 use crate::readers::Losses;
 use crate::spechead::{self, tags::local, Head};
-use quick_xml::events::Event;
+use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use std::io::Read;
 
@@ -39,6 +39,13 @@ struct Items<'a> {
     closed: bool,
     /// The first broken place outside the items.
     outside: Option<Error>,
+    /// Items the lists declare and items met: a file that declares some and shows none was not understood.
+    declared: usize,
+    met: usize,
+    /// The spectra the list declares, and whether the document opens.
+    spec_declared: usize,
+    opened: bool,
+    in_analyzer: bool,
 }
 
 impl Items<'_> {
@@ -123,6 +130,79 @@ impl Items<'_> {
         self.levels.push(id, level);
         Ok(())
     }
+
+    /// A start tag, `empty` when it closes itself. `false` when it is a broken place.
+    fn start(&mut self, e: &BytesStart, empty: bool) -> Result<bool> {
+        let name = local(e.local_name().into_inner());
+        let (a, bad) = attrs(e);
+        let item = matches!(name, "spectrum" | "chromatogram");
+        match name {
+            TORN => {
+                self.torn(xml_error("broken tag"));
+                return Ok(false);
+            }
+            "mzML" => self.opened = true,
+            "analyzer" if !empty => self.in_analyzer = true,
+            "cvParam" if self.in_analyzer => self.out.item(
+                Item::Analyzer(get(&a, "name").unwrap_or("").to_string()),
+                self.f,
+            )?,
+            "spectrumList" | "chromatogramList" => {
+                let c = list_count(&a);
+                self.declared += c;
+                // the first list, as in the scan table: a second one is a copy of a damaged file
+                if name == "spectrumList" && self.spec_declared == 0 {
+                    self.spec_declared = c;
+                }
+            }
+            _ if item => {
+                self.met += 1;
+                self.open(name == "chromatogram")?;
+            }
+            _ => {}
+        }
+        if !self.skipping {
+            self.rd.start(name, &a, empty && !item);
+        }
+        // `<spectrum .../>` is a whole item with nothing in it
+        if item && empty {
+            self.end(name)?;
+        }
+        // a tag whose attributes do not read is broken as a cut one is
+        if bad {
+            self.torn(xml_error("broken attribute"));
+        }
+        Ok(true)
+    }
+
+    /// The end of the file: what it lost.
+    fn losses(self) -> Result<Losses> {
+        if self.met == 0 && self.declared > 0 {
+            return Err(Error::new("err.file.mzmlNoItems").with("count", self.declared));
+        }
+        // a broken place outside the items, or an end that is missing with every declared spectrum read: something of the file is lost, and it is told
+        let cut = self.opened && !self.closed && self.read >= self.spec_declared;
+        if self.outside.is_some() || cut {
+            // with no item at all there is nothing to open
+            if let Some(e) = self.outside.filter(|_| self.met == 0) {
+                return Err(e);
+            }
+            self.out
+                .item(Item::Damaged { chromatogram: true }, self.f)?;
+        }
+        let cause = if self.closed {
+            FEWER
+        } else {
+            crate::readers::TRUNCATED
+        };
+        Ok(Losses::of(self.spec_declared, self.read, cause))
+    }
+}
+
+/// After a broken place the reader keeps the broken element open: end tags are not matched from here on.
+fn unmatched<R>(xml: &mut Reader<R>) {
+    xml.config_mut().check_end_names = false;
+    xml.config_mut().allow_unmatched_ends = true;
 }
 
 pub(super) fn parse_loop<R: Read>(
@@ -145,13 +225,13 @@ pub(super) fn parse_loop<R: Read>(
         skipping: false,
         closed: false,
         outside: None,
+        declared: 0,
+        met: 0,
+        spec_declared: 0,
+        opened: false,
+        in_analyzer: false,
     };
     it.rd.keep_binary = true;
-    let mut in_analyzer = false;
-    // items the lists declare and the items met: a file that declares some and shows none was not understood
-    let (mut declared, mut met) = (0usize, 0usize);
-    // the spectra the list declares, and whether the document opens and closes
-    let (mut spec_declared, mut opened) = (0usize, false);
     loop {
         let at = xml.buffer_position();
         let ev = match xml.read_event_into(&mut buf) {
@@ -161,9 +241,7 @@ pub(super) fn parse_loop<R: Read>(
             Err(e @ quick_xml::Error::Io(_)) => return Err(xml_error(e)),
             Err(e) if xml.buffer_position() > at => {
                 it.torn(xml_error(e));
-                // the reader keeps the broken element open: end tags are not matched from here on
-                xml.config_mut().check_end_names = false;
-                xml.config_mut().allow_unmatched_ends = true;
+                unmatched(&mut xml);
                 buf.clear();
                 continue;
             }
@@ -172,48 +250,8 @@ pub(super) fn parse_loop<R: Read>(
         match ev {
             Event::Eof => break,
             Event::Start(ref e) | Event::Empty(ref e) => {
-                let empty = matches!(ev, Event::Empty(_));
-                let name = local(e.local_name().into_inner());
-                let (a, bad) = attrs(e);
-                let item = matches!(name, "spectrum" | "chromatogram");
-                match name {
-                    TORN => {
-                        it.torn(xml_error("broken tag"));
-                        xml.config_mut().check_end_names = false;
-                        xml.config_mut().allow_unmatched_ends = true;
-                        buf.clear();
-                        continue;
-                    }
-                    "mzML" => opened = true,
-                    "analyzer" if !empty => in_analyzer = true,
-                    "cvParam" if in_analyzer => it.out.item(
-                        Item::Analyzer(get(&a, "name").unwrap_or("").to_string()),
-                        it.f,
-                    )?,
-                    "spectrumList" | "chromatogramList" => {
-                        let c = list_count(&a);
-                        declared += c;
-                        // the first list, as in the scan table: a second one is a copy of a damaged file
-                        if name == "spectrumList" && spec_declared == 0 {
-                            spec_declared = c;
-                        }
-                    }
-                    _ if item => {
-                        met += 1;
-                        it.open(name == "chromatogram")?;
-                    }
-                    _ => {}
-                }
-                if !it.skipping {
-                    it.rd.start(name, &a, empty && !item);
-                }
-                // `<spectrum .../>` is a whole item with nothing in it
-                if item && empty {
-                    it.end(name)?;
-                }
-                // a tag whose attributes do not read is broken as a cut one is
-                if bad {
-                    it.torn(xml_error("broken attribute"));
+                if !it.start(e, matches!(ev, Event::Empty(_)))? {
+                    unmatched(&mut xml);
                 }
             }
             Event::Text(ref t) if it.rd.in_binary() => {
@@ -228,7 +266,7 @@ pub(super) fn parse_loop<R: Read>(
             Event::End(ref e) => {
                 let name = local(e.local_name().into_inner());
                 match name {
-                    "analyzer" => in_analyzer = false,
+                    "analyzer" => it.in_analyzer = false,
                     "mzML" => it.closed = true,
                     _ => {}
                 }
@@ -238,21 +276,5 @@ pub(super) fn parse_loop<R: Read>(
         }
         buf.clear();
     }
-    if met == 0 && declared > 0 {
-        return Err(Error::new("err.file.mzmlNoItems").with("count", declared));
-    }
-    // a broken place outside the items, or an end that is missing with every declared spectrum read: something of the file is lost, and it is told
-    if it.outside.is_some() || (opened && !it.closed && it.read >= spec_declared) {
-        // with no item at all there is nothing to open
-        if let Some(e) = it.outside.filter(|_| met == 0) {
-            return Err(e);
-        }
-        it.out.item(Item::Damaged { chromatogram: true }, it.f)?;
-    }
-    let cause = if it.closed {
-        FEWER
-    } else {
-        crate::readers::TRUNCATED
-    };
-    Ok(Losses::of(spec_declared, it.read, cause))
+    it.losses()
 }
