@@ -116,6 +116,8 @@ Total size is $40 + \sum_{e=0}^{N_{\text{entries}}-1} \text{sizeof}(\text{Entry}
 | `+40` | `u32` | `window_s` | MRM detection window in seconds (e.g. `60`, `120`, `180`, `360`). |
 | `+44` | `f64` | `target_scan_time_s` | Target cycle time in seconds (e.g. `1.0`). |
 
+`sMRMEX` (44 bytes): `+36` `u32` = `1` when each transition has its own window, `+40` `u32` = default window (s). The windows are in `MassRangeExEx/MassRangeExEx` (`wiff-variants.md`).
+
 ---
 
 ## 3. Instrument Status Streams, Analog Logs & HPLC Gradients

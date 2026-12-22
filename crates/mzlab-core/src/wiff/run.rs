@@ -42,7 +42,7 @@ impl Wiff {
             if let Some(ce) = t.ce.map(f64::abs).filter(|c| *c > 0.0) {
                 id += &format!(" ce={ce}");
             }
-            match self.experiments.get(e).and_then(|x| x.window_s) {
+            match t.window_s {
                 Some(w) => id += &format!(" rt={} window={w}", t.dwell),
                 None => id += &format!(" dwell={}", t.dwell),
             }
@@ -156,7 +156,7 @@ impl Wiff {
             } else if let Some(v) =
                 blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
             {
-                blocks.add_dense(i, r, v);
+                blocks.add_cycle(i, r, v.len(), super::chromatograms::nonzero(v));
             }
         }
         tally.check()?;
@@ -248,7 +248,7 @@ impl Wiff {
             }
             if let Some(v) = blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
             {
-                blocks.add_dense(i, r, v);
+                blocks.add_cycle(i, r, v.len(), super::chromatograms::nonzero(v));
             }
         }
         let cycles = blocks.cycles;
@@ -340,26 +340,6 @@ fn dense_mrm<R: ReadAt>(
     } else {
         Mrm::Damaged
     })
-}
-
-/// A dense MRM block: a point of the TIC of its experiment and one of each of its transitions.
-#[cfg(not(feature = "estesi"))]
-impl Blocks {
-    fn add_dense(&mut self, rec: usize, r: &super::Record, v: Vec<f64>) {
-        let Some(e) = self.experiments.get_mut(r.experiment) else {
-            return;
-        };
-        if e.cols.len() < v.len() {
-            e.cols.resize_with(v.len(), Default::default);
-        }
-        let mut top = f64::NEG_INFINITY;
-        for (x, col) in v.into_iter().zip(&mut e.cols) {
-            top = top.max(x);
-            col.0.push(r.time_min);
-            col.1.push(x);
-        }
-        self.add_row(rec, r, Some(if top.is_finite() { top } else { 0.0 }));
-    }
 }
 
 /// The point count of the block of `r` as the reader's index takes it (`scan::Block::count`).
