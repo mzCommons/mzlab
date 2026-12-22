@@ -461,7 +461,8 @@ fn place_ion(
     let kept = mono.filter(|&m| plausible_selected_ion(m, target, width, ch));
     let rejected = mono.is_some() && kept.is_none();
     if let (true, [first, .., last]) = (chain, steps) {
-        let fits = |&m: &f64| plausible_selected_ion(m, Some(first.precursor_mz), None, ch);
+        let (t, w) = (Some(first.precursor_mz), first.isolation_width);
+        let fits = |&m: &f64| plausible_selected_ion(m, t, w, ch);
         if let Some(m) = mono.filter(|_| rejected).filter(fits) {
             first.selected_mz = Some(m);
             first.charge = ch;
@@ -1490,17 +1491,19 @@ mod tests {
 
     #[test]
     fn the_trailer_charge_goes_to_the_final_step_unless_its_ion_is_the_first() {
-        let steps = || {
+        let steps = |isolation_width| {
             [800.0, 500.0].map(|precursor_mz| crate::reaction::ReactionInfo {
                 precursor_mz,
+                isolation_width,
                 ..Default::default()
             })
         };
-        let place = |mono| {
-            let mut s = steps();
+        let place_in = |width, mono| {
+            let mut s = steps(width);
             let got = place_ion(&mut s, true, mono, Some(2), Some(500.0), Some(2.0));
             (got, s.map(|r| (r.selected_mz, r.charge)))
         };
+        let place = |mono| place_in(Some(2.0), mono);
         let last = Some(2);
         assert_eq!(
             place(None),
@@ -1520,6 +1523,15 @@ mod tests {
                 [(Some(799.5), last), (None, None)]
             )
         );
+        // above the target of the first step: only its own width says that the ion is inside its window
+        assert_eq!(
+            place(Some(800.5)),
+            (
+                (Some(500.0), None, false),
+                [(Some(800.5), last), (None, None)]
+            )
+        );
+        assert!(place_in(None, Some(800.5)).0 .2);
         // an ion of neither step is dropped and said
         assert!(place(Some(650.0)).0 .2);
     }
