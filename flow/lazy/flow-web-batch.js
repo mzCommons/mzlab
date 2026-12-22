@@ -90,14 +90,15 @@
     const named = (/** @type {any} */ j) => { const f = j.params && j.params.file; return x.S.only.includes(f) ? f : null; };
     const waits = (/** @type {string} */ k) => x.waitingInput.has(k) || x.waitingSource.has(k) || x.waitingProfile.has(k);
     for (const j of jobs) {
-      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
+      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key, params: F.liveJobs.strings(j.params) });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
       if (j.state !== "blocked") continue;
       const key = waits(x.jk(j)) ? "err.flow.input.missing" : "err.flow.unavailable";
       if (j.item) errors.push({ instance: j.instance, file: j.item, error_key: key }); else undone.push({ instance: j.instance, error_key: key });
     }
     const stopped = !!(now && now.cancelled);
     if (err && !errors.length && !stopped) errors.push({ instance: "", file: null, error_key: err.key || "error.featWorker" });
-    const ready = !stopped && !errors.length;
+    // the memory of the alignment is said when it ran, as the CLI does: a step after it can fail (the search of a molecule that is absent)
+    const al = x && x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), ready = !stopped && !!al && jobs.some((/** @type {any} */ j) => j.instance === al.id && (j.state === "done" || j.state === "reused"));
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
@@ -106,7 +107,8 @@
     const p = await kit().getPool(), dir = id + "/run/", out = [];
     const files = [...x.files.values()].filter(f => typeof f.text === "string");
     for (const inst of x.plan.steps) {
-      const key = x.tableKey(inst), from = key ? F.liveJobs.DIR + key + ".mzfeat" : "";
+      const link = base(inst) === "tp.link" && x.keys.get(x.jk({ instance: inst.id, item: null }));      // the same rows with what the TP search says of each
+      const key = link || x.tableKey(inst), from = key ? F.liveJobs.DIR + key + (link ? ".tp.mzfeat" : ".mzfeat") : "";
       if (!key || !await F.liveJobs.has(p, from)) continue;
       await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
       out.push(dir + inst.id + ".mzfeat");
@@ -118,11 +120,12 @@
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
     const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
-    if (!b.begin(k)) return { ...done, record: null };
+    if (!b.begin(k)) return { ...done, record: null, samples: null };
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
-      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...(g.parent ? { "parent.json": g.parent } : {}) }, problems: [], redraw: () => {} };
+      const parents = g.parent ? { "parent.json": g.parent } : {};      // the TP steps read the molecule from `parents`, as the parent card writes it
+      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {} };
       me.S = S;
       /** @type {any} */ let err = null, record = null;
       if (!me.cancelled) try { record = (await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }))?.record; } catch (e) { err = e; }
@@ -130,7 +133,7 @@
       try {
         const again = b.report(k, JSON.stringify(await passOf(x, err)));
         if (again) continue;
-        return { ...(x && !me.cancelled ? await save(x, g.id) : done), record };
+        return { ...(x && !me.cancelled ? await save(x, g.id) : done), record, samples: g.samples };
       } finally { F.live.close(S); }
     }
   };
@@ -150,7 +153,7 @@
           if (me.cancelled) { b.unreached(k); continue; }
           const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
           written.push(...made.paths);
-          groups.push({ group: id, files: made.files, record: made.record });
+          groups.push({ group: id, files: made.files, samples: made.samples, record: made.record });
         }
         const a = await answer(b, written);
         await p.fs.write(OUT + "batch.json", enc(a.json));

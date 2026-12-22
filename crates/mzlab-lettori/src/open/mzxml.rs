@@ -4,27 +4,22 @@
 
 use std::cell::RefCell;
 
-use mzlab_core::error::{Error, Result};
-
-use mzlab_core::idxread::ReadAt;
-use mzlab_core::readers::{
-    damages_one, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO,
-};
-
-use mzlab_core::method::sha1_hex;
-use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-
-use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
-
+use super::cut_end::unclosed;
 use super::mzxml_entry::entry;
+use super::mzxml_header::{self as header, Cabin};
 use super::mzxml_index::{self, Row};
 use super::mzxml_precursors::{ascending, precursors_of};
-use super::mzxml_window::{peak_sums, Window};
-
 use super::mzxml_scan::{self as scan, attr, each, Head, Tag};
-
-use super::mzxml_header::{self as header, Cabin};
+use super::mzxml_window::{peak_sums, Window};
+use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
+use mzlab_core::method::sha1_hex;
+use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
+use mzlab_core::readers::{
+    damages_one, losses_if_cut, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses,
+    Reader, ReaderEntry, Sample, ScanEntry, CONTRATTO,
+};
 
 /// The bytes of the start of the file that `riconosci` looks at.
 const HEAD: usize = 4096;
@@ -239,6 +234,10 @@ impl Reader for MzxmlReader {
             .max(self.discarded)
     }
 
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        losses_if_cut(self.cut, self, c)
+    }
+
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
         self.complete(true)?;
@@ -379,6 +378,8 @@ pub struct MzxmlReader {
     /// The scans the file says it has (`scanCount`, the `<offset>`s of its index) and those the pass left out as damaged, to count those a damaged copy lacks.
     declared: usize,
     discarded: usize,
+    /// The file ends before its root element closes.
+    cut: bool,
     cabin: Cabin,
     sha1: Option<Option<String>>,
     /// The extra of the spectrum `scansione` read last (the writer asks for it right after).
@@ -458,6 +459,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .to_string();
     let dim = m.dim;
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+    let cut = unclosed(&mut *data, dim, "mzXML")?;
     let mzxml_index::Pass {
         rows: righe,
         discarded,
@@ -479,6 +481,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         bpi: Vec::new(),
         declared: indicizzate,
         discarded,
+        cut,
         cabin: Cabin::default(),
         sha1: None,
         last: RefCell::new(None),

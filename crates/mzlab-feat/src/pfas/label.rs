@@ -71,35 +71,78 @@ impl<'a> Partners<'a> {
         tol_ppm: f64,
         formula: &dyn Fn(f64) -> Option<String>,
     ) -> Option<Native> {
+        let mut has_partner = std::collections::HashMap::new();
+        let mut formulas = std::collections::HashMap::new();
+        self.native_memo(
+            (row, mz, rt),
+            tol_ppm,
+            formula,
+            &mut has_partner,
+            &mut formulas,
+        )
+    }
+
+    fn native_memo(
+        &self,
+        (row, mz, rt): (usize, f64, f64),
+        tol_ppm: f64,
+        formula: &dyn Fn(f64) -> Option<String>,
+        has_partner: &mut std::collections::HashMap<usize, bool>,
+        formulas: &mut std::collections::HashMap<usize, Option<String>>,
+    ) -> Option<Native> {
         let (step, tol) = (step(), tol_ppm * 1e-6 * mz);
         let from = mz - f64::from(*N13C.end()) * step - tol;
-        let mut near: Vec<(f64, u32, usize)> = self.by_mz
+        let mut near: Vec<(f64, u32, (f64, f64, usize))> = self.by_mz
             [self.by_mz.partition_point(|x| x.0 < from)..]
             .iter()
             .take_while(|x| x.0 < mz - 1.5 * step)
             .filter(|x| (x.1 - rt).abs() <= RT_TOL)
-            .filter_map(|x| {
+            .filter_map(|&x| {
                 let n = ((mz - x.0) / step).round();
                 let off = (mz - x.0 - n * step).abs();
-                (off <= tol && N13C.contains(&(n as u32))).then_some((off, n as u32, x.2))
+                (off <= tol && N13C.contains(&(n as u32))).then_some((off, n as u32, x))
             })
             .collect();
-        near.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
-        let mut found = near.into_iter().filter_map(|(_, n, at)| {
-            let light = self.by_mz.iter().find(|x| x.2 == at)?;
-            let formula = formula(light.0)?;
-            let c = atoms(&formula, "C");
-            let native = Native {
-                row: at,
-                formula,
-                n,
+        near.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.2 .2.cmp(&b.2 .2)));
+        for (_, n, light) in near {
+            let at = light.2;
+            let Some(f) = formulas
+                .entry(at)
+                .or_insert_with(|| formula(light.0))
+                .clone()
+            else {
+                continue;
             };
-            (c >= n && self.added(row, at, natural(c, n), n)).then_some((native, light))
-        });
-        // of two standards with a different label the lighter is no unlabelled compound of the other: go down to the one without a partner, or say none
-        found
-            .find(|(_, x)| self.native((x.2, x.0, x.1), tol_ppm, formula).is_none())
-            .map(|x| x.0)
+            let c = atoms(&f, "C");
+            if c < n || !self.added(row, at, natural(c, n), n) {
+                continue;
+            }
+            // of two standards with a different label the lighter is no unlabelled compound of the other: go down to the one without a partner, or say none
+            let light_has = match has_partner.get(&at).copied() {
+                Some(v) => v,
+                None => {
+                    let v = self
+                        .native_memo(
+                            (light.2, light.0, light.1),
+                            tol_ppm,
+                            formula,
+                            has_partner,
+                            formulas,
+                        )
+                        .is_some();
+                    has_partner.insert(at, v);
+                    v
+                }
+            };
+            if !light_has {
+                return Some(Native {
+                    row: at,
+                    formula: f,
+                    n,
+                });
+            }
+        }
+        None
     }
 
     fn added(&self, row: usize, light: usize, natural: f64, n: u32) -> bool {
@@ -116,18 +159,54 @@ impl<'a> Partners<'a> {
 /// `C8F15O2` with `n` of its carbons labelled: `[13C]4C4F15O2`.
 pub fn labelled_formula(formula: &str, n: u32) -> String {
     let c = atoms(formula, "C");
-    let head = if c == 1 {
-        "C".to_string()
-    } else {
-        format!("C{c}")
-    };
-    let rest = formula.strip_prefix(&head).unwrap_or(formula);
-    let left = match c.saturating_sub(n) {
+    if n == 0 || c == 0 {
+        return formula.to_string();
+    }
+    let labelled = n.min(c);
+    let left = match c - labelled {
         0 => String::new(),
         1 => "C".to_string(),
         k => format!("C{k}"),
     };
-    format!("[13C]{n}{left}{rest}")
+    let b = formula.as_bytes();
+    let mut rest = String::with_capacity(formula.len());
+    let (mut i, mut replaced) = (0usize, false);
+    while i < b.len() {
+        if b[i] == b'[' {
+            let s = i;
+            i += 1;
+            while i < b.len() && b[i] != b']' {
+                i += 1;
+            }
+            if i < b.len() {
+                i += 1;
+            }
+            rest.push_str(&formula[s..i]);
+            continue;
+        }
+        if !b[i].is_ascii_uppercase() {
+            if let Some(ch) = formula[i..].chars().next() {
+                rest.push(ch);
+                i += ch.len_utf8();
+            }
+            continue;
+        }
+        let s = i;
+        i += 1;
+        while i < b.len() && b[i].is_ascii_lowercase() {
+            i += 1;
+        }
+        let sym = &formula[s..i];
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+        if sym == "C" && !replaced {
+            replaced = true;
+            continue;
+        }
+        rest.push_str(&formula[s..i]);
+    }
+    format!("[13C]{labelled}{left}{rest}")
 }
 
 /// The fields `formula` (null), `candidates` and `labelled` of an ion that may be a labelled standard; `instead_of` is the unlabelled formula the search would give.

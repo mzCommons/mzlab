@@ -128,6 +128,23 @@ function ticSpecHeights(trio = false) {
   const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84;
   return firstPlotHeights(innerHeight - top - 42, pnlGap(), trio);
 }
+/** The plots of each automatic layout with the heights it gave them. @type {{ plots: Pannello[], h: number[] }[]} */
+const TILED = [];
+/** A tablet turned: the plots still at their automatic heights take those of the new position, as a file opened in it. One resized by hand, closed or put beside another keeps its group as it is. */
+function turnHeights() {
+  let changed = false;
+  for (const g of TILED.splice(0)) {
+    const st = stackOrder();
+    if (g.plots.some((p, i) => !E.panels.includes(p) || p.h !== g.h[i] || LAYOUT.inRiga(p, st))) continue;
+    const [chart, spectrum] = ticSpecHeights(g.plots.length > 2);
+    g.plots.forEach((p, i) => { p.h = i ? spectrum : chart; });
+    TILED.push({ plots: g.plots, h: g.plots.map(p => p.h) }); changed = true;
+  }
+  if (!changed) return;
+  relayout(); fitHost(); uiSave();      // each plot is drawn again by its size observer
+}
+// screen.orientation, not the shape of the window: the keyboard on the screen makes an upright tablet wider than tall. The wait lets the bars and the page take their new size
+globalThis.screen?.orientation?.addEventListener?.("change", () => setTimeout(turnHeights, 300));
 function defaultLayoutTab(/** @type {string} */ t) {
   const w = hostWidth();
   if (ESP.voce(t)?.vista === "tic-spettro") {
@@ -144,7 +161,8 @@ function defaultLayoutTab(/** @type {string} */ t) {
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
     let tries = 0;
-    const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h);
+    const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h), tiled = { plots, h: initial };
+    TILED.push(tiled);
     const fix = () => {
       // the student already resized them
       if (plots.some((p, i) => !E.panels.includes(p) || p.h !== initial[i])) return;
@@ -155,6 +173,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
       const [chart, spectrum] = firstPlotHeights(av, gap, !!product);
       c.h = chart; sp.h = spectrum;
       if (product) product.h = spectrum;
+      tiled.h = plots.map(p => p.h);
       relayout(); fitHost(); plots.forEach(p => draw(p));
     };
     FRAME.next(fix);
@@ -256,11 +275,12 @@ function ms2Toggle(/** @type {number | string} */ prec, /** @type {boolean} */ o
     if (on && f && !ms2Drawn().includes(f)) { STATO.file(k, "file"); fileViewDo(() => sibsOf(f).forEach((/** @type {MzFile} */ g) => { g.vis = true; })); c = ms2PairOf(prec); }
     const cur = c ? (c.ks || ms2Holders(prec)) : [];
     const ks = on ? [...new Set([...cur, k])] : cur.filter((/** @type {number} */ q) => q !== k);
-    if (c) c.ks = ks;
+    // the pair closes when none of the files it keeps is drawn (it would be blank); it closes with the files it had, or its undo would bring back a blank one
+    const shut = !on && c && !ms2Drawn().some((/** @type {MzFile} */ g) => ks.includes(g.k));
+    if (c && !shut) c.ks = ks;
     if (on && !c) { const e = ms2Exps().find(x => String(x.prec) === String(prec)); if (e) { c = addMs2Chrom(e, tabPanels().reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h + pnlGap()), 0)); c.ks = ks; relayout(); fitHost(); } }
     if (on) redrawAll();
-    // the pair closes when none of the files it keeps is drawn (it would be blank)
-    if (!on && c && !ms2Drawn().some((/** @type {MzFile} */ g) => ks.includes(g.k))) { [...E.panels.filter((/** @type {Pannello} */ q) => q.link === c.id || q.src === c.id), c].forEach(q => q.el.querySelector(".x").click()); }
+    if (shut) { [...E.panels.filter((/** @type {Pannello} */ q) => q.link === c.id || q.src === c.id), c].forEach(q => q.el.querySelector(".x").click()); }
     else if (c) draw(c);
     renderFileList(); uiSave(); return;
   }

@@ -350,7 +350,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), mrmIds: 1
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), mrmIds: 1
     };
     nbSave(now);
   };
@@ -456,7 +456,7 @@ async function methodWarn(diff = null) {
     const j = await J("api/method_warnings");
     const show = diff && !(diff.typeOnly && j.warnings.some((/** @type {Bag} */ w) => w.method === diff.method)) ? " " + diff.note : "";       // a type difference is what the notice above already says about the same method
     if (!j.warnings.length && !show) { el.hidden = true; el.innerHTML = ""; return; }
-    el.innerHTML = (j.warnings.length ? I18N.t("methwarn.title") + " " : "") + j.warnings.map((/** @type {Bag} */ w) => I18N.t("methwarn.item", { method: EH(w.method), expects: EH(w.expects), files: EH(w.files.length === 2 ? I18N.t("methwarn.and", { a: w.files[0], b: w.files[1] }) : w.files.join(", ")) })).join(" ") + show + ` <button type="button" id="methwarn-x" title="${I18N.t("methwarn.hide")}">&times;</button>`;
+    el.innerHTML = (j.warnings.length ? I18N.t("methwarn.title") + " " : "") + j.warnings.map((/** @type {Bag} */ w) => I18N.t("methwarn.item", { method: EH(w.method), expects: EH(w.expects), files: EH(w.files.length === 2 ? I18N.t("methwarn.and", { a: w.files[0], b: w.files[1] }) : w.files.join(", ")) })).join(" ") + show + ` <button type="button" id="methwarn-x" title="${I18N.t("methwarn.hide")}" aria-label="${I18N.t("methwarn.hide")}">&times;</button>`;
     el.hidden = false; Q("#methwarn-x").onclick = () => { el.hidden = true; };
   } catch (_) { /* no session or no method: nothing to say */ }
 }
@@ -519,7 +519,7 @@ async function bootSession0() {
   const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
-  const files = E.files; AWAY?.clear();
+  const files = E.files; AWAY?.clear(); HIDDEN.load(NB.ui?.hidden);
   if (NB.ui && (NB.ui.away || awayFiles(NB.ui).length)) {      // some files of the saved work are not here: their part waits aside (session-away.js)
     readingBatch.add(files);
     try { const m = await import("./session-away.js"); if (E.files !== files) return; AWAY = m; m.part(); }

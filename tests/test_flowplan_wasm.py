@@ -164,3 +164,25 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_pa
         mine = out / g["id"]
         assert json.loads((mine / "mzflow.json").read_text(encoding="utf-8")) == g["plan"]
         assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)
+
+
+def test_a_molecule_absent_from_the_files_keeps_the_table_with_the_bytes_of_the_cli(pkg, pkg_tp, tmp_path):
+    names, query, out = ["HRMS-0min.mzML", "HRMS-10min.mzML"], "C10H12N2O2", tmp_path / "out"
+    doc = json.loads(cli_batch(names, "--out", str(out), "--tp", query))["report"]
+    (group,) = doc["groups"]
+    problem = group["problem"]
+    assert (group["state"], problem["error_key"], doc["code"]) == ("partial", "err.flow.link.parent", 1), group
+    assert group["table"]["csv"] and problem["params"]["mz"], group
+    # the table is the one of the same batch without the molecule
+    plain = tmp_path / "plain"
+    cli_batch(names, "--out", str(plain))
+    csv = group["table"]["csv"]
+    assert (out / csv).read_bytes() == (plain / csv).read_bytes()
+    # the page reports the same failure of its own run
+    written = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name != "batch.json")
+    passed = {"errors": [{**problem, "file": None}], "undone": [], "stopped": False, "align": group["preflight"]["align"]}
+    job = tmp_path / "job.json"
+    tp = {"query": query, "candidates": candidates_of(query), "adduct": "", "max": 0, "confirmed": False}
+    job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": tp, "batch": {**ROOM, "passes": [passed], "written": written}}), encoding="utf-8")
+    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(job)).stdout
+    assert got == (out / "batch.json").read_text(encoding="utf-8")

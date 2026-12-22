@@ -139,6 +139,7 @@ try:
             w = "E.panels.filter(q=>q.type==='chrom')[1]"
             assert pg.evaluate(f"[{w}.kind, {w}.mz0, {w}.mz1]") == ["pda", 258, 262]      # the band the engine proposes: λmax of the synthetic peak (260 nm), 4 nm
             assert pg.evaluate(f"{w}.el.querySelectorAll('input[data-o=mz0], input[data-o=mz1]').length") == 2
+            assert pg.evaluate(f"{w}.el.querySelector('[data-o=kind] .can-bt').textContent") == "XWC 258–262 nm"      # the button names the band, not the total trace
             pg.evaluate(f"(()=>{{const i={w}.el.querySelector('input[data-o=mz0]'); i.value='256'; i.dispatchEvent(new Event('change',{{bubbles:true}}))}})()")
             wait_for_js(pg, f"{w}.mz0 === 256 && {w}._a")
             got = pg.evaluate("fetch('api/chrom?k=0&kind=pda&level=1&mz0=255&mz1=265').then(r=>r.json()).then(j=>({max: Math.max(...j.y), nm0: j.nm0, nm1: j.nm1}))")
@@ -256,6 +257,17 @@ try:
             assert abs(w[0] - 244) < 0.06 and abs(w[1] - 252) < 0.06, w
             wait_for_js(pg, "E.panels.filter(q=>q.type==='chrom'&&q.kind==='pda').pop()._a")
         step("FullScan-10min demo: the trace at 248 +/- 4 nm is created without errors", demo_wl)
+        pg.close()
+        pg = r.page(p)
+        pg.set_input_files("#pick", str(ROOT / "mzlab" / "web" / "esempi" / "HRMS-10min.mzML"))
+        pg.click("text=Load data"); ready(pg)
+        def no_ms_filter():
+            C = "E.panels.find(q=>q.type==='chrom')"
+            wait_for_js(pg, f"!!{C}.el.querySelector('[data-bf=filt]')")      # the high-resolution header: the TIC has the filter of the scan types
+            pg.evaluate(f"(()=>{{E.files.forEach(f=>f.pda=true); const p={C}; p.kind='pda'; p.mz0=258; p.mz1=262; ctl(p)}})()"); frames(pg, 3)
+            assert not pg.evaluate(f"!!{C}.el.querySelector('[data-bf=filt]')") and pg.evaluate(f"!!{C}.el.querySelector('[data-bf=pin]')")
+            assert pg.evaluate("[BANCO.eligible({type:'spec', uv:true}), BANCO.eligible({type:'spec'})]") == [False, True]
+        step("high resolution: a UV trace or a UV spectrum has no filter of the MS scan types", no_ms_filter)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

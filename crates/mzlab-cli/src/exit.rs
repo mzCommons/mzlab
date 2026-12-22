@@ -135,6 +135,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.tags.word",
     "err.attrib.read",
     "err.attrib.level",
+    "err.attrib.return",
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
