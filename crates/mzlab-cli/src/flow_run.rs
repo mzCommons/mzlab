@@ -214,8 +214,9 @@ fn agent() -> Agent {
     let sha = SHA.get_or_init(|| {
         std::env::current_exe()
             .ok()
-            .and_then(|p| std::fs::read(p).ok())
-            .map(|b| sha256_hex(&b))
+            .and_then(|p| std::fs::File::open(p).ok())
+            // in pieces: the whole program in memory would be the peak of a small run
+            .and_then(|f| mzlab_core::budget::sha256_hex_read(f).ok())
     });
     if let Some(sha) = sha {
         a.modules.push(("mzlab-cli".into(), sha.clone()));

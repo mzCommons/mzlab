@@ -218,8 +218,8 @@ fn accepted(o: &mut H, a: &Value) {
             o.t("<b>").e(n).t("</b>");
         }
         if let Some(f) = formula {
-            o.t(if name.is_some() { " · " } else { "" }).e(f);
-            o.t(" · monoisotopic mass ").n(num(a, "mono_mass"), 4);
+            o.t(if name.is_some() { ", " } else { "" }).e(f);
+            o.t(", monoisotopic mass ").n(num(a, "mono_mass"), 4);
         }
         o.t("</p>");
     }

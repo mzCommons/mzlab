@@ -1,4 +1,4 @@
-//! An Agilent ion-mobility `.D` (the `MSScan.xsd` of IMS frames split into drift bins, no `SpectrumParamValues`) gets its own keyed notice on both builds;
+//! An Agilent ion-mobility `.D` (the `MSScan.xsd` of IMS frames split into drift bins, no `SpectrumParamValues`) gets its own keyed notice;
 //! synthetic xsd with the field names of that layout only, no laboratory data.
 
 use mzlab_core::agilent::{AgilentD, Files};

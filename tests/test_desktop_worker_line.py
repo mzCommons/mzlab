@@ -66,3 +66,13 @@ def test_clearing_the_list_waits_for_what_came_before_and_holds_what_comes_after
 def test_a_reset_is_not_overtaken_by_the_open_after_it():
     r = run("""await send("reset"); await send("idxopen","a"); return waiting()""")
     assert r == ["reset"]
+
+
+def test_the_early_tic_reaches_the_page_even_before_the_first_phase():
+    # the engine hands the TIC out once: a big file gives it while the build has no phase yet
+    r = run("""const said = []; ctx.postMessage = m => said.push(m);
+      const replies = [{ phase: "", tic: { rt: [1, 2], tic: [5, 6] } }, { phase: "" }, { phase: "scans", done: 1, total: 4 }];
+      ctx.get = async () => ({ json: async () => replies.shift() || {} });
+      const stop = ctx.indexWatch(3, "a"); while (replies.length) await settle(); await settle(); stop();
+      return said.map(m => [m.phase, m.frac, m.early_tic ? m.early_tic.y : null])""")
+    assert r == [["open", 0, [5, 6]], ["scans", 0.25, None]]

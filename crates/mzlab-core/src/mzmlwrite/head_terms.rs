@@ -124,6 +124,10 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         let volt = ("UO:0000218", "volt");
         t.push(term("MS:1000875", "declustering potential", v, Some(volt)));
     }
+    if let Some(v) = extra.fill_ms {
+        let ms = ("UO:0000028", "millisecond");
+        t.push(term("MS:1000927", "ion injection time", v, Some(ms)));
+    }
     if let Some((lo, hi)) = extra.window {
         t.push(term("MS:1000501", "scan window lower limit", lo, Some(MZ)));
         t.push(term("MS:1000500", "scan window upper limit", hi, Some(MZ)));
@@ -227,7 +231,7 @@ pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra)
     Some(Head {
         id: sp.id.clone(),
         index: Some(index),
-        length: Some(sp.mz.len()),
+        length: Some(super::head::points(sp, extra)),
         terms: crate::spechead::Terms(item_terms(sp, extra)),
         scans: 1 + usize::from(extra.rt_end.is_some() && extra.combination.is_some()),
         precursors,

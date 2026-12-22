@@ -13,7 +13,7 @@ fn a_product_ion_segment_lists_its_parameters_and_the_missing_ones_say_why() {
     assert_eq!(s.get("dp_V").unwrap().f64(), Some(60.0));
     assert!(s.get("fill_time_ms").unwrap().is_null() && s.get("q1_resolution").unwrap().is_null());
     let u = d.get("unavailable").unwrap();
-    assert_eq!(u.get("fill_time_ms").unwrap().str(), Some("unknown"));
+    assert_eq!(u.get("fill_time_ms").unwrap().str(), Some("not_in_method"));
     assert_eq!(u.get("q1_resolution").unwrap().str(), Some("unknown"));
     assert!(
         u.get("ce_eV").is_none(),
@@ -87,8 +87,8 @@ fn a_damaged_stream_is_listed_and_its_missing_parameters_say_damaged_not_not_in_
     for k in ["ce_eV", "ces_eV", "dp_V"] {
         assert_eq!(u.get(k).unwrap().str(), Some("damaged"), "{k}");
     }
-    // fill time is not held by a damaged stream: its reason stays what it was
-    assert_eq!(u.get("fill_time_ms").unwrap().str(), Some("unknown"));
+    // fill time is not held by a damaged stream: its reason stays what it was (a scan of the quadrupoles has none)
+    assert_eq!(u.get("fill_time_ms").unwrap().str(), Some("not_in_method"));
     let clean = parse(document(Some(1), Some(WIFF), ITEMS).unwrap().as_bytes()).unwrap();
     assert_eq!(clean.get("damaged").unwrap().arr().len(), 0);
 }
@@ -103,4 +103,24 @@ fn the_name_check_of_both_commands_uses_the_same_precursors() {
     let precs = precursors_of(Some(method), &parse(items.as_bytes()).unwrap());
     assert_eq!(precs, vec![237.1]);
     assert!(name_warnings(&["Analyte_237.1"], &precs).is_empty());
+}
+
+/// The scans of the quadrupoles have no fill time: the reason says so, and is not "not read".
+#[test]
+fn a_quadrupole_scan_has_no_fill_time_and_a_dynamic_one_is_set_for_each_scan() {
+    let why = |experiment: &str| {
+        let method = format!(
+            r#"{{"schema":"method/1","origin":{{"format":"sciex-wiff"}},"ms":{{"periods":[{{"experiments":[{{"index":0,{experiment}}}]}}]}}}}"#
+        );
+        let v = parse(document(Some(1), Some(&method), ITEMS).unwrap().as_bytes()).unwrap();
+        let why = v.get("unavailable").unwrap().get("fill_time_ms");
+        why.and_then(Value::str).map(String::from)
+    };
+    let quadrupole = why(r#""scan_type":"PREC","precursor_mz":184.1"#);
+    assert_eq!(quadrupole.as_deref(), Some("not_in_method"));
+    let dynamic = why(r#""scan_type":"EPI","fill_time_mode":"dynamic""#);
+    assert_eq!(dynamic.as_deref(), Some("per_scan"));
+    let silent = why(r#""scan_type":"EPI""#);
+    assert_eq!(silent.as_deref(), Some("unknown"));
+    assert_eq!(why(r#""scan_type":"EPI","fill_time_ms":25"#), None);
 }

@@ -230,7 +230,7 @@ pub(crate) fn run(p: &Parsed, files: &[PathBuf], command: &[String]) -> Outcome 
             o.code = crate::exit::DATA;
         } else if absent {
             o.code = crate::exit::SELECTOR;
-            o.stderr = "error: no verified adjacent MS2 for one or more requested scans\n".into();
+            o.stderr = "error: no verified MS2 for one or more requested scans\n".into();
         }
     }
     o

@@ -99,7 +99,8 @@ fn point_count(bytes: &[u8]) -> Option<usize> {
     let (mut arrays, mut closed) = (0, false);
     for item in tags {
         let tags::Item::Tag(tag) = item else { continue };
-        if closed {
+        // a damaged tag: the whole read answers, with its warning
+        if closed || tag.broken {
             return None;
         }
         match tag.name {

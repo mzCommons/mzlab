@@ -269,7 +269,8 @@ fn build(
     levels: Option<&[u8]>,
 ) -> Result<Built> {
     let o = opts_of(params)?;
-    let l = load(table, name, &o.quantity, None)?;
+    let mut l = load(table, name, &o.quantity, None)?;
+    l.note_by_name(samples)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let series: Vec<Series> = series_of(&cols)

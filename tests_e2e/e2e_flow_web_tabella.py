@@ -2,7 +2,7 @@
 PIPEV.readFeat of the file; after a reload the Results of the step offer «Open series.mzfeat» again; no request the engine cannot serve (MZLAB_LR_MISS empty); axe finds nothing serious in the view.
 Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_tabella.py"""
 # covers: TP_Mine/js/37_feature_table.js, flow/lazy/flow-run-end.js, flow/lazy/flow-results.js, flow/lazy/flow-web-ui.js
-import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -81,6 +81,11 @@ try:
 
         def one_file_rows_last():
             pg.wait_for_function("window.FEATMAP && FEATMAP.rows().length > 0", timeout=60000)
+            # the known background ions start hidden, and the line above the table counts them; the chip shows them again
+            pg.wait_for_function("document.querySelector('[data-kbg]').getAttribute('aria-disabled') === 'false'", timeout=60000)
+            hid = re.search(r"([\d,]+) hidden as known background ions", pg.inner_text("#ft-n")); shown = pg.evaluate("FEATMAP.rows().length")
+            assert hid and shown + int(hid[1].replace(",", "")) == state["want"]["rows"], (shown, pg.inner_text("#ft-n"), state["want"]["rows"])
+            pg.click("[data-kbg]"); pg.wait_for_function("document.querySelector('[data-kbg]').getAttribute('aria-pressed') === 'false'")
             r = pg.evaluate("""FEATMAP.rows().map(r => [r.id, r.states.filter(s => s === 'detected').length])""")
             assert len(r) == state["want"]["rows"], (len(r), state["want"]["rows"])
             single = [n < 2 for _, n in r]; assert any(single) and not all(single), "the series has rows of both kinds"

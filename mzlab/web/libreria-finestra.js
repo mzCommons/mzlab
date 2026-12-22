@@ -464,7 +464,7 @@ async function identifyAll(/** @type {number} */ k) {
       const body = trs.slice(0, n).join("") || h`<tr><td colspan="14" class="muted">${raw(t(tri.filtered() ? "lw.tri.noRow" : "lib.all.noMatch"))}</td></tr>`; tri.bar();
       $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:60px"><col style="width:84px"><col style="width:74px"><col><col style="width:64px"><col style="width:64px"><col style="width:56px"><col style="width:66px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}<col class="lw-dec"></colgroup>
         <thead><tr>${raw(allHead(so, hasK))}${raw(tri.head())}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
-      $("#li-st").textContent = t("lib.all.summary", { q: queries.length, ms, g: groups.length, r: rows.length });
+      $("#li-st").textContent = t("lib.all.summary", { q: queries.length, ms, g: groups.length, r: rows.length }) + (r.contMissed ? " · " + t("lib.all.contMissed", { n: r.contMissed }) : "");
       const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; if (show) show(); }; const fb = $("#li-fold"); fb.checked = fold; fb.onchange = () => { fold = fb.checked; if (show) show(); };
       const chid = $("#li-chid"); if (chid) chid.onclick = () => { showHid = !showHid; if (show) show(); };
       $("#li-mgf").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMgf(queries, f); };
