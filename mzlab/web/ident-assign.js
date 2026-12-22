@@ -5,6 +5,7 @@
 // button. The decision is logged (WORKFLOW.logOp). Opened from a feature of a campaign (ident-campagna.js) «Assign» also saves the decision into `feature_decisions.csv`.
 import { sessionLedger } from "./libreria-registro.js";
 import { smilesSvg } from "./mol-svg.js";
+import { wireAtoms } from "./ident-atoms.js";
 import { CAMPAIGN_LEVELS, saveAssignment, reviewer, rememberReviewer } from "./ident-campagna.js";
 
 /** @typedef {{ key: string, name: string, ik: string, formula: string, smiles: string, adduct: string, lib: string, accession: string, ent: number, cos: number, shared: number, level: string, proposed: string, on: string }} Assignment */
@@ -67,7 +68,7 @@ function recordAssignment(a, r, res, q, p, excluded, reviewerName) {
 export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res, /** @type {number} */ pick, /** @type {() => void} */ redraw, /** @type {any} */ camp = null, /** @type {any} */ q = null, /** @type {number[]} */ excluded = []) {
   const r = res && res.results[pick], root = b.querySelector("#idn-asg"); if (!r || !root) return;
   const mol = /** @type {HTMLElement | null} */ (root.querySelector("#idn-mol")), smi = String(r.smiles || "");
-  if (mol) { if (!smi) mol.textContent = I18N.t("bn.idn.asg.noStruct"); else smilesSvg(smi, 220, 150, "idn").then((/** @type {string | null} */ svg) => { if (mol.isConnected) { if (svg) mol.innerHTML = svg; else mol.textContent = I18N.t("bn.idn.asg.noStruct"); } }); }
+  if (mol) { if (!smi) mol.textContent = I18N.t("bn.idn.asg.noStruct"); else smilesSvg(smi, 220, 150, "idn").then((/** @type {string | null} */ svg) => { if (mol.isConnected) { if (svg) { mol.innerHTML = svg; wireAtoms(/** @type {HTMLElement} */ (root), mol, res, r); } else mol.textContent = I18N.t("bn.idn.asg.noStruct"); } }); }
   const log = (/** @type {string} */ op, /** @type {any} */ d) => { const w = /** @type {any} */ (window); if (w.WORKFLOW && w.WORKFLOW.logOp) w.WORKFLOW.logOp(op, d); };
   const go = /** @type {HTMLButtonElement | null} */ (root.querySelector("#idn-assign"));
   if (go) go.onclick = () => {

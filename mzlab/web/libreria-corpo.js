@@ -411,8 +411,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try {
       if (p.avg && p.avg.length > 1) return p.avg.length;
       if (p.sid == null || p.k == null) return 1;
-      const d = await J(`api/dda?k=${p.k}` + (window.HR && HR.q ? HR.q() : "")), i0 = d.sid.indexOf(p.sid); if (i0 < 0 || !d.tgt[i0]) return 1;
-      const t0 = d.tgt[i0], rts = d.rt.filter((/** @type {unknown} */ _, /** @type {number} */ i) => d.tgt[i] && Math.abs(d.tgt[i] - t0) <= t0 * 10e-6).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b), j = rts.indexOf(d.rt[i0]); let n = 1;
+      const d = await J(`api/dda?k=${p.k}` + (window.HR && HR.q ? HR.q() : "")), i0 = d.sid.indexOf(p.sid), ion = d.ion || d.prec; if (i0 < 0 || !ion[i0]) return 1;
+      const t0 = ion[i0], rts = d.rt.filter((/** @type {unknown} */ _, /** @type {number} */ i) => ion[i] && Math.abs(ion[i] - t0) <= t0 * 10e-6).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b), j = rts.indexOf(d.rt[i0]); let n = 1;
       for (let a = j; a > 0 && rts[a] - rts[a - 1] <= 0.2; a--) n++;
       for (let a = j; a < rts.length - 1 && rts[a + 1] - rts[a] <= 0.2; a++) n++;
       return n;

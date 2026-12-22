@@ -58,14 +58,15 @@ if (!fp.MZLAB_PHONE) {
   }
   };
   // Ketcher focuses its clipboard textarea while it mounts; in a sandboxed frame Chromium reports that without a gesture as a policy violation
-  // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture). It must be in place before
+  // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture), and while the editor loads it never takes the focus from a field. It must be in place before
   // the bundle runs: a direct #/draw address starts the frame here, before draw.js exists, so whoever starts the frame calls this on the frame window.
   fp.MZLAB_FOCUS_GUARD = (/** @type {any} */ w) => {
     const P = w && w.HTMLElement && w.HTMLElement.prototype, orig = P && P.focus;
     if (!orig || orig.mzGuard) return;
     const guarded = /** @this {Element} */ function (/** @type {any} */ o) {
       const ua = w.navigator.userActivation;
-      if (ua && !ua.hasBeenActive && this.matches(".cliparea,[data-cliparea]")) return;
+      const host = w.frameElement, busy = host && host.ownerDocument.activeElement;      // the editor still loads and a field of the page is in use (calculator, search, Quick draw): what is typed stays there
+      if (this.matches(".cliparea,[data-cliparea]") && ((ua && !ua.hasBeenActive) || (host && host.classList.contains("kwait") && busy && busy.matches("input,textarea,select,[contenteditable]")))) return;
       return orig.call(this, o);
     };
     guarded.mzGuard = true; P.focus = guarded;
