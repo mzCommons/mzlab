@@ -1,4 +1,28 @@
 {
+  "CHEM-MAC-BITS": {
+    "branch": "claude/chem-mac-bits-7179",
+    "created": 1797978703,
+    "expires": 1798007503,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "THIRD-PARTY-LICENSES.md",
+      "crates/mzlab-chem/Cargo.toml",
+      "crates/mzlab-chem/src/embed.rs",
+      "crates/mzlab-chem/tests/view.rs",
+      "crates/mzlab-desktop/tests/fukui_fixed.rs",
+      "docs/agenti/parity.md",
+      "docs/agenti/reactivity.md",
+      "docs/agenti/rust.md",
+      "tests/dati/fukui_view_butyne.json",
+      "tests/test_guardie_regole.py",
+      "tests_e2e/e2e_chem_tempo.py",
+      "vendor/sci-form-embed"
+    ],
+    "seen": 1797978703
+  },
   "EI-MASSBANK-RI": {
     "branch": "claude/massbank-retention-index",
     "checkout": "563708cca3984ee6a49de77b38364e73",
