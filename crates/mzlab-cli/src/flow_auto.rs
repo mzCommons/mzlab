@@ -318,8 +318,8 @@ mod edge_tests;
 #[path = "flow_auto_tests.rs"]
 mod tests;
 #[cfg(test)]
-#[path = "flow_auto_waters_tests.rs"]
-mod waters_tests;
-#[cfg(test)]
 #[path = "flow_auto_tp_tests.rs"]
 mod tp_tests;
+#[cfg(test)]
+#[path = "flow_auto_waters_tests.rs"]
+mod waters_tests;

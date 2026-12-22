@@ -123,7 +123,10 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
     let all2 = phys2.len();
     let phys2: Vec<&Scan> = phys2.iter().copied().filter(|s| !s.is_lock()).collect();
     if phys2.is_empty() && all2 > 0 {
-        return (Some((crate::idxread::LOCK, "sparse_full_range_function")), false);
+        return (
+            Some((crate::idxread::LOCK, "sparse_full_range_function")),
+            false,
+        );
     }
     let plain: Vec<&Scan> = phys2
         .iter()
