@@ -1,4 +1,15 @@
 {
+  "FLOW-RPT-06": {
+    "branch": "codex/report-emerging",
+    "created": 1797963620,
+    "expires": 1797985220,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/emerging.rs"
+    ],
+    "seen": 1797963620
+  },
   "WASM-NEAR-CAP": {
     "branch": "claude/wasm-near-cap",
     "checkout": "5e5b82f2cae04a94b54b1c54dc40cdbe",
