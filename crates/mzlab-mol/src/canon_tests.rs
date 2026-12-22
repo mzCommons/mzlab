@@ -101,7 +101,9 @@ fn union_find_prunes_exactly_like_the_old_closure() {
             let start = s.refine(s.initial());
             walk(&mut s, start, &mut Vec::new(), &mut checks);
             let want = s.best.map(|(_, p)| p).expect(unit);
-            assert_eq!(m.canonical_order(), want, "{unit} x{k}");
+            // the plain search of the record as written: the order of `canonical_order` adds a second search for the Kekule form
+            let (order, _) = m.search_within(u64::MAX).expect("search");
+            assert_eq!(order, want, "{unit} x{k}");
         }
     }
     assert!(checks > 1000, "the walk compared {checks} pruning choices");

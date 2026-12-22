@@ -114,5 +114,7 @@ export function makeNativo(h) {
       if (r.tid != null) return Object.assign(new Blob([]), { mzlabId: r.tid, mzlabSize: r.size, mzlabDad: r.dad_delay });      // mzlabDad: the evidence `mzLab dad delay` (conv-dad.js reads it from the file on the site)
       return r.file || new Blob(r.parts, { type: "application/xml" });
     },
+    /** the mzML `nativeToMzml` wrote (its File in conv/) is no longer needed; a Blob without a file has nothing to remove */
+    async nativeDrop(/** @type {any} */ mzml) { if (mzml && mzml.name) await removeHeld("conv", mzml.name).catch(() => {}); },
   };
 }

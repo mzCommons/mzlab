@@ -6,7 +6,7 @@ use std::cmp::Ordering::Equal;
 
 use crate::json::Value;
 use crate::jsonb::{floats, int, text, Obj};
-use crate::statistics::{bad, blank_filter, ncols, user, StatErr, R};
+use crate::statistics::{bad, blank_filter, ncols, user, StatErr, NOT_SAMPLES, R};
 use crate::statmat::{eigh, svd};
 use crate::stats::psum;
 
@@ -181,7 +181,7 @@ pub fn pca_analysis(matrix: &[Vec<f64>], roles: &[String], groups: Option<&[Opti
     if !["log", "none"].contains(&o.transform.as_str()) || !["pareto", "auto", "none"].contains(&o.scaling.as_str()) {
         return user("err.stat.pca.param", "unknown transform or scaling");
     }
-    let sm: Vec<usize> = (0..roles.len()).filter(|&i| roles[i] != "blank" && roles[i] != "dark" && roles[i] != "reinjection").collect();
+    let sm: Vec<usize> = (0..roles.len()).filter(|&i| !NOT_SAMPLES.contains(&roles[i].as_str())).collect();
     if sm.len() < MIN_SAMPLES {
         return Err(StatErr { key: Some("err.stat.pca.few"), params: vec![("n", sm.len() as f64), ("min", MIN_SAMPLES as f64)], text: format!("PCA needs at least {MIN_SAMPLES} samples, there are {}", sm.len()) });
     }
@@ -218,6 +218,10 @@ pub fn pca_analysis(matrix: &[Vec<f64>], roles: &[String], groups: Option<&[Opti
 fn analyse(sm: &[usize], idx: Vec<usize>, filled: Vec<Vec<f64>>, n_imp: usize, steps: Vec<Obj>, groups: Option<&[Option<String>]>, o: &PcaOpts) -> R<Value> {
     let n = sm.len();
     let live: Vec<usize> = (0..idx.len()).filter(|&f| {
+        // equal values can miss their mean by one rounding step: a variance of 1e-30 is not a feature that varies
+        if filled[f].iter().all(|v| *v == filled[f][0]) {
+            return false;
+        }
         let z: Vec<f64> = filled[f].iter().map(|&v| if o.transform == "log" { libm::log2(v) } else { v }).collect();
         let m = psum(&z) / n as f64;
         psum(&z.iter().map(|v| (v - m) * (v - m)).collect::<Vec<_>>()) / (n as f64 - 1.0) > 0.0

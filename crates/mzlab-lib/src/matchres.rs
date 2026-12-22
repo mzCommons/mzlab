@@ -99,6 +99,8 @@ pub struct SpectrumMatch {
     pub library_it: Vec<f64>,
     /// Retention time of the query minus that of the library spectrum (minutes); only when the library states the chromatography of the query (`rthint`).
     pub drt: Option<f64>,
+    /// What the retention index did to the score; only in an EI search.
+    pub ri: Option<ei::RiEvidence>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -249,6 +251,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         library_mz: Vec::new(),
         library_it: Vec::new(),
         drt: None,
+        ri: None,
     }
 }
 

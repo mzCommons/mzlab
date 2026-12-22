@@ -187,7 +187,16 @@ fn a_zip_is_answered_with_the_command_that_opens_it() {
 }
 
 #[test]
-fn an_option_where_a_command_goes_says_that_the_command_is_missing() {
+fn an_option_where_a_subcommand_goes_names_the_subcommands() {
+    let o = run(&["trace", "--json"]);
+    assert_eq!(o.code, 2);
+    let v = doc(&o);
+    assert_eq!(
+        param(&v, "message"),
+        "trace needs a subcommand before --json"
+    );
+    let hint = v.get("hint").and_then(Value::str).unwrap();
+    assert!(hint.contains("trace xic"), "{hint}");
     let o = run(&["--json"]);
     assert_eq!(o.code, 2);
     assert_eq!(param(&doc(&o), "message"), "no command before --json");

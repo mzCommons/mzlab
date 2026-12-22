@@ -5,12 +5,14 @@
 
 mod extra;
 mod names;
+mod rivals;
 mod state;
 mod text;
 
 use names::name_key;
 
 pub use extra::{Params, Std, Suspect};
+pub use rivals::Rival;
 pub use text::{level_text, level_text_json, level_text_with, Inputs};
 
 use crate::sortc::SortC;
