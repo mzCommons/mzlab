@@ -42,6 +42,7 @@
   },
   "FILE-NAMES-BOUND": {
     "branch": "claude/project-thread-eywme3",
+    "checkout": "ce7ef7b2e65a46f1b42f979ea1450da2",
     "created": 1797901919,
     "expires": 1797930719,
     "lease": 28800,
