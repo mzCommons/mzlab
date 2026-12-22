@@ -78,7 +78,7 @@ mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links 
 | `--id` | string | step or channel id |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
-| `--traces` | bool | traces JSON |
+| `--traces` | bool | JSON |
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |

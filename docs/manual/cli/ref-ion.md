@@ -136,7 +136,7 @@ mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]
 | `--tables` | string | JSON tables |
 | `--spectrum` | string | peaks file |
 | `--set` | set | NAME=VALUE |
-| `--traces` | path | traces JSON |
+| `--traces` | path | JSON |
 | `--out` | path | output file |
 
 Output: JSON, schema `mz-match/1`.
