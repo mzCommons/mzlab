@@ -9,6 +9,7 @@ pub mod installed;
 mod json;
 mod lookup;
 mod resolution;
+mod rival;
 mod set;
 
 use self::analogue::analogues;
@@ -34,7 +35,6 @@ use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
 use mzlab_core::score_terms::ScoreTerms;
-use mzlab_picchi::sortc::SortC;
 
 pub(crate) type Lib = Library<Vec<u8>>;
 
@@ -162,10 +162,14 @@ pub(crate) struct Cand {
     pub(crate) delta_formula: Option<delta::DeltaHit>,
     pub(crate) explained: Vec<f64>,
     pub(crate) explained_share: Option<f64>,
+    /// `score` without the weak unmatched query peaks; only for the entropy algorithm
+    pub(crate) entropy_denoised: Option<f64>,
     /// the matched peaks on both sides, when the step is asked for them (`matched_peaks`)
     pub(crate) matched: Option<Vec<Pair>>,
     /// the score as a sum of terms, when the step is asked for it (`score_terms`)
     pub(crate) terms: Option<ScoreTerms>,
+    /// the best hit of another compound that `top_n` cut away (`rival.rs`)
+    pub(crate) rival: Option<rival::Rival>,
 }
 
 /// Pairs named one by one in the terms of a score.
@@ -180,11 +184,6 @@ fn mod_terms(m: &crate::scores::ModCosine) -> ScoreTerms {
         TERMS_SHOWN,
         "score/modified-cosine",
     )
-}
-
-fn by_score(c: &mut Vec<Cand>, top: usize) {
-    c.sortc_by(|a, b| b.score.total_cmp(&a.score).then(a.index.cmp(&b.index)));
-    c.truncate(top);
 }
 
 /// The precursor window of the exact search: `exact_ppm` for the modified cosine (the analogues cover the rest), else `precursor_ppm`.
@@ -215,11 +214,8 @@ fn exact(
         top: usize::MAX,
     };
     let frag = frag_tol(job);
-    let (peaks, min_score, min_shared) = (
-        want_peaks(job),
-        num(job, "min_score"),
-        num(job, "min_shared"),
-    );
+    let peaks = want_peaks(job);
+    let (min_score, min_shared) = (num(job, "min_score"), num(job, "min_shared"));
     let hits = set
         .set
         .identity_where(q, &o, frag, set.set.all(), keep)
@@ -275,8 +271,10 @@ fn exact(
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
             explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
+            entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
             matched,
             terms: t,
+            rival: None,
         });
     }
     Ok(out)
@@ -439,7 +437,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                     .is_ok_and(|m| !is_decoy(&m.accession))
             });
         }
-        by_score(&mut c, top);
+        rival::cut(&lib, &mut c, top)?;
         annotate_deltas(job, &alg, &mut c);
         for h in &c {
             if !first {

@@ -86,6 +86,22 @@ pub fn nativo(code: Option<u32>) -> bool {
     )
 }
 
+/// True for the scan types whose ions break in the collision cell between Q1 and the last analyser: the mzML says beam-type CID, as msconvert does on
+/// product-ion, EPI, neutral-loss and TOF MS/MS scans (it gives a precursor-ion scan no activation, but the cell is the same). Not an MS3, whose last ion
+/// breaks in the linear trap; nor the MRM transitions, which msconvert writes as plain CID (`mzmlwrite::srm_windows`).
+pub fn beam_type(code: Option<u32>) -> bool {
+    matches!(
+        code,
+        Some(
+            CODE_PRECURSOR_ION
+                | CODE_PRODUCT_ION
+                | CODE_NEUTRAL_LOSS
+                | CODE_TOF_MSMS
+                | CODE_PRODUCT
+        )
+    )
+}
+
 /// True for the scan types of the TOF instruments.
 pub fn is_tof(code: u32) -> bool {
     matches!(code, CODE_TOF_MS | CODE_TOF_MSMS)
@@ -111,6 +127,9 @@ pub fn tag(code: Option<u32>) -> Option<&'static str> {
 pub const SCAN_TYPE_PARAM: &str = "analyst scan type";
 /// The userParam of a neutral-loss scan: the constant loss (Da) Q1 and Q3 are kept apart by, which is not an m/z of the spectrum.
 pub const LOSS_PARAM: &str = "constant neutral loss (Da)";
+/// The userParam of a precursor-ion or neutral-loss scan: its collision energy (eV). The PSI-MS term belongs in the `<activation>` of a `<precursor>`,
+/// which these scans have not.
+pub const CE_PARAM: &str = "collision energy (eV)";
 
 /// The experiment of a scan (`EPI`, `PI`, `EMS`, `Q1`) from the userParams a reader gives it (`SpectrumExtra::params`).
 pub(crate) fn scan_type_param(params: &[(String, String)]) -> Option<&'static str> {

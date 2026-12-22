@@ -56,6 +56,8 @@ const SRC_NAMES: [(u8, &str); 6] = [
 pub struct HypoParams {
     /// Polarity of the file to search: 1 or -1.
     pub polarity: i8,
+    /// The adduct the products are searched as, one of `ADDUCTS`; None: [M+H]+ or [M-H]- by the polarity.
+    pub adduct: Option<&'static str>,
     /// Most reactions chained from the parent.
     pub max_steps: u8,
     pub min_mz: f64,
@@ -83,6 +85,7 @@ impl Default for HypoParams {
     fn default() -> Self {
         HypoParams {
             polarity: 1,
+            adduct: None,
             max_steps: 2,
             min_mz: 50.0,
             max_suspects: 500,
@@ -178,9 +181,14 @@ pub(crate) fn counts_of(f: &Formula) -> Counts {
     m
 }
 
-/// The adduct of the polarity and the m/z of a neutral mass.
-pub(crate) fn ion(neutral: f64, polarity: i8) -> (&'static str, f64) {
-    let a = if polarity >= 0 { "[M+H]+" } else { "[M-H]-" };
+/// The adducts a product can be searched as (`HypoParams::adduct`).
+pub const ADDUCTS: [&str; 5] = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M-H]-", "[M+Cl]-"];
+
+/// The adduct of the parameters (that of the polarity when none is set) and the m/z of a neutral mass.
+pub(crate) fn ion(neutral: f64, p: &HypoParams) -> (&'static str, f64) {
+    let a = p
+        .adduct
+        .unwrap_or(if p.polarity >= 0 { "[M+H]+" } else { "[M-H]-" });
     (a, elements::ion_mz(neutral, a).unwrap_or(neutral))
 }
 

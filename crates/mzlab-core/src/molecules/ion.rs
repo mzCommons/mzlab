@@ -2,8 +2,9 @@
 //! formula (and mass), so the search for products, the mass tolerances and the plan all read the same molecule whatever the user typed.
 
 use crate::composition::adduct_atoms;
-use crate::elements::{adducts, fmt, mass, parse_formula, Formula};
+use crate::elements::{adducts, fmt, mass, Formula};
 use crate::error::{Error, Result};
+use crate::formula_any::parse_formula_any;
 use crate::json::{round, Out};
 
 /// The adduct name that means "the text is M itself".
@@ -35,7 +36,7 @@ pub fn ion_of(q: &str, adduct: &str) -> Result<String> {
             .num(round(neutral, 6));
         o.raw(",\"mz\":").opt(shift.map(|_| round(mz, 6)));
     } else {
-        let ion = parse_formula(q)?;
+        let ion = parse_formula_any(q)?;
         let neutral = match shift {
             None => ion,
             Some(_) => take_adduct(&ion, adduct)?,

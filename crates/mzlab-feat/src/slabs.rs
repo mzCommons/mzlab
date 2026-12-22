@@ -28,6 +28,9 @@ use crate::store::{read_file_from, Slice, Want};
 use crate::table::{Aligned, FileFeatures};
 use crate::trace_base::filled;
 
+mod note;
+pub use note::warp_map_stored;
+
 /// Bytes of a lean row in memory (`store::Want::lean`), and of what an alignment holds beside it (items, sorted copies, logarithms).
 pub(crate) const LEAN_ROW: usize = 39;
 pub(crate) const WORK_ROW: usize = 40;
@@ -209,7 +212,7 @@ fn align_inner<R: ReadAt>(
         let _g = budget.reserve("align", way.bytes)?;
         prog.add_total(1 + stages_after(r, n));
         prog.announce();
-        let t = in_memory(src, n, r)?;
+        let t = in_memory(src, r)?;
         prog.tick(1);
         t
     } else {
@@ -301,10 +304,15 @@ fn skip_recenter(r: &Recipe) {
     }
 }
 
-fn in_memory(src: &mut dyn Stored, n: usize, r: &Recipe) -> Result<Aligned> {
-    let files = (0..n)
+/// The lean tables of all the files.
+fn lean_all(src: &mut dyn Stored, r: &Recipe) -> Result<Vec<FileFeatures>> {
+    (0..src.count())
         .map(|k| lean_with(src, k, None, r.align.ion.cell_snr))
-        .collect::<Result<Vec<_>>>()?;
+        .collect()
+}
+
+fn in_memory(src: &mut dyn Stored, r: &Recipe) -> Result<Aligned> {
+    let files = lean_all(src, r)?;
     let refs: Vec<&FileFeatures> = files.iter().collect();
     crate::series::align_rows(&refs, r)
 }
@@ -422,26 +430,6 @@ fn first_map(
     } else {
         rt_map(&first, &r.align)
     })
-}
-
-/// The map of RT the alignment of `r` fits on the stored series `src`: the coarse alignment that finds the anchors for `rtwarp`, run slab by slab as
-/// `ion_slabs` and `family_slabs` run it, so the anchors are the ones the run used. `None` when `r` asks for no correction, joins as mzmine does,
-/// or the files are not listed by m/z (the slabs need that order). What the record says of the correction (`run_meta::rt_warp_note`).
-pub fn warp_map_stored(
-    src: &mut dyn Stored,
-    budget: &MemBudget,
-    r: &Recipe,
-) -> Result<Option<RtMap>> {
-    if !r.align.warp.on() || r.join.is_some() {
-        return Ok(None);
-    }
-    let mut s = survey(src, budget)?;
-    if !s.sorted {
-        return Ok(None);
-    }
-    let _all = budget.reserve("align", s.all.len() * 8)?;
-    let cuts = cuts(&mut s.all, slab_rows(budget.left() / 4), r.align.ion.ppm);
-    first_map(src, &cuts, budget, r, &r.rt, Plan::default()).map(Some)
 }
 
 /// "Per family" mode in slabs: the same steps as `align_families`, with the groups of ions made slab by slab and the votes read a file at a time.

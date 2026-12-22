@@ -13,7 +13,34 @@ const CATALOG: &str = concat!(
 /// The people's names of the memory phases (`memory.phase.<id>`), the ones the page puts in the same sentence.
 const PHASES: &str = include_str!("../../../mzlab/web/lang/en/more-lv-defaults.js");
 
-/// The text of `key` in a catalogue of one `"key": "text",` per line, without escapes.
+/// `CATALOG` with the escapes of its JavaScript strings resolved (`\\u201c`, `\\"`), so the terminal shows the characters the page shows.
+static PLAIN: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| unescaped(CATALOG));
+
+fn unescaped(js: &str) -> String {
+    let mut out = String::with_capacity(js.len());
+    let mut rest = js;
+    while let Some(i) = rest.find('\\') {
+        out += &rest[..i];
+        let tail = &rest[i + 1..];
+        let code = tail
+            .strip_prefix('u')
+            .and_then(|t| t.get(..4))
+            .and_then(|h| u32::from_str_radix(h, 16).ok())
+            .and_then(char::from_u32);
+        let (c, used) = match (code, tail.chars().next()) {
+            (Some(c), _) => (c, 5),
+            // a text stays on its line of the catalogue
+            (None, Some('n' | 't')) => (' ', 1),
+            (None, Some(c)) => (c, c.len_utf8()),
+            (None, None) => break,
+        };
+        out.push(c);
+        rest = &tail[used..];
+    }
+    out + rest
+}
+
+/// The text of `key` in a catalogue of one `"key": "text",` per line, its escapes already resolved.
 fn text_in(catalog: &'static str, key: &str) -> Option<&'static str> {
     let sign = format!("\n  \"{key}\": \"");
     let da = catalog.find(&sign)? + sign.len();
@@ -22,14 +49,13 @@ fn text_in(catalog: &'static str, key: &str) -> Option<&'static str> {
     line.strip_suffix('"')
 }
 
-/// The catalogue text of `key`.
 /// The catalogue text of `key` (the language of the terminal), `None` when the key has none.
 pub(crate) fn catalog_text(key: &str) -> Option<&'static str> {
     text_of(key)
 }
 
 fn text_of(key: &str) -> Option<&'static str> {
-    text_in(CATALOG, key)
+    text_in(&PLAIN, key)
 }
 
 /// The key whose text the terminal shows, the same choice as `I18N.err` in the desktop app: a memory refusal that names its phase has the
@@ -136,6 +162,18 @@ pub(crate) fn file_error(
         .with("detail", detail)
 }
 
+/// The failure of a file that `std::fs` could not read: not found only when it is not there, else the path and the cause (a binary file read
+/// as text, a folder, no permission).
+pub(crate) fn unread(path: &str, e: &std::io::Error) -> mzlab_core::Error {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            mzlab_core::Error::new("err.session.fileNotFound").with("name", path)
+        }
+        std::io::ErrorKind::InvalidData => file_error(path, "not a text file"),
+        _ => file_error(path, e),
+    }
+}
+
 /// An answer of an engine route that has not the shape the command reads: not an index problem, a defect of the command.
 pub(crate) fn answer_error(route: &str) -> mzlab_core::Error {
     mzlab_core::Error::new("err.cli.answer").with("route", route)
@@ -178,6 +216,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.semi.table" => "give the CSV that `mzlab-cli quant semi` (or the step quant.semi_estimate) wrote for this same table",
         "err.card.decisions" => "give the feature-decisions/1 of this row: `mzlab-cli schema feature-decisions/1` shows its keys",
         "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",
+        "error.badMzfeat" => "give a .mzfeat table of a run (`mzlab-cli flow tables RUNDIR` lists them); a CSV of the table is not one",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
         "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --cache DIR`, which keeps it for the next calls)",
         k if OFFER_KEYS.contains(&k) => OFFER_HINT,

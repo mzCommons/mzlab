@@ -2,6 +2,33 @@
 
 use mzlab_core::Error;
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Set once by `mzlab-cli mcp`: the standard input carries the requests of the client, so no command may read it.
+static CHANNEL: AtomicBool = AtomicBool::new(false);
+
+/// From now on the standard input belongs to the MCP server alone.
+pub(crate) fn keep_stdin_for_requests() {
+    CHANNEL.store(true, Ordering::Relaxed);
+}
+
+/// The standard input as every command reads it; in the MCP server it is an error at once, where a read would take the next requests and never end.
+pub(crate) struct Stdin;
+
+pub(crate) fn stdin() -> Stdin {
+    Stdin
+}
+
+impl Read for Stdin {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if CHANNEL.load(Ordering::Relaxed) {
+            return Err(std::io::Error::other(
+                "the standard input is not available through MCP: name a file or give the arguments",
+            ));
+        }
+        std::io::stdin().read(buf)
+    }
+}
 
 /// `args` unchanged when none is an unknown option (a bare `-` is stdin and stays); otherwise `err.cli.usage` naming the first.
 pub(crate) fn no_options(args: &[String]) -> Result<(), Error> {
@@ -17,7 +44,7 @@ pub(crate) fn read_input(path: &str) -> std::io::Result<Vec<u8>> {
         return std::fs::read(path);
     }
     let mut v = Vec::new();
-    std::io::stdin().lock().read_to_end(&mut v)?;
+    stdin().read_to_end(&mut v)?;
     Ok(v)
 }
 

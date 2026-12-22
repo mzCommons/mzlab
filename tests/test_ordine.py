@@ -102,3 +102,21 @@ def test_infusion_like():
     assert infusion_like([S(rt=0.5)])
     assert infusion_like([S(rt=1.0), S(rt=1.0), S(rt=1.0)])
     assert not infusion_like([S(rt=1.0), S(rt=1.5)])
+
+
+@needs_node
+def test_a_file_whose_parts_open_together_is_one_row():
+    fs = [{"file": "a.mzML#Full", "kind": "full", "dda": 1}, {"file": "a.mzML#MS2", "kind": "ms2", "dda": 1},
+          {"file": "b.mzML#Full", "kind": "full", "acq": ["DIA"]}, {"file": "b.mzML#MS2", "kind": "ms2", "acq": ["DIA"]},
+          {"file": "c.mzML#Full", "kind": "full", "acq": ["PRM"]}, {"file": "c.mzML#MS2", "kind": "ms2", "acq": ["PRM"]}, {"file": "d.mzML", "kind": "full"}]
+    # the MS2 panel of a PRM does not follow its Full Scan: two rows
+    assert run(f"globalThis.ESP={{voce:k=>({{spettri:k!=='mrm'}})}};console.log(JSON.stringify(o.rowsOf({json.dumps(fs)}).map(f=>f.file)))") == ["a.mzML#Full", "b.mzML#Full", "c.mzML#Full", "c.mzML#MS2", "d.mzML"]
+
+
+@needs_node
+def test_the_folders_of_the_open_files_are_saved_and_read_back():
+    out = run("""globalThis.window={};globalThis.CartCarica={dir:f=>f.d||""};globalThis.E={files:[{file:"a.mzML#MS2"},{file:"b.mzML"}]};const F=o.FOLDERS;
+const none=F.saved()??null;F.note({name:"a.mzML",d:"lab/day 1"});F.note({name:"gone.mzML",d:"x"});F.note({name:"b.mzML",mzlabNat:{members:[{blob:{d:"lab/day 2"}}]}});
+const s=F.saved();F.note({name:"a.mzML"});const again=F.saved();F.load(s);F.load(undefined);globalThis.CartPP={S:{name:"lab",items:[{name:"a.mzML",dir:""},{name:"b.mzML",dir:"sub/"}]}};console.log(JSON.stringify([none,s,again,F.saved(),[F.of({name:"a.mzML"}),F.of({name:"b.mzML"}),F.of({name:"a.mzML",d:"x"})]]))""")
+    both = {"a.mzML": "lab/day 1", "b.mzML": "lab/day 2"}
+    assert out == [None, both, {"b.mzML": "lab/day 2"}, both, ["lab", "", "x"]]       # the same name loaded again without a folder has none; a file no longer in the list is not saved

@@ -299,7 +299,7 @@ I18N.add("en", {
   "lst.contSigns.title": "Diamonds on HR spectrum peaks matching these lists",
   "files.drop.zone": "Drop the files here to add them",
   "files.samples.btn": "Sample table",
-  "files.drop.mixed": "{m} with a different resolution from the open ones are set aside: «Switch…» in the sample table.",
+  "files.drop.mixed": "{m, plural, one {1 file with a different resolution from the open ones is} other {# files with a different resolution from the open ones are}} set aside: «Switch…» in the sample table.",
   "files.up.opening": "opening",
   "files.up.cancel": "Cancel {name}",
   "files.up.retry": "Retry",

@@ -1,6 +1,9 @@
 //! The one guard of the output flags for every command (the CLI's own flags: the site and the app have none): an output that is an input, or a
 //! member of an input dataset, is a usage refusal before the command runs, and `--out -` is refused (it would be a file named `-`, not stdout).
 
+#[path = "out_guard_flags.rs"]
+mod flags;
+
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
@@ -89,9 +92,19 @@ fn collides(out: &Path, input: &Path) -> bool {
     overwrites && (out == real || pair.and_then(|p| resolve(&p)).is_some_and(|p| p == out))
 }
 
-/// The command, unless the line asks for an output that the guard refuses (then that refusal, and nothing ran).
+/// The command, unless the line asks for an output that the guard refuses or gives a one-value flag twice (then that refusal, and nothing ran).
 pub(crate) fn run(command: &str, run: fn(Vec<String>) -> Outcome, args: Vec<String>) -> Outcome {
-    check(command, &args).unwrap_or_else(|| run(args))
+    if let Some(refused) = check(command, &args) {
+        return refused;
+    }
+    let Some(e) = crate::cmd::entries().find(|e| e.name == command) else {
+        return run(args);
+    };
+    if let Err(twice) = flags::check(e, &args) {
+        return twice;
+    }
+    let equals: Vec<String> = args.iter().filter(|a| a.contains('=')).cloned().collect();
+    flags::equals_hint(e, &equals, run(args))
 }
 
 /// `Some(refusal)` when the command line asks for an `--out` that is `-`, or an output (`OUTPUTS`) that would overwrite one of its inputs; nothing

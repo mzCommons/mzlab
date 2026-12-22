@@ -18,7 +18,7 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--axis` | da\|ppm | m/z axis: da or ppm |
+| `--axis` | da\|ppm | m/z axis: da\|ppm |
 | `--polarity` | string | + or - |
 | `--emit-set` | path | plan instances |
 | `--out` | path | output file |

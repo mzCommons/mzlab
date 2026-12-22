@@ -4,7 +4,7 @@ use super::{pre, Entry};
 use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[
-    Entry::new("file list", "mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
+    Entry::new("file list", "mzlab-cli file list DIR [--json] [--out PATH]   what \"Open folder\" lists", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
     Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
     Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")

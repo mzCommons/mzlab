@@ -61,6 +61,13 @@
         }
       }
     },
+    "left_out": {
+      "description": "With --pol: the names of the libraries over the limit of 16, not searched. Absent when there are none.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "diff": {
       "type": "object",
       "required": [

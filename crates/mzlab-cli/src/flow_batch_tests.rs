@@ -26,6 +26,9 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
     }
 }
 
+#[path = "flow_batch_mrm_tests.rs"]
+mod mrm;
+
 fn dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mzlab_cli_batch_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
@@ -49,11 +52,27 @@ fn args(out: &Path, extra: &[&str]) -> Args {
 
 /// Writes the files under `root/data`, runs the batch into `root/<out>` and returns the code and `batch.json`.
 fn batch(root: &Path, files: &[(&str, Vec<u8>)], out: &str, extra: &[&str]) -> (u8, Value) {
+    batch_of(root, files, "full", out, extra)
+}
+
+/// `batch` on files of one `acquisition`.
+fn batch_of(
+    root: &Path,
+    files: &[(&str, Vec<u8>)],
+    acquisition: &str,
+    out: &str,
+    extra: &[&str],
+) -> (u8, Value) {
     let mut all = Vec::new();
     for (n, b) in files {
         let p = root.join("data").join(n);
         std::fs::write(&p, b).unwrap();
-        all.push((p, facts(n, b)));
+        let acquisition = acquisition.to_string();
+        let f = Facts {
+            acquisition,
+            ..facts(n, b)
+        };
+        all.push((p, f));
     }
     let o = run_with(args(&root.join(out), extra), all, Vec::new());
     let text = std::fs::read(root.join(out).join("batch.json")).unwrap();

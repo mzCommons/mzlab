@@ -217,23 +217,14 @@ pub(super) fn skeleton(u: &Usage) -> String {
     format!("mzlab-cli {}", kept.join(" "))
 }
 
-/// Whether the compact listing leaves out the `args` of `u`: every argument is a path (or the `...` rest), so the operand words of the synopsis give them.
-fn args_derivable(u: &Usage) -> bool {
-    u.args.iter().all(|a| a.kind == "path" || a.kind == "rest")
-}
-
 /// The arguments of the usage line; the whole listing marks the exception, an argument in brackets (`optional`), the path listing says `required`.
-fn args_json(u: &Usage, compact: bool) -> Vec<Value> {
+fn args_json(u: &Usage) -> Vec<Value> {
     u.args
         .iter()
         .map(|a| {
             let mut o = Obj::new().put("name", text(&a.name));
-            if !(compact && (a.kind == "path" || a.kind == "rest" && a.name == "...")) {
-                o = o.put("kind", text(a.kind));
-            }
-            if compact && !a.required {
-                o = o.b("optional", true);
-            } else if !compact && a.required {
+            o = o.put("kind", text(a.kind));
+            if a.required {
                 o = o.b("required", true);
             }
             if a.repeat {
@@ -325,11 +316,10 @@ fn command_json(
     let mut o = o
         .put("synopsis", text(&u.synopsis))
         .put("summary", text(&u.summary));
-    let args = args_json(&u, compact);
     let flags = flags_json(e, &u, compact, help, types);
-    // the whole listing leaves out an empty list (`flag_help_note` says so)
-    if !(compact && (args.is_empty() || args_derivable(&u))) {
-        o = o.put("args", Value::Arr(args));
+    // the whole listing leaves the arguments to the synopsis: its operand words, the kind from the name (`flag_help_note`)
+    if !compact {
+        o = o.put("args", Value::Arr(args_json(&u)));
     }
     if !(compact && flags.is_empty()) {
         o = o.put("flags", Value::Arr(flags));
@@ -450,7 +440,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
                     .done(),
             )
-            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: required paths unless optional (... rest); stdin: NAME|-; bare flags in synopsis"))
+            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: synopsis operands, optional in [] (), repeat with ..., path if the name has FILE PATH DIR TRACE RECORD PLAN GRAPH MOLFILE REQUEST CSV INPUT OUT RUNDIR TABLE REG CASES LINES .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
             .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
             .put("stdout_note", text("default json (text with json_flag); absent: no schema; string: schema if /, else format"));

@@ -1,4 +1,4 @@
-# e2e_pannelli_accanto: the panels button (#sb-toggle) is the first control of the header, left of the first tab (only the logo between) at every width (also when the header wraps), the header never overflows, and the Flow tab icon is point-symmetric when rendered at 2x
+# e2e_pannelli_accanto: the panels button (#sb-toggle) is the first control of the header, left of the first tab (only the logo between) at every width (also when the header wraps), the header never overflows, and the Flow tab icon is whole and centred in its box
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -26,18 +26,18 @@ try:
             assert h[0] <= h[1] + 1 and h[2] <= h[3], h
         step("390 px: the header and the page do not overflow sideways", fits)
         def icon():
-            # the Flow glyph rendered at 2x (64 px canvas) must equal itself rotated by 180 degrees, and sit centred in the 24 px viewBox
+            # the Flow glyph (a peak with an arrow) drawn on a 64 px canvas: centred in its viewBox and not cut at an edge
             d = pg.evaluate("""async () => {
-                const svg = document.querySelector('#nav [data-v=flow] svg'); const x = new XMLSerializer().serializeToString(svg).replace('width="16" height="16"', 'width="64" height="64"').replace('currentColor', '#000');
+                const svg = document.querySelector('#nav [data-v=flow] svg').cloneNode(true); svg.setAttribute('width', 64); svg.setAttribute('height', 64);
+                const x = new XMLSerializer().serializeToString(svg).replaceAll('currentColor', '#000');
                 const img = new Image(); img.src = URL.createObjectURL(new Blob([x], {type: 'image/svg+xml'})); await img.decode();
                 const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-                const a = g.getImageData(0, 0, 64, 64).data; let diff = 0, bad = 0, ink = 0, minx = 64, maxx = 0, miny = 64, maxy = 0;
-                for (let y = 0; y < 64; y++) for (let xx = 0; xx < 64; xx++) { const v = a[(y * 64 + xx) * 4 + 3], w = a[((63 - y) * 64 + (63 - xx)) * 4 + 3]; const e = Math.abs(v - w); diff = Math.max(diff, e); if (e > 8) bad++; if (v > 40) { ink++; minx = Math.min(minx, xx); maxx = Math.max(maxx, xx); miny = Math.min(miny, y); maxy = Math.max(maxy, y); } }
-                return {diff, bad, ink, cx: minx + maxx, cy: miny + maxy};
+                const a = g.getImageData(0, 0, 64, 64).data; let ink = 0, minx = 64, maxx = 0, miny = 64, maxy = 0;
+                for (let y = 0; y < 64; y++) for (let xx = 0; xx < 64; xx++) if (a[(y * 64 + xx) * 4 + 3] > 40) { ink++; minx = Math.min(minx, xx); maxx = Math.max(maxx, xx); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+                return {ink, minx, maxx, miny, maxy, cx: minx + maxx, cy: miny + maxy};
             }""")
-            # Skia anti-aliases the four rounded corners not exactly point-symmetrically (<= 56/255 on ~54 px); the old asymmetric glyph gave 255 on ~400 px
-            assert d["ink"] > 100 and d["diff"] <= 64 and d["bad"] <= 80 and abs(d["cx"] - 63) <= 1 and abs(d["cy"] - 63) <= 1, d
-        step("Flow tab icon: point-symmetric and centred at 2x", icon)
+            assert d["ink"] > 100 and min(d["minx"], d["miny"]) > 0 and max(d["maxx"], d["maxy"]) < 63 and abs(d["cx"] - 63) <= 2 and abs(d["cy"] - 63) <= 6, d
+        step("Flow tab icon: whole and centred in its box", icon)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

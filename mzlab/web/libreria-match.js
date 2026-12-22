@@ -6,17 +6,17 @@
 let keys = /** @type {Promise<any[] | null> | null} */ (null);
 const contaminants = () => keys || (keys = fetch(new URL("contaminanti/chiavi.json", import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => (d && d.format === "contaminants/1" && Array.isArray(d.entries) ? d.entries : null)).catch(() => null));
 
-/** @param {any} m the message (peaks, prec, pol, tol, frag, top, ids, rt, chrom, mode) @param {any} h the worker's helpers */
+/** @param {any} m the message (peaks, prec, pol, tol, frag, top, ids, rt, chrom, mode; ei, ri, riWindow for a spectrum with no precursor) @param {any} h the worker's helpers */
 export async function runMatch(m, h) {
   const { ids, wIds, pending, byId } = await h.selection(m);
   if (!wIds.length && !pending) return { text: "", libs: 0 };
   const w = await h.wasm(); if (!w) throw h.needWasm();
-  const cont = m.noCont ? null : await contaminants();      // `noCont`: the quick first answer of the spectrum header flags nothing and fetches nothing
+  const cont = m.noCont || m.ei ? null : await contaminants();      // `noCont`: the quick first answer of the spectrum header flags nothing and fetches nothing
   /** @type {Blob[]} */ const blobs = []; for (const id of wIds) blobs.push(await h.mzlibBlob(id));
   const readers = blobs.map((b, k) => (h.CARTELLA.isFolderId(wIds[k]) ? h.FOLD.dir.reader(b) : h.blobReader(b)));
   const set = w.MatchSet.open(readers, Float64Array.from(blobs, b => b.size), w.total_cache_budget(h.smallDevice()) / Math.max(1, wIds.length)), [mz, it] = h.arrays(m.peaks);
   try {
-    const text = set.matchText(JSON.stringify({ prec: m.prec, pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: true, compare: Array.isArray(m.compare) ? m.compare : undefined, flags: m.fl ? true : undefined, ms1: m.fl ? m.fl.ms1 : undefined, blank: m.fl ? m.fl.blank : undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) }));
+    const text = set.matchText(JSON.stringify({ ...(m.ei ? { ei: true, ri: m.ri ?? undefined, ri_window: m.riWindow ?? undefined } : { prec: m.prec }), pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.ei ? undefined : m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: m.ei ? undefined : true, compare: Array.isArray(m.compare) ? m.compare : undefined, flags: m.fl ? true : undefined, ms1: m.fl ? m.fl.ms1 : undefined, blank: m.fl ? m.fl.blank : undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) }));
     return { text, libs: ids.length, ids: wIds };    // `ids` in the order of the document's `libraries`: the page matches a library by id, not by its name
   } finally { set.free(); }
 }

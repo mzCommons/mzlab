@@ -143,7 +143,7 @@ impl<'a> Graph<'a> {
             .sum::<Option<usize>>()
     }
 
-    /// π electrons one ring atom gives: 1 for a double bond inside the ring system, 2 for a lone pair, 0 for an empty p orbital or a double bond
+    /// π electrons one ring atom gives: 1 for a double bond inside the ring system, 2 for a lone pair (an N- of a ring too), 0 for an empty p orbital or a double bond
     /// to an exocyclic hetero atom or carbon of a carbonyl-like group.
     fn donated(&self, a: usize) -> Option<usize> {
         let at = &self.m.atoms[a];
@@ -170,7 +170,9 @@ impl<'a> Graph<'a> {
         match (at.el.as_str(), at.chg) {
             ("C", -1) if total == 3 => Some(2),
             ("C", 1) | ("B", 0) if total == 3 => Some(0),
-            ("N" | "P" | "As", 0) | ("N", -1) if total == 3 => Some(2),
+            ("N" | "P" | "As", 0) if total == 3 => Some(2),
+            // an N- of a ring (imidazolide, tetrazolate) has two bonds and no hydrogen, and gives its lone pair
+            ("N", -1) if total == 2 => Some(2),
             ("O" | "S" | "Se", 0) if total == 2 => Some(2),
             _ => None,
         }

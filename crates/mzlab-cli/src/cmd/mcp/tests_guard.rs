@@ -160,3 +160,110 @@ fn a_names_path_that_is_a_folder_is_refused() {
         text_of(&r)
     );
 }
+
+/// A folder beside the root with a table, a peaks file and an mzML that no tool may read.
+fn beside(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("mzlab_mcp_out_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("other.csv"), "id,smiles\n1,CCO\n").unwrap();
+    std::fs::write(d.join("other.mzML"), "<mzML/>").unwrap();
+    d.canonicalize().unwrap()
+}
+
+fn json_path(p: &std::path::Path) -> String {
+    p.display().to_string().replace('\\', "\\\\")
+}
+
+#[test]
+fn a_value_that_names_a_file_out_of_the_root_is_refused_whatever_the_flag() {
+    let mut s = server("guard_value", Share::Summary);
+    let out = beside("value");
+    std::fs::write(s.root.join("in.csv"), "id,smiles\n1,CCO\n").unwrap();
+    let (file, new) = (
+        json_path(&out.join("other.csv")),
+        json_path(&out.join("new.csv")),
+    );
+    for (tool, args) in [
+        (
+            "mol_ecosar",
+            format!(r#"{{"args":["in.csv"],"flags":{{"read":"{file}"}}}}"#),
+        ),
+        (
+            "table_compare",
+            format!(r#"{{"args":["in.csv"],"flags":{{"index":"a,{file}"}}}}"#),
+        ),
+        (
+            "table_diff",
+            format!(r#"{{"args":["in.csv","in.csv"],"flags":{{"set":"x={file}"}}}}"#),
+        ),
+        ("file_unpack", format!(r#"{{"args":["{file}"]}}"#)),
+        ("msn_lib_build", format!(r#"{{"args":["{file}"]}}"#)),
+        ("ion_match", format!(r#"{{"args":["@{file}"]}}"#)),
+        (
+            "table_card",
+            format!(r#"{{"args":["in.csv"],"flags":{{"links":"{new}"}}}}"#),
+        ),
+        (
+            "table_card",
+            r#"{"args":["in.csv"],"flags":{"links":"sub/../../x.json"}}"#.to_string(),
+        ),
+    ] {
+        let r = call(&mut s, tool, &args);
+        assert!(
+            text_of(&r).contains("err.mcp.path.outside"),
+            "{tool} {args}: {}",
+            text_of(&r)
+        );
+    }
+    std::fs::remove_dir_all(&out).unwrap();
+}
+
+#[test]
+fn a_structure_or_a_unit_with_slashes_is_no_path() {
+    let mut s = server("guard_smiles", Share::Summary);
+    for spec in ["C/C=C/C", "/C=C/Cl", "C(=O)(O)c1ccccc1"] {
+        let r = call(&mut s, "mol_draw", &format!(r#"{{"args":["{spec}"]}}"#));
+        assert!(
+            !text_of(&r).contains("err.mcp.path.outside"),
+            "{spec}: {}",
+            text_of(&r)
+        );
+    }
+}
+
+#[test]
+fn a_plan_or_a_manifest_that_names_a_file_out_of_the_root_does_not_reach_it() {
+    let mut s = server("guard_plan", Share::Summary);
+    let out = beside("plan");
+    let file = json_path(&out.join("other.mzML"));
+    let plan = format!(
+        r#"{{"name":"p","plan":{{"format":"mzflow/2","inputs":[{{"name":"{file}","type":"raw"}}],"steps":[{{"id":"idx","step":"index.mzidx@1","in":{{"source":["file:{file}"]}}}}]}}}}"#
+    );
+    call(&mut s, "plan_propose", &plan);
+    let r = call(&mut s, "plan_review", r#"{"name":"p"}"#);
+    assert!(
+        text_of(&r).contains("err.cli.input.missing"),
+        "{}",
+        text_of(&r)
+    );
+    assert!(!text_of(&r).contains("sha256"), "{}", text_of(&r));
+
+    let row = format!(
+        "id\tfile\tneutral_formula\texpected_adduct\nA\t{}\tC2H6O\t[M+H]+\n",
+        out.join("other.mzML").display()
+    );
+    std::fs::write(s.root.join("list.tsv"), row).unwrap();
+    let list = json_path(&s.root.join("list.tsv"));
+    let r = call(
+        &mut s,
+        "msn_lib_build",
+        &format!(r#"{{"args":["{list}"],"flags":{{"dry-run":true}}}}"#),
+    );
+    assert!(
+        text_of(&r).contains("err.mcp.path.outside"),
+        "{}",
+        text_of(&r)
+    );
+    std::fs::remove_dir_all(&out).unwrap();
+}

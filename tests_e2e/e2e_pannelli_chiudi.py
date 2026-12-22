@@ -19,6 +19,10 @@ def narrow_and_close(pg, label):
         except Exception: pass
         bad = pg.evaluate(OUT)
         assert not bad, f"{label} at {w} px: {bad}"
+    # still at 440 px: a longer title (a heavier precursor) is cut with an ellipsis, it never pushes the X out
+    pg.evaluate("() => E.panels.forEach(p => { p.el.querySelector('.hd .ttl').append(' with a longer name'); fitHd(p); })")
+    bad = pg.evaluate(OUT)
+    assert not bad, f"{label} at 440 px with a longer title: {bad}"
     n = pg.evaluate("E.panels.length"); assert n, f"{label}: no panel"
     for _ in range(n):
         i = pg.evaluate("E.panels[E.panels.length - 1].id")   # last first: a panel narrowed by hand is not laid out again and the next one may cover it

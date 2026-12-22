@@ -45,19 +45,16 @@ impl Cur<'_> {
     fn at_end(&self) -> bool {
         self.i >= self.c.len()
     }
-    /// An unsigned number (`.` or `,` decimal); `None` leaves the cursor.
+    /// An unsigned number (`.` or `,` decimal, also `.5`, and `305.` at the end of a text still being typed); `None` leaves the cursor.
     fn number(&mut self) -> Option<f64> {
         let a = self.i;
-        while self.c.get(self.i).is_some_and(char::is_ascii_digit) {
-            self.i += 1;
-        }
+        self.digits();
         let whole = self.i > a;
-        if whole
-            && matches!(self.c.get(self.i), Some('.' | ','))
-            && self.c.get(self.i + 1).is_some_and(char::is_ascii_digit)
-        {
-            self.i += 1;
-            while self.c.get(self.i).is_some_and(char::is_ascii_digit) {
+        if matches!(self.c.get(self.i), Some('.' | ',')) {
+            if self.c.get(self.i + 1).is_some_and(char::is_ascii_digit) {
+                self.i += 1;
+                self.digits();
+            } else if whole && self.i + 1 == self.c.len() {
                 self.i += 1;
             }
         }
@@ -65,11 +62,15 @@ impl Cur<'_> {
             .iter()
             .map(|&c| if c == ',' { '.' } else { c })
             .collect();
-        if whole {
-            t.parse().ok()
-        } else {
+        let v = t.parse().ok();
+        if v.is_none() {
             self.i = a;
-            None
+        }
+        v
+    }
+    fn digits(&mut self) {
+        while self.c.get(self.i).is_some_and(char::is_ascii_digit) {
+            self.i += 1;
         }
     }
     fn unit(&mut self) -> Option<&'static str> {

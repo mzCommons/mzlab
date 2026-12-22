@@ -183,7 +183,7 @@ pub struct Meta {
     pub preset: Option<&'static str>,
     /// What an alignment or a gap filling says of its series (`lobes_note`), the `file` of its record.
     pub file: Option<Value>,
-    /// The `warn.*` keys of the series (`warn.feat.rtwarp.noAnchors`), as `flow run` records them for the step.
+    /// The `warn.*` keys of the series (`warn.feat.rtwarp.*`), as `flow run` records them for the step.
     pub warnings: Vec<String>,
 }
 
@@ -201,7 +201,8 @@ pub fn lobes_note(src: &mut dyn Stored, recipe: &Recipe) -> Result<Option<Value>
 }
 
 /// What the record says of the RT correction of a series (`rt_warp` other than `off`): `{"rt_warp":{method, state, anchors, files, active_files,
-/// per_file}}`, `state` = `applied` or `off` (fewer than 3 anchors); the key `warn.feat.rtwarp.noAnchors` when it is off. `None` when the recipe asks
+/// per_file}}`, `state` = `applied` or `off`; when it is off the key `warn.feat.rtwarp.noAnchors` (fewer than 3 anchors) or
+/// `warn.feat.rtwarp.oneRt` (anchors enough, all at one RT). `None` when the recipe asks
 /// for no correction, or the series cannot be read for it. Files that count are the ones with a feature near the batch's own height (blanks do not);
 /// `per_file` is the anchors each file shows.
 pub fn rt_warp_note(
@@ -233,7 +234,14 @@ pub fn rt_warp_note(
             ),
         ]),
     )]);
-    Some((note, (!on).then_some("warn.feat.rtwarp.noAnchors")))
+    let warn = if on {
+        None
+    } else if map.flat() {
+        Some("warn.feat.rtwarp.oneRt")
+    } else {
+        Some("warn.feat.rtwarp.noAnchors")
+    };
+    Some((note, warn))
 }
 
 /// The notes of a series in one object, the `file` of its record: what the correction of RT did and the side lobes dropped.

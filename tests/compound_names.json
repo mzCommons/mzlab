@@ -1,0 +1,24 @@
+{
+  "about": "Pairs of record names that are, or are not, one compound when no InChIKey says it. Read by compound.rs (mzlab-lib), names.rs (mzlab-feat flow_level) and tests/test_livelli.py (livelli.js, libreria-worker.js).",
+  "cases": [
+    {"a": "Alpha acid", "b": "alpha-acid [M+H]+", "same": true},
+    {"a": "Alpha acid", "b": "ALPHA ACID M+H", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid M-H2O+H", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid M+ACN+H", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid M-Na", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid M+FA-H", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid M+", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid [2M+H]+", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid 2M+Na", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid [M]+", "same": true},
+    {"a": "Alpha acid", "b": "Alpha acid M+H]+", "same": true},
+    {"a": "Methyl m-toluate", "b": "Methyl m-anisate", "same": false},
+    {"a": "METHYL M-TOLUATE", "b": "METHYL M-ANISATE", "same": false},
+    {"a": "4-Chloro m-cresol", "b": "4-Chloro", "same": false},
+    {"a": "Factor M-1", "b": "Factor M-2", "same": false},
+    {"a": "Factor M+Nope", "b": "Factor", "same": false},
+    {"a": "[M+H]+", "b": "[M+Na]+", "same": false},
+    {"a": "Unknown", "b": "unknown", "same": false},
+    {"a": "NA", "b": "NA", "same": false}
+  ]
+}

@@ -4,8 +4,11 @@
 //! Level 1 comes only from a standards file of the user (`extra`), and suspect fragments of a `screen/1` give 3a; without them every output is unchanged.
 
 mod extra;
+mod names;
 mod state;
 mod text;
+
+use names::name_key;
 
 pub use extra::{Params, Std, Suspect};
 pub use text::{level_text, level_text_json, level_text_with, Inputs};
@@ -28,6 +31,8 @@ pub struct Cand {
     pub nlib: Option<f64>,
     /// The share of the query's intensity found in the shared peaks (`explained_share` of a `candidates/1` hit); none when the hit does not say.
     pub explained: Option<f64>,
+    /// The entropy similarity without the weak unmatched peaks of the query (`entropy_denoised` of a `candidates/1` hit); none when the hit does not say.
+    pub ent_denoised: Option<f64>,
 }
 
 /// A modified-cosine hit with another precursor mass: a structural analogue.
@@ -119,29 +124,6 @@ pub(super) fn key(c: &Cand) -> String {
         .filter(|c| c.is_alphanumeric())
         .collect();
     format!("n:{n}")
-}
-
-/// The name without the adduct some sources append («… [M+H]+»), case and punctuation; empty for a record with no real name.
-fn name_key(name: &str) -> String {
-    let mut w: Vec<&str> = name.split_whitespace().collect();
-    let adduct = |t: &str| {
-        let t = t.strip_prefix('[').unwrap_or(t).as_bytes();
-        t.len() >= 2 && (t[0] == b'M' || t[0] == b'm') && (t[1] == b'+' || t[1] == b'-')
-    };
-    if w.len() > 1 && w.last().is_some_and(|t| adduct(t)) {
-        w.pop();
-    }
-    let n: String = w
-        .concat()
-        .to_lowercase()
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .collect();
-    if n.starts_with("unknown") || n == "na" || n == "null" {
-        String::new()
-    } else {
-        n
-    }
 }
 
 /// One compound: the same first InChIKey block, or the same name (`name_key`); libraries disagree on keys and spelling. JS twin: `same` of livelli.js.
@@ -312,16 +294,26 @@ fn by_best(p: &Value, e: &Evidence, list: &[Cand], score: &str, res: &mut Assess
         .and_then(Value::str)
         .map_or(f64::NAN, |s| threshold(p, s));
     let provisional = from.and_then(|f| field(best, f)).is_some_and(|v| v >= at);
-    let few = !provisional && few_peaks(p, best);
-    if provisional || few {
-        res.level = "3a".into();
-        res.why = if provisional {
-            "provvisorio"
-        } else {
-            "few_peaks"
-        };
-    }
-    provisional || few
+    let why = if provisional {
+        "provvisorio"
+    } else if few_peaks(p, best) {
+        "few_peaks"
+    } else if noisy(p, best, &bad) {
+        "noisy"
+    } else {
+        return false;
+    };
+    res.level = "3a".into();
+    res.why = why;
+    true
+}
+
+/// 3a for a match under weak noise (rule of `noisyMatch` in `livelli.js`): the entropy is the only source gate that fails, and it passes `noisy_entropy_min`
+/// without the weak unmatched peaks of the query; never 2a. Without the number or the threshold the rule does not apply.
+fn noisy(p: &Value, b: &Cand, bad: &[&GateResult]) -> bool {
+    bad.iter().all(|g| g.role != "source" || g.id == "score")
+        && b.ent_denoised
+            .is_some_and(|v| v >= threshold(p, "noisy_entropy_min"))
 }
 
 /// 3a for a short library entry (rule of `fewPeaks` in `livelli.js`): precursor in tolerance, enough of its peaks found and enough of the query's intensity explained; never 2a.
@@ -385,7 +377,19 @@ pub(super) fn from_hits(docs: &[Value]) -> Vec<(String, Evidence)> {
                 dprec: get("mass_ppm"),
                 nlib: get("library_peaks"),
                 explained: get("explained_share"),
+                ent_denoised: get("entropy_denoised"),
             });
+            // the best hit of another compound that the cut of the search left out: it only counts for the lead
+            if let Some(r) = h.get("rival") {
+                let score = r.get("score").and_then(Value::f64);
+                all[n].1.cands.push(Cand {
+                    name: text(r, "name"),
+                    ik: text(r, "inchikey"),
+                    ent: score.filter(|_| is_entropy),
+                    cos: score.filter(|_| !is_entropy),
+                    ..Cand::default()
+                });
+            }
         }
     }
     all
@@ -433,11 +437,6 @@ pub(super) fn scans_of(rows: &[(String, Evidence)], e: &Evidence) -> f64 {
 
 fn cmp_opt(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
     a.unwrap_or(f64::NAN).total_cmp(&b.unwrap_or(f64::NAN))
-}
-
-#[test]
-fn greek_letters_distinguish_competitors() {
-    assert_ne!(name_key("α-acid"), name_key("β-acid"));
 }
 
 #[cfg(test)]

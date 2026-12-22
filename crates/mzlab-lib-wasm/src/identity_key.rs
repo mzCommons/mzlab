@@ -1,27 +1,58 @@
-//! Structural alternative for callers reading only the library-local alt field.
-pub(super) fn key(ik: &str, name: &str) -> (String, String) {
-    let block = ik.chars().take(14).collect::<String>().to_uppercase();
-    let mut words = name.split_whitespace().collect::<Vec<_>>();
-    if words.len() > 1 {
-        let last = words.last().copied().unwrap_or_default();
-        let tag = last.strip_prefix('[').unwrap_or(last).as_bytes();
-        if matches!(tag, [b'M' | b'm', b'+' | b'-', ..]) {
-            words.pop();
-        }
-    }
-    let mut n = words.concat().to_lowercase();
-    n.retain(char::is_alphanumeric);
-    if n.starts_with("unknown") || matches!(n.as_str(), "na" | "null") {
-        n.clear();
-    }
-    (block, n)
+//! «Identify all» of the site: the best hit of a library with its rivals, and the structural alternative for callers that read only the library-local `alt`.
+
+use super::{merge, meta_json};
+use mzlab_lib::compound::{id_of, same as one_compound, Id};
+use mzlab_lib::error::Result;
+use mzlab_lib::io::Source;
+use mzlab_lib::read::Library;
+use mzlab_lib::search::{identity, Hit, IdentityOpts, Query};
+use serde_json::{json, Value};
+
+/// Rivals sent with the best hit, whatever their compound.
+const RIVALS: usize = 7;
+/// Spectra looked at for the rivals: more than one compound has in the public libraries.
+pub(super) const SEARCHED: usize = 128;
+
+/// The JSON of the best hit with `alt` and `rivals`, or `null` without a hit.
+pub(super) fn best<S: Source>(lib: &Library<S>, q: &Query, o: &IdentityOpts) -> Result<String> {
+    let hits = identity(lib, q, o)?;
+    let Some((first, rest)) = hits.split_first() else {
+        return Ok("null".into());
+    };
+    let light = |h: &Hit| {
+        merge(
+            meta_json(lib, h.index),
+            json!({"ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained}),
+        )
+    };
+    let key = |h: &Hit| id_of(&lib.meta(h.index).unwrap_or_default());
+    let k = key(first);
+    let alt = rest
+        .iter()
+        .find(|x| !same(&k, &key(x)))
+        .map(light)
+        .unwrap_or(Value::Null);
+    // Name or connectivity agreement is not transitive across libraries: the worker compares every rival with the global winner. The spectra of one compound
+    // can fill the seven places; the first hit of another one is then sent too, or the match would look distinct.
+    let n = rest.len().min(RIVALS);
+    let other = rest.iter().position(|x| !one_compound(&k, &key(x)));
+    let far = other.filter(|i| *i >= n).and_then(|i| rest.get(i));
+    let rivals: Vec<Value> = rest.iter().take(n).chain(far).map(light).collect();
+    Ok(merge(light(first), json!({"alt": alt, "rivals": rivals})).to_string())
 }
 
-pub(super) fn same(a: &(String, String), b: &(String, String)) -> bool {
+/// One structure for `alt`: the key decides when both records have one, else the name.
+fn same(a: &Id, b: &Id) -> bool {
     if !a.0.is_empty() && !b.0.is_empty() {
         return a.0 == b.0;
     }
     !a.1.is_empty() && a.1 == b.1
+}
+
+#[cfg(test)]
+fn key(ik: &str, name: &str) -> Id {
+    use mzlab_lib::compound::{key_block, name_key};
+    (key_block(ik), name_key(name))
 }
 
 #[test]
@@ -33,4 +64,48 @@ fn the_next_distinct_hit_survives_compaction() {
     let hits = [key("", "Acid M-Na"), key("", "B")];
     assert_eq!(hits.iter().position(|x| !same(&first, x)), Some(1));
     assert!(!same(&key("", "unknown"), &key("", "Unknown")));
+}
+
+#[test]
+fn a_compound_with_many_spectra_does_not_hide_its_rival() {
+    use mzlab_lib::build::{build_in_memory, BuildOpts};
+    use mzlab_lib::parse::{parse_all, Format};
+    let entry = |name: &str, key: char, first: f64| {
+        let k = key.to_string().repeat(14);
+        format!("Name: {name}\nPrecursorMZ: 201.1\nIon_mode: P\nInChIKey: {k}-UHFFFAOYSA-N\nNum Peaks: 4\n80.05 {first}\n95.06 40\n110.07 100\n125.08 60\n\n")
+    };
+    let mut text: String = (0..12)
+        .map(|i| entry("Alpha", 'A', 20.0 + f64::from(i) * 0.01))
+        .collect();
+    text += &entry("Beta", 'B', 24.0);
+    let bytes = build_in_memory(
+        &parse_all(Format::Msp, text.as_bytes()).0,
+        BuildOpts::default(),
+    )
+    .unwrap()
+    .0;
+    let lib = Library::open(bytes, 1 << 20).unwrap();
+    let q = Query::new(
+        201.1,
+        1,
+        &[80.05, 95.06, 110.07, 125.08],
+        &[20.0, 40.0, 100.0, 60.0],
+    )
+    .unwrap();
+    let o = IdentityOpts {
+        prec_tol: mzlab_lib::search::Tol::Ppm(5.0),
+        frag_da: 0.01,
+        pol: 1,
+        top: SEARCHED,
+    };
+    let v: Value = serde_json::from_str(&best(&lib, &q, &o).unwrap()).unwrap();
+    let rivals = v["rivals"].as_array().unwrap();
+    assert_eq!(
+        (v["name"].as_str(), rivals.len()),
+        (Some("Alpha"), RIVALS + 1)
+    );
+    assert_eq!(
+        (rivals[RIVALS]["name"].as_str(), v["alt"]["name"].as_str()),
+        (Some("Beta"), Some("Beta"))
+    );
 }

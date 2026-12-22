@@ -5,7 +5,9 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::spechead::Stage;
 
+pub mod chromid;
 mod params;
 mod reading;
 mod tags;
@@ -48,6 +50,7 @@ fn chrom_of(
         ..Default::default()
     };
     let acc = |x: &str| head.any(&[x]);
+    let window = || head.precursors.first().and_then(Stage::target);
     if cid == "TIC" || cid.starts_with("TIC ") {
         d.kind = "tic".into();
     } else if cid == "BPC" || cid.starts_with("BPC ") {
@@ -56,16 +59,24 @@ fn chrom_of(
         d.kind = "pda".into();
     } else if acc("MS:1003019") || cid.starts_with("Pump Pressure") {
         d.kind = "pressure".into();
-    } else if cid.starts_with("SRM") {
+    } else if chromid::is_srm(&cid) || (acc("MS:1001473") && !chromid::is_sim(&cid)) {
         d.kind = "srm".into();
         (d.q1, d.q3, d.ce, d.name) = srm_id(&cid);
+        // an id that names no Q1 or Q3 leaves them to the isolation windows, then to the bare numbers it may hold
+        let (q1, q3) = chromid::bare_ions(&cid);
+        d.q1 = d.q1.or_else(window).or(q1);
+        d.q3 =
+            d.q3.or_else(|| head.products.first().and_then(Stage::target))
+                .or(q3);
         d.dwell = head.named("MS_dwell_time");
         d.ce = d.ce.or_else(|| head.named("collision energy"));
-    } else if cid.starts_with("SIM SIC ") {
+    } else if chromid::is_sim(&cid) {
         // a SIM ion of a triple quadrupole (msconvert spelling, `wiff::Wiff::sim_id`): a transition with no Q3; a sample whose method gave no ion has no `Q1=`
         d.kind = "srm".into();
         (_, _, _, d.name) = srm_id(&cid);
-        d.q1 = after(&cid, "Q1=");
+        d.q1 = after(&cid, "Q1=")
+            .or_else(window)
+            .or(chromid::bare_ions(&cid).0);
         d.dwell = head
             .named("MS_dwell_time")
             .or_else(|| after(&cid, "dwell=").map(|ms| ms / 1000.0));

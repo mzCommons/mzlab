@@ -12,7 +12,7 @@
     "name": { "type": "string" },
     "panels": { "type": "integer", "minimum": 0 },
     "made_on": { "type": "array", "items": { "type": "string" } },
-    "unknown": { "type": "array", "items": { "type": "string", "description": "JSON place, e.g. /panels/0/colour" } },
+    "unknown": { "type": "array", "items": { "type": "string", "description": "JSON place, e.g. /panels/0/color" } },
     "files": {
       "type": "array",
       "description": "Only with `--data`: for each data file, which panels it can show. A panel it cannot show is skipped with a reason, never an error.",

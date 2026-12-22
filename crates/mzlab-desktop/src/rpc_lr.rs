@@ -216,6 +216,7 @@ impl State {
                 Some(Err(j)) => text(format!("E{j}")),
             },
             "lr_curve" => text(mzlab_ops::run::table::curve_route::route(s("body")).unwrap_or_else(|e| format!("E{}", e.to_json()))),
+            "lr_samples" if s("cop") == "variables" => text(mzlab_core::samples::route_app("variables", &self.with_folders(s("body"))?)?), // the folders of the disk (`folder_facts.rs`)
             "lr_samples" => text(mzlab_core::samples::route_app(s("cop"), s("body"))?),
             "lr_molecules_archive" => text(self.store.lock().unwrap_or_else(|e| e.into_inner()).molecules(s("mop"), s("body"))?),
             "lr_molecules" => text(mzlab_core::molecules::route(s("mop"), s("body"))?),
@@ -247,6 +248,7 @@ impl State {
                 self.clear_store(p)?;                                                       // a cold start first keeps the files of the run that ends as the last session
                 text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
             }
+            "lr_session_back" => text(self.session_back(s("pending"))?),                                 // «Reopen last session»: files and notebook of the last run (`session_work.rs`)
 
             // ---- the methods (.dam) and how an item was acquired
             _ => Err(Error::new("rpc.unknown")),

@@ -48,6 +48,7 @@ mod flow_run;
 mod flow_stage;
 mod flow_tables;
 pub mod folder;
+mod folder_facts;
 mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;
@@ -96,6 +97,7 @@ pub mod selfupdate_pending;
 pub mod session_last;
 #[cfg(test)]
 mod session_last_tests;
+pub mod session_work;
 pub mod store;
 mod temp_mzml;
 pub mod update;

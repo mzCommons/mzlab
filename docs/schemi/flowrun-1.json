@@ -114,12 +114,16 @@
             "type": "object",
             "description": "what its per-file jobs said of each input, by input name, as in prov/1; four shapes: {via} (spectra.centroid), {declared, read, cause} (a partial read) and {side_lobes_dropped: rows per file} under the key \"\" (an alignment or gap filling) and {spectrum_type} (convert.mzml, the type it decided)",
             "additionalProperties": {
+              "properties": {
+                "side_lobes_dropped": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+                "rt_warp": {"type": "object", "required": ["state", "anchors"], "properties": {"method": {"type": "string"}, "state": {"enum": ["applied", "off"]}, "anchors": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "active_files": {"type": "integer", "minimum": 0}, "per_file": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}
+              },
               "anyOf": [
                 {"type": "object", "required": ["via"], "properties": {"via": {"enum": ["centroided", "passthrough"]}}},
                 {"type": "object", "required": ["declared", "read", "cause"], "properties": {"declared": {"type": "number", "minimum": 0}, "read": {"type": "number", "minimum": 0}, "cause": {"type": "string"}, "traces": {"type": "number", "minimum": 0}}},
-                {"type": "object", "required": ["side_lobes_dropped"], "properties": {"side_lobes_dropped": {"type": "array", "items": {"type": "integer", "minimum": 0}}}},
+                {"type": "object", "required": ["side_lobes_dropped"]},
                 {"type": "object", "required": ["spectrum_type"], "properties": {"spectrum_type": {"type": "string"}}},
-                {"type": "object", "required": ["rt_warp"], "properties": {"rt_warp": {"type": "object", "required": ["state", "anchors"], "properties": {"method": {"type": "string"}, "state": {"enum": ["applied", "off"]}, "anchors": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "active_files": {"type": "integer", "minimum": 0}, "per_file": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}}}
+                {"type": "object", "required": ["rt_warp"]}
               ]
             }
           },

@@ -45,3 +45,7 @@ def test_xicbin_sends_together_and_keeps_the_order(out):
 
 def test_recycler_now_clears_the_timer_and_honours_disabled(out):
     assert out["recycler"] == {"armed": True, "cleared": True, "recycled": 1}
+
+
+def test_recycler_gives_the_memory_back_when_half_of_the_files_are_gone(out):
+    assert out["recyclerFreed"] == {"open": 0, "most": 0, "half": 1, "afterHalf": 1, "again": -1, "small": -1}

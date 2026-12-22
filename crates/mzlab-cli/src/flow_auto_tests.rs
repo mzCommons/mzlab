@@ -3,7 +3,7 @@
 use mzlab_core::flow::auto::{compile, Auto, Facts, Library, Options};
 use mzlab_core::flow::{auto_json, canonical, check, parse, plan_json, Platform};
 
-fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
+pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
     Facts {
         name: name.into(),
         sha256: format!(
@@ -21,7 +21,7 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
     }
 }
 
-fn run(files: &[Facts], preset: &str) -> Auto {
+pub(super) fn run(files: &[Facts], preset: &str) -> Auto {
     let opts = Options {
         preset: preset.into(),
         ..Options::default()

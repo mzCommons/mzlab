@@ -64,6 +64,7 @@ mod features_nominal_tests;
 #[cfg(test)]
 mod features_profile_label_tests;
 mod features_series;
+mod fence;
 mod file_index_cmd;
 mod file_info_cmd;
 pub mod flow;
@@ -145,6 +146,7 @@ mod flow_match_tests;
 mod flow_match_tree;
 #[cfg(test)]
 mod flow_match_web_tests;
+mod flow_mrm;
 mod flow_ms2;
 mod flow_msnfigure;
 mod flow_msngraph;

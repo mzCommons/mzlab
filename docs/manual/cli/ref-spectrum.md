@@ -136,7 +136,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
 | `--contaminants` | path | the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered. `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level |
-| `--blank` | path | blank columns or trace |
+| `--blank` | path | blank columns/trace |
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
 

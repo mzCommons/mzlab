@@ -821,6 +821,215 @@
     "score",
     "shared"
    ]
+  },
+  {
+   "name": "noise: the entropy passes without the weak unmatched peaks",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "entDn": 0.84,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "3a",
+   "why": "noisy",
+   "failed": [
+    "score"
+   ]
+  },
+  {
+   "name": "noise: exactly at the threshold",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "entDn": 0.75,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "3a",
+   "why": "noisy",
+   "failed": [
+    "score"
+   ]
+  },
+  {
+   "name": "noise: under the threshold also without the weak peaks stays L5",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "entDn": 0.74,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score"
+   ]
+  },
+  {
+   "name": "noise: too few shared peaks stays L5",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "entDn": 0.84,
+      "cos": 0.8,
+      "shared": 4,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score",
+    "shared"
+   ]
+  },
+  {
+   "name": "noise: a precursor off by 7 ppm stays L5",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "entDn": 0.84,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 7,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "prec",
+    "score"
+   ]
+  },
+  {
+   "name": "noise: no denoised entropy given (older candidates) changes nothing",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score"
+   ]
+  },
+  {
+   "name": "noise: the plain entropy above the provisional threshold keeps its reason",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.66,
+      "entDn": 0.84,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "3a",
+   "why": "provvisorio",
+   "failed": [
+    "score"
+   ]
+  },
+  {
+   "name": "noise: unit resolution has no such rule",
+   "profile": "lr",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.52,
+      "entDn": 0.84,
+      "cos": 0.8,
+      "shared": 9,
+      "dprec": 1.2,
+      "lib": "LIB",
+      "nlib": 14,
+      "explained": 0.5
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "5",
+   "why": "none",
+   "failed": [
+    "score"
+   ]
   }
  ]
 }

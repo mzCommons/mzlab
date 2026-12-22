@@ -14,7 +14,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli raw log: one instrument parameter of a Thermo .raw, a trace over the run (status log channels and scan trailer fields that change during the
 run: spray voltage, capillary temperature, pump pressure, injection time, ...), as JSON {id, kind, q1, q3, unit, time, intensity}: time in minutes, the
-values in `intensity`, in `unit`. The bytes the site and the app give for the «Instrument parameters» type of the Data view.
+values in `intensity`, in `unit`. The bytes the site and the app give for the \"Instrument parameters\" type of the Data view.
 
 usage: mzlab-cli raw log FILE --series ID [--out PATH]
 

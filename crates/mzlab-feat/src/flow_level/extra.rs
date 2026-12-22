@@ -150,6 +150,21 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
     Ok(out)
 }
 
+/// Every query id an MGF names (the same keys as `read_rts`), also of a spectrum that states no RT.
+pub fn read_ids(mgf: &[u8]) -> Vec<String> {
+    String::from_utf8_lossy(mgf)
+        .lines()
+        .filter_map(|l| l.trim().split_once('='))
+        .filter(|(k, _)| is_id(k))
+        .map(|(_, v)| v.trim().to_string())
+        .collect()
+}
+
+fn is_id(key: &str) -> bool {
+    let key = key.trim().to_ascii_uppercase();
+    ["SPECTRUMID", "ACCESSION", "FEATURE_ID", "TITLE"].contains(&key.as_str())
+}
+
 /// The RT (minutes) of each query id from an MGF: the mean of the scans named by `SPECTRUMID`, `ACCESSION`, `FEATURE_ID` or `TITLE`.
 pub fn read_rts(mgf: &[u8]) -> Vec<(String, f64)> {
     let text = String::from_utf8_lossy(mgf);
@@ -170,7 +185,7 @@ pub fn read_rts(mgf: &[u8]) -> Vec<(String, f64)> {
         } else if let Some((k, v)) = line.split_once('=') {
             let v = v.trim();
             match k.trim().to_ascii_uppercase().as_str() {
-                "SPECTRUMID" | "ACCESSION" | "FEATURE_ID" | "TITLE" => ids.push(v.to_string()),
+                k if is_id(k) => ids.push(v.to_string()),
                 "RTINSECONDS" => {
                     rt = v
                         .split_whitespace()
@@ -185,13 +200,29 @@ pub fn read_rts(mgf: &[u8]) -> Vec<(String, f64)> {
     acc.into_iter().map(|(i, s, n)| (i, s / n)).collect()
 }
 
-/// The standard evidence of a query: its best hit (entropy, else cosine) whose structure is a standard of the user, with the RT distance when the RT is known.
+/// The standard evidence of a query: its best hit (entropy, else cosine) whose structure is a standard of the user. A compound listed at more than one RT is
+/// compared with the row nearest to the RT of the query; ties go to the lowest RT, m/z, adduct and name, so the order of the rows never changes the answer.
 pub fn std_of(cands: &[Cand], standards: &[Standard], rt: Option<f64>) -> Option<Std> {
-    let best = |c: &&Cand| c.ent.or(c.cos).unwrap_or(f64::NEG_INFINITY);
+    let score = |c: &Cand| c.ent.or(c.cos).unwrap_or(f64::NEG_INFINITY);
+    let far = |s: &Standard| rt.map_or(0.0, |r| (r - s.rt).abs());
+    let row = |a: &Standard, b: &Standard| {
+        far(a)
+            .total_cmp(&far(b))
+            .then(a.rt.total_cmp(&b.rt))
+            .then(
+                a.mz.unwrap_or(f64::INFINITY)
+                    .total_cmp(&b.mz.unwrap_or(f64::INFINITY)),
+            )
+            .then_with(|| (&a.adduct, &a.name).cmp(&(&b.adduct, &b.name)))
+    };
     cands
         .iter()
-        .filter_map(|c| standards.iter().find(|s| s.key == key(c)).map(|s| (c, s)))
-        .max_by(|a, b| best(&a.0).total_cmp(&best(&b.0)))
+        .filter_map(|c| {
+            let k = key(c);
+            let rows = standards.iter().filter(|s| s.key == k);
+            rows.min_by(|a, b| row(a, b)).map(|s| (c, s))
+        })
+        .max_by(|a, b| score(a.0).total_cmp(&score(b.0)))
         .map(|(c, s)| Std {
             name: s.name.clone(),
             ik: c.ik.clone(),

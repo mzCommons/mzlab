@@ -299,6 +299,7 @@ I18N.add("en", {
   "lv.dec.3conf": "L3a: {name} passes the gates of the source but not the confirmation ones: {gates}",
   "lv.dec.3prov": "L3a: tentative; {name} does not pass: {gates}",
   "lv.dec.3few": "L3a: tentative; {name} has few peaks, {n} of {of} found, {pct} % of the spectrum intensity explained. Not L2a: it does not pass the entropy and peak-count gates",
+  "lv.dec.3noise": "L3a: tentative; {name} has entropy {ent}, but {clean} without the weak peaks (under 10 % of the base peak) that it does not explain. Not L2a: the entropy gate reads the whole spectrum",
   "lv.dec.3susp": "L3a: no library spectrum reaches 2a, but {n} listed fragments of the suspect {name} are in the MS2",
   "lv.dec.3an": "L3b: an analog only (generic class): {name} (modified cosine {cos}, Δm {delta})",
   "lv.dec.none": "No source above the gates; the closest: {name}: {gate}",

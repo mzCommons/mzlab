@@ -56,9 +56,11 @@ const BARRA = (() => {
   const Q1 = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (document.querySelector(s));
   /** @param {string} k @param {Bag} [p] */
   const t = (k, p) => (typeof I18N !== "undefined" ? I18N.t(k, p) : k);
+  /** the Libraries tab of a low-resolution file: only for GC-MS (EI), whose scans are searched with no precursor (ident-ei.js) */
+  const eiFiles = () => !!(/** @type {any} */ (window).EI_FILES?.any());
   const isHrMode = () => !!(window.HR && typeof BANCO !== "undefined" && BANCO.on());
   const storageKey = () => (isHrMode() ? K_HR : K_LR);
-  const defaultW = () => (isHrMode() ? 340 : MIN_W);
+  const defaultW = () => (isHrMode() || _tab === "idn" ? 340 : MIN_W);      // the candidates and the mirror need the wide panel for a low-resolution GC-MS file too
   const inData = () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !S.adding;
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
@@ -67,14 +69,14 @@ const BARRA = (() => {
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 820 : SHEET;
-  const sheet = () => window.innerWidth < sheetWidth();
+  const narrower = (/** @type {number} */ w) => matchMedia(`(max-width: ${w - 0.02}px)`).matches, sheet = () => narrower(sheetWidth());      // not innerWidth: while a tablet turns, the old layout overflows and innerWidth gives the width of that content
   const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? false
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
   const landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)
   const maxW = () => Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth / 2)));
   const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
-  const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles())) ;
+  const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles() || id === "idn" && eiFiles())) ;
 
   // ---------------------------------------------------------------- icons
   const IC = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
@@ -116,7 +118,7 @@ const BARRA = (() => {
     // HR only (after a separator): two menus and one direct button
     { id: "scan", hr: true, lr: () => scanFiles(), items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
     { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
-    { id: "idn", hr: true, ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
+    { id: "idn", hr: true, lr: eiFiles, whyHr: "why.hrEi", ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", lr: () => scanFiles(), ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", lr: () => scanFiles(), ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
@@ -178,7 +180,7 @@ const BARRA = (() => {
   const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inSession() && c.lr();
   /** @param {Bag} c @returns {boolean} */
   const visible = (c, any = false) => lrOk(c) || (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inSession())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
-  const why = (/** @type {Bag} */ c) => (!lrOk(c) && (c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t("why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
+  const why = (/** @type {Bag} */ c) => (!lrOk(c) && (c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t(c.whyHr || "why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
   const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
@@ -201,7 +203,7 @@ const BARRA = (() => {
     if (SUBS.includes(s.tab)) { _sub = s.tab; s.tab = "addloss"; }         // a state saved while Adducts or Losses had their own panels
     if (s.tab === "calc") s.tab = "addloss";                              // a state saved while the calculator had its own panel
     _tab = validTab(s.tab) ? s.tab : "file";
-    _open = s.open === undefined ? innerWidth >= AUTO_W : s.open === true;      // first visit: the panel (File list) is open, except on a narrow screen where it would replace the workspace
+    _open = s.open === undefined ? !narrower(AUTO_W) : s.open === true;      // first visit: the panel (File list) is open, except on a narrow screen where it would replace the workspace
     _landOpen = typeof s.open === "boolean" ? s.open : undefined;
     if (landing()) _open = _landOpen !== false && !sheet();
     if (s.last && typeof s.last === "object") {
@@ -216,7 +218,7 @@ const BARRA = (() => {
 
   // the narrow window hides the panel before anything else; widening gives it back (the saved state never changes)
   function autoNarrow() {
-    if (window.innerWidth < (landing() ? sheetWidth() : AUTO_W)) { if (_open && !_forced) { _open = false; _restore = true; } }
+    if (narrower(landing() ? sheetWidth() : AUTO_W)) { if (_open && !_forced) { _open = false; _restore = true; } }
     else { if (!landing()) _forced = false; if (_restore) { _open = true; _restore = false; } }
   }
 
@@ -317,7 +319,7 @@ const BARRA = (() => {
       const on = drawing ? !!dv && !dv.classList.contains("noside") : shown;
       tg.setAttribute("aria-pressed", on ? "true" : "false");
       tg.classList.toggle("on", on);
-      const tl = tg.querySelector(".tl"); if (tl) { if (innerWidth < SHEET) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
+      const tl = tg.querySelector(".tl"); if (tl) { if (narrower(SHEET)) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
     }
     const h = Q1("#sidebar-resize-handle");
     if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(effW())); }
@@ -466,7 +468,7 @@ const BARRA = (() => {
     if (wasOpen && _tab !== id && validTab(_tab)) _prev = _tab;
     _tab = id;
     if (landing()) _landOpen = true;
-    _open = true; _restore = false; _forced = landing() || innerWidth < AUTO_W;
+    _open = true; _restore = false; _forced = landing() || narrower(AUTO_W);
     if (!_opener || !wasOpen) _opener = opt.opener || openerFor(id);
     renderPane(id, opt);
     applyLayout();
@@ -1014,7 +1016,7 @@ const BARRA = (() => {
   // LR / HR: the tools of the HR world appear when a high-resolution file is open
   function syncMode() {
     const m = isHrMode() ? "hr" : "lr";
-    if (m === _mode) { syncVisibility(); return; }
+    if (m === _mode) { syncVisibility(); schedFit(); return; }          // a button can appear with the first file of a kind (MS² search of a GC-MS file)
     const prevOpen = _open;
     _mode = m;
     loadState();

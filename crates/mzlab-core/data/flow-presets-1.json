@@ -27,11 +27,12 @@
     {
       "id": "mrm",
       "title": "MRM / SRM",
-      "doc": "SRM and SIM chromatograms read directly, one peak per transition and file. The transition table is the one thing the plan cannot know: it is a parameter of the step.",
+      "doc": "SRM chromatograms read directly: the transitions are the ones the files hold, their peaks are aligned by Q1, Q3 and retention time into one feature table. To integrate a list of your own, or SIM channels, use chrom.transitions.",
       "acquisition": ["mrm"],
       "resolution": ["lr", "hr", ""],
       "steps": [
-        {"id": "trn", "step": "chrom.transitions@2", "in": {"source": "@files"}}
+        {"id": "mrm", "step": "features.mrm@1", "in": {"source": "@files"}},
+        {"id": "csv", "step": "export.table_csv@1", "in": {"table": "mrm.table", "samples": "@samples"}}
       ]
     },
     {

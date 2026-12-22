@@ -144,7 +144,7 @@ mzlab-cli msn lib export LIB.json
 |---|---|---|
 | `--clean` | bool | explained only |
 | `--all` | bool | every MS level |
-| `--annotate` | bool | annotate the peaks |
+| `--annotate` | bool | annotate peaks |
 | `--format` | msp\|massbank | see usage line |
 | `--out` | path | output file |
 
@@ -170,7 +170,7 @@ mzlab-cli msn lib search ...
 | `--tol` | string | 10ppm or 0.2da |
 | `--min-evidence` | string | least evidence |
 | `--top` | string | bins kept by net, 0 all |
-| `--delta` | string | analogues up to N Da |
+| `--delta` | string | analogues to N Da |
 | `--out` | path | output file |
 
 Output: JSON, schema `msn-search/1`.

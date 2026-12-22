@@ -29,6 +29,23 @@ pub fn table_entry(
     .map_err(js_err)
 }
 
+/// The `attrib/1` attribution table (`request`: `{op, decisions, identities, active, id, level, ...}`, `mzlab_feat::attrib::route`); the table is not changed.
+#[wasm_bindgen]
+pub fn table_attrib(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    request: &str,
+) -> std::result::Result<String, JsValue> {
+    core::attrib_json(
+        &mut table_reader(table_read),
+        size as u64,
+        samples_json,
+        request,
+    )
+    .map_err(js_err)
+}
+
 /// The `tags/1` after one edit of the user tags of the rows (`request`: `{doc, op, id, word, actor}`, `mzlab_feat::tags::route`); the table is read only to check the row.
 #[wasm_bindgen]
 pub fn table_tags(

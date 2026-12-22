@@ -22,7 +22,7 @@ usage: mzlab-cli mol find QUERY [--db CSV|-] [--user FILE] [--set NAME=VALUE...]
 
   QUERY         a name or synonym (2 characters at least), a molecular formula (Hill order or not) or a mass (a number)
   --db CSV      a molecules/1 CSV instead of the built-in environmental catalog; - reads it from the standard input
-  --user FILE   also search the molecules you saved: a molecules/1 JSON document or a CSV (the page's export); a molecule with the id of a catalogue
+  --user FILE   also search the molecules you saved: a molecules/1 JSON document or a CSV (the page's export); a molecule with the id of a catalog
                 one replaces it. Every hit then carries a \"level\" key: catalog, imported or user
   --set limit   at most this many answers (1-1000, default 8)
   --set ppm     the window of a mass search in ppm (default 10)
@@ -84,6 +84,19 @@ fn user_document(path: &str) -> Result<String, Outcome> {
             )))
         }
     }
+}
+
+/// The `name` readings of a typed text over the built-in catalogue and the contaminant lists (`ion read --set want=name`, op `read` of the molecules).
+pub(crate) fn read_names(typed: &str) -> mzlab_core::error::Result<String> {
+    let mut load = Out::default();
+    load.raw("{\"catalog\":").str(CATALOGUE);
+    load.raw(",\"user\":").str(&to_json(&[]));
+    load.raw(",\"lists\":").raw(LISTS).raw("}");
+    let mut ask = Out::default();
+    ask.raw("{\"text\":").str(typed).raw("}");
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    route("load", &load.0)?;
+    route("read", &ask.0)
 }
 
 /// One `--set NAME=VALUE`: limit, ppm or wide.

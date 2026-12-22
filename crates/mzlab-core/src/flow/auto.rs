@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{auto_plan, auto_tp, Plan};
+use super::{apply_sets, auto_plan, auto_tp, Plan};
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
 use crate::samples;
@@ -192,7 +192,7 @@ fn pick<'a>(
     acq: &str,
     res: &str,
     windows: bool,
-) -> std::result::Result<(&'a PresetDef, String), (&'static str, String)> {
+) -> std::result::Result<(&'a PresetDef, String, bool), (&'static str, String)> {
     let by = |id: &str| defs.iter().find(|d| d.id == id && !d.auto);
     let named = if want == "auto" {
         match (acq, res) {
@@ -206,9 +206,14 @@ fn pick<'a>(
         want
     };
     let def = by(named).ok_or_else(|| ("preset_unknown", named.to_string()))?;
-    if def.needs_windows && !windows {
+    // the windows are looked at only for a DIA file: any other file is a mismatch, as for every other preset
+    if def.needs_windows && acq == "dia" && !windows {
         let hrms = by("hrms").ok_or(("preset_unknown", "hrms".to_string()))?;
-        return Ok((hrms, "DIA without valid isolation windows: MS1 only".into()));
+        return Ok((
+            hrms,
+            "DIA without valid isolation windows: MS1 only".into(),
+            true,
+        ));
     }
     let fits = def.acquisition.iter().any(|a| a == acq) && def.resolution.iter().any(|r| r == res);
     if !fits {
@@ -225,7 +230,7 @@ fn pick<'a>(
     } else {
         format!("preset {named} chosen")
     };
-    Ok((def, why))
+    Ok((def, why, false))
 }
 
 /// Roles from the file names, never from the position: a name with no role word is a sample, marked doubtful.
@@ -291,6 +296,46 @@ pub(super) fn lead<'a>(members: &[&'a Facts]) -> &'a Facts {
 }
 
 /// Compiles the plans of `files` (any order: the result does not depend on it).
+/// Two libraries with one file name, or a name the plan keeps for its own inputs, would overwrite each other in the folder of a plan.
+fn check_library_names(libs: &[Library]) -> Result<()> {
+    let mut names: Vec<&str> = vec!["samples.json", "parent.json"];
+    for l in libs {
+        if names.contains(&l.name.as_str()) {
+            return Err(Error::new("err.flow.auto.library").with("name", l.name.clone()));
+        }
+        names.push(&l.name);
+    }
+    Ok(())
+}
+
+/// An edit goes to the groups that hold its step; when no group does, the edit fails with the error of `--set`.
+fn check_sets(groups: &[Group], sets: &[String], reg: &[Step]) -> Result<()> {
+    let Some(first) = groups.first() else {
+        return Ok(());
+    };
+    for set in sets {
+        let id = set.split_once('.').map_or("", |(i, _)| i);
+        if !groups
+            .iter()
+            .any(|g| g.plan.steps.iter().any(|x| x.id == id))
+        {
+            apply_sets(&mut first.plan.clone(), reg, std::slice::from_ref(set))?;
+        }
+    }
+    Ok(())
+}
+
+/// No isolation windows: only the MS1 level is planned, so the group is a full scan for the plan (no MS2 link, no library match).
+fn as_full_scan(members: &[&Facts]) -> Vec<Facts> {
+    members
+        .iter()
+        .map(|f| Facts {
+            acquisition: "full".into(),
+            ..(*f).clone()
+        })
+        .collect()
+}
+
 pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let defs = presets()?;
     let want = if opts.preset.is_empty() {
@@ -301,6 +346,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     if !defs.iter().any(|d| d.id == want) {
         return Err(Error::new("err.flow.auto.preset").with("preset", want));
     }
+    check_library_names(&opts.libraries)?;
     let mut sorted: Vec<&Facts> = files.iter().collect();
     crate::sortc::any_by(&mut sorted, |a, b| {
         (&a.name, &a.sha256).cmp(&(&b.name, &b.sha256))
@@ -343,12 +389,18 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
             Err((reason, detail)) => {
                 skipped.extend(members.iter().map(|f| skip(&f.name, reason, &detail)));
             }
-            Ok((def, why)) => {
+            Ok((def, why, ms1_only)) => {
                 let n = groups.len() + 1;
+                let owned = if ms1_only {
+                    as_full_scan(members)
+                } else {
+                    Vec::new()
+                };
+                let as_ms1: Vec<&Facts> = owned.iter().collect();
                 groups.push(auto_plan::group(
                     &format!("g{n}"),
                     (def, &why),
-                    members,
+                    if ms1_only { &as_ms1 } else { members },
                     pol,
                     opts,
                     tp.as_ref(),
@@ -357,6 +409,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
             }
         }
     }
+    check_sets(&groups, &opts.sets, reg)?;
     crate::sortc::any_by(&mut skipped, |a, b| a.file.cmp(&b.file));
     Ok(Auto {
         preset: want.into(),

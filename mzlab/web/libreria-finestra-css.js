@@ -31,6 +31,10 @@ dialog.lw-ledger table{border-collapse:collapse;font-size:calc(12px*var(--tz,1))
 #libwhat .lw-tools output,#libwhat .lw-properties,#libwhat .lw-quality{color:var(--muted)}
 #libwhat .lw-tools .lw-menu{min-width:12em;width:max-content;max-width:70vw}
 #libwhat .lw-tools label{justify-content:flex-start}
+#libwhat #li-tri label input:not([type=checkbox]){width:3.6em}#libwhat #li-tri output{margin-left:auto}#libwhat .lw-tri{display:inline-flex;gap:2px}#libwhat .lw-tri button{min-width:26px;padding:0 6px}
+#libwhat .lw-tri button[aria-pressed=true]{background:var(--accent);color:var(--on-accent,var(--panel));border-color:var(--accent);font-weight:700}#libwhat col.lw-dec{width:100px}#libwhat td.lw-dec{padding:3px 4px}#libwhat .lw-act{display:none}#libwhat #li-tri label{display:inline-flex;align-items:center;gap:4px}
+@media (max-width:900px){#libwhat:not(.lw-dock) col.lw-dec{width:38px}#libwhat:not(.lw-dock) th.lw-dec span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#libwhat:not(.lw-dock) td.lw-dec .lw-tri{flex-direction:column}}
+#libwhat.lw-dock .lw-act{display:inline-flex}#libwhat.lw-dock col.lw-dec{width:0}#libwhat.lw-dock td.lw-dec{position:relative;overflow:visible;padding:0;height:58px}#libwhat.lw-dock td.lw-dec .lw-tri{position:absolute;right:14px;top:31px}#libwhat.lw-dock th.lw-dec{padding:0}#libwhat.lw-dock td.lw-dec button[aria-pressed=false],#libwhat.lw-dock th.lw-dec span{display:none}
 #libwhat .lw-tools .lw-menu input{width:auto}
 #libwhat .lw-compare div{flex-basis:100%;overflow-wrap:anywhere}
 #libwhat .lw-properties:empty{display:none}

@@ -1,6 +1,8 @@
 I18N.add("en", {
+  "err.flow.instance.output": "The steps “{first}” and “{second}” would both write {name}: rename one of them.",
   "err.msnfigura.png.render": "The PNG of the MSn figure could not be drawn ({detail}).",
   "error.noIndex": "This file has no index yet: open it again so that it is indexed.",
+  "warn.feat.rtwarp.oneRt": "The RT correction is off: the anchors found (peaks that most of the files share) all have the same RT, so no curve can be fitted. The files are aligned without it.",
   "warn.export.precMismatch": "Note: formula and precursor differ by {ppm} ppm.",
   "warn.export.noCe": "The spectrum does not state the collision energy: the record will leave it out.",
   "warn.export.adductAssumed": "The adduct was not given: the {polarity} polarity of the spectrum gives {adduct}.",
@@ -181,6 +183,7 @@ I18N.add("en", {
   "meta.truncated": "The file is cut short: {place}. What comes before the cut is read.",
   "meta.versionGuessed": "Unverified format version: {place}.",
   "meta.headerChecksum": "The head of the file does not match its checksum: {place}.",
+  "meta.headerRebuilt": "The numbers of the run come from the scan index: {place}.",
   "err.msn.cells": "The spectrum has more than {n} cells to draw: narrow the m/z range or the time window.",
   "err.msn.node": "The node {id} does not exist in this tree.",
   "err.msn.tol": "The tolerance ({tol}) is not valid: use a positive number in Da or ppm.",
@@ -253,10 +256,12 @@ I18N.add("en", {
   "warn.wiff.unlisted.idle": "{file}: the .wiff index lists {listed} samples but the .wiff.scan holds {unlisted} more section(s) after it: a copy made while the instrument was writing. The .wiff is {wiff_bytes} bytes and was modified {age_s} s ago, not under the {recent_s} s limit, so it is not growing now (exit 1). Copy the pair again once the acquisition has ended; the listing printed is only what the index holds (`consistency` in --json).",
   "warn.wiff.unlisted.unknown": "{file}: the .wiff index lists {listed} samples but the .wiff.scan holds {unlisted} more section(s) after it: a copy made while the instrument was writing. The .wiff is {wiff_bytes} bytes and its modification time is not known (exit 1). Copy the pair again once the acquisition has ended; the listing printed is only what the index holds (`consistency` in --json).",
   "warn.scan.levelOnly": "{name} holds scans at MS level {level} only, so that level is used. Give --ms-level N to read another.",
+  "warn.scan.repeated": "{n} scans of {name} have the number {no}: the one at row {row} (scan_id in `spectrum list`), MS level {level}, is used. Give --ms-level N to read the one of another level.",
   "warn.waters.damaged": "Some parts of the .raw folder are damaged (a scan with records no acquisition writes, an index that does not match its data, functions the function list or the calibration lines of _HEADER.TXT lost): they are left out and counted, never read with other m/z; the rest is read and written. Check the copy of the folder.",
   "warn.raw.eventsRefused": "The table of scan events could not be read: the scans after the point where it stops are read and written, with their MS level and polarity unknown.",
   "warn.raw.damaged": "Some scans of the .raw cannot be read (their data point past the end of the file or do not decode): each is kept without its points and counted, the other scans are read and written. Check the copy of the file.",
   "warn.raw.headerDamaged": "Some scans of the .raw have trailer values no instrument writes (not a number, or far outside any real range): the scans are read with all their points, the values are left out and the scan says which in its `mzLab damaged header` parameter. Check the copy of the file.",
+  "warn.raw.headerRebuilt": "The run header of the .raw is damaged: the scan numbers, the times and the m/z range of the run come from the scan index, which is whole. All the scans are read. Check the copy of the file.",
   "warn.msngrafo.rottureCapped": "There are too many bond cleavages: only the first ones were tried.",
   "warn.qc.mass.few_refs": "Too few reference ions were found to judge the mass accuracy of this file.",
   "warn.qc.mass.is_area": "The area of the internal standard changes a lot between files.",
@@ -346,5 +351,6 @@ I18N.add("en", {
   "err.read.quantity": "“{text}” is not an m/z or a time: write one number, a range, a tolerance (5 ppm) or a signed shift (+16).",
   "err.read.mzLow": "The m/z {mz} is below 1: no ion has such a mass.",
   "err.read.rtForm": "“{text}” is not a time: after rt write one number or a range such as 4-5.",
+  "err.zip.dense": "The files in this .zip would unpack from {packed} to {need} bytes, far more than measurement files do, so nothing was written. If you trust the archive, unzip it with another tool and open the files inside.",
   "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer."
 });

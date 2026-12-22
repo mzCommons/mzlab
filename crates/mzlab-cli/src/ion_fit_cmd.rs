@@ -19,7 +19,7 @@ usage: mzlab-cli ion fit SPEC.json|-|FILE [--set NAME=VALUE,...]
               --set rt=T (nearest scan) or rt=A-B (a window), or scan=N; several with ; (rt=6.2;7.4) make a batch;
               ms_level=N and sample=ID as in `spectrum get`
   --set       comma separated or repeated:
-              formula=C10H12Cl2N2O (the neutral formula) and adduct=[M+H]+ (a name of the catalogue, or [M+zH]z+ / [M-zH]z-
+              formula=C10H12Cl2N2O (the neutral formula) and adduct=[M+H]+ (a name of the catalog, or [M+zH]z+ / [M-zH]z-
               for any charge z): both needed, here or in the file
               mode=unit (default): the sticks of `ion pattern`, one per nominal mass, tolerance in Da (triple quadrupole);
               mode=hr: the fine structure merged at the width of the instrument, tolerance in ppm

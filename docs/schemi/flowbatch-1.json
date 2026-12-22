@@ -42,7 +42,7 @@
               "files": {"type": "integer", "minimum": 1},
               "csv": {"type": ["string", "null"]},
               "one_file": {"type": "boolean"},
-              "rt_correction": {"enum": ["as the plan", "none: one file"]}
+              "rt_correction": {"enum": ["as the plan", "none: one file", "none: MRM"]}
             }
           },
           "cells": {
@@ -67,7 +67,7 @@
               "align": {"type": ["object", "null"], "description": "the memory the alignment asked for and the way it took (memory, slabs, refused); null before the run, the detections are not known yet", "properties": {"mb": {"type": "number"}, "via": {"type": "string"}}}
             }
           },
-          "problem": {"type": "object", "description": "why the group as a whole failed", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}},
+          "problem": {"type": "object", "description": "why the group as a whole failed; in a `partial` group on the site, the step this browser leaves to a computer (`err.flow.unavailable`)", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}},
           "retry": {
             "type": "object",
             "description": "what running the same command again does for the files that failed",

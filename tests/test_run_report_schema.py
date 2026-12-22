@@ -156,8 +156,11 @@ def test_a_partial_vendor_read_validates_and_a_wrong_shape_does_not(lobes_run):
     assert not list(v.iter_errors(doc))
     idx["files"] = {"": {"side_lobes_dropped": [1, 1], "rt_warp": note}}
     assert not list(v.iter_errors(doc))
-    idx["files"] = {"": {"rt_warp": {**note, "state": "maybe"}}}
-    assert list(v.iter_errors(doc))
+    for bad in ({**note, "state": "maybe"}, {"state": "off"}):
+        idx["files"] = {"": {"rt_warp": bad}}
+        assert list(v.iter_errors(doc))
+        idx["files"] = {"": {"side_lobes_dropped": [1, 1], "rt_warp": bad}}
+        assert list(v.iter_errors(doc)), "the shape is checked beside the side lobes too"
     idx["files"] = {"c.wiff@1": {"declared": 900, "read": "all"}}
     assert list(v.iter_errors(doc))
     idx["files"] = {"": {"side_lobes_dropped": [1, "x"]}}

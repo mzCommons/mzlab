@@ -12,6 +12,7 @@ mod csv;
 mod csv_fields;
 #[cfg(test)]
 mod csv_tests;
+mod facts;
 mod file_names;
 mod from_file;
 mod import;
@@ -28,6 +29,7 @@ mod order_tests;
 mod output_variables;
 mod positions;
 mod regex;
+mod reinjection;
 mod relink;
 mod role_lexicon;
 mod role_words;
@@ -58,6 +60,7 @@ pub use names::{
 };
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};
+pub use reinjection::{injections, Injection};
 pub use relink::{relink, relink_json, RelinkMatch};
 pub use role_lexicon::{route as role_suggest_route, suggest as suggest_role, RoleSuggestion};
 pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};

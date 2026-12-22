@@ -356,7 +356,7 @@ async function lrOp(m) {
       return { info: "{}" };
     }
     case "lr_space": { if (m.free) await (m.free === "derived" ? lrFreeDerived() : lrFree()); return { info: JSON.stringify(await lrSpace()) }; }
-    case "lr_kv_get": { const v = await safe(() => tx("kv", "readonly", s => s.get(m.key))); return { info: JSON.stringify({ value: v === undefined ? null : v }) }; }
+    case "lr_kv_get": { const ask = () => tx("kv", "readonly", s => s.get(m.key)), v = await ask().catch(ask).catch(() => jerr("err.store.read", { name: m.key, detail: "IndexedDB" })); return { info: JSON.stringify({ value: v === undefined ? null : v }) }; }
     case "lr_kv_set": { await tx("kv", "readwrite", s => s.put(m.value, m.key)).catch(() => jerr("nb.lost.still")); return { info: "{}" }; }
     case "lr_clear": {                                                    // «New session» with fresh = true: files, indexes, notebook; scope "files" (the reset «Files» finished after the reload): the database keeps what RESET_FILES keeps
       for (const n of [...lrFile.keys()]) engine.close(slotOf(n));

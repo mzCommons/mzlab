@@ -15,3 +15,11 @@ One lookup of a name, formula, InChIKey or precursor m/z in the metadata of seve
 - With an `against` list (made on another machine) the document also has `diff`: `same` (equal fingerprint), `changed` (same source, another version), `only_here`, `only_there`. Nothing is downloaded or changed.
 - One function for the three halves: `Finder.manifest` of the libraries `.wasm` (worker command `find` with `op: "manifest"`; buttons in the same section of the Library window), the `libmanifest` op of the app, `mzlab-cli lib manifest FILE... [--against LIST.json]`.
 - Tests: `manifest_tests.rs`, `lib_manifest_cmd_tests.rs`, `parity_libfind.rs`, `tests_e2e/e2e_library_find.py`.
+
+## Installed libraries in a Flow plan (`installed:ID`)
+
+- One choice for the three halves (`crates/mzlab-lib/src/flowmatch/installed.rs`, `choose`): the libraries of an ion mode, GC-EI left out, in the order of their file names, up to the limit of one match; `left_out` names the rest. The site calls it for "Installed libraries (ESI+ / ESI−)" (`libreria-flow.js`), the CLI for `lib manifest --pol`.
+- The plan names each `.mzlib` with the SHA-256 of the **file** (never the `sha256` of its source, which `lib-manifest/1` also has). `S.samplesJson` keeps `installed:ID`, never the bytes. Polarity and technique come from the package itself (`Lib.info()`), not from the folder inventory.
+- Two libraries with one name both stay (`x (2).mzlib`); a file of the user keeps its name, and a set replaced in one step stays in the others.
+- When a step reads the library, other bytes are `err.flow.library.changed` and a removed file is `err.flow.library.missing`, in the site (`libOf` of `flow-web-ident.js`) and in the app (`crates/mzlab-desktop/src/flow_installed.rs`, before run, reuse and live run). On the site a result already made from the named bytes is reused without a new read.
+- Tests: `flowmatch/installed_tests.rs`, `crates/mzlab-desktop/tests/flow_installed.rs`, `tests_e2e/e2e_flow_installed_libs.py`.

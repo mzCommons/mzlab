@@ -8,6 +8,9 @@ use super::{Instance, Observed, Plan, Ref};
 use crate::json::Value;
 use crate::step::{find, DataType, Kind, Param, Port, Status, Step, WrittenIf};
 
+#[path = "check_names.rs"]
+mod names;
+
 /// Where the plan is going to run: a step with no module for it is refused (`err.flow.unavailable`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Platform {
@@ -446,6 +449,7 @@ pub fn check(plan: &Plan, registry: &[Step], platform: Platform) -> Vec<Problem>
             add(&mut c, i, "", "err.flow.instance.duplicate", &[]);
         }
     }
+    names::shared_names(&mut c);
     let order = plan_order(plan).unwrap_or_else(|_| (0..plan.steps.len()).collect());
     let mut seen = vec![Observed::default(); plan.steps.len()];
     let duplicates = std::mem::take(&mut c.problems);

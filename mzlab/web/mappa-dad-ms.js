@@ -106,7 +106,7 @@ export function msControls(/** @type {any} */ p, /** @type {Function} */ num, /*
     (p.msTrace === "xic" ? `<input data-o="msMz" class="mzf" data-num="0:" value="${p.msMz ?? ""}" style="width:5em" title="${I18N.t("ctl.map.ms.mz.title")}" aria-label="m/z">` : "") +
     (p.ref || (window.SUBREF && SUBREF.eff(p)) ? `<select data-o="msFrom" title="${I18N.t("ctl.map.ms.from.title")}">${opt("a", p.msFrom || "a", I18N.t("ctl.map.ms.from.a"))}${opt("b", p.msFrom, I18N.t("ctl.map.ms.from.b"))}</select>` : "") +
     bt("msEst", I18N.t("ctl.map.ms.est"), I18N.t("ctl.map.ms.est.title"), false) + bt("msUse", I18N.t("ctl.map.ms.use"), I18N.t("ctl.map.ms.use.title"), !d) +
-    `<span class="muted subnote" role="status">${I18N.t(SRC[/** @type {"default"} */ (src)], { v: v.toFixed(2) })}${e ? " · " + (e.busy ? I18N.t("ctl.map.ms.ev.busy") : d ? I18N.t("ctl.map.ms.ev", { v: d.delay.toFixed(2), n: d.peaks, c: d.corr.toFixed(2), file: (E.files[e.k] || {}).label || "" }) : I18N.t("ctl.map.ms.ev.none")) : ""}${(p._msLog || []).slice(-1).map((/** @type {string} */ l) => " · " + EH(l)).join("")}</span>`);
+    `<span class="muted subnote" role="status">${I18N.t(SRC[/** @type {"default"} */ (src)], { v: v.toFixed(2) })}${e ? " · " + (e.busy ? I18N.t("ctl.map.ms.ev.busy") : d ? I18N.t("ctl.map.ms.ev", { v: d.delay.toFixed(2), n: d.peaks, c: d.corr.toFixed(2), file: EH((E.files[e.k] || {}).label || "") }) : I18N.t("ctl.map.ms.ev.none")) : ""}${(p._msLog || []).slice(-1).map((/** @type {string} */ l) => " · " + EH(l)).join("")}</span>`);
 }
 
 /** The Estimate / Use estimate buttons of the popover: the estimate shows its evidence, using it sets the offset (logged). @param {any} p @param {string} k @param {Function} ctl @param {Function} draw */

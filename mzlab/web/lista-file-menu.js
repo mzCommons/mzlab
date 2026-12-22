@@ -21,7 +21,7 @@ function colorFile(f, ev) {
   const cur = String(f.color).toLowerCase();
   // the swatches are real buttons: h`` returns a plain string, so a nested h`` would be escaped as text; wrap it in raw()
   d.innerHTML = h`<div class="sm" style="margin-bottom:4px">${raw(I18N.t("files.color.of", { label: EH(f.label) }))}</div><div class="sw">${raw(OKABE.map(c => h`<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${I18N.t("files.color.swatch", { c })}" aria-pressed="${c.toLowerCase() === cur}"></button>`).join(""))}</div><label class="sm">${raw(I18N.t("files.color.custom"))} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#1f77b4"}"></label>`;
-  const set = c => { fileViewDo(() => { f.color = c; f.colorSet = true; }); d.remove(); renderFileList(); renderNav(); redrawAll(); uiSave(); };
+  const set = c => { fileViewDo(() => (oneRow(f) ? sibsOf(f).filter(oneRow) : [f]).forEach(g => { g.color = c; g.colorSet = true; })); d.remove(); renderFileList(); renderNav(); redrawAll(); uiSave(); };
   d.querySelectorAll("[data-c]").forEach(b => b.onclick = () => set(b.dataset.c));
   d.querySelector("input").onchange = e => set(e.target.value);
   d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); d.remove(); } });

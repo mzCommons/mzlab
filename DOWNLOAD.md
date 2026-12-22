@@ -9,12 +9,12 @@ mzLab runs in the browser with nothing to install: <https://mzcommons.github.io/
 - **Linux, Intel or AMD (x86_64)**: `mzLab-<version>-Linux.AppImage` or `mzLab-<version>-Linux.deb`
 - **Linux ARM64**: no app yet, use the browser version or the command line
 
-Download `SHA256SUMS` from the same release. [Check your file and open the app](docs/download-app.md). The `.sig` files are for the updater. They are not installers.
+Download `SHA256SUMS` from the same release. Then [check your file](#check-the-download-optional) and open the app: [Mac](#open-the-app-on-a-mac-unsigned), [Windows or Linux](#windows-and-linux). The `.sig` files are for the updater. They are not installers.
 
 When a release includes a build attestation, you can also check its origin with the GitHub CLI. Replace `FILE` with the downloaded filename in `gh attestation verify "FILE" --repo mzCommons/mzlab`.
 
 ## Command line
-On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](docs/download-app.md#check-the-download-optional) before running it.
+On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it.
 
 On Linux and macOS, download and review the [installer](tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](docs/use-with-claude.md).
 
@@ -27,7 +27,30 @@ Only for testing changes from `main`: [app-prebuilt](https://github.com/mzCommon
 - **Windows on ARM** (Snapdragon PCs): `mzLab-latest-Windows-ARM64.exe`
 - **Linux, Intel or AMD (x86_64)**: `mzLab-latest-Linux.AppImage` or `mzLab-latest-Linux.deb`. On Linux ARM64 use the browser version or the command line.
 
-[Check and open the preview](docs/download-app.md#check-the-download-optional) with its own `SHA256SUMS`.
+[Check and open the preview](#check-the-download-optional) with its own `SHA256SUMS`.
+
+## Check the download (optional)
+
+Before opening a file, compare its SHA-256 with the line for its exact name in `SHA256SUMS` from the same build. In the download folder, replace `FILE` with the downloaded filename.
+
+- Mac: `shasum -a 256 "FILE"`
+- Windows PowerShell: `Get-FileHash -Algorithm SHA256 -LiteralPath "FILE"`
+- Linux: `sha256sum "FILE"`
+
+If the hashes differ, stop. Download the file and checksums again from the same build. If the warning persists, report it privately via [Security](https://github.com/mzCommons/mzlab/security/advisories/new).
+
+## Open the app on a Mac (unsigned)
+
+1. Open the verified `.dmg` and drag mzLab into **Applications**.
+2. Open mzLab. On older versions of macOS, you can **right-click** the app and choose **Open**.
+3. For an unidentified developer warning, use **System Settings > Privacy & Security > Open Anyway** only if you trust the download and your organization permits it.
+
+If macOS reports damage or malware, stop. Do not remove quarantine with `xattr -dr com.apple.quarantine` to bypass that warning.
+
+## Windows and Linux
+
+- **Windows**: open the verified `.exe`. If SmartScreen warns about an unrecognized app, choose **More info** to review the file. Select **Run anyway** only if you trust it and your organization permits it.
+- **Linux**: install the `.deb` with your package manager, or make the AppImage executable with `chmod +x "FILE"` and run `"./FILE"`. Substitute the actual filename in both commands.
 
 ## Source and license
 <https://github.com/mzCommons/mzlab>, MIT license. Cite mzLab with the DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752).

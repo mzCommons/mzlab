@@ -28,6 +28,7 @@
           "features.estimate",
           "features.gapfill",
           "features.group",
+          "features.mrm",
           "features.ms2_link",
           "features.pair",
           "features.table",
@@ -111,6 +112,7 @@
               "features.estimate@1",
               "features.gapfill@1",
               "features.group@1",
+              "features.mrm@1",
               "features.ms2_link@1",
               "features.pair@1",
               "features.table@1",
@@ -229,6 +231,7 @@
               "features.estimate@1",
               "features.gapfill@1",
               "features.group@1",
+              "features.mrm@1",
               "features.ms2_link@1",
               "features.pair@1",
               "features.table@1",
@@ -1465,6 +1468,52 @@
                     "maximum":3,
                     "default":2,
                     "description":"Largest charge an isotope step is read with"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"features.mrm@1"},
+              "name":{"enum":["snr","min_height","min_width","rt_gap","fill","fill_tol"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":10,
+                    "description":"A peak rises this many standard deviations of the noise over the higher of its valleys, on the averaged chromatogram"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":10,
+                    "description":"A peak lower than this on the averaged chromatogram is not kept"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"Shortest peak at its base: the chromatogram is averaged over half of it and a peak spans at least all of it"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.15,
+                    "description":"Peaks of one transition in different files closer than this are one row"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":true,
+                    "description":"Integrates the chromatogram where a file has the transition and no peak: the cell is filled, or not acquired when the file did not cover that RT; off: these cells are absent"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.1,
+                    "description":"Added on both sides of the peak window when a cell is filled"
                   }
                 ]
               }
@@ -3971,6 +4020,7 @@
                 "enum":[
                   "algorithm",
                   "polarity",
+                  "adduct",
                   "max_steps",
                   "max_per_generation",
                   "generation_log",
@@ -3988,6 +4038,11 @@
                 "anyOf":[
                   {"enum":["rule_chain"]},
                   {"enum":[1,-1],"default":1,"description":"Polarity"},
+                  {
+                    "enum":["auto","[M+H]+","[M+Na]+","[M+NH4]+","[M-H]-","[M+Cl]-"],
+                    "default":"auto",
+                    "description":"Ion the products are searched as; auto follows the polarity"
+                  },
                   {
                     "type":"integer",
                     "minimum":1,
@@ -4368,6 +4423,7 @@
                 "features.estimate@1",
                 "features.gapfill@1",
                 "features.group@1",
+                "features.mrm@1",
                 "features.ms2_link@1",
                 "features.pair@1",
                 "features.table@1",

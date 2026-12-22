@@ -619,7 +619,7 @@ class Run:
                 d["kind"] = "pda"
             elif 'accession="MS:1003019"' in h or cid.startswith("Pump Pressure"):                      # pump pressure (Thermo files converted with msconvert)
                 d["kind"] = "pressure"
-            elif cid.startswith("SRM"):
+            elif cid.removeprefix("- ").startswith("SRM"):       # msconvert puts "- " before a negative transition
                 d["kind"] = "srm"
                 for key, rx in (("q1", r"Q1=([0-9.]+)"), ("q3", r"Q3=([0-9.]+)"), ("ce", r"ce=([0-9.]+)")):
                     m = re.search(rx, cid)

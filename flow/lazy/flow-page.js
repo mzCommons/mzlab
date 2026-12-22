@@ -104,6 +104,18 @@
     };
     /** the elements above `n` that scroll, the page itself included @param {HTMLElement} n */
     const scrollers = n => { const out = [/** @type {HTMLElement} */ (document.scrollingElement || document.documentElement)]; for (let p = n.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight) out.push(p); return out; };
+    const CTL = "button:not(:disabled),select,input,textarea";
+    /** Where the keyboard was in the inputs or the chain, before they are drawn again; the answer finds the same button there, else the one that took its place, else the nearest one. */
+    const place = () => {
+      const a = /** @type {HTMLElement | null} */ (document.activeElement), host = [inputs, chain].find(h => h.contains(a));
+      if (!a || !host) return () => {};
+      const name = a.getAttribute("aria-label"), at = [...host.querySelectorAll(CTL)].indexOf(a);
+      return () => {
+        if (inputs.contains(document.activeElement) || chain.contains(document.activeElement)) return;
+        const all = /** @type {HTMLElement[]} */ ([...host.querySelectorAll(CTL)]);
+        (all.find(e => name && e.getAttribute("aria-label") === name) || all[Math.min(Math.max(at, 0), all.length - 1)])?.focus({ preventScroll: true });
+      };
+    };
     /** validates, remembers the step for undo and draws everything again; focus returns to the element it was on @param {string | null} [focus] @param {boolean} [fromUndo] */
     function refresh(focus, fromUndo) {
       const active = /** @type {HTMLElement | null} */ (document.activeElement), key = focus === undefined ? active && active.dataset && active.dataset.fk : focus;
@@ -113,10 +125,12 @@
       // the chain is drawn again from nothing: the page keeps its place, or a click that caused the redraw would land elsewhere
       const held = /** @type {[HTMLElement, number][]} */ (scrollers(root).map(n => [n, n.scrollTop]));
       S.problems = F.validate(S.plan, reg);
+      const back = place();
       drawInputs(); drawGoal(); pal.update(S.plan);
       chain.replaceChildren(F.chain(S, refresh)); drawCli(); drawTop();
       for (const [n, y] of held) n.scrollTop = y;
       if (key) { const t = root.querySelector(`[data-fk="${CSS.escape(key)}"], #${CSS.escape(key)}`); if (t instanceof HTMLElement) t.focus({ preventScroll: !key.startsWith("fl-card-") }); }
+      back();
       sec.dispatchEvent(new CustomEvent("flow:changed", { bubbles: true }));
       F.learnFacets(() => refresh(null, true));
     }

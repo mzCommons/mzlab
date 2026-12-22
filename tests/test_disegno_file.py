@@ -100,11 +100,22 @@ def test_a_dropped_name_never_reaches_ketcher_and_the_notice_says_which_drop_it_
     assert got == {"added": ["CCO"], "notes": ["draw.quick.notFound{}", 'draw.import.unreadable{"name":"name.txt"}', ""]}, got
 
 
-def test_one_line_is_a_name_unless_it_reads_as_a_structure():
-    lines = {"aspirin": True, "acetic acid": True, "<foo>": True, "Co nitrate": True, "Sc oxide": True, "Cs chloride": True, "In vitro": True, "SO2 gas": True, "CO2 emissions": True,
-             "CCO": False, "Co": False, "InChI=1S/CH4/h1H4": False, "CC=O.OCC>>CC(=O)OCC": False, "CCO ethanol": False, "c1ccccc1 benzene": False, "C1CC1 cyclopropane": False, "CO2": False, "CO poisoning": False,
-             "C[C@H](N)C(=O)O |a:1|": False, '<CDXML a="1"/>': False, '{"root":{}}': False, "VmpDRDAxMDA": False, "CCO\nCCN": False, "": False, "  ": False}
-    src = f"import {{ isNameLine }} from {(WEB / 'disegno-cerca.js').as_uri()!r}; console.log(JSON.stringify({json.dumps(list(lines))}.map(isNameLine)));"
+def test_one_line_is_a_name_when_the_reader_finds_no_structure():
+    """Which lines hold a structure is decided by read/1 (crates/mzlab-core/src/textread/tests.rs, a_line_with_a_structure_is_told_from_a_name); the page adds the formats of Ketcher, never asked about, and lets the text through when the reader is not there."""
+    lines = {"aspirin": True, "CO2 emissions": True, "CCO": False, "CCO ethanol": False, "down": False,
+             '<CDXML a="1"/>': False, '{"root":{}}': False, "VmpDRDAxMDA": False, "CCO\nCCN": False, "": False, "  ": False}
+    src = f"""import {{ isNameLine }} from {(WEB / 'disegno-cerca.js').as_uri()!r};
+    const asked = [];
+    globalThis.fetch = async (url, o) => {{
+      const {{ text, want }} = JSON.parse(o.body); asked.push(text);
+      if (url !== "api/read" || want.join() !== "smiles,inchi") throw new Error("request");
+      if (text === "down") throw new Error("down");
+      return {{ json: async () => ({{ readings: text.startsWith("CCO") ? [{{ kind: "smiles", smiles: "CCO" }}] : [] }}) }};
+    }};
+    const got = []; for (const l of {json.dumps(list(lines))}) got.push(await isNameLine(l));
+    console.log(JSON.stringify({{ got, asked }}));"""
     r = subprocess.run(["node", "--input-type=module", "-e", src], capture_output=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
-    assert dict(zip(lines, json.loads(r.stdout))) == lines
+    out = json.loads(r.stdout)
+    assert dict(zip(lines, out["got"])) == lines
+    assert out["asked"] == ["aspirin", "CO2 emissions", "CCO", "CCO ethanol", "down"], "one question per line, none for a format of Ketcher"

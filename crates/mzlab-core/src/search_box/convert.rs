@@ -5,8 +5,9 @@
 use super::calc::{row, Tok};
 use super::row::{fixed, short, sig};
 use super::{Answer, Req};
-use crate::elements::{mass_of, parse_formula, Formula};
+use crate::elements::{parse_formula, Formula};
 use crate::error::Result;
+use crate::formula_any::{mono_any, parse_formula_any};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Dim {
@@ -115,54 +116,60 @@ fn molar_mass(f: &Formula) -> f64 {
                 let tot: f64 = iso.iter().map(|x| x.1).sum();
                 (tot > 0.0).then(|| iso.iter().map(|x| x.0 * x.1).sum::<f64>() / tot)
             });
-            avg.or_else(|| mass_of(el)).unwrap_or(0.0) * *n as f64
+            avg.or_else(|| mono_any(el)).unwrap_or(0.0) * *n as f64
         })
         .sum()
 }
 
-/// The formula of a name of the catalogue CSV (`;` separated, columns `name`, `synonyms` joined by `|`, `molecular_formula`): name or synonym,
-/// accents and case ignored. A small reader of its own: the full molecule reader would grow the module of the search box.
-fn catalogue_formula(csv: &str, key: &str) -> Option<String> {
+/// The rows of the catalogue CSV (`;` separated) as `[name, synonyms joined by |, molecular_formula, adducts joined by |]`, until `each` answers
+/// true. A small reader of its own: the full molecule reader would grow the module of the search box.
+pub(super) fn catalogue_rows<'a>(csv: &'a str, each: &mut dyn FnMut([&'a str; 4]) -> bool) {
     let mut lines = csv.lines();
-    let head: Vec<&str> = lines
-        .next()?
-        .trim_start_matches('\u{feff}')
-        .split(';')
-        .collect();
-    let col = |n: &str| head.iter().position(|h| h.trim() == n);
-    let (n, sy, fm) = (col("name")?, col("synonyms"), col("molecular_formula")?);
+    let head = lines.next().unwrap_or("").trim_start_matches('\u{feff}');
+    let at = ["name", "synonyms", "molecular_formula", "adducts"]
+        .map(|n| head.split(';').position(|h| h.trim() == n));
     for l in lines {
         let c: Vec<&str> = l.split(';').collect();
-        let hit = c.get(n).is_some_and(|x| crate::molecules::fold(x) == key)
-            || sy
-                .and_then(|i| c.get(i))
-                .is_some_and(|x| x.split('|').any(|y| crate::molecules::fold(y) == key));
-        if hit {
-            return c
-                .get(fm)
-                .map(|x| x.trim().to_string())
-                .filter(|x| !x.is_empty());
+        if each(at.map(|i| i.and_then(|i| c.get(i)).map_or("", |x| x.trim()))) {
+            return;
         }
     }
-    None
+}
+
+/// The formula of a name of the catalogue: name or synonym, accents and case ignored.
+fn catalogue_formula(csv: &str, key: &str) -> Option<String> {
+    let mut found = None;
+    catalogue_rows(csv, &mut |[name, synonyms, formula, _]| {
+        let is = |x: &str| crate::molecules::fold(x) == key;
+        let hit = is(name) || synonyms.split('|').any(is);
+        if hit && !formula.is_empty() {
+            found = Some(formula.to_string());
+        }
+        hit
+    });
+    found
+}
+
+/// The formula a person typed. Metals are read only in a text spelled as a formula: «Diclofenac» is a name, not Di + Cl + O + Fe + Na + C.
+pub(super) fn typed_formula(text: &str) -> Option<Formula> {
+    if !text.starts_with(|c: char| c.is_ascii_uppercase()) {
+        return None;
+    }
+    let word = (text.as_bytes().windows(2)).any(|w| w.iter().all(u8::is_ascii_lowercase));
+    match parse_formula(text) {
+        Err(_) if !word => parse_formula_any(text).ok(),
+        f => f.ok(),
+    }
 }
 
 /// The compound of the text: a formula, or a name of the catalogue. `None` = not found.
 fn compound(q: &Req, text: &str) -> Option<(String, f64)> {
-    let formula = text
-        .starts_with(|c: char| c.is_ascii_uppercase())
-        .then(|| parse_formula(text).ok())
-        .flatten();
-    if let Some(f) = formula {
+    if let Some(f) = typed_formula(text) {
         return Some((text.to_string(), molar_mass(&f)));
     }
     let fm = catalogue_formula(q.catalogue?, &crate::molecules::fold(text))?;
-    let f = parse_formula(&fm).ok()?;
+    let f = parse_formula_any(&fm).ok()?;
     Some((fm, molar_mass(&f)))
-}
-
-fn is_formula_like(text: &str) -> bool {
-    text.starts_with(|c: char| c.is_ascii_uppercase()) && parse_formula(text).is_ok()
 }
 
 /// The rule key of a conversion: with or without a molar mass, with or without the water assumption, or the reading of `ppt`.
@@ -241,7 +248,7 @@ fn conversion(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
                 if name.is_empty() {
                     continue;
                 }
-                if !is_formula_like(&name) && q.catalogue.is_none() {
+                if typed_formula(&name).is_none() && q.catalogue.is_none() {
                     out.needs.push("catalogue");
                     return Ok(true);
                 }
@@ -449,5 +456,5 @@ fn word(t: &Tok) -> String {
 /// The values of a catalogue-free check of units by tests.
 #[cfg(test)]
 pub(super) fn molar_mass_of(f: &str) -> f64 {
-    molar_mass(&parse_formula(f).unwrap())
+    molar_mass(&parse_formula_any(f).unwrap())
 }

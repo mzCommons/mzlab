@@ -15,7 +15,7 @@ globalThis.window = globalThis;
 globalThis.I18N = { t: (k, p) => ({ "groups.other": "Other" }[k] || k) + (p && p.n ? " " + p.n : "") };
 globalThis.EH = s => String(s);
 globalThis.KIND = { full: "Full Scan", ms2: "MS2 (Product Ion)", mrm: "MRM" }; globalThis.GRP_HR = { hr: () => "HR" }; globalThis.directNote = () => {};
-globalThis.fileBase = n => String(n).split("#")[0];
+globalThis.fileBase = n => String(n).split("#")[0]; globalThis.FOLDERS = { m: {} };
 globalThis.document = { getElementById: () => null };
 globalThis.steps = 0; globalThis.renders = 0; globalThis.fetched = [];
 globalThis.fileViewDo = fn => { steps++; fn(); };
@@ -134,3 +134,20 @@ def test_every_group_action_is_one_step_named_after_the_action():
       await GROUPS.by(null); w.push(stack.v.at(-1).w);
       console.log(JSON.stringify([w, stack.v.length]));""")
     assert out == [["groups.undo.by", "groups.undo.move", "groups.undo.join", "groups.undo.ungroup", "groups.undo.none"], 5]
+
+
+@needs_node
+def test_the_folder_and_the_instrument_of_every_file_reach_the_engine():
+    out = run("""const bodies = [], old = fetch; globalThis.fetch = (u, o) => { bodies.push(JSON.parse(o.body)); return old(u, o); };
+E.files = [{ file: "a.mzML#Full", instrument: "Maker One" }, { file: "a.mzML#MS2", instrument: "Maker One" }, { file: "b.mzML" }]; FOLDERS.m = { "a.mzML": "day 1" };
+await GROUPS.vars(); await GROUPS.vars(); FOLDERS.m["b.mzML"] = "day 2"; await GROUPS.vars();
+console.log(JSON.stringify(bodies.map(b => b.files)))""")
+    a = {"name": "a.mzML", "instrument": "Maker One", "folder": "day 1"}
+    assert out == [[a, {"name": "b.mzML"}], [a, {"name": "b.mzML", "folder": "day 2"}]]       # the same question once, a new fact is a new one
+
+
+@needs_node
+def test_one_value_for_every_file_does_not_make_the_button_useful():
+    answer = """globalThis.fetch = async () => ({ json: async () => ({ variables: [{ id: "instrument", values: VALUES }] }) }); console.log(JSON.stringify(await GROUPS.useful()))"""
+    assert run(answer.replace("VALUES", '[{ label: "Maker One", files: [0, 1, 2, 3] }]')) is False
+    assert run(answer.replace("VALUES", '[{ label: "Maker One", files: [0, 1, 2] }, { label: "Maker Two", files: [3] }]')) is True

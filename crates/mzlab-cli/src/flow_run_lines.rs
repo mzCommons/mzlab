@@ -66,7 +66,7 @@ pub(crate) fn lobes_line(file: Option<&mzlab_core::json::Value>) -> String {
 }
 
 /// The line of an alignment with RT correction (`rt_warp` of its `file`, `run_meta::rt_warp_note`): the anchors found, in all and per file, and when the
-/// correction is off for lack of them (`warn.feat.rtwarp.noAnchors`) what to do about it.
+/// correction is off for lack of them (`warn.feat.rtwarp.noAnchors`) what to do about it, or that they are all at one RT (`warn.feat.rtwarp.oneRt`).
 pub(crate) fn rt_warp_line(file: Option<&mzlab_core::json::Value>) -> String {
     let Some(w) = file.and_then(|f| f.get("rt_warp")) else {
         return String::new();
@@ -89,6 +89,13 @@ pub(crate) fn rt_warp_line(file: Option<&mzlab_core::json::Value>) -> String {
     if w.get("state").and_then(mzlab_core::json::Value::str) == Some("applied") {
         return format!(
             "\n  RT correction ({method}): {} anchors; per file: {}",
+            n("anchors"),
+            per.join(", ")
+        );
+    }
+    if n("anchors") >= 3.0 {
+        return format!(
+            "\n  RT correction ({method}) is off: {} anchors found, all at one RT; per file: {} (warn.feat.rtwarp.oneRt)",
             n("anchors"),
             per.join(", ")
         );

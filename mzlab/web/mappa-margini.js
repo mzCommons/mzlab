@@ -20,14 +20,15 @@ const MAPMARGINI = (() => {
    * another screen), so a margin plot never keeps a bitmap measured for another box or ratio. @param {any[]} canvases @param {() => void} redraw @returns {() => void} stops watching */
   const watch = (canvases, redraw) => {
     const stops = canvases.map(c => FRAME.ro(c, redraw));
-    let live = true;
+    let live = true, off = () => {};
     const arm = () => {
       if (!live || typeof matchMedia !== "function") return;
       const mq = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
-      mq.addEventListener("change", () => { if (!live) return; redraw(); arm(); }, { once: true });
+      const changed = () => { if (!live) return; redraw(); arm(); };
+      mq.addEventListener("change", changed, { once: true }); off = () => mq.removeEventListener("change", changed);      // the browser keeps a listened-to query, and the panel behind it, for ever
     };
     arm();
-    return () => { live = false; stops.forEach(f => f()); };
+    return () => { live = false; off(); stops.forEach(f => f()); };
   };
   return { sized, rel, watch };
 })();

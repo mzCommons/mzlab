@@ -4,8 +4,9 @@
 
 use super::{column, error, item, polarity, separator, split, HEAD};
 use crate::composition::adduct_atoms;
-use crate::elements::{ion_mz, mass, parse_formula};
+use crate::elements::{ion_mz, mass};
 use crate::error::Result;
+use crate::formula_any::parse_formula_any;
 use crate::json::Value;
 use crate::jsonb::{int, num, opt, text, write, Obj};
 
@@ -289,7 +290,7 @@ fn check_polarity(charge: Option<i64>, adduct: &str, said: i64) -> std::result::
 
 /// m/z of a molecule that takes or loses `|z|` protons.
 fn multiply_charged(formula: &str, z: i64) -> std::result::Result<f64, Fail> {
-    let f = parse_formula(formula)
+    let f = parse_formula_any(formula)
         .map_err(|_| ("err.reflist.formula", "formula", formula.to_string()))?;
     let neutral = mass(&f);
     let h = ion_mz(neutral, "[M+H]+").unwrap_or(neutral) - neutral;

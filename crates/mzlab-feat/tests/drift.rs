@@ -236,3 +236,47 @@ fn the_batches_come_from_the_design() {
     assert_eq!(b[0], "9");
     assert!(b[1..].iter().all(|x| x == "1"));
 }
+
+#[test]
+fn a_row_is_not_corrected_outside_its_own_qc_peaks() {
+    // QC at 1, 3, ..., 11; the QC peaks of the row stop at 5 while it falls, and a sample at 10 still has a peak
+    let files: Vec<(String, u32, String)> = (1..=11u32)
+        .map(|o| {
+            let kind = if o % 2 == 1 { "qc" } else { "sample" };
+            (kind.to_string(), o, "1".to_string())
+        })
+        .collect();
+    let row = |stop: u32| -> Vec<f64> {
+        let area = |o: u32| 1e6 - 9e4 * f64::from(o);
+        let gone = |o: u32| o % 2 == 1 && o > stop;
+        (1..=11)
+            .map(|o| if gone(o) { 0.0 } else { area(o) })
+            .collect()
+    };
+    let (t, s, b) = build(&files, &[row(11), row(5)]);
+    let d = drift::correct(&t, &s, &b, Method::Linear).unwrap();
+    assert!(d.factor[..11].iter().all(|f| f.is_finite()));
+    let part = &d.factor[11..];
+    assert!(part[..5].iter().all(|f| f.is_finite()));
+    assert!(part[5..].iter().all(|f| f.is_nan()), "{part:?}");
+    assert!(d.curve[11 + 9].is_nan() && d.area(&t, 1, 9).is_none());
+}
+
+#[test]
+fn a_file_without_a_hash_keeps_the_batch_of_its_name() {
+    let (_, mut s, _, _) = golden_series();
+    let batches = s.iter().map(|x| Batch {
+        file: x.file.clone(),
+        sha256: x.sha256.clone(),
+        batch: "9".into(),
+    });
+    let d = Design {
+        conditions: vec![],
+        reference: None,
+        comparisons: vec![],
+        factors: vec![],
+        batches: batches.collect(),
+    };
+    s[0].sha256 = String::new();
+    assert!(drift::batches_of(&s, &d).iter().all(|b| b == "9"));
+}

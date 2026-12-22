@@ -273,6 +273,11 @@ pub fn parse_counted<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Los
     help::parse_with(reader, &mut f, &mut help::Plain(Inflate::new()))
 }
 
+/// `parse_counted` of one `<spectrum>` already in memory, decoded on the calling thread: starting the helper threads costs more than one spectrum's arrays.
+pub fn parse_one(spectrum: &[u8], mut f: impl FnMut(Item)) -> Result<Losses> {
+    help::parse_with(spectrum, &mut f, &mut help::Plain(Inflate::new()))
+}
+
 /// `parse` with the arrays decoded by another instance through `c` (the browser's helper workers, `help::corriere`): the same items in the same order.
 pub fn parse_corriere<R: Read, F: FnMut(Item)>(
     reader: R,

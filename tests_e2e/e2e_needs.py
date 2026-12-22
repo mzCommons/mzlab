@@ -71,11 +71,11 @@ def mrm_only():
             step("right-click on a chromatogram: «Show gradient» and «Show pressure» stay, grey with the reason when its files have none", overlays)
             def libraries():
                 open_search(pg); pg.fill("#pal-in", "library")
-                pg.locator("#pal-l li[role=option]", has_text="MS² search with the libraries").first.wait_for()
+                pg.locator("#pal-l li[role=option]", has_text="Spectrum search with the libraries").first.wait_for()
                 rows = pg.evaluate("[...document.querySelectorAll('#pal-l li[role=option]')].map(l => [l.querySelector('.pal-t').innerText, l.getAttribute('aria-disabled'), l.title])")
                 got = {n: [d, t] for n, d, t in rows}
                 assert got.get("Spectral libraries") == [None, ""], rows       # found and usable with low-resolution data
-                assert got.get("MS² search with the libraries") == ["true", "Only with high-resolution files"], rows      # found, grey with the reason
+                assert got.get("Spectrum search with the libraries") == ["true", "Only with high-resolution or GC-MS (EI) files"], rows      # found, grey with the reason
                 if SHOTS: pg.locator("#paletta .pal-b").screenshot(path=f"{SHOTS}/needs-search-library.png")
                 search_run(pg, "Spectral libraries")
                 wait_for_js(pg, "!!document.getElementById('lib-fchoose') && !document.getElementById('lib-fchoose').hidden", 15000)

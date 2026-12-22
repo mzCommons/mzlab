@@ -1,4 +1,4 @@
-"""Polynomial background of a chromatogram (fondo-poly.js, engine mode 5 through qualita.js) on the built site: menu entry, chip fields (order, % below, tolerance),
+"""Fitted backgrounds of a chromatogram, polynomial and arPLS (fondo-poly.js, engine modes 5 and 6 through qualita.js) on the built site: menu entry, chip fields (order, % below, tolerance),
 show-fit view, undo, keyboard and touch size, saved state. Needs the site and the .wasm (python tools/build_site.py; the CI builds the .wasm in site/static/wasm)."""
 # covers: mzlab/web/fondo-poly.js
 import subprocess, sys, time, os
@@ -37,7 +37,7 @@ try:
             pg.wait_for_function(f"{CP}.fondo.mode === 'poly' && {CP}._a && {CP}._a.sr[0].cf", timeout=60000)
             f = pg.evaluate(f"({{o: {CP}.fondo.order, b: {CP}.fondo.below, t: {CP}.fondo.tol}})"); assert f == {"o": 3, "b": 10, "t": 0.001}, f
         step("the menu entry switches the polynomial background on with the engine defaults", entry)
-        FIELD = {"po": "order", "pb": "below", "pt": "tol"}
+        FIELD = {"po": "order", "pb": "below", "pt": "tol", "al": "lam", "ar": "ratio"}
         def put(k, v, want=None):      # the chip is drawn again after a change (the engine answers later): send the event on the live element until the state takes it
             want = float(v) if want is None else want
             for _ in range(5):
@@ -85,6 +85,42 @@ try:
             pg.locator(f"{PANEL} [data-o=cinfo]").click(); pg.locator(f"{PANEL} [data-ib=off]").click(); ready(pg)
             pg.wait_for_function(f"{CP}.fondo.mode === 'none'", timeout=30000)
         step("Remove goes back to the raw trace", off)
+        def arpls():
+            pg.locator(f"{PANEL} [data-o=corr]").click()
+            pg.wait_for_selector(f"{PANEL} .corrm [data-c=arpls]", state="visible")
+            pg.locator(f"{PANEL} .corrm [data-c=arpls]").click(); ready(pg)
+            pg.wait_for_function(f"{CP}.fondo.mode === 'arpls' && {CP}._a && {CP}._a.sr[0].cf", timeout=60000)
+            f = pg.evaluate(f"[{CP}.fondo.lam, {CP}.fondo.ratio]"); assert f == [100000, 0.000001], f
+            pg.locator(f"{PANEL} [data-o=corr]").click()
+            assert pg.locator(f"{PANEL} .corrm [data-c=arpls]").get_attribute("aria-pressed") == "true"
+            pg.keyboard.press("Escape")
+            pg.locator(f"{PANEL} [data-o=cinfo]").click(); pg.wait_for_selector(f"{PANEL} .corrbar [data-ib=al]", state="visible")
+            assert "arPLS baseline" in pg.evaluate(f"{CP}.corrbar.textContent") and pg.locator(f"{PANEL} [data-ib=po]").count() == 0
+        step("the arPLS entry switches its background on with the engine defaults and is marked in the menu", arpls)
+        def arpls_fields():
+            y0 = pg.evaluate(f"[...{CP}._a.sr[0].y]")
+            put("al", "100"); pg.wait_for_function(f"{CP}._a.sr[0].y.some((v, i) => v !== {y0}[i])", timeout=30000)
+            pg.evaluate(f"(()=>{{const e=document.querySelector('{PANEL} [data-ib=al]'); e.value='0'; e.dispatchEvent(new Event('change', {{bubbles: true}}))}})()"); ready(pg)
+            assert pg.evaluate(f"{CP}.fondo.lam") == 100, "zero is refused, the state keeps the last good value"
+            put("ar", "0.001")
+            pg.locator(f"{PANEL} [data-ib=ps]").check(); ready(pg)
+            pg.wait_for_function(f"{CP}.fondo.show === true && {CP}._a.sr[0].fit && !{CP}._a.sr[0].cf", timeout=30000)
+            m = pg.evaluate(f"FONDO.migra({{fondo: JSON.parse(JSON.stringify({CP}.fondo))}})"); assert (m["mode"], m["lam"], m["ratio"], m["show"]) == ("arpls", 100, 0.001, True), m
+            m = pg.evaluate("FONDO.migra({fondo: {mode: 'arpls', lam: -1, ratio: 'x'}})"); assert (m["lam"], m["ratio"]) == (100000, 0.000001), m
+        step("the arPLS fields change the trace, refuse zero, show the fit and survive a saved state", arpls_fields)
+        def tablet():
+            for w, hh in ((1440, 900), (1180, 820), (820, 1180)):
+                pg.set_viewport_size({"width": w, "height": hh}); ready(pg)
+                if not pg.locator(f"{PANEL} .ibkp").is_visible(): pg.locator(f"{PANEL} [data-o=cinfo]").click()
+                r = pg.evaluate(f"(()=>{{const c=document.querySelector('{PANEL} .ibkp').getBoundingClientRect(); return [c.left, c.right, innerWidth]}})()")
+                assert r[0] >= 0 and r[1] <= r[2], (w, r)
+                if os.environ.get("MZLAB_SHOTS"): pg.screenshot(path=f"{os.environ['MZLAB_SHOTS']}/arpls-{w}.png")
+            pg.set_viewport_size({"width": 1280, "height": 900}); ready(pg)
+        step("the arPLS chip stays inside the page on desktop and tablet, both orientations", tablet)
+        def off2():
+            if not pg.locator(f"{PANEL} [data-ib=off]").is_visible(): pg.locator(f"{PANEL} [data-o=cinfo]").click()
+            pg.locator(f"{PANEL} [data-ib=off]").click(); ready(pg); pg.wait_for_function(f"{CP}.fondo.mode === 'none'", timeout=30000)
+        step("Remove takes the arPLS background off", off2)
         def clean(): assert not errs, errs[:3]
         step("no page error", clean)
         b.close()

@@ -22,7 +22,7 @@ impl State {
         let (inputs, work) = (root.join("probe"), root.join("out"));
         let _ = std::fs::remove_dir_all(&inputs);
         std::fs::create_dir_all(&inputs).map_err(|e| io_error(&e))?;
-        let names: Vec<&str> = plan.inputs.iter().map(|f| f.name.as_str()).collect();
+        let named: Vec<_> = plan.inputs.iter().collect();
         let held = |name: &str| {
             self.conv_ready(name).or_else(|| {
                 self.store
@@ -32,7 +32,7 @@ impl State {
                     .map(|e| e.path)
             })
         };
-        stage_inputs(&names, &p["files"], &held, &inputs)?;
+        stage_inputs(&named, &p["files"], &held, &self.libs, &inputs)?;
         let (reused, compute) = mzlab_cli::flow::probe_plan(plan_text.as_bytes(), &inputs, &work)?;
         text(json!({ "reused": reused, "compute": compute }).to_string())
     }

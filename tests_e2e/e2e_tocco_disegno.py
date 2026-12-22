@@ -1,4 +1,5 @@
 """Drawing tab on a touch screen: ONE tap on an atom with the bond tool adds ONE bond (not two), and the floating bar of keys is not shown over the editor.
+Zoom, pan and long press with the ring tool add no atom, and the tap that closes the menu does not draw.
 Real pointer events through CDP Input.dispatchTouchEvent."""
 # covers: mzlab/web/draw.js, mzlab/web/touch.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +52,29 @@ try:
             assert q().count("1") == 1, "a tap on empty space charges nothing: " + q()
             assert "tap an atom" in pg.inner_text("body").lower() or "tocca un atomo" in pg.inner_text("body").lower(), "empty-space tap says what to do"
         step("molecule editor: the charge tool works with a finger tap near an atom, and hints on empty space", charge)
+        def ghost():
+            # Ketcher keeps the ring it previews in the structure until the mouse leaves: a finger must not leave it there, it would be saved with the molecule
+            pg.evaluate(f"{K}.setMolecule('')"); wait(600)
+            pg.evaluate("document.querySelector('#kframe').contentDocument.querySelector('button[title^=\"Rings\"],button[aria-label^=\"Rings\"]').click()"); wait(400)
+            x, y = pg.evaluate("(() => { const r = document.querySelector('#kframe').getBoundingClientRect(); return [r.left + r.width * 0.5, 450]; })()")
+            T("touchStart", [(x, y)]); wait(40); T("touchEnd", []); wait(700)
+            assert na() == 6, f"a tap draws one ring, atoms {na()}"
+            def two(d0, d1, dx=0):
+                T("touchStart", [(x - d0, y), (x + d0, y)]); wait(30)
+                for k in range(1, 9): d = d0 + (d1 - d0) * k / 8; T("touchMove", [(x - d + dx * k / 8, y), (x + d + dx * k / 8, y)]); wait(20)
+                T("touchEnd", []); wait(500)
+            two(40, 80); assert na() == 6, f"a pinch adds no atom, atoms {na()}"
+            two(60, 60, 70); assert na() == 6, f"a two-finger pan adds no atom, atoms {na()}"
+            T("touchStart", [(x + 190, y + 120)]); wait(750); T("touchEnd", []); wait(500)
+            assert na() == 6, f"a long press adds no atom, atoms {na()}"
+            assert pg.evaluate("!document.querySelector('#ctx').hidden"), "the long press opens the menu"
+        step("molecule editor: zoom, pan and long press with the ring tool leave no second ring", ghost)
+        def menutap():
+            x, y = pg.evaluate("(() => { const r = document.querySelector('#kframe').getBoundingClientRect(); return [r.left + r.width * 0.5 - 230, 600]; })()")
+            tap = lambda: (T("touchStart", [(x, y)]), wait(40), T("touchEnd", []), wait(900))
+            tap(); assert pg.evaluate("document.querySelector('#ctx').hidden") and na() == 6, f"a tap outside the menu closes it and draws nothing, atoms {na()}"
+            tap(); assert na() == 12, f"the next tap draws again, atoms {na()}"
+        step("molecule editor: the tap that closes the menu does not draw", menutap)
         def nobar():
             assert pg.locator("#tbar").count() == 0, "no floating bar of scan keys"
         step("there is no floating bar of scan keys", nobar)

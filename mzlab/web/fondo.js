@@ -14,8 +14,8 @@ const FONDO = (() => {
   function migra(o) {
     o = o || {};
     if (o.fondo && typeof o.fondo === "object") {
-      const f = o.fondo, mode = f.mode === "auto" || f.mode === "tract" || f.mode === "poly" ? f.mode : "none";
-      if (mode === "poly") return { mode, w: +f.w > 0 ? +f.w : 1, ib: null, ...FONDOPOLY.fields(f) };
+      const f = o.fondo, mode = f.mode === "auto" || f.mode === "tract" ? f.mode : "none";
+      if (f.mode && f.mode !== "none" && mode === "none" && FONDOPOLY.is(f)) return { mode: f.mode, w: +f.w > 0 ? +f.w : 1, ib: null, ...FONDOPOLY.fields(f) };
       return { mode: mode === "tract" && !f.ib ? "none" : mode, w: +f.w > 0 ? +f.w : 1, ib: f.ib || null, ...(f.zd != null && +f.zd >= 0 ? { zd: +f.zd } : {}) };
     }
     const ib = o.ibk && o.ibk.a ? { mode: o.ibk.mode || "mean", a: o.ibk.a, b: o.ibk.b || null } : null;

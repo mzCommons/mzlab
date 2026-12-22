@@ -7,7 +7,7 @@ pub use crate::flash::{flash_scores, flash_scores_with, FlashMode, FlashScore};
 use crate::flash::{flash_top, FlashAcc};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
-use crate::prep::Scorer;
+use crate::prep::{entropy_denoised, Scorer};
 use crate::read::Library;
 use crate::scores::{
     common_losses_with, modified_cosine, pair_scores, MatchScratch, ModCosine, Spec,
@@ -82,6 +82,8 @@ pub struct Hit {
     pub reverse: f64,
     pub shared: usize,
     pub explained: f64,
+    /// `entropy` without the weak unmatched peaks of the query (`prep::entropy_denoised`).
+    pub entropy_denoised: f64,
     pub nl_shared: usize,
     /// Library precursor minus query precursor: in ppm (of the query) for `Tol::Ppm`, in Da for `Tol::Da`.
     pub dprec: f64,
@@ -134,6 +136,7 @@ pub fn identity_with<S: Source>(
                 reverse: sc.reverse,
                 shared: sc.shared,
                 explained: sc.explained,
+                entropy_denoised: 0.0,
                 nl_shared: 0,
                 dprec: if matches!(o.prec_tol, Tol::Ppm(_)) {
                     d / rec.prec * 1e6
@@ -156,6 +159,7 @@ pub fn identity_with<S: Source>(
     for h in light.iter_mut() {
         h.spec = spec_of(lib, h.index, h.prec)?;
         h.pairs = pair_scores(&q.spec, &h.spec, frag).pairs;
+        h.entropy_denoised = entropy_denoised(&q.spec.it, &h.spec.it, &h.pairs);
         h.nl_shared = common_losses_with(&q.spec, &h.spec, frag.at(q.prec), &mut scratch);
     }
     Ok(light)

@@ -31,12 +31,13 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 12. **Isolation window without a method window.** Every such scan (MRM-HR, DDA, IDA) gets ±0.5, the value ProteoWizard writes (30 of 30 DDA experiments equal). The method states none: it is a convention, like the 0.35 of the 3200 QTRAP, not a measured width.
 13. **Device traces.** The pressure and flow traces of a TOF run are written like those of any `.wiff` (`wiff/devices.rs`). The f64 of a channel header is the sampling rate in Hz (`2.0` = one point every 0.5 s): the times of the 5600 run equal msconvert's, and a trace ends with the acquisition. Reading it as an interval in seconds made every trace four times too long.
 
+14. **Activation.** Every MS/MS scan says beam-type CID (`MS:1000422`), as msconvert does: `wiff/modes.rs` `beam_type`, also for the QTRAP product-ion, EPI, neutral-loss and precursor-ion scans (msconvert writes no activation on the last one). MRM transitions stay plain CID (`MS:1000133`), as msconvert writes them, and so does an MS3, whose last ion breaks in the trap (no reference file). Electron-activated (EAD) scans of a ZenoTOF: no public file with its `.wiff.scan`, so nothing in the method is known to tell them apart.
+
 ## Not done
 - **Coverage table.** The SCIEX rows of `docs/reader-coverage.md` come from a sweep of every `.wiff` of the data repository (`--only wiff`, 21 Dec 2026); the rows of the other formats are those of the last full sweep. A full sweep (`tools/reader_coverage.py sweep`, then `table --write`) needs the big files of the reference library and still has to be run on the owner machine or in a workflow.
 - **Header checks that differ from msconvert.** TripleTOF 5600 SWATH is the one TOF run with a reference mzML; its data checks are all equal (level, time, points, m/z, intensity, window, selected ion, collision energy). Differing:
   - `count` and `paired`: mzLab keeps the 30 scans of the unfinished last cycle (point 5).
   - `scan_terms`: mzLab writes the `analyst scan type` userParam, a stated choice.
-  - `activation`: msconvert writes beam-type CID (`MS:1000422`), mzLab CID (`MS:1000133`), issue 6187.
   - The ZenoTOF TOF-MS run differs in `scan_terms` only. The TripleTOF 5600 IDA, 6600 SWATH and ZenoTOF SWATH files have no msconvert mzML in the data repository: proof `none`.
 - **Real parity.** The site and the app run the same Rust code; a byte-for-byte parity run on a real TOF file needs the library in CI.
 

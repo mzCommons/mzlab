@@ -62,15 +62,12 @@ fn usage(msg: &str) -> Outcome {
 }
 
 fn read(path: &str) -> Result<String, Outcome> {
-    std::fs::read_to_string(path).map_err(|_| {
-        Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
-    })
+    std::fs::read_to_string(path)
+        .map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))
 }
 
 fn read_bytes(path: &str) -> Result<Vec<u8>, Outcome> {
-    std::fs::read(path).map_err(|_| {
-        Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
-    })
+    std::fs::read(path).map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))
 }
 
 fn request(paths: &[String], params: &[(String, String)]) -> Result<String, Outcome> {

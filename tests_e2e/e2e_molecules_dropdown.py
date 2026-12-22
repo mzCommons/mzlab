@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
 SHOTS = os.environ.get("MZLAB_SHOTS")
-HOST = """() => { const h = document.createElement('div'); h.id = 'molc-host'; h.style.cssText = 'position:fixed;left:16px;top:60px;right:16px;max-width:460px;z-index:5000;background:var(--panel)';
+# below the header, which is above everything and has two rows on a narrow window (its height depends on the fonts)
+HOST = """() => { const h = document.createElement('div'); h.id = 'molc-host'; h.style.cssText = `position:fixed;left:16px;top:${document.querySelector('header').getBoundingClientRect().bottom + 8}px;right:16px;max-width:460px;z-index:5000;background:var(--panel)`;
   document.body.appendChild(h); window.__box = MOLDB.field(h, { texts: { label: 'Compound', placeholder: 'Name, formula or mass', none: 'No compound found', count: n => n + ' found' }, limit: 8, manage: null, onPick: () => {} }); }"""
 # what the list shows: per row the name element, whether it fits on one line, and whether the row is inside the list
 ROWS = """() => { const ul = document.querySelector('#molc-host ul').getBoundingClientRect();

@@ -41,9 +41,9 @@ fn lc(flags: u8, code: u16, npk: u16, body: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-fn the_width_code_1_is_an_intensity_of_4_bytes() {
+fn the_width_code_1_is_an_intensity_of_4_bytes_whose_top_bit_is_a_mark() {
     let mut body = Vec::new();
-    for (mz, y) in [(3000u16, 20_000_000u32), (3100, 5)] {
+    for (mz, y) in [(3000u16, 0x8000_0000 | 20_000_000u32), (3100, 5)] {
         body.extend_from_slice(&mz.to_le_bytes());
         body.extend_from_slice(&y.to_le_bytes());
     }

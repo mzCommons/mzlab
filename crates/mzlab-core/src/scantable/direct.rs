@@ -77,7 +77,7 @@ impl Rows {
 }
 
 /// The precursor part of a row of a scan whose reader gave a plain precursor: what the writer says of it (its window, with offsets when the reader knows
-/// them, CID and the energy), else the activation of the filter.
+/// them, its activation and the energy), else the activation of the filter.
 fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
     let mut m = Msn::default();
     if sp.level <= 1 {
@@ -86,19 +86,20 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
     m.path = filter_path(filt);
     if let Some(p) = sp.precursor {
         let half = extra.iso_half.filter(|_| !extra.no_window);
+        let act = if extra.beam { "HCD" } else { "CID" };
         m.precs.push(Prec {
             target: Some(p),
             selected: Some(p),
             lo: half.map(|h| p - h),
             hi: half.map(|h| p + h),
-            act: Some("CID"),
+            act: Some(act),
             ce: extra.ce,
             ..Prec::default()
         });
         m.prec = Some(p);
         // no window (neutral loss) is no isolation range, not a fabricated ±0.5
         m.iso = (!extra.no_window).then(|| (p - half.unwrap_or(0.5), p + half.unwrap_or(0.5)));
-        m.act = Some("CID".into());
+        m.act = Some(act.into());
         m.ce = extra.ce;
     }
     if m.act.is_none() {
