@@ -118,20 +118,6 @@ fn a_blank_only_ion_has_fold_zero_and_without_a_table_the_list_is_the_plain_one(
     assert!(Check::new(&table, &samples[..samples.len() - 10], DEFAULT_FOLD, 0.0).is_err());
 }
 
-/// A `.mzfeat` without the engine version (`crate`, the start of `recipe` and its hash), so that a release does not make the committed file old:
-/// the rest of the meta and the bytes of the columns.
-fn unversioned(table: &[u8]) -> (serde_json::Value, &[u8]) {
-    let n = u64::from_le_bytes(table[8..16].try_into().unwrap()) as usize;
-    let mut meta: serde_json::Value = serde_json::from_slice(&table[16..16 + n]).unwrap();
-    let version = meta["crate"].as_str().unwrap().to_string();
-    let recipe = meta["recipe"].as_str().unwrap();
-    let rest = recipe.strip_prefix(&format!("crate={version} ")).unwrap();
-    meta["recipe"] = rest.into();
-    let m = meta.as_object_mut().unwrap();
-    assert!(m.remove("crate").is_some() && m.remove("recipe_hash").is_some());
-    (meta, &table[(16 + n).next_multiple_of(64)..])
-}
-
 /// The files the parity test of the site, the app and the CLI reads (`tests/test_inclusion_blank_wasm.py`): the table, its samples, the products and the
 /// list the engine writes. `MZLAB_UPDATE_INCLUSION=1` rewrites them.
 #[test]
@@ -148,7 +134,9 @@ fn the_committed_files_are_what_the_engine_writes() {
     }
     let read =
         |n: &str| std::fs::read(dir.join(n)).expect("MZLAB_UPDATE_INCLUSION=1 writes the files");
-    assert_eq!(unversioned(&read("table.mzfeat")), unversioned(&table));
+    // the content of the table, not its bytes: the header names the version of the program that wrote it
+    let content = |b: &[u8]| format!("{:?}", mzlab_feat::store::read_table(b).unwrap().0);
+    assert_eq!(content(&read("table.mzfeat")), content(&table));
     assert_eq!(read("list.csv"), csv.as_bytes());
     let args = BlankArgs {
         table: &read("table.mzfeat"),
