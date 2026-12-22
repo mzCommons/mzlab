@@ -11,6 +11,8 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::Limits;
 
+use super::rec::COUNTS;
+
 const UNITS: &str = "number of detector counts";
 /// The most bytes of one decompressed record (a record holds a few transitions).
 const RECORD_MAX: u64 = 1 << 24;
@@ -191,7 +193,7 @@ pub(super) fn points(r: &[u8]) -> Option<Vec<(u32, u32, u64)>> {
                 Some((
                     u32_at(r, p)?,
                     u32_at(r, p + 4)?,
-                    u64::from(u32_at(r, p + 8)?),
+                    u64::from(u32_at(r, p + 8)? & COUNTS),
                 ))
             })
             .collect(),
@@ -234,6 +236,9 @@ mod tests {
         assert_eq!(points(&d), Some(vec![(17610, 15910, 42)]));
         // the byte at 33 is not the polarity
         assert_eq!((polarity_tlm(&d), event_tlm(&d)), (1, 3));
+        // the top bit of the counts is a mark
+        r[HEAD + 11] = 0x80;
+        assert_eq!(points(&r), Some(vec![(17610, 15910, 42)]));
         r[36] = 1;
         assert_eq!(polarity_tlm(&r), -1);
         r[36] = 7;
