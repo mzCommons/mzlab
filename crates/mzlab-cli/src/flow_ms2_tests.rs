@@ -138,6 +138,60 @@ fn ms2_scans_become_spectra_that_the_matcher_reads() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// `dda_mzml` with another selected ion and a scan filter on its first MS2 (target 300.1235, window 1 Da), with or without the offsets of the window:
+/// the precursor of the Flow and of `spectrum export`.
+fn searched_ions(selected: &str, filter_mz: &str, offsets: bool) -> [f64; 2] {
+    let dir = fixture(&format!("ms2ion{selected}{filter_mz}{offsets}"));
+    let text = String::from_utf8(dda_mzml()).unwrap();
+    let ion = "name=\"selected ion m/z\" value=\"";
+    let (head, tail) = text.split_once(ion).unwrap();
+    let (at, rest) = tail.split_once('"').unwrap();
+    assert_eq!(at, "300.1235");
+    let (before, ms2) = head.rsplit_once("<scan>").unwrap();
+    let filter = format!(
+        "<cvParam cvRef=\"MS\" accession=\"MS:1000512\" name=\"filter string\" value=\"FTMS + c ESI d Full ms2 {filter_mz}@hcd30.00 [50.0000-400.0000]\"/>"
+    );
+    let ms2 = if offsets {
+        ms2.to_string()
+    } else {
+        ms2.replace("MS:1000828", "MS:0")
+            .replace("MS:1000829", "MS:0")
+    };
+    let changed = format!("{before}<scan>{filter}{ms2}{ion}{selected}\"{rest}");
+    std::fs::write(dir.join("dda.mzML"), changed).unwrap();
+    let flow = run(&dir, "{}");
+    let file = dir.join("dda.mzML").to_string_lossy().into_owned();
+    let o = crate::extract::tests::run(&[
+        "spectrum", "export", &file, "--scan", "2", "--format", "mgf",
+    ]);
+    let export = String::from_utf8(o.stdout).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    [flow, export].map(|mgf| {
+        let v = mgf.split_once("PEPMASS=").expect("PEPMASS").1;
+        v.split_whitespace().next().unwrap().parse().unwrap()
+    })
+}
+
+/// The Flow and `spectrum export` search one ion: the isolated one when the selected ion is a wrong guess, also when the filter, the target and the offsets
+/// do not state the same m/z.
+#[test]
+fn the_flow_and_the_export_search_the_same_isolated_ion() {
+    for (selected, filter, offsets, want) in [
+        ("298.1078", "300.1235", true, 300.1235),
+        // a filter with two decimals is a typed target: the ion measured in the window counts
+        ("300.2107", "300.12", true, 300.2107),
+        ("300.2107", "300.1235", true, 300.1235),
+        ("298.1078", "300.1235", false, 300.1235),
+        ("300.2107", "300.12", false, 300.2107),
+    ] {
+        let got = searched_ions(selected, filter, offsets);
+        assert!(
+            got.iter().all(|m| (m - want).abs() < 1e-4),
+            "{selected} {filter} {offsets}: {got:?}"
+        );
+    }
+}
+
 /// `min_intensity` drops the weak peak and `max_isolation` the scan with the wide window.
 #[test]
 fn threshold_and_isolation_window_filter_the_scans() {

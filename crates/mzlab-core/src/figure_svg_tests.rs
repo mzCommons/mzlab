@@ -23,6 +23,7 @@ fn line(points: &[Point]) -> Primitive<'_> {
 
 fn label(text: &str) -> Primitive<'_> {
     Primitive::Label {
+        anchor: crate::figure_scene::Anchor::Start,
         at: (40.0, 30.0),
         text,
         size: 18.0,
@@ -153,4 +154,25 @@ fn cumulative_limits_before_encoding() {
         encode(&scene(&[label(&(text + "x"))])),
         Err(SceneError::Limit)
     );
+}
+
+#[test]
+fn label_anchors_use_the_baseline_point_and_legacy_labels_start_there() {
+    let request = r#"{"dpi":96,"scene":{"width":320,"height":120,"background":null,"primitives":[{"Label":{"at":[120,50],"text":"1000","size":20,"color":[0,0,0]}}]}}"#;
+    let render = |s: &str| String::from_utf8(input::encode_svg(s).unwrap().bytes).unwrap();
+    let with = |a: &str| request.replace("\"at\":", &format!("\"anchor\":\"{a}\",\"at\":"));
+    assert_eq!(render(request), render(&with("start")));
+    for anchor in ["middle", "end"] {
+        let svg = render(&with(anchor));
+        assert!(svg.contains(&format!(
+            r#"<text x="120.000" y="50.000" text-anchor="{anchor}""#
+        )));
+    }
+    for bad in [
+        with("left"),
+        with("end").replace("\"at\":", "\"anchor\":\"start\",\"at\":"),
+        with("middle").replace(",\"size\":20", ""),
+    ] {
+        assert!(input::encode_svg(&bad).is_err());
+    }
 }
