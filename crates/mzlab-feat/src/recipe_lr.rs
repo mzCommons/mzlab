@@ -193,7 +193,7 @@ impl Recipe {
         index: &mut Index<R>,
         si: usize,
     ) -> Result<()> {
-        if let Some((sigma, n)) = crate::mzscatter::measure(index, si, self.detect.floor)? {
+        if let Some((sigma, n)) = crate::mzscatter::measure(index, si, self.detect.min_height)? {
             let tol = libm::ceil(crate::mzscatter::SIGMAS * sigma * 10.0) / 10.0;
             if tol > crate::recipe::MZ_TOL {
                 self.set_mz_tol(tol.min(crate::mzscatter::TOL_MAX));

@@ -7,8 +7,13 @@ use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use super::*;
 use crate::recipe::{Recipe, MZ_TOL};
 
-/// 60 MS1 scans at high resolution with `ions` ions, all with their apex in the middle; every centroid carries a normal error of `sigma` ppm.
+/// 60 MS1 scans at high resolution with `ions` ions of one height, all with their apex in the middle; every centroid carries a normal error of `sigma` ppm.
 fn file(ions: usize, sigma: f64, height: f64) -> Index<Vec<u8>> {
+    file_of(ions, |_| (sigma, height))
+}
+
+/// `file` with `(sigma, height)` of each ion.
+fn file_of(ions: usize, ion: impl Fn(usize) -> (f64, f64)) -> Index<Vec<u8>> {
     let mut seed = 11u64;
     let mut unit = move || {
         seed = seed
@@ -22,6 +27,7 @@ fn file(ions: usize, sigma: f64, height: f64) -> Index<Vec<u8>> {
         let g = (-((s as f64 - 30.0) / 4.0).powi(2) / 2.0).exp();
         let (mut mz, mut it) = (Vec::new(), Vec::new());
         for i in 0..ions {
+            let (sigma, height) = ion(i);
             // sum of 12 uniforms: a normal deviate
             let z = (0..12).map(|_| unit()).sum::<f64>() - 6.0;
             mz.push((150.123 + 6.1 * i as f64) * (1.0 + z * sigma * 1e-6));
@@ -54,14 +60,14 @@ fn file(ions: usize, sigma: f64, height: f64) -> Index<Vec<u8>> {
 fn sigma_of(ions: usize, sigma: f64) -> Option<(f64, usize)> {
     let mut ix = file(ions, sigma, 1e5);
     let si = ix.section_of(1, Some(1)).unwrap();
-    measure(&mut ix, si, 100.0).unwrap()
+    measure(&mut ix, si, 5e4).unwrap()
 }
 
 fn recipe_of(sigma: f64) -> Recipe {
     let mut ix = file(120, sigma, 1e5);
     let si = ix.section_of(1, Some(1)).unwrap();
     let mut r = Recipe::default();
-    r.detect.floor = 100.0;
+    r.detect.min_height = 5e4;
     r.measure_mz_tol(&mut ix, si).unwrap();
     r
 }
@@ -80,7 +86,7 @@ fn few_or_weak_ions_say_nothing() {
     assert!(sigma_of(MIN_IONS - 1, 3.0).is_none());
     let mut ix = file(120, 3.0, 1e5);
     let si = ix.section_of(1, Some(1)).unwrap();
-    assert!(measure(&mut ix, si, 1e5).unwrap().is_none());
+    assert!(measure(&mut ix, si, 2e5).unwrap().is_none());
 }
 
 #[test]
@@ -99,4 +105,15 @@ fn a_tight_file_keeps_the_constant_and_a_wide_one_opens_every_window() {
     assert_eq!(wide.fam.rules.ppm, base.fam.rules.ppm * k);
     // a file beyond every instrument stops at the ceiling
     assert!(recipe_of(12.0).detect.mz_scale * MZ_TOL <= TOL_MAX + 1e-9);
+}
+
+#[test]
+fn the_weak_ions_decide_and_the_strong_ones_only_alone() {
+    // every other ion is strong and tight, the rest weak and wide, as on a time-of-flight file
+    let mut ix = file_of(160, |i| if i % 2 == 0 { (0.8, 1e6) } else { (4.0, 2e3) });
+    let si = ix.section_of(1, Some(1)).unwrap();
+    let (weak, _) = measure(&mut ix, si, 1e3).unwrap().unwrap();
+    assert!((weak / 4.0 - 1.0).abs() < 0.2, "{weak}");
+    let (strong, _) = measure(&mut ix, si, 1e4).unwrap().unwrap();
+    assert!((strong / 0.8 - 1.0).abs() < 0.2, "{strong}");
 }

@@ -115,7 +115,7 @@ fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
         return Value::Obj(vec![
             (
                 "basis".into(),
-                Value::Str("scatter of the centroids of the strong ions of the file".into()),
+                Value::Str("scatter of the centroids of the weakest ions the detection keeps".into()),
             ),
             num("sigma_ppm", two_decimals(sigma)),
             num("centroids", n as f64),
