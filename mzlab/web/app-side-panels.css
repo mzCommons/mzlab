@@ -10,7 +10,7 @@ body.sb-resizing{-webkit-user-select:none!important;user-select:none!important;c
 #sb-panel-losses .nlbar input{width:100%;max-width:100%;box-sizing:border-box}
 
 #sb-panel-losses table{width:100%;font-size:calc(11px*var(--tz,1))}
-#sb-panel-lists{padding:2px}
+#sb-panel-lists{padding:2px;height:100%;box-sizing:border-box}#sb-panel-lists #lst-ref-box{min-height:0}   /* the table of the lists scrolls in its own box, under its header */
 #sb-panel-qaqc{padding:2px;font-size:calc(12px*var(--tz,1))}
 #sb-panel-qaqc summary{cursor:pointer;font-weight:600;margin:6px 0}
 #sb-panel-qaqc .qq-tab{width:100%;font-size:calc(11px*var(--tz,1));border-collapse:collapse}

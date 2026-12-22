@@ -147,12 +147,23 @@ pub(crate) fn conditions(cols: &[Col]) -> Vec<Cond> {
         .collect()
 }
 
-pub(crate) fn mean_of(a: &[f64], cols: &[usize]) -> f64 {
-    cols.iter().map(|&i| a[i]).sum::<f64>() / cols.len() as f64
+/// Only covered replicates count. A measured zero is still a replicate.
+pub(crate) fn mean_of(a: &[f64], cols: &[usize]) -> Option<(f64, i64)> {
+    let mut n = 0;
+    let sum = cols
+        .iter()
+        .map(|&i| a[i])
+        .filter(|v| v.is_finite())
+        .inspect(|_| n += 1)
+        .sum::<f64>();
+    (n > 0).then(|| (sum / n as f64, n))
 }
 
 pub(crate) fn level(a: &[f64], cols: &[usize]) -> Option<f64> {
-    (!cols.is_empty()).then(|| cols.iter().fold(0.0f64, |m, &i| m.max(a[i])))
+    cols.iter()
+        .map(|&i| a[i])
+        .filter(|v| v.is_finite())
+        .reduce(f64::max)
 }
 
 pub(crate) fn ratio(x: f64, y: Option<f64>, pc: f64) -> Option<f64> {
@@ -234,24 +245,33 @@ pub(crate) fn half_life(t: &[f64], y: &[f64], from: usize) -> Option<[f64; 3]> {
 }
 
 pub(crate) fn cell(a: &[f64], c: &Cond, pc: f64, factor: f64, drop: f64) -> Cell {
-    let y: Vec<f64> = c.at.iter().map(|cols| mean_of(a, cols)).collect();
-    let n: Vec<i64> = c.at.iter().map(|cols| cols.len() as i64).collect();
-    let max = y.iter().copied().fold(0.0f64, f64::max);
-    let t_max = (max > pc).then(|| c.times[y.iter().position(|&v| v == max).unwrap_or(0)]);
+    let (mut times, mut series, mut reps) = (Vec::new(), Vec::new(), Vec::new());
+    for (&t, cols) in c.times.iter().zip(&c.at) {
+        if let Some((v, n)) = mean_of(a, cols) {
+            times.push(t);
+            series.push(v);
+            reps.push(n);
+        }
+    }
+    let max = series
+        .iter()
+        .copied()
+        .reduce(f64::max)
+        .unwrap_or(if c.at.is_empty() { 0.0 } else { f64::NAN });
+    let t_max = (max > pc).then(|| times[series.iter().position(|&v| v == max).unwrap_or(0)]);
     let levels = [level(a, &c.t0), level(a, &c.blank), level(a, &c.dark)];
-    // the series of the shapes: the mean of the T0 files at time 0, then the replicate mean of every timed treated file
-    let (mut times, mut series, mut reps) = (c.times.clone(), y.clone(), n.clone());
-    if !c.t0.is_empty() {
+    let bell = is_bell(&series, drop, pc);
+    if let Some((v, n)) = mean_of(a, &c.t0) {
         times.insert(0, 0.0);
-        series.insert(0, mean_of(a, &c.t0));
-        reps.insert(0, c.t0.len() as i64);
+        series.insert(0, v);
+        reps.insert(0, n);
     }
     let mut cl = Cell {
         class: "background",
         reasons: Vec::new(),
         form: None,
         restricted: false,
-        bell: is_bell(&y, drop, pc),
+        bell,
         max,
         levels,
         ratios: levels.map(|l| ratio(max, l, pc)),
@@ -259,8 +279,31 @@ pub(crate) fn cell(a: &[f64], c: &Cond, pc: f64, factor: f64, drop: f64) -> Cell
         t_half: None,
         series: (times, series, reps),
     };
+    if !max.is_finite() && !c.at.is_empty() {
+        cl.reasons.push("missing_treated");
+    }
+    for (i, (cols, reason)) in [
+        (&c.t0, "missing_reference"),
+        (&c.blank, "missing_blank"),
+        (&c.dark, "missing_dark"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if !cols.is_empty() && levels[i].is_none() {
+            cl.reasons.push(reason);
+        }
+    }
+    if !cl.reasons.is_empty() {
+        cl.class = "unavailable";
+        return cl;
+    }
     if max > pc && cl.ratios[1].is_none_or(|r| r >= factor) {
-        let mut fits = c.bank.fit(&cl.series.1);
+        let mut fits = if cl.series.0.len() == c.times.len() + usize::from(!c.t0.is_empty()) {
+            c.bank.fit(&cl.series.1)
+        } else {
+            FormBank::new(&cl.series.0).fit(&cl.series.1)
+        };
         let all = best_form(&fits);
         // a feature that rises over T0 by the factor cannot be flat or a decay: only rise and fall or formation compete
         if cl.ratios[0].is_some_and(|r| r >= factor) {

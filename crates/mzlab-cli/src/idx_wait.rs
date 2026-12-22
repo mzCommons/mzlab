@@ -135,9 +135,12 @@ fn sweep_in(temp: &Path, gone: impl Fn(u32) -> Option<bool>) {
     }
 }
 
-/// `sweep_in` of the temporary folder, once per process.
+/// `sweep_in` of the temporary folder, once per process; WASI has no such folder (`temp_dir` panics there).
 pub(crate) fn sweep() {
     static ONCE: std::sync::Once = std::sync::Once::new();
+    if cfg!(target_os = "wasi") {
+        return;
+    }
     ONCE.call_once(|| sweep_in(&std::env::temp_dir(), gone));
 }
 
