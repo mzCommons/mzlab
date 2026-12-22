@@ -58,7 +58,7 @@ const picked = (/** @type {any} */ v) => { const a = [v ?? []].flat().filter((/*
 /** Layouts saved before 23 Dec 2026 have those keys in `trace`, where the engine refuses a list: they open like the new ones. */
 function current(/** @type {string} */ text) {
   let v; try { v = JSON.parse(text); } catch (_) { return text; }      // not JSON: the engine says so
-  const old = Array.isArray(v?.panels) ? v.panels.filter((/** @type {any} */ p) => p?.type === "mrm" && (Array.isArray(p.trace) || /^[\d.]+(>[\d.]+)?$|^__all$/.test(p.trace || ""))) : [];
+  const old = Array.isArray(v?.panels) ? v.panels.filter((/** @type {any} */ p) => p && ESP.mrm(p) && (Array.isArray(p.trace) || /^[\d.]+(>[\d.]+)?$|^__all$/.test(p.trace || ""))) : [];
   old.forEach((/** @type {any} */ p) => { p.display = { ...p.display, transitions: [p.trace].flat() }; delete p.trace; });
   return old.length ? JSON.stringify(v) : text;
 }
