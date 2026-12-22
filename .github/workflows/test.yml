@@ -266,7 +266,7 @@ jobs:
           fi
           # the `rest` shard runs in two halves (rest-a, rest-b: tools/ci_pytest_meta.py); solo311 runs whole
           if [ "$PARTE" != solo311 ]; then export CI_PYTEST_MITA="${PARTE#rest-}"; fi
-          python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta -p ci_pytest_tempi --durations=50 --junitxml="junit-${{ matrix.python }}-${{ matrix.parte }}.xml" "${skip[@]}" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "${alvo[@]}"
+          python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta -p ci_pytest_tempi -p ci_pytest_hang --durations=50 --junitxml="junit-${{ matrix.python }}-${{ matrix.parte }}.xml" "${skip[@]}" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "${alvo[@]}"
       - name: Builds the tests ran themselves
         if: ${{ !cancelled() && steps.prebuilt.outcome == 'success' }}
         run: python3 tools/ci_prebuilt.py misses "$RUNNER_TEMP/prebuilt-misses.txt"

@@ -1,5 +1,5 @@
-//! The `aperti` build without the zstd decoder (the site's module `aperti`): an mzML with plain-zstd arrays gives the error that sends the page to the module `zstd`
-//! (`error.zstdModule`, read by lettori-worker.js), and the other zstd terms are still named, never read as plain bytes.
+//! Without a built-in decoder, supported zstd terms request the site's zstd module.
+//! Unsupported Numpress + zstd combinations must identify the offending term.
 #![cfg(all(feature = "aperti", not(feature = "zstd")))]
 
 mod common;
@@ -21,8 +21,18 @@ fn plain_zstd_asks_for_the_zstd_module() {
 }
 
 #[test]
-fn the_other_zstd_terms_are_named() {
-    let (key, params) = first_scan(mzml_di(&scans(), Cod::ZstdTerm("MS:1003781"), None));
-    assert_eq!(key, "err.file.mzmlCompression");
-    assert!(params.contains("MS:1003781"), "{params}");
+fn shuffled_and_dictionary_arrays_ask_for_the_zstd_module() {
+    for term in ["MS:1003781", "MS:1003782"] {
+        let (key, _) = first_scan(mzml_di(&scans(), Cod::ZstdTerm(term), None));
+        assert_eq!(key, "error.zstdModule", "{term}");
+    }
+}
+
+#[test]
+fn unsupported_numpress_zstd_terms_are_named() {
+    for term in ["MS:1003783", "MS:1003784", "MS:1003785"] {
+        let (key, params) = first_scan(mzml_di(&scans(), Cod::ZstdTerm(term), None));
+        assert_eq!(key, "err.file.mzmlCompression", "{term}");
+        assert!(params.contains(term), "{params}");
+    }
 }

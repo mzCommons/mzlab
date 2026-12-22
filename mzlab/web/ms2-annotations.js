@@ -62,7 +62,7 @@ export function peakInfo(p, m) {
     const parts = [T("pk.ms2.theo", { mz: I18N.num(c.mz, s.dec ?? 4) })];
     if (c.dbe != null) parts.push(T("pk.ms2.rdb", { n: I18N.num(c.dbe, 1) }));
     parts.push(T("pk.ms2.delta", { d: sg(mda ? c.err_mda : c.err_ppm, mda ? 2 : 1), u: mda ? "mDa" : "ppm" }));
-    return `<div class="sm">${q.cands.length > 1 ? `<i>${window.fmtFormula(c.formula)}</i> · ` : ""}${parts.join(" · ")}</div>`;
+    return `<div class="sm">${q.cands.length > 1 ? `<i>${window.fmtFormula(c.formula)}</i>: ` : ""}${parts.join(", ")}</div>`;
   }).join("");
 }
 
@@ -96,10 +96,10 @@ function header(p, s) {
   }
   b.hidden = false;
   const q = s.result?.precursor;
-  b.textContent = q ? subText(q.neutral) + " " + q.adduct + (s.losses ? " · " + reference(s) : "") :
+  b.textContent = q ? subText(q.neutral) + " " + q.adduct + (s.losses ? ", " + reference(s) : "") :
     T(s.pending ? "ctx.ms2.wait" : "ctx.ms2.formulas");
   b.title = T(q ? "ctx.ms2.edit" : "ctx.ms2.setup");
-  b.setAttribute("aria-label", b.textContent + " · " + b.title);
+  b.setAttribute("aria-label", b.textContent + ", " + b.title);
   b.onclick = () => { if (current(p, s)) edit(p, s); };
 }
 
