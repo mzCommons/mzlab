@@ -1,4 +1,34 @@
 {
+  "CI-FEATURE-TESTS": {
+    "branch": "claude/project-thread-ovhmyk",
+    "created": 1797963551,
+    "expires": 1797992351,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "crates/mzlab-core/src/ionpattern_tests.rs",
+      "crates/mzlab-desktop/src/busy.rs",
+      "crates/mzlab-desktop/src/busy/quit_hold.rs",
+      "crates/mzlab-desktop/src/busy/quit_hold_tests.rs",
+      "crates/mzlab-desktop/src/quit_guard.rs",
+      "crates/mzlab-desktop/src/quit_guard_tests.rs",
+      "crates/mzlab-feat/src/chem/draw_svg_tests.rs",
+      "crates/mzlab-feat/src/rtwarp.rs",
+      "crates/mzlab-feat/tests/parent_card.rs",
+      "docs/agenti/ci-selection.md",
+      "docs/agenti/parent-card.md",
+      "tests/dati/parent_card.json",
+      "tests/test_ci_pytest_aree.py",
+      "tests/test_ci_tests_ran.py",
+      "tools/bench/oro_mzmine.py",
+      "tools/ci_binari_test.py",
+      "tools/ci_inputs.py",
+      "tools/ci_tests_ran.py",
+      "tools/parent_card_golden.py"
+    ],
+    "seen": 1797963551
+  },
   "CLI-OUT-SAFE": {
     "branch": "codex/cli-out-safe",
     "checkout": "da5739c0dff6485c89206b8af2744e58",
