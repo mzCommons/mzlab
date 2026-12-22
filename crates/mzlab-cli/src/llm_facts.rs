@@ -342,7 +342,7 @@ pub(crate) fn read_inspection_from(
 /// `llm params FILE|DIR... [--answers FILE] [--budget N] [--hide-names]` or `llm params --inspection FILE|- [--answers FILE]`: the rules on the
 /// inspection of the same files, or on one already made (no second indexing; its budget and hidden names are the ones it was made with).
 pub(crate) fn params(args: Vec<String>) -> Outcome {
-    params_with(args, &mut std::io::stdin())
+    params_with(args, &mut crate::argv::stdin())
 }
 
 /// `params` with the reader that stands for standard input given (`--inspection -`).

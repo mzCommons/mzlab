@@ -77,12 +77,13 @@ fn request(
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut sets, mut sub, mut db) = (Vec::new(), None, Vec::new(), false, None);
-    let mut it = args.into_iter();
+    let (mut pos, mut out, mut sets, mut sub, mut db) = (Vec::new(), None, Vec::new(), None, None);
+    let mut it = args.into_iter().peekable();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--sub" => sub = true,
+            // the word after --sub is the query, wherever the targets stand
+            "--sub" => sub = Some(it.next_if(|q| !q.starts_with("--"))),
             "--db" => match it.next() {
                 Some(p) => db = Some(p),
                 None => return Outcome::fail("--db needs a path (or - for the standard input)"),
@@ -99,19 +100,20 @@ pub fn run(args: Vec<String>) -> Outcome {
             _ => pos.push(a),
         }
     }
-    if !sub {
+    let Some(query) = sub else {
         return Outcome::fail("mol search needs --sub (the substructure search)");
-    }
-    let Some((query, targets)) = pos.split_first() else {
+    };
+    let Some(query) = query else {
         return Outcome::fail("mol search --sub needs a query");
     };
+    let targets = pos;
     if db.is_some() && !targets.is_empty() {
         return Outcome::fail("mol search --sub: give targets or --db, not both");
     }
     if db.is_none() && targets.is_empty() {
         return Outcome::fail("mol search --sub needs at least one target or --db LIST");
     }
-    let req = match request(query, targets, db.as_deref(), &sets) {
+    let req = match request(&query, &targets, db.as_deref(), &sets) {
         Ok(r) => r,
         Err(e) => return Outcome::fail(&e),
     };

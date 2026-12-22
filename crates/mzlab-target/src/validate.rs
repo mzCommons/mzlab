@@ -1,7 +1,8 @@
 // Validation logic for target screening entries and adduct mass coherence.
 use serde::{Deserialize, Serialize};
 
-use mzlab_core::elements::{mass, parse_formula};
+use mzlab_core::elements::mass;
+use mzlab_core::formula_any::parse_formula_any;
 
 use crate::entry::{AdductType, TargetEntry};
 
@@ -44,7 +45,7 @@ impl ValidationReport {
 
 /// A formula that parses but weighs something else than the stated mass would give a wrong isotope pattern.
 fn formula_mass_warning(entry: &TargetEntry) -> Option<ValidationError> {
-    let from_formula = mass(&parse_formula(&entry.neutral_formula).ok()?);
+    let from_formula = mass(&parse_formula_any(&entry.neutral_formula).ok()?);
     ((entry.monoisotopic_mass - from_formula).abs() > FORMULA_MASS_TOLERANCE).then(|| {
         ValidationError {
             entry_id: entry.id.clone(),

@@ -37,7 +37,7 @@ fn text(path: &str) -> Result<String, Outcome> {
                     .with("column", "file"),
             )
         } else {
-            Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
+            Outcome::fail_error(&crate::error_text::unread(path, &e))
         }
     })
 }

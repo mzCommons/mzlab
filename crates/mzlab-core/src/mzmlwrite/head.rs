@@ -143,6 +143,15 @@ fn isolation_into(s: &mut String, target: f64, half: Option<f64>) {
     }
 }
 
+/// The dissociation term of a plain precursor: beam-type CID when the reader says so (`SpectrumExtra::beam`), else CID.
+pub(super) fn plain_activation(extra: &SpectrumExtra) -> (&'static str, &'static str) {
+    if extra.beam {
+        ("MS:1000422", "beam-type collision-induced dissociation")
+    } else {
+        ("MS:1000133", "collision-induced dissociation")
+    }
+}
+
 /// The `<precursorList>` of a spectrum whose reader gave only the selected m/z: the schema wants an `<activation>`, which is collision-induced dissociation
 /// when the file does not say otherwise. The readers that know a collision energy and an isolation half-width (`SpectrumExtra::ce`, `iso_half`) add them,
 /// in every build: the engine reads a `.wiff` without `sciex` or `precursori`, and the row of its index is read back from this text.
@@ -155,7 +164,9 @@ fn plain_precursor_into(s: &mut String, p: f64, extra: &SpectrumExtra) {
     }
     s.push_str("<selectedIonList count=\"1\"><selectedIon>");
     mz_cv_into(s, "MS:1000744", "selected ion m/z", p);
-    s.push_str("</selectedIon></selectedIonList><activation><cvParam cvRef=\"MS\" accession=\"MS:1000133\" name=\"collision-induced dissociation\" value=\"\"/>");
+    s.push_str("</selectedIon></selectedIonList><activation>");
+    let (acc, name) = plain_activation(extra);
+    cv_into(s, acc, name, "");
     if let Some(ce) = extra.ce {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000045\" name=\"collision energy\" value=\"{ce}\" unitCvRef=\"UO\" unitAccession=\"UO:0000266\" unitName=\"electronvolt\"/>");

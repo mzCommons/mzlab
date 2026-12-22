@@ -4,6 +4,7 @@
 
 - a number: an m/z is matched against adducts, neutral losses and [known contaminants](contaminants.md), each candidate with its error;
 - a formula: its mass and the m/z of its adducts;
+- a compound name of three letters or more, with or without an adduct (`caffeine M+Na`): the ion, its chromatogram and its rows in the table, from the compound catalogue and the contaminant lists;
 - a command or a tool: every tool that is not in the toolbar is listed here by name and by keyword, for example "Isotope simulation", "List of the scans", "Close all panels", "Reset layout".
 
 ![The search box with the list of tools](../img/search.png)

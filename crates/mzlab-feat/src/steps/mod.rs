@@ -28,6 +28,7 @@ pub mod records;
 mod semi;
 mod table_algo;
 pub use qcreport::{methods, run_order};
+mod mrm;
 mod stats;
 mod suspects;
 mod table;
@@ -36,6 +37,7 @@ mod tabui_draw;
 mod tabui_link;
 mod transitions;
 mod union;
+pub use mrm::mrm;
 pub use transitions::{transitions, EXAMPLE_1};
 
 use mzlab_core::step::{core_steps, Step};

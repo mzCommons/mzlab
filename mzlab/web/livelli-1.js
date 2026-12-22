@@ -27,6 +27,7 @@ window.LIVELLI_DATI = {
     "few_shared_min": 2,
     "few_share_min": 0.5,
     "few_explained_min": 0.6,
+    "noisy_entropy_min": 0.75,
     "std_rt_max": 0.1,
     "std_entropy_min": 0.8,
     "std_ppm_max": 5
@@ -44,6 +45,7 @@ window.LIVELLI_DATI = {
     {"id": "stdppm", "field": "ppm", "op": "<=", "threshold": "std_ppm_max", "absolute": true, "unit": "ppm"}
    ],
    "provisional": {"field": "ent", "threshold": "entropy_provisional"},
+   "noise_peak_max": 0.1,
    "without_proofs": "5",
    "points": {
     "version": 1,

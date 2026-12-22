@@ -29,7 +29,7 @@ usage: mzlab-cli mol parent (SPEC | --card FILE) [--set NAME=VALUE...] [--ms2 FI
   --json         the card as parent/1 (without it: a short text; choices and warnings go to standard error)
 
 The card is also a valid parent file for the steps that take one (formula, smiles, adduct, rt). logP (Wildman-Crippen) and pKa (typical value of
-each ionisable group, from a table) are predictions and are marked so; every automatic choice is listed in `choices`.
+each ionizable group, from a table) are predictions and are marked so; every automatic choice is listed in `choices`.
 Exit codes: 1 a formula the adduct table cannot read (isotopes), over 2000 atoms; 2 bad SMILES, option, adduct, ms2 or sample; 4 missing file or db; 5 not in the db; 6 --out.";
 
 /// The options of `mol parent` besides the shared ones.
@@ -177,7 +177,7 @@ enum Source {
 fn card_of(path: &str) -> Result<Source, Outcome> {
     let bytes = if path == "-" {
         let mut b = Vec::new();
-        std::io::Read::read_to_end(&mut std::io::stdin(), &mut b).map(|_| b)
+        std::io::Read::read_to_end(&mut crate::argv::stdin(), &mut b).map(|_| b)
     } else {
         std::fs::read(path)
     }

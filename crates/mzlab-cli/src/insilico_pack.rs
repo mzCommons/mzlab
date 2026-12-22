@@ -30,7 +30,7 @@ Names, structures and masses are the source's; a ranked candidate is a hypothesi
 
 const HELP: &str = "usage: mzlab-cli db insilico pack PUBCHEMLITE_CSV OUT [--version TEXT] [--doi TEXT] [--piece-raw BYTES] [--json]\n  \
 writes OUT/catalogo.json (insilico/1) and the mass-range pieces OUT/NNN.bin (zlib, cut every BYTES of rows, default 12 MiB); no network, same input, same bytes.\n  \
-stdout is empty, or with --json the insilico/1 catalogue; the one-line summary goes to stderr";
+stdout is empty, or with --json the insilico/1 catalog; the one-line summary goes to stderr";
 
 fn io(e: impl std::fmt::Display) -> Error {
     Error::new("err.file.index").with("detail", e)

@@ -57,7 +57,7 @@ impl State {
         for d in [&inputs, &work] {
             std::fs::create_dir_all(d).map_err(|e| crate::rpc::io_error(&e))?;
         }
-        let names: Vec<&str> = plan.inputs.iter().map(|f| f.name.as_str()).collect();
+        let named: Vec<_> = plan.inputs.iter().collect();
         // a maker's file whose mzML the background queue has already made is staged as that mzML
         let held = |name: &str| {
             self.conv_ready(name).or_else(|| {
@@ -68,7 +68,7 @@ impl State {
                     .map(|e| e.path)
             })
         };
-        stage_inputs(&names, &p["files"], &held, &inputs)?;
+        stage_inputs(&named, &p["files"], &held, &self.libs, &inputs)?;
         let fresh = p["fresh"].as_bool().unwrap_or(false);
         let workers = mzlab_core::budget_auto::native_threads();
         let done = crate::flow_progress::start();

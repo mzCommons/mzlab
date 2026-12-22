@@ -2,8 +2,8 @@
 //! the app and `mzlab-cli spectrum export` call `export_json`, so the three write the same bytes. The adduct is the one the caller gives; when it gives none the
 //! polarity's `[M+H]+` / `[M-H]-` is used and the document says so (`warn.export.adductAssumed`), never silently.
 
-use mzlab_core::elements::parse_formula;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::formula_any::parse_formula_any;
 use mzlab_core::json::{parse, Out, Value};
 
 #[path = "specexport/amdis.rs"]
@@ -157,7 +157,7 @@ pub(crate) fn formula_mass(f: &str) -> Option<f64> {
     if f.is_empty() {
         return None;
     }
-    let m = mzlab_core::elements::mass(&parse_formula(f).ok()?);
+    let m = mzlab_core::elements::mass(&parse_formula_any(f).ok()?);
     (m > 0.0).then_some(m)
 }
 
