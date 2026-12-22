@@ -69,12 +69,13 @@ const WORKFLOW = (() => {
 
   // ---------------------------------------------------------------- .mzflow creation & export
   function buildWorkflow() {
+    const size = new Map((typeof ST !== "undefined" && ST.files || []).map(x => [x.name, x.size]));       // the rows of E.files have no size
     const files = (typeof E !== "undefined" && E.files ? E.files : [])
       .filter(f => !f.gone)
       .map(f => ({
         name: f.file || "",
         sha256: f.sha256 || "",
-        size: f.size || 0,
+        size: size.get(f.file) || 0,
         type: f.type || "sample",
         role: window.SAMPLES_DOC ? SAMPLES_DOC.kindOf(f) : undefined,           // role of samples/1 (the base type above is kept for the old readers)
         label: f.label || "",
