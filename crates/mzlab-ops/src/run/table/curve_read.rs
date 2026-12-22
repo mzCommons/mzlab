@@ -111,8 +111,22 @@ pub(super) struct Resp {
     pub(super) seen_snr: Option<f64>,
 }
 
-/// A row of the responses that is not a peak: (analyte or empty, line, reason).
-pub(super) type Skipped = (String, usize, &'static str);
+/// A row of the responses that is not used: (analyte or empty, sample or empty, line, reason).
+pub(super) type Skipped = (String, String, usize, &'static str);
+
+/// The channels with a peak of their own. There an unnamed row of `origin` `unmatched` (a peak the automatic integration found in one sample alone, at
+/// another time: noise, another compound) is not the analyte. A row that holds no peak of a sample (`unused`) says nothing about its channel.
+fn grouped<'a>(
+    csv: &'a Csv,
+    origin: Option<usize>,
+    names: &[Option<usize>; 4],
+    unused: impl Fn(&[String]) -> Option<&'static str>,
+) -> Vec<&'a str> {
+    (csv.rows.iter().map(|(_, f)| f))
+        .filter(|f| unused(f).is_none() && cell(f, origin) != "unmatched")
+        .filter_map(|f| names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty()))
+        .collect()
+}
 
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
 /// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
@@ -127,11 +141,8 @@ pub(super) fn parse_responses(
     let need = |n: &str| csv.col(n).ok_or_else(|| bad(format!("no column {n}")));
     let sample = need("sample")?;
     let own = need(if by_height { "height" } else { "area" })?;
-    let (signal, origin) = if auto_area {
-        (need("auto_area")?, csv.col("origin"))
-    } else {
-        (own, None)
-    };
+    let origin = csv.col("origin");
+    let signal = if auto_area { need("auto_area")? } else { own };
     let names = ["analyte", "label", "name", "channel"].map(|n| csv.col(n));
     if names.iter().all(Option::is_none) {
         return Err(bad("no column analyte, name or channel".into()));
@@ -139,19 +150,28 @@ pub(super) fn parse_responses(
     let bounds = [csv.col("start_min"), csv.col("end_min")];
     let (snr, peak) = (csv.col("snr"), csv.col("peak"));
     let mut out: Vec<Resp> = Vec::new();
-    let mut skipped = Vec::new();
+    let mut skipped: Vec<Skipped> = Vec::new();
+    let unused = |f: &[String]| {
+        let s = cell(f, Some(sample));
+        let total = s == "sum" && bounds.iter().all(|&i| i.is_some() && cell(f, i).is_empty());
+        (s.is_empty().then_some("no_sample")).or(total.then_some("sum_row"))
+    };
+    let matched = grouped(&csv, origin, &names, unused);
     for (n, f) in &csv.rows {
         let s = cell(f, Some(sample)).to_string();
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
-        let total = s == "sum" && bounds.iter().all(|&i| i.is_some() && cell(f, i).is_empty());
-        if s.is_empty() || total {
-            let why = if s.is_empty() { "no_sample" } else { "sum_row" };
-            skipped.push((name.unwrap_or("").to_string(), *n, why));
+        if let Some(why) = unused(f) {
+            skipped.push((name.unwrap_or("").to_string(), s, *n, why));
             continue;
         }
         let analyte = name
             .ok_or_else(|| row_err("responses", *n, "no analyte"))?
             .to_string();
+        let named = names[..2].iter().any(|c| !cell(f, *c).is_empty());
+        if cell(f, origin) == "unmatched" && !named && matched.contains(&analyte.as_str()) {
+            skipped.push((analyte, s, *n, "unmatched_peak"));
+            continue;
+        }
         if out.iter().any(|r| r.analyte == analyte && r.sample == s) {
             return Err(Error::new("err.flow.curve.duplicate")
                 .with("analyte", analyte)
@@ -159,7 +179,7 @@ pub(super) fn parse_responses(
         }
         let status = cell(f, peak);
         let is_peak = peak.is_none() || states::has(accepted, flag_state(status));
-        let engine_row = matches!(cell(f, origin), "auto" | "unmatched");
+        let engine_row = auto_area && matches!(cell(f, origin), "auto" | "unmatched");
         let value = csv
             .num(cell(f, Some(if engine_row { own } else { signal })))
             .map_err(|_| row_err("responses", *n, "signal"))?;

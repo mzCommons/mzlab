@@ -164,6 +164,7 @@ pub struct Inputs<'a> {
 }
 
 pub struct Spectra {
+    /// The `<spectrum>` elements, without their list.
     pub xml: String,
     /// The spacing model of each spectrum (`polynomial_delta_coordinate_interpolation_parameters`), for null marking.
     pub models: Vec<Vec<f64>>,
@@ -199,7 +200,7 @@ pub fn build(i: &Inputs) -> Spectra {
     let extra = m.params("parameters");
     let scan_rows = by_source(i.scans);
     let (prec_rows, ion_rows) = (by_source(i.prec), prec_ions(i.ions));
-    let mut xml = format!("<spectrumList count=\"{}\">", m.rows);
+    let mut xml = String::new();
     for k in 0..m.rows {
         let (pts, pk) = (
             n_data[k].unwrap_or(0).max(0),
@@ -236,7 +237,6 @@ pub fn build(i: &Inputs) -> Spectra {
         xml.push_str(&array_list(source.0, source.2, k));
         xml.push_str("</spectrum>");
     }
-    xml.push_str("</spectrumList>");
     let models = if m.has("polynomial_delta_coordinate_interpolation_parameters.list.item") {
         m.list_f64("polynomial_delta_coordinate_interpolation_parameters.list.item")
     } else {

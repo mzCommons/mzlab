@@ -3,7 +3,7 @@ use super::*;
 use crate::idxread::LOCK;
 
 #[path = "waters_fixture.rs"]
-mod fixture;
+pub(crate) mod fixture;
 use fixture::Waters;
 
 const FILE: Waters = Waters {

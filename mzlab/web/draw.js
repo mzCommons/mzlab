@@ -623,14 +623,12 @@ function exportOffset(/** @type {string} */ svgText, /** @type {Record<string, a
     if (dx >= 0 && dy >= 0 && dx < SPAN && dy < SPAN) votes.set(k, (votes.get(k) || 0) + 1);
   }
   // symmetric molecules (rings) match well at several shifts: keep only shifts that leave every atom inside the picture
-  // (Ketcher crops the picture tightly around the drawing), then take the best supported one
   const vb = (doc.documentElement.getAttribute("viewBox") || "0 0 0 0").split(/[\s,]+/).map(Number);
   const inside = (/** @type {number} */ ox, /** @type {number} */ oy) => atoms.every(([ax, ay]) => ax + ox >= vb[0] - 3 && ax + ox <= vb[0] + vb[2] + 3 && ay + oy >= vb[1] - 3 && ay + oy <= vb[1] + vb[3] + 3);
   const ranked = [...votes].sort((p, q) => q[1] - p[1]).slice(0, 40), need = Math.max(2, Math.min(atoms.length, 3));
   const pick = ranked.find(([k, c]) => c >= need && inside(...shift(k)));
   if (!pick) return null;
   const [bx, by] = shift(pick[0]);
-  // refine with the matching pairs
   let sx = 0, sy = 0, m = 0;
   for (const [ax, ay] of atoms) for (const [ex, ey] of ends) if (Math.abs(ex - ax - bx) <= 1.5 && Math.abs(ey - ay - by) <= 1.5) { sx += ex - ax; sy += ey - ay; m++; }
   return { ox: sx / m, oy: sy / m };
@@ -656,7 +654,7 @@ function svgLabel(/** @type {Document} */ doc, /** @type {DrawLine} */ parts, /*
   return t;
 }
 function addExportLabels(/** @type {string} */ svgText, /** @type {Record<string, any>} */ ket) {
-  const off = exportOffset(svgText, ket); if (!off) return null;
+  const off = exportOffset(svgText, ket), mols = structures(), nodes = ket.root?.nodes;
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml"), root = doc.documentElement;
   const vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
   if (vb.length !== 4 || vb.some(isNaN)) return null;
@@ -668,9 +666,11 @@ function addExportLabels(/** @type {string} */ svgText, /** @type {Record<string
     const w = textWidth(parts, size);
     x0 = Math.min(x0, x - w / 2 - 8); x1 = Math.max(x1, x + w / 2 + 8); y0 = Math.min(y0, yy - size - 4); y1 = Math.max(y1, yy + size * 0.6 + 4);
   });
-  for (const d of structures()) put(labelParts(d), off.ox + d.cx * EXPORT_SCALE, off.oy + (d.y + 0.6) * EXPORT_SCALE + 14, 16, "#3b3b3b");
-  for (const a of arrowDeltas()) put([a.parts], off.ox + a.x * EXPORT_SCALE, off.oy + (a.y - 0.75) * EXPORT_SCALE + 12, 14, "#2b5c8a");
-  // grow the picture to hold the labels (background rectangle included)
+  // Labelled atoms can shorten bonds. Only a lone molecule can use the tight crop as its centre.
+  if (!off && (mols.length !== 1 || nodes?.length !== 1 || !/^mol\d+$/.test(nodes[0].$ref) || !(vb[2] > 0 && vb[3] > 0))) return null;
+  for (const d of mols) put(labelParts(d), off ? off.ox + d.cx * EXPORT_SCALE : vb[0] + vb[2] / 2,
+    off ? off.oy + (d.y + 0.6) * EXPORT_SCALE + 14 : vb[1] + vb[3] + 24, 16, "#3b3b3b");
+  if (off) for (const a of arrowDeltas()) put([a.parts], off.ox + a.x * EXPORT_SCALE, off.oy + (a.y - 0.75) * EXPORT_SCALE + 12, 14, "#2b5c8a");
   const bg = [...doc.querySelectorAll("rect")].find(r => !r.closest("defs"));
   root.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   const sx = (x1 - x0) / vb[2], sy = (y1 - y0) / vb[3];

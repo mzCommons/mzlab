@@ -12,6 +12,10 @@ use crate::idxread::ReadAt;
 use crate::readers::Position;
 use head_read::read_head;
 
+mod resolution;
+pub use resolution::FROM_DATA;
+pub(crate) use resolution::{reader_names_it, IMAGE_CURRENT};
+
 const ANALYZERS: [&str; 6] = ["FTMS", "ITMS", "TOFMS", "ASTMS", "TQMS", "SQMS"];
 
 #[derive(Debug, Clone, Default)]
@@ -139,6 +143,8 @@ pub struct Table {
     pub window: Option<(f64, f64)>,
     /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
+    /// Where the optical (DAD) spectra of the list start and end: they are not rows.
+    pub optical: Vec<(u64, u64)>,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -488,9 +494,6 @@ mod inert;
 pub(crate) use inert::extra_inerte;
 mod json;
 mod listed_check;
-mod resolution;
-pub use resolution::FROM_DATA;
-pub(crate) use resolution::{reader_names_it, IMAGE_CURRENT};
 mod rows;
 #[cfg(test)]
 mod tests_activations;
@@ -501,15 +504,10 @@ pub use json::Columns;
 use rows::Head;
 pub(crate) use rows::Rows;
 
-/// A spectrum of the optical detector (`MS:1000804` or its children emission `MS:1000805` and absorption `MS:1000806`) is not a scan: the DAD reader of `mzml_dad` takes it.
+/// The terms of a spectrum of the optical detector: `MS:1000804` and its children emission and absorption.
+const OPTICAL: [&str; 3] = ["MS:1000804", "MS:1000805", "MS:1000806"];
+
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if [&b"MS:1000804"[..], b"MS:1000805", b"MS:1000806"]
-        .iter()
-        .any(|t| find(h, t).is_some())
-    {
-        rows.optical_spectrum();
-        return;
-    }
     // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
     match std::str::from_utf8(h) {
         Ok(text) => rows.spectrum(a, b, text),
@@ -767,7 +765,7 @@ mod tests_header;
 #[cfg(test)]
 mod tests_listed;
 #[cfg(test)]
-mod tests_undeclared;
+pub(crate) mod tests_undeclared;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]

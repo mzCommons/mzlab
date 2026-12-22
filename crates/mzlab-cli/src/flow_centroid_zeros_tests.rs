@@ -65,3 +65,39 @@ fn a_profile_without_its_zeros_is_centroided_after_a_conversion_too() {
     assert_eq!(of("p.mzML", "first"), of("z.mzML", "converted"));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The table of a centroided series keeps the names of the files and has the SHA-256 of the centroid copies: the samples of the files still give their roles.
+#[test]
+fn the_samples_of_a_profile_series_fit_the_table_made_after_the_step() {
+    use mzlab_core::samples::{to_json, Sample};
+    use mzlab_feat::blank_fold::{by_name, roles};
+    let files = [
+        ("a.mzML", profile(14, &PEAKS)),
+        ("b.mzML", profile(14, &PEAKS[..2])),
+    ];
+    let d = dir("roles", &files);
+    let text = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"raw"},{"name":"b.mzML","type":"raw"}],"steps":[
+        {"id":"cen","step":"spectra.centroid@1","in":{"source":["file:a.mzML","file:b.mzML"]}},
+        {"id":"idx","step":"index.mzidx@1","in":{"source":["cen.mzml"]}},
+        {"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},
+        {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}}]}"#;
+    run(&d, text, "w");
+    let (_, meta) =
+        mzlab_feat::store::read_table(&std::fs::read(d.join("w/ali.mzfeat")).unwrap()).unwrap();
+    let inputs = mzlab_feat::store::origin_from_meta(&meta).inputs;
+    let mut all: Vec<Sample> = (0..2)
+        .map(|i| {
+            let sha = mzlab_core::budget::sha256_hex(&files[i].1);
+            assert_eq!(inputs[i].0, files[i].0);
+            assert_ne!(inputs[i].1, sha, "the hash of the copy");
+            Sample::new(files[i].0, &sha, i as u32 + 1)
+        })
+        .collect();
+    all[0].kind = "blank".into();
+    all[1].kind = "sample".into();
+    let doc = to_json(&all);
+    let (blank, sample, unknown) = roles(doc.as_bytes(), &inputs).unwrap();
+    assert_eq!((blank, sample, unknown), (vec![0], vec![1], 0));
+    assert_eq!(by_name(doc.as_bytes(), &inputs).unwrap(), 2);
+    let _ = std::fs::remove_dir_all(&d);
+}

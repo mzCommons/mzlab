@@ -138,6 +138,15 @@ try:
             r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and "Parziale" in r1["names"] and "Spostato" not in r1["names"] and r1["massOnly"] == 1, r1
             pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
         step("an old MZL1 archive is converted once, the old files go, the search still works", migrate)
+        def migrate_big():
+            five = [{"name": f"C{i}", "prec": 200.1 + 50 * i, "pol": 1, "peaks": [(m + 7 * i, k) for m, k in PEAKS]} for i in range(5)]
+            boot(); pg.evaluate(SEED, ["grande", five, False])
+            pg.evaluate("""async () => { const h = await (await navigator.storage.getDirectory()).getFileHandle("libgrande.peaks"), w = await h.createWritable({ keepExistingData: true }); await w.truncate(200e6 + 8); await w.close(); }""")      # over the size read whole: the peaks come through the window
+            assert pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store, x.n]))") == [["grande", "mzlib", 5]]
+            for s in five:
+                r = pg.evaluate(SEARCH, [s["peaks"], s["prec"], 1]); assert r["names"] == [s["name"]] and r["ent"][0] > 0.99, (s["name"], r)
+            pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
+        step("a large old archive is read through a window: every spectrum keeps its own peaks", migrate_big)
         def migrate_fails():
             boot(); pg.evaluate(SEED, ["rotta", OLD, True])
             l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store || null, x.legacyError && x.legacyError.key]))")
