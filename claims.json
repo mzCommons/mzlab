@@ -332,23 +332,6 @@
     ],
     "seen": 1797942796
   },
-  "WASM-BUILD-LANES": {
-    "branch": "claude/wasm-build-lanes",
-    "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
-    "created": 1797937129,
-    "expires": 1797965929,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/ci-fast.md",
-      "tests/test_wasm_lanes.py",
-      "tools/build_feat_wasm.sh",
-      "tools/build_lettori_wasm.sh",
-      "tools/wasm_lanes.py",
-      "tools/wasm_paralleli.sh"
-    ],
-    "seen": 1797937129
-  },
   "WIFF-SMRM-REAL-TIMES": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
