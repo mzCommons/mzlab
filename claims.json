@@ -529,6 +529,18 @@
     ],
     "seen": 1797944575
   },
+  "MZML-ZSTD-SHUFFLE": {
+    "branch": "codex/mzml-zstd-shuffle",
+    "created": 1797952450,
+    "expires": 1797966850,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/open/np_rewrite.rs",
+      "crates/mzlab-lettori/tests/open_zstd.rs"
+    ],
+    "seen": 1797952450
+  },
   "OPEN-HR-UNDECLARED": {
     "branch": "claude/open-hr-undeclared",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
