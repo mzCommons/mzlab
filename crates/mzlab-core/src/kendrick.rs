@@ -377,25 +377,32 @@ pub fn kendrick_json(input: &str) -> Result<String> {
         ions.push(Ion { mz, rt });
         ids.push(f.get("id").cloned());
     }
-    let d = KmdOpts::default();
-    let unit_id = v.get("unit").and_then(Value::str).unwrap_or(d.unit);
-    let u = units();
-    let unit_str = u.iter().find(|x| x.id == unit_id).map_or(d.unit, |x| x.id);
-    let tol = v
-        .get("tolMDa")
-        .or_else(|| v.get("tol_mda"))
-        .and_then(Value::f64)
-        .unwrap_or(d.tol_mda);
-    let min_mem = v
-        .get("minMembers")
-        .or_else(|| v.get("min_members"))
-        .and_then(Value::f64)
-        .map(|n| n as usize)
-        .unwrap_or(d.min_members);
+    let defaults = KmdOpts::default();
+    let unit = match v.get("unit") {
+        None => defaults.unit,
+        Some(value) => units()
+            .into_iter()
+            .find(|u| Some(u.id) == value.str())
+            .map(|u| u.id)
+            .ok_or_else(|| {
+                Error::new("err.stat.kmd.unit").with("allowed", units().map(|u| u.id).join(", "))
+            })?,
+    };
+    let tol_mda = match v.get("tolMDa").or_else(|| v.get("tol_mda")) {
+        None => defaults.tol_mda,
+        Some(Value::Num(n)) if n.is_finite() && *n >= 0.0 => *n,
+        _ => return Err(Error::new("err.stat.kmd.tolerance")),
+    };
+    // Keep the same range on native hosts and wasm32 before casting to usize.
+    let min_members = match v.get("minMembers").or_else(|| v.get("min_members")) {
+        None => defaults.min_members,
+        Some(Value::Num(n)) if *n >= 2.0 && *n == (*n as u32) as f64 => *n as usize,
+        _ => return Err(Error::new("err.stat.kmd.members")),
+    };
     let opts = KmdOpts {
-        unit: unit_str,
-        tol_mda: tol,
-        min_members: min_mem,
+        unit,
+        tol_mda,
+        min_members,
     };
     let out = analyse(&ions, &opts);
     Ok(write_kmd_with_ids(&out, &ids))
@@ -404,9 +411,11 @@ pub fn kendrick_json(input: &str) -> Result<String> {
 /// Route handler: returns Ok(JSON) or Err(error JSON with error, error_key, params).
 pub fn kendrick_route(body: &str) -> std::result::Result<String, String> {
     kendrick_json(body).map_err(|e| {
-        format!(
-            "{{\"error\":\"{}\",\"error_key\":\"{}\",\"params\":{{}}}}",
-            e.key, e.key
-        )
+        let mut out = Out::default();
+        out.raw("{\"error\":")
+            .str(e.key)
+            .raw(",")
+            .raw(&e.to_json()[1..]);
+        out.0
     })
 }
