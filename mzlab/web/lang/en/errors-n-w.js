@@ -82,6 +82,7 @@ I18N.add("en", {
   "err.oplog.field": "The line of the operation log has a missing or wrong field: {field}.",
   "err.oplog.actor": "Unknown actor \"{actor}\": it is user, auto or agent.",
   "err.scan.none": "No scan in this file.",
+  "err.spectrum.unread": "The file has scans, but none of MS level {level} gives a spectrum here.",
   "err.spectrum.minus": "The engine cannot subtract the blank from this spectrum (a profile level its index cannot answer, or a bin of zero).",
   "err.spectrum.rebin": "The bin rule «{value}» is not known: use nominal (bins around whole numbers) or 0.1 (bins around tenths).",
   "err.spectrum.rebin.hr": "Bins around whole numbers are for unit-resolution spectra: this file is high resolution, so its spectrum keeps its own peaks.",

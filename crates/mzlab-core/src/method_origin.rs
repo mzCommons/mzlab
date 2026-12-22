@@ -60,7 +60,7 @@ fn cut_paths(t: &str) -> String {
     out + &t[at..]
 }
 
-/// The drive paths of the free texts of an Agilent run (`raw`) cut to their names. Only Agilent: the Thermo reader module stays under its size cap, and
+/// The drive paths of the free texts of an Agilent run (`raw`, `log`) cut to their names. Only Agilent: the Thermo reader module stays under its size cap, and
 /// the other readers keep their texts, the same on the site, in the app and in the CLI (their `raw` is a method, not a log of the instrument PC).
 #[cfg(feature = "agilent-d")]
 fn cut_raw_paths(root: &mut [(String, Value)]) {
@@ -79,7 +79,7 @@ fn cut_raw_paths(root: &mut [(String, Value)]) {
         })
         .filter(|n| n.len() > 2)
         .collect();
-    for (_, x) in root.iter_mut().filter(|(k, _)| k == "raw") {
+    for (_, x) in root.iter_mut().filter(|(k, _)| k == "raw" || k == "log") {
         let Value::Arr(a) = x else { continue };
         for t in a.iter_mut() {
             if let Value::Obj(m) = t {

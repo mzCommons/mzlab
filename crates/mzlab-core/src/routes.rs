@@ -139,6 +139,15 @@ impl<R: ReadAt> Routes<R> {
         })
     }
 
+    /// Why a request on the scans of `level` has no answer: the file has no scan, or it has and this request cannot be made of them.
+    pub fn unanswered(&self, level: u8) -> Error {
+        if self.has_scans() {
+            Error::new("err.spectrum.unread").with("level", level)
+        } else {
+            Error::new("err.scan.none")
+        }
+    }
+
     /// `/api/scaninfo` for scan `sid`, reading the header of that scan from the mzML.
     pub fn scaninfo<M: ReadAt>(&self, sid: usize, mzml: &mut M) -> Result<String> {
         crate::scaninfo::scaninfo(&self.idx.scans, sid, mzml)
