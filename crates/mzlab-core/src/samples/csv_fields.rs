@@ -30,13 +30,19 @@ impl Field {
     }
 
     /// The finished field, its run ending at `end` (the closing quote's position when there was one), and the start of the next.
-    fn take<'a>(&mut self, text: &'a str, end: usize, next: usize) -> (Cow<'a, str>, bool) {
+    fn take<'a>(
+        &mut self,
+        text: &'a str,
+        end: usize,
+        next: usize,
+        trim: bool,
+    ) -> (Cow<'a, str>, bool) {
         let end = self.stop.unwrap_or(end);
         let run = &text[self.start..end];
         let v = if self.has_owned {
             self.owned.push_str(run);
             Cow::Owned(std::mem::take(&mut self.owned))
-        } else if self.quoted {
+        } else if self.quoted || !trim {
             Cow::Borrowed(run)
         } else {
             Cow::Borrowed(run.trim())
@@ -52,6 +58,11 @@ impl Field {
 /// The records of `text`: quoted fields keep their separators and newlines (`""` is a quote); a field is trimmed unless quoted. A field is a slice of `text` unless it holds a `""` or text after
 /// its closing quote. Scans bytes: `"`, `\n`, `\r` and the separator are the only bytes that matter and none of them occurs inside a multi-byte character.
 pub(super) fn records(text: &str, sep: char) -> Result<Vec<Cells<'_>>> {
+    read_fields(text, sep, true)
+}
+
+/// Sample import compares literal file names before trimming other fields.
+pub(super) fn read_fields(text: &str, sep: char, trim: bool) -> Result<Vec<Cells<'_>>> {
     let text = text.trim_start_matches('\u{feff}');
     let bytes = text.as_bytes();
     let mut sb = [0u8; 4];
@@ -97,13 +108,13 @@ pub(super) fn records(text: &str, sep: char) -> Result<Vec<Cells<'_>>> {
             (f.has_owned, f.start, f.quoted, inq) = (false, j + 1, true, true);
         } else if b == sepb[0] && bytes[j..].starts_with(sepb) {
             at = j + sepb.len();
-            row.push(f.take(text, j, at));
+            row.push(f.take(text, j, at, trim));
         } else if b == b'\n' || b == b'\r' {
             if b == b'\r' && bytes.get(j + 1) == Some(&b'\n') {
                 at += 1;
             }
-            row.push(f.take(text, j, at));
-            let blank = row.len() == 1 && row[0].0.is_empty() && !row[0].1;
+            row.push(f.take(text, j, at, trim));
+            let blank = row.len() == 1 && row[0].0.trim().is_empty() && !row[0].1;
             if blank {
                 row.clear();
             } else {
@@ -117,7 +128,7 @@ pub(super) fn records(text: &str, sep: char) -> Result<Vec<Cells<'_>>> {
     }
     let end = f.stop.unwrap_or(bytes.len());
     if !f.empty(end) || !row.is_empty() {
-        row.push(f.take(text, bytes.len(), bytes.len()));
+        row.push(f.take(text, bytes.len(), bytes.len(), trim));
         out.push(row);
     }
     Ok(out)
