@@ -12,7 +12,8 @@ steps = []
 
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        # no service worker: once its background copy holds paletta.js, blocking the network does not stop that script (last steps)
+        pg = r.page(p, service_workers="block")
         native = []
         pg.on("dialog", lambda d: (native.append(d.message), d.dismiss()))
         pg.wait_for_function("window.ERRORI")

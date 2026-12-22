@@ -619,6 +619,7 @@ exit 2
 --- stdout
 --- stderr
 error: unknown subcommand nosuch of flow (err.cli.usage)
+hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow verify, flow recipe, flow command
 (mzlab-cli flow --help)
 
 === mzlab-cli features --help
