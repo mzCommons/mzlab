@@ -83,3 +83,35 @@ fn pol_lists_what_a_flow_match_would_search() {
     assert_eq!(o.code, 2, "{}", o.stderr);
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// The folder of a file does not count for the order (the site knows only the file names), and what the limit of 16 leaves out is named.
+#[test]
+fn pol_orders_by_file_name_and_names_what_the_limit_leaves_out() {
+    let d = dir("libmanifest_order");
+    let put = |rel: String| {
+        let p = d.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, A).unwrap();
+        p.to_string_lossy().into_owned()
+    };
+    let ask = |files: &[String]| {
+        let mut args = vec!["lib", "manifest"];
+        args.extend(files.iter().map(String::as_str));
+        args.extend(["--pol", "pos", "--json"]);
+        let o = run(&args);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        parse(String::from_utf8(o.stdout).unwrap().trim().as_bytes()).unwrap()
+    };
+    let two = [put("1/zeta.mgf".into()), put("2/alpha.mgf".into())];
+    let v = ask(&two);
+    let first = v.get("libraries").unwrap().arr()[0].get("name").unwrap();
+    assert_eq!(first.str(), Some(two[1].as_str()));
+    assert!(v.get("left_out").is_none());
+    let many: Vec<String> = (0..17).map(|k| put(format!("many/l{k:02}.mgf"))).collect();
+    let v = ask(&many);
+    assert_eq!(v.get("libraries").unwrap().arr().len(), 16);
+    let left = v.get("left_out").unwrap().arr();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].str(), Some(many[16].as_str()));
+    let _ = std::fs::remove_dir_all(d);
+}
