@@ -44,6 +44,7 @@
   },
   "FLOW-BATCH-SITE": {
     "branch": "claude/project-thread-xycljn",
+    "checkout": "410d529319034991b5ddc0802f49f490",
     "created": 1797903652,
     "expires": 1797918052,
     "lease": 14400,
