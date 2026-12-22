@@ -140,3 +140,22 @@ fn the_comparison_reads_the_role_of_the_same_file() {
     assert_eq!(e.key, "err.compare.input");
     assert!(e.params.iter().any(|(_, v)| v.contains("B.mzML")));
 }
+
+/// The row `A.raw` has the bytes of the second column: without its extension it fits the first one too, and both were a blank.
+#[test]
+fn a_name_without_its_extension_never_takes_the_row_of_another_column() {
+    use mzlab_feat::samples::{row_of, samples_of, Doubt};
+    let pick = |hash: &str| {
+        let all = samples_of(&doc(&[("A.raw", hash, "blank")])).unwrap();
+        [0, 1].map(|k| {
+            let row = row_of(&all, &inputs(), k, |s| {
+                s.file.split('.').next() == inputs()[k].0.split('.').next()
+            });
+            row.map(|s| s.map(|s| s.kind.clone()))
+        })
+    };
+    let blank = || Ok(Some("blank".to_string()));
+    assert_eq!(pick(&sha("b")), [Err(Doubt::Exchanged), blank()]);
+    // the original of a converted copy: other bytes, no other column has them
+    assert_eq!(pick(&sha("c")), [blank(), Ok(None)]);
+}

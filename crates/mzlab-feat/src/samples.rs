@@ -225,12 +225,22 @@ pub(crate) fn rows_of<'a, T>(
             return Ok(same);
         }
     }
+    not_of_other(named, |s| id(s).1, inputs, k)
+}
+
+/// The rows found by name for column `k` without those whose SHA-256 is the one of another column; `Exchanged` when no row is left.
+fn not_of_other<'a, T>(
+    rows: Vec<&'a T>,
+    sha: impl Fn(&T) -> &str,
+    inputs: &[(String, String)],
+    k: usize,
+) -> std::result::Result<Vec<&'a T>, Doubt> {
     let of_other = |s: &&T| {
-        let row = id(s).1;
+        let row = sha(s);
         !row.is_empty() && (0..inputs.len()).any(|j| j != k && inputs[j].1 == row)
     };
-    let known = !named.is_empty();
-    let free: Vec<&T> = named.into_iter().filter(|s| !of_other(s)).collect();
+    let known = !rows.is_empty();
+    let free: Vec<&T> = rows.into_iter().filter(|s| !of_other(s)).collect();
     if known && free.is_empty() {
         return Err(Doubt::Exchanged);
     }
@@ -243,7 +253,7 @@ pub(crate) fn by_name_only((name, sha): (&str, &str), (file, row_sha): (&str, &s
 }
 
 /// The one row of a column by `rows_of`. `like` finds the rows whose name is the same but for the extension (a converted file),
-/// asked last.
+/// asked last and never when their SHA-256 is the one of another column.
 pub fn row_of<'a>(
     all: &'a [Sample],
     inputs: &[(String, String)],
@@ -252,7 +262,8 @@ pub fn row_of<'a>(
 ) -> std::result::Result<Option<&'a Sample>, Doubt> {
     let mut rows = rows_of(all, |s| (&s.file, &s.sha256), inputs, k)?;
     if rows.is_empty() {
-        rows = all.iter().filter(|s| like(s)).collect();
+        let named = all.iter().filter(|s| like(s)).collect();
+        rows = not_of_other(named, |s| &s.sha256, inputs, k)?;
     }
     let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc);
     if rows.iter().any(|s| what(s) != what(rows[0])) {
