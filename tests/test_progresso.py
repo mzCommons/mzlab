@@ -55,6 +55,13 @@ console.log(JSON.stringify(o));""")
     assert out == sorted(out) and out[-1] == 100 and max(out[:-1]) <= 99, out
 
 
+def test_a_file_that_starts_again_goes_on_from_where_the_bar_was():
+    """Its index did not fit beside its copy and the file is read again from the start: the bar stood still for more than a minute."""
+    out = run("""P.reset();P.begin('a',10);const o=[];
+for(const [s,f] of [['load',0.2],['scan',0.25],['read',0.4],['scan',0.25],['scan',0.3],['read',0.2],['read',0.62],['index',0.9],['index',1]]){P.set('a',f,s);o.push(P.file('a'))}console.log(JSON.stringify(o));""")
+    assert out == pytest.approx([0.2, 0.25, 0.4, 0.4, 0.44, 0.44, 0.695, 0.918, 0.99], abs=2e-3)
+
+
 def test_a_failed_file_ends_too_and_the_batch_closes_at_100():
     out = run("""P.reset();P.begin('a',10);P.begin('b',10);P.set('a',0.5);P.end('a');P.end('b');console.log(JSON.stringify([P.state().pc,P.state().over,P.busy()]))""")
     assert out == [100, True, False]

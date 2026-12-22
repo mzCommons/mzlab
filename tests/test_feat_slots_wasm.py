@@ -388,3 +388,11 @@ def test_the_attribution_table_is_the_same_bytes_in_the_wasm_and_the_app_functio
     (root / "req.json").write_text(json.dumps({"op": "decide", "id": 99999999, "level": "L2"}))
     w = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+    # FLOW-RETURN: a SIRIUS and a GNPS2 table (invented) read back as `candidates/1`, the same bytes in the .wasm and the app function
+    sirius = "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n1\tAlpha ref\t0.8\t5\n99999999\tNobody\t0.9\t3\n"
+    gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n1\tMoNA:Alpha ref_CE10\t0.9\t6\t0.0001\t150.0\n"
+    (root / "req.json").write_text(json.dumps({"op": "return", "files": [sirius, gnps]}))
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
+    got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat and json.loads(nat)["format"] == "candidates/1"
+    assert json.loads(nat)["report"][0]["unknown"] == 1
