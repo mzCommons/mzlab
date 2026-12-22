@@ -36,6 +36,17 @@
     ],
     "seen": 1797959187
   },
+  "DRAW-SIDEBAR-INFO": {
+    "branch": "codex/draw-sidebar-info",
+    "created": 1797961881,
+    "expires": 1797976281,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_taglio.py"
+    ],
+    "seen": 1797961881
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797960023,
