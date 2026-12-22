@@ -46,7 +46,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_web": {"sito"}, "e2e_flow_web_drift": {"sito"}, "e2e_flow_web_estimate": {"sito"}, "e2e_flow_web_export": {"sito"}, "e2e_flow_web_group": {"sito"}, "e2e_flow_web_plausible": {"sito"}, "e2e_flow_web_ident": {"sito"}, "e2e_flow_installed_libs": {"sito"}, "e2e_flow_web_ident2": {"sito"}, "e2e_flow_web_quant": {"sito"}, "e2e_flow_web_lookup": {"sito"}, "e2e_flow_web_rtpredict": {"sito"}, "e2e_flow_web_modelli": {"sito"}, "e2e_flow_web_prov": {"sito"}, "e2e_flow_web_stat": {"sito"}, "e2e_flow_web_struct": {"sito"}, "e2e_flow_web_moiety": {"sito"}, "e2e_flow_web_tabella": {"sito"}, "e2e_flow_centroid_web": {"sito"}, "e2e_flow_motore": {"sito"}, "e2e_flowplan_idle": {"sito"}, "e2e_normative_scarica": {"sito"}, "e2e_zero_egress": {"sito"},      # the Flow tests of «This browser» build every mzFinder .wasm when site/static has none (lib.build_feat): they run where the CI builds it
     "e2e_pannelli_stabili": {"sito"}, "e2e_maker_names": {"sito"}, "e2e_ricerca_dove": {"sito"}, "e2e_ricerca_impostazioni": {"sito"}, "e2e_ricerca_aiuto": {"sito"}, "e2e_memoria_sonda": {"sito"},
     "e2e_sequence": {"sito"},  # the lazy module `sequence` is one of the ROUTES that tools/prepara_sito.py builds
-    "e2e_fondo_poly": {"sito"},
+    "e2e_fondo_poly": {"sito"}, "e2e_mobility_map": {"sito"},
     "e2e_view_layout": {"sito"},  # the engine route lr_layout_check lives in the `rotte` .wasm that tools/prepara_sito.py builds
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
     "e2e_raw_riaggiunto": {"sito"}, "e2e_raw_recovery": {"sito"}, "e2e_specchio": {"sito"}, "e2e_agilent_riaggiunto": {"sito"},
