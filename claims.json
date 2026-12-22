@@ -130,8 +130,7 @@
       "crates/mzlab-feat/src/flow_reports/payload/evidence.rs",
       "crates/mzlab-feat/src/flow_reports/payload/messages.rs",
       "flow/lazy/flow-button-reports.js",
-      "flow/lazy/worker-flow-reports.js",
-      "tests_e2e/e2e_flow_button_reports.py"
+      "flow/lazy/worker-flow-reports.js"
     ],
     "seen": 1797956285
   },
