@@ -158,8 +158,8 @@ fn ms(l: &WatersReader) -> Option<V> {
         obj(vec![
             (
                 "mode",
-                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.mark == super::idx::CALIBRATED)) {
-                    "reference function; scans marked 0x4C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
+                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.calibrated())) {
+                    "reference function; scans marked 0x4C or 0x5C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
                 } else {
                     "reference function; the correction is not applied to the m/z"
                 })),
