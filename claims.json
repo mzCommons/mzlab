@@ -221,18 +221,6 @@
     ],
     "seen": 1797965656
   },
-  "QUANT-RATIO-RESTORE": {
-    "branch": "codex/quant-ratio-restore",
-    "checkout": "bf662cc5a9714707ab80630ff970e6bb",
-    "created": 1797965985,
-    "expires": 1797980385,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_quant_ratio_restore.py"
-    ],
-    "seen": 1797965985
-  },
   "READ-BRUKER-FLEX": {
     "branch": "claude/read-next-format",
     "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
