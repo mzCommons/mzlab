@@ -1,0 +1,47 @@
+"""The text files the page writes: a name that starts like a formula gets the leading ' of the engine (csv_safe, #4920) in every CSV, and an exported MS2 keeps the charge its file states."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB, JS = ROOT / "mzlab" / "web", ROOT / "TP_Mine" / "js"
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+
+
+def node(code):
+    p = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8")
+    return json.loads(p.stdout)
+
+
+def test_target_screening_csv():
+    m = {"id": "=1", "name_en": "=SUM(A1), x", "neutral_formula": "C2H6O", "adduct": "[M+H]+", "target_mz": 47.05, "observed_mz": 47.05, "ppm_error": -1, "rt_apex": 1, "rt_start": 1, "rt_end": 1,
+         "height": 1, "area": 1, "sn_ratio": 1, "isotope_score": None, "ms2_matched": False, "proposal": "-", "motif": 'a "b"'}
+    row = node(f"const L = require({str(WEB / 'liste-target-core.js')!r}); console.log(JSON.stringify(L.csvExport([{json.dumps(m)}])))").splitlines()[2]
+    assert row.startswith("'=1,\"'=SUM(A1), x\",C2H6O,[M+H]+,47.05000,47.05000,-1.00,")
+    assert row.endswith(",false,'-,\"a \"\"b\"\"\"")
+
+
+def test_mass_calibration_csv():
+    fn = re.search(r"^function csv\(f, file\) \{.*?^\}", (WEB / "masscal.js").read_text(encoding="utf-8"), re.S | re.M).group(0)
+    p = {"name": "+ion", "mz": 100, "err_ppm": -1, "scans": 2, "intensity": 5, "rt": 1}
+    out = node(f"{fn}; console.log(JSON.stringify(csv({{ points: [{json.dumps(p)}] }}, '=a.mzML')))")
+    assert out.splitlines()[1] == "\"'=a.mzML\",\"'+ion\",100.000000,99.999900,-1.000,2,5,1.000"
+
+
+def test_view_csv_of_the_transformation_products():
+    cell = re.search(r"const cell = \(.*?\) => (\{ let s = .*?\}); ", (JS / "42_tp_table.js").read_text(encoding="utf-8")).group(1)
+    got = node(f"const cell = v => {cell}; console.log(JSON.stringify(['=x;y', '-0.5', -0.5, '+', '@a', 'a\\rb'].map(cell)))")
+    assert got == ["\"'=x;y\"", "-0.5", "-0.5", "+", "'@a", '"a\rb"']
+
+
+@pytest.mark.parametrize("table,charge", [("{ z: [null, 2], idx: new Map([[4, 0], [9, 1]]) }", 2), ("{ z: [null, null], idx: new Map([[4, 0], [9, 1]]) }", 1), ("null", 1)])
+def test_an_exported_spectrum_keeps_its_charge(table, charge):
+    code = f"""globalThis.window = globalThis; globalThis.DDA = {{ ready: () => ({table}) }};
+require({str(WEB / 'workflow.js')!r});
+const s = WORKFLOW.extractSpecData({{ k: 0, sid: 9, _a: {{ data: [{{ f: {{ file: "a.mzML", polarity: "positive" }}, d: {{ mz: [100], y: [5], scan: {{ rt: 1, prec: 400.2 }} }} }}] }} }});
+console.log(JSON.stringify(s.spec.charge));"""
+    assert node(code) == charge

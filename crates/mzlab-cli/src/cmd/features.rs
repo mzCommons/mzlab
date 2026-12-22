@@ -8,6 +8,8 @@ use std::path::PathBuf;
 #[path = "../table_card_cmd.rs"]
 mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
+#[path = "../table_attrib_cmd.rs"]
+mod table_attrib_cmd;
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
@@ -295,6 +297,7 @@ Entry::new(
 .exits(&[0, 2, 3, 4, 5, 6]),
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
+table_attrib_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",

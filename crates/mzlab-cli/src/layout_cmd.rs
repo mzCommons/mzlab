@@ -14,7 +14,7 @@ usage: mzlab-cli layout check FILE.json [--data FILE...] [--json] [--out PATH]
   --json      accepted for scripts: the output is always JSON
   --out PATH  write there instead of the standard output
 
-layout_check/1: {ok, name, panels, made_on[], unknown[], problems[], files[]}. files[] ({file, panels[{panel, type, skipped, reason}]}) is there only with --data; reason is no_trace, no_mrm, no_spectra or no_full_scan, and a skipped panel is never an error. unknown[] lists the keys this version does not know (places like /panels/0/colour): never an error.
+layout_check/1: {ok, name, panels, made_on[], unknown[], problems[], files[]}. files[] ({file, panels[{panel, type, skipped, reason}]}) is there only with --data; reason is no_trace, no_mrm, no_spectra or no_full_scan, and a skipped panel is never an error. unknown[] lists the keys this version does not know (places like /panels/0/color): never an error.
 problems[] rows are {key, place}: a known key of the wrong type or a panel with no type. Every m/z, tolerance and range must be the text the user typed.
 exit codes: 0 ok, 1 the layout has problems (the document is written), 2 usage, 3 not a layout/1 document, 4 file unreadable (the layout or a --data file), 6 --out not writable";
 

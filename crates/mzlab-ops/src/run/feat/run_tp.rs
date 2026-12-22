@@ -11,7 +11,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
 use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{
-    biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure,
+    biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure, ADDUCTS,
 };
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
@@ -103,6 +103,11 @@ pub fn parent_formula(p: &ParentFile, structure: &str) -> Result<String> {
     Ok(formula)
 }
 
+/// The adduct of `ADDUCTS` written `name`; `None` for `auto` (the one of the polarity).
+fn known_adduct(name: &str) -> Option<&'static str> {
+    ADDUCTS.into_iter().find(|a| *a == name)
+}
+
 /// The parameters of `tp.generate` over `HypoParams::default()`; `get` gives the value a plan or a job set for a name.
 pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
     let d = HypoParams::default();
@@ -110,6 +115,7 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
     let flag = |n: &str, dflt: bool| get(n).and_then(|v| v.bool()).unwrap_or(dflt);
     HypoParams {
         polarity: num("polarity").map_or(d.polarity, |v| if v < 0.0 { -1 } else { 1 }),
+        adduct: get("adduct").and_then(|v| known_adduct(v.str()?)),
         max_steps: num("max_steps").map_or(d.max_steps, |v| v as u8),
         min_mz: num("min_mz").unwrap_or(d.min_mz),
         max_suspects: num("max_suspects").map_or(d.max_suspects, |v| v as usize),
@@ -204,8 +210,8 @@ pub fn polarity_of(given: Option<f64>, recipe: &Recipe) -> i8 {
     }
 }
 
-/// The parent as the interpretation reads it (`series_parent::parent`): the SMILES or the neutral formula, the adduct of the polarity and the time.
-pub fn parent_json(p: &LinkParent, polarity: i8, rt: f64) -> String {
+/// The parent as the interpretation reads it (`series_parent::parent`): the SMILES or the neutral formula, the adduct of its products and the time.
+pub fn parent_json(p: &LinkParent, adduct: &str, rt: f64) -> String {
     let mut o = Out::default();
     o.raw("{");
     if p.smiles.is_empty() {
@@ -213,15 +219,14 @@ pub fn parent_json(p: &LinkParent, polarity: i8, rt: f64) -> String {
     } else {
         o.raw("\"smiles\":").str(p.smiles);
     }
-    o.raw(",\"adduct\":")
-        .str(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
+    o.raw(",\"adduct\":").str(adduct);
     o.raw(",\"rt\":").num(rt).raw("}");
     o.0
 }
 
-/// The m/z of the ion of the parent in the polarity.
-fn parent_mz(p: &LinkParent, polarity: i8) -> Result<f64> {
-    let parent = series_parent::parent(&parent_json(p, polarity, 0.0))
+/// The m/z of the ion of the parent.
+fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
+    let parent = series_parent::parent(&parent_json(p, adduct, 0.0))
         .map_err(|e| Error::new("error.interp.failed").with("detail", e))?;
     Ok(parent.mz)
 }
@@ -255,11 +260,18 @@ pub fn base_params(r: &Recipe) -> HypoParams {
     }
 }
 
-/// `base` with what the registry itself records: the log and cap of the generations and the formula filter. `None` for a filter that read its M+2/M from a
+/// The adduct the hypotheses of a registry were made as (`tp.generate` without families writes one for all); `None` without hypotheses.
+fn recorded_adduct(registry: &Value) -> Option<&'static str> {
+    let first = registry.get("hypotheses")?.arr().first()?;
+    known_adduct(first.get("adduct")?.str()?)
+}
+
+/// `base` with what the registry itself records: the adduct, the log and cap of the generations and the formula filter. `None` for a filter that read its M+2/M from a
 /// `raw-isotopes/1` record (the record is not in the registry, so no run here could make it again).
 fn recorded_params(hypotheses: &str, base: &HypoParams) -> Option<HypoParams> {
     let v = parse(hypotheses.trim().as_bytes()).ok()?;
     let mut hp = base.clone();
+    hp.adduct = recorded_adduct(&v);
     if let Some(g) = v.get("generations") {
         hp.generation_log = true;
         hp.max_per_generation = g.get("max_per_generation")?.f64()? as usize;
@@ -396,7 +408,10 @@ pub fn link_evidence<I: ReadAt>(
     recipe.detect.polarity = Some(polarity);
     let (hp, imported) = registry_params(rules, p, hypotheses, recipe)
         .ok_or_else(|| Error::new("err.flow.link.hypotheses").with("parent", p.formula))?;
-    let mz = parent_mz(p, polarity)?;
+    let adduct = hp
+        .adduct
+        .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
+    let mz = parent_mz(p, adduct)?;
     let rt = p.rt.map_or_else(|| parent_rt(table, mz), Ok)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
@@ -429,7 +444,7 @@ pub fn link_evidence<I: ReadAt>(
     Ok(LinkRun {
         with_tp,
         registry: hypo.registry.to_json(),
-        parent: parent_json(p, polarity, rt),
+        parent: parent_json(p, adduct, rt),
         polarity,
         infusion: roles.infusion.first().copied(),
     })

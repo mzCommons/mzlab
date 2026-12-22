@@ -1,0 +1,5 @@
+{
+  "bn.idn.tr.tip": "Tooltip and table title of the small curve of the Libraries tab. {mz} = precursor m/z, {da} = half window in Da, {a} and {b} = limits of the retention-time window in minutes.",
+  "bn.idn.tr.sum": "Text beside the small curve. {n} = sample files where the engine found a peak, {of} = sample files asked.",
+  "bn.idn.tr.blanks": "Added to the text beside the curve when there are blanks. {n} = blanks with a peak, {of} = blanks asked."
+}

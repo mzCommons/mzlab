@@ -345,7 +345,7 @@ fn tol_of(v: f64, ppm: bool) -> Tol {
     }
 }
 
-fn meta_json(lib: &Library<JsIo>, i: u32) -> Value {
+fn meta_json<S: mzlab_lib::io::Source>(lib: &Library<S>, i: u32) -> Value {
     let m = lib.meta(i).unwrap_or_default();
     json!({"name": m.name, "type": m.adduct, "ce": m.ce, "inst": m.instrument, "formula": m.formula, "ik": m.inchikey,
            "smiles": m.smiles, "accession": m.accession, "authors": m.authors, "license": m.license})
@@ -443,7 +443,7 @@ impl Lib {
         Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
-    /// Best identity and up to seven rivals, without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
+    /// Best identity and its rivals (the next seven spectra and, when they are all the same compound, the first of another), without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
     /// otherwise normalized names. The browser uses all `rivals` to compute its own confidence margin across libraries.
     // The parameters are the page's call signature (wasm_bindgen API).
     #[allow(clippy::too_many_arguments)]
@@ -460,33 +460,13 @@ impl Lib {
         let Some(q) = Query::new(prec, pol as i8, mz, it) else {
             return Ok("null".into());
         };
-        let hits = identity(
-            &self.inner,
-            &q,
-            &IdentityOpts {
-                prec_tol: tol_of(tol, ppm),
-                frag_da: frag,
-                pol: pol as i8,
-                top: 8,
-            },
-        )
-        .map_err(js_err)?;
-        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained}));
-        let key = |h: &Hit| {
-            let m = self.inner.meta(h.index).unwrap_or_default();
-            identity_key::key(&m.inchikey, &m.name)
+        let o = IdentityOpts {
+            prec_tol: tol_of(tol, ppm),
+            frag_da: frag,
+            pol: pol as i8,
+            top: identity_key::SEARCHED,
         };
-        Ok(match hits.first() {
-            None => "null".into(),
-            Some(h) => {
-                let k = key(h);
-                let alt = hits.iter().skip(1).find(|x| !identity_key::same(&k, &key(x))).map(&light).unwrap_or(Value::Null);
-                // Name or connectivity agreement is not transitive across libraries.
-                // Keep the search window until the worker knows the global winner.
-                let rivals = hits.iter().skip(1).map(&light).collect::<Vec<_>>();
-                merge(light(h), json!({"alt": alt, "rivals": rivals})).to_string()
-            }
-        })
+        identity_key::best(&self.inner, &q, &o).map_err(js_err)
     }
 
     /// Analogues (modified cosine): the best `top`.

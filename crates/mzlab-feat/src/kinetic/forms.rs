@@ -1,7 +1,7 @@
 //! The four shapes a product can follow over the treatment time, fitted with `bank::Bank`: formation `1 - exp(-k t)`, rise and fall
 //! (Bateman A -> B -> C), flat and decay `exp(-k t)`. The shape is chosen by `AICc`; the report is the shape and the gap to the second best.
 
-use super::bank::{aicc, grid, Bank, Hit, Row};
+use super::bank::{aicc, grid, grid_for, Bank, Hit, Row};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Form {
@@ -44,10 +44,39 @@ pub fn bateman(k1: f64, k2: f64, t: f64) -> f64 {
     }
 }
 
+/// Groups of curves in the bank: the four shapes, `NO_FALL` and `ADDED_BELL`.
+const GROUPS: usize = 6;
+/// Group of the two-rate curves of `grid()` that do not fall in the series (`falls`): `generation` compares them, the shape `Bateman` does not have them.
+const NO_FALL: u8 = 4;
+/// Group of the rise-and-fall curves of the continued grid (`grid_for`): candidates for the shape `Bateman`, unknown to `generation`, which keeps `grid()`.
+const ADDED_BELL: u8 = 5;
+/// Level of the last time against the peak at which a two-rate curve is a rise and fall. Synthetic series with 5 and 10 % noise: a higher level calls more
+/// formations a rise and fall, a lower one loses the bells that fall by a quarter.
+const FALLEN: f64 = 0.85;
+
+/// Whether the two-rate curve falls in the series: the last time is after the peak and at `FALLEN` of it or less. The others only rise or stay on a plateau,
+/// and with one rate more they follow the noise of a formation better than the curve of a formation does.
+fn falls(k1: f64, k2: f64, last: f64) -> bool {
+    let peak = if k1 == k2 {
+        1.0 / k1
+    } else {
+        libm::log(k2 / k1) / (k2 - k1)
+    };
+    peak < last && bateman(k1, k2, last) <= FALLEN * bateman(k1, k2, peak)
+}
+
+/// The better of two hits (the first on ties).
+fn better(a: Option<Hit>, b: Option<Hit>) -> Option<Hit> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(if b.sse < a.sse { b } else { a }),
+        (a, b) => a.or(b),
+    }
+}
+
 fn curve(r: &Row, t: f64) -> f64 {
     match r.group {
         0 => -libm::expm1(-r.p[0] * t),
-        1 => bateman(r.p[0], r.p[1], t),
+        1 | NO_FALL | ADDED_BELL => bateman(r.p[0], r.p[1], t),
         2 => 1.0,
         _ => libm::exp(-r.p[0] * t),
     }
@@ -60,7 +89,8 @@ pub struct FormBank {
 
 impl FormBank {
     pub fn new(times: &[f64]) -> FormBank {
-        let g = grid();
+        let (g, base) = (grid_for(times), grid());
+        let last = times.iter().copied().fold(0.0, f64::max);
         let mut rows = Vec::with_capacity(g.len() * (g.len() + 1) / 2 + 2 * g.len() + 1);
         let row = |group: u8, a: f64, b: f64| Row {
             group,
@@ -68,7 +98,16 @@ impl FormBank {
         };
         rows.extend(g.iter().map(|&k| row(0, k, 0.0)));
         for (i, &a) in g.iter().enumerate() {
-            rows.extend(g[i..].iter().map(|&b| row(1, a, b))); // the shape is symmetric in its two rates: ascending pairs
+            // the shape is symmetric in its two rates: ascending pairs
+            for &b in &g[i..] {
+                let known = a >= base[0] && b <= base[base.len() - 1];
+                match (known, falls(a, b, last)) {
+                    (true, true) => rows.push(row(1, a, b)),
+                    (true, false) => rows.push(row(NO_FALL, a, b)),
+                    (false, true) => rows.push(row(ADDED_BELL, a, b)),
+                    (false, false) => {}
+                }
+            }
         }
         rows.push(row(2, 0.0, 0.0));
         rows.extend(g.iter().map(|&k| row(3, k, 0.0)));
@@ -88,7 +127,8 @@ impl FormBank {
             return Vec::new();
         }
         let (yt, ymax) = Bank::normalise(y, cols);
-        let hits = self.bank.fit_groups(cols, &yt, 4);
+        let mut hits = self.bank.fit_groups(cols, &yt, GROUPS);
+        hits[1] = better(hits[1], hits[ADDED_BELL as usize]);
         let mut out: Vec<FormFit> = Form::ALL
             .iter()
             .filter_map(|&f| hits[f as usize].map(|h| self.make(f, h, ymax, cols.len())))
@@ -109,12 +149,16 @@ impl FormBank {
         }
     }
 
-    /// The best `AICc` of the shape `Bateman` over the whole grid (the first-generation model of `generation`) and its rates.
+    /// The best `AICc` of the two-rate curves of `grid()`, those that do not fall included (the first-generation model of `generation`) and its rates.
     pub fn best_bateman(&self, y: &[f64]) -> Option<FormFit> {
         let cols: Vec<usize> = (0..y.len()).collect();
-        self.fit_cols(y, &cols)
-            .into_iter()
-            .find(|f| f.form == Form::Bateman)
+        if cols.len() < 3 {
+            return None;
+        }
+        let (yt, ymax) = Bank::normalise(y, &cols);
+        let hits = self.bank.fit_groups(&cols, &yt, GROUPS);
+        let hit = better(hits[1], hits[NO_FALL as usize])?;
+        Some(self.make(Form::Bateman, hit, ymax, cols.len()))
     }
 
     /// All the shapes on all the points.

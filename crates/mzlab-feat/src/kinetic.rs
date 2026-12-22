@@ -10,7 +10,7 @@ mod generation;
 mod resample;
 mod saturation;
 
-pub use bank::{aicc, grid};
+pub use bank::{aicc, grid, grid_for};
 pub use evidence::{
     evidence_from_kinetics, kinetic_report, parent_kinetics, Controls, Coupling, Evidence,
     ParentKinetics, ParentSource, Report, Setup, Sign, COUPLING_FACTOR, POINTS_IF_WEIGHED,
@@ -22,7 +22,7 @@ pub use resample::{Resample, SplitMix64, Stability};
 pub use saturation::{parent_saturation, Saturation};
 
 /// Version of the rules of this module (changes when its output changes).
-pub const KINETIC_VERSION: u32 = 2;
+pub const KINETIC_VERSION: u32 = 3;
 
 /// Concentration of the third species of A -> I -> B -> sink, for the parity tests with the Python reference.
 pub use expm::chain3;

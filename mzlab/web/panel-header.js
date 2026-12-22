@@ -49,7 +49,7 @@ function fitHd(/** @type {Pannello} */ p) {
     // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
     // not on a header that wraps (phone, app.css): there the X has its own row and the first control must stay in reach
     const wraps = getComputedStyle(hd).flexWrap === "wrap";
-    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav"), hd.querySelector(":scope > .sl-host")])) {
+    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav"), hd.querySelector(":scope > .sl-host"), hd.querySelector(":scope > [data-ms2-setup]")])) {
       if (wraps || !over()) break;
       if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
     }

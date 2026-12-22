@@ -145,3 +145,21 @@ fn amdis_writes_nominal_masses_on_a_999_scale() {
         Some("warn.export.skipped")
     );
 }
+
+#[test]
+fn a_charge_gives_its_own_ion_and_weak_peaks_keep_their_value() {
+    let s = r#"{"mz":[100.5,300.25],"it":[1,0.04],"prec":400.2,"polarity":-1,"charge":2,"rt":1,"sid":3,"file":"a.mzML"}"#;
+    let mgf = text(&doc("mgf", "{}", s)).to_string();
+    assert!(
+        mgf.contains("CHARGE=2-\n100.50000 1.00\n300.25000 0.04\n"),
+        "{mgf}"
+    );
+    let msp = text(&doc("msp", "{}", s)).to_string();
+    assert!(msp.contains("PRECURSORTYPE: [M-2H]2-\n"), "{msp}");
+    let table = r#"{"features":[{"id":"1","mz":400.2,"rt":1,"polarity":1,"charge":2,"ms2":{"mz":[100.5],"it":[1000]}},{"id":"2","mz":250.1,"rt":1,"polarity":1,"ms2":{"mz":[100.5],"it":[1000]}}]}"#;
+    let ms = text(&doc("sirius", "{}", table)).to_string();
+    assert!(
+        ms.contains(">ionization [M+2H]2+\n") && ms.contains(">ionization [M+H]+\n"),
+        "{ms}"
+    );
+}

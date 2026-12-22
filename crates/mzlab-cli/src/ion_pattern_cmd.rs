@@ -14,7 +14,7 @@ pub const HELP: &str = "mzlab-cli ion pattern: the unit-resolution isotope patte
 usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
 
   FORMULA     the neutral formula, e.g. C9H8O4; groups nest, e.g. (ZnO)5
-  ADDUCT      an adduct of the catalogue, e.g. \"[M+H]+\"
+  ADDUCT      an adduct of the catalog, e.g. \"[M+H]+\"
   --mass MZ   the monoisotopic m/z of the whole ion: FORMULA is its known part (ZnO --mass 400), the rest is
               filled with an average organic composition (averagine) and the sticks are moved onto MZ
   --out PATH  write there instead of the standard output

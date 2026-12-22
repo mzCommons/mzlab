@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 use mzlab_core::json::{parse, Value};
 
@@ -18,14 +19,16 @@ fn tool(script: &str, dir: &Path) -> bool {
         .is_ok_and(|o| o.status.success())
 }
 
-/// (the `.wiff`, the folder of the `.dam` files)
+/// (the `.wiff`, the folder of the `.dam` files). Written once per process: the tests run in parallel, and a second one would read a file the first is still writing.
 fn fixture() -> Option<(PathBuf, PathBuf)> {
+    static MADE: OnceLock<Option<(PathBuf, PathBuf)>> = OnceLock::new();
+    MADE.get_or_init(make).clone()
+}
+
+fn make() -> Option<(PathBuf, PathBuf)> {
     let base = std::env::temp_dir().join(format!("mzlab_cli_mcheck_{}", std::process::id()));
     let (wiff_dir, dam_dir) = (base.join("wiff"), base.join("dam"));
     let wiff = wiff_dir.join("dispersione.wiff");
-    if wiff.exists() && dam_dir.join("MS2 EPI.dam").exists() {
-        return Some((wiff, dam_dir));
-    }
     if tool("wiff_riferimento.py", &wiff_dir) && tool("dam_reference.py", &dam_dir) && wiff.exists()
     {
         return Some((wiff, dam_dir));

@@ -205,3 +205,22 @@ fn the_order_of_the_standards_does_not_change_the_level() {
     assert!(one.contains("\"level\":\"1\""), "{one}");
     assert_eq!(one, text(&rows[1], &rows[0]));
 }
+
+#[test]
+fn the_rival_that_the_cut_of_the_search_hides_takes_away_2a() {
+    let best = hit("1", "Alpha", "AAAAAAAAAAAAAA-X", 0.95, 9, 0.9);
+    let level = |h: String| {
+        run(&Params::default(), &cands("", &[h]), &["1"], None)[0]
+            .1
+            .clone()
+    };
+    assert_eq!(level(best.clone()), "2a");
+    let with = |name: &str, key: &str, score: f64| {
+        let r = format!(
+            ",\"rival\":{{\"name\":\"{name}\",\"inchikey\":\"{key}\",\"score\":{score}}}}}"
+        );
+        level(format!("{}{r}", &best[..best.len() - 1]))
+    };
+    assert_eq!(with("Beta", "BBBBBBBBBBBBBB-X", 0.93), "3a");
+    assert_eq!(with("Beta", "BBBBBBBBBBBBBB-X", 0.5), "2a");
+}

@@ -158,7 +158,7 @@ function drawXic(/** @type {PannelloMappa} */ p, /** @type {HTMLCanvasElement} *
   const ml = o.x + M.l, mr = o.x + p.cv.clientWidth - M.r, pw = mr - ml;
   const x = (/** @type {number} */ v) => ml + (v - a.x0) / (a.x1 - a.x0) * pw;
   g.font = fpx(11); g.fillStyle = ink; g.strokeStyle = ink; g.beginPath(); g.moveTo(ml, H - mb + .5); g.lineTo(mr, H - mb + .5); g.stroke();
-  g.textAlign = "center"; for (const t of nice(a.x0, a.x1, 8)) { const xx = x(t); if (xx >= ml - 1 && xx <= mr + 1) g.fillText(String(+t.toFixed(2)), xx, H - mb + 13); }
+  g.textAlign = "center"; for (const t of nice(a.x0, a.x1, 8)) { const xx = x(t); if (xx >= ml - 1 && xx <= mr + 1) g.fillText(String(t), xx, H - mb + 13); }
   g.textAlign = "left"; const b = s.box, xa = x(b.rt0), xb = x(b.rt1);
   // the RT window of the box, for the eye
   g.globalAlpha = .14; g.fillStyle = ac; g.fillRect(xa, mt, xb - xa, H - mt - mb); g.globalAlpha = 1;

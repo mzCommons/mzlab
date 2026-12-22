@@ -280,7 +280,9 @@ pub(super) fn adduct_in_name(name: &str) -> &str {
             c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'[' | b']' | b'(' | b')' | b'*')
         })
         && b.iter().skip(2).any(u8::is_ascii_uppercase)
-        && t.len() != name.trim().len();
+        && t.len() != name.trim().len()
+        // «4-CHLORO M-CRESOL» ends in a name, not in an adduct
+        && (core.contains('(') || crate::compound::is_adduct_word(t));
     if ok {
         t
     } else {

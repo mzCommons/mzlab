@@ -1,0 +1,148 @@
+//! How a match groups library spectra into compounds (MS2-ID-COMPOUNDS): names that end in «m-…», many spectra of one compound, analogues beside exact hits,
+//! records whose ion mode says nothing, and the flags of an ion read as another adduct. Invented values.
+#![cfg(feature = "flow")]
+
+use mzlab_lib::build::{build_in_memory, BuildOpts};
+use mzlab_lib::libmatch_req::match_text;
+use mzlab_lib::libset::LibSet;
+use mzlab_lib::parse::{parse_all, Format};
+use mzlab_lib::read::{Library, CACHE_BYTES};
+use serde_json::{json, Value};
+
+const PEAKS: [(f64, f64); 6] = [
+    (80.05, 20.0),
+    (95.06, 40.0),
+    (110.07, 100.0),
+    (125.08, 60.0),
+    (140.09, 30.0),
+    (155.1, 70.0),
+];
+
+struct Rec<'a> {
+    name: &'a str,
+    key: char,
+    adduct: &'a str,
+    prec: f64,
+    mode: &'a str,
+    peaks: [(f64, f64); 6],
+}
+
+fn rec(name: &str, key: char) -> Rec<'_> {
+    Rec {
+        name,
+        key,
+        adduct: "[M+H]+",
+        prec: 201.1,
+        mode: "Positive",
+        peaks: PEAKS,
+    }
+}
+
+fn ask(recs: &[Rec], prec: f64, extra: Value) -> Value {
+    let mut text = String::new();
+    for r in recs {
+        let key = r.key.to_string().repeat(14);
+        text += &format!(
+            "Name: {}\nPrecursorMZ: {}\nPrecursor_type: {}\nIon_mode: {}\nInChIKey: {key}-UHFFFAOYSA-N\nNum Peaks: 6\n",
+            r.name, r.prec, r.adduct, r.mode
+        );
+        for (m, i) in r.peaks {
+            text += &format!("{m} {i}\n");
+        }
+        text += "\n";
+    }
+    let spectra = parse_all(Format::Msp, text.as_bytes()).0;
+    let bytes = build_in_memory(&spectra, BuildOpts::default()).unwrap().0;
+    let set = LibSet::new(vec![Library::open(bytes, CACHE_BYTES).unwrap()]).unwrap();
+    let (mz, it): (Vec<f64>, Vec<f64>) = PEAKS.iter().copied().unzip();
+    let mut q = json!({"prec": prec, "pol": 1, "mz": mz, "it": it});
+    q.as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
+    serde_json::from_str(&match_text(&set, &q.to_string()).unwrap()).unwrap()
+}
+
+fn names(v: &Value) -> Vec<&str> {
+    let all = v["compounds"].as_array().unwrap();
+    all.iter().filter_map(|c| c["name"].as_str()).collect()
+}
+
+#[test]
+fn a_name_that_ends_in_a_meta_position_is_not_cut_like_an_adduct() {
+    let v = ask(
+        &[rec("Methyl m-toluate", 'A'), rec("Methyl m-anisate", 'B')],
+        201.1,
+        json!({}),
+    );
+    assert_eq!(names(&v).len(), 2);
+}
+
+#[test]
+fn many_spectra_of_one_compound_do_not_hide_the_next_one() {
+    let mut recs = Vec::new();
+    for i in 0..50 {
+        let mut r = rec("Alpha", 'A');
+        r.peaks[0].1 += f64::from(i) * 0.01;
+        recs.push(r);
+    }
+    for i in 0..5 {
+        let mut r = rec("Beta", 'B');
+        r.peaks[1].1 = 43.0 + f64::from(i);
+        recs.push(r);
+    }
+    let v = ask(&recs, 201.1, json!({}));
+    assert_eq!(names(&v), ["Alpha", "Beta"]);
+    // the shortlist (3 x 15 spectra) is as before, the missing compound brings at most three
+    let n = |k: usize| v["compounds"][k]["spectra"].as_array().unwrap().len();
+    assert_eq!((n(0), n(1)), (45, 3));
+    assert_eq!(names(&ask(&recs, 201.1, json!({"top": 1}))), ["Alpha"]);
+}
+
+#[test]
+fn an_exact_spectrum_leads_its_compound_before_a_better_scored_analogue() {
+    let mut exact = rec("Gamma", 'G');
+    (exact.peaks[0].1, exact.peaks[2].1) = (90.0, 30.0);
+    let mut sodium = rec("Gamma", 'G');
+    (sodium.adduct, sodium.prec) = ("[M+Na]+", 223.082);
+    let mut other = rec("Delta", 'D');
+    other.prec = 215.116;
+    let v = ask(
+        &[exact, sodium, other],
+        201.1,
+        json!({"analogs": true, "flags": true}),
+    );
+    let c = &v["compounds"][0];
+    assert_eq!(
+        (c["name"].as_str(), c["badge"].as_str()),
+        (Some("Gamma"), Some("exact"))
+    );
+    assert_eq!(c["spectra"][0]["score_kind"], "entropy");
+    assert_eq!(c["spectra"][1]["score_kind"], "modified_cosine");
+    // the next compound is only an analogue: its score is of another kind and gives no lead
+    assert_eq!(v["compounds"][1]["badge"], "analog");
+    assert_eq!(v["flags"]["items"], json!([]));
+}
+
+#[test]
+fn a_record_whose_ion_mode_says_nothing_is_found_by_its_adduct() {
+    for mode in ["N/A", "NA", "None"] {
+        let mut r = rec("Epsilon", 'E');
+        r.mode = mode;
+        assert_eq!(names(&ask(&[r], 201.1, json!({}))), ["Epsilon"], "{mode}");
+    }
+}
+
+#[test]
+fn the_companions_of_an_ion_read_as_sodium_come_from_its_own_neutral_mass() {
+    let neutral = 201.1 - 1.007276;
+    let sodium = neutral + 22.989218;
+    let ms1 = json!({"mz": [201.1, sodium], "it": [100.0, 50.0]});
+    let v = ask(
+        &[rec("Zeta", 'Z')],
+        sodium,
+        json!({"adduct": "[M+Na]+", "flags": true, "ms1": ms1}),
+    );
+    let items = v["flags"]["items"].as_array().unwrap();
+    let labels: Vec<_> = items.iter().filter_map(|i| i["label"].as_str()).collect();
+    assert_eq!(labels, ["[M+H]+"]);
+}

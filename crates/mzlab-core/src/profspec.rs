@@ -11,6 +11,8 @@ use crate::source::Scansioni;
 use crate::specpeaks::{pad_zeros, profile_peaks};
 
 const MAX_SCANS: usize = 60;
+/// The scans of a single-precision profile level read, at most, to find the spacing of its points.
+const STEP_SCANS: usize = 500;
 
 impl<R: ReadAt> Routes<R> {
     /// m/z and intensity of the scans at the section positions `positions`, each in table order (m/z ascending).
@@ -114,14 +116,21 @@ impl<R: ReadAt> Routes<R> {
                 continue;
             }
             let ids: Vec<usize> = (0..self.idx.scans.len()).filter(|&i| self.idx.scans[i].level == level).collect();
-            let mut step = None;
-            for &i in ids.iter().skip(ids.len() / 2).take(20) {
+            // the middle of the run first, as `point_step`; a sparse file (ion mobility scans of a few points) has its full scans elsewhere, or none
+            let mid = ids.len() / 2;
+            let (mut step, mut inner, mut all) = (None, Vec::new(), Vec::new());
+            for &i in ids[mid..].iter().chain(&ids[..mid]).take(STEP_SCANS) {
                 let (mz, _) = mzml.spettro(&self.idx.scans[i])?;
                 if mz.len() > 20 {
-                    let gap = mz.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-4).fold(f64::INFINITY, f64::min);
-                    step = gap.is_finite().then(|| (gap * 1e4).round_ties_even() / 1e4).filter(|s| *s > 0.0);
+                    step = step_of(&mz);
+                    (inner, all) = Default::default();
                     break;
                 }
+                inner.extend(mz.windows(2).map(|w| w[1] - w[0]));
+                all.extend(mz);
+            }
+            if !all.is_empty() {
+                step = gap_step(sparse_step(inner, all));
             }
             self.steps.push((level, step));
         }

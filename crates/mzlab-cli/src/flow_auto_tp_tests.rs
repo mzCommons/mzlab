@@ -2,7 +2,7 @@
 //! (no kinetics from one file, no MRM chain, no guess among several records).
 
 use mzlab_core::flow::auto::{compile, Auto, Facts, Options};
-use mzlab_core::flow::auto_tp::{Candidate, Parent, TpRequest};
+use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
 use mzlab_core::flow::{auto_json, check, plan_json, Platform};
 
 fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
@@ -232,6 +232,38 @@ fn the_cap_and_the_adduct_follow_the_request_and_the_negative_group_takes_its_ow
         },
     );
     assert_eq!(bad.groups[0].tp.as_ref().unwrap().status, "polarity");
+}
+
+/// The adduct asked reaches the search: `tp.generate` takes it, `parent.json` says it, and a plan with the default adduct keeps its bytes.
+#[test]
+fn the_adduct_asked_reaches_the_steps_and_the_default_one_leaves_the_plan_as_it_was() {
+    let with = |files: &[Facts], adduct: &str| {
+        let r = TpRequest {
+            adduct: adduct.into(),
+            ..ethanol()
+        };
+        let a = run(files, r);
+        (plan_json(&a.groups[0].plan), a.groups[0].notes.join(" "))
+    };
+    let (sodium, _) = with(&hr_series(), "[M+Na]+");
+    assert_eq!(
+        sodium.matches("\"adduct\":\"[M+Na]+\"").count(),
+        1,
+        "{sodium}"
+    );
+    assert_eq!(with(&hr_series(), "[M+H]+").0, with(&hr_series(), "").0);
+    assert!(!with(&hr_series(), "").0.contains("adduct"));
+    // unit resolution: only the parent takes the adduct, and the plan says so
+    let lr = [
+        f("s_t0.mzML", "full", "lr", 1),
+        f("s_30min.mzML", "full", "lr", 1),
+    ];
+    assert!(with(&lr, "[M+Na]+")
+        .1
+        .contains("[M+Na]+ is used for the parent only"));
+    let file = |adduct: &str| parent_json(&Parent::Formula("C2H6O".into()), adduct).unwrap();
+    assert!(file("[M+Na]+").contains("\"adduct\":\"[M+Na]+\""));
+    assert!(!file("[M+H]+").contains("adduct"));
 }
 
 #[test]
