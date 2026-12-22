@@ -59,6 +59,34 @@
     ],
     "seen": 1797918522
   },
+  "FLOW-BUTTON": {
+    "branch": "codex/flow-button",
+    "created": 1797920602,
+    "expires": 1797935002,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "docs/agenti/index/flow-button.md",
+      "docs/users/flow-button.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button.js",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "mzlab/web/sito.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e3.py",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/e2e_flow_nascosto.py",
+      "tests_e2e/e2e_lingua.py",
+      "tests_e2e/e2e_lingua_parti.py",
+      "tests_e2e/e2e_telefono.py"
+    ],
+    "seen": 1797920602
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
