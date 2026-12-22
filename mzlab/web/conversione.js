@@ -397,9 +397,10 @@ const ConvUI = {
   stops: new Map(),
   /** stops the conversion of `name` if one runs (× on its row of the side list); true if there was one */
   stop(/** @type {string} */ name) { const c = this.stops.get(name); if (c) c.abort(); return !!c; },
-  /** one stop for the whole loading and one for each file, with nothing drawn */
-  group() {
+  /** one stop for the whole loading and one for each file, with nothing drawn; `signal`: the «Cancel» of the loading (shell.js cancelLoads) */
+  group(/** @type {AbortSignal | undefined} */ signal) {
     const ctl = new AbortController(), stops = this.stops;
+    if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", () => ctl.abort(), { once: true }); }
     return {
       signal: ctl.signal,
       start(/** @type {number} */ i, /** @type {string} */ name) {
@@ -491,4 +492,4 @@ function convElapsed(/** @type {number} */ ms) {
   return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(r).padStart(2, "0");
 }
 
-if (typeof module !== "undefined") module.exports = { CONV, CONVROWS, convName, wiffName, hashFree, convRowKey, convStKey, convPhase, convFraction, convPercent, convTotalPercent, convElapsed, convMB };
+if (typeof module !== "undefined") module.exports = { CONV, CONVROWS, ConvUI, convName, wiffName, hashFree, convRowKey, convStKey, convPhase, convFraction, convPercent, convTotalPercent, convElapsed, convMB };

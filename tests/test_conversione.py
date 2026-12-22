@@ -214,3 +214,13 @@ def test_a_failed_last_file_leaves_no_unfinished_count():
       const said=[el.textContent];R.rows=[];R.add('c.mzML','index');R.ready();R.drop('c.mzML');said.push(el.textContent);
       console.log(JSON.stringify(said));process.exit(0)""")
     assert got == ["1 of 1", ""]
+
+
+def test_cancel_of_the_loading_stops_the_conversion_under_way():
+    """«Cancel» over the list aborted the loading but not the conversion of an mzXML, which went on to its end."""
+    got = run("""
+  const all=new AbortController(),g=c.ConvUI.group(all.signal),one=g.start(1,"a.mzML"),two=g.start(2,"b.mzML");
+  c.ConvUI.stop("a.mzML");const first=[g.signal.aborted,one.signal.aborted,two.signal.aborted];
+  all.abort();const late=c.ConvUI.group(all.signal);
+  console.log(JSON.stringify([first,[g.signal.aborted,two.signal.aborted],late.signal.aborted,c.ConvUI.group().signal.aborted]))""")
+    assert got == [[False, True, False], [True, True], True, False]

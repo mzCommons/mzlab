@@ -119,8 +119,8 @@ const impronte = createImpronte({ Passata, workerUrl: new URL("./impronta-worker
 // size shown for a maker's sample: its own when the reader knows it, else the sum of its members (e.g. .wiff + .wiff.scan); stubs written before the sum was kept have `size` too
 const shownSize = (/** @type {{ dim?: number | null, size: number }} */ st) => st.dim != null ? st.dim : st.size;
 const nativo = createNativo({ ARCH, readerFor, fileOf: async n => { try { return await fileOf(n); } catch (_) { return null; } }, jerr, native_samples, sample_ranges, native_to_mzml, native_srm, native_external, parent_ms2_native, impronte, pool: () => idxPool(), post: m => postMessage(m), slots: { open: (n, st, f) => aheadSlots.open(n, st, f), rename: (n, to, f) => aheadSlots.rename(n, to, f), close: n => aheadSlots.close(n) }, idxConf: () => ({ cap: BUDGET_MB, budget: idxBudget(), isolated: ISOLATED }) });
-const prints = (n, size) => { const p = lrPrints.get(n); lrPrints.delete(n); return p && p.size === size ? [p.sha256, p.probe] : [undefined, undefined]; };
-const lrPrints = new Map();                                              // plain mzML name -> { size, sha256, probe } taken while lrPut copied it: lr_index takes them once and does not read the file again for them
+const prints = (n, size) => { const p = lrPrints.get(n); if (!sul.copied(n)) lrPrints.delete(n); return p && p.size === size ? [p.sha256, p.probe] : [undefined, undefined]; };
+const lrPrints = new Map();                                              // plain mzML name -> { size, sha256, probe } taken while lrPut copied it: lr_index takes them (again when the copy goes and the File is read in place) and does not read the file for them
 const openGate = createOpenGate(); const aheadSlots = createAheadSlots({ ARCH, engine: () => engine, lrSlot, slotOf, openGate, readerFor, attachStub: (e, st, slot) => nativo.attachStub(e, st, slot) });      // the index of a ticked sample opened while the dialog is open (rust-ahead-slots.js)
 async function lrOpen(name) {                                             // opens the index of a file in its slot; false when there is none
   const f = await fileOf(name);
@@ -282,7 +282,7 @@ async function lrIndexOwn(m) {
   // a large mzML without shared memory is indexed by the builder alone: the page says that parallel indexing is off (capacita.js)
   if (!job && !ISOLATED && f.size >= BIG_IDX) postMessage({ op: "cap-off", fn: "indiceParallelo" });
   const res = (!job && await una.result(m.name, onProgress)) || await idxPool().build(job ? { name: m.name, nat: job, part, partCen, cap: BUDGET_MB, budget: idxBudget(), onProgress }
-    : { name: m.name, blob: f, prep: { size: f.size, prints: prints(m.name, f.size) }, part, cap: BUDGET_MB, budget: idxBudget(), onProgress, stages: true });      // frac: how far the builder has read; the pool worker makes the scan table itself (idx-worker.js), so two files prepare at once
+    : { name: m.name, blob: f, prep: { size: f.size, prints: prints(m.name, f.size) }, copied: sul.copied(m.name), part, cap: BUDGET_MB, budget: idxBudget(), onProgress, stages: true });      // frac: how far the builder has read; the pool worker makes the scan table itself (idx-worker.js), so two files prepare at once
   if (partCen) {                                                                // the centroid index of a profile sample, made in the same decoding; for a sample of centroids the builder wrote nothing
     if (res.ok && res.stats && res.stats.cen) await ARCH.promote("idx", partCen, m.name + ".cen.mzidx"); else await ARCH.remove("idx", partCen);
   }
@@ -318,7 +318,7 @@ async function lrOp(m) {
     case "lr_gunzip": { CANCELLED.delete(m.name); await ARCH.ensureRoom(await gzRoom(m.blob), m.name); return { info: "{}", files: [[m.dest, await plain.gunzipTo(m)]] }; }      // a .mzXML.gz: its mzXML into conv/ for the readers module (gz-flusso.js)
     case "lr_put": if (m.nat && nativo.ready(m.nat)) return lrPut(m); return copies.through(m.name, m.copies | 0, m.rank ?? -1, () => postMessage({ op: "progress", id: m.id, frac: 0, phase: m.nat ? "read" : "load", wait: true, copies: m.copies | 0 }), () => lrPut(m)); case "lr_warm": case "lr_warm_claim": return (await scalda())[m.op](m);      // lr_put queued behind the copies running: the row says «Queued»; one whose members the dialog copied ahead (all held) copies nothing and does not wait
     case "lr_cancel": { for (const n of m.names || []) { CANCELLED.add(n); copies.drop(n, cancelled()); idxPool().cancel(n); ARCH.release(n); } return { info: "{}" }; }      // «Cancel» of the loading: the builders of these files end now
-    case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); }
+    case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); lrPrints.delete(m.name); }
     case "lr_index_cen": try {                                                // mzFinder works on centroids: the index of a profile sample with its scans as centroids, apart from the one of the Data tab
       const job = await nativo.lateJob(await nativo.indexJob(m.name), ISOLATED), part = m.name + ".cen.mzidx.part";
       if (!job) jerr("err.session.fileNotFound");
