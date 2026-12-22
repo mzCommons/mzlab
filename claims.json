@@ -73,35 +73,5 @@
       "tests/test_agilent_percorso.py"
     ],
     "seen": 1797928283
-  },
-  "FLOW-WATERS-REFUSED": {
-    "branch": "claude/flow-waters-refused",
-    "checkout": "ac78dca851d744efb7b24eb565833e67",
-    "created": 1797927980,
-    "expires": 1797942380,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_tests.rs",
-      "crates/mzlab-cli/src/flow_auto_waters_tests.rs",
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/flow/auto.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/iteminfo.rs",
-      "crates/mzlab-core/src/iteminfo/parts.rs",
-      "crates/mzlab-core/src/scanname.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/tests_undeclared.rs",
-      "crates/mzlab-core/src/scantable/tests_walk.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs",
-      "crates/mzlab-core/src/scantable/waters_fixture.rs",
-      "crates/mzlab-feat/src/ms2spec.rs",
-      "crates/mzlab-feat/src/row.rs",
-      "docs/agenti/raw-ms2.md",
-      "mzlab/web/canali.js",
-      "mzlab/web/lang/en/channels.js",
-      "mzlab/web/lista-file.js"
-    ],
-    "seen": 1797927980
   }
 }
