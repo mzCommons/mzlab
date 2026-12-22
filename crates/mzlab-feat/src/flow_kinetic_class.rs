@@ -354,6 +354,7 @@ fn report(
     choices.push(choice("class_rules", text(CLASS_RULES), "fixed rules; the shape is the AICc best of formation, rise_fall, flat and decay; nothing is removed"));
     choices.push(choice("row_class", text(ROW_RULE), "fixed rule"));
     choices.push(choice("file_response", ev.value, &ev.reason));
+    choices.extend(l.left_out());
     let cnt = CLASSES
         .iter()
         .zip(totals)

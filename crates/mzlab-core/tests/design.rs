@@ -275,3 +275,19 @@ fn the_round_trip_has_only_the_keys_of_the_english_schema() {
     let extra: Vec<_> = got.iter().filter(|k| !declared.contains(*k)).collect();
     assert!(extra.is_empty(), "keys outside the schema: {extra:?}");
 }
+
+#[test]
+fn a_reinjection_counts_as_its_sample_only_without_the_first_injection() {
+    let mut cs = series(&["b_t5_a", "b_t5_b", "b_t5_c", "b_t5_d"]);
+    for (c, id) in cs.iter_mut().zip(["s1", "s2", "s3", "s1"]) {
+        c.sample_id = id.into();
+    }
+    cs[3].reinjection = true;
+    let replicates = |cs: &[Sample]| design::propose(cs).conditions[0].replicates;
+    assert_eq!(replicates(&cs), 3);
+    // the first injection of s1 is not among the files: its re-injection stands for it
+    assert_eq!(replicates(&cs[1..]), 3);
+    // without a sample ID nothing says which sample it is
+    cs[3].sample_id = String::new();
+    assert_eq!(replicates(&cs[1..]), 2);
+}

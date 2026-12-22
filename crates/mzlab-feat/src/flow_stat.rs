@@ -2,17 +2,19 @@
 //! and series). Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call them, so they write the same bytes.
 //! Columns are matched to the samples file by name, else by SHA-256 (`samples::columns`).
 
+use crate::aligned::CELL_NA;
 use crate::samples::{columns, samples_of, Sample};
 use crate::stat::{
-    compare, comparisons_from_design, fold_reinjections, kmd_json, layout_with, pca_json,
-    reinjection_bases, write_stats, StatsOpts,
+    compare, comparisons_from_design, fold_reinjections, kmd_json, layout_with, leave_unscaled,
+    mixed_times, pca_json, reinjection_bases, sample_injections, write_stats, StatsOpts, Warning,
 };
 use crate::store::{origin_from_meta, read_table};
-use crate::value_state::{area_states, cell_state, counts};
+use crate::value_state::{area_states, cell_state, counts, unscaled_files};
 use mzlab_core::design;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::states;
 use mzlab_core::json::{parse, Out, Value};
+use mzlab_core::samples::Injection;
 
 fn number(params: &[(String, Value)], name: &str) -> Option<f64> {
     let found = params.iter().find(|(k, _)| k == name);
@@ -47,6 +49,14 @@ fn reinjections_mean(params: &[(String, Value)]) -> Result<bool> {
     }
 }
 
+/// `unscaled_files` of the samples: with `mean` a sample keeps its place when one of its injections has areas (`bases`, `reinjection_bases`).
+fn unscaled_samples(files: &[bool], bases: &[Option<usize>], mean: bool) -> Vec<bool> {
+    let again = |b: usize| (0..files.len()).filter(move |&i| mean && bases[i] == Some(b));
+    (0..files.len())
+        .map(|b| files[b] && again(b).all(|i| files[i]))
+        .collect()
+}
+
 /// The `stat/1` text of the comparisons of `design` on `table`.
 pub fn stats_text(
     params: &[(String, Value)],
@@ -62,20 +72,24 @@ pub fn stats_text(
     let cols = columns(&inputs, &samples_of(samples)?);
     let design = design::from_json(design)?;
     let mean = reinjections_mean(params)?;
-    let lay = layout_with(&cols, &design, mean);
+    let mut lay = layout_with(&cols, &design, mean);
     let bases = reinjection_bases(&cols);
     let pairs = comparisons_from_design(&design, &lay)?;
     let accepted = accepted_states(params)?;
-    // a cell whose state is not accepted is a missing area (0), the way an absent cell is
+    let unscaled = unscaled_files(&t);
+    // a cell whose state is not accepted is a missing area (0), the way an absent cell is; one that was never measured or has no factor is not available (NaN)
     let matrix: Vec<Vec<f64>> = (0..t.len())
         .map(|r| {
             let mut row: Vec<f64> = (r * t.n_files..(r + 1) * t.n_files)
-                .map(
-                    |c| match states::has(accepted, cell_state(t.state[c], false)) {
-                        true => t.area[c],
-                        false => 0.0,
-                    },
-                )
+                .map(|c| {
+                    if unscaled[c % t.n_files] || t.state[c] == CELL_NA {
+                        f64::NAN
+                    } else if states::has(accepted, cell_state(t.state[c], false)) {
+                        t.area[c]
+                    } else {
+                        0.0
+                    }
+                })
                 .collect();
             if mean {
                 fold_reinjections(&mut row, &bases);
@@ -88,7 +102,16 @@ pub fn stats_text(
         pseudo: number(params, "pseudocount"),
         floor: number(params, "floor").unwrap_or(defaults.floor),
     };
-    let out = compare(&matrix, &lay, &pairs, &opts)?;
+    let left = leave_unscaled(&mut lay, &unscaled_samples(&unscaled, &bases, mean));
+    let mut out = compare(&matrix, &lay, &pairs, &opts)?;
+    for (group, n) in left.into_iter().enumerate().filter(|(_, n)| *n > 0) {
+        out.warnings.push(Warning {
+            code: "unscaledLeftOut",
+            group,
+            n,
+        });
+    }
+    out.warnings.extend(mixed_times(&cols, &lay));
     Ok(write_stats(&out, &lay))
 }
 
@@ -115,9 +138,9 @@ fn page_role(kind: &str) -> &'static str {
     }
 }
 
-/// The replicate group of the page (`repKey`): files of the same role, time and concentration; a file with neither time nor concentration is alone.
+/// The replicate group of a file: the files of the same role, condition, time and concentration; a file with none of the last three is alone.
 fn group_of(s: &Sample, role: &str) -> String {
-    if s.time_min.is_none() && s.conc.is_none() {
+    if s.time_min.is_none() && s.conc.is_none() && s.group.is_empty() {
         return format!("#{}", s.file);
     }
     let time = s.time_min.map(|t| t.to_string()).unwrap_or_default();
@@ -127,7 +150,12 @@ fn group_of(s: &Sample, role: &str) -> String {
         (Some(_), None) => "|".to_string(),
         _ => String::new(),
     };
-    format!("{role}|{time}|{conc}{unit}")
+    // written only when there is one, so a series without conditions keeps its names
+    let condition = match s.group.as_str() {
+        "" => String::new(),
+        g => format!("|{g}"),
+    };
+    format!("{role}|{time}|{conc}{unit}{condition}")
 }
 
 /// The engine's error text (`{error, error_key, params}`) as a keyed error.
@@ -144,7 +172,8 @@ fn engine_error(body: &str) -> Error {
     Error::new(key.unwrap_or("error.badStatInput")).with("detail", body)
 }
 
-/// The answer of the PCA engine for the areas of `table` and the roles of `samples`.
+/// The answer of the PCA engine for the areas of `table` and the roles of `samples`. A file with no area to read is left out and a feature with no area in
+/// some of the others is not used; both are named (`unscaled`, `unscaled_features`) when there are any.
 pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Result<String> {
     let (t, meta) = read_table(table)?;
     let inputs = origin_from_meta(&meta).inputs;
@@ -155,16 +184,18 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
     let mean = reinjections_mean(params)?;
     let bases = reinjection_bases(&cols);
     // a re-injection is no sample of its own: left out, or folded into its first injection (`mean`)
+    let unscaled = unscaled_samples(&unscaled_files(&t), &bases, mean);
     let roles: Vec<&str> = cols
         .iter()
-        .map(|s| {
-            if s.reinjection && s.kind == "sample" {
-                "reinjection"
-            } else {
-                page_role(&s.kind)
-            }
+        .zip(sample_injections(&cols))
+        .zip(&unscaled)
+        .map(|((s, i), u)| match (i, u) {
+            (Injection::Again(_) | Injection::Untied, _) => "reinjection",
+            (_, true) => "unscaled",
+            _ => page_role(&s.kind),
         })
         .collect();
+    let mut partial = 0;
     let mask = area_states(params).map_err(|w| {
         Error::new("error.stats.param")
             .with("name", "states")
@@ -178,20 +209,25 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
             .iter()
             .enumerate()
             .map(|(f, a)| {
-                let kept = counts(mask, t.state[r * t.n_files + f]);
-                if kept && a.is_finite() && *a > 0.0 {
-                    *a
-                } else {
+                let state = t.state[r * t.n_files + f];
+                if !counts(mask, state) || state == CELL_NA || *a <= 0.0 {
                     0.0
+                } else {
+                    *a
                 }
             })
             .collect();
         if mean {
             fold_reinjections(&mut row, &bases);
         }
+        let used = |f: usize| !matches!(roles[f], "reinjection" | "unscaled");
+        if row.iter().enumerate().any(|(f, a)| used(f) && a.is_nan()) {
+            partial += 1;
+            row.fill(0.0);
+        }
         for (f, a) in row.iter().enumerate() {
             o.raw(if f > 0 { "," } else { "" });
-            o.num(*a);
+            o.num(if a.is_finite() { *a } else { 0.0 });
         }
         o.raw("]");
     }
@@ -221,7 +257,18 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
         }
     }
     o.raw("}");
-    pca_json(o.0.as_bytes()).map_err(|e| engine_error(&e))
+    let mut text = pca_json(o.0.as_bytes()).map_err(|e| engine_error(&e))?;
+    if partial > 0 || unscaled.contains(&true) {
+        text.pop();
+        let mut end = Out::default();
+        end.raw(",\"unscaled\":[");
+        for (i, f) in (0..unscaled.len()).filter(|&f| unscaled[f]).enumerate() {
+            end.raw(if i > 0 { "," } else { "" }).int(f as i64);
+        }
+        end.raw("],\"unscaled_features\":").int(partial).raw("}");
+        text.push_str(&end.0);
+    }
+    Ok(text)
 }
 
 /// The `kmd` text of the rows of `table` under the parameters of the job (`unit`, `tol_mda`, `min_members`).

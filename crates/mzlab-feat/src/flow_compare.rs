@@ -7,11 +7,11 @@ use crate::import::read_full;
 use crate::import::strip_mzml;
 use crate::samples::samples_of;
 use crate::store::{origin_from_meta, read_table};
-use crate::value_state::{area_states, counts};
+use crate::value_state::{area_states, counts, unscaled_files};
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
-use mzlab_core::jsonb::write;
+use mzlab_core::jsonb::{text, write, Obj};
 use mzlab_core::statcmp::{compare, plan, reference_and_blank, CmpCol, CmpIn, CmpOpts};
 use mzlab_core::statistics::StatErr;
 
@@ -25,6 +25,21 @@ pub(crate) struct Loaded {
     pub(crate) names: Vec<String>,
     given: Vec<String>,
     shas: Vec<String>,
+    /// The files of the table with no area to read (`value_state::unscaled_files`): they have no column here.
+    unscaled: Vec<String>,
+}
+
+impl Loaded {
+    /// One entry of `choices` for every file left out.
+    pub(crate) fn left_out(&self) -> impl Iterator<Item = Value> + '_ {
+        self.unscaled.iter().map(|n| {
+            Obj::new()
+                .put("key", text("file_left_out"))
+                .put("value", text(n))
+                .put("reason", text("the file has no normalisation factor (or nothing was measured in it): its areas are not known, so it is not read as a file where every feature is absent"))
+                .done()
+        })
+    }
 }
 
 pub(crate) fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
@@ -90,12 +105,18 @@ pub(crate) fn load(
                 t.area[at]
             })
         };
+        let out = unscaled_files(&t);
+        let used: Vec<usize> = (0..t.n_files).filter(|&f| !out[f]).collect();
+        let unscaled = (0..t.n_files).filter(|&f| out[f]);
+        let unscaled = unscaled.map(|f| strip_mzml(&inputs[f].0)).collect();
+        let inputs: Vec<(String, String)> = used.iter().map(|&f| inputs[f].clone()).collect();
         return Ok(Loaded {
+            unscaled,
             ids: (1..=t.len()).map(|i| i.to_string()).collect(),
             mz: t.mz.clone(),
             rt: t.rt.clone(),
             matrix: (0..t.len())
-                .map(|r| (0..t.n_files).map(|f| cell(r, f)).collect())
+                .map(|r| used.iter().map(|&f| cell(r, f)).collect())
                 .collect(),
             names: inputs.iter().map(|(n, _)| strip_mzml(n)).collect(),
             given: inputs.iter().map(|(n, _)| n.clone()).collect(),
@@ -138,6 +159,7 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
         row
     });
     Ok(Loaded {
+        unscaled: Vec::new(),
         ids: t.features.iter().map(|f| f.id.clone()).collect(),
         mz: t.features.iter().map(|f| f.mz).collect(),
         rt: t.features.iter().map(|f| f.rt).collect(),
@@ -193,12 +215,13 @@ fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
         .collect())
 }
 
-/// The table, the samples and the options of a call, as the engine takes them: `go` runs on them (`compare`, `plan`, or the choice of the noise rule).
+/// The table, the samples and the options of a call, as the engine takes them (`left_out` gets the choices of `Loaded::left_out`): `go` runs on them (`compare`, `plan`, or the choice of the noise rule).
 fn with_inputs<T>(
     params: &[(String, Value)],
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
+    left_out: &mut Vec<Value>,
     go: impl FnOnce(&CmpIn, &CmpOpts) -> Result<T>,
 ) -> Result<T> {
     let q = param(params, "quantity")
@@ -226,6 +249,7 @@ fn with_inputs<T>(
         )
     })?;
     let l = load(table, name, &q, states)?;
+    left_out.extend(l.left_out());
     let meta = samples.map(|s| meta_of(&l, s)).transpose()?;
     let sha = sha256_hex(table);
     let inp = CmpIn {
@@ -248,9 +272,16 @@ fn run(
     samples: Option<&[u8]>,
     go: impl FnOnce(&CmpIn, &CmpOpts) -> std::result::Result<Value, StatErr>,
 ) -> Result<String> {
-    with_inputs(params, name, table, samples, |inp, opts| {
-        go(inp, opts).map(|v| write(&v)).map_err(stat_error)
-    })
+    let mut left = Vec::new();
+    let mut doc = with_inputs(params, name, table, samples, &mut left, |inp, opts| {
+        go(inp, opts).map_err(stat_error)
+    })?;
+    if let Value::Obj(fields) = &mut doc {
+        if let Some((_, Value::Arr(choices))) = fields.iter_mut().find(|(k, _)| k == "choices") {
+            choices.append(&mut left);
+        }
+    }
+    Ok(write(&doc))
 }
 
 /// The rows (m/z, RT) of a table, the names of its reference columns and whether it has a blank.
@@ -263,15 +294,22 @@ pub(crate) fn reference_of(
     table: &[u8],
     samples: Option<&[u8]>,
 ) -> Result<Reference> {
-    with_inputs(params, name, table, samples, |inp, opts| {
-        let (cols, blank) = reference_and_blank(inp, opts).map_err(stat_error)?;
-        let rows = inp.mz.iter().copied().zip(inp.rt.iter().copied()).collect();
-        Ok((
-            rows,
-            cols.iter().map(|&i| inp.names[i].clone()).collect(),
-            blank,
-        ))
-    })
+    with_inputs(
+        params,
+        name,
+        table,
+        samples,
+        &mut Vec::new(),
+        |inp, opts| {
+            let (cols, blank) = reference_and_blank(inp, opts).map_err(stat_error)?;
+            let rows = inp.mz.iter().copied().zip(inp.rt.iter().copied()).collect();
+            Ok((
+                rows,
+                cols.iter().map(|&i| inp.names[i].clone()).collect(),
+                blank,
+            ))
+        },
+    )
 }
 
 /// The `compare/1` text of `table` (named `name`, a file name) under `params`; `samples` is an optional `samples/1` document.
