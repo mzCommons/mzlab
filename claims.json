@@ -92,35 +92,6 @@
     ],
     "seen": 1797959606
   },
-  "ENGINE-WASM-CAP": {
-    "branch": "claude/engine-under-cap",
-    "checkout": "0b86201cba9c479a91ade45332a101a7",
-    "created": 1797959521,
-    "expires": 1797977521,
-    "lease": 18000,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "Cargo.toml",
-      "crates/mzlab-agilentm-wasm/Cargo.toml",
-      "crates/mzlab-agilentm-wasm/README.md",
-      "crates/mzlab-agilentm-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/method.rs",
-      "docs/agenti/method.md",
-      "docs/agenti/wasm-caps-log-2026-12a.md",
-      "docs/agenti/wasm-caps.md",
-      "mzlab/web/rust-metodo.js",
-      "tests/test_agilent_m_wasm.py",
-      "tests/test_moduli_dati.py",
-      "tests_e2e/e2e_metodo_m.py",
-      "tools/cargo_wasm.sh",
-      "tools/ci_prebuilt.py",
-      "tools/moduli/agilentm.toml",
-      "tools/prepara_sito.py",
-      "tools/wasm_lanes.py"
-    ],
-    "seen": 1797959521
-  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797954410,
