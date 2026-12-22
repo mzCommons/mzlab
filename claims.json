@@ -176,6 +176,17 @@
     ],
     "seen": 1797942116
   },
+  "FLOW-RPT-CAMPAIGNS": {
+    "branch": "codex/flow-rpt-campaigns",
+    "created": 1797942247,
+    "expires": 1797956647,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/campaigns.rs"
+    ],
+    "seen": 1797942247
+  },
   "FLOW-RPT-INPUTS": {
     "branch": "codex/flow-rpt-inputs",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
