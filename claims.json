@@ -357,6 +357,7 @@
   },
   "REPORT-STUDY-TRUTH": {
     "branch": "claude/report-study-truth",
+    "checkout": "479087a1ac804454bc761a66dace97a8",
     "created": 1797906156,
     "expires": 1797934956,
     "lease": 28800,
