@@ -73,7 +73,7 @@ try:
             loaded(pg)
             pg.click("#flow-start")
             box = pg.locator("#flow-review")
-            box.get_by_role("button", name="Start").wait_for(timeout=60000)
+            box.wait_for(timeout=60000)          # with or without the engine: this site can have no .wasm
             box.evaluate("d => { d.dataset.same = '1'; }")
             pg.click("#flow-page h1"); pg.keyboard.press("Escape")
             pg.click('#nav button[data-v="data"]'); pg.click("#flow-start")

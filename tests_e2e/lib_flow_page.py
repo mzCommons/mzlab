@@ -6,12 +6,13 @@ def click(real, page, selector, *a, **k):
     """The click of a test on a tab of the menu, one step longer where the canvas is involved. `real` is Playwright's own click."""
     if not (isinstance(selector, str) and selector.startswith("#nav ") and "data-v" in selector):
         return real(page, selector, *a, **k)
-    canvas = page.evaluate("document.documentElement.classList.contains('flow-canvas')")
+    def canvas():
+        return page.evaluate("document.documentElement.classList.contains('flow-canvas')")
     if "flow" in selector:
-        if canvas:
+        if canvas():
             return None
         real(page, selector, *a, **k)
-        return real(page, "#flow-advanced")
-    if canvas:
+        return None if canvas() else real(page, "#flow-advanced")          # a canvas left open comes back with the tab
+    if canvas():
         real(page, "#flow-back")          # the open canvas covers the menu
     return real(page, selector, *a, **k)
