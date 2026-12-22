@@ -186,7 +186,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     if (!FOLD.tried) await setFolder({ mode: "opfs" });
     if (!FOLD.dir) return { voci: [] };
     // the one the user fetched last time: «update available» without a network call
-    if (!FOLD.cat && !FOLD.catTried) { FOLD.catTried = true; try { FOLD.cat = SCARICA.parseCatalog(await (await FOLD.dir.file(CARTELLA.META + "/catalogo.json")).text()); } catch (e) { /* no catalog seen yet */ } }
+    if (!FOLD.cat && !FOLD.catTried) { FOLD.catTried = true; try { const old = SCARICA.parseCatalog(await (await FOLD.dir.file(CARTELLA.META + "/catalogo.json")).text()); FOLD.cat = FOLD.cat || old; /* the site's catalog may have come during the read: the kept one never replaces it (the weekly update compared with the old one and waited a week) */ } catch (e) { /* no catalog seen yet */ } }
     const s = /** @type {{ voci: LibVoce[] }} */ (await CARTELLA.scan(FOLD.dir, FOLD.cat));
     FOLD.map = new Map(s.voci.map(v => [v.id, v]));
     FOLD.infos = s.voci.filter(v => (v.stato === "pronta" || v.stato === "aggiornamento") && v.info).map(v => ({ ...v.info, id: v.id, name: CARTELLA.stem(v.nome), file: v.nome, size: v.tipo === "pacchetto" ? v.size : (v.info.bytes || 0),
@@ -350,9 +350,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     if (!wIds.length && !pending) return { rows: m.queries.map((/** @type {LibMsg} */ Q) => rowOf(Q, null)) };
     const w = await wasm(); if (!w) throw needWasm();
     const libs = []; for (const id of wIds) libs.push({ lib: await wlib(id), name: byId.get(id).name });
-    const rows = []; let last = 0;
+    const rows = [], M = await import("./libreria-match.js"); let last = 0;
     for (let n = 0; n < m.queries.length; n++) {
-      const Q = m.queries[n], [mz, it] = arrays(Q.peaks), found = /** @type {LibHit[]} */ ([]);
+      const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]);
       for (const L of libs) {
         const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag));
         addHits(found, r, L.name);
@@ -360,7 +360,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       rows.push(rowOf(Q, withAlt(found)));
       if (Date.now() - last > 200) { last = Date.now(); postMessage({ type: "progress", reqId, read: n + 1, total: m.queries.length }); }
     }
-    await (await import("./libreria-match.js")).contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
+    await M.contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
   }
   // one handler per command: (message, request id) -> the fields of the answer
   async function listCmd() {

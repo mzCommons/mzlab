@@ -44,9 +44,11 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
         near = min(first["x"], key=lambda t: abs(t - second["cur"]))
         assert second["h"]["rt"] == near, f"the scan shown is not the nearest to the cursor: {second} {near}"
         q.wait_for_function("!!S.sess && E.panels.some(p => p.type === 'spec' && p._a) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=180000)
+        # the first layout then moves from the point clicked to the scan that was shown, once the index has found it (`resolveSurvey`)
+        q.wait_for_function("(() => { const c = E.panels.find(p => p.type === 'chrom'); return E.panels.some(p => p.type === 'spec' && p.link === c.id && p.si != null); })()", timeout=30000)
         got = q.evaluate("""(() => { const c = E.panels.find(p => p.type === 'chrom'), sp = E.panels.find(p => p.type === 'spec' && p.link === c.id);
           return { cur: c.cur, r0: sp && sp.r0, r1: sp && sp.r1, box: !!document.getElementById('scanprov'), minh: document.getElementById('dpanels').style.minHeight, early: !!TICPROV.scan() }; })()""")
-        assert got["cur"] == second["cur"] and got["r0"] < second["cur"] < got["r1"], f"the spectrum of the first layout is not at the time clicked: {got} {second}"
+        assert abs(got["cur"] - second["h"]["rt"]) <= 1e-4 and got["r0"] < got["cur"] < got["r1"], f"the spectrum of the first layout is not the scan shown before the index: {got} {second}"
         assert not got["box"] and not got["minh"] and not got["early"], f"the early scan stayed after the index: {got}"
         assert not errs, errs
     finally:

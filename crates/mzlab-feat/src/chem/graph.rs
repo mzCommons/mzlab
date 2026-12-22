@@ -14,7 +14,7 @@ use mzlab_core::json::Out;
 use super::aromatic_h;
 use super::atom_block::{atom_block, has};
 use super::molfile_read;
-use super::smiles::{self, normal_valence, RawAtom, RawBond};
+use super::smiles::{self, RawAtom, RawBond};
 
 /// Atoms the graph accepts (the localisation of the Python version stopped at 64).
 pub const MAX_ATOMS: usize = 200;
@@ -28,7 +28,7 @@ impl Mol {
             return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
         }
         for a in &raw {
-            if elements::mass_of(&a.el).is_none() || normal_valence(&a.el).is_none() {
+            if elements::nuclide(&a.el, None).is_none() {
                 return Err(Error::new("error.grafo.element").with("element", &a.el));
             }
         }
@@ -450,6 +450,10 @@ pub fn analyse_json(smiles: &str) -> Result<String> {
     };
     o.raw("{\"format\":\"grafo/1\",\"formula\":")
         .str(&elements::fmt(&m.formula()));
+    let charge: i32 = m.atoms.iter().map(|a| a.charge).sum();
+    if charge != 0 {
+        o.raw(",\"charge\":").int(i64::from(charge));
+    }
     o.raw(",\"atoms\":").int(m.atoms.len() as i64);
     let groups: Vec<String> = m.groups().iter().map(|g| g.to_string()).collect();
     o.raw(",\"groups\":");

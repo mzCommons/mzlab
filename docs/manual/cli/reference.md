@@ -57,3 +57,4 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`licenses`](ref-licenses.md) | 1 | The licenses of the libraries mzLab is built with. |
 | [`report`](ref-report.md) | 1 | An anonymous error report to paste into a bug report; sends nothing. |
 | [`mcp`](ref-mcp.md) | 1 | Serves the commands to AI assistants. |
+| [`serve`](ref-serve.md) | 1 | The mzLab site on this computer, for a browser that cannot open it from a file. |

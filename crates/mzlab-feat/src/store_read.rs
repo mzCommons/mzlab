@@ -260,6 +260,10 @@ pub(crate) fn read_file_dyn(
     Ok((f, o.meta))
 }
 
+#[path = "store_read_anchor.rs"]
+mod anchor;
+pub(crate) use anchor::{read_anchor_cols, AnchorCols};
+
 /// The meta of a `.mzfeatf` (name and SHA-256 of the inputs, recipe) and its m/z column, without anything else.
 pub fn read_meta_mz(bytes: &[u8]) -> Result<(Value, Vec<f64>)> {
     read_meta_mz_from(&mut Slice(bytes), bytes.len() as u64, |_| Ok(()))

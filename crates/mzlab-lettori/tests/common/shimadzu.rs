@@ -31,14 +31,19 @@ pub fn file_property() -> Vec<u8> {
     b
 }
 
-fn scans(weights: &[(u16, &[(u16, u64)])]) -> (Vec<u8>, Vec<u32>) {
+/// A `.qgd` record: width of an intensity, SIM, points.
+type GcRecord<'a> = (u16, bool, &'a [(u16, u64)]);
+
+/// The records as the stream and its index: `kind` and the point count are at 20 in a full scan and at 24 in a SIM record.
+fn scans(weights: &[GcRecord]) -> (Vec<u8>, Vec<u32>) {
     let mut raw = Vec::new();
     let mut off = Vec::new();
-    for (w, pts) in weights {
+    for (w, sim, pts) in weights {
         off.push(raw.len() as u32);
         let mut r = vec![0u8; 32];
-        r[20..22].copy_from_slice(&w.to_le_bytes());
-        r[22..24].copy_from_slice(&(pts.len() as u16).to_le_bytes());
+        let at = if *sim { 24 } else { 20 };
+        r[at..at + 2].copy_from_slice(&w.to_le_bytes());
+        r[at + 2..at + 4].copy_from_slice(&(pts.len() as u16).to_le_bytes());
         for (mz, y) in *pts {
             r.extend_from_slice(&mz.to_le_bytes());
             r.extend_from_slice(&y.to_le_bytes()[..usize::from(*w)]);
@@ -76,8 +81,8 @@ fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
             ]
         })
         .collect();
-    let mut def: Vec<(u16, &[(u16, u64)])> = spec.iter().map(|s| (2u16, s.as_slice())).collect();
-    def.extend((0..5).map(|_| (2u16, sim)));
+    let mut def: Vec<GcRecord> = spec.iter().map(|s| (2u16, false, s.as_slice())).collect();
+    def.extend((0..5).map(|_| (2u16, true, sim)));
     let (raw, off) = scans(&def);
     let tic: Vec<u64> = spec
         .iter()
@@ -112,6 +117,53 @@ fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
     ole(&streams)
 }
 
+/// A `.qgd` of a Scan/SIM method: `n` times a full scan and a SIM record at the same time, the scans of few ions with one m/z list. The SIM record has an unused
+/// channel (m/z 0).
+pub fn qgd_scan_sim(n: usize) -> Vec<u8> {
+    let full: &[(u16, u64)] = &[(1010, 40), (1230, 700), (1810, 5)];
+    let sim: &[(u16, u64)] = &[(0, 0), (1230, 900), (1810, 8)];
+    let def: Vec<_> = (0..n)
+        .flat_map(|_| [(2u16, false, full), (2u16, true, sim)])
+        .collect();
+    let (raw, off) = scans(&def);
+    let m = 2 * n as u32;
+    ole(&[
+        ("GCMS Raw Data/MS Raw Data", raw),
+        ("GCMS Raw Data/Spectrum Index", u32s(&off)),
+        (
+            "GCMS Raw Data/Retention Time",
+            u32s(&(0..m).map(|i| 1000 + 500 * (i / 2)).collect::<Vec<_>>()),
+        ),
+        (
+            "GCMS Raw Data/TIC Data",
+            u64s(
+                &(0..m)
+                    .map(|i| [745, 908][i as usize % 2])
+                    .collect::<Vec<_>>(),
+            ),
+        ),
+    ])
+}
+
+/// A `.qgd` of MRM records (kind 101: 4-byte intensities whose top bit is a mark): one transition of 70,000 counts in each of `n` records.
+pub fn qgd_mrm_wide(n: usize) -> Vec<u8> {
+    let mut r = vec![0u8; 32];
+    r[24..26].copy_from_slice(&101u16.to_le_bytes());
+    r[26..28].copy_from_slice(&1u16.to_le_bytes());
+    r.extend(u16s(&[4000, 2000]));
+    r.extend((70_000u32 | 1 << 31).to_le_bytes());
+    let off: Vec<u32> = (0..n).map(|i| (i * r.len()) as u32).collect();
+    ole(&[
+        ("GCMS Raw Data/MS Raw Data", r.repeat(n)),
+        ("GCMS Raw Data/Spectrum Index", u32s(&off)),
+        (
+            "GCMS Raw Data/Retention Time",
+            u32s(&(0..n as u32).map(|i| 600 * i).collect::<Vec<_>>()),
+        ),
+        ("GCMS Raw Data/TIC Data", u64s(&vec![70_000; n])),
+    ])
+}
+
 /// A `.qgd` of MRM records (kind 102): two transitions in each of `n` records.
 pub fn qgd_mrm(n: usize) -> Vec<u8> {
     let mut raw = Vec::new();
@@ -119,8 +171,8 @@ pub fn qgd_mrm(n: usize) -> Vec<u8> {
     for i in 0..n {
         off.push(raw.len() as u32);
         let mut r = vec![0u8; 32];
-        r[20..22].copy_from_slice(&102u16.to_le_bytes());
-        r[22..24].copy_from_slice(&2u16.to_le_bytes());
+        r[24..26].copy_from_slice(&102u16.to_le_bytes());
+        r[26..28].copy_from_slice(&2u16.to_le_bytes());
         for (q1, q3, y) in [(4000u16, 2000u16, 10 + i as u16), (4000, 2400, 20)] {
             r.extend(u16s(&[q1, q3, y]));
         }
@@ -177,9 +229,12 @@ pub fn lcd2020(n: usize) -> Vec<u8> {
     ])
 }
 
-fn tlm_record(neg: bool, pts: &[(u32, u32, u32)]) -> Vec<u8> {
+fn tlm_record(event: u32, neg: bool, pts: &[(u32, u32, u32)]) -> Vec<u8> {
     let mut r = vec![0u8; 44];
-    r[33] = if neg { 0xc0 } else { 0 };
+    r[8..12].copy_from_slice(&event.to_le_bytes());
+    // the byte at 33 is set on both polarities in some files
+    r[33] = 0xc0;
+    r[36] = u8::from(neg);
     r[40..44].copy_from_slice(&(pts.len() as u32).to_le_bytes());
     for (a, b, y) in pts {
         r.extend(u32s(&[*a, *b, *y]));
@@ -199,6 +254,7 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     for i in 0..n {
         idx.extend(u32s(&[0, i as u32, raw.len() as u32, 0, 0, 0]));
         raw.extend(tlm_record(
+            1,
             false,
             &[(17610, 15910, 50 + i as u32), (20050, 10020, 7)],
         ));
@@ -214,11 +270,79 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     ])
 }
 
+/// A triple-quadrupole `.lcd` of `n` cycles of three events that measure one transition (300.1 > 150.2): events 1 and 2 positive (event 1 has it twice, at two
+/// collision energies), event 3 negative.
+pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
+    let mut raw = Vec::new();
+    let mut idx = Vec::new();
+    for i in 0..n as u32 {
+        let y = |k: u32| 1000 * k + i;
+        let one = |k: u32| (30010, 15020, y(k));
+        let cycle = [
+            tlm_record(1, false, &[one(1), one(2)]),
+            tlm_record(2, false, &[one(3)]),
+            tlm_record(3, true, &[one(4)]),
+        ];
+        for r in cycle {
+            idx.extend(u32s(&[0, i, raw.len() as u32, 0, 0, 0]));
+            raw.extend(r);
+        }
+    }
+    let m = 3 * n;
+    ole(&[
+        ("TLM Raw Data/MS Raw Data", raw),
+        ("TLM Raw Data/Spectrum Index", idx),
+        (
+            "TLM Raw Data/Retention Time",
+            u32s(&(0..m as u32).map(|i| 200 * i).collect::<Vec<_>>()),
+        ),
+        ("TLM Raw Data/TIC Data", u64s(&vec![9u64; m])),
+    ])
+}
+
+/// An LCMS-2020 `.lcd` of four records: a positive scan, a negative one, one whose intensities need 4 bytes (width code 1), and a profile scan.
+pub fn lcd2020_kinds() -> Vec<u8> {
+    let head = |flags: u8, code: u16, npk: u16, bytes: u32| {
+        let mut r = vec![0u8; 64];
+        r[44] = flags;
+        r[52..54].copy_from_slice(&code.to_le_bytes());
+        r[54..56].copy_from_slice(&npk.to_le_bytes());
+        r[60..64].copy_from_slice(&bytes.to_le_bytes());
+        r
+    };
+    let mut raw = Vec::new();
+    let mut off = Vec::new();
+    for (flags, code, y) in [
+        (0x41u8, 2u16, 700u32),
+        (0x45, 2, 800),
+        (0x41, 1, 90_000_000),
+    ] {
+        off.push(raw.len() as u32);
+        raw.extend(head(flags, code, 2, 0));
+        for mz in [4000u16, 5000] {
+            raw.extend(u16s(&[mz]));
+            raw.extend(&y.to_le_bytes()[..if code == 1 { 4 } else { 2 }]);
+        }
+    }
+    off.push(raw.len() as u32);
+    raw.extend(head(0x51, 0, 0, 200));
+    raw.extend(vec![1u8; 200]);
+    ole(&[
+        ("Mass Raw Data/MS Raw Data", raw),
+        ("Mass Raw Data/Spectrum Index", u32s(&off)),
+        ("Mass Raw Data/Retention Time", u32s(&[0, 300, 600, 900])),
+        (
+            "Mass Raw Data/TIC Data",
+            u64s(&[1400, 1600, 180_000_000, 257]),
+        ),
+    ])
+}
+
 /// A triple-quadrupole `.lcd` of `n` index entries: entry 0 has a record of its own after the shared one, every other entry names the same record at offset 0.
 pub fn lcd_tlm_shared(n: usize) -> Vec<u8> {
-    let mut raw = tlm_record(false, &[(17610, 15910, 7)]);
+    let mut raw = tlm_record(1, false, &[(17610, 15910, 7)]);
     let own = raw.len() as u32;
-    raw.extend(tlm_record(false, &[(17610, 15910, 50)]));
+    raw.extend(tlm_record(1, false, &[(17610, 15910, 50)]));
     let mut idx = u32s(&[0, 0, own, 0, 0, 0]);
     for i in 1..n {
         idx.extend(u32s(&[0, i as u32, 0, 0, 0, 0]));

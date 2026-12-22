@@ -21,7 +21,8 @@ msp = rec("Plastic agrees", "AAAAAAAAAAAAAA-UHFFFAOYSA-N", PEAKS) + rec("Plastic
 KEYS = {"format": "contaminants/1", "entries": [["AAAAAAAAAAAAAA", ["plasticizer_phthalate"]], ["BBBBBBBBBBBBBB", ["surfactant_ionic", "salt_cluster"]]]}
 try:
     with sync_playwright() as p:
-        pg = r.page(p); pg.set_viewport_size({"width": 1500, "height": 1500})
+        # no service worker: Firefox and WebKit do not route its requests, so the page would read the real set
+        pg = r.page(p, service_workers="block"); pg.set_viewport_size({"width": 1500, "height": 1500})
         external = []
         pg.on("request", lambda q: external.append(q.url) if not q.url.startswith(("http://127.0.0.1", "http://localhost", "data:", "blob:")) else None)
         pg.context.route("**/static/contaminanti/chiavi.json", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(KEYS)))
@@ -63,11 +64,12 @@ try:
             pg.evaluate("document.querySelector('#libwhat').close()")
         step("Identify all: the Background column carries the badge and the level of a hit in the set, and nothing is hidden", table)
         # polymer series (CONT-POLYMER): peaks spaced by 44.0262 (PEG) make a flag line above the hits; the hits are not touched
+        # the tab draws itself too, for the cell that is chosen (none here), and may do it after the drawing asked by the test: the press follows that drawing at once
+        def search_now(): pg.evaluate("(async () => { await IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false); document.querySelector('#idn-go').click(); })()")
         def polymer():
             peg = [(89.0597, 40.0), (133.0859, 100.0), (177.1121, 70.0), (221.1383, 30.0)]
             pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % json.dumps(peg))
-            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
-            pg.click("#idn-go"); idle()
+            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); search_now(); idle()
             pg.wait_for_function("document.querySelector('#idn-res').innerText.includes('Polymer series')", timeout=15000)
             t = pg.inner_text("#idn-res"); assert "Polymer series · PEG · repeat unit C2H4O (44.0262 Da) · 3 steps" in t, t
             pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % json.dumps(PEAKS))
@@ -79,8 +81,7 @@ try:
             run(); pg.wait_for_function("document.body.innerText.includes('Saved to My lab (1 spectra)')", timeout=20000)
             libs = pg.evaluate("LIB.call('list').then(r => r.libs.map(l => l.name))"); assert "My lab" in libs, libs
             run(); pg.wait_for_function("document.body.innerText.includes('Already in My lab')", timeout=20000)
-            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
-            pg.click("#idn-go"); idle(); pg.wait_for_selector("#idn-res tbody tr", timeout=15000)
+            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); search_now(); idle(); pg.wait_for_selector("#idn-res tbody tr", timeout=15000)
             assert any(x.startswith("m/z 300.1000 RT 5.25") for x in rows()), rows()
         step("Save to My lab library adds the spectrum once, and it is found", mylab)
         step("nothing left the site", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))

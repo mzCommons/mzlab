@@ -20,7 +20,7 @@ const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => {
 /** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
 /** @type {number[] | null} */ let surveyZoom = null;
 /** @type {AbortController | null} */ let gestures = null;
-/** @type {null | { name: string, rt: number, zoom: number[] | null }} */ let handed = null;      // that time, kept for the first layout of its file
+/** @type {null | { name: string, rt: number, zoom: number[] | null, survey?: any, product?: any }} */ let handed = null;      // that time, kept for the first layout of its file
 /** @type {HTMLElement | null} */ let childBox = null;
 /** @type {ReturnType<typeof parse> | null} */ let child = null;
 let pendingSelection = false;
@@ -108,6 +108,16 @@ function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null}
     box.append(head, note, cv); box.setAttribute("aria-labelledby", head.id);
     if (id === "scanprov") box.setAttribute("aria-description", T("load.sprov.note"));
     if (d === scan) bindSurvey(cv);
+    else {
+      cv.tabIndex = 0;
+      cv.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
+      cv.title = "← MS² →";
+      cv.addEventListener("keydown", e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (!e.repeat && childBox?.querySelector("canvas") === cv) stepChild(e.key === "ArrowRight" ? 1 : -1);
+      });
+    }
   }
   if (!box.isConnected) host.appendChild(box);
   Object.assign(box.style, { position: "absolute", left: "0", top: top + "px", width: pre.w + "px", height: hs + "px", boxSizing: "border-box", display: "flex", flexDirection: "column" });
@@ -176,9 +186,12 @@ function peakXic(/** @type {MouseEvent} */ e) {
 }
 function dropScan() {
   // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
-  // The index can arrive between a cursor gesture and the next animation frame.
-  if (pre && Number.isFinite(pre.cur) && pre.cur !== lastCur) chosen = pre.cur;
-  if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen, zoom: pendingSelection || chosen !== lastCur ? null : surveyZoom };
+  // A redraw can snap the cursor without user input. Only follow() records a pick.
+  if (chosen != null && shownKey) {
+    const current = !pendingSelection && chosen === lastCur;
+    handed = { name: shownKey, rt: chosen, zoom: current ? surveyZoom : null,
+      survey: current ? scan?.h : null, product: current ? child?.h : null };
+  }
   surveyZoom = null; gestures?.abort(); gestures = null;
   childBox?.remove(); childBox = null; child = null;
   pendingSelection = false;
@@ -216,20 +229,43 @@ async function askScan(/** @type {number} */ rt) {
     // Only the engine can establish parentage. Older readers may answer an ordinary scan instead.
     const raw = await lr.earlyScan(name, { parent: p.k });
     if (!current() || !raw) return;
-    const product = parse(raw), h = product.h;
-    if (h.schema !== p.schema || h.level !== 2 || h.parent !== p.k || h.k !== p.k + 1 || h.scans !== p.scans ||
-        !["master", "dependent"].includes(h.parentSource) || h.polarity !== p.polarity ||
-        !Number.isFinite(h.rt) || !(Number.isFinite(h.prec) && h.prec > 0) || !h.n) return;
-    child = product; showScan();
+    const product = verifiedChild(raw, p, p.k + 1);
+    if (product) { child = product; showScan(); }
   } catch (_) { /* A missing scan or unsupported parent request waits for the index. */ }
+}
+function verifiedChild(/** @type {ArrayBuffer} */ raw, /** @type {any} */ p, /** @type {number} */ k) {
+  const product = parse(raw), h = product.h;
+  if (h.schema !== p.schema || h.level !== 2 || h.parent !== p.k || h.k !== k || h.scans !== p.scans ||
+      h.sample !== p.sample || !["master", "dependent"].includes(h.parentSource) || h.polarity !== p.polarity ||
+      !Number.isFinite(h.rt) || !(Number.isFinite(h.prec) && h.prec > 0) || !h.n) return null;
+  if ((h.lo != null || h.hi != null) && !(Number.isFinite(h.lo) && Number.isFinite(h.hi) && h.lo > 0 && h.lo < h.hi)) return null;
+  return product;
+}
+
+// Try just the adjacent physical row. A rejected request leaves the current product visible.
+async function stepChild(/** @type {number} */ direction) {
+  if (!child || !scan || !pre || pendingSelection || S.sess || pre.cur !== lastCur) return;
+  const p = scan.h, k = child.h.k + direction, name = shownKey, mine = ++seq;
+  if (k <= p.k || k >= p.scans) return;
+  try {
+    const raw = await W.MZLAB_LR.earlyScan(name, { parent: p.k, k });
+    if (!raw || mine !== seq || name !== shownKey || !pre || !E.panels.includes(pre) || pre.cur !== lastCur || S.sess) return;
+    const product = verifiedChild(raw, p, k);
+    if (!product) return;
+    product.h.manual = true;
+    chosen = lastCur; child = product; showScan();
+  } catch (_) { /* The final table can still provide navigation. */ }
 }
 // the cursor of the panel (click, drag of its dot, arrows) picks the scan: read once the gesture has drawn
 function follow() {
-  const panel = pre;
+  if (!pre || pre.cur === lastCur) return;
+  if (pre.cur == null) { handed = chosen = null; dropScan(); return; }
+  // The index can finish before the next frame. Save the gesture now.
+  const panel = pre, rt = pre.cur;
+  chosen = rt;
   FRAME.next(() => {
-    if (!pre || panel !== pre || pre.cur === lastCur) return;
-    if (pre.cur == null) { handed = chosen = null; dropScan(); return; }
-    lastCur = chosen = pre.cur; askScan(pre.cur);
+    if (panel !== pre || chosen !== rt || lastCur === rt) return;
+    lastCur = rt; askScan(rt);
   });
 }
 function apex() {
@@ -318,6 +354,8 @@ function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type 
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
   if (scan && !pendingSelection && p.cur === lastCur) {
+    // Retain a zoomed survey. Otherwise an untouched preview must let the
+    // indexed layout choose the apex across all files, regardless of load order.
     if (surveyZoom && Number.isFinite(p.cur)) chosen = p.cur;
     earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
   }
@@ -351,6 +389,42 @@ function onIndex(/** @type {any} */ d) {
   retried.add(panel);
   askScan(rt);
 }
+// A physical reader number and an mzML native id are different namespaces.
+// An old route returning only a nearby time is not evidence of identity.
+async function indexedScan(/** @type {any} */ h, /** @type {FileAperto} */ f, /** @type {number} */ level) {
+  if (h?.schema !== "early_scan/1" || h.level !== level || !Number.isFinite(h.rt) || ![1, -1].includes(h.polarity)) return null;
+  const reader = W.MZLAB_RUST?.isNative?.(f.file) || W.MZLAB_LR?.files?.get?.(fileBase(f.file))?.nat;
+  const q = new URLSearchParams({ k: String(f.k), level: String(level), exact: "1", rt: String(h.rt), polarity: String(h.polarity) });
+  if (!reader && typeof h.id === "string" && h.id) q.set("native", h.id);
+  else if (Number.isSafeInteger(h.k) && h.k >= 0) q.set("scank", String(h.k));
+  else return null;
+  if (Number.isSafeInteger(h.sample) && h.sample >= 0) q.set("sample", String(h.sample));
+  const hit = await J("api/nearest_scan?" + q);
+  return hit && Number.isSafeInteger(hit.si) && hit.si >= 0 && Number.isSafeInteger(hit.sid) && hit.sid >= 0 &&
+    Number.isFinite(hit.rt) && Math.abs(hit.rt - h.rt) <= 0.0001 ? hit : null;
+}
+
+// Keep the provisional canvases while the indexed scan is resolved. An intervening
+// cursor gesture, file switch, panel close or session reset owns the next draw.
+async function resolveSurvey(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f, /** @type {any} */ h) {
+  const session = S.sess, k = f.k, initial = [sp.r0, sp.r1, sp.si], product = E.panels.find(p => p.id === sp.duo);
+  const live = () => S.sess === session && E.files[k] === f && !f.gone && E.panels.includes(c) && E.panels.includes(sp) &&
+    sp.link === c.id && sp.k === k && sp.level === 1 && !sp.filt && !sp.all && !c.sel;
+  const current = () => live() && c.cur === h.rt && sp.r0 === initial[0] && sp.r1 === initial[1] && sp.si === initial[2];
+  const hit = await indexedScan(h.survey, f, 1).catch(() => null);
+  if (!current()) return;
+  if (!hit) { draw(sp); return; }
+  Object.assign(sp, { si: hit.si, r0: hit.rt - 1e-4, r1: hit.rt + 1e-4 });
+  c.cur = hit.rt;
+  ctl(sp); draw(c); draw(sp); uiSave();
+  if (!product || !h.product || !W.DDA || product.dda !== sp.id) return;
+  const [ms2, table] = await Promise.all([indexedScan(h.product, f, 2), W.DDA.get(k)]);
+  if (!ms2 || table.parent[table.idx.get(ms2.sid)] !== hit.sid || !live() || !E.panels.includes(product) || sp.duo !== product.id ||
+      product.dda !== sp.id || sp.si !== hit.si || c.cur !== hit.rt || product.ion != null || product.avg || (product.sid != null && !product.auto)) return;
+  sp._auto = hit.sid;
+  await W.DDA.selectMs2(product, ms2.sid, { parent: false, zoom: false, auto: !h.product.manual });
+}
+
 /** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
 function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f) {
   const h = handed; handed = null;
@@ -358,7 +432,9 @@ function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {File
   const rt = h.rt;
   const dt = Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005);
   c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: h.zoom });
-  ctl(sp); draw(c); draw(sp); uiSave();
+  ctl(sp); draw(c); uiSave();
+  if (h.survey && sp.level === 1 && E.files?.[f.k] === f) resolveSurvey(c, sp, f, h).catch(() => { /* An unavailable product stays with the indexed DDA selection. */ });
+  else draw(sp);
   return true;
 }
 addEventListener("resize", () => { if (sbox && scan && pre) FRAME.next(showScan); });

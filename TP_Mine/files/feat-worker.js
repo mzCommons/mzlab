@@ -341,9 +341,9 @@ async function dirOf(parts, create) {
 }
 async function openSync(path) {
   const parts = path.split("/").filter(Boolean), name = parts.pop(), fh = await (await dirOf(parts, false)).getFileHandle(name);
-  for (let i = 0; ; i++) {   // a handle of a worker that has just died, or the Data tab's read lease (parked after 2 s idle, re-armed once: up to ~4 s), is released later
+  for (let i = 0; ; i++) {   // a handle of a worker that has just died, or the Data tab's read lease (parked after 2 s idle, re-armed once: up to ~4 s), is released later; WebKit calls a taken file InvalidStateError
     try { const h = await fh.createSyncAccessHandle(); return { h, size: h.getSize() }; }
-    catch (e) { if (i >= 120 || e.name !== "NoModificationAllowedError") throw e; await new Promise(r => setTimeout(r, 50)); }
+    catch (e) { if (i >= 120 || !/^(NoModificationAllowed|InvalidState)Error$/.test(e.name)) throw e; await new Promise(r => setTimeout(r, 50)); }
   }
 }
 // the readers of a list of files: read(k, offset, length) -> Uint8Array (a view of a buffer that is reused: the .wasm copies it at once)
@@ -356,7 +356,24 @@ async function openAll(paths) {
     if (hs[k].h.read(out, { at: off }) !== len) throw new Error("error.io");
     return out;
   };
-  return { read, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of hs) { try { x.h.close(); } catch (_) { /* closed */ } } } };
+  return { read, h: hs[0]?.h, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of hs) { try { x.h.close(); } catch (_) { /* closed */ } } } };
+}
+// one file of a step that goes over it several times (detection and preview: up to seven passes): the first read takes the whole index, so the other passes do not
+// go back to OPFS (each read is a round trip); an index over HOLD bytes is read as asked, and so
+// is one the memory cannot hold. Freed on close.
+const HOLD = 64 << 20;
+async function openHeld(path) {
+  const f = await openAll([path]), size = f.sizes[0];
+  let held = /** @type {Uint8Array | null} */ (null), plain = size > HOLD;
+  const read = (k, off, len) => {
+    if (!held && !plain) {
+      try { const b = new Uint8Array(size); if (f.h.read(b, { at: 0 }) === size) held = b; } catch { /* no memory for the copy */ }
+      plain = !held;
+    }
+    if (!held || off + len > size) return f.read(k, off, len);         // out of the file: the same error as without the copy
+    return held.subarray(off, off + len);
+  };
+  return { ...f, read, close: () => { held = null; f.close(); } };
 }
 async function writeFile(path, bytes) {
   const parts = path.split("/").filter(Boolean), name = parts.pop();
@@ -364,7 +381,7 @@ async function writeFile(path, bytes) {
   const put = async n => { const h = await (await dir.getFileHandle(n, { create: true })).createSyncAccessHandle(); try { h.truncate(0); h.write(bytes, { at: 0 }); h.flush(); } finally { h.close(); } };
   await put(name + ".part");
   const part = await dir.getFileHandle(name + ".part");
-  if (typeof part.move === "function") await part.move(name);
+  if (typeof part.move === "function") await part.move(dir, name);      // both arguments: WebKit rejects move(name), and then nothing of mzFinder is ever kept
   else { await put(name); await dir.removeEntry(name + ".part"); }
 }
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -382,7 +399,7 @@ const OPS = {
   async init(m) { await init(m); const x = mods[m.which]; return { version: x.version?.(), crate: x.crate_version?.() }; },
   async alias(m) { mods[m.which] = mods[m.of]; mems[m.which] = mems[m.of]; return {}; },
   async detect(m) {
-    const f = await openAll([m.path]), out = memSink();
+    const f = await openHeld(m.path), out = memSink();
     try { mods.feat.detect_file_to(f.read, f.sizes[0], m.name, m.recipe, out.write, (d, t) => self.postMessage({ id: m.id, progress: [d, t] }), m.budgetMb || 0); return { bytes: out.bytes(), weak: weakOf(f, m.recipe) }; } finally { f.close(); }   // the .wasm calls back at most once per 1 %; the pool hands `progress` to the step of the call
   },
   async interp_build(m) { const f = await openAll(m.paths), t = u8(m.table), out = memSink(); try { mods.interp.interp_build((_, off, len) => t.subarray(off, off + len), t.length, m.parent, m.registry, m.polarity, f.read, f.sizes, m.infusion, out.write); } finally { f.close(); } return { bytes: out.bytes() }; },
@@ -407,7 +424,7 @@ const OPS = {
     return { summary, bytes: out.bytes() };
   },
   async preview(m) {
-    const f = await openAll([m.path]);
+    const f = await openHeld(m.path);
     try { return { json: mods.feat.preview_file(f.read, f.sizes[0], m.recipe || "") }; } finally { f.close(); }
   },
   async family(m) { const f = await openAll([m.path]); try { return { json: mods.feat.family_record(f.read, f.sizes[0], m.name, m.recipe || "") }; } finally { f.close(); } },

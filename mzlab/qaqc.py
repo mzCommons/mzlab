@@ -89,13 +89,13 @@ def summarize(rows: list[dict], roles: list[str], rt_expected: float) -> dict:
 
 def sample_blank_ratios(areas: list[float | None], roles: list[str], threshold: float = 3.0) -> dict:
     """Sample / blank area ratio of one ion: for every non-blank file area / mean area of the blanks (None when no blank is
-    measured; infinite when the ion is absent from the blanks). 'at_least' = the ratio reaches `threshold` (3 or 10): a number
+    measured or when neither the file nor the blanks have the ion; infinite when it is absent from the blanks only). 'at_least' = the ratio reaches `threshold` (3 or 10): a number
     against the line the user chose, not an identification."""
     bl = [a for a, ro in zip(areas, roles) if ro == "blank" and a is not None]
     ref = float(np.mean(bl)) if bl else None
     rows = []
     for a, ro in zip(areas, roles):
-        if ro == "blank" or ref is None or a is None:
+        if ro == "blank" or ref is None or a is None or (a == 0 and ref == 0):
             rows.append(None)
             continue
         ratio = float("inf") if ref == 0 else a / ref

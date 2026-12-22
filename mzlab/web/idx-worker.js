@@ -88,8 +88,9 @@ async function warm(m) {
       const q = ev.data;
       let buf = null;
       if (q.parent == null) buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
-      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child) {
-        try { const b = w.child(q.parent); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
+      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child &&
+          (q.k == null || (Number.isInteger(q.k) && q.k > q.parent && q.k <= 0x7fffffff))) {
+        try { const b = w.child(q.parent, q.k ?? -1); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
       }
       m.port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
     };
@@ -199,7 +200,7 @@ async function build(m) {
     if (fonte) fonte.close();
     if (aiuti) aiuti.chiudi();
     await dropSpill();
-    const busy = e && typeof e === "object" && e.name === "NoModificationAllowedError";      // another tab holds the same OPFS file: a key for the page, not a fault of this worker
+    const busy = e && typeof e === "object" && (e.name === "NoModificationAllowedError" || (!ah && e.name === "InvalidStateError"));      // another tab holds the same OPFS file (InvalidStateError in WebKit): a key for the page, not a fault of this worker
     let text = busy ? JSON.stringify({ error_key: "error.fileInUse", params: { file: m.name } }) : typeof e === "string" ? e : String(e && e.message || e);
     if (fullAt) text = await quotaError(fullAt, Math.min(endAt, fullAt)).catch(() => text);
     // a JSON string {"error_key", "params"} is an error of the builder itself; anything else (RuntimeError: unreachable, out of memory) lost the instance

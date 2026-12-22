@@ -134,6 +134,7 @@ pub(crate) fn filter(share: Share, body: &[u8]) -> String {
 
 /// What an agent learns the tools from (`commands`, `schema`, a `--help`): mzLab's own text, no name and no number of the user's files, so every
 /// level gets it whole up to the summary cap, long strings included; a larger one is the digest of the level, with how to ask for a part.
+/// The catalog of the commands is the list an agent starts from: over the cap it keeps every command and leaves out the help of the flags.
 pub(crate) fn own(share: Share, body: &[u8]) -> String {
     const PART: &str = "ask for a part: a name in args, or the flag find, id or compact";
     if share == Share::Tables {
@@ -145,9 +146,25 @@ pub(crate) fn own(share: Share, body: &[u8]) -> String {
     let Ok(doc) = parse(body) else {
         return filter(share, body);
     };
+    if let Some(all) = without_flag_help(&doc) {
+        return all;
+    }
     let (sha, cap) = (sha256_hex(body), SUMMARY_CAP - 2 * PART.len());
     let d = digest_within(&doc, share, body.len(), &sha, HEAD_ROWS, cap);
     format!("{},\"part\":{}}}", &d[..d.len() - 1], write(&text(PART)))
+}
+
+/// The `commands` catalog without `flag_help` (each command still gives its own with its name in `args`), when that fits the cap.
+fn without_flag_help(doc: &Value) -> Option<String> {
+    const PART: &str =
+        "flag_help is left out to fit 32 KB: a command name in args gives the help of its flags";
+    doc.get("flag_help")?;
+    let mut o = Obj::new();
+    for (k, v) in doc.entries().iter().filter(|(k, _)| k != "flag_help") {
+        o.set(k, v.clone());
+    }
+    let t = write(&o.put("part", text(PART)).done());
+    (t.len() <= SUMMARY_CAP).then_some(t)
 }
 
 pub(crate) fn filter_rows(share: Share, body: &[u8], rows: usize) -> String {
