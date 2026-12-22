@@ -245,21 +245,6 @@
     ],
     "seen": 1797945587
   },
-  "FLOW-WEB-RECORD": {
-    "branch": "claude/flow-web-record-1797950618",
-    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
-    "created": 1797950704,
-    "expires": 1798037104,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-web.md",
-      "flow/lazy/flow-web-prov.js",
-      "flow/lazy/worker-flow-web.js",
-      "tests_e2e/e2e_flow_web_prov.py"
-    ],
-    "seen": 1797950704
-  },
   "FRAG-ION-FORMS": {
     "branch": "claude/ms2-formulas-hunt",
     "checkout": "8ceefd711080444da33b606006fd64eb",
