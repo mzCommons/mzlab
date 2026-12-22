@@ -12,6 +12,7 @@ export const poolSize = (small, cores) => { const n = Math.max(1, Math.min((core
 const IDLE_MS = 20000;      // the memory of a .wasm never shrinks: a pool idle for this long closes its workers (the next job starts one again, a few tens of ms)
 export const budgetOf = o => (typeof o.budgetMb === "function" ? o.budgetMb() : o.budgetMb) || (globalThis.MZLAB_RUST && (globalThis.MZLAB_RUST.budgetMb || (globalThis.MZLAB_RUST.choice && globalThis.MZLAB_RUST.choice.mb))) || 0;   // Working memory of a step in MB: `budgetMb` of the pool (a number or a function), else the safe budget of the engine of the page (`MZLAB_RUST`: its choice, or the level the supervisor lowered it to), else 0 (= 192)
 export const shareOf = (mb, n) => (mb > 0 && n > 1 ? Math.max(Math.floor(mb / n), Math.min(mb, 64)) : mb);   // n steps at once share the budget of the page, never under 64 MB (a step the share cannot hold asks for more, `error.featMemory`)
+export const holdOf = (mb, n) => Math.min(64, Math.floor((mb > 0 ? mb : 192) / 4 / Math.max(n, 1)));   // MB of index a detection may keep in memory (`openHeld`) when n run at once: a quarter of the budget of the page for all of them, so a computer with 4 GB (budget 512) keeps 128 MB at most
 const fail = (key, params, text) => Object.assign(new Error(text || key), { key, params: params || {} });
 // nothing queued, nothing running, no call to the archive worker for `idleMs`: the workers go (the state of a job lives in the page, never in an idle worker)
 // One structured clone per call: a full-span Uint8Array goes to postMessage as it is (the clone is the snapshot, a retry clones again).
@@ -106,8 +107,9 @@ function createCore(opts) {
     return new Promise((resolve, reject) => { queue.push({ run, resolve, reject, tried: false, id }); pump(); });
   }
   const cancelJob = makeCancel({ queue, slots, kill, fail });
+  const atOnce = () => Math.min(limit, [...slots].filter(s => s.busy).length + queue.length);
   const copy = list => list.map(own);      // inputs of a job that may run again are copied, never transferred
-  return { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget: () => shareOf(budgetOf(opts), Math.min(limit, [...slots].filter(s => s.busy).length + queue.length)) };   // budget: a step's share among the jobs running or waiting, all of it alone
+  return { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget: () => shareOf(budgetOf(opts), atOnce()), hold: () => holdOf(budgetOf(opts), atOnce()) };   // budget: a step's share among the jobs running or waiting, all of it alone
 }
 // the folder of a campaign as the worker reads it
 const folder = (root, files) => JSON.stringify({ root, files: files.map(f => ({ path: f.path, size: f.file.size })) });
@@ -145,14 +147,14 @@ function exportOps(submit, call) {
 }
 // crateVersion(): the version of the crate mzlab-feat inside the .wasm (compared with cancello.json); preview(file, recipe): the estimates with their proofs, the histograms and three XIC
 // of one file (JSON of mzlab_feat::params::preview_json); `recipe` may carry the 6 numbers of the panel; family(file, recipe): the `famiglia/1` record with the proofs of the arcs (family_record).
-function previewOps(submit, call, opts) {
+function previewOps(submit, call, opts, hold) {
   return {
     crateVersion() { return submit(async (slot, load) => { await load("feat"); return slot.crate; }); },
     preview(file, recipe) {
       return submit(async (slot, load) => {
         await load("feat");
         const t0 = performance.now();
-        const r = await call(slot, { op: "preview", path: file.path, recipe });
+        const r = await call(slot, { op: "preview", path: file.path, recipe, holdMb: hold() });
         if (opts.onProgress) opts.onProgress({ phase: "preview", name: file.name, done: 1, total: 1, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         return { ...JSON.parse(r.json), ms: Math.round(performance.now() - t0), crate: slot.crate };
       });
@@ -220,7 +222,7 @@ function rowOps(submit, call) {
 }
 
 export function createFeatPool(opts) {
-  const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
+  const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
   return {
     notify: (k, p) => (opts.notify || (() => {}))(k, p),
     // L1-L3 of every file, in parallel; `files`: [{ name, path }] (path: OPFS path of the .mzidx), `mb` = the budget of this call (else the pool's). Resolves with the .mzfeatf bytes in the order of `files`.
@@ -229,7 +231,7 @@ export function createFeatPool(opts) {
       return Promise.all(files.map(f => submit(async (slot, load) => {
         await load("feat");
         const t0 = performance.now();
-        const r = await call(slot, { op: "detect", path: f.path, name: f.name, recipe, budgetMb: mb || budgetOf(opts) }, undefined, detectStep(opts, f));   // `mb` (the high level the user agreed to), else the whole budget of the page, not a share: the Rust estimate of one detection (`trace_stima`) refuses a file it cannot hold
+        const r = await call(slot, { op: "detect", path: f.path, name: f.name, recipe, budgetMb: mb || budgetOf(opts), holdMb: hold() }, undefined, detectStep(opts, f));   // `mb` (the high level the user agreed to), else the whole budget of the page, not a share: the Rust estimate of one detection (`trace_stima`) refuses a file it cannot hold
         if (opts.onProgress) opts.onProgress({ phase: "detect", name: f.name, done: ++done, total: files.length, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         if (r.weak) weak.set(r.bytes, r.weak); return r.bytes;
       }, f.id)));
@@ -280,7 +282,7 @@ export function createFeatPool(opts) {
       });
     },
     ...exportOps(submit, call),
-    ...previewOps(submit, call, opts),
+    ...previewOps(submit, call, opts, hold),
     ...driftOps(submit, call, copy),
     ...proofOps(submit, call, copy, opts, budget),
     ...rowOps(submit, call),
@@ -359,12 +361,11 @@ async function openAll(paths) {
   return { read, h: hs[0]?.h, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of hs) { try { x.h.close(); } catch (_) { /* closed */ } } } };
 }
 // one file of a step that goes over it several times (detection and preview: up to seven passes): the first read takes the whole index, so the other passes do not
-// go back to OPFS (each read is a round trip); an index over HOLD bytes is read as asked, and so
+// go back to OPFS (each read is a round trip); an index over `holdMb` (`holdOf`) is read as asked, and so
 // is one the memory cannot hold. Freed on close.
-const HOLD = 64 << 20;
-async function openHeld(path) {
+async function openHeld(path, holdMb) {
   const f = await openAll([path]), size = f.sizes[0];
-  let held = /** @type {Uint8Array | null} */ (null), plain = size > HOLD;
+  let held = /** @type {Uint8Array | null} */ (null), plain = size > (holdMb || 0) * 1048576;
   const read = (k, off, len) => {
     if (!held && !plain) {
       try { const b = new Uint8Array(size); if (f.h.read(b, { at: 0 }) === size) held = b; } catch { /* no memory for the copy */ }
@@ -399,7 +400,7 @@ const OPS = {
   async init(m) { await init(m); const x = mods[m.which]; return { version: x.version?.(), crate: x.crate_version?.() }; },
   async alias(m) { mods[m.which] = mods[m.of]; mems[m.which] = mems[m.of]; return {}; },
   async detect(m) {
-    const f = await openHeld(m.path), out = memSink();
+    const f = await openHeld(m.path, m.holdMb), out = memSink();
     try { mods.feat.detect_file_to(f.read, f.sizes[0], m.name, m.recipe, out.write, (d, t) => self.postMessage({ id: m.id, progress: [d, t] }), m.budgetMb || 0); return { bytes: out.bytes(), weak: weakOf(f, m.recipe) }; } finally { f.close(); }   // the .wasm calls back at most once per 1 %; the pool hands `progress` to the step of the call
   },
   async interp_build(m) { const f = await openAll(m.paths), t = u8(m.table), out = memSink(); try { mods.interp.interp_build((_, off, len) => t.subarray(off, off + len), t.length, m.parent, m.registry, m.polarity, f.read, f.sizes, m.infusion, out.write); } finally { f.close(); } return { bytes: out.bytes() }; },
@@ -424,7 +425,7 @@ const OPS = {
     return { summary, bytes: out.bytes() };
   },
   async preview(m) {
-    const f = await openHeld(m.path);
+    const f = await openHeld(m.path, m.holdMb);
     try { return { json: mods.feat.preview_file(f.read, f.sizes[0], m.recipe || "") }; } finally { f.close(); }
   },
   async family(m) { const f = await openAll([m.path]); try { return { json: mods.feat.family_record(f.read, f.sizes[0], m.name, m.recipe || "") }; } finally { f.close(); } },
