@@ -57,6 +57,22 @@
     ],
     "seen": 1797951889
   },
+  "OPEN-READERS-ANDI": {
+    "branch": "codex/open-andi",
+    "created": 1797954379,
+    "expires": 1797968779,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/src/andi/netcdf/pieces.rs",
+      "crates/mzlab-lettori/tests/andi_bpc.rs",
+      "crates/mzlab-lettori/tests/open_mzxml_reads.rs",
+      "docs/progressive-readers.md",
+      "tests/test_progressive_readers.py"
+    ],
+    "seen": 1797954379
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
