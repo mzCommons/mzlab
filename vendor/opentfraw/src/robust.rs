@@ -39,12 +39,6 @@ pub fn layout_for(found: u32) -> Option<u32> {
     )
 }
 
-/// Whether a version below 64 holds the schema of the scan trailer (ion injection time, charge state, resolution...) after its error log: those whose real
-/// files were read (50 an LCQ, 60 an LTQ, 62 an LTQ FT). The 57 is not listed: no file of it was checked.
-pub fn trailer_after_error_log(found: u32) -> bool {
-    matches!(found, 50 | 60 | 62)
-}
-
 /// Whether a real file verified the version the file writes (`found`) with the layout it is read with (`layout`).
 pub fn is_verified(found: u32, layout: u32) -> bool {
     found == layout || VERIFIED_AS.contains(&(found, layout))

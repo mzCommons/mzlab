@@ -27,6 +27,8 @@ const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"ra
 const DRIFT: f64 = 300.1;
 const RAMP: f64 = 420.3;
 const SMALL: f64 = 380.2;
+/// m/z of two isomers at 1.20 and 1.36 min; file c has only the first.
+const ISOMERS: f64 = 340.15;
 const SCANS: usize = 300;
 
 fn gauss(k: f64, apex: f64, h: f64, sigma: f64) -> f64 {
@@ -35,7 +37,7 @@ fn gauss(k: f64, apex: f64, h: f64, sigma: f64) -> f64 {
 
 /// One centroid MS1 run of file `f` (0, 1, 2), 0.02 min a scan: the drifting ion with its apex at scan 100 + 8 f (2.00, 2.16, 2.32 min) and the ion at
 /// 3 min, a peak in files a and b, a ramp from 5e3 to 2e4 across 2.7-3.3 min in file c; the ion at 4 min, 5e5 high in files a and b, 1.2e4 in file c;
-/// two flat traces at 1e3 keep every scan non-empty.
+/// two isomers of 340.15 at 1.20 and 1.36 min, the second not in file c; two flat traces at 1e3 keep every scan non-empty.
 pub(crate) fn mzml(f: usize) -> String {
     let mut x = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="{SCANS}">"#
@@ -52,7 +54,14 @@ pub(crate) fn mzml(f: usize) -> String {
             0.0
         };
         let small = gauss(k, 200.0, if f < 2 { 5e5 } else { 1.2e4 }, 4.0);
-        for (m, h) in [(DRIFT, drift), (RAMP, ramp), (SMALL, small)] {
+        let second = if f < 2 { 4e5 } else { 0.0 };
+        let isomers = gauss(k, 60.0, 5e5, 2.0) + gauss(k, 68.0, second, 2.0);
+        for (m, h) in [
+            (DRIFT, drift),
+            (RAMP, ramp),
+            (SMALL, small),
+            (ISOMERS, isomers),
+        ] {
             if h >= 1e3 {
                 pts.push((m + 1e-5 * (i % 3) as f64, h));
             }
@@ -179,6 +188,34 @@ fn every_parameter_of_the_two_algorithms_can_be_set_from_the_command_line() {
             table(&files, "gap.mzfeat").1,
             base,
             "{set} does not reach the recipe"
+        );
+    }
+}
+
+#[test]
+fn the_peak_finder_leaves_empty_the_isomer_that_a_file_does_not_have() {
+    for align in ["groups", "join"] {
+        let set = [
+            &format!("ali.algorithm={align}"),
+            "ali.rt_tol=0.05",
+            "gap.algorithm=peak_finder",
+            "gap.rt_tol=0.2",
+        ];
+        let set = if align == "join" {
+            &set[..]
+        } else {
+            &[set[0], set[2], set[3]]
+        };
+        let (t, _) = table(&run(&format!("isomer_{align}"), set), "gap.mzfeat");
+        let mut r = rows(&t, ISOMERS);
+        r.sort_by(|&a, &b| t.rt[a].total_cmp(&t.rt[b]));
+        assert_eq!(r.len(), 2, "{align}");
+        let state = |i: usize| t.state[r[i] * t.n_files + 2];
+        assert_ne!(state(0), CELL_ABSENT, "{align}");
+        assert_eq!(
+            state(1),
+            CELL_ABSENT,
+            "{align}: the area of the other isomer"
         );
     }
 }

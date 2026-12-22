@@ -3,10 +3,11 @@
 //! An arc says which end depends on the other. An adduct or a dimer depends on the lighter ion; an in-source fragment (with its proof) on the
 //! heavier one, which must be at least `parent_factor` times higher (two co-eluting products that differ by a neutral loss are not a
 //! fragment and its precursor); a step that two readings explain and no proof separates depends on the weaker end, which stays
-//! «undetermined». A row takes the best arc where it is the dependent end (definitive before undetermined, then more points, then the
+//! «undetermined». The MS2 of an aggregate or of an unlisted adduct also holds the molecular ion, so an unlisted loss does not put a peak under
+//! one `parent_factor` times weaker, unless the weaker one has a stronger adduct of its own: there the weaker, heavier peak is the dependent, «undetermined». A row takes the best arc where it is the dependent end (definitive before undetermined, then more points, then the
 //! stronger parent, then the lower row); an arc that would close a cycle is skipped. Isotopologues follow their group leader.
 
-use super::evidence::{EdgeKind, ProofKind};
+use super::evidence::{EdgeKind, ProofKind, UNLISTED};
 use super::rel::{RKind, Tables};
 use super::Arc;
 use crate::sortc;
@@ -16,10 +17,35 @@ use mzlab_core::error::Result;
 
 /// Whether the arc is oriented only because `Orient::Evidence` lets its proof stand in for the factor.
 pub(super) fn by_evidence(f: &FileFeatures, a: &Arc, factor: f32) -> bool {
-    orient(f, a, factor, false).is_none() && orient(f, a, factor, true).is_some()
+    orient(f, a, factor, false, Heavier::default()).is_none()
+        && orient(f, a, factor, true, Heavier::default()).is_some()
 }
 
 pub(super) const NO_PARENT: u32 = u32::MAX;
+
+/// What the arcs say of an ion as the heavier end of an unlisted loss.
+#[derive(Clone, Copy, Default)]
+struct Heavier {
+    /// Height of the strongest peak among the fragments of its MS2.
+    tallest: f32,
+    /// An adduct or a dimer of it is at least as strong: a molecule that prefers another charge carrier, while the series of an aggregate decreases.
+    molecular: bool,
+}
+
+fn heavier_ions(f: &FileFeatures, arcs: &[Arc]) -> Result<Vec<Heavier>> {
+    let mut out = filled(f.len(), Heavier::default())?;
+    for a in arcs {
+        if a.kind == EdgeKind::Isf {
+            let h = &mut out[a.up as usize];
+            h.tallest = h.tallest.max(f.height[a.lo as usize]);
+        }
+        let of_its_own = has(a, RKind::Adduct) || has(a, RKind::Dimer);
+        if of_its_own && f.height[a.up as usize] >= f.height[a.lo as usize] {
+            out[a.lo as usize].molecular = true;
+        }
+    }
+    Ok(out)
+}
 
 struct Dep {
     dep: u32,
@@ -39,7 +65,14 @@ fn points(a: &Arc) -> f32 {
 
 /// `(dependent, parent, role, rank)` of an arc (rank 0 = definitive, 1 = undetermined); None when the step is no relation or the dependent is
 /// not at least `factor` times weaker than its parent (a stronger «adduct» or «fragment» could be a product: it stays out of the family).
-fn orient(f: &FileFeatures, a: &Arc, factor: f32, evidence: bool) -> Option<(u32, u32, u8, u8)> {
+/// `heavier` is what the other arcs say of the heavier ion.
+fn orient(
+    f: &FileFeatures,
+    a: &Arc,
+    factor: f32,
+    evidence: bool,
+    heavier: Heavier,
+) -> Option<(u32, u32, u8, u8)> {
     let (lo, up) = (a.lo, a.up);
     let (hl, hu) = (f.height[lo as usize], f.height[up as usize]);
     let (adduct, dimer, loss) = (
@@ -49,6 +82,11 @@ fn orient(f: &FileFeatures, a: &Arc, factor: f32, evidence: bool) -> Option<(u32
     );
     if a.kind == EdgeKind::Other {
         return None;
+    }
+    // an aggregate or an adduct that no table lists: its MS2 holds the ion it is made of, which is the much stronger one
+    let unlisted = a.kind == EdgeKind::Isf && a.readings.iter().all(|r| r.name == UNLISTED);
+    if evidence && unlisted && !heavier.molecular && hl >= factor * hu {
+        return (hl >= heavier.tallest).then_some((up, lo, ROLE_UNDETERMINED, 1));
     }
     // with `Orient::Evidence` a definitive arc (kind Adduct or Isf) is oriented by its proof alone: the factor does not bind
     let free = evidence && matches!(a.kind, EdgeKind::Adduct | EdgeKind::Isf);
@@ -102,15 +140,18 @@ pub(super) fn assign(
     evidence: bool,
 ) -> Result<Assigned> {
     let n = f.len();
+    let heavier = heavier_ions(f, arcs)?;
     let mut deps: Vec<Dep> = arcs
         .iter()
         .filter_map(|a| {
-            orient(f, a, factor, evidence).map(|(dep, par, role, rank)| Dep {
-                dep,
-                par,
-                role,
-                rank,
-                points: points(a),
+            orient(f, a, factor, evidence, heavier[a.up as usize]).map(|(dep, par, role, rank)| {
+                Dep {
+                    dep,
+                    par,
+                    role,
+                    rank,
+                    points: points(a),
+                }
             })
         })
         .collect();
