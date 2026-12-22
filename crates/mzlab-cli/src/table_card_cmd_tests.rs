@@ -260,7 +260,7 @@ fn decisions_are_drawn_natively_and_checked() {
     ]);
     assert_eq!(code, 0, "{err}");
     let line = "<p>Accepted structure: <b>a catechol</b> · <code>Oc1ccccc1O</code> · accepted by the user · origin <code>assistant</code></p>";
-    assert!(with.contains(line) && with.contains("C6H6O2 · monoisotopic mass 110.0368"));
+    assert!(with.contains(line) && with.contains("C6H6O2, monoisotopic mass 110.0368"));
     assert!(with.contains("Decided level: <b>L3a</b>") && !page.contains("ccepted"));
     assert!(with
         .replace(line, "")

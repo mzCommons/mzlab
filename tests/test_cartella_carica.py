@@ -91,3 +91,25 @@ def test_one_unreadable_entry_still_rejects_the_whole_walk():
             "const root={isFile:false,isDirectory:true,name:'lab',createReader(){let i=0;return{readEntries(ok){ok(i++?[]:[{isFile:true,isDirectory:false,name:'a.mzML',file:ok=>ok(new File(['x'],'a.mzML'))},bad])}}}};"
             "try{await c.readEntries([root]);return 'ok'}catch(x){return x.message}})()")
     assert r == "boom"
+
+
+STUB = "const stub=(n,p,id,size)=>{const f=new File([],n,{type:'mzlab/'+id});Object.defineProperty(f,'size',{value:size});if(p)Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};"
+
+
+def test_a_file_of_the_desktop_app_keeps_its_number_and_size_when_it_is_renamed():
+    r = run("(()=>{" + STUB + "const o=c.uniqueNames([stub('s.mzML','lab/a/',3,700),stub('s.mzML','lab/b/',4,900)]);return o.map(f=>[f.name,f.type,f.size,c.dir(f)])})()")
+    assert r == [["s.mzML", "mzlab/3", 700, "lab/a/"], ["s (b).mzML", "mzlab/4", 900, "lab/b/"]]
+
+
+def test_give_groups_the_datasets_of_a_mixed_list_and_leaves_loose_files_alone():
+    """What the desktop app hands over after a drop of a .D folder, a Waters .raw folder and a loose file: one run each, not their single files."""
+    code = STUB + r"""
+      const got=[]; global.I18N={t:k=>k}; global.ST={files:[]}; global.document={getElementById:()=>null}; global.AVVIO=undefined;
+      global.upload=async(fs,into)=>{got.push([fs.map(f=>f.name),into])};
+      const runs=(re,ext)=>fs=>{const by=new Map(),rest=[];for(const f of fs){const m=re.exec(c.dir(f));if(!m){rest.push(f);continue}by.set(m[1],[...(by.get(m[1])||[]),f])}return{runs:[...by].map(([n,l])=>({n,l})),rest}};
+      const mzml=rs=>rs.map(x=>new File(['x'],x.n+'.mzML'));
+      global.WatersRaw={group:runs(/([^/]+)\.raw\//i),toMzml:async r=>mzml(r)}; global.AgilentD={group:runs(/([^/]+)\.d\//i),toMzml:async r=>mzml(r),groupMethods:rest=>({methods:[],rest}),held:[]};
+      await c.give([stub('loose.mzML','',1,5),stub('MSScan.bin','A.D/AcqData/',2,5),stub('MSPeak.bin','A.D/AcqData/',3,5),stub('_FUNC001.DAT','W.raw/',4,5)],'data');
+      await c.give([],'data');
+      return got"""
+    assert run("(async()=>{" + code + "})()") == [[["loose.mzML"], "data"], [["A.mzML", "W.mzML"], None]]

@@ -53,6 +53,18 @@ impl Losses {
             members: 0,
         }
     }
+    /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
+    /// checksum, a closing tag), and the read says so.
+    pub fn with_cut_end(self, cut: bool) -> Losses {
+        if !cut || self.partial() {
+            return self;
+        }
+        Losses {
+            cause: TRUNCATED,
+            traces: 1,
+            ..self
+        }
+    }
     /// The same read with `spectra` spectra and `traces` chromatograms whose own data were damaged (an mzML parse): they stay in the file as rows with
     /// no points, so the spectra count as declared and not read, unless the read already misses items for another cause (that one keeps priority).
     pub fn with_damaged(self, spectra: usize, traces: usize) -> Losses {
@@ -323,6 +335,11 @@ pub(super) fn default_losses<R: Reader + ?Sized>(r: &mut R, c: usize) -> Result<
     let lacking = r.missing(c);
     let n = r.index_without_tic(c)?.len();
     Ok(Losses::of(n + lacking, n, TRUNCATED))
+}
+
+/// `default_losses` of a reader that knows whether its file ends before its own end.
+pub fn losses_if_cut<R: Reader + ?Sized>(cut: bool, r: &mut R, c: usize) -> Result<Losses> {
+    Ok(default_losses(r, c)?.with_cut_end(cut))
 }
 
 /// The reads of a `Reader` with what they lost.
