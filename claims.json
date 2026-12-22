@@ -314,6 +314,7 @@
   },
   "SESSION-INTS-FOLLOW": {
     "branch": "claude/project-thread-9xydms",
+    "checkout": "1c4b66a57fad4a3182ea1ab59bb9bd96",
     "created": 1797902972,
     "expires": 1797931772,
     "lease": 28800,
