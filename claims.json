@@ -240,22 +240,6 @@
     ],
     "seen": 1797899103
   },
-  "LAYOUT-PILOT": {
-    "branch": "claude/project-thread-0svgdg",
-    "checkout": "fa02b1878a894c858703768e25f52d98",
-    "created": 1797894284,
-    "expires": 1797915884,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "AGENTS.md",
-      "tests/test_layout_move.py",
-      "tests/test_path_refs.py",
-      "tools/layout_move.py",
-      "tools/path_refs.py"
-    ],
-    "seen": 1797894284
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
