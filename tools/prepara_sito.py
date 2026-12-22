@@ -97,7 +97,7 @@ def main() -> int:
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm", str(WASM)])
     add_routes()
     # its own cargo run: built with mzlab-wasm, unified features could change the engine's bytes
-    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], {**build_env("wasm32-unknown-unknown", commit=False), "MZLAB_WASM_CDYLIB": "1"})
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm-lib", str(WASM.with_name("mzlab_lib_wasm.wasm"))])
     # the readers (one .wasm per family of formats) and their manifest: without them a .wiff, .raw or .d asks the page for a file the site does not have
     run([bash_exe(), "tools/build_lettori_wasm.sh", "site/static"], build_env("wasm32-unknown-unknown", commit=False))
