@@ -187,6 +187,7 @@
   },
   "TABLE-ORIGINAL-SHA": {
     "branch": "claude/table-original-sha",
+    "checkout": "76ea4f5fc0a94f8e99c12c1c75396300",
     "created": 1797983813,
     "expires": 1797987413,
     "lease": 3600,
