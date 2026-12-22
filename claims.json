@@ -130,6 +130,17 @@
     ],
     "seen": 1797932435
   },
+  "FLOW-INTERFACE-STUDY": {
+    "branch": "codex/flow-interfaccia-codex",
+    "created": 1797935711,
+    "expires": 1797950111,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "strategia/flow-interfaccia-codex/README.md"
+    ],
+    "seen": 1797935711
+  },
   "FLOW-RPT-04": {
     "branch": "codex/report-paired",
     "checkout": "788b3c9c2fde4b958f6d604ae35ef99d",
