@@ -114,6 +114,23 @@ pub struct MsTail<'a> {
     pub mass: (f64, f64),
 }
 
+impl MsTail<'_> {
+    /// What the run header of `n` scans says, in the `place`th controller of the file.
+    fn facts(&self, n: u32, status: u32, place: u32) -> RunFacts {
+        RunFacts {
+            scans: n,
+            events: n,
+            trailers: n,
+            status,
+            largest: 1e9,
+            mass: self.mass,
+            decimals: filter_decimals(self.instrument.name()),
+            times: self.times,
+            device: (Device::Ms, place),
+        }
+    }
+}
+
 /// The writer of one file.
 pub struct RawWriter<W: Write + Seek> {
     w: BufWriter<W>,
@@ -364,17 +381,7 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
             events.extend(event(k));
         }
         let events_at = index + entries.len() as u64;
-        let facts = RunFacts {
-            scans: n,
-            events: n,
-            trailers: n,
-            status: status.1,
-            largest: 1e9,
-            mass: tail.mass,
-            decimals: filter_decimals(tail.instrument.name()),
-            times: tail.times,
-            device: (Device::Ms, f.controllers.len() as u32),
-        };
+        let facts = tail.facts(n, status.1, f.controllers.len() as u32);
         let at = Addresses {
             index,
             data,

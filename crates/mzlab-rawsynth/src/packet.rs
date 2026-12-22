@@ -150,9 +150,15 @@ impl FtPacket {
         if trap {
             return b;
         }
+        self.put_labels(&mut b, labels);
+        b
+    }
+
+    /// The label of each peak, the resolutions of each window, the noise.
+    fn put_labels(&self, b: &mut Vec<u8>, labels: u32) {
         // the label of a peak with no charge and no mark: its number
         for i in 0..labels {
-            put_u32(&mut b, i);
+            put_u32(b, i);
         }
         let mut left = &self.resolutions[..];
         for (i, n) in self.window_peaks().enumerate() {
@@ -164,17 +170,16 @@ impl FtPacket {
             };
             let (own, rest) = left.split_at(n);
             left = rest;
-            put_u32(&mut b, n as u32);
+            put_u32(b, n as u32);
             for &r in own {
-                put_f32(&mut b, r);
+                put_f32(b, r);
             }
         }
         for node in &self.noise {
             for &x in node {
-                put_f32(&mut b, x);
+                put_f32(b, x);
             }
         }
-        b
     }
 
     /// The TIC, the base peak intensity and its m/z, from the centroids of every window (the first of equal peaks).
