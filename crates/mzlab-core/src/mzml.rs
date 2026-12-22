@@ -11,6 +11,7 @@ mod mend;
 mod trace;
 use trace::{finish_chromatogram, trace_points};
 mod peaks;
+mod peaks_mobility;
 #[cfg(test)]
 pub(crate) mod tests_damaged;
 #[cfg(test)]
@@ -125,8 +126,11 @@ pub enum Item {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Mobility {
     pub index: usize,
-    /// One value per peak, only when the array has as many values as the spectrum has peaks.
+    /// One value per point as the file has them, only when the array has as many values as the spectrum has points: per peak of the spectrum, or per
+    /// point of `apart`.
     pub values: Option<Vec<f64>>,
+    /// The m/z and the intensity of each point of the file, when points of equal m/z were added to give the spectrum (`peaks_mobility.rs`).
+    pub apart: Option<(Vec<f64>, Vec<f64>)>,
     pub unit: &'static str,
     /// The mobility of the whole scan (`MS:1002815` or `MS:1002476`) and its unit.
     pub scan: Option<(f64, &'static str)>,

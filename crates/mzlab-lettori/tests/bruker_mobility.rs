@@ -47,25 +47,24 @@ fn every_point_carries_the_mobility_of_its_scan() {
     for (k, (s, m)) in spectra.iter().enumerate() {
         let m = m.as_ref().expect("a mobility");
         let v = m.values.as_ref().expect("one mobility per point");
-        assert_eq!((m.unit, v.len()), ("k0", s.mz.len()), "{}", s.id);
-        assert!(s.mz.windows(2).all(|w| w[0] <= w[1]), "{}: m/z order", s.id);
+        // the points of the file, and the spectrum that opens again: each m/z once
+        let own: Vec<f64> = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
+        let (mz, y) = m.apart.clone().unwrap_or((s.mz.clone(), own.clone()));
+        assert_eq!((m.unit, v.len(), y.len()), ("k0", mz.len(), mz.len()));
+        assert!(mz.windows(2).all(|w| w[0] <= w[1]), "{}: m/z order", s.id);
         // equal m/z follow the ramp, whose mobility falls
         for i in 1..v.len() {
-            if s.mz[i] == s.mz[i - 1] {
+            if mz[i] == mz[i - 1] {
                 assert!(v[i] < v[i - 1], "{}", s.id);
                 repeated += 1;
             }
         }
         let shown = l.scan(0, k).unwrap();
-        let mut added: Vec<(f64, f64)> = Vec::new();
-        for i in 0..s.mz.len() {
-            match added.last_mut() {
-                Some(l) if l.0 == s.mz[i] => l.1 += s.intensity_f64(i),
-                _ => added.push((s.mz[i], s.intensity_f64(i))),
-            }
-        }
-        let want = (0..shown.mz.len()).map(|i| (shown.mz[i], shown.intensity_f64(i)));
-        assert!(added.iter().copied().eq(want), "{}: the sum", s.id);
+        let want: Vec<f64> = (0..shown.mz.len())
+            .map(|i| shown.intensity_f64(i))
+            .collect();
+        assert_eq!((&s.mz, &own), (&shown.mz, &want), "{}: the sum", s.id);
+        assert_eq!(y.iter().sum::<f64>(), want.iter().sum::<f64>());
         let (first, last) = if s.level == 1 {
             assert!(m.scan.is_none(), "a whole frame has no place on the ramp");
             (0.0, 917.0)

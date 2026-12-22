@@ -187,8 +187,13 @@ impl<R: ReadAt> Routes<R> {
         }
         // ion mobility, only for a scan that has it: `mob` per peak (when the file gives an array as long as the peaks), `mob_scan` for the whole scan
         if let Some(m) = mobility {
-            if let Some(v) = m.values.as_ref().filter(|v| v.len() == mz.len()) {
+            // where peaks of one m/z were added the points are many times the peaks: they come only when asked (`mobility=1`), with their own m/z and y
+            let asked = m.apart.is_none() || q.get("mobility") == Some("1");
+            if let Some(v) = m.values.as_ref().filter(|v| asked && v.len() == m.apart.as_ref().map_or(mz.len(), |a| a.0.len())) {
                 o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
+                if let Some((pm, py)) = &m.apart {
+                    o.raw(",\"mob_mz\":").rounded(pm, d).raw(",\"mob_y\":").rounded(py, 1);
+                }
             }
             if let Some((v, u)) = m.scan {
                 o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);

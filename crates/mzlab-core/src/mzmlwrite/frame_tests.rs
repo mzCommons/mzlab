@@ -20,12 +20,16 @@ fn frame() -> Frame {
 }
 
 fn written(sp: &Spectrum, frame: Frame) -> String {
+    written_as(Options::default(), sp, frame)
+}
+
+fn written_as(options: Options, sp: &Spectrum, frame: Frame) -> String {
     let extra = SpectrumExtra {
         frame: Some(frame),
         ..SpectrumExtra::default()
     };
     let mut s = String::new();
-    Encoding::new(Options::default())
+    Encoding::new(options)
         .spettro(0, sp, &extra, &mut s)
         .unwrap();
     s
@@ -47,7 +51,32 @@ fn the_mzml_holds_the_points_of_the_frame_and_their_mobility() {
         _ => {}
     })
     .unwrap();
-    assert_eq!(seen, (3, Some((vec![1.25, 1.5, 0.75], "k0"))));
+    // read back, the spectrum holds each m/z once and the mobility keeps every point
+    assert_eq!(seen, (2, Some((vec![1.25, 1.5, 0.75], "k0"))));
+}
+
+#[test]
+fn the_smallest_choice_codes_the_mobility_too_and_keeps_the_scans_apart() {
+    // two scans of a slow ramp are 3e-4 apart
+    let mut f = frame();
+    f.mobility = vec![1.25, 1.2503, 0.75];
+    let options = Options {
+        numpress: true,
+        ..Options::default()
+    };
+    let text = written_as(options, &added(), f.clone());
+    assert_eq!(text.matches("MS-Numpress short logged float").count(), 2);
+    let mut seen = Vec::new();
+    crate::mzml::parse_one(text.as_bytes(), |it| {
+        if let crate::mzml::Item::Mobility(m) = it {
+            seen = m.values.unwrap_or_default();
+        }
+    })
+    .unwrap();
+    assert_eq!(seen.len(), 3);
+    for (a, b) in seen.iter().zip(&f.mobility) {
+        assert!((a - f64::from(*b)).abs() < 1e-4, "{a} {b}");
+    }
 }
 
 #[test]

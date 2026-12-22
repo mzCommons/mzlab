@@ -51,14 +51,25 @@ impl Encoding {
     /// The arrays of a frame: its m/z and intensities, then the mobility of each point.
     fn frame(&mut self, s: &mut String, f: &Frame) -> Result<()> {
         *s += "<binaryDataArrayList count=\"3\">\n";
-        let res = if self.opz.numpress && f.mz.len() >= 3 {
-            self.array(s, "mz", "mz", Data::Np(Np::Linear, &f.mz))
-                .and_then(|()| self.array(s, "intensity", "counts", Data::NpF32(&f.intensity)))
+        // the short logged floats keep 1/K0 within 1e-4, less than a scan of the ramp
+        let np = self.opz.numpress && f.mz.len() >= 3;
+        let (mz, y, mob) = if np {
+            (
+                Data::Np(Np::Linear, &f.mz),
+                Data::NpF32(&f.intensity),
+                Data::NpF32(&f.mobility),
+            )
         } else {
-            self.array(s, "mz", "mz", Data::F64(&f.mz))
-                .and_then(|()| self.array(s, "intensity", "counts", Data::F32(&f.intensity)))
-        }
-        .and_then(|()| self.array(s, "mobility", "k0", Data::F32(&f.mobility)));
+            (
+                Data::F64(&f.mz),
+                Data::F32(&f.intensity),
+                Data::F32(&f.mobility),
+            )
+        };
+        let res = self
+            .array(s, "mz", "mz", mz)
+            .and_then(|()| self.array(s, "intensity", "counts", y))
+            .and_then(|()| self.array(s, "mobility", "k0", mob));
         *s += "</binaryDataArrayList></spectrum>\n";
         res
     }

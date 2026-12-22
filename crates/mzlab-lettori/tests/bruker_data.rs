@@ -106,8 +106,11 @@ fn points_with_mobility(mzml: impl std::io::BufRead) -> Vec<WithMobility> {
             let m = mob.take();
             let values = m.as_ref().and_then(|m| m.values.clone());
             let v = values.unwrap_or_default();
-            assert_eq!(v.len(), s.mz.len(), "{}: one mobility per point", s.id);
-            let points = (0..v.len()).map(|i| (s.mz[i], s.intensity_f64(i), v[i] as f32));
+            let own = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
+            let apart = m.as_ref().and_then(|m| m.apart.clone());
+            let (mz, y) = apart.unwrap_or((s.mz.clone(), own));
+            assert_eq!(v.len(), mz.len(), "{}: one mobility per point", s.id);
+            let points = (0..v.len()).map(|i| (mz[i], y[i], v[i] as f32));
             out.push((points.collect(), m.and_then(|m| m.scan).map(|x| x.0)));
         }
         _ => {}

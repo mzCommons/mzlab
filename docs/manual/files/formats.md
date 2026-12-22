@@ -9,7 +9,7 @@
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, DAD, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF); the mzML keeps the ion mobility of every timsTOF point | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Bruker `.baf` and `.yep`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
