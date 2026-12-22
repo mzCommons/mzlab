@@ -86,6 +86,17 @@ try:
             c = cli("peak", "table", *files, "--windows", w, "--times", tm, "--columns", "ionratio", "--roles", roles)
             need(st["csv"] == c, "the table is the bytes of mzlab-cli peak table: " + str([(a, b) for a, b in zip(st["csv"].split("\n"), c.split("\n")) if a != b][:2]))
         step("the table is the bytes of mzlab-cli peak table --columns ionratio --roles", parity)
+        def restore_ratio():
+            before = pg.evaluate("MANINT.state().csv")
+            need("ion_ratio_ref" in before and "ion_ratio_tol" in before and "fail" in before, "missing failing control")
+            pg.evaluate("uiSave(true)")
+            pg.reload()
+            wait_for_js(pg, "window.qqReady && E.files.length === 4 && window.MANINT && MANINT.state().csv.split('\\n').length >= 9", timeout=60000)
+            need(pg.locator('#manint input[data-opt=ir]').is_checked(), "ion ratio switched off after reopening")
+            need(pg.evaluate("MANINT.state().csv") == before, "reopening changed the exported table")
+            verdicts()
+            verdicts40()
+        step("saved ion ratio, reference, tolerances and verdicts survive a reload byte for byte", restore_ratio)
         def concentration():
             # the amount of the standards of the sample table: in the card and in its Excel sheet, not in the engine's CSV
             conc = pg.evaluate("I18N.t('canali.manint.h.conc')")
