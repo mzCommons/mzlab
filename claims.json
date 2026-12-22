@@ -1,17 +1,1 @@
-{
-  "FLOW-QUALITY": {
-    "branch": "claude/project-thread-23t7k2",
-    "checkout": "3bdc70ef04274f62bcc6abbd2d6b7ed1",
-    "created": 1797911162,
-    "expires": 1797939962,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-quality.md",
-      "tests/test_bench_flow.py",
-      "tools/bench/dilution_quality.py",
-      "tools/bench/masscube_quality.py"
-    ],
-    "seen": 1797911162
-  }
-}
+{}
