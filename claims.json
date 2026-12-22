@@ -394,6 +394,7 @@
   },
   "TIMS-K0-MZML": {
     "branch": "claude/timstof-mobility",
+    "checkout": "e3f57e525bec451bbbe94f0dd4329996",
     "created": 1797967344,
     "expires": 1797974544,
     "lease": 7200,
