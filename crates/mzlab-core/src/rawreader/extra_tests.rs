@@ -185,6 +185,7 @@ fn the_scan_terms_are_those_msconvert_writes() {
         Some(2),
         Some(12.5),
         Some(-45.0),
+        Some(15.0),
     ));
     assert_eq!(
         all,
@@ -193,11 +194,12 @@ fn the_scan_terms_are_those_msconvert_writes() {
             ("MS:1000616".into(), "3".into()),
             ("MS:1000927".into(), "12.5".into()),
             ("MS:1001581".into(), "-45".into()),
+            ("MS:1001879".into(), "15".into()),
         ]
     );
     // an ion-trap scan has no resolving power; an index without the event number, or a scan without an event, has no preset configuration
-    assert!(accs(super::scan_terms(Some(0), Some(u16::MAX), None, None)).is_empty());
-    assert!(accs(super::scan_terms(None, None, None, None)).is_empty());
+    assert!(accs(super::scan_terms(Some(0), Some(u16::MAX), None, None, None)).is_empty());
+    assert!(accs(super::scan_terms(None, None, None, None, None)).is_empty());
 }
 
 #[test]

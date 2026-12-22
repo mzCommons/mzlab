@@ -24,6 +24,9 @@ pub struct Trace {
     pub inten: Vec<f64>,
     /// Summed intensity of the peaks in the window.
     pub sum: Vec<f64>,
+    /// RT of the MS1 scans just before and just after each one (its own at the ends of the run and of the RT window). A scan with nothing over the
+    /// intensity floor has no entry in the trace, so the entry before may be minutes away.
+    pub beside: Vec<(f64, f64)>,
 }
 
 /// What one index gave.
@@ -104,11 +107,19 @@ fn trace_of<R: ReadAt>(
             .iter()
             .position(|q| q.0 != peaks[i].0)
             .map_or(peaks.len(), |k| i + k);
-        let scan_rt = rt.get(peaks[i].0 as usize).copied().unwrap_or(f64::NAN);
-        let inside = reference
-            .window
-            .is_none_or(|(w0, w1)| scan_rt >= w0 && scan_rt <= w1);
-        if inside && scan_rt.is_finite() {
+        let at = peaks[i].0 as usize;
+        let scan_rt = rt.get(at).copied().unwrap_or(f64::NAN);
+        let inside = |x: f64| {
+            let window = reference.window;
+            x.is_finite() && window.is_none_or(|(w0, w1)| x >= w0 && x <= w1)
+        };
+        if inside(scan_rt) {
+            let beside = |k: Option<usize>| {
+                let x = k.and_then(|k| rt.get(k)).copied();
+                x.filter(|&x| inside(x)).unwrap_or(scan_rt)
+            };
+            t.beside
+                .push((beside(at.checked_sub(1)), beside(Some(at + 1))));
             t.rt.push(scan_rt);
             t.mz.push(peaks[i].1);
             t.inten.push(peaks[i].2);

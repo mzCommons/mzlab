@@ -290,6 +290,10 @@ fn filter_tail_params() -> Vec<Param> {
             .default_num(0.1)
             .unit("min")
             .doc("RT distance under which two rows may be duplicates; used with the duplicate m/z window only"),
+        Param::choice("order", "Row order", &["table", "evidence"])
+            .default_str("table")
+            .doc("table keeps the order of the table; evidence puts the rows detected in two or more files first and the ones detected in one file at the end, the highest first in both; no row is removed, and a table of one file keeps its order")
+            .tip("With evidence, the rows detected in one file go to the end and none is removed."),
         Param::boolean("require_ms2", "Require MS2").doc("An MS2 is linked to the peak; left empty, the rule is off"),
         Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd", "istd_nearest", "istd_windows", "istd_propose"])
             .default_str("none")
