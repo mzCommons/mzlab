@@ -89,7 +89,7 @@ mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | string | CSV id,conc |
+| `--standards` | string | CSV id,conc or file names |
 | `--rt-tol` | string | RT window, min |
 | `--out` | path | output file |
 
@@ -111,7 +111,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc |
+| `--standards` | path | CSV id,conc or file names |
 | `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |

@@ -122,3 +122,23 @@ fn a_summary_answer_stays_under_the_cap_and_says_when_it_was_cut() {
     // a small document is not cut and carries no note
     assert!(!text_of(&call(&mut s, "ion_mz", "{}")).contains("truncated"));
 }
+
+/// `spectrum match --spectrum FILE` takes no argument, so the schema must not ask for one; `quant ion-ratio` names files, not a CSV, in `--standards` (the shared help says both).
+#[test]
+fn a_command_with_a_form_without_arguments_does_not_require_them() {
+    let m = tool("spectrum_match");
+    let args = m.get("properties").and_then(|p| p.get("args")).unwrap();
+    assert!(args.get("minItems").is_none());
+    assert!(!m
+        .get("required")
+        .unwrap()
+        .arr()
+        .iter()
+        .any(|r| r.str() == Some("args")));
+    let std = flag(&tool("quant_ion-ratio"), "standards");
+    assert!(std
+        .get("description")
+        .and_then(Value::str)
+        .unwrap()
+        .contains("file names"));
+}

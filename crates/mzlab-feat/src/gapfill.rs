@@ -14,7 +14,10 @@ use crate::trace::Params;
 use crate::trace_base::{reserve, SLAB_PEAKS};
 
 mod own;
-use own::{own_apex, Rival, Rivals};
+use own::own_apex;
+#[cfg(feature = "untargeted")]
+pub(crate) use own::Rival;
+pub(crate) use own::Rivals;
 
 /// Parameters of the integration (defaults of `fill_gaps` and `trace_area`).
 #[derive(Clone, Copy)]
