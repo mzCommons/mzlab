@@ -27,6 +27,23 @@
     ],
     "seen": 1797981152
   },
+  "DIA-PSEUDO-LOCK": {
+    "branch": "claude/dia-pseudo-lock",
+    "created": 1797981244,
+    "expires": 1797995644,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/lockmass.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "crates/mzlab-feat/src/flow_ms2.rs",
+      "crates/mzlab-feat/src/flow_src.rs",
+      "crates/mzlab-feat/tests/dia_pseudo.rs",
+      "crates/mzlab-feat/tests/dia_pseudo_lock.rs"
+    ],
+    "seen": 1797981244
+  },
   "EI-MASSBANK-RI": {
     "branch": "claude/massbank-retention-index",
     "checkout": "563708cca3984ee6a49de77b38364e73",
