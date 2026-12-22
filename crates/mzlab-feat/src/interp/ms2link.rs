@@ -184,7 +184,7 @@ pub fn fill_purity_with<R: ReadAt>(
     asks.sortc_by(|a, b| a.0.total_cmp(&b.0));
     let charge: Vec<u32> = scans
         .iter()
-        .map(|s| ix.scans.get(s.scan as usize).and_then(|x| x.charge))
+        .map(|s| ix.scans.get(s.scan).and_then(|x| x.charge))
         .map(|z| {
             z.map_or(1, |z| {
                 u32::try_from(z.unsigned_abs().clamp(1, 100)).unwrap_or(1)
