@@ -28,5 +28,17 @@
       "crates/mzlab-lib/tests/matchres_flags.rs"
     ],
     "seen": 1797951889
+  },
+  "TARGET-ROLE-TEXT": {
+    "branch": "claude/target-role-text",
+    "created": 1797953580,
+    "expires": 1797964380,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/quant_targets_cli.rs",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ],
+    "seen": 1797953580
   }
 }
