@@ -183,11 +183,72 @@ def follow_up(actions, resolved):
     return {name: len(set(ids) - resolved) for name, ids, feasible in actions if feasible}
 
 
-def reference_examples():
-    # Independent examples for the remaining adapters.
-    return dict(paired=paired({"a": 0, "b": 4, "c": None, "d": 3}, {"c": 5, "b": 2, "a": 2}),
-                emerging=emerging([None, False, True, True]),
-                follow_up=follow_up([("blank", ["a", "a", "b"], True), ("repeat", ["c"], False)], {"b"}))
+def paired_case(shuffle, incomplete):
+    files = [f for f in fixture(2, False, False) if f["role"] == "sample"]
+    for i, f in enumerate(files):
+        s = f["sample"]
+        f["id"] = s["sample_id"] = f"unit{i}"
+        f["uid"] = hashlib.sha256(f"file_uid/1\0{s['file']}\0{f['id']}".encode()).hexdigest()[:20]
+        s["extra"]["aliquot"] = f["id"]
+        s["group"] = "before" if i % 2 == 0 else "after"
+        s["extra"]["pair"] = str(i // 2)
+        s["reinjection"] = f["repeat"] = False
+        f["x"] = [0, 2, 4, 2 if incomplete else 6, 5, None if incomplete else 9, 9][i]
+        f["y"] = [3, 3, 4, 5, 1, 1, 7][i]
+    if shuffle:
+        random.Random(37).shuffle(files)
+    data = request(files, False)
+    data["reports"] = {"paired": dict(reference="before", treatment="after")}
+    return data
+
+
+def plan_case(shuffle, empty):
+    data = request(fixture(2, False, shuffle), False)
+    a, b = [dict(row_uid=k, question="blank") for k in "xy"]
+
+    def action(name, cost, covers, mode="dda"):
+        return dict(id=name, cost=cost, action="blank", covers=covers, mode=mode, stock="vial")
+
+    choices = [action("b", 1, [a]), action("a", 3, [a, a, b]), action("z", 2, [a, b]),
+               action("wrong", 0, [b], "dia")]
+    data["reports"] = {"follow_up": dict(mode="dda", questions=[a, b, a],
+                                        aliquots=[dict(id="vial", count=0 if empty else 1)],
+                                        candidates=choices[::-1] if shuffle else choices)}
+    return data
+
+
+def paired_check(cli, shuffle, incomplete):
+    node = run(cli, paired_case(shuffle, incomplete))["paired"]
+    if node.get("payload") is None:
+        return None if node["status"] != "failed" else False
+    rows = {r["row_uid"]: r for r in node["payload"]["rows"]}
+    r = rows["x"]
+    differences = [2, -2] if incomplete else [2, 2, 4]
+    # Two-sided sign test. The second feature has one increase and two ties.
+    p = 1.0 if incomplete else 2 / 2 ** len(differences)
+    expected = [len(differences), 4 - len(differences), mean(differences),
+                stdev(differences) / math.sqrt(len(differences)), p, min(1., 2 * p)]
+    ratios = [v["ratio"] for v in sorted(r["pairs"], key=lambda v: v["pair"]) if not v["exclusion"]]
+    return (same(expected, [r[k] for k in ("n", "unpaired", "mean_difference", "se", "p", "q")])
+            and same([None, 0.5] if incomplete else [None, 1.5, 1.8], ratios)
+            and rows["y"]["ties"] == 2 and rows["y"]["q"] == 1)
+
+
+def plan_check(cli, shuffle, empty):
+    node = run(cli, plan_case(shuffle, empty))["follow_up"]
+    if node.get("payload") is None:
+        return None if node["status"] != "failed" else False
+    p = node["payload"]
+    rejected = {r["id"]: r["reason"] for r in p["rejected"]}
+    if not p["review_required"] or rejected.get("wrong") != "incompatible_mode":
+        return False
+    if empty:
+        return (not p["ranked"] and len(p["uncovered"]) == 2
+                and all(rejected.get(k) == "no_aliquot" for k in "abz"))
+    # Both a and z cover two distinct questions. The cheaper one wins.
+    return (not p["uncovered"] and len(p["ranked"]) == 1 and p["ranked"][0]["id"] == "z"
+            and sorted(q["row_uid"] for q in p["ranked"][0]["new_questions"]) == ["x", "y"]
+            and all(rejected.get(k) == "no_new_question" for k in "ab"))
 
 
 def reference(files, excluded):
@@ -264,7 +325,6 @@ def main():
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--allow-pending", action="store_true")
     args = parser.parse_args()
-    print("Reference only, pending adapters:", reference_examples())
     pending = set(IDS)
     errors = checks = 0
     missing = set()
@@ -285,21 +345,22 @@ def main():
             if not same(expected, value):
                 errors += 1
                 print(k, dict(blank=blank, zero=zero, shuffled=shuffled), "expected", expected, "got", value)
-    for shuffled in (False, True):
-        for incomplete in (False, True):
-            try:
-                ok = profile_check(args.cli.resolve(), shuffled, incomplete)
-            except (KeyError, TypeError, ValueError, IndexError) as exc:
-                print("fingerprint invalid payload", repr(exc))
-                ok = False
-            if ok is None:
-                missing.add("fingerprint")
-                continue
-            pending.discard("fingerprint")
-            checks += 1
-            if not ok:
-                errors += 1
-                print("fingerprint mismatch", dict(shuffled=shuffled, incomplete=incomplete))
+    for name, check in [("fingerprint", profile_check), ("paired", paired_check), ("follow_up", plan_check)]:
+        for shuffled in (False, True):
+            for incomplete in (False, True):
+                try:
+                    ok = check(args.cli.resolve(), shuffled, incomplete)
+                except (KeyError, TypeError, ValueError, IndexError) as exc:
+                    print(name, "invalid payload", repr(exc))
+                    ok = False
+                if ok is None:
+                    missing.add(name)
+                    continue
+                pending.discard(name)
+                checks += 1
+                if not ok:
+                    errors += 1
+                    print(name, "mismatch", dict(shuffled=shuffled, incomplete=incomplete))
     pending.update(missing)
     print(checks, "checks,", errors, "differences. Pending:", sorted(pending))
     return int(bool(errors or (pending and not args.allow_pending)))
