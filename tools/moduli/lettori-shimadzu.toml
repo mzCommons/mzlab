@@ -6,4 +6,4 @@ wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 385024
 misura = 369021
-nota = "zlib-rs +30 KB, measured rounded to 256 B"
+nota = "with the Q-TOF reader 395,862 B locally (before it 378,349 B), inside the 5 % tolerance"

@@ -162,3 +162,54 @@ fn a_cut_table_of_energies_or_names_is_told() {
     );
     assert_eq!(l.losses(0).unwrap(), Losses::complete(0));
 }
+
+/// `_FUNC001.EE` of two channels as MassLynx writes it (cone voltage and collision energy, `i16`).
+fn energies(ce: [i16; 2]) -> Vec<u8> {
+    let mut b = vec![0u8; 32];
+    for (at, v) in [(0, 128u16), (4, 4), (6, 2)] {
+        b[at..at + 2].copy_from_slice(&v.to_le_bytes());
+    }
+    for (code, offset, name) in [(110u16, 0u16, "Cone Voltage"), (111, 2, "Collision Energy")] {
+        let mut d = vec![0u8; 48];
+        d[0..2].copy_from_slice(&code.to_le_bytes());
+        d[2..4].copy_from_slice(&1u16.to_le_bytes());
+        d[4..6].copy_from_slice(&offset.to_le_bytes());
+        d[6..6 + name.len()].copy_from_slice(name.as_bytes());
+        b.extend(d);
+    }
+    for v in ce {
+        b.extend(30i16.to_le_bytes());
+        b.extend(v.to_le_bytes());
+    }
+    b
+}
+
+#[test]
+fn a_damaged_energy_is_told_and_not_shown() {
+    let told = "_FUNC001.EE holds the energies of";
+    let run = |ee: Vec<u8>| {
+        let mut f = mrm_only();
+        f.push(("_FUNC001.EE".into(), ee));
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+        let ids: Vec<String> = l
+            .chromatograms(0)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        (ids.join("\n"), l.method(0).unwrap())
+    };
+    let (ids, doc) = run(energies([15, 22]));
+    assert!(ids.contains("ce=15") && ids.contains("ce=22"), "{ids}");
+    assert!(!doc.contains(told), "{doc}");
+    // a byte that makes the energy of the second channel one that no instrument sets
+    let (ids, doc) = run(energies([15, 0x5a16]));
+    assert!(ids.contains("ce=15") && !ids.contains("ce=23"), "{ids}");
+    assert!(doc.contains(&format!("{told} 1 of 2 channels")), "{doc}");
+    // a byte in the name of the column: no energy can be read
+    let mut b = energies([15, 22]);
+    b[32 + 48 + 8] ^= 0x20;
+    let (ids, doc) = run(b);
+    assert!(!ids.contains("ce="), "{ids}");
+    assert!(doc.contains(&format!("{told} 0 of 2 channels")), "{doc}");
+}

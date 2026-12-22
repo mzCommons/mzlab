@@ -16,10 +16,6 @@ pub fn round_to(x: f64, nd: i32) -> f64 {
 }
 
 const ION_H: f64 = mzlab_core::elements::PROTON;
-const LOSS_H2O: f64 = 18.010564684;
-const LOSS_CO: f64 = 27.994914622;
-const LOSS_CO2: f64 = 43.989829244;
-const LOSS_NH3: f64 = 17.026549101;
 
 /// A peak matched by an ion form of a fragment.
 #[derive(Clone, Debug, PartialEq)]
@@ -82,53 +78,53 @@ impl Fragmentation {
     }
 }
 
-fn variants(
-    f_str: &str,
-    mass: f64,
-    ion_delta: f64,
-) -> Vec<(&'static str, String, f64, &'static str)> {
-    let mut v: Vec<(&'static str, String, f64, &'static str)> = vec![
-        ("ion", f_str.to_string(), mass + ion_delta, ""),
-        ("radical", f_str.to_string(), mass, "(radical)"),
-    ];
-    let has = |c: &str| f_str.contains(c);
-    if has("O") {
-        v.push((
-            "-H2O",
-            format!("{f_str}-H2O"),
-            mass + ion_delta - LOSS_H2O,
-            "-H2O",
-        ));
-        v.push((
-            "-2H2O",
-            format!("{f_str}-2H2O"),
-            mass + ion_delta - 2.0 * LOSS_H2O,
-            "-2H2O",
-        ));
+/// The losses tried on a piece: name, and what it takes away.
+const LOSSES: [(&str, &[(&str, u64)]); 5] = [
+    ("-H2O", &[("H", 2), ("O", 1)]),
+    ("-2H2O", &[("H", 4), ("O", 2)]),
+    ("-CO", &[("C", 1), ("O", 1)]),
+    ("-CO2", &[("C", 1), ("O", 2)]),
+    ("-NH3", &[("N", 1), ("H", 3)]),
+];
+
+/// The ion forms of a piece as (form, formula, m/z, loss). `f` is the neutral piece, closed with H where the bond was cut; `cut` is false for the
+/// uncut molecule. A loss is tried when the ion holds its atoms. A piece without hydrogens has no deprotonated ion.
+fn variants(f: &Formula, pol: &str, cut: bool) -> Vec<(&'static str, String, f64, &'static str)> {
+    let (f_str, mass) = (elements::fmt(f), elements::mass(f));
+    let z = if pol == "POS" { 1.0 } else { -1.0 };
+    let ion = mass + z * ION_H;
+    let count = |e: &str| f.iter().find(|x| x.0 == e).map_or(0, |x| x.1);
+    let h = count("H");
+    // without a hydrogen there is nothing to deprotonate: no such ion and none of its losses
+    let has_ion = z > 0.0 || h > 0;
+    let mut v = Vec::new();
+    if has_ion {
+        v.push(("ion", f_str.clone(), ion, ""));
     }
-    if has("C") && has("O") {
-        v.push((
-            "-CO",
-            format!("{f_str}-CO"),
-            mass + ion_delta - LOSS_CO,
-            "-CO",
-        ));
+    // one electron less (positive) or more (negative) than the neutral
+    let radical = mass - z * elements::ELECTRON;
+    v.push(("radical", f_str.clone(), radical, "(radical)"));
+    if cut && pol == "POS" && h > 0 {
+        // the bond breaks and the piece keeps the charge (R+, a benzyl cation): no hydrogen comes in its place
+        let mut r = f.clone();
+        for x in r.iter_mut().filter(|x| x.0 == "H") {
+            x.1 -= 1;
+        }
+        r.retain(|x| x.1 > 0);
+        let mz = elements::mass(&r) - elements::ELECTRON;
+        v.push(("cation", elements::fmt(&r), mz, ""));
     }
-    if f_str.matches('O').count() >= 2 && has("C") {
-        v.push((
-            "-CO2",
-            format!("{f_str}-CO2"),
-            mass + ion_delta - LOSS_CO2,
-            "-CO2",
-        ));
-    }
-    if has("N") {
-        v.push((
-            "-NH3",
-            format!("{f_str}-NH3"),
-            mass + ion_delta - LOSS_NH3,
-            "-NH3",
-        ));
+    // the hydrogens of the ion: one more or one less than the neutral
+    let ion_h = if z > 0.0 { h + 1 } else { h.saturating_sub(1) };
+    for (name, parts) in LOSSES.into_iter().filter(|_| has_ion) {
+        let holds = |x: &(&str, u64)| x.1 <= if x.0 == "H" { ion_h } else { count(x.0) };
+        if parts.iter().all(holds) {
+            let lost: f64 = parts
+                .iter()
+                .map(|(e, n)| elements::mass_of(e).unwrap_or(0.0) * *n as f64)
+                .sum();
+            v.push((name, format!("{f_str}{name}"), ion - lost, name));
+        }
     }
     v
 }
@@ -158,7 +154,9 @@ fn main_piece(smiles: &str) -> Option<(Mol, String)> {
 struct Ctx<'a> {
     peaks: &'a [f64],
     ppm_tol: f64,
-    ion_delta: f64,
+    pol: &'a str,
+    /// False for the uncut molecule.
+    cut: bool,
 }
 
 fn side_of(
@@ -183,7 +181,7 @@ fn match_formula(
     let mass = elements::mass(&f);
     let atoms: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
     let mut matches = Vec::new();
-    for (var, v_formula, mz_th, loss) in variants(&f_str, mass, ctx.ion_delta) {
+    for (var, v_formula, mz_th, loss) in variants(&f, ctx.pol, ctx.cut) {
         for &p in ctx.peaks {
             let ppm = (p - mz_th) / mz_th * 1e6;
             if ppm.abs() > ctx.ppm_tol {
@@ -229,7 +227,8 @@ pub fn whole_molecule(m: &Mol, pol: &str, exp_peaks: &[f64], ppm_tol: f64) -> Fr
     let ctx = Ctx {
         peaks: exp_peaks,
         ppm_tol,
-        ion_delta: if pol == "POS" { ION_H } else { -ION_H },
+        pol,
+        cut: false,
     };
     match_formula(m.formula_of(&keep), &keep, &ctx, "", &mut Vec::new())
 }
@@ -261,7 +260,8 @@ pub fn fragment_molecule(
     let ctx = Ctx {
         peaks: &peaks,
         ppm_tol,
-        ion_delta: if pol == "POS" { ION_H } else { -ION_H },
+        pol,
+        cut: true,
     };
     let mut out = Fragmentation::default();
     for k in breakable {
@@ -286,3 +286,7 @@ pub fn fragment_molecule(
         .sortc_by(|x, y| x.peak.partial_cmp(&y.peak).unwrap());
     Ok(out)
 }
+
+#[cfg(test)]
+#[path = "fragmenter_tests.rs"]
+mod tests;

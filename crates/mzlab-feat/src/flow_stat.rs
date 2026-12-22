@@ -1,6 +1,6 @@
 //! The texts of `table.stats@1` (`stat/1`: Welch, ANOVA, BH), `table.pca@1` (the answer of the PCA engine `api/stat/pca`) and `table.kmd@1` (Kendrick mass defect
 //! and series). Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call them, so they write the same bytes.
-//! Columns are matched to the samples file by name, else by SHA-256 (`samples::columns`).
+//! Columns are matched to the samples file by SHA-256, else by name (`samples::columns`).
 
 use crate::aligned::{Aligned, CELL_NA};
 use crate::samples::{columns, samples_of, Sample};
@@ -69,7 +69,7 @@ pub fn stats_text(
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badStatInput"));
     }
-    let cols = columns(&inputs, &samples_of(samples)?);
+    let cols = columns(&inputs, &samples_of(samples)?)?;
     let design = design::from_json(design)?;
     let mean = reinjections_mean(params)?;
     let mut lay = layout_with(&cols, &design, mean);
@@ -232,7 +232,7 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badStatInput"));
     }
-    let cols = columns(&inputs, &samples_of(samples)?);
+    let cols = columns(&inputs, &samples_of(samples)?)?;
     let mean = reinjections_mean(params)?;
     let bases = reinjection_bases(&cols);
     // a re-injection is no sample of its own: left out, or folded into its first injection (`mean`)

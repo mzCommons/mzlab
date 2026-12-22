@@ -141,6 +141,7 @@
         const doc = await attribution(F, g.table.file, plans.find(p => p.id === g.group).samples, annot);
         if (!host.isConnected) return;
         table(host, doc, annot);
+        U.reportPicker(host, { doc, group, samples: plans.find(p => p.id === g.group)?.samples, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
   }

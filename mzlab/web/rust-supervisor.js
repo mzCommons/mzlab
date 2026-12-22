@@ -3,9 +3,13 @@
 
 // The .wasm of the engine compiled once per page: `compileOnce(url)()` gives the same promise of a WebAssembly.Module every time, from every caller that asks for the same `url.href`
 // (null when it cannot be compiled here: the worker then compiles it by itself). A failure drops the entry, so the next call tries again.
+// On WebKit (Safari, every browser of iPadOS) nothing is shared: always null, so each worker compiles its own module. Workers on one module share its compiled functions, and WebKit
+// sometimes ends the page while it installs the faster version of one (#6893).
+export const SHARES_MODULE = !/AppleWebKit(?!.*Chrom)/.test((typeof navigator !== "undefined" && navigator.userAgent) || "");
 const compiled = /** @type {Map<string, Promise<WebAssembly.Module | null>>} */ (new Map());
 export function compileOnce(/** @type {URL} */ url) {
   const key = url.href;
+  if (!SHARES_MODULE) return () => Promise.resolve(null);
   return () => {
     let p = compiled.get(key);
     if (!p) {

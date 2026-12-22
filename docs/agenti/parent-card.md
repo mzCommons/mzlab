@@ -43,7 +43,7 @@ Schema `docs/schemi/parent-1.json`.
   (`nativeSamples`, the engine's `native_samples`) in "Sample"; a choice reads that sample's scan, then keeps it. Fixture case `ms2_vendor_sample`.
   Tests: `tests/test_parent_ms2_vendor_wasm.py` (`.wasm` = CLI: wiff samples 1 and 2, `.D`, `.raw`), `crates/mzlab-desktop/tests/parent_ms2_vendor.rs` (app), step `ms2_vendor` of `tests_e2e/e2e_flow_parent_card.py`.
 
-Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan", "sample"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: isotope-labelled formulas are outside the adduct table, exit 1); exit codes in the `mol parent --help` text.
+Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan", "sample"}}`, only `spec` required; or `card` (a stored `parent/1`) in place of `spec` and `db`. The CLI hashes `--ms2 FILE` (SHA-256, file name kept, the file is not read otherwise) and needs `--scan` with it. Errors `err.parent.request|adduct|rt|ms2|formula` (formula: an element outside the adduct table, exit 1; a labelled atom, `13C` or D, counts with its own mass in adducts and pattern); exit codes in the `mol parent --help` text.
 
 - **BioTransformer input**: the card's row "BioTransformer" downloads the input file of `mol biot` (`biotransformer.md`).
 
