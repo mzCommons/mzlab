@@ -34,10 +34,11 @@ fn word(lock: bool) -> &'static str {
     }
 }
 
-/// The Waters function of a native id (`function=2 process=0 scan=1`).
+/// The Waters function of a native id (`function=2 process=0 scan=1`), without leading zeros, as `parse` keeps it.
 pub(crate) fn of_native(native: &str) -> Option<&str> {
     let f = native.strip_prefix("function=")?.split(' ').next()?;
-    (!f.is_empty() && f.bytes().all(|b| b.is_ascii_digit())).then_some(f)
+    let n = f.trim_start_matches('0');
+    (!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).then_some(n)
 }
 
 /// Reads `[FILE:]N=lock|ms2`, several separated by commas (a comma inside a file name stays in the name).

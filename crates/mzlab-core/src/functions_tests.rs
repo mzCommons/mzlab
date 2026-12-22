@@ -45,7 +45,10 @@ impl std::io::Seek for Mem {
 }
 
 fn index(w: Waters) -> Vec<u8> {
-    let mut data = w.mzml();
+    index_of(w.mzml())
+}
+
+fn index_of(mut data: Vec<u8>) -> Vec<u8> {
     let n = data.len() as u64;
     let p = crate::upload::prepare(&mut data, n, "w.mzML").unwrap();
     crate::mzidx::build_mzml_to_vec(&p.table, &data, 64 << 20)
@@ -82,6 +85,18 @@ fn a_lock_mass_goes_back_to_the_spectra_of_the_sample() {
     assert_eq!((locks(&auto), locks(&fixed)), (3, 0));
     assert_eq!(mode(&auto).unwrap().0, LOCK);
     assert_eq!(mode(&fixed).unwrap().0, "DIA");
+}
+
+#[test]
+fn a_function_written_with_a_leading_zero_is_found() {
+    let xml = String::from_utf8(LOCKED.mzml()).unwrap();
+    let zero = xml.replace("function=2 ", "function=02 ");
+    assert_ne!(zero, xml);
+    let idx = index_of(zero.into_bytes());
+    assert_eq!(locks(&idx), 3);
+    for text in ["02=ms2", "2=ms2"] {
+        assert_eq!(locks(&corrected(&idx, text).unwrap()), 0, "{text}");
+    }
 }
 
 #[test]
