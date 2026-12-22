@@ -1,10 +1,6 @@
-// @ts-strict TPMINE-PRIVATE  Pipeline of mzFinder in the browser: the Web Workers that run the feature engine (crates/mzlab-feat-wasm, two .wasm of their own: `feat` = detection and
-// alignment, `proofs` = hypotheses and graph of the proofs) and the supervisor that drives them. One file, two roles:   - imported by the page as a module (from a Blob URL, like the other files of mzFinder): `createFeatPool(...)` is the supervisor;
-//   - started as a module Worker (the same URL): the worker below. It reads the .mzidx files with OPFS synchronous handles (`createSyncAccessHandle`: the only reads the
-//     .wasm can do while it runs, no SharedArrayBuffer) and hands the page byte arrays that are transferred, never views on the memory of the .wasm.
-// One worker = one file at a time (detection) or one series (alignment, hypotheses, proofs: sequential, in the same worker); at most min(cores - 1, 4) workers (2 on iPad);
-// the .wasm of each works within the budget of its step (`budgetMb`, shared by the steps that run at once: `shareOf`). A worker that dies (a trap of the .wasm, out of memory, a crash) is terminated and replaced, the job runs again once
-// and the page is told (`notify`); a second death rejects the job. The OPFS files written here have the name of a finished file only when complete (written as `.part`).
+// @ts-strict TPMINE-PRIVATE  mzFinder supervisor (createFeatPool) and module worker share this URL.
+// Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
+// across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
@@ -342,31 +338,23 @@ let hypo = null, scratch = new Uint8Array(1 << 16); const blobReader = blobs => 
 async function dirOf(parts, create) {
   let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d;
 }
-// Reserve the whole set at dispatch. Sorted acquisition also protects readers in different pools.
-// Keep the caller's order (and repeated indexes) for the WASM file numbers.
+// Reserve the set atomically and open it in order. Keep the original file numbers for WASM.
 const indexPath = path => path.split("/").filter(Boolean).join("/");
 const indexPaths = paths => [...new Set((Array.isArray(paths) ? paths : [paths]).filter(Boolean).map(indexPath))].sort();
-async function readHandle(fh) {
-  try { return await fh.createSyncAccessHandle({ mode: "read-only" }); }
-  catch (e) {
-    if (e.name !== "TypeError" && e.name !== "NotSupportedError") throw e;
-    return fh.createSyncAccessHandle();
-  }
-}
 async function openSync(path) {
   const parts = path.split("/").filter(Boolean), name = parts.pop(), fh = await (await dirOf(parts, false)).getFileHandle(name);
+  let shared = true;
   for (let i = 0; ; i++) {   // a handle of a worker that has just died, or the Data tab's read lease (parked after 2 s idle, re-armed once: up to ~4 s), is released later; WebKit calls a taken file InvalidStateError
-    try { const h = await readHandle(fh); return { h, size: h.getSize() }; }
-    catch (e) { if (i >= 120 || !/^(NoModificationAllowed|InvalidState)Error$/.test(e.name)) throw e; await new Promise(r => setTimeout(r, 50)); }
+    try { const h = await (shared ? (/** @type {FileSystemFileHandle & {createSyncAccessHandle(options: {mode: "read-only"}): Promise<FileSystemSyncAccessHandle>}} */ (fh)).createSyncAccessHandle({ mode: "read-only" }) : fh.createSyncAccessHandle()); return { h, size: h.getSize() }; }
+    catch (e) { if (shared && /^(TypeError|NotSupportedError)$/.test(e.name)) { shared = false; continue; }
+      if (i >= 120 || !/^(NoModificationAllowed|InvalidState)Error$/.test(e.name)) throw e; await new Promise(r => setTimeout(r, 50)); }
   }
 }
-// the readers of a list of files: read(k, offset, length) -> Uint8Array (a view of a buffer that is reused: the .wasm copies it at once)
 async function openAll(paths) {
-  const hs = [];
   const handles = new Map();
   try { for (const path of indexPaths(paths)) handles.set(path, await openSync(path)); }
   catch (e) { for (const x of handles.values()) x.h.close(); throw e; }
-  for (const path of paths) hs.push(handles.get(indexPath(path)));
+  const hs = paths.map(path => handles.get(indexPath(path)));
   const read = (k, off, len) => {
     if (scratch.length < len) scratch = new Uint8Array(Math.max(len, scratch.length * 2));
     const out = scratch.subarray(0, len);
@@ -375,9 +363,7 @@ async function openAll(paths) {
   };
   return { read, h: hs[0]?.h, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of handles.values()) { try { x.h.close(); } catch (_) { /* closed */ } } } };
 }
-// one file of a step that goes over it several times (detection and preview: up to seven passes): the first read takes the whole index, so the other passes do not
-// go back to OPFS (each read is a round trip); an index over `holdMb` (`holdOf`) is read as asked, and so
-// is one the memory cannot hold. Freed on close.
+// Cache an index for repeated passes when it fits the budget and memory.
 async function openHeld(path, holdMb) {
   const f = await openAll([path]), size = f.sizes[0];
   let held = /** @type {Uint8Array | null} */ (null), plain = size > (holdMb || 0) * 1048576;
