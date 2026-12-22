@@ -111,14 +111,8 @@ fn an_unreadable_file_is_left_out_and_the_others_are_planned() {
     std::fs::create_dir_all(&dir).unwrap();
     let junk = dir.join("junk.mzML");
     std::fs::write(&junk, b"not a file of any reader").unwrap();
-    let good = std::fs::read_dir(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../mzlab/web/esempi"
-    ))
-    .unwrap()
-    .filter_map(|e| e.ok().map(|e| e.path()))
-    .find(|p| p.extension().is_some_and(|e| e == "mzML"))
-    .unwrap();
+    let good = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
     let o = super::run(vec![
         junk.to_string_lossy().into_owned(),
         good.to_string_lossy().into_owned(),
