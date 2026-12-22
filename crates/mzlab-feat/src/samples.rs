@@ -215,7 +215,7 @@ pub(crate) fn rows_of<'a, T>(
     let named: Vec<&T> = all.iter().filter(|s| id(s).0 == name).collect();
     if !sha.is_empty() {
         let same = |s: &&T| id(s).1 == sha;
-        let both: Vec<&T> = named.iter().copied().filter(|s| same(&s)).collect();
+        let both: Vec<&T> = named.iter().copied().filter(same).collect();
         if !both.is_empty() {
             return Ok(both);
         }
