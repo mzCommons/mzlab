@@ -287,19 +287,6 @@
     ],
     "seen": 1797924304
   },
-  "OPEN-PANELS": {
-    "branch": "codex/panels-keys",
-    "checkout": "89f73724119a49d6b83f4147daf8e712",
-    "created": 1797925717,
-    "expires": 1797940117,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py"
-    ],
-    "seen": 1797925717
-  },
   "READERS-CAP-STRICT": {
     "branch": "codex/readers-cap-strict",
     "checkout": "056f93c36aea4c14b476d7dcf09e20d2",
