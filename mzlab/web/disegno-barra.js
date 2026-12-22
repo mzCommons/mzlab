@@ -7,6 +7,8 @@
 // Self-check: a group whose real buttons are not all found is left as Ketcher draws it; if the bar is removed from the page the native toolbars come back.
 
 import { mountPalette } from "./disegno-tavolozza.js";
+import { mountToolGroups } from "./disegno-contesto.js";
+mountToolGroups();
 
 /** @typedef {{ id: string, tip: string, icon?: string }} Item */
 /** @typedef {Record<string, { run: () => void, on: () => boolean }>} Own */

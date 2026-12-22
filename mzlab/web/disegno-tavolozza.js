@@ -108,6 +108,7 @@ export function mountPalette(bar, owner, arrows) {
       item.onclick = () => {
         close();
         button.focus();
+        owner.dispatchEvent(new CustomEvent("mzlab-draw-tool", {detail:label}));
         // Never turn Apply cut into a repeatable primary tool.
         if (activate(owner, action, arrows) && action !== "#ds-apply") { current = i; showVariant(); }
       };
