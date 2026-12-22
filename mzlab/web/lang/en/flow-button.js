@@ -35,6 +35,8 @@ I18N.add("en", {
   "flow.start.retention.time": "Retention time",
   "flow.start.area": "Area",
   "flow.start.detected": "Detected",
+  "flow.start.tp.search": "Search for transformation products (TP)",
+  "flow.start.tp.unavailable": "The batch engine cannot run a TP search yet.",
   "flow.start.tp": "TP",
   "flow.start.show.more": "Show more",
   "flow.start.row": "Row ",

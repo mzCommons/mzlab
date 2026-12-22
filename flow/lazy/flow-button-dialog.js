@@ -11,6 +11,17 @@
     const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
     return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
   }
+  function tpOption() {
+    const label = node("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.disabled = true;
+    const reason = node("small", I18N.t("flow.start.tp.unavailable"));
+    reason.id = "flow-tp-reason";
+    input.setAttribute("aria-describedby", reason.id);
+    label.append(input, I18N.t("flow.start.tp.search"), reason);
+    return label;
+  }
   /** @param {any} q */
   function controls(q) {
     const preset = document.createElement("select");
@@ -58,7 +69,7 @@
         for (const c of checks) c.checked = true;
         update();
       });
-      body.replaceChildren(pick, inputs, label, advanced, status);
+      body.replaceChildren(pick, inputs, label, tpOption(), advanced, status);
       dialog.append(reset, start);
       const steps = JSON.stringify(F.registry(lists).steps);
       async function update() {

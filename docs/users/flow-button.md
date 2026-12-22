@@ -11,4 +11,6 @@ The number beside Flow counts each open file once. Canvas opens the step editor.
 6. Check the group status. Save the batch report and the available outputs before you close the results.
    Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
 
+The batch engine cannot search for transformation products (TP). The TP box stays off. The TP filter shows only signals already marked as products in the table.
+
 An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
