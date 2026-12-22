@@ -197,3 +197,27 @@ fn a_rebuilt_run_header_comes_back_from_the_cache_sidecar() {
     let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
     assert_eq!((back.losses, back.losses.cause), (lost, HEADER_REBUILT));
 }
+
+/// Lost detectors come back from the sidecar, alone and beside damaged headers.
+#[test]
+fn lost_detectors_come_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, to_text, Partial};
+    use mzlab_core::readers::Losses;
+    for lost in [
+        Losses::complete(400).with_detectors(2),
+        Losses::complete(400).with_headers(7).with_detectors(1),
+        Losses::of(400, 390, "warn.file.truncated").with_detectors(1),
+    ] {
+        let p = Partial {
+            declared: lost.declared,
+            read: lost.read,
+            cause: lost.cause.to_string(),
+            losses: lost,
+            message: String::new(),
+            printed: false,
+        };
+        let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+        assert_eq!((back.losses, back.cause.as_str()), (lost, lost.cause));
+    }
+    assert!(from_text("10\n10\nwarn.raw.detectorLost\n0 0 x\n").is_none());
+}

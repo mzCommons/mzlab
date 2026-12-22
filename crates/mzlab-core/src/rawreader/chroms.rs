@@ -33,8 +33,9 @@ pub(super) fn in_pascal(kind: ChromKind, mut t: opentfraw::AnalogTrace) -> opent
 /// Id, kind and samples of every analog channel; two channels with the same name get the number of their controller after it.
 fn analogiche(l: &mut RawReader) -> &[(String, ChromKind, opentfraw::AnalogTrace)] {
     if l.analogiche.is_none() {
-        // a controller that cannot be read is left out; `method/1.warnings` counts it (`method_raw::from_raw`)
-        let (traces, _) = l.raw.analog_traces_counted(&mut l.src);
+        // a controller that cannot be read is left out: `losses` counts it, `method/1.warnings` names it (`method_raw::from_raw`)
+        let (traces, unread) = l.raw.analog_traces_counted(&mut l.src);
+        l.lost_detectors += unread.len();
         let mut out: Vec<(String, ChromKind, opentfraw::AnalogTrace)> = Vec::new();
         for t in traces {
             let double = out.iter().any(|(id, ..)| *id == t.name);
@@ -49,6 +50,13 @@ fn analogiche(l: &mut RawReader) -> &[(String, ChromKind, opentfraw::AnalogTrace
         l.analogiche = Some(out);
     }
     l.analogiche.as_deref().unwrap_or_default()
+}
+
+/// Detectors the file declares and does not give (`Losses::detectors`): the ones the open could not read, then the ones whose traces or field cannot be read.
+pub(super) fn lost_detectors(l: &mut RawReader) -> usize {
+    pda::field(l);
+    analogiche(l);
+    l.raw.unread_controllers() + l.lost_detectors
 }
 
 /// The TIC, the total absorbance of the diode array (first of the UV traces: it is the `uv:twc` of the file), then the analog channels.
