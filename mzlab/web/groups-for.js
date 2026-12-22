@@ -16,7 +16,9 @@ window.GROUPSFOR = (() => {
   const away = (/** @type {Event} */ e) => { if (box && !box.contains(/** @type {Node} */ (e.target)) && !btn().contains(/** @type {Node} */ (e.target))) close(false); };
   /** «MQ 20 · TW 9», cut at three values and «…». @param {any} v */
   const preview = v => v.values.slice(0, 3).map((/** @type {any} */ x) => x.label + " " + x.files.length).join(" · ") + (v.values.length > 3 ? " …" : "");
-  /** @typedef {{ label: string, sub?: string, checked?: boolean, disabled?: boolean, fn: () => void }} Item */
+  /** @typedef {{ label: string, sub?: string, checked?: boolean, disabled?: boolean, why?: string, fn: () => void }} Item */
+  /** Read from the files, not from their names: always in the menu, grey with the reason when no file tells it. */
+  const FACTS = ["instrument", "folder"], whyNot = (/** @type {string} */ id) => t(id === "instrument" ? "groups.why.instrument" : window.MZLAB_DESKTOP ? "groups.why.folder.app" : "groups.why.folder");
   function items(/** @type {any} */ ans) {
     const ub = E.ugBy, vs = ans ? ans.variables : [], list = /** @type {Item[]} */ ([]);
     const name = (/** @type {any} */ v) => t(`groups.var.${v.id}`);
@@ -29,7 +31,11 @@ window.GROUPSFOR = (() => {
       list.push({ label: t("groups.type"), checked: !ub && !GROUPS.has(), fn: () => pick(null) });
       list.push({ label: t("groups.none"), checked: ub?.by === "flat", fn: () => pick({ by: "flat" }) });
     } else list.push({ label: t("groups.none"), checked: !ub && !GROUPS.has(), fn: () => pick(null) });
-    vs.forEach((/** @type {any} */ v) => list.push({ label: name(v), sub: preview(v), checked: ub?.by === v.id, fn: () => pick({ by: v.id }) }));
+    if (ans) FACTS.forEach(id => {
+      const v = vs.find((/** @type {any} */ x) => x.id === id), why = v ? "" : whyNot(id);
+      list.push({ label: t("groups.var." + id), sub: v ? preview(v) : why, why, checked: ub?.by === id, fn: () => { if (v) pick({ by: id }); } });
+    });
+    vs.filter((/** @type {any} */ v) => !FACTS.includes(v.id)).forEach((/** @type {any} */ v) => list.push({ label: name(v), sub: preview(v), checked: ub?.by === v.id, fn: () => pick({ by: v.id }) }));
     if (ub && ub.by !== "custom" && ub.by !== "flat" && ub.by !== "manual" && vs.length > 1) list.push({ label: t("groups.then"), sub: ub.then ? t(`groups.var.${ub.then}`) : "", fn: () => draw("then") });
     list.push({ label: t("groups.pos"), checked: ub?.by === "manual" && !!ub.manual?.pos, fn: () => { close(false); dialogPos(); } });
     list.push({ label: t("groups.has"), checked: ub?.by === "manual" && !!ub.manual?.has, fn: () => { close(false); dialogHas(); } });
@@ -48,10 +54,11 @@ window.GROUPSFOR = (() => {
     items(ans).forEach(it => {
       const d = document.createElement("div");
       d.setAttribute("role", "menuitemradio"); d.setAttribute("aria-checked", String(!!it.checked)); d.tabIndex = -1;
-      if (it.disabled) d.setAttribute("aria-disabled", "true");
+      if (it.disabled || it.why) d.setAttribute("aria-disabled", "true");
+      if (it.why) { d.dataset.why = it.why; d.title = it.why; }
       const lab = document.createElement("span"); lab.textContent = it.label; d.append(lab);
       if (it.sub) { const s = document.createElement("small"); s.textContent = it.sub; d.append(s); d.setAttribute("aria-label", it.label + " — " + it.sub); }
-      if (!it.disabled) d.onclick = () => it.fn();
+      if (!it.disabled && !it.why) d.onclick = () => it.fn();
       box?.append(d);
     });
     /** @type {HTMLElement | null} */ (box.querySelector("[role=menuitemradio]:not([aria-disabled])"))?.focus();
@@ -66,7 +73,7 @@ window.GROUPSFOR = (() => {
     btn().setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", away, true);
     box.onkeydown = e => {
-      const all = /** @type {HTMLElement[]} */ ([...box?.querySelectorAll("[role=menuitemradio]:not([aria-disabled])") ?? []]), i = all.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+      const all = /** @type {HTMLElement[]} */ ([...box?.querySelectorAll("[role=menuitemradio]:not([aria-disabled]), [role=menuitemradio][data-why]") ?? []]), i = all.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       const go = (/** @type {number} */ j) => { e.preventDefault(); all[(j + all.length) % all.length]?.focus(); };
       if (e.key === "ArrowDown") go(i + 1); else if (e.key === "ArrowUp") go(i - 1); else if (e.key === "Home") go(0); else if (e.key === "End") go(-1);
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); /** @type {HTMLElement} */ (document.activeElement).click(); }

@@ -47,6 +47,7 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
     };
     let Some(e) = e else { return extra };
     (extra.ce, extra.iso_half) = (e.ce.map(energy_magnitude), e.iso_half);
+    extra.beam = super::modes::beam_type(e.code);
     if let Some(v) = e.ces {
         extra.params.push((CES_PARAM.into(), v.to_string()));
     }

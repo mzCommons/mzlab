@@ -36,6 +36,7 @@ TEST_AREAS = ("tests/*", "tests_e2e/*", "crates/*/tests/*", "tools/skip_ammessi.
 # The guard itself: a change here weakens or replaces the check, so it is always reported.
 GUARD = (
     "tools/reference_diff.py", "tests/test_reference_diff.py", "docs/agenti/reference-diff.md",
+    "tools/pr_reference_review.py", "tests/test_pr_reference_review.py",
     "tests/test_importorskip_guard.py", "tests/test_verifica_skip.py", "tools/skip_ammessi.txt",
     ".github/workflows/*", ".github/CODEOWNERS",
 )
@@ -86,11 +87,16 @@ def match(path, patterns):
 
 
 def read_blob(repo, rev, path):
-    """The text of `path` at `rev`, or None when it is absent, too big or not UTF-8."""
+    """The text of `path` at `rev`, or None when it is absent, too big or not UTF-8. A blob that is listed but cannot be read
+    (a failed fetch in a partial clone) is an error: the report must not miss a change in silence."""
     try:
         data = git(repo, "cat-file", "blob", f"{rev}:{path}", raw=True)
         return data.decode("utf-8") if len(data) <= MAX_BLOB else None
-    except (GitError, UnicodeDecodeError):
+    except UnicodeDecodeError:
+        return None
+    except GitError:
+        if " blob " in git(repo, "ls-tree", rev, "--", f":(literal){path}"):
+            raise
         return None
 
 
@@ -222,21 +228,22 @@ def exclusion_findings(path, old, new):
     return out
 
 
-def diff_files(repo, base, head):
-    """[(status, old_path, new_path, similarity)] for BASE...HEAD."""
+def diff_files(repo, old, new):
+    """[(status, old_path, new_path, similarity)] from commit OLD to commit NEW."""
     rows = []
-    for line in git(repo, "diff", "--name-status", "-M50%", f"{base}...{head}").splitlines():
+    for line in git(repo, "diff", "--name-status", "-M50%", old, new).splitlines():
         parts = line.split("\t")
         st = parts[0][0]
         rows.append((st, parts[1], parts[-1], int(parts[0][1:] or 0) if st == "R" else 100))
     return rows
 
 
-def report(repo, base="origin/main", head="HEAD", extra_scope=()):
+def report(repo, base="origin/main", head="HEAD", extra_scope=(), merge_base=None):
+    """The findings of BASE...HEAD. `merge_base` gives the merge base when the repository is too shallow to compute it."""
     scope = SCOPE + tuple(extra_scope)
-    mb = git(repo, "merge-base", base, head).strip()
+    mb = merge_base or git(repo, "merge-base", base, head).strip()
     findings = []
-    for st, old_path, new_path, sim in diff_files(repo, base, head):
+    for st, old_path, new_path, sim in diff_files(repo, mb, head):
         in_scope = (match(new_path, scope) or match(old_path, scope)) and not match(new_path, NOT_EVIDENCE)
         in_tests = match(new_path, TEST_AREAS) or match(old_path, TEST_AREAS)
         if match(new_path, GUARD) or match(old_path, GUARD):
@@ -282,8 +289,8 @@ def check_body(text, findings):
     return out
 
 
-def build(repo, base, head, body=None, extra_scope=()):
-    findings = report(repo, base, head, extra_scope)
+def build(repo, base, head, body=None, extra_scope=(), merge_base=None):
+    findings = report(repo, base, head, extra_scope, merge_base)
     counts = dict(Counter(f["kind"] for f in findings))
     sensitive = sum(n for k, n in counts.items() if k in SENSITIVE)
     return {"format": FORMAT, "base": base, "head": head, "scope": list(SCOPE + tuple(extra_scope)),

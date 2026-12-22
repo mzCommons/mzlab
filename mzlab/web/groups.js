@@ -38,11 +38,16 @@ window.GROUPS = (() => {
   const pend = new Map();
   /** @type {{ key: string, ans: Promise<any> } | null} */ let cache = null;
   let followed = "", timer = 0;
+  /** What the engine is asked about every file: the name and, when known, what the name does not tell (the instrument of its header, the folder; in the app the native side adds the folder). */
+  const asked = () => {
+    const inst = new Map(); E.files.forEach(/** @param {any} f */ f => { if (f.instrument) inst.set(fileBase(f.file), f.instrument); });
+    return names().map(name => ({ name, instrument: inst.get(name), folder: FOLDERS.m[name] }));
+  };
   /** The `sample-vars/1` answer for the files of the list and an optional manual rule; null when the engine refuses (more than 5 000 names...). @param {any} [manual] */
   async function vars(manual) {
-    const ns = names(), key = JSON.stringify([ns, manual ?? null]);
+    const files = asked(), key = JSON.stringify([files, manual ?? null]);
     if (cache?.key === key) return cache.ans;
-    const body = JSON.stringify({ files: ns.map(name => ({ name })), manual: manual || undefined });
+    const body = JSON.stringify({ files, manual: manual || undefined });
     // the promise is cached, so renders that arrive while the engine answers share one request
     const p = fetch("api/samples/variables", { method: "POST", body }).then(r => r.json()).then(a => a && !a.error ? a : null).catch(() => null);
     cache = { key, ans: p };
@@ -53,7 +58,7 @@ window.GROUPS = (() => {
     const n = new Map(); E.files.forEach(/** @param {any} f */ f => { if (!f.gone && f.ugrp) n.set(f.ugrp, (n.get(f.ugrp) || 0) + 1); });
     if ([...n.values()].some(c => c > 1)) return true;
     const ans = await vars();
-    return !!ans && ans.variables.some((/** @type {any} */ v) => v.values.some((/** @type {any} */ x) => x.files.length > 1));
+    return !!ans && ans.variables.some((/** @type {any} */ v) => v.values.length > 1 && v.values.some((/** @type {any} */ x) => x.files.length > 1));
   }
   const { clip, labelsOf } = GROUPS_LABELS;
   /** Writes the labels (`map`: physical file name → label) and the key; `undo` makes it one files.view step. @param {Map<string, string>} map @param {any} by @param {string[]} order @param {boolean} undo */
@@ -170,7 +175,7 @@ window.GROUPS = (() => {
       const ans = await vars(spec.manual);
       if (!ans) return false;
       const { out, order } = fit(labelsOf(ans, spec, I18N.t("groups.other")));
-      followed = names().join("\n");
+      followed = JSON.stringify(asked());
       write(out, spec, order, true, spec.manual?.has ? "contains" : spec.manual ? "token" : spec.then ? "then" : "by");
       if (replaced) note("groups.replaced");
       return true;
@@ -178,7 +183,7 @@ window.GROUPS = (() => {
     /** Files that arrive later take the key while it is not «custom»: debounced 300 ms, no undo step of its own (a new file only). */
     follow() {
       const ub = E.ugBy; if (!ub || ub.by === "custom" || ub.by === "flat") return;
-      const key = names().join("\n"); if (key === followed) return;
+      const key = JSON.stringify(asked()); if (key === followed) return;
       clearTimeout(timer);
       timer = window.setTimeout(async () => {
         const ans = await vars(ub.manual); if (!ans || E.ugBy !== ub) return;

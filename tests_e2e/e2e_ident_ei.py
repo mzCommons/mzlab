@@ -1,0 +1,75 @@
+"""Libraries tab on a GC-MS (electron ionisation) full scan (LIB-EI-SEARCH-UI, #6342): searched with no precursor against the EI entries of the loaded libraries, ranked by
+the Stein composite score, with an optional retention index; an LC full scan still asks for an MS2 spectrum. The library is made from a scan of the public GC-EI example."""
+import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from lib_hr import synth, load
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ident_ei.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " | ")[:400]))
+def check_errors(errs):
+    bad = [e for e in errs if "sandbox" not in e[1]]; assert not bad, bad[:5]
+r = Run(port=8989, wd="/tmp/wd_identei")
+D = synth("identei")
+def ei(name, peaks, ri):
+    return f"Name: {name}\nIonization: EI\nIon_mode: Positive\nRetentionIndex: {ri}\nNum Peaks: {len(peaks)}\n" + "\n".join(f"{m:.1f}\t{i:.1f}" for m, i in peaks) + "\n\n"
+LC = "Name: LC entry\nPrecursorMZ: 300.1\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 2\n80.0\t30\n120.0\t100\n\n"
+ADD = "(async t => { await LIB.call('add', {file: new File([t[0]], t[1])}) })(%s)"
+RENDER = "IDP.render(document.querySelector('#hri-body'), E.panels.find(p => p.type === 'spec'), () => false)"
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 1300})
+        load(pg, [ROOT / "mzlab/web/esempi/GC-EI.mzML"], 3000, 1); open_first(pg)
+        pg.wait_for_function("E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data[0] && p._a.data[0].d.mz.length)", timeout=30000)
+        def heads(): return [x.strip() for x in pg.locator("#idn-res thead th").all_inner_texts()]
+        def rows(): return [t.split("\n")[0] for t in pg.locator("#idn-res tbody tr th").all_inner_texts()]
+        def scores(): return [float(x) for x in pg.locator("#idn-res tbody tr:first-child td.num").all_inner_texts()[:2]]
+        def no_library():
+            pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-ri-row", timeout=20000)
+            t = " ".join(pg.inner_text("#hri-body").split()); assert "EI · RT" in t and "m/z" not in t.split("Search")[0], t
+            assert pg.locator("#idn-chrom").count() == 0 and not pg.is_visible(".idn-mode")
+        step("a GC-EI scan is accepted: EI line, retention index in place of the chromatography, no analog mode", no_library)
+        def search():
+            pk = pg.evaluate("LIB.queryOf(E.panels.find(p => p.type === 'spec')).peaks"); assert len(pk) > 3, pk
+            top = max(i for _, i in pk); near = [(m, i / top * 999) for m, i in pk]
+            pg.evaluate(ADD % json.dumps([ei("Right one", near, 1200) + ei("Wrong one", [(m, 1000 - i + 1) for m, i in near[: len(near) // 2]], 900), "gc.msp"])); pg.evaluate(ADD % json.dumps([LC, "lc.msp"]))
+            pg.evaluate(RENDER); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
+            on = dict(pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].map(c => [c.getAttribute('aria-label'), c.checked])")); assert on == {"gc": True, "lc": True}, on      # a library that states no technique is searched: the engine leaves its LC entries out
+            pg.click("#idn-go"); pg.wait_for_selector("#idn-res tbody tr", timeout=20000)
+            assert rows()[0] == "Right one" and "LC entry" not in rows(), rows()
+            assert heads()[1].startswith("Score") and heads()[2] == "Reverse", heads()
+            assert min(scores()) > 0.98, scores()
+            assert "Δ" not in pg.inner_text("#idn-res tbody") and "null" not in pg.inner_text("#idn-res") and "NaN" not in pg.inner_text("#idn-res")
+            assert json.loads(pg.evaluate("document.querySelector('#idn-mir').dataset.lines")) and pg.locator("#idn-loss").count() == 0 and pg.locator("#idn-lvl").count() == 0
+        step("search: the entry of the same compound is first by the Stein score, no LC entry is listed", search)
+        def index():
+            pg.fill("#idn-ri", "1230"); pg.press("#idn-ri", "Tab"); pg.wait_for_function("+document.querySelector('#idn-res tbody tr td.num').innerText < 0.5", timeout=15000)
+            pg.fill("#idn-riw", "10"); pg.press("#idn-riw", "Tab"); pg.wait_for_function("!document.querySelector('#idn-res tbody tr')", timeout=15000)
+            assert "No EI spectrum" in pg.inner_text("#idn-res") and pg.locator("#idn-steps").count() == 0
+            pg.fill("#idn-ri", "x"); pg.press("#idn-ri", "Tab"); pg.wait_for_selector("#idn-res tbody tr", timeout=15000); assert pg.get_attribute("#idn-ri", "aria-invalid") == "true"
+        step("the retention index lowers the score of a far entry, the window leaves it out, a text that is not a number is marked and ignored", index)
+        def assign():
+            pg.click("#idn-assign"); pg.wait_for_selector("#idn-asg-ok", timeout=10000)
+        step("the candidate can be assigned, without a level", assign)
+        def skipped():
+            # the engine's half (a damaged .mzlib is dropped and named) is tested in crates/mzlab-lib: here its answer is given the field
+            pg.evaluate("""() => { const c = LIB.call; window.__skip = {libraries: [1], entries: 3}; LIB.call = async (op, m) => { const r = await c.call(LIB, op, m); if (op === 'match' && r.text && window.__skip) { const d = JSON.parse(r.text); d.skipped = window.__skip; r.text = JSON.stringify(d); } return r; }; }""")
+            pg.evaluate(RENDER); pg.wait_for_function("document.querySelector('#idn-go')?.getAttribute('aria-disabled') === 'false'"); pg.click("#idn-go"); pg.wait_for_selector("#idn-skip", timeout=15000)
+            t = pg.inner_text("#idn-skip"); assert "damaged: lc." in t and "left out: 3." in t and "again" in t, t
+            assert pg.get_attribute("#idn-skip", "role") == "status" and rows() == ["✓ Right one", "Wrong one"], rows()      # one assigned: entries with no accession are told apart by name
+            pg.evaluate("window.__skip = null"); pg.click("#idn-go"); pg.wait_for_function("!document.querySelector('#idn-skip') && document.querySelector('#idn-res tbody tr')", timeout=15000)
+        step("a damaged library is named above the candidates of the others; no line when nothing was skipped", skipped)
+        def lc_scan():
+            load(pg, [D / "B_FullMass-t0.mzML"], 3000, 2); pg.evaluate("soloFile(E.files.find(f => /FullMass/.test(f.file)))")
+            pg.wait_for_function("E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data[0] && /FullMass/.test(p._a.data[0].f.file))", timeout=30000)
+            pg.evaluate(RENDER)
+            pg.wait_for_function("document.querySelector('#hri-body').innerText.includes('Choose a cell with an MS2 spectrum')", timeout=15000)
+            assert pg.get_attribute("#idn-go", "aria-disabled") == "true"
+        step("an LC full scan still asks for an MS2 spectrum", lc_scan)
+        step("no page or console error", lambda: check_errors(r.errs))
+finally:
+    r.close()
+for n, s in steps: print(("ok   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else ": " + s))
+sys.exit(0 if len(steps) == 7 and all(s == "ok" for _, s in steps) else 1)

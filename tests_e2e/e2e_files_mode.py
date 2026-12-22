@@ -29,7 +29,7 @@ try:
         b = p.chromium.launch(executable_path=__import__("os").environ.get("MZLAB_CHROMIUM") or None)
         c = b.new_context(viewport={"width": 1280, "height": 800}); c.set_default_timeout(120000); pg = c.new_page()
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
-        def open_(files):
+        def open_(files, groups):
             global c, pg
             c.close(); c = b.new_context(viewport={"width": 1280, "height": 800}); c.set_default_timeout(120000); pg = c.new_page()      # a fresh profile: no session of the other resolution
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
@@ -37,10 +37,12 @@ try:
             pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
             pg.set_input_files("#pick", [str(f) for f in files])
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(files)}", timeout=180000)
-            pg.click("text=Load data"); pg.wait_for_function(f"E.files.length >= {len(files)} && document.querySelectorAll('#flst .fgh').length >= 1", timeout=120000)
-            pg.evaluate("document.querySelectorAll('#flst .fgh[data-gt] .chv:not(.on)').forEach(c => c.click())"); wait_for_js(pg, "() => !document.querySelector('#flst .fgh[data-gt] .chv:not(.on)')")
+            pg.click("text=Load data"); pg.wait_for_function(f"E.files.length >= {len(files)} && document.querySelectorAll('#flst .fgh').length >= {groups}", timeout=120000)
+            wait_for_js(pg, "() => E.pending.length === 0")
+            # a click redraws the list, so one folded group is opened per poll until none is left
+            wait_for_js(pg, "() => { const c = document.querySelector('#flst .fgh[data-gt] .chv:not(.on)'); if (c) c.click(); return !c; }")
         def high():
-            open_(HR)
+            open_(HR, 1)
             got = pg.evaluate("E.files.map(f => [f.file.replace(/#.*/, ''), f.mode])")
             assert {m for _, m in got} == {"dda"}, got                     # both parts of the DDA file, one mode
             h = pg.evaluate(HEADS); assert len(h) == 1 and h[0][0].startswith("DDA") and h[0][2] == "1", h
@@ -50,7 +52,7 @@ try:
             assert len(t) == 1 and not any("\u00b7" in x or "Full Scan" in x or "DDA" in x for x in t), t
         step("a DDA file is one row under DDA, the maker's name beside the header, no part name after the file name", high)
         def low():
-            open_(LR)
+            open_(LR, 3)
             got = pg.evaluate("Object.fromEntries(E.files.map(f => [f.file.replace(/#.*/, ''), f.mode]))")
             assert got == {"FullScan-0min.mzML": "full", "MS2-15min.mzML": "ms2", "MRM-Sample-0min.mzML": "mrm"}, got     # a QqQ product-ion list is not PRM
             h = pg.evaluate(HEADS); assert sorted(x[1] for x in h) == ["full", "mrm", "ms2"], h

@@ -3,6 +3,7 @@
 
 mod config;
 mod log;
+mod paths;
 mod plan;
 mod rpc;
 mod schema;
@@ -11,6 +12,8 @@ mod tools;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_args;
 #[cfg(test)]
 mod tests_guard;
 #[cfg(test)]
@@ -120,7 +123,6 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let Some(root) = root else {
         return usage("mcp needs --root FOLDER (or --list-tools)".into());
     };
-    let given = root.clone();
     let root = match std::fs::create_dir_all(&root).and_then(|_| std::fs::canonicalize(&root)) {
         Ok(r) => r,
         Err(e) => {
@@ -130,10 +132,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             return Outcome::fail_error(&e);
         }
     };
-    // a relative name in any value, also one no usage line calls a path, is read from the root
-    if let Err(e) = std::env::set_current_dir(&given) {
+    // a file a plan or a value names without its folder is one of the root, not of wherever the client started this program
+    if let Err(e) = std::env::set_current_dir(&root) {
         let e = Error::new("err.cli.out")
-            .with("path", &given)
+            .with("path", root.display())
             .with("detail", e);
         return Outcome::fail_error(&e);
     }
@@ -142,6 +144,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         root,
         share,
     };
+    crate::argv::keep_stdin_for_requests();
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
     serve(&mut server, stdin.lock(), &mut stdout.lock());
     Outcome::ok(Vec::new())

@@ -71,7 +71,7 @@ try:
             pg.wait_for_selector("[data-biot=input]", timeout=60000)
             with pg.expect_download() as d: pg.click("[data-biot=input]")
             got = Path(d.value.path()).read_text(encoding="utf-8")
-            assert d.value.suggested_filename == "biotransformer-input.csv", d.value.suggested_filename
+            assert d.value.suggested_filename == "biotransformer-input.txt", d.value.suggested_filename
             assert got == FX["export"]["input"], got
         step("the parent card downloads the input file of mol biot", input_file)
 
