@@ -187,6 +187,7 @@
   },
   "FLOW-TP-ADDUCT-UNUSED": {
     "branch": "claude/flow-tp-adduct-179789950118834",
+    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
     "created": 1797899516,
     "expires": 1797942716,
     "lease": 43200,
