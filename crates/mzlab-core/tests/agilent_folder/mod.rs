@@ -78,6 +78,7 @@ impl Folder {
             data_sim: None,
             ms_scan_xsd: Some(&self.xsd),
             ms_peak_len: self.peak.len() as u64,
+            ms_profile_len: 0,
             ms_ts: get(SMALL[0]),
             devices: get(SMALL[1]),
             contents: get(SMALL[2]),

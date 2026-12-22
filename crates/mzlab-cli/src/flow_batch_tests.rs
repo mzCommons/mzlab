@@ -23,6 +23,7 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         lc: "inst".into(),
         windows_ok: false,
         samples: 1,
+        sample: String::new(),
     }
 }
 

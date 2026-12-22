@@ -111,7 +111,7 @@ I18N.add("en", {
   "spec.noScan": "No scan in this interval (for MS2: choose the precursor and the right level).",
   "spec.noScan.leg": "(no scan at this time)",
   "pk.loss": "{d} from precursor {prec} (loss {nl})",
-  "pk.keys": "Arrow keys: peak by m/z. Shift: by intensity. Enter: label",
+  "pk.keys": "Arrow keys: peak by m/z. Shift: by intensity. Enter: label. After a click, ← → change the scan; ↑ ↓ start on the peaks",
   "tip.peak": "<b>m/z {mz}</b><div><b>{y}</b>{abs}</div>",
   "tip.xicion": "Ion chosen for the XIC",
   "spec.bgSubtracted": " · background subtracted",

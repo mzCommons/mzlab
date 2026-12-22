@@ -48,6 +48,8 @@ pub struct Files<'a> {
     /// `AcqData/MSScan.xsd`: the record layout of this file (the built-in layout of the GC/MS runs when it is missing).
     pub ms_scan_xsd: Option<&'a [u8]>,
     pub ms_peak_len: u64,
+    /// The size of `MSProfile.bin` when the run has both data files: its profile scans are there, the others in `MSPeak.bin` (0: one data file).
+    pub ms_profile_len: u64,
     pub ms_ts: Option<&'a [u8]>,
     pub devices: Option<&'a [u8]>,
     pub contents: Option<&'a [u8]>,
@@ -55,6 +57,17 @@ pub struct Files<'a> {
     pub acqmeth: Option<&'a [u8]>,
     /// Other small files of the folder, (path relative to the `.D`, bytes): `sample_info.xml`, `sequence.xml`, audit trail, `GC.ini`, `runstart.txt`... kept in `AgilentD::metadata`.
     pub others: &'a [(&'a str, &'a [u8])],
+}
+
+impl Files<'_> {
+    /// The size of the file that holds the points of a record.
+    fn data_len(&self, r: &ScanRec) -> u64 {
+        if self.ms_profile_len > 0 && AgilentD::is_profile(r) {
+            self.ms_profile_len
+        } else {
+            self.ms_peak_len
+        }
+    }
 }
 
 /// One run (one `.D` folder).
@@ -86,6 +99,10 @@ pub struct AgilentD {
     pub(crate) devices_all: Vec<Device>,
     /// The member that holds the points (`MSPeak.bin`, or `MSProfile.bin` of a profile run).
     pub data_file: &'static str,
+    /// MRM visits left out of the SRM chromatograms because their points do not decode (counted when those are read).
+    pub(crate) visits_lost: usize,
+    /// The run has its profile scans in a second file (`Files::ms_profile_len`).
+    pub(crate) two_files: bool,
     /// Parts of the folder left out because they could not be read or decode (a side member, damaged MRM visits): `meta.damaged` in `warnings`.
     pub(crate) notes: Vec<String>,
 }
@@ -110,7 +127,7 @@ impl AgilentD {
             None => scan::Layout::builtin(),
         };
         let (records, missing, damaged) =
-            scan::parse(f.ms_scan, &layout, f.ms_peak_len, announced)?;
+            scan::parse(f.ms_scan, &layout, |r| f.data_len(r), announced)?;
         if records.is_empty() {
             // An index with no spectrum file behind it is not a cut copy: name the empty file.
             return Err(if missing > 0 && f.ms_peak_len == 0 {
@@ -139,6 +156,8 @@ impl AgilentD {
             lcm: None,
             devices_all: Vec::new(),
             data_file: "AcqData/MSPeak.bin",
+            visits_lost: 0,
+            two_files: f.ms_profile_len > 0,
             notes: layout.skipped.clone(),
         })
     }
@@ -147,11 +166,17 @@ impl AgilentD {
     pub fn losses(&self, c: usize, n: usize) -> crate::readers::Losses {
         use crate::readers::{Losses, AGILENT_DAMAGED, TRUNCATED};
         let (cut, bad) = if c == 0 {
-            (self.missing, self.damaged)
+            (self.missing, self.damaged + self.visits_lost)
         } else {
             (0, 0)
         };
         let cause = if bad > 0 { AGILENT_DAMAGED } else { TRUNCATED };
+        // a run of MRM visits alone has no spectra: its visits are the items, read ones included
+        let visits = self.records.iter().filter(|r| self.is_mrm(r)).count();
+        if n == 0 && c == 0 && visits > 0 && cut + bad > 0 {
+            let read = visits.saturating_sub(self.visits_lost);
+            return Losses::of(read + cut + bad, read, cause).in_cycles();
+        }
         Losses::of(n.saturating_add(cut).saturating_add(bad), n, cause)
     }
 
