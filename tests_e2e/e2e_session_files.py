@@ -1,7 +1,7 @@
 # e2e_session_files: a saved work keeps its integrations on their own files when the list changes (file-index.js), and nothing is dropped without a word when a file or the notebook
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
-# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
+# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -55,6 +55,21 @@ def reordered(pg):
     pg.evaluate("HISTORY.undo()"); assert pg.evaluate("E.files.map(f => f.label)") == [m[:-5] for m in MRM]
     same(pg, before); assert pg.evaluate(TOPS) == tops
     pg.evaluate("HISTORY.redo()"); same(pg, before); reload(pg); same(pg, before); assert pg.evaluate(TOPS) == tops
+def renumbered(pg):
+    before = integrated(pg); keys = "Object.fromEntries(E.panels.flatMap(p => p.ints).map(i => [i.file, i.key]))"; want = pg.evaluate(keys)
+    # as saved by a reader that numbered the channels another way: the first names the trace of other masses, the second a number that is not there, the third has masses the file does not hold
+    pg.evaluate("""async () => { const p = E.panels.find(q => q.type === 'mrm'), by = n => p.ints.find(i => i.file === n), a = by('MRM-Sample-0min'), list = await getMrm(a.k);
+      a.key = `m|${a.k}|${list.find(t => trKey(t) !== a.ion).id}`; p.intf = a.key; by('MRM-Sample-5min').key = `m|${by('MRM-Sample-5min').k}|9999`; by('MRM-Sample-15min').ion = '1.5>1.2'; }""")
+    pg.add_init_script("addEventListener('load', () => { const t = window.toast; window.toast = m => { (window.__toasts ||= []).push(m); t(m); }; })")
+    reload(pg); wait_for_js(pg, "(window.__toasts || []).some(m => m.includes('MRM-Sample-15min (1)'))")
+    got = pg.evaluate(keys); assert got["MRM-Sample-0min"] == want["MRM-Sample-0min"] and got["MRM-Sample-5min"] == want["MRM-Sample-5min"] and got["MRM-Sample-15min"] == "m|2|none", (want, got)
+    assert pg.evaluate("E.panels.find(q => q.type === 'mrm').intf") == want["MRM-Sample-0min"]
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); reload(pg); wait_for_js(pg, f"JSON.stringify({keys}) === {json.dumps(json.dumps(got, separators=(',', ':')))}")      # the one with no trace is still in the saved work
+    areas = {f: a for f, _, _, a in before}; wait_for_js(pg, f"E.panels.flatMap(p => p.ints).find(i => i.file === 'MRM-Sample-0min').area?.toFixed(3) === '{areas['MRM-Sample-0min']:.3f}'")
+    # two channels with the same masses at different times, once read as one; a fragment written with fewer digits; two channels that both hold the window
+    got = pg.evaluate("""async () => { const { traceOf } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), it = { key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8 }, t = (id, ion, a, b) => ({ id, ion, rt: [a, b] });
+      return [traceOf(it, [t(1, '300.1>150.1', 0, 3), t(2, '300.1>150.1', 6, 9)]), traceOf(it, [t(4, '300.1>150.104', 0, 9)]), traceOf(it, [t(1, '300.1>151', 0, 9), t(2, '300.1>150.1', 0, 9), t(3, '300.1>150.1', 0, 9)]), traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)])]; }""")
+    assert got == [2, 4, None, 1], got
 def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
@@ -94,6 +109,7 @@ def failed_read(times, port):
 step("a file removed from the list: the integrations of the others stay on their files", lambda: session(8881, removed))
 step("the list in another order, undone and done again: traces and integrations follow their files", lambda: session(8882, reordered))
 step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
+step("channels numbered another way: each integration goes back to its transition, one with none is kept and named", lambda: session(8887, renumbered))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
