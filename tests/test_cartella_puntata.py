@@ -26,6 +26,23 @@ def test_kinds_of_file():
     assert r == ["data", "data", "data", "method", "library", "library", "library", "table", "table", None, None, None, None]
 
 
+def test_reader_families_list_runs_without_opening_them():
+    # The same module as the page, including native SCIEX companions and method files.
+    names = ["a.mzXML", "b.CDF", "c.nc", "d.mzML.gz", "e.mzXML.gz", "f.mzData", "g.mzMLb",
+             "h.mz5", "i.mzpeak", "j.LCD", "k.qgd", "l.RAW", "m.wiff", "n.mzML"]
+    r = run("""(async()=>{
+      global.window={};
+      const src=require('fs').readFileSync(%s,'utf8');
+      await import('data:text/javascript,'+encodeURIComponent(src));
+      const key=require.resolve(%s);delete require.cache[key];const folder=require(key);
+      const root=dirH('r',%s.map(fileH));
+      const items=await folder.collect(root);
+      return ['data','library'].map(k=>items.filter(x=>x.kind===k).map(x=>x.name));
+    })()""" % (json.dumps(str(JS.with_name("lettori-famiglie.js"))), json.dumps(str(JS)),
+               json.dumps(names + ["a.mgf", "b.msp", "m.wiff.scan", "bad.d", "m.meth", "x.cdf.txt"])))
+    assert r == [names, ["a.mgf", "b.msp"]]
+
+
 def test_collect_is_recursive_skips_hidden_and_keeps_scan_companions():
     r = run("""(async()=>{const root=dirH('r',[fileH('a.mzML'),fileH('note.txt'),dirH('sub',[fileH('w.wiff'),fileH('w.wiff.scan'),fileH('m.dam'),dirH('.git',[fileH('x.mzML')])]),dirH('.cache',[fileH('y.mzML')])]);
       const it=await c.collect(root);return [it.map(x=>x.path+':'+x.kind),c.visible(it).map(x=>x.path)]})()""")
