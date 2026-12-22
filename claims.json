@@ -198,6 +198,30 @@
     ],
     "seen": 1797907955
   },
+  "MOL-HASH": {
+    "branch": "claude/mol-hash-6353",
+    "created": 1797908166,
+    "expires": 1797922566,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_export_cmd.rs",
+      "crates/mzlab-feat/src/chem/sdf.rs",
+      "crates/mzlab-feat/tests/sdf.rs",
+      "crates/mzlab-mol/src/canon.rs",
+      "crates/mzlab-mol/src/canon_kekule.rs",
+      "crates/mzlab-mol/src/canon_tests.rs",
+      "crates/mzlab-mol/src/lib.rs",
+      "crates/mzlab-mol/src/transform_chain.rs",
+      "crates/mzlab-mol/tests/canon_kekule.rs",
+      "crates/mzlab-mol/tests/data/golden_canon.json",
+      "crates/mzlab-mol/tests/sort_unchanged.rs",
+      "crates/mzlab-mol/tests/transform.rs",
+      "docs/agenti/mol.md",
+      "mzlab/web/disegno-esporta.js"
+    ],
+    "seen": 1797908166
+  },
   "MRM-INTS-BY-MASS": {
     "branch": "claude/mrm-ints-by-mass",
     "checkout": "3331a8e9b59f492cb67625c0ad4227e5",
