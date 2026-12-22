@@ -73,6 +73,7 @@
   },
   "FLOW-PLAN-PAGE": {
     "branch": "claude/flow-plan-page",
+    "checkout": "89bfcc53c5d34100860cd79511bbcf02",
     "created": 1797909472,
     "expires": 1797923872,
     "lease": 14400,
