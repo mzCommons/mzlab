@@ -27,9 +27,15 @@ pub struct ScanHead {
     pub(super) end_pos: u64,
 }
 
+/// A run header with samples and no scan events.
+fn has_samples(rh: &RunHeader) -> bool {
+    let info = &rh.sample_info;
+    rh.ntrailer == 0 && info.last_scan_number >= info.first_scan_number
+}
+
 pub(super) fn is_analog_run_header(rh: &RunHeader) -> bool {
     let info = &rh.sample_info;
-    if rh.ntrailer != 0 || info.last_scan_number < info.first_scan_number {
+    if !has_samples(rh) {
         return false;
     }
     let n = u64::from(info.last_scan_number) - u64::from(info.first_scan_number) + 1;
@@ -112,10 +118,12 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         let mut cut: Option<(u64, Error)> = None;
         // whether the first unreadable header of any kind was a cut one: the error of a file with no readable header is the first, as before
         let mut cut_first = false;
-        for &addr in addrs {
+        for (i, &addr) in addrs.iter().enumerate() {
             if addr == 0 {
                 continue;
             }
+            // the file says it is a diode array or a UV detector: never the MS run
+            let optical = matches!(raw_file_info.preamble.devices.get(i), Some((3 | 4, _)));
             let read = cut_check("RunHeader", addr, file_len, SampleInfo::SIZE as u64, 0)
                 .and_then(|()| r.seek_to(addr))
                 .and_then(|()| RunHeader::read(r, version).map_err(|e| stage("RunHeader", e)));
@@ -140,7 +148,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
                 }
             };
             let pos = r.position();
-            if is_analog_run_header(&rh) {
+            if is_analog_run_header(&rh) || (optical && has_samples(&rh)) {
                 analog_candidate.get_or_insert((rh, pos));
                 continue;
             }
@@ -323,7 +331,9 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
 
     // Flat-peak (TSQ/SRM) layout: a run without scan events, or a first record too small to be a packet.
     let lcq = header.found_version == crate::scan_legacy::VERSION;
-    let flat_peaks = !lcq
+    // the first LCQ files (50) and the later ones of the same trap share the records; only the first also have scan events of their own
+    let peak_list = lcq || crate::scan_legacy::is_peak_list(&scan_index);
+    let flat_peaks = !peak_list
         && (run_header.ntrailer == 0
             || scan_index
                 .first()
@@ -332,7 +342,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
                         && !super::guess::packet_header_fits(r, run_header.data_addr, e)
                 })
                 .unwrap_or(false));
-    let scan_format = if lcq {
+    let scan_format = if peak_list {
         crate::scan_format::ScanDataFormat::FixedPointV50
     } else {
         crate::scan_format::ScanDataFormat::detect(version, flat_peaks)

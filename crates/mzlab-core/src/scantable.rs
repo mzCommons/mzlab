@@ -687,6 +687,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     };
     let (mut table, losses) = counted(&mut src, budget)?;
     undeclared::mark_lock_mass(&mut src, &mut table);
+    undeclared::name_functions(&mut table.rows);
     undeclared::resolution_from_data(&mut src, &mut table);
     Ok((table, losses))
 }

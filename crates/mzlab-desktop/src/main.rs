@@ -438,6 +438,7 @@ fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: t
 }
 
 fn main() {
+    mzlab_desktop::panic_exit::install();
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
