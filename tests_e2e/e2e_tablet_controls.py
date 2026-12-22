@@ -2,9 +2,9 @@
 16 px gets the focus and leaves it zoomed, so on a touch screen every visible text field and list of the Data view (toolbar, panel headers, the Files, Adducts &
 losses, Lists and Statistics tabs of the side panel), of Settings and of Flow is at least 16 px. A finger needs room: the buttons, section heads and fields of
 the Statistics tab, of Settings and of the Drawing cards are at least 40 px tall, the × of the windows (periodic table, method) 44x44 and their section heads
-40 px. With a mouse the fields and buttons keep their own size.
+40 px. With a mouse the fields and buttons keep their own size. The controls of the map header share one line, and the hand, eraser and text icons of Draw sit in the centre of their buttons.
 Run from the repo root: python3 tests_e2e/e2e_tablet_controls.py"""
-# covers: mzlab/web/app.css, mzlab/web/impostazioni-comp.css
+# covers: mzlab/web/app.css, mzlab/web/impostazioni-comp.css, mzlab/web/app-touch-map.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -53,6 +53,11 @@ try:
                 assert min(x) >= 44, f"the × of the periodic table is {x}"
                 assert not low, f"section heads of the method window under 40 px: {low}"
             step(f"{name}: the × of the windows is 44 px, their section heads 40 px", windows)
+            def maphead(pg=pg):
+                pg.evaluate("document.getElementById('np-map').click()"); wait_for_js(pg, "!!document.querySelector('.pnl.map .hd .mzfs select')", 60000); ready(pg)
+                mid = pg.evaluate("[...document.querySelectorAll('.pnl.map .hd :is(button,select,.mzlv)')].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
+                assert len(mid) > 5 and max(mid) - min(mid) <= 1, f"controls of the map header not on one line: {mid}"
+            step(f"{name}: the file selector and the level of the map header sit on the line of the other controls", maphead)
             def settings(pg=pg):
                 pg.tap("#np-set"); wait_for_js(pg, "!!document.querySelector('#uipset')")
                 bad = pg.evaluate(SMALL); low = pg.evaluate(LOW, ["#uipset .imp-fld :is(select,input[type=number],button), #uipset .imp-acts button, #uip-reset", 40]); pg.keyboard.press("Escape")
@@ -63,6 +68,10 @@ try:
                 pg.tap('#nav button[data-v="draw"]'); wait_for_js(pg, "!!document.querySelector('#v-draw .bar button') && document.querySelector('#v-draw .bar button').getClientRects().length > 0", 60000)
                 low = pg.evaluate(LOW, ["#sb-toggle, #v-draw .bar button", 40])
                 assert not low, f"Drawing buttons under 40 px: {low}"
+                TOP = "[...document.getElementById('kframe').contentDocument.querySelectorAll('[class*=App-module_top] :is([data-testid=hand],[data-testid=erase],[data-testid=text])')].filter(e => e.checkVisibility())"
+                wait_for_js(pg, f"{TOP}.length === 3", 60000)
+                off = pg.evaluate(TOP + ".map(e => { const r = e.getBoundingClientRect(), q = e.querySelector('svg').getBoundingClientRect(); return q.top + q.height / 2 - r.top - r.height / 2; })")
+                assert max(map(abs, off)) <= 1, f"hand, eraser and text icons off the centre of their button: {off}"
             step(f"{name}: the buttons of the Drawing cards are 40 px tall", draw)
             def flow(pg=pg):
                 pg.tap('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form select, .fl-insp .fl-form input').length >= 3", 60000)
