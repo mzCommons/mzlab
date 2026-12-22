@@ -146,6 +146,20 @@
     ],
     "seen": 1797936718
   },
+  "FILE-LIST-OPEN-FORMATS": {
+    "branch": "codex/file-list-open-formats",
+    "created": 1797954027,
+    "expires": 1797982827,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-cli/src/workflow_tests.rs",
+      "mzlab/web/cartella-puntata.js",
+      "tests/test_cartella_puntata.py"
+    ],
+    "seen": 1797954027
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
