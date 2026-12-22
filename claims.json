@@ -372,33 +372,6 @@
     ],
     "seen": 1797956379
   },
-  "NIGHT-1525-REDS": {
-    "branch": "claude/night-1625-reds",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797960181,
-    "expires": 1797974581,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-pannelli.js",
-      "mzlab/web/llm/llm-clienti.js",
-      "tests/test_e2e_copie.py",
-      "tests/test_llm_port.py",
-      "tests_e2e/e2e_affianca_vivo.py",
-      "tests_e2e/e2e_flow_web_tabella.py",
-      "tests_e2e/e2e_identita.py",
-      "tests_e2e/e2e_libreria_cartella.py",
-      "tests_e2e/e2e_libreria_scarica.py",
-      "tests_e2e/e2e_libreria_wasm.py",
-      "tests_e2e/e2e_normative_scarica.py",
-      "tests_e2e/e2e_telefono_tabelle.py",
-      "tests_e2e/e2e_untarget.py",
-      "tests_e2e/e2e_untarget_ecosar.py",
-      "tests_e2e/lib_copie.py",
-      "tests_e2e/lib_msngrafo.py"
-    ],
-    "seen": 1797960181
-  },
   "OPEN-HR-UNDECLARED": {
     "branch": "claude/open-hr-undeclared",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
