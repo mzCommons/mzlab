@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/data/xtb");
-/// Same tolerance on f as the tblite parity.
-const DF: f64 = 3e-3;
+/// The reference has three decimals: half a unit of rounding plus the 3e-4 of the tblite parity.
+const DF: f64 = 8e-4;
 
 fn z_of(sym: &str) -> u8 {
     match sym {
