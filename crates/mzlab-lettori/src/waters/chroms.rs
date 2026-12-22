@@ -6,6 +6,7 @@ use super::mrm;
 use super::reader::{Fun, WatersReader};
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
+use mzlab_core::sortc::slice_by;
 
 const UNITS: &str = "number of detector counts";
 
@@ -119,14 +120,20 @@ fn channels(
 }
 
 /// The TIC of the scans of a set of functions, in the order of time.
-fn tic<'a>(funs: impl Iterator<Item = &'a Fun>, id: &str, kind: ChromKind) -> Option<Chromatogram> {
-    let mut v: Vec<(f32, f32)> = funs
-        .flat_map(|f| f.righe.iter().map(|r| (r.rt, r.tic)))
-        .collect();
+fn tic(
+    funs: &[Fun],
+    keep: &dyn Fn(&Fun) -> bool,
+    id: &str,
+    kind: ChromKind,
+) -> Option<Chromatogram> {
+    let mut v: Vec<(f32, f32)> = Vec::new();
+    for f in funs.iter().filter(|f| keep(f)) {
+        v.extend(f.righe.iter().map(|r| (r.rt, r.tic)));
+    }
     if v.is_empty() {
         return None;
     }
-    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    slice_by(&mut v, |a, b| a.0.total_cmp(&b.0));
     Some(Chromatogram {
         index: 0,
         id: id.into(),
@@ -142,15 +149,15 @@ fn tic<'a>(funs: impl Iterator<Item = &'a Fun>, id: &str, kind: ChromKind) -> Op
 pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
     let mut out: Vec<Chromatogram> = Vec::new();
     out.extend(tic(
-        l.funs
-            .iter()
-            .filter(|f| !f.f.riferimento() && !f.f.optical()),
+        &l.funs,
+        &|f| !f.f.riferimento() && !f.f.optical(),
         "TIC",
         ChromKind::Tic,
     ));
     for f in l.funs.iter().filter(|f| f.f.riferimento()) {
         let id = format!("lock mass function={} TIC", f.f.indice);
-        out.extend(tic(std::iter::once(f), &id, ChromKind::Other));
+        let one = |g: &Fun| g.f.indice == f.f.indice;
+        out.extend(tic(&l.funs, &one, &id, ChromKind::Other));
     }
     for i in 0..l.funs.len() {
         if !l.funs[i].f.mirato() {

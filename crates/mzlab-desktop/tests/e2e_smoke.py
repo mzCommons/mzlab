@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
 
+IDENT = "io.github.freeesta.mzlab"
 FILES = 4  # synthetic files opened together: the times below are for this set
 
 
@@ -65,23 +66,37 @@ def check_links(state: dict, log: Path) -> list[str]:
     return fails
 
 
-def window_file(app: Path, home: Path) -> Path | None:
-    """`window.json` of the first start: in the throwaway HOME on macOS; on Windows in `data/` beside a portable program
-    (src/portable.rs), else in the app's folder of the runner."""
-    if sys.platform == "darwin":
-        return next(iter(home.rglob("window.json")), None)
+def data_folder(app: Path, home: Path) -> Path:
+    """Where the app keeps its settings: `data/` beside a portable program (src/portable.rs), else the app's folder: in the throwaway HOME, on Windows of the runner."""
     if (app.parent / "portable").is_file():
-        f = app.parent / "data" / "window.json"
-    else:
-        ident = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text(encoding="utf-8"))["identifier"]
-        f = Path(os.environ["APPDATA"]) / ident / "window.json"
-    return f if f.exists() else None
+        return app.parent / "data"
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"]) / IDENT
+    return home / ("Library/Application Support" if sys.platform == "darwin" else "data") / IDENT
+
+
+def launch(app: Path, files: list[Path], env: dict, limit: float) -> tuple[int | None, str]:
+    """One start of the app until it quits: exit code and end of stderr. A start still alive after `limit` s is ended: code None, and on macOS the
+    stacks of its main thread, because a window that hangs leaves no other trace."""
+    p = subprocess.Popen([str(app), *map(str, files)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    try:
+        err = p.communicate(timeout=limit)[1]
+    except subprocess.TimeoutExpired:
+        stacks = ""
+        if sys.platform == "darwin":
+            out = Path(env["MZLAB_SMOKE"]).with_suffix(".sample")
+            subprocess.run(["sample", str(p.pid), "1", "-file", str(out)], capture_output=True, timeout=60)
+            stacks = out.read_text(encoding="utf-8", errors="replace")[:12000] if out.exists() else "no stacks"
+        p.kill()
+        err = p.communicate()[1]
+        return None, err[-4000:].decode(errors="replace") + stacks
+    return p.returncode, err[-4000:].decode(errors="replace")
 
 
 def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
     """A second start with a smaller normal window written in `window.json`: the page has that size."""
-    f = window_file(app, home)
-    if not f:
+    f = data_folder(app, home) / "window.json"
+    if not f.exists():
         return ["the first start wrote no window.json"]
     saved = json.loads(f.read_text(encoding="utf-8"))
     print(f"window.json after the first start: {json.dumps(saved)}", file=sys.stderr)
@@ -92,18 +107,24 @@ def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeo
     report.unlink()
     env = {k: v for k, v in env.items() if k not in ("MZLAB_OPEN_LOG", "MZLAB_SMOKE_WEB")} | {"MZLAB_SMOKE_FILES": "1"}
     t0 = time.monotonic()
-    try:
-        p = subprocess.run([str(app), str(lr)], env=env, capture_output=True, timeout=timeout + 60)
-    except subprocess.TimeoutExpired as e:
-        return [f"the second start did not quit within {timeout + 60:.0f} s; stderr tail:\n{(e.stderr or b'')[-4000:].decode(errors='replace')}"]
+    code, tail = launch(app, [lr], env, timeout + 60)
+    if code is None:
+        return [f"the second start did not quit within {timeout + 60:.0f} s (report written: {report.exists()}); stderr tail:\n{tail}"]
     if not report.exists():
-        tail = p.stderr[-4000:].decode(errors="replace")
-        return [f"no report from the second start (exit code {p.returncode} after {time.monotonic() - t0:.1f} s); stderr tail:\n{tail}"]
+        return [f"no report from the second start (exit code {code} after {time.monotonic() - t0:.1f} s); stderr tail:\n{tail}"]
     inner = json.loads(report.read_text(encoding="utf-8"))["state"]["inner"]
     print(f"page size at the second start: {inner}, asked {list(RESTORED)}", file=sys.stderr)
     if any(abs(a - b) > 2 for a, b in zip(inner, RESTORED)):
         return [f"the window did not come back with its size: page {inner}, window.json {list(RESTORED)}"]
     return []
+
+
+def check_recent(data: Path, files: list[Path]) -> list[str]:
+    """The files given from outside the window are the first entry of the Recent list (`recent.json` of the app's data folder)."""
+    f = data / "recent.json"
+    first = json.loads(f.read_text(encoding="utf-8"))[:1] if f.exists() else []
+    got = sorted(Path(p).name for e in first for p in e["paths"])
+    return [] if got == sorted(p.name for p in files) else [f"the files opened from outside are not first in the Recent list: {got}"]
 
 
 def binary(app: Path) -> Path:
@@ -142,22 +163,20 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             srv, env["MZLAB_SMOKE_WEB"] = serve(site)
         t0 = time.monotonic()
         try:
-            p = subprocess.run([str(app), *map(str, lrs)], env=env, capture_output=True, timeout=timeout + 60)
-        except subprocess.TimeoutExpired as e:
-            out = (e.stderr or b"")[-4000:].decode(errors="replace")
-            return [f"the app did not quit within {timeout + 60:.0f} s; stderr tail:\n{out}"]
+            code, tail = launch(app, lrs, env, timeout + 60)
         finally:
             if srv:
                 srv.shutdown()
         took = time.monotonic() - t0
-        tail = p.stderr[-4000:].decode(errors="replace")
+        if code is None:
+            return [f"the app did not quit within {timeout + 60:.0f} s (report written: {report.exists()}); stderr tail:\n{tail}"]
         if not report.exists():
-            return [f"no report (exit code {p.returncode} after {took:.1f} s); stderr tail:\n{tail}"]
+            return [f"no report (exit code {code} after {took:.1f} s); stderr tail:\n{tail}"]
         r = json.loads(report.read_text(encoding="utf-8"))
         print(f"report after {took:.1f} s: {json.dumps(r)}", file=sys.stderr)
         report_times(r, took)
-        if not r.get("ok") or p.returncode != 0:
-            return [f"exit code {p.returncode}, report {json.dumps(r)}; stderr tail:\n{tail}"]
+        if not r.get("ok") or code != 0:
+            return [f"exit code {code}, report {json.dumps(r)}; stderr tail:\n{tail}"]
         if site:
             want = json.loads((site / "static" / "manifest.json").read_text(encoding="utf-8"))["version"]
             if "web" not in r:
@@ -169,6 +188,8 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             # only the gate of pages.yml runs an older binary, whose probe has neither check
             return [] if site else ["the report carries no links check"]
         fails = check_links(state, tmp / "open.log")
+        if not site:          # that gate runs the published binary, which may be older than the note
+            fails += check_recent(data_folder(app, home), lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
             fails += check_window(app, lrs[0], env, home, report, timeout)
         return fails

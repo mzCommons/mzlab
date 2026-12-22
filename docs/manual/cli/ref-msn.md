@@ -145,7 +145,7 @@ mzlab-cli msn lib export LIB.json
 | `--clean` | bool | explained only |
 | `--all` | bool | every MS level |
 | `--annotate` | bool | annotate peaks |
-| `--format` | msp\|massbank | see usage line |
+| `--format` | msp\|massbank | format |
 | `--out` | path | output file |
 
 Output: Text, schema `msn-lib-export/1`.

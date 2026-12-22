@@ -1,4 +1,4 @@
-"""tools/ci_pytest_doppi.py: the 3.11 job leaves out a test file only when rust.yml runs it on the same diff (rust-wasm-guardie on main, rust-det on every run), so no test is lost."""
+"""tools/ci_pytest_doppi.py: the 3.11 job of a pull request leaves out the slow files that rust.yml runs on main, except the test of a .wasm the diff can change."""
 import re
 import sys
 from pathlib import Path
@@ -6,11 +6,25 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import ci_pytest_doppi as ci  # noqa: E402
+import pytest  # noqa: E402
 
 
 def test_a_rust_change_skips_the_files_rust_yml_runs():
-    assert ci.to_skip(["crates/mzlab-core/src/lib.rs", "docs/x.md"]) == ci.DUPLICATES
-    assert ci.to_skip(["Cargo.lock"]) == ci.DUPLICATES
+    assert ci.to_skip(["crates/mzlab-cli/src/main.rs", "docs/x.md"]) == ci.DUPLICATES
+    assert ci.to_skip(["crates/mzlab-chem/src/lib.rs"]) == ci.DUPLICATES
+
+
+@pytest.mark.parametrize("f", ["crates/mzlab-feat/src/lib.rs", "crates/mzlab-feat-wasm/src/lib.rs", "crates/mzlab-core/src/lib.rs", "Cargo.lock", "tests/test_feat_wasm.py", "tests/feat_wasm_node.js",
+                               "tests/golden/feat/cinetica_v1.json"])
+def test_a_change_that_reaches_the_feature_wasm_keeps_its_test(f):
+    """A fill that differed between node and the engine was merged: the pull request had left test_feat_wasm.py out and nothing else ran it."""
+    assert ci.to_skip([f, "crates/mzlab-cli/src/main.rs"]) == [t for t in ci.DUPLICATES if t != "tests/test_feat_wasm.py"]
+
+
+def test_the_kept_files_name_the_packages_their_test_builds():
+    for t, packages in ci.KEPT.items():
+        text = (ROOT / t).read_text(encoding="utf-8")
+        assert t in ci.DUPLICATES and set(re.findall(r'"-p", "([\w-]+)"', text)) == set(packages)
 
 
 def test_no_rust_change_keeps_every_test():
@@ -30,8 +44,8 @@ def test_the_files_that_trigger_rust_yml_also_trigger_the_skip():
 
 
 def test_a_file_the_crates_read_runs_rust_yml_and_skips_the_duplicates():
-    assert ci.to_skip(["tests/golden/feat/cinetica_v1.json"]) == ci.DUPLICATES
-    assert ci.to_skip(["mzlab/web/lang/en/errors-flow.js"]) == ci.DUPLICATES
+    assert ci.rust_gira(["mzlab/web/lang/en/errors-flow.js"]) and ci.to_skip(["mzlab/web/lang/en/errors-flow.js"])
+    assert "tests/test_flow_determinismo.py" in ci.to_skip(["tests/golden/feat/cinetica_v1.json"])
 
 
 def test_a_pull_request_never_runs_the_wasm_jobs_and_main_always_does():

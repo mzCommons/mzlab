@@ -1,11 +1,12 @@
 //! Install at close (feature `app`, on by default, no setting): when the app closes with a verified download already kept
 //! (`selfupdate_pending`) and no job running, the new version is installed. Nothing starts it: the user does, and the old copy then guards it
-//! (`selfupdate::guard`, a new version that does not boot goes back). A file `no-install-on-quit` in the update folder turns it off.
+//! (`selfupdate::guard`, a new version that does not boot goes back). With no download kept nothing is asked of the network. A file `no-install-on-quit` in the update folder turns it off.
 
 use std::path::Path;
 use std::sync::Arc;
 
 use mzlab_desktop::selfupdate;
+use mzlab_desktop::selfupdate_pending as pending;
 use mzlab_desktop::State;
 use tauri::{AppHandle, Manager, RunEvent};
 
@@ -21,7 +22,7 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
     if !matches!(event, RunEvent::ExitRequested { .. }) {
         return;
     }
-    let Some(d) = super::selfupdate_app::dir(app).filter(|d| is_on(d)) else {
+    let Some(d) = super::selfupdate_app::dir(app).filter(|d| is_on(d) && pending::any(d)) else {
         return;
     };
     let jobs = app.state::<Arc<State>>().busy_jobs();
@@ -29,7 +30,16 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
         selfupdate::log(&d, &format!("closing with {}: no install", jobs.describe()));
         return;
     }
-    match tauri::async_runtime::block_on(super::selfupdate_app::install(app, true)) {
+    // a runtime of its own: this is the main thread, and on macOS the threads of the shared one can all be waiting for it (each answer to the
+    // page asks the main thread), so the app stayed open for ever
+    let done = tauri::async_runtime::TokioRuntime::new()
+        .map_err(|e| e.to_string())
+        .and_then(|rt| {
+            let done = rt.block_on(super::selfupdate_app::install(app, true));
+            rt.shutdown_background(); // a name lookup still waiting must not hold the exit
+            done
+        });
+    match done {
         Ok(()) => selfupdate::log(&d, "installed when the app closed"),
         Err(e) => selfupdate::log(&d, &format!("nothing installed at close: {e}")),
     }

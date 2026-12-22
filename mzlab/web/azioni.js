@@ -160,6 +160,11 @@ const AZIONI = (() => {
   }
   return { format: "actions/1", GROUPS, actions, register, get, list, forContext, downloads, clean: cleanMenu, run, shown, ready, why, lacks: NEEDS.lacks, doubleClick, iconOf };
 })();
+/** After an entry ran: the press put the focus on the entry, now hidden. It goes back to where the menu was opened, unless the action took it. @param {any} m */
+function menuBack(m) {
+  const a = document.activeElement, f = m._from;
+  if ((!a || a === document.body || m.contains(a)) && f && f !== document.body && f.isConnected && !m.contains(f)) f.focus({ preventScroll: true });
+}
 // ---- shortcuts: the field `shortcut` of an action, ONE keydown for all of them (the functions are also added to AZIONI)
 const KEYS = (() => {
   const { actions, shown, ready, run } = AZIONI;
@@ -220,4 +225,4 @@ const KEYS = (() => {
   if (typeof document !== "undefined") document.addEventListener("keydown", onKey);
   return { keyText, pressed, withKey, inTextField, panelOf, chartContext };
 })();
-Object.assign(AZIONI, KEYS);
+Object.assign(AZIONI, KEYS, { menuBack });
