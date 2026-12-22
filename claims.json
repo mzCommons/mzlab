@@ -1,6 +1,7 @@
 {
   "OPEN-PANELS": {
     "branch": "codex/panels-keys",
+    "checkout": "31887ad61d714c419b14b821e9920f03",
     "created": 1797936153,
     "expires": 1797950553,
     "lease": 14400,
