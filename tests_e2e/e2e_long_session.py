@@ -53,6 +53,26 @@ try:
             pg.evaluate("closePanelWithUndo(__c)"); ready(pg)
             assert pg.evaluate("[!__c._mate, __c.el.querySelectorAll('.ppair').length === 0, !Object.values(E.activeBy || {}).includes(__c), !E.panels.some(q => q._mate === __c)]") == [True] * 4
             pg.evaluate("delete window.__c")
+        def collected():
+            """a panel that was open during a garbage collection is freed too when it closes (WebKit kept every one of them: AbortSignal.any)"""
+            pg.evaluate("window.__gone = []")
+            for t in ("chrom", "chrom", "chrom", "map", "map"):
+                pg.evaluate("t => { const p = addPanel(t, {}); __gone.push(new WeakRef(p)); }", t); ready(pg); pg.request_gc()
+                pg.evaluate("closePanel(E.panels[E.panels.length - 1])"); ready(pg, settle=80)
+            pg.evaluate("HISTORY.clear()"); left = 5
+            for _ in range(20):
+                pg.request_gc(); hold(pg, 150); left = pg.evaluate("__gone.filter(w => w.deref()).length")
+                if left <= 1: break
+            assert left <= 1, f"{left} of 5 closed panels still in memory"      # the last one can be held by the page for a while (last key, last drag)
+        step("a panel open during a garbage collection is freed when it closes", collected)
+        def watched():
+            """an element taken off the page while hidden gets no resize event: FRAME.ro must not keep it (the scan list of closed spectra stayed)"""
+            pg.evaluate("window.__gone = Array.from({length: 5}, () => { const d = document.createElement('div'); d.hidden = true; document.body.append(d); FRAME.ro(d, () => d.id); d.remove(); return new WeakRef(d); })")
+            for _ in range(20):
+                pg.request_gc(); hold(pg, 100)
+                if pg.evaluate("__gone.filter(w => w.deref()).length") <= 1: return
+            raise AssertionError("FRAME.ro keeps elements that left the page")
+        step("a watched element that left the page while hidden is freed", watched)
         def contaminants():
             rows = "document.querySelectorAll('#sb-panel-lists #lst-tbody tr:not(#lst-more)').length"
             pg.evaluate("BARRA.setTab('lists')"); wait_for_js(pg, rows + " > 0"); hold(pg, 1000)

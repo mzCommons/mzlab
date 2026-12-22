@@ -1,7 +1,6 @@
 # Uses of web APIs / CSS newer than the floor of the site (Chrome/Edge 111, Firefox 121, Safari 16.4) that are covered: file::id::count  # the guard or the fallback (tools/safari_api.py).
 # A new use needs a guard or a fallback in compat.js first (docs/agenti/compat-safari.md); lower or remove a line when the use goes.
 mzlab/web/compat.js::AbortSignal.any::1  # the fallback itself
-mzlab/web/pannelli.js::AbortSignal.any::1  # compat.js
 TP_Mine/js/52_attributio_banco.js::createWritable::1  # a picker folder, absent on Safari (no showDirectoryPicker)
 flow/lazy/flow-web-msn.js::createWritable::1  # OPFS file: compat.js
 mzlab/web/infusione-grafo-esporta.js::createWritable::1  # OPFS file: compat.js

@@ -16,7 +16,7 @@ const FRAME = (() => {
     const at = [...e.attributes].filter(a => /^data-(?!tip)/.test(a.name)).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join(""), one = e.localName + at;
     return at || e.parentElement === host || e === host ? one : path(e.parentElement, host) + " " + one + (e.classList[0] ? "." + CSS.escape(e.classList[0]) : "");
   };
-  const subs = new Map();                                            // element -> callbacks
+  const subs = new WeakMap();                                        // element -> callbacks. Weak: an element taken off the page while hidden gets no last resize event, so its watcher never stops itself
   const ro = new ResizeObserver(es => { for (const e of es) for (const f of [...(subs.get(e.target) || [])]) f(e); });
   return {
     /** True while a control of `el` is pressed: the redraw `fn` runs after the click instead (the last one asked for each `el`). */
