@@ -140,20 +140,6 @@
     ],
     "seen": 1797906690
   },
-  "FLOW-RUN-BLOCKED-TEXT": {
-    "branch": "claude/flow-live-words-17979091335639",
-    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
-    "created": 1797909363,
-    "expires": 1797952563,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-live.js",
-      "flow/lazy/flow-ui.js",
-      "tests_e2e/e2e_flow_live.py"
-    ],
-    "seen": 1797909363
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
