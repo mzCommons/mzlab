@@ -42,8 +42,8 @@ pub use mzml::{
 };
 pub use reaction::ReactionInfo;
 pub use reader::{
-    AnalogTrace, ControllerInfo, ControllerType, PdaField, RawFileReader, ScanHead, ScanParams,
-    StatusLogEntry,
+    AnalogTrace, ControllerInfo, ControllerType, DeviceLog, PdaField, RawFileReader, ScanHead,
+    ScanParams, StatusLogEntry,
 };
 pub use robust::Warning;
 pub use scan_format::ScanDataFormat;

@@ -3,7 +3,7 @@ the choice is not shown; with `daddelay.wiff` (MS peaks 0.15 min after the UV on
 option (Off changes no byte). Auto and typed minutes give the bytes of `file convert --dad-delay auto|MIN`, and the evidence the engine wrote (`mzLab dad delay`) is shown
 under the choice; the sample without a UV trace keeps its file. Needs the site and the .wasm: python tools/build_site.py."""
 # covers: mzlab/web/conv-dad.js, mzlab/web/conversione.js, mzlab/web/rust-nativo.js, mzlab/web/rust-nativo-pagina.js, mzlab/web/lang/en/conv.js
-import os, socket, subprocess, sys, tempfile
+import os, shutil, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT, free_port, axe_path
@@ -27,10 +27,10 @@ for _ in range(300000):      # wait for the server to listen (connection attempt
 INIT = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 
 
-def cli(stem, *opts):
-    """The mzML `mzlab-cli file convert` writes for OUT/<stem>.wiff with `opts`."""
+def cli(stem, *opts, ext="wiff"):
+    """The mzML `mzlab-cli file convert` writes for OUT/<stem>.<ext> with `opts`."""
     out = D / ("cli_" + stem + "_" + "_".join(o.strip("-") for o in opts))
-    r = subprocess.run([*cli_command(), "file", "convert", str(D / f"{stem}.wiff"), "--out", str(out), "--workers", "1", *opts], capture_output=True, text=True, timeout=600)
+    r = subprocess.run([*cli_command(), "file", "convert", str(D / f"{stem}.{ext}"), "--out", str(out), "--workers", "1", *opts], capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, (r.returncode, r.stderr[-400:])
     return (out / f"{stem}.mzML").read_bytes()
 
@@ -100,6 +100,25 @@ try:
             t = pg.eval_on_selector("#cvdadlog li:last-child", "e => e.textContent")
             assert "-0.05" in t and "given" in t, t
         step("Minutes: the bytes of `--dad-delay -0.05`, the evidence says given", minutes)
+
+        def spectra():
+            pg.select_option("#cvdadk", "")
+            pg.get_by_role("checkbox", name="Include DAD spectra").check()
+            got = download(dad)
+            assert b"MS:1000804" in got and got == cli("daddelay", "--set", "conv.dad=true"), "the UV spectra differ from the CLI"
+            assert download(nodad) == cli("nodad"), "the sample without a UV trace keeps its file"
+        step("Include DAD spectra: the bytes of `--set conv.dad=true`", spectra)
+
+        def thermo():
+            pg.set_input_files("#pick", str(ROOT / "tests" / "data" / "thermo_uv" / "uv_field.raw"))
+            pg.wait_for_function("CONV.listed().some(n => /uv_field/.test(n) && CONVDAD.uv(n))", timeout=120000)
+            name = pg.evaluate("CONV.listed().find(n => /uv_field/.test(n))")
+            got = download(name)
+            shutil.copy(ROOT / "tests" / "data" / "thermo_uv" / "uv_field.raw", D)
+            assert b"MS:1000804" in got and got == cli("uv_field", "--set", "conv.dad=true", ext="raw"), "the UV spectra of a .raw differ from the CLI"
+            pg.evaluate("document.getElementById('cvuv').click()")
+            assert download(name) == cli("uv_field", ext="raw"), "without the choice the .raw keeps its file"
+        step("a Thermo .raw: its UV spectra too, and no byte more without the choice", thermo)
 
         def accessible():
             AXE = axe_path(); assert AXE, "axe-core not available (pip install axe-playwright-python)"

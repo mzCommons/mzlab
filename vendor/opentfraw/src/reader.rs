@@ -17,10 +17,12 @@ use crate::scan_index::ScanIndexEntry;
 use crate::seq_row::SeqRow;
 
 mod coherence;
+mod device_log;
 mod guess;
 mod head;
 mod pda;
 mod run_check;
+pub use device_log::DeviceLog;
 pub use head::ScanHead;
 pub use pda::PdaField;
 

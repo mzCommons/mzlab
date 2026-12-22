@@ -97,12 +97,12 @@ pub struct StatusSeries {
     pub values: Vec<f64>,
 }
 
-/// A label as `(name, unit)`: `Spray Voltage (V):` → `("Spray Voltage", "V")`.
+/// A label as `(name, unit)`: `Spray Voltage (V):` or `Spray Voltage {V}` → `("Spray Voltage", "V")`.
 pub fn split_label(label: &str) -> (String, String) {
     let l = label.trim().trim_end_matches(':').trim();
-    if let Some(body) = l.strip_suffix(')') {
-        if let Some(open) = body.rfind('(') {
-            let (name, unit) = (body[..open].trim(), body[open + 1..].trim());
+    for (open, close) in [('(', ')'), ('{', '}')] {
+        let body = l.strip_suffix(close).and_then(|b| b.rsplit_once(open));
+        if let Some((name, unit)) = body.map(|(n, u)| (n.trim(), u.trim())) {
             if !name.is_empty() && !unit.is_empty() {
                 return (name.to_string(), unit.to_string());
             }

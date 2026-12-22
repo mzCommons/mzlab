@@ -18,8 +18,8 @@ hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; a module of its own, loaded at the first .mzpeak; it reuses the mzML reader of `open`
 mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:mzlab-parquet"]
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
-# the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`
-thermo-cold = ["thermo"]
+# the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`, and the UV spectra in the mzML it writes
+thermo-cold = ["thermo", "mzlab-core/uv-out"]
 agilent = ["mzlab-core/agilent-d"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []

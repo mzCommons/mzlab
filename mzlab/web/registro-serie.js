@@ -87,9 +87,9 @@ function union(/** @type {any[]} */ files) {
   return [...m.values()];
 }
 
-/** the series of the status log whose unit is a temperature (°C): what the log recorded, offered as rows of the selector; a series is chosen by its unit, never by its name, and a setpoint is never told from a reading here
+/** the series of the status logs (instrument, column oven) whose unit is a temperature (°C): what the log recorded, offered as rows of the selector; a series is chosen by its unit, never by its name, and a setpoint is never told from a reading here
  * @param {any[]} files @returns {Voce[]} */
-const temps = files => union(files).filter(v => v.id.startsWith("status:") && v.unit === "°C");
+const temps = files => union(files).filter(v => !v.id.startsWith("trailer:") && v.unit === "°C");
 
 const groupOf = (/** @type {Voce} */ v) => (v.id.startsWith("trailer:") ? I18N.t("reg.group.trailer") : v.group || I18N.t("reg.group.none"));
 const label = (/** @type {Voce} */ v) => v.name + (v.unit ? ` (${v.unit})` : "");

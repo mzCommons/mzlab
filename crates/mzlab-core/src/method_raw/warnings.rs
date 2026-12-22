@@ -125,11 +125,20 @@ pub(super) fn block_warnings(blocks: &[String], field: Option<bool>) -> Vec<Opti
 /// The warning that the status log is there and was not decoded.
 pub(super) fn status_warning(raw: &RawFileReader) -> Vec<Option<V>> {
     let missing = raw.status_log.is_none() && raw.run_header.sample_info.inst_log_length > 0;
+    not_decoded(missing, "Status log")
+}
+
+/// The same for the log of a pump, an oven or a sampler.
+pub(super) fn device_log_warning(unread: usize) -> Vec<Option<V>> {
+    not_decoded(unread > 0, "Device log")
+}
+
+fn not_decoded(missing: bool, place: &str) -> Vec<Option<V>> {
     missing
         .then(|| {
             obj(vec![
                 ("key", Some(V::s("meta.notDecoded"))),
-                ("place", Some(V::s("Status log"))),
+                ("place", Some(V::s(place))),
             ])
         })
         .into_iter()

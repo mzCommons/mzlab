@@ -150,6 +150,15 @@ fn the_download_of_the_app_is_the_indexed_file_of_the_cli_with_and_without_the_d
         assert!(a == c, "{delay}: the app's mzML differs from the CLI's");
         assert_eq!(ans["dad_delay"]["source"], *source, "{ans}");
     }
+    // the UV spectra of the diode array, when they are asked for
+    let uv = json!({ "name": "nat", "pid": 46, "dad": true });
+    st.rpc("nat2mzml", &uv, &[]).unwrap();
+    let a =
+        std::fs::read(std::env::temp_dir().join(format!("mzlab-{}-n46.mzML", std::process::id())))
+            .unwrap();
+    let opts = ["--set", "conv.dad=true"];
+    assert!(a == cli(&src, &dir.path().join("dluv"), &opts));
+    assert!(a.len() > off.len() && String::from_utf8_lossy(&a).contains("MS:1000804"));
     // the whole file, `indexedmzML` wrapper (offsets and checksum) included
     assert!(off == cli(&src, &dir.path().join("dloff"), &[]));
     assert!(String::from_utf8_lossy(&off).contains("<indexedmzML "));

@@ -92,6 +92,7 @@ pub const COUNTS_PER_AU: f64 = 1e6;
 /// The device words of the file info.
 const DEVICE_PDA: u32 = 3;
 const DEVICE_UV: u32 = 4;
+const DEVICE_OTHER: u32 = 5;
 
 /// The writer of one file.
 pub struct RawWriter<W: Write + Seek> {
@@ -265,6 +266,35 @@ impl<W: Read + Write + Seek> RawWriter<W> {
         self.optical(&data, &index, DEVICE_UV, &device)
     }
 
+    /// Writes a controller with a status log and no sample (a pump, an oven): the labels of its values, then one record per instant (minutes, values).
+    pub fn device_log(
+        &mut self,
+        labels: &[&str],
+        records: &[(f32, Vec<f32>)],
+    ) -> std::io::Result<u64> {
+        let mut schema = Vec::new();
+        put_u32(&mut schema, labels.len() as u32);
+        for label in labels {
+            put_u32(&mut schema, 0xA); // a 32-bit number
+            put_u32(&mut schema, 0);
+            schema.extend(pascal(label));
+        }
+        self.put(&schema)?;
+        let mut log = Vec::new();
+        for (t, values) in records {
+            log.extend(t.to_le_bytes());
+            log.extend(values.iter().flat_map(|v| v.to_le_bytes()));
+        }
+        let at = self.put(&log)?;
+        let rh = self.pos;
+        let mut head = run_header(0, 0, (0.0, 0.0), (0.0, 0.0), [0, 0, at, rh, 0, 0, rh]);
+        head[LOG_LENGTH..LOG_LENGTH + 4].copy_from_slice(&(records.len() as u32).to_le_bytes());
+        self.put(&head)?;
+        self.controllers.push(rh);
+        self.devices.push((rh, DEVICE_OTHER));
+        Ok(rh)
+    }
+
     fn optical(
         &mut self,
         data: &[u8],
@@ -433,6 +463,9 @@ fn index_entry(version: u32, i: u32, off: u64, len: u32, r: &IndexRow) -> Vec<u8
     }
     b
 }
+
+/// Where a run header says how many records its status log has.
+const LOG_LENGTH: usize = 16;
 
 /// A run header of versions 64 and 66: `scans` scans, `trailer` trailer records; addresses of the index, the data, the instrument log, the error log,
 /// the scan events, the trailer records and the run header itself.

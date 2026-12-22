@@ -5,14 +5,15 @@ use super::{shown, Field};
 use opentfraw::generic_data::GenericValue;
 use opentfraw::status_log::{split_label, StatusLog};
 
-const FROM: &str = "thermo-raw:StatusLog";
+/// The origin of the log of the mass spectrometer; a pump, an oven or a sampler has `thermo-raw:DeviceLog/<controller>`.
+pub const MS: &str = "thermo-raw:StatusLog";
 
-pub fn fields(log: &StatusLog) -> Vec<Field> {
-    let mut out = vec![Field::new(FROM, "Records", log.records().len())];
+pub fn fields(log: &StatusLog, from: &str) -> Vec<Field> {
+    let mut out = vec![Field::new(from, "Records", log.records().len())];
     let times: Vec<f64> = log.times_min().iter().map(|t| f64::from(*t)).collect();
     if !times.is_empty() && times.iter().all(|t| t.is_finite()) {
         let (lo, hi) = range(&times);
-        out.push(Field::new(FROM, "Time (min..max)", format!("{lo}..{hi}")).unit("min"));
+        out.push(Field::new(from, "Time (min..max)", format!("{lo}..{hi}")).unit("min"));
     }
     for (i, d) in log.header.fields.iter().enumerate() {
         let vals: Vec<&GenericValue> = log
@@ -24,7 +25,7 @@ pub fn fields(log: &StatusLog) -> Vec<Field> {
         if vals.is_empty() {
             continue;
         }
-        out.extend(channel(&d.label, &vals));
+        out.extend(channel(from, &d.label, &vals));
     }
     out
 }
@@ -36,7 +37,7 @@ fn range(nums: &[f64]) -> (f64, f64) {
 }
 
 /// One channel: all its values, in record order.
-fn channel(label: &str, vals: &[&GenericValue]) -> Option<Field> {
+fn channel(from: &str, label: &str, vals: &[&GenericValue]) -> Option<Field> {
     let (name, unit) = split_label(label);
     let nums: Vec<f64> = vals
         .iter()
@@ -53,7 +54,7 @@ fn channel(label: &str, vals: &[&GenericValue]) -> Option<Field> {
             let (lo, hi) = range(&nums);
             (format!("{lo}..{hi}"), format!("{name} (min..max)"))
         };
-        return Some(Field::new(FROM, &key, value).unit(&unit));
+        return Some(Field::new(from, &key, value).unit(&unit));
     }
     let texts: Vec<String> = vals.iter().map(|v| shown(v)).collect();
     if name.is_empty() || texts.iter().all(String::is_empty) {
@@ -71,7 +72,7 @@ fn channel(label: &str, vals: &[&GenericValue]) -> Option<Field> {
         u.dedup();
         (u.len().to_string(), format!("{name} (distinct values)"))
     };
-    Some(Field::new(FROM, &key, value).unit(&unit))
+    Some(Field::new(from, &key, value).unit(&unit))
 }
 
 #[cfg(test)]
