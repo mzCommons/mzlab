@@ -72,7 +72,9 @@
   /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
   async function run(guide, d, title, body, again, F, choice) {
     guide.phase("run");
-    const wait = node("p", I18N.t("flow.page.running"));
+    const wait = node("div"), steps = T.guided.steps.progress(F, choice.plans, choice.request.files.length);
+    wait.className = "flow-wait";
+    wait.append(node("p", I18N.t("flow.page.running")), steps.box);
     guide.host.append(wait);
     const bar = node("aside");
     bar.id = "flow-running";
@@ -93,6 +95,7 @@
       const result = await F.batch.start(choice.request, {
         /** @param {any} ev */
         onEvent(ev) {
+          steps.event(ev);
           if (stop.disabled) return;
           const plan = choice.plans.find((/** @type {any} */ p) => p.id === ev.group);
           const step = plan?.plan.steps.find((/** @type {any} */ s) => s.id === ev.passo);
