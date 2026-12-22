@@ -179,6 +179,7 @@
   },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
+    "checkout": "c0823625be8c4252947fc327d725b233",
     "created": 1797929108,
     "expires": 1797943508,
     "lease": 14400,
