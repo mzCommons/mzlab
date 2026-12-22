@@ -78,19 +78,6 @@
     ],
     "seen": 1797970167
   },
-  "FLOW-RPT-AUDIT": {
-    "branch": "codex/flow-rpt-audit",
-    "checkout": "5abb4a804ad64fbb993ab9598fd30177",
-    "created": 1797970584,
-    "expires": 1797999384,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tools/check_flow_report_edges.py",
-      "tools/check_flow_report_engines.py"
-    ],
-    "seen": 1797970584
-  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
