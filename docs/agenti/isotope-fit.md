@@ -72,3 +72,4 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 - The site does not send `saturation` yet: the points carry no detector limit (the CLI and the request take it).
 - The formula of a row from its annotation: the batch over a feature table takes the formulas given (`formula=F;G`).
 - `--dry-run`: the function reads no file and runs in microseconds; a bad request is refused with its key before any work.
+- `formula.ms1` of Flow scores the isotopes at the resolving power the MS1 scan declares (`MS:1000800`, or `res` of the index), written in the row as `r200`; a scan that declares none is scored at 70,000 (`mzlab_feat::flow_formula_ms1`).
