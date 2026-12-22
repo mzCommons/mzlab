@@ -608,27 +608,6 @@
     ],
     "seen": 1797944508
   },
-  "TSQ-SRM-TABLE": {
-    "branch": "claude/tsq-srm-table-1797942620",
-    "checkout": "5da4c258696e4348a6690078a3918014",
-    "created": 1797945335,
-    "expires": 1797966935,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw/tsq.rs",
-      "crates/mzlab-core/src/method_raw/tsq/fixed.rs",
-      "crates/mzlab-core/src/method_raw/tsq/tests.rs",
-      "crates/mzlab-lettori/src/srm.rs",
-      "crates/mzlab-lettori/src/srm_tests.rs",
-      "docs/agenti/method.md",
-      "docs/agenti/readers-module.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/scan_event.rs"
-    ],
-    "seen": 1797945335
-  },
   "UI-MULTI-DETECTOR-SYNC": {
     "branch": "claude/project-thread-tf4qi3",
     "checkout": "1c48fd0ef5fa43b1b6c8034c1a02ddc2",
