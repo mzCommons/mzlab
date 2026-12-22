@@ -168,35 +168,6 @@
     ],
     "seen": 1797952889
   },
-  "MS2-FRAGMENT-TRACES": {
-    "branch": "claude/fragment-traces",
-    "checkout": "63a77c727f4147f8afafe8a6c75cbd89",
-    "created": 1797953670,
-    "expires": 1797975270,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
-      "crates/mzlab-cli/src/raw_ms2_cmd_tests.rs",
-      "crates/mzlab-core/src/rawms2.rs",
-      "crates/mzlab-core/src/rawms2_spec.rs",
-      "crates/mzlab-core/src/rawms2_tests.rs",
-      "crates/mzlab-core/src/rawms2_xic.rs",
-      "crates/mzlab-core/src/rawxic.rs",
-      "crates/mzlab-desktop/tests/parity_routes/raw_ms2.rs",
-      "docs/agenti/raw-ms2.md",
-      "docs/schemi/raw-ms2-1.json",
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/en/more-xicbtn-zoom.js",
-      "mzlab/web/rust-bridge.js",
-      "mzlab/web/xic-spettro.js",
-      "tests/test_raw_ms2_wasm.py",
-      "tests_e2e/e2e_frag_traces.py",
-      "tests_e2e/e2e_xic_spettro.py",
-      "tests_e2e/e2e_xic_spettro_tipi.py"
-    ],
-    "seen": 1797953670
-  },
   "MSCONVERT-DIFF-REST": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
