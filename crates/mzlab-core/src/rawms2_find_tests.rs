@@ -324,6 +324,10 @@ fn a_dia_window_gives_no_neutral_loss_and_holds_every_ion_in_it() {
     };
     assert_eq!(loss("0.9,1.1"), (None, None));
     assert_eq!(loss("1.9,2.1"), (Some(44.0), Some("CO2".into())));
+    // the centre of a wide window is no ion: no MS1 trace stands beside its fragments
+    let q = "op=xic&precursor=250&product=100&points=1&rt=0.9,1.1";
+    let v = route_on(idx.clone(), q).unwrap();
+    assert_eq!(v.get("ion").unwrap().f64(), None, "{v:?}");
     let v = route_on(idx.clone(), "op=where&mz=270").unwrap();
     let n = |v: &Value| {
         let r = v.get("rows").map_or(v, |r| &r.arr()[0]);

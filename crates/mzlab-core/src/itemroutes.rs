@@ -337,12 +337,9 @@ pub fn mrm_chrom<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], kind: &str) -> Re
 }
 
 impl<R: ReadAt> Routes<R> {
-    /// `/api/delay` of the item `item` (`name` or `name#tag`): a part of a mixed file has no PDA of its own to compare, unless the file has one (then the part reads its own
-    /// scans: not served, `err.route.unavailable`).
-    pub fn delay_item<M: ReadAt>(&mut self, m: &mut Mzml<M>, chroms: &[Chrom], item: &str) -> Result<String> {
-        if item.contains('#') && chroms.iter().any(|c| c.kind == "pda") {
-            return Err(Error::new("err.route.unavailable"));
-        }
+    /// `/api/delay` of an item: the delay is the tubing between two detectors, one for the whole file, so a part of a mixed file (`name#tag`) has the answer of its
+    /// file (the one of `mzlab-cli dad delay FILE`).
+    pub fn delay_item<M: ReadAt>(&mut self, m: &mut Mzml<M>, chroms: &[Chrom], _item: &str) -> Result<String> {
         self.delay(m, chroms)
     }
 

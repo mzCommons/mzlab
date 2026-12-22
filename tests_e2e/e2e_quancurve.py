@@ -122,6 +122,30 @@ try:
                 const b = p.getBoundingClientRect(); return b.width >= 24 && b.height >= 24;
             })""")
         step("a quadratic model retains focus and the points have accessible targets", model)
+        def kept():
+            def shown():
+                pg.locator("#manint [data-qcal]").click(timeout=60000)
+                pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+                return pg.evaluate("""() => { const d = document.querySelector('#qcal-dlg'), v = k => d.querySelector(`[data-k=${k}]`);
+                    return [v('model').value, v('weight').value, v('signal').value, d.querySelector('[data-use="cal_b"]').checked, v('istd').selectedOptions[0].textContent]; }""")
+            def ask(sel, value):
+                pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+                pg.select_option(sel, value); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            ask("#qcal-dlg [data-k=model]", "linear"); ask("#qcal-dlg [data-k=weight]", "1"); ask("#qcal-dlg [data-k=signal]", "height")
+            pg.fill("#qcal-dlg [data-k=why]", "bad vial"); pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+            pg.locator("#qcal-dlg [data-use='cal_b']").click(); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            pg.keyboard.press("Escape"); before = pg.evaluate("MANTR.csv()")
+            pg.evaluate(f"(() => {{ const p = {XP}; pushIh(p); p.ints[3].b += 0.1; draw(p); uiSave(); }})()")
+            pg.wait_for_function("old => MANTR.csv() && MANTR.csv() !== old", arg=before, timeout=60000)
+            want = ["linear", "1", "height", False, "None"]
+            now = shown(); assert now == want, ("a corrected peak keeps the choices", now)
+            pg.keyboard.press("Escape")
+            # an internal standard with no peak now: named as not used, never replaced by "None" in silence
+            pg.evaluate("NB.qcal = { ...NB.qcal, istd: 'gone' }; uiSave(true); nbSave(true)"); pg.evaluate("nbFlight"); pg.reload()
+            pg.wait_for_function("window.MANTR && MANTR.csv() && document.querySelector('#manint [data-qcal]:not([disabled])')", timeout=120000)
+            now = shown(); assert now[:4] == want[:4] and now[4].startswith("gone (not in the table"), ("a reload keeps the choices", now)
+            ask("#qcal-dlg [data-k=istd]", ""); assert pg.evaluate("NB.qcal.istd") == ""
+        step("model, weight, signal and exclusions outlive a corrected peak and a reload", kept)
         def go():
             pg.locator("#qcal-dlg .qcal-go", has_text="unknown_1").first.click()
             pg.wait_for_function("!document.querySelector('#qcal-dlg[open]') && E.files[E.cur] && E.files[E.cur].file === 'unknown_1.mzML'", timeout=30000)

@@ -58,7 +58,7 @@ function lossLine(/** @type {any} */ n) {
   if (!arcs.length) return "";
   const rows = arcs.map((/** @type {any} */ a) => {
     const p = a.loss, name = p.name || (p.formula ? prettyFormula(p.formula) : "") || I18N.t("msngrafo.int.unnamed");
-    const alt = p.alternative.length ? " · " + I18N.t("msngrafo.int.alt", { list: p.alternative.join(", ") }) : "";
+    const alt = p.alternative.length ? ", " + I18N.t("msngrafo.int.alt", { list: p.alternative.join(", ") }) : "";
     return h`<li>${I18N.t("msngrafo.int.line", { name, f: p.formula ? prettyFormula(p.formula) : "–", mass: p.mass.toFixed(4), ppm: ppmTxt(p.error_ppm), conf: I18N.t(/** @type {any} */ (TXT.conf)[p.confidence]), act: a.activations.map((/** @type {string} */ x) => x.toUpperCase()).join("/") })}${alt}</li>`;
   });
   return h`<div class="ig-int"><b class="sm">${I18N.t("msngrafo.int.title")}</b><ul class="sm">${rows.map((/** @type {string} */ r) => raw(r))}</ul><p class="muted sm">${I18N.t("msngrafo.int.hyp")}</p></div>`;
