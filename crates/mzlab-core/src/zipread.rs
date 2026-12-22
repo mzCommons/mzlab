@@ -198,6 +198,7 @@ const KNOWN: &[&str] = &[
     ".qgd",
     ".dam",
     ".exp",
+    ".lcm",
 ];
 
 /// An entry kept: a file the readers open, or any file inside a `.d` or `.raw` folder (kept together). Mac resource forks are never kept.
