@@ -138,7 +138,11 @@ try:
             assert "Full reset" not in pg.inner_text("#pal-l"), "no reset in the palette"; pg.keyboard.press("Escape")
         step("gear and palette have no reset (the header button is the only entry)", gear)
         def url_all():
-            load_files(); pg.goto(base + "?reset=1"); pg.wait_for_function("!location.search.includes('reset')", timeout=30000); ready_start(pg)
+            # the wipe is slow here, as on a loaded machine: an engine started beside it dies when the wipe stops it, and its recovery reload (engine-recupera.js) came
+            # before the one of the reset and dropped ?reset=1 from the address: the files stayed
+            load_files(); pg.add_init_script("""if (/[?&]reset=1/.test(location.search)) { const P = FileSystemDirectoryHandle.prototype, remove = P.removeEntry;
+              P.removeEntry = function (...a) { return new Promise(r => setTimeout(r, 1500)).then(() => remove.apply(this, a)); }; }""")
+            pg.goto(base + "?reset=1"); pg.wait_for_function("!location.search.includes('reset')", timeout=30000); ready_start(pg)
             s = pg.evaluate(STATE); assert s["files"] == 0 and [n for n in s["opfs"] if n != "mzlab"] == [] and s["mzlab"] == [], s
         step("?reset=1 is the full reset at start", url_all)
         def cancel():

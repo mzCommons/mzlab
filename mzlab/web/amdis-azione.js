@@ -5,25 +5,30 @@
 /** @typedef {Record<string, any>} Bag */
 if (typeof AZIONI !== "undefined") {
   const W = /** @type {any} */ (window);
-  // the file is EI when its scan filters say so («EI Scan», «EI SIM …», Thermo «+ c EI Full ms …»): asked once per file, as soon as the file is indexed, so the first menu is already right
+  // whether a file is EI, by the rule of ei.rs: asked once per file, as soon as the file is indexed, so the first menu is already right
   /** @type {Map<number, boolean>} */ const ei = new Map();
   /** @type {Set<number>} */ const asking = new Set();
-  /** Whether scan filters (`api/filters`) name electron ionisation: the one rule of the page @param {Bag[] | null | undefined} l */
-  const of = l => (l || []).some(g => /(^|\s)EI(\s|$)/i.test(String(g.key || g.label || "")));
+  /** Whether file `k` is electron ionisation, by its scan filters or, when they are empty (MSConvert of a GC run), by the source of its header; null: not indexed yet.
+   * @param {number} k @returns {Promise<boolean | null>} */
+  async function ask(k) {
+    const j = await J(`api/filters?k=${k}`), l = (j && j.filters) || [];
+    if (!l.length) return null;
+    if (!l.every((/** @type {Bag} */ g) => /^ms\d/.test(g.key))) return l.some((/** @type {Bag} */ g) => /(^|\s)EI(\s|$)/i.test(g.key));
+    return !!(await J(`api/fileinfo?k=${k}`).catch(() => null))?.ei;
+  }
   /** @param {number} k */
   function probe(k) {
     if (ei.has(k) || asking.has(k) || typeof J !== "function") return;
     asking.add(k);
-    J(`api/filters?k=${k}`).then((/** @type {Bag} */ j) => {
-      const l = (j && j.filters) || [];
-      if (l.length) ei.set(k, of(l));
+    ask(k).then(yes => {
+      if (yes !== null) ei.set(k, yes);
       if (ei.get(k)) W.BARRA?.syncMode();      // the Libraries tab opens for an EI file (barra.js)
     }).catch(() => { /* not a file with scan filters: stays unknown, which is grey */ }).finally(() => asking.delete(k));
   }
   addEventListener("mzlab-index", () => { if (typeof E !== "undefined") E.files.forEach((/** @type {Bag} */ f) => { if (f && !f.gone) probe(f.k); }); });
   /** @type {Set<number>} */ const tried = new Set();
   // the bar asks this at every repaint: a file not seen yet is probed once from here, then again only by mzlab-index
-  W.EI_FILES = { of, any: () => {
+  W.EI_FILES = { ask, any: () => {
     if (typeof E === "undefined") return false;
     const shown = E.files.filter((/** @type {Bag} */ f) => f && !f.gone && f.vis !== false);
     shown.forEach((/** @type {Bag} */ f) => { if (!tried.has(f.k)) { tried.add(f.k); probe(f.k); } });

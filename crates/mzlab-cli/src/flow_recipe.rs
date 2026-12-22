@@ -8,7 +8,7 @@ use mzlab_core::flow::Job;
 use mzlab_core::idxread::Index;
 use mzlab_feat::recipe::Recipe;
 use mzlab_ops::run::feat::run;
-use mzlab_ops::run::feat::run::meta::{recipe, Estimate};
+use mzlab_ops::run::feat::run::meta::{recipe_adjusted, Estimate};
 
 use super::flow_indexes::Indexes;
 use super::open;
@@ -60,7 +60,11 @@ pub(super) fn align_recipe(
         run::with_file_floors(&mut base, lin.index.len(), |k| ix.get(k), &lin.layers)
             .map_err(step)?;
     }
-    let (mut recipe, estimates) = recipe(job, base)?;
+    // the m/z tolerances the plan leaves out come from the features of the files (`mztol`), read when the series is
+    let (mut recipe, estimates) = recipe_adjusted(job, base, |r| match series {
+        Some(_) => mzlab_feat::mztol::resolved(&mut super::Files(lin.peaks.clone()), r),
+        None => Ok(r),
+    })?;
     recipe.fill_gaps = job.step.id == "features.gapfill";
     Ok((recipe, estimates))
 }

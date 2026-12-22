@@ -16,6 +16,10 @@ const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"ra
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:a.mzML"]}},
 {"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}}]}"#;
 
+/// The levels and the m/z tolerance of the detection written in the plan: the measures of the stitch and of the channel borders are about these values, not about
+/// the ones the step takes from the file.
+const WRITTEN: [&str; 3] = ["det.floor=20000", "det.min_height=200000", "det.mz_tol=6"];
+
 const SCANS: usize = 400;
 /// Minutes between scans.
 const DT: f64 = 0.01;
@@ -226,12 +230,17 @@ fn area_from_can_be_set_from_the_command_line() {
 fn the_wide_stitch_keeps_one_row_per_ion_at_three_ppm() {
     let strict = features(&run_at(
         "strict3",
-        &["det.stitch=strict", "det.area_from=window"],
+        &[&["det.stitch=strict", "det.area_from=window"][..], &WRITTEN].concat(),
         3.0,
     ))
     .0;
     // `window` as the evidence of the stitch was measured (the default `xic` is bounded below)
-    let wide = features(&run_at("wide3", &["det.area_from=window"], 3.0)).0;
+    let wide = features(&run_at(
+        "wide3",
+        &[&["det.area_from=window"][..], &WRITTEN].concat(),
+        3.0,
+    ))
+    .0;
     let (n_strict, n_wide) = (rows_per_ion(&strict), rows_per_ion(&wide));
     let (b_strict, b_wide) = (bias(&strict), bias(&wide));
     eprintln!("rows strict {n_strict:?} wide {n_wide:?}\n|log2| strict {b_strict:.4?}\n|log2| wide   {b_wide:.4?}");
@@ -239,7 +248,7 @@ fn the_wide_stitch_keeps_one_row_per_ion_at_three_ppm() {
     assert!(n_wide.iter().all(|&n| n == 1), "{n_wide:?}");
     assert!(b_strict.iter().any(|&b| b > 0.5), "{b_strict:?}");
     assert!(b_wide.iter().all(|&b| b <= 0.05), "{b_wide:?}");
-    // the default area (`xic`) with the same stitch: one row per ion and an area within 0.07 log2 of the truth
+    // the default area (`xic`), the same stitch, levels and tolerance taken from the file: one row per ion and an area within 0.07 log2 of the truth
     let xic = features(&run_at("xic3", &[], 3.0)).0;
     assert!(rows_per_ion(&xic).iter().all(|&n| n == 1));
     assert!(bias(&xic).iter().all(|&b| b <= 0.07), "{:?}", bias(&xic));
@@ -328,7 +337,7 @@ fn edge_run(
         format!("det.area_from={area}"),
         format!("det.stitch={stitch}"),
     ];
-    let set: Vec<&str> = set.iter().map(String::as_str).collect();
+    let set: Vec<&str> = set.iter().map(String::as_str).chain(WRITTEN).collect();
     let tag = format!("edge{}{area}{stitch}", u8::from(half));
     let f = features(&run_text(&tag, &set, &text)).0;
     let rows = rows_of(&f, &ions);
