@@ -21,7 +21,7 @@ impl State {
         eng.labs.iter().map(|(l, _)| l.clone()).collect()
     }
 
-    /// The methods (`.dam`, `.EXP`, `.lcm`) of the store, oldest first, loaded again whenever the set changes.
+    /// The methods (`.dam`, `.EXP`) of the store, oldest first, loaded again whenever the set changes.
     pub(crate) fn lab_sync(&self, eng: &mut Eng) -> Result<()> {
         let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().filter(|(n, _, _)| labmethods::is_kept(n)).collect();
         dams.sort_by(|a, b| (a.1.mtime, a.1.seq, &a.0).cmp(&(b.1.mtime, b.1.seq, &b.0)));
