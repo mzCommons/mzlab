@@ -133,6 +133,9 @@ try:
             pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_function("window.DESKDEF && typeof window.upload === 'function' && window.qqReady === true", timeout=60000)
             pg2.evaluate("""async () => { const b = await (await fetch('static/esempi/FullScan-15min.mzML')).blob();
                 window.MZLAB_TOFILE = f => new File([b], f.name); window.__rows = 0; window.__hidden = 0;
+                window.__blink = []; const seen = new Set();
+                new MutationObserver(() => { const t = [...document.querySelectorAll('#flst .fl')].map(e => e.textContent).join('|');      // a name once in the list never leaves it: not when its progress row becomes the row of an open file
+                    for (const n of ['Open_with', 'Second_one', 'Third_one']) if (t.includes(n)) seen.add(n); else if (seen.has(n)) window.__blink.push(n); }).observe(document.body, {subtree: true, childList: true});
                 new MutationObserver(() => { if (!document.querySelector('#flst .fl.up')) return; window.__rows++; const d = document.querySelector('#drop');
                     if (d && d.offsetParent !== null && getComputedStyle(d).visibility === 'hidden') window.__hidden++; }).observe(document.body, {subtree: true, attributes: true, childList: true}); }""")
             arrive_on(pg2, F("Open_with.mzML"))
@@ -142,12 +145,26 @@ try:
             names = pg2.evaluate("[...document.querySelectorAll('#flst .fl')].map(e => e.textContent)")
             assert any("Open_with" in n for n in names), names
             assert any("Second_one" in n for n in names), names
+            pg2.wait_for_function("document.querySelectorAll('#flst .fl').length === 2 && !document.querySelector('#flst .fl.up')", timeout=60000)
+            pg2.evaluate("OPENNOW.idle().then(() => window.upload([window.MZLAB_TOFILE({name: 'Third_one.mzML'})], 'data'))")   # one more with nothing else loading: its progress row ends with no other row running
+            pg2.wait_for_function("document.querySelectorAll('#flst .fl[data-k]').length === 3 && !document.querySelector('#flst .fl.up')", timeout=60000)
+            assert pg2.evaluate("window.__blink") == [], ("a name left the list while its file opened", pg2.evaluate("window.__blink"))
             assert pg2.evaluate("window.__hidden") == 0, "the drop area was hidden while files were loading"
             pg2.close()
         def arrive_on(pg2, files):
             pg2.evaluate("o => { window.__open = o; }", {"files": files, "ask": False})
             pg2.evaluate("DESKDEF.take()"); pg2.wait_for_function("window.__calls.includes('take_opened')")
         step("«Open with»: the files appear in the side list, the drop area stays usable and a second file is queued", opened_files_reach_the_side_list)
+        def after_load():
+            # the app's own webview can fire «load» before the loader has put this script in: the files of a double click must not stay in the queue
+            pg3 = ctx.new_page(); pg3.on("pageerror", lambda e: r.errs.append(("pageerror", str(e)))); pg3.add_init_script(FAKE)
+            pg3.goto(f"http://127.0.0.1:{r.port}/"); pg3.wait_for_function("window.DESKDEF && typeof window.upload === 'function' && document.readyState === 'complete' && window.__calls.includes('take_opened')", timeout=20000)
+            pg3.evaluate("""f => { window.upload = (files, into) => { window.__ups.push([files.map(x => x.fake), into]); }; window.__open = { files: f, ask: false };
+                const s = document.createElement('script'); s.src = 'static/predefinito.js?late'; document.body.appendChild(s); }""", F("late.mzML"))
+            pg3.wait_for_function("window.__ups.length === 1", timeout=10000)
+            assert pg3.evaluate("window.__ups") == [[["late.mzML"], "data"]]
+            pg3.close()
+        step("a script that runs after the load event still takes the files of the queue", after_load)
         def lang_en():
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_function("window.DESKDEF", timeout=20000)
             pg.evaluate("DESKDEF.ask()"); pg.wait_for_selector("#predefdlg[open]")

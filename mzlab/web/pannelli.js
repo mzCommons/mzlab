@@ -71,7 +71,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        a.el.addEventListener("pointermove", e => { if (e.movementX || e.movementY) lit(true); }); a.el.addEventListener("mouseleave", () => lit(false));      // a real move, not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
+        let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
         a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
       }
       a._mate = b;
@@ -147,7 +147,7 @@ function closePanel(/** @type {Pannello} */ p) {
   if (window.DDA) DDA.onClose(p);
   fsInert(null, p); hideHover(p);
   if (p._ro) p._ro();
-  if (p._ac) p._ac.abort();  // every listener it put on document/window goes too
+  if (p._ac) p._ac.abort(0);  // every listener it put on document/window goes too
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
   if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
@@ -162,41 +162,56 @@ function focusAfterClose(/** @type {boolean} */ had) {
   if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
 }
 
+const PANEL_REL = /** @type {const} */ (["link", "src", "dda", "dock", "duo"]);
+/** Where every panel stands (height, row, share of the row) and what it is tied to, by id: a step that closes or opens panels moves the others and cuts their ties, and rows are renumbered, so a panel that comes back needs all of them. */
+const placesNow = () => E.panels.map((/** @type {any} */ p) => [p.id, p.y, p.riga, p.quota, PANEL_REL.map(k => p[k] ?? null)]);
+/** A tie made meanwhile stays. @param {any[][]} l */
+function placesBack(l) {
+  const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
+  l.forEach(([id, y, riga, quota, rel]) => {
+    const q = /** @type {any} */ (live(id)); if (!q) return;
+    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { if (!live(q[k])) q[k] = live(rel[i])?.id ?? null; });
+  });
+}
+/** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
+function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => { q[k] = null; }); HISTORY?.follow({ id }, q); return q; }
+
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
-  const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
-  const primary = p.dda != null && !p.extra && E.panels.some((/** @type {Pannello} */ x) => x.id === p.dda && x.duo === p.id);
+  const snapshot = JSON.stringify(panelRec(p)), places = placesNow(), tab = p.tab;
+  const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
-  let cur = p;
-  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
+  let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
+  const chiudi = () => {
+    const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll(); after(); focusAfterClose(had);
+  };
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
     visBack(vis0);
-    const sp = JSON.parse(snapshot); sp.y = (sp.y || 0) - 0.5;  // ahead of the panels that moved up into its place (relayout sorts by y)
-    const q = reopenPanel(sp);
-    for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some((/** @type {Pannello} */ x) => x.id === rel[k]) ? rel[k] : null;
+    const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places);
     // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
     if (q.dda != null && !q.extra) {
       const survey = E.panels.find((/** @type {Pannello} */ x) => x.id === q.dda);
-      if (primary && survey && survey.duo == null) survey.duo = q.id;
+      if (primary && survey && (survey.duo == null || survey.duo === q.id)) survey.duo = q.id;
       else q.extra = true;
     }
-    HISTORY.follow(cur, q); cur = q; after(); ctl(q); redrawAll();
+    after(); ctl(q); redrawAll();
   } });
 }
 
 /** The files ticked in the side list, to give them back with the undo of the close that emptied the work area. */
-const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.k);
+const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.file);      // names: the numbers move when a file leaves for good
 /** Closing the last panel leaves no file ticked: the work area goes back to the landing. */
 function untickAll() { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = false; }); renderFileList(); renderNav(); syncWork(); }
-function visBack(/** @type {number[]} */ ks) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = ks.includes(f.k); }); }
+function visBack(/** @type {string[]} */ names) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = names.includes(f.file) && !f.gone; }); }
 
 /** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
 function closeAllPanels() {
-  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any, any]} */ ([p.id, panelRec(p), { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo }])), vis0 = visNow();
+  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any]} */ ([p.id, panelRec(p)])), places = placesNow(), vis0 = visNow();
   const go = () => {
     const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
     untickAll(); relayout(); fitHost(); uiSave();
@@ -208,11 +223,8 @@ function closeAllPanels() {
   if (!HISTORY || !recs.length) return;
   HISTORY.removed({ what: I18N.t("history.panels"), data: JSON.stringify(recs.map((/** @type {any[]} */ r) => r[1])), redo: go, undo: () => {
     visBack(vis0); workClosedAll(false);
-    const made = /** @type {Map<number, Pannello>} */ (new Map());
-    recs.forEach((/** @type {[number, any, any]} */ [id, rec]) => made.set(id, reopenPanel(rec)));
-    const now = (/** @type {number | null} */ id) => id == null ? null : made.get(id)?.id ?? null;
-    recs.forEach((/** @type {[number, any, any]} */ [id, , rel]) => { const q = /** @type {any} */ (made.get(id)); for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = now(rel[k]); });
-    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach(q => ctl(q)); redrawAll();
+    const made = recs.map((/** @type {[number, any]} */ [id, rec]) => reopenAs(id, rec)); placesBack(places);
+    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach((/** @type {Pannello} */ q) => ctl(q)); redrawAll();
   } });
 }
 
@@ -233,10 +245,11 @@ function cleanupOrphanPanels() {
             if (nf) { p.k = nf.k; if (p.el) draw(p); }
             else toClose.push(p);
           }
-        } else {
-          if (!f || !f.vis || f.gone) {
-            toClose.push(p);
-          }
+        } else if (!f || !f.vis || f.gone) {
+          // the MS2 panel of a DDA file stays with its Full Scan: ticking another file hides this file's MS2 entry, not its Full Scan
+          const s1 = p.dda == null ? null : E.panels.find((/** @type {Pannello} */ q) => q.id === p.dda && !toClose.includes(q)), m2 = s1 && E.files[s1.k] && window.DDA ? DDA.ms2Item(E.files[s1.k]) : null;
+          if (!m2 || m2.gone) toClose.push(p);
+          else if (p.k !== m2.k) { p.k = m2.k; p.sid = p.ion = p.avg = null; p.title = "MS2"; if (p.el) draw(p); }
         }
       } else if (p.type === "map") {
         const f = E.files[p.k];
@@ -881,7 +894,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     el.innerHTML = `<label></label><div class="xin"><input class="mzf" autocomplete="off" inputmode="decimal" style="width:auto"><select title="${I18N.t("xic.adduct.title")}" aria-label="${I18N.t("xic.adduct.title")}">${XIC_ADDUCTS.map(a => `<option ${a === (init.adduct || dAd) ? "selected" : ""}>${a}</option>`).join("")}<option value="none" ${init.adduct === "none" ? "selected" : ""}>${I18N.t("xic.noAdduct")}</option></select><button class="xr-x" type="button" title="${I18N.t("xic.remove.title")}">&times;</button></div><div class="xr-sum"></div>`;
     const r = /** @type {Bag} */ ({ el, lab: el.querySelector("label"), inp: el.querySelector("input"), ad: el.querySelector("select"), x: el.querySelector(".xr-x"), sum: el.querySelector(".xr-sum"), win: null, label: "", obs: !!init.obs, edits: 0, pending: Promise.resolve(), tq: 0 });
     r.inp.value = init.text || ""; r.inp.onfocus = () => loadScript("xic-nomi.js").then(() => XICNOMI.wire(r.inp), Object);
-    r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => evalRow(r), 500); } };
+    r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); r.tq = 0; const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => { r.tq = 0; evalRow(r); }, 500); } };
     r.ad.onchange = () => { renumber(); evalRow(r); };
     r.inp.onkeydown = (/** @type {KeyboardEvent} */ e) => {  // Enter extracts at once (empty field: only the message); Shift+Enter moves to the next field
       if (e.key !== "Enter") return; e.preventDefault();
@@ -902,6 +915,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join(""); if (pre.file != null) fsel.value = String(pre.file);      // pre.file: the chosen file (Search: where is this m/z)
   Q("#xic-no").onclick = () => d.close();
   Q("#xic-go").onclick = async () => {
+    rows.forEach(r => { if (r.tq) { clearTimeout(r.tq); r.tq = 0; evalRow(r); } });      // a formula just typed is read now: Enter or a quick click does not answer «not valid» while it waits for the pause in the typing
     await Promise.all(rows.map(r => r.pending));
     const used = rows.filter(r => r.inp.value.trim());
     if (!used.length) { err.textContent = I18N.t("xic.err.empty"); return; }

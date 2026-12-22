@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use mzlab_feat::interp::querychk_route::{run_request, Request};
 
+use crate::plain::peaks_in::{peaks, text};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli ms2 checks: purity of the precursor isolation and isotope score of each candidate formula, as JSON (evidence, never an identification).
@@ -12,7 +13,8 @@ pub const HELP: &str = "mzlab-cli ms2 checks: purity of the precursor isolation 
 usage: mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request REQUEST.json) [--json] [--out PATH]
 
   MZ             m/z of the precursor of the library entry
-  --ms1 F        the MS1 peaks of the scan next to the MS2, one `mz intensity` pair per line (- = standard input), at most 20000
+  --ms1 F        the MS1 peaks of the scan next to the MS2 (- = standard input), at most 20000: one `mz intensity` pair per line, or the
+                 spectrum/1 JSON of `mzlab-cli spectrum get`
   (the flag form gives the purity of a +-0.5 window; `window`, `formulas`, `charge`, `hr` and `tag` are set in a --request file)
   --request F    a whole request object (the JSON `mzlab/web/rust-querychk.js` sends; the other options are then not read)
   --json         the only format (accepted so that the command reads like the others)
@@ -20,37 +22,6 @@ usage: mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request REQUEST.json) [--json] 
 
 The answer is `querychecks/1`: {tag, precursor, hr, purity (0 to 1 or null), chimeric, isotopes: [{formula, score (0 to 1 or null), error}]}.
 Exit codes: 2 a bad option, number or request; 4 a file that cannot be read; 6 --out.";
-
-fn read(path: &str) -> Result<String, Outcome> {
-    let r = if path == "-" {
-        std::io::read_to_string(crate::argv::stdin())
-    } else {
-        std::fs::read_to_string(path)
-    };
-    r.map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, e)))
-}
-
-/// `mz intensity` per line; a comma, semicolon, colon or tab also separates the two.
-fn peaks(text: &str) -> Result<Vec<(f64, f64)>, Outcome> {
-    let mut out = Vec::new();
-    for l in text
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-    {
-        let mut it = l
-            .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ':'))
-            .filter(|t| !t.is_empty());
-        match (
-            it.next().and_then(|t| t.parse().ok()),
-            it.next().and_then(|t| t.parse().ok()),
-        ) {
-            (Some(a), Some(b)) => out.push((a, b)),
-            _ => return Err(Outcome::fail(&format!("not an `mz intensity` pair: {l}"))),
-        }
-    }
-    Ok(out)
-}
 
 fn number(name: &str, v: &str) -> Result<f64, Outcome> {
     v.parse::<f64>()
@@ -86,7 +57,7 @@ fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
     }
     if let Some(p) = req {
         return Ok((
-            Request::from_json(&read(&p)?).map_err(|e| Outcome::fail_error(&e))?,
+            Request::from_json(&text(&p)?).map_err(|e| Outcome::fail_error(&e))?,
             out,
         ));
     }
@@ -94,7 +65,7 @@ fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
         Outcome::fail("ms2 checks needs a precursor m/z and --ms1 (or --request)")
     })?;
     r.precursor = number("the precursor", &mz)?;
-    r.ms1 = peaks(&read(
+    r.ms1 = peaks(&text(
         &ms1.ok_or_else(|| Outcome::fail("ms2 checks needs --ms1"))?,
     )?)?;
     // the same limits the request reader applies, so a flag run and a request run cannot disagree

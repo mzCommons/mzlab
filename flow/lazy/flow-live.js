@@ -23,7 +23,7 @@
   const session = S => ({
     S, plan: S.plan, items: /** @type {any[]} */ ([]), ok: false, q: Promise.resolve(), seq: 0, sent: "", keys: new Map(), nodes: new Map(), info: new Map(), errors: new Map(), notes: new Map(), last: new Map(),
     running: new Map(), observing: new Map(), waitingInput: new Set(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
-    waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), tick: new Map(), registry: null, drainSoon: 0,
+    waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), turn: Promise.resolve(), tick: new Map(), registry: null, drainSoon: 0,
   });
 
   /** @param {any} x @param {string} op @param {any} [body] one call to the scheduler; the calls go one after the other, and a change is followed by a read of the events */
@@ -155,35 +155,44 @@
     };
   };
 
+  /** one at a time per session: sending a plan, and picking jobs up to their claim (`started`). A plan that changed in between gave the job a new key while its executor went on with the old one: the
+   * result was kept under the old key and the scheduler took the new one for done (`err.flow.lineage` in the alignment). What a job computes after its claim is outside: the scheduler cancels it.
+   * @template T @param {any} x @param {() => Promise<T>} fn @returns {Promise<T>} */
+  const alone = (x, fn) => { const go = x.turn.then(fn); x.turn = go.catch(() => {}); return go; };
+
   /** starts what the scheduler offers while the pool has a free worker; the instant jobs (reused, waiting for a file) do not take a place @param {any} x */
   /** a plan names scan inputs (raw or mzML); a library-only plan does not and needs no file of Data @param {any} plan */
   const scans = plan => plan.inputs.some((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml");
   const step = async x => {
-    for (let guard = 0; guard < 64 && x.ok && !x.stopped && (x.items.length || !scans(x.plan)); guard++) {
-      const p = await kit().getPool(), free = Math.max(0, p.limit - x.pooled);
-      p.onJob = (/** @type {any} */ e) => progress(x, e.job, e.frac);
-      p.onProgress = (/** @type {any} */ e) => { if (e.phase === "detect") x.peak = Math.max(x.peak, e.memMB || 0); };
-      if (!free) return;
-      const specs = await call(x, "next", { slots: free, mem_mb: budgetMb() || 1e9, mb_default: 0 });
-      if (!specs.length) return;
-      for (const spec of specs) {
-        const inst = instOf(x, spec.instance), exec = inst && F.liveJobs[base(inst)], key = jk(spec);
-        if (x.running.has(key)) continue;
-        if (!exec) { await call(x, "block", { job: { instance: spec.instance, item: spec.item }, by: "platform.computer" }); continue; }
-        let r = /** @type {any} */ ({});
-        try { r = await exec(x, spec, inst); } catch (e) {
-          const err = /** @type {any} */ (e);
-          x.errors.set(inst.id, err);
-          await call(x, "started", { job: { instance: spec.instance, item: spec.item } }).catch(() => {});
-          await call(x, "finished", { job: { instance: spec.instance, item: spec.item }, result: { error_key: err.key || "error.featWorker", params: F.liveJobs.strings(err.params) } }).catch(() => {});
-        }
-        if (r.done) {
-          x.pooled++;
-          x.running.set(key, r.done);
-          r.done.catch(() => {}).then(() => { x.pooled--; x.running.delete(key); return drain(x); }).catch(() => {}).then(() => { wake(x); return pump(x); });
-        }
+    for (let guard = 0; guard < 64; guard++) if (!await alone(x, () => pick(x))) return;
+  };
+  /** one round of `step`: true when jobs were handed out @param {any} x */
+  const pick = async x => {
+    if (!x.ok || x.stopped || (!x.items.length && scans(x.plan))) return false;
+    const p = await kit().getPool(), free = Math.max(0, p.limit - x.pooled);
+    p.onJob = (/** @type {any} */ e) => progress(x, e.job, e.frac);
+    p.onProgress = (/** @type {any} */ e) => { if (e.phase === "detect") x.peak = Math.max(x.peak, e.memMB || 0); };
+    if (!free) return false;
+    const specs = await call(x, "next", { slots: free, mem_mb: budgetMb() || 1e9, mb_default: 0 });
+    if (!specs.length) return false;
+    for (const spec of specs) {
+      const inst = instOf(x, spec.instance), exec = inst && F.liveJobs[base(inst)], key = jk(spec);
+      if (x.running.has(key)) continue;
+      if (!exec) { await call(x, "block", { job: { instance: spec.instance, item: spec.item }, by: "platform.computer" }); continue; }
+      let r = /** @type {any} */ ({});
+      try { r = await exec(x, spec, inst); } catch (e) {
+        const err = /** @type {any} */ (e);
+        x.errors.set(inst.id, err);
+        await call(x, "started", { job: { instance: spec.instance, item: spec.item } }).catch(() => {});
+        await call(x, "finished", { job: { instance: spec.instance, item: spec.item }, result: { error_key: err.key || "error.featWorker", params: F.liveJobs.strings(err.params) } }).catch(() => {});
+      }
+      if (r.done) {
+        x.pooled++;
+        x.running.set(key, r.done);
+        r.done.catch(() => {}).then(() => { x.pooled--; x.running.delete(key); return drain(x); }).catch(() => {}).then(() => { wake(x); return pump(x); });
       }
     }
+    return true;
   };
   /** @param {any} x */
   const pump = x => {
@@ -249,9 +258,11 @@
 
   /** reads the plan again and tells the scheduler what changed @param {any} x */
   const replan = async x => {
-    await send(x, await build(x.S, x));
-    await settleIndex(x);
-    await drain(x);
+    await alone(x, async () => {
+      await send(x, await build(x.S, x));
+      await settleIndex(x);
+      await drain(x);
+    });
     await pump(x);
   };
 

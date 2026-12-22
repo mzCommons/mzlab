@@ -7,7 +7,7 @@ import { menu as catalogMenu } from "./ident-catalogo.js";
 import { paintEnvelope, envelopeNote } from "./ident-envelope.js";
 import { livePeaks, mutedList, clearMuted, wireMute } from "./ident-mute.js";
 import { cmpKeys, clearCmp, cmpable, cmpChecked, cmpFull, wireCompare, paintCompare, compareTable } from "./ident-compare.js";
-import { toolsHtml, paintLoss, wireTools } from "./ident-specchio.js";
+import { toolsHtml, paintLoss, wireTools, deltaText } from "./ident-specchio.js";
 import { assignHtml, wireAssign, isAssigned } from "./ident-assign.js";
 import { featureSpectrum } from "./ident-campagna.js";
 import { flagsRequest, flagsHtml } from "./ident-flags.js";
@@ -136,7 +136,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit, /** @type {
   const note = polyHtml(res.polymer) + (res.step ? h`<p class="sm muted" id="idn-step" role="status">${res.step}</p>` : "");
   if (!res.results.length) return h`${raw(note)}<p class="muted" role="status">${I18N.t(res.ei ? "bn.idn.ei.noRes" : "bn.idn.noRes")}</p>${raw(res.ei ? "" : stepsHtml(res))}`;
   const an = res.mode === "analog", dm = (/** @type {any} */ r) => `${(r.dm >= 0 ? "+" : "") + r.dm.toFixed(4)}${r.df ? ` (${r.df})` : ""}`;
-  const dp = (/** @type {number} */ d) => (unit === "ppm" ? d.toFixed(1) : (d >= 0 ? "+" : "") + d.toFixed(4));
+  const dp = (/** @type {number} */ d) => deltaText(d, unit);
   const of = res.query ? res.query.mz.length : 0;
   // the head of a group names its libraries' count when they are several: the same compound found in more than one library
   const sub = (/** @type {any} */ r, /** @type {number[]} */ g) => { const libs = [...new Set(g.map(i => res.results[i].lib))]; return [r.formula, r.type, libs.length > 1 ? I18N.t("bn.idn.libsN", { n: libs.length }) : r.lib].filter(Boolean).join(" · "); };
