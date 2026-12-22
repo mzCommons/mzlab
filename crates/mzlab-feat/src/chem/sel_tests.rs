@@ -361,7 +361,9 @@ fn the_aromatic_hydrogen_that_the_file_states_is_counted() {
 /// without rules (a metal) simply carries none. Only a symbol that is no element at all is refused.
 #[test]
 fn a_drawing_with_any_element_still_gets_its_numbers() {
-    let cases: [(&[&str], &[(usize, usize, u8)], &str, f64); 6] = [
+    /// Elements, bonds, formula and exact mass of one drawing.
+    type Case<'a> = (&'a [&'a str], &'a [(usize, usize, u8)], &'a str, f64);
+    let cases: [Case; 6] = [
         (
             &["Si", "C", "C", "C", "C"],
             &[(1, 2, 1), (1, 3, 1), (1, 4, 1), (1, 5, 1)],
