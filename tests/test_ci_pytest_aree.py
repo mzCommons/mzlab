@@ -9,6 +9,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ci_pytest_aree as aree  # noqa: E402
 
 
+def clear_caches():
+    for f in (aree.helpers, aree.test_packages, aree.crate_dirs, aree.workspace, aree.embedded_by_dir):
+        f.cache_clear()
+
+
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     def put(rel: str, text: str = "") -> None:
@@ -27,7 +32,9 @@ def repo(tmp_path, monkeypatch):
     put("tests/reads_docs.py", "P = 'docs/x.json'\n")
     put("crates/x/src/lib.rs", 'const J: &str = include_str!("../../../mzlab/web/embedded.js");\n')
     monkeypatch.setattr(aree, "ROOT", tmp_path)
-    return tmp_path
+    clear_caches()
+    yield tmp_path
+    clear_caches()          # the crates of this repository must not answer for the real ones in the next test file of the same worker
 
 
 def names(files: list[str]) -> set[str]:
@@ -253,8 +260,7 @@ STAY_UNKNOWN = {
 
 
 def test_every_test_whose_packages_stay_unknown_is_listed_with_its_reason():
-    for f in (aree.helpers, aree.test_packages, aree.crate_dirs, aree.workspace, aree.embedded_by_dir):
-        f.cache_clear()
+    clear_caches()
     unknown = {t.stem for t in aree.tests() if aree.calls_cargo(t) and aree.crate_dirs(t) is None}
     listed = {n for names_ in STAY_UNKNOWN.values() for n in names_}
     assert unknown <= listed, f"name the packages literally (`-p X`, `example('X', ...)`) or list the reason in STAY_UNKNOWN: {sorted(unknown - listed)}"
@@ -282,3 +288,8 @@ def test_a_prebuilt_group_is_skipped_when_no_selected_test_needs_it(crates, monk
         return capsys.readouterr().out
     assert run("g2", ["crates/a/src/lib.rs"]) == "solo=true\n" and run("g1", ["crates/a/src/lib.rs"]) == ""
     assert run("g2", ["crates/d/src/lib.rs"]) == "" and run("g1", ["crates/d/src/lib.rs"]) == "solo=true\n"
+
+
+def test_the_real_crates_answer_again_after_an_invented_repository():
+    """Runs right after a test on invented crates: their workspace once stayed in the cache, and the next test file of the same worker was red or green by the order of the files."""
+    assert "mzlab-feat" in (aree.closure({"mzlab-feat-wasm"}) or ())
