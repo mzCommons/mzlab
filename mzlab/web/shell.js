@@ -32,13 +32,14 @@ async function init(){try{await bootSession();await Promise.all(E.panels.map((/*
 
 // ------------------------------------------------------------------ views: Dati (landing, loading table or panels), Disegno
 let _addY=/** @type {number | null} */ (null),_wasAdd=false;
+const navOn=()=>document.querySelectorAll("#nav button").forEach(b=>{const on=b.dataset.v===S.view;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 function applyView(){const v=S.view,d=v==="data";
   // the scroll of the data view, kept for the way back to the work (backToWork)
   if(S.adding&&!_wasAdd)_addY=window.scrollY;_wasAdd=!!S.adding;
   const op=!!S.opening;$("#v-data").hidden=!d;syncWork();openingView(op);
   if(window.BARRA){if(d&&S.sess&&!S.adding)BARRA.dockCalc(true);else BARRA.dockCalc(false);}
   $("#v-draw").hidden=v!=="draw";document.documentElement.classList.toggle("in-draw",v==="draw");
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  navOn();
   // one title per view (WCAG 2.4.2)
   // tool tabs (Flow, Tabui, ...) carry their own name on the nav button
   { const tb=document.querySelector('#nav button[data-v="'+v+'"]'),tn=tb&&tb.dataset.tname,T=(v==="data"?I18N.t("app.title",{app:window.APP_NAME||""}):(tn||I18N.t("nav.draw"))+" · "+(window.APP_NAME||"")); if(document.title!==T)document.title=T; }
@@ -53,7 +54,7 @@ document.querySelectorAll("#nav button:not([data-late])").forEach(b=>b.onclick=(
 // Back/Forward and typed addresses: the view follows the hash
 {const follow=()=>{const v=hashView()||"data";if(v!==S.view)setView(v,true)};addEventListener("popstate",follow);addEventListener("hashchange",follow)}   // a typed or pasted address fires both or only one, depending on the browser
 // a direct address shows its view at once, without waiting for the engine (the loading veil stays until the program is ready)
-if(S.view!=="data"){$("#v-draw").hidden=S.view!=="draw";document.documentElement.classList.toggle("in-draw",S.view==="draw");document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view))}
+if(S.view!=="data"){$("#v-draw").hidden=S.view!=="draw";document.documentElement.classList.toggle("in-draw",S.view==="draw");navOn()}
 
 // ------------------------------------------------------------------ start screen: upload, check times and types, open
 const sz=(/** @type {number | null | undefined} */ b)=>b==null?"—":b>1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" kB";
@@ -90,7 +91,7 @@ const METHOD_FORMATS=[{ext:".dam",maker:"SCIEX"},{ext:".exp",maker:"Waters"}];
 const isMethodFile=(/** @type {string} */ name)=>METHOD_FORMATS.some(x=>name.toLowerCase().endsWith(x.ext));
 // each method is a chip «Method: name» with ×; the method goes with the data file of the same base name, else with the selected file (api.method)
 function renderMethods(){const el=$("#mlist");
-  el.innerHTML=ST.methods.map((/** @type {{ name: string, info?: { key?: string, params?: unknown }, size: number }} */ m,/** @type {number} */ i)=>`<span class="chip"><span>${I18N.t("load.method.chip",{name:esc(m.name)})}</span> <span class="muted sm">${esc(m.info&&m.info.key?I18N.t(m.info.key,m.info.params):"")} · ${sz(m.size)}</span> <button type="button" data-mrm="${i}" aria-label="${esc(I18N.t("load.method.remove",{name:m.name}))}" title="${I18N.t("load.table.remove")}">&times;</button></span>`).join("");
+  el.innerHTML=ST.methods.map((/** @type {{ name: string, info?: { key?: string, params?: unknown }, size: number }} */ m,/** @type {number} */ i)=>`<span class="chip"><span>${I18N.t("load.method.chip",{name:esc(m.name)})}</span> <span class="muted sm">${esc(m.info&&m.info.key?I18N.t(m.info.key,m.info.params):"")} · ${sz(m.size)}</span> <button type="button" data-mrm="${i}" aria-label="${esc(I18N.t("load.method.remove",{name:m.name}))}" title="${esc(I18N.t("load.method.remove",{name:m.name}))}">&times;</button></span>`).join("");
   el.querySelectorAll("[data-mrm]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=async()=>{try{const j=await post("api/remove",{name:ST.methods[+b.dataset.mrm].name});mergeFiles(j.files);ST.methods=j.methods||[];renderMethods()}catch(e){fail(e)}})}
 // why a sample of a pair has nothing (or little) to show: name -> "empty" | "inferred" (its text is the tooltip of the experiment cell)
 const WHY=/** @type {Map<string, string>} */ (new Map()),whyText=(/** @type {string} */ n)=>{const w=WHY.get(n);return w?I18N.t(w==="empty"?"warn.wiff.emptySample":"warn.wiff.inferredSample"):""};
@@ -98,7 +99,7 @@ const EXPN=/** @type {Record<string, string>} */ ({full:"Full Scan",ms2:"MS2 (Pr
 // Full Scan + MS2 = DDA; polarities and precursor counts are not shown
 const mixedText=(/** @type {{ name: string }[]} */ m)=>{const ns=/** @type {string[]} */ ([]);for(const p of m){const n=p.name==="MS2"&&ns.includes("Full Scan")?"DDA":p.name;if(!ns.includes(n))ns.push(n)}return ns.join(" + ")};
 // the experiment type is a plain menu of the types with the current one selected (the detected one unless the user picked another, remembered per file); the detection reason is the tooltip
-const expSel=(/** @type {FileRiga} */ f,/** @type {string} */ attr,/** @type {string | null | undefined} */ cur,/** @type {string} */ auto,/** @type {string} */ tip)=>`<select ${attr} data-auto="${esc(auto)}" class="sm" aria-label="${I18N.t("load.table.experiment")}" title="${esc(tip)}">${TIPOF.KINDS.map((/** @type {string} */ k)=>`<option value="${k}" ${k===(cur||auto)?"selected":""}>${expn(k,f)}</option>`).join("")}</select>`;
+const expSel=(/** @type {FileRiga} */ f,/** @type {string} */ attr,/** @type {string | null | undefined} */ cur,/** @type {string} */ auto,/** @type {string} */ tip)=>`<select ${attr} data-auto="${esc(auto)}" class="sm" aria-label="${I18N.t("load.table.experiment")} ${esc(f.name)}" title="${esc(tip)}">${TIPOF.KINDS.map((/** @type {string} */ k)=>`<option value="${k}" ${k===(cur||auto)?"selected":""}>${expn(k,f)}</option>`).join("")}</select>`;
 const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>${esc(mixedText(f.mixed))}</b>`:f.kind in GORD?expSel(f,`data-exp="${esc(f.name)}"`,TIPOF.manual(f.name),f.kindAuto||f.kind,TIPOF.why(f))+(f.polarity==="mixed"?` <span class="muted sm">${I18N.t("load.exp.polMixed")}</span>`:""):f.kind?`<b>${expn(f.kind,f)}</b>`:`<span class="muted">${I18N.t("load.exp.unread")}</span>`;
 const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 // the types of the files change in place (table, viewer, XIC button) and the table is sorted again
@@ -116,8 +117,8 @@ function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.fi
   const ents=/** @type {{ f: FileRiga, i: number, h: string }[]} */ ([]);F.map((/** @type {FileRiga} */ f,/** @type {number} */ i)=>({f,i})).sort((/** @type {{ f: FileRiga }} */ a,/** @type {{ f: FileRiga }} */ b)=>CONVROWS.rank(a.f.name)-CONVROWS.rank(b.f.name)).forEach((/** @type {{ f: FileRiga, i: number }} */ {f,i})=>{
     ents.push({f,i,h:xr(f,`<tr data-grp="${loadGrp(f).key}"><td><input type="checkbox" data-i="${i}" data-k="use" ${f.use?"checked":""}></td><td><span class="ldname" title="${esc(f.name)}">${OPENNOW.isOpen(f.name)?`<button type="button" class="lnk" data-open="${esc(f.name)}" aria-label="${esc(I18N.t("load.table.open",{name:f.name}))}">${esc(noExt(f.name))}</button>`:esc(noExt(f.name))}</span>${f.hr?` <span class="muted sm">${I18N.t("load.row.hr")}</span>`:""}${CONVQ.label(f.name)?` <span class="muted sm" data-cvq="${esc(f.name)}">${esc(CONVQ.label(f.name))}</span>`:""} ${typeof polSign==="function"?polSign(f,F):""}</td><td>${expCell(f)}</td>`+
    RUOLI.roleCell(f,i)+(showTime?RUOLI.timeCell(f,i,tu):"")+
-   (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" value="${f.conc??""}" ${f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
-   `<td class="num muted">${sz(f.size)}</td><td style="white-space:nowrap">${CONV.has(f.name)?`<button type="button" class="sec sm dlic" data-dl="${esc(f.name)}" aria-haspopup="menu" aria-label="${I18N.t("conv.dl")}" title="${I18N.t("conv.dl.title")}">${CONV.ICON}</button> `:""}<button data-rm="${i}" title="${I18N.t("load.table.remove")}">&times;</button></td></tr>`)})});
+   (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" value="${f.conc??""}" ${f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
+   `<td class="num muted">${sz(f.size)}</td><td style="white-space:nowrap">${CONV.has(f.name)?`<button type="button" class="sec sm dlic" data-dl="${esc(f.name)}" aria-haspopup="menu" aria-label="${I18N.t("conv.dl")}" title="${I18N.t("conv.dl.title")}">${CONV.ICON}</button> `:""}<button data-rm="${i}" title="${esc(I18N.t("files.row.remove",{name:f.name}))}" aria-label="${esc(I18N.t("files.row.remove",{name:f.name}))}">&times;</button></td></tr>`)})});
   const R=window.GROUPSTAB?GROUPSTAB.rows(ents,ncol):ents.map(x=>x.h);
   // above 500 rows the body comes in chunks of 200 per frame (1000 rows in one go cost 150 ms); the handlers are wired once the last chunk is in
   const tok=FILECHUNK.t={},big=R.length>500;rows=(big?R.slice(0,200):R).join("");
