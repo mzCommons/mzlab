@@ -181,3 +181,37 @@ fn a_value_that_names_a_file_out_of_the_root_is_refused() {
     }
     std::fs::remove_file(&out).ok();
 }
+
+#[test]
+fn the_catalog_names_every_command_also_when_it_outgrows_the_cap() {
+    use super::share::{own, SUMMARY_CAP};
+    let rows = |t: &str| {
+        let d = parse(t.as_bytes()).unwrap();
+        assert!(d.get("digest").is_none(), "a digest: {}", &t[..200]);
+        match d.get("commands") {
+            Some(Value::Arr(a)) => a.len(),
+            _ => panic!("no commands"),
+        }
+    };
+    for share in [Share::None, Share::Summary] {
+        let mut s = server("args_catalog", share);
+        let now = text_of(&call(&mut s, "commands", "{}"));
+        let n = rows(&now);
+        assert!(
+            now.len() <= SUMMARY_CAP && n > 100,
+            "{} bytes, {n} commands",
+            now.len()
+        );
+        // the same catalog, 3 KB longer than it is today
+        let longer = format!(
+            "{},\"padding\":\"{}\"}}",
+            &now[..now.len() - 1],
+            "x".repeat(3000)
+        );
+        assert!(longer.len() > SUMMARY_CAP);
+        let t = own(share, longer.as_bytes());
+        assert_eq!(rows(&t), n);
+        assert!(t.len() <= SUMMARY_CAP, "{} bytes", t.len());
+        assert!(t.contains("flag_help is left out"));
+    }
+}

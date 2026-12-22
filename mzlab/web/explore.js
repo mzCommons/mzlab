@@ -217,6 +217,7 @@ function nbClean(/** @type {Bag} */ j) {
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
   if (o.ui && !Array.isArray(o.ui.panels)) o.ui.panels = [];
   if (o.ui && !Array.isArray(o.ui.files)) o.ui.files = [];
+  if (o.ui) FILEIDX.markOld(o.ui);
   return o;
 }
 // two tabs (or a stale tab after the browser was closed and reopened) must not overwrite each other: only the fields THIS tab changed since it read the notebook win over the stored copy
@@ -331,7 +332,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save()
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), mrmIds: 1
     };
     nbSave(now);
   };
@@ -457,6 +458,8 @@ function remapFileIndex(o, key, none, oldNames, files) {
   if (i >= 0) { if (pend) delete PEND.get(o)[key]; } else if (name != null) PEND.set(o, { ...(PEND.get(o) || {}), [key]: { k: out, name } });
   o[key] = out;
 }
+// the saved MRM integrations find their transition by its masses, when the file numbers them in another way (mrm-rebind.js)
+const mrmCheck = () => { if (E.panels.some((/** @type {Pannello} */ p) => p.ints?.some((/** @type {Bag} */ i) => /^m\|/.test(i.key || "") && !i.batch))) import("./mrm-rebind.js").then(m => m.run(getMrm, trKey)).catch(e => console.error(e)); };
 async function bootSession0() {
   const j = await J("api/session"); if (!window.INF && j.session) await TIPOF.infusione(j.session);      // an infusion file brings its tools before any cell reads INF
   S.sess = j.session;
@@ -484,7 +487,7 @@ async function bootSession0() {
   paintFiles(); if (window.SIMUI) SIMUI.mark(E.files);
   if (window.HR) HR.notice(E.files);
   if (E.panels.length && oldNames.length) {                // later load: the panels stay
-    FILEIDX.follow(oldNames, E.files, true); AWAY?.back();
+    FILEIDX.follow(oldNames, E.files, true); AWAY?.back(); mrmCheck();
     STATO.file(Math.min(E.cur, E.files.length - 1), "reload");
     if (isFirstLoad && E.files[E.cur] && isBlankFile(E.files[E.cur]) && !isBlankFile(E.files[first])) activeFile(first);
     renderFileList();
@@ -520,7 +523,7 @@ async function bootSession0() {
     finally { readingBatch.delete(files); }
     if (E.files !== files || NB.ui !== u) return;
   }
-  if (!restoreUi(resolved)) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
+  if (!restoreUi(resolved)) STATO.scheda(pickTab(E.tab), "reload"); else { /** @type {any} */ (window).TICPROV?.drop(); mrmCheck(); }      // a saved layout of these files wins over the provisional TIC
   ensureLayout();
   // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
   toolbar(); uiSave();
