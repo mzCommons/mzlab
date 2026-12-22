@@ -1,7 +1,8 @@
 """Builds the .wasm msngrafo into site/static/wasm-feat (manifest entry with its SHA-256) when the built site does not have it, and copies the page sources the tests change."""
 import hashlib, json, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from lib import ROOT, copy_file, write_file
+from lib import ROOT, write_file
+from lib_copie import copy_site_file
 from flock_util import lock_exclusive
 
 PAGE_FILES = ("rust-msngrafo.js", "rust-msngrafo-nativo.js", "rust-msngrafo-pagina.js", "rust-worker.js", "rust-bridge.js", "rust-bridge-info.js", "browser.js", "infusione-grafo-avanza.js", "infusione-grafo-stato.js", "infusione-grafo.js")
@@ -30,6 +31,6 @@ def _prepare_locked():
         m["msngrafo"] = {"js": "msngrafo/mzlab_msngrafo_wasm.js", "wasm": "msngrafo/mzlab_msngrafo_wasm_bg.wasm", "sha256": hashlib.sha256((mod / "mzlab_msngrafo_wasm_bg.wasm").read_bytes()).hexdigest()}
         write_file(mp, json.dumps(m, indent=1))
     for f in PAGE_FILES:
-        copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+        copy_site_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
     # the copies (sources, not the minified build) and the new module change the site: seal it again, or the service worker never caches them
     subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json"], cwd=ROOT, check=True, capture_output=True)

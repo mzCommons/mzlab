@@ -3,12 +3,12 @@
 #![forbid(unsafe_code)]
 // the unit tests compare against the standard sorts
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
-#[cfg(not(feature = "estesi"))]
+#[cfg(feature = "agilent-d")]
+pub mod agilent;
+#[cfg(not(feature = "agilent-d"))]
+#[path = "agilent/method_only.rs"]
 pub mod agilent;
 pub mod csv_safe;
-#[cfg(feature = "estesi")]
-#[path = "agilent_ext/mod.rs"]
-pub mod agilent;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod analog;
 pub mod pairing;
@@ -300,6 +300,7 @@ pub mod routes_sweep;
 pub mod routes_xicbin;
 pub mod scaninfo;
 pub mod scanname;
+pub mod scanturn;
 pub mod scanstats;
 pub(crate) mod scanrow;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]

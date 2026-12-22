@@ -66,6 +66,19 @@ try:
             assert len(pg.locator("[data-kin=warnings] li").all()) == 2
         step("the committed series opens as one chart per ion and series: points, curve, band, k and half-life in the caption, the UV strip", charts)
 
+        def late():
+            """The same series a day later: the fit counts from its first time (`t_zero`), so the curve starts there and goes through the points."""
+            d = copy.deepcopy(GOLD); d["fits"] = d["fits"][:1]; d["fits"][0]["t_zero"] = 1440
+            for x in d["points"] + d["files"]: x["time_min"] = (x["time_min"] or 0) + 1440
+            pg.evaluate(OPEN, ["late.json", json.dumps(d)]); wait_for_js(pg, "document.querySelectorAll('.flx-res [data-kin=panel]').length === 1")
+            curve, dots = pg.evaluate("""() => { const b = document.querySelector('.flx-res [data-kin=panel]');
+              return [b.querySelector('[data-kin=curve]').getAttribute('points').split(' ').map(q => q.split(',').map(Number)),
+                [...b.querySelectorAll('[data-kind=used]')].map(g => g.getAttribute('transform').match(/[\\d.]+/g).map(Number))]; }""")
+            dots.sort(); assert len(curve) == 81 and abs(curve[0][0] - dots[0][0]) < 0.3, (curve[0], dots[0])
+            for x, y in dots: assert min(abs(cy - y) for cx, cy in curve if abs(cx - x) < 2) < 6, ((x, y), curve)
+        step("a series that starts late: the curve starts at its first time and goes through the points", late)
+        pg.evaluate(OPEN, ["kn.json", DOC]); wait_for_js(pg, "document.querySelectorAll('.flx-res [data-kin=panel]').length === 4")
+
         def absent():
             got = pg.evaluate(PANELS)
             for g in got[2:]:

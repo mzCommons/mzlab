@@ -28,7 +28,7 @@ The "experiment type" is a label and a heuristic for the defaults; the tools wor
 4. Four mechanisms for "which subset of scans": `prec` (0.6 Da), MS2 `tr` (`ms2tr`), `filt`/`msn:` (only HR and infusion), the `mrm` panel.
 5. `.mzidx`: no experiment id, period or cycle (for the `.wiff` they are only in the `native` text, `wiff/run.rs:107-113`); only `Period0` is read (`wiff/mod.rs:120`); scan window, `p/c` and `[a-b]` of the Thermo filter are not fields.
 6. Non-indexed mzML chromatograms (only the number in `run.n_chromatograms`): every list rereads the tail of the file.
-7. Agilent and Shimadzu PDA not decoded (`agilent_ext/reader_lc.rs`, `mzlab-lettori/src/shimadzu/reader.rs`): the channel is missing, not hidden.
+7. Agilent and Shimadzu PDA not decoded (`agilent/reader_lc.rs`, `mzlab-lettori/src/shimadzu/reader.rs`): the channel is missing, not hidden.
 
 ## 2. "File → channels" model
 **Principle.** Every file exposes a list of channels; every channel has a trace (time → intensity) and, if it has them, its scans with the spectrum (mass or UV). The tools ask for "channel + file", never "kind".
@@ -121,6 +121,7 @@ One trace per file × channel, "—" in the legend if the file does not have the
   `--smooth` is `api/xic?smooth=3|5` of the engine (`peak1d::smooth` after the scan filter, before the `--rt` cut; the site reaches it through the wasm `route`, the app natively) and is named in the evidence. An ion with no signal is exit 0 with `empty:true` and `empty_reason` in its evidence and a note on the standard error. `--dry-run` writes `xicplan/1`, the ions with their window in Da, and reads no data (except the estimate of `--mz-offset auto:`, whose evidence it then holds).
   `--mz-offset DA|auto:MZ[@RT]` (|DA| <= 0.6; list, sweep and single): see `mzfeat-lr.md` (m/z offset). Windows centre on M + offset, the trace reports M and its evidence carries `mz_offset_da` and `mz_offset`; route `api/xic?mzoff=` and `api/mzcal?mz&rt` give the same bytes on the site and in the app.
   `--rt-ref MZ@RT[:S]` (opt-in, `rtref.rs`): tallest peak of MZ within RT +- S (0.6) gives the shift; every RT is rt - shift (`--rt` cuts that frame). `weak` (S/N < 3, < 3 points), `edge`, `ambiguous` (rival >= half) or `not_found`: shift 0 and `warn.rt.ref.*`. Evidence `rt_shift_min`, `rt_ref`; route `api/xic?rtref=` (not with `sweep`), `api/rtref`. The fixed windows of `peak table`: `--rt-ref` there (`transitions.md`).
+  Full and SIM scans in turn, `--id CHANNEL`: `xic-before-index.md`.
 - `spectrum get FILE (--rt A[,B] | --scan N) [--ms-level N]`: `spectrum/1`, the bytes of `api/spectrum` (an RT picks the nearest scan of the level; a scan keeps its own level and precursor).
   - Without `--ms-level`, a file with ONE level other than 1 (an enhanced product ion file) uses it, logged on stderr and in `evidence.level_auto` {ms_level, levels, why}; a file with several levels and no level 1 is `err.scan.level` (exit 5, `params` levels and `hint` `--ms-level N`); level 1 stays the default whenever the file has it.
 - `spectrum list` → `scanlist/1` (CSV: `scan_id,scan_no,ms_level,rt_min,tic,precursor_mz,base_peak_mz,base_peak_intensity`).

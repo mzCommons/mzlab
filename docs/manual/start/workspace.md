@@ -1,6 +1,6 @@
 # The workspace
 
-mzLab has three views: Data, Drawing and Flow. Data holds the plots. Drawing holds the chemical editor ([Draw molecules](../tools/draw.md)). Flow runs a chain of steps on the open files, for example to build a feature table, and has ready-made templates. The results of Flow are still being validated, so check them against your own.
+mzLab has three views: Data, Flow and Drawing. Data holds the plots. [Flow](#flow) turns a series of files into one table of signals. Drawing holds the chemical editor ([Draw molecules](../tools/draw.md)).
 
 ## The toolbar
 
@@ -36,6 +36,20 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
 - The panel bar holds smoothing, background correction, integration, Download (image, figure, or data as Excel or CSV) and full screen.
 - A right click on a plot lists the actions for that point: extract an ion, integrate, annotate, open a spectrum.
+
+## Flow
+
+Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. Its results are still being validated, so check them against your own.
+
+1. Open the files in Data and keep the tick on the ones to use.
+2. Open Flow. The page lists the files, each with its acquisition mode. Untick a file to leave it out.
+3. Leave "Preset" on "Automatic", or choose the one for your data. The box below shows the groups of files and the role of each file, for example sample or t0. To search a spectral library of your own, add its `.msp` or `.mgf` file under "Local spectral libraries".
+4. Press "Start". You can go back to Data while it runs: a message tells you when Flow has finished.
+5. In "Flow results" click a signal to see its area in each file. "Save" writes each result to a file. "New run" clears the page, so save first.
+
+"Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. "Main steps" and "All steps" set how much of the chain it shows. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
+
+On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the same work: see the [list of commands](../cli/index.md).
 
 ## Settings
 

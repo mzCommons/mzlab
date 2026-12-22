@@ -24,6 +24,13 @@ fn base(name: &str) -> &str {
     name.split('#').next().unwrap_or(name)
 }
 
+/// The method of a `.wiff` kept for an mzML made from it: shown only while that file still names this `.wiff` and sample, since another file can take its name.
+pub(crate) struct WiffDoc {
+    sha: String,
+    sample: u32,
+    doc: String,
+}
+
 impl State {
     pub(crate) fn op_metodo(&self, eng: &mut Eng, op: &str, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -74,8 +81,9 @@ impl State {
         let mut source = if emb.is_empty() { "none" } else { "mzml" };
         if doc.is_empty()
             && let Some(w) = eng.wiff_docs.get(file)
+            && self.made_from(file, &w.sha) == Some(w.sample)
         {
-            doc = w.clone();
+            doc = w.doc.clone();
             source = "wiff";
         }
         if doc.is_empty() {
@@ -117,6 +125,18 @@ impl State {
             .is_ok_and(|ole| mzlab_core::wiff::listing::spectra_in_wiff2(&ole)))
     }
 
+    /// The sample of the `.wiff` with SHA-1 `sha` that the mzML `name` says it was made from (`None`: it names another file, or no sample).
+    fn made_from(&self, name: &str, sha: &str) -> Option<u32> {
+        let (mut r, size) = self.mzml_named(name).ok()?;
+        let mut head = vec![0u8; (size as usize).min(HEAD)];
+        mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).ok()?;
+        let t = String::from_utf8_lossy(&head);
+        if !method::source_sha1s(&t).iter().any(|(_, h)| h == sha) {
+            return None;
+        }
+        method::sample_of_id(&t[t.find("sample=")?..])
+    }
+
     /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}], needs2}`; `needs2` (read only when nothing matched) is true when the spectra are in the `.wiff2`.
     fn metodo_wiff(&self, eng: &mut Eng, fid: u32) -> Result<Answer> {
         let picked = self.picked(fid)?;
@@ -140,23 +160,9 @@ impl State {
             .map(|x| x.0)
             .filter(|n| n.to_ascii_lowercase().ends_with(".mzml") && !n.ends_with(".part"))
             .collect();
-        let mut docs: HashMap<String, String> = HashMap::new();
+        let mut docs: HashMap<String, WiffDoc> = HashMap::new();
         for name in files {
-            let Ok((mut r, size)) = self.mzml_named(&name) else {
-                continue;
-            };
-            let mut head = vec![0u8; (size as usize).min(HEAD)];
-            if mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).is_err() {
-                continue;
-            }
-            let t = String::from_utf8_lossy(&head);
-            if !method::source_sha1s(&t).iter().any(|(_, h)| *h == sha) {
-                continue;
-            }
-            let Some(sample) = t
-                .find("sample=")
-                .and_then(|q| method::sample_of_id(&t[q..]))
-            else {
+            let Some(sample) = self.made_from(&name, &sha) else {
                 continue;
             };
             if data.is_none() {
@@ -181,7 +187,11 @@ impl State {
             };
             docs.insert(
                 name.clone(),
-                mzlab_core::method_wiff::from_wiff(&ole, sample, &src),
+                WiffDoc {
+                    sha: sha.clone(),
+                    sample,
+                    doc: mzlab_core::method_wiff::from_wiff(&ole, sample, &src),
+                },
             );
             found.push((name, sample));
         }

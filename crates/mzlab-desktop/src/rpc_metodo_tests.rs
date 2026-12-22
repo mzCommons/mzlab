@@ -55,6 +55,57 @@ fn lr_metodo_gives_the_method_of_the_file_as_the_site_does() {
     assert_eq!(part, got);
 }
 
+/// The example with a run that names the sample of a `.wiff` by its SHA-1, as ProteoWizard writes it.
+fn made_from(sha: &str) -> String {
+    let ex = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/FullScan-10min.mzML");
+    let t = std::fs::read_to_string(ex).unwrap();
+    let at = t.find("<instrumentConfigurationList").unwrap();
+    let source = format!(
+        "<fileDescription><fileContent/><sourceFileList count=\"1\"><sourceFile id=\"SF1\" name=\"one.wiff\" location=\"file:///x\"><cvParam cvRef=\"MS\" accession=\"MS:1000569\" name=\"SHA-1\" value=\"{sha}\"/></sourceFile></sourceFileList></fileDescription><!-- sample=1 -->"
+    );
+    format!("{}{source}{}", &t[..at], &t[at..])
+}
+
+#[test]
+fn the_method_of_a_wiff_is_not_shown_for_another_file_with_the_same_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    let name = "run.mzML";
+    let load = |sub: &str, sha: &str| {
+        let d = dir.path().join(sub);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(name), made_from(sha)).unwrap();
+        let (id, _) = st.pick(d.join(name)).unwrap();
+        st.rpc("lr_put", &json!({"name": name, "fid": id}), &[])
+            .unwrap();
+        st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();
+    };
+    let source = || {
+        let t = text(st.rpc("lr_metodo", &json!({"name": name}), &[]).unwrap());
+        serde_json::from_str::<serde_json::Value>(&t).unwrap()["source"].clone()
+    };
+    let (one, two) = ("a".repeat(40), "b".repeat(40));
+    load("first", &one);
+    let kept = super::WiffDoc {
+        sha: one.clone(),
+        sample: 1,
+        doc: String::from("{\"schema\":\"method/1\"}"),
+    };
+    st.eng
+        .lock()
+        .unwrap()
+        .wiff_docs
+        .insert(name.to_string(), kept);
+    assert_eq!(source(), "wiff");
+    load("second", &two); // another file takes the name
+    assert_ne!(source(), "wiff");
+    load("third", &one); // the first one again: its method is still known
+    assert_eq!(source(), "wiff");
+}
+
 #[test]
 fn lr_metodo_m_reads_the_buffer_of_a_method_folder() {
     let st = State::new();

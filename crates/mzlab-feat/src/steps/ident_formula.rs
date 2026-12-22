@@ -208,7 +208,7 @@ pub(super) fn rt_predict() -> Step {
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "rt.predict",
-            "Retention time plausibility",
+            "RT plausibility",
             "Compares the retention time of a candidate with what the campaign's own confident identifications predict. A warning aid that ranks or doubts a candidate: it never applies a level and does not tell isomers apart.",
         )
     }

@@ -160,3 +160,118 @@ fn draft_zlib_array_uses_the_default_length() {
     );
     assert_eq!(read(xml.as_bytes()).unwrap().spectra[0].mz.len(), n);
 }
+
+/// One spectrum read by its offset sees the draft version of the root, as the full parse does.
+#[test]
+fn one_draft_spectrum_reads_big_endian() {
+    use crate::source::Scansioni;
+    let (mz, it) = ([100.25, 200.5, 300.75], [10.0, 20.0, 30.0]);
+    for (version, big) in [("0.99.1", true), ("0.99.10", false)] {
+        let mut data = file(version, false, &bytes(&mz, big), &bytes(&it, big))
+            .replace(
+                "<binaryDataArrayList>",
+                "<spectrumDescription/><binaryDataArrayList>",
+            )
+            .into_bytes();
+        let at = |what: &[u8]| data.windows(what.len()).position(|w| w == what).unwrap() as u64;
+        let sc = crate::idxread::Scan {
+            start: at(b"<spectrum index"),
+            end: at(b"</spectrum>") + 11,
+            ..Default::default()
+        };
+        assert_eq!(
+            data.spettro(&sc).unwrap(),
+            (mz.to_vec(), it.to_vec()),
+            "{version}"
+        );
+    }
+}
+
+/// Several chromatograms read together do too.
+#[test]
+fn draft_chromatograms_read_together_are_big_endian() {
+    let arr = |acc: &str, v: &[f64]| {
+        format!(
+            r#"<binaryDataArray arrayLength="2"><cvParam accession="MS:1000523"/><cvParam accession="{acc}"/><binary>{}</binary></binaryDataArray>"#,
+            b64(&bytes(v, true))
+        )
+    };
+    let one = |id: &str, y: f64| {
+        format!(
+            r#"<chromatogram index="0" id="{id}" defaultArrayLength="2"><cvParam accession="MS:1000235"/><binaryDataArrayList>{}{}</binaryDataArrayList></chromatogram>"#,
+            arr("MS:1000595", &[1.5, 2.5]),
+            arr("MS:1000515", &[y, 2.0 * y])
+        )
+    };
+    let xml = format!(
+        r#"<mzML version="0.99.1"><run><spectrumList count="0"></spectrumList><chromatogramList count="2">{}{}</chromatogramList></run></mzML>"#,
+        one("TIC", 10.0),
+        one("B", 30.0)
+    );
+    let size = xml.len() as u64;
+    let mut m = crate::mzmlhead::Mzml::new(xml.into_bytes(), size);
+    let cs = m.chromatograms(0).unwrap();
+    let mut got = Vec::new();
+    m.chromatograms_each(&cs.iter().collect::<Vec<_>>(), |_, p| got.push(p))
+        .unwrap();
+    let t = vec![1.5, 2.5];
+    assert_eq!(got, [(t.clone(), vec![10.0, 20.0]), (t, vec![30.0, 60.0])]);
+}
+
+/// A label of 32 bits over 64-bit values: the bytes of each value are turned at the width they have, plain and zlib.
+#[test]
+fn draft_values_wider_than_their_label_are_read() {
+    let (mz, it) = ([100.25, 200.5, 300.75], [500.0, 1000.0, 1500.0]);
+    for zlib in [false, true] {
+        let xml = file("0.99.1", zlib, &bytes(&mz, true), &bytes(&it, true))
+            .replace("MS:1000523", "MS:1000521");
+        assert!(xml.contains("MS:1000521"));
+        let run = read(xml.as_bytes()).unwrap();
+        assert_eq!(run.spectra[0].mz, mz, "zlib {zlib}");
+        assert_eq!(
+            run.spectra[0].intensity,
+            [500.0f32, 1000.0, 1500.0],
+            "zlib {zlib}"
+        );
+    }
+}
+
+/// A byte of ISO-8859-1 in a spectrum: the file read whole and the spectrum read alone keep its points, and nothing is told as damaged.
+#[test]
+fn a_latin_byte_in_a_spectrum_costs_nothing() {
+    use crate::source::Scansioni;
+    let (mz, it) = ([100.25, 200.5, 300.75], [10.0, 20.0, 30.0]);
+    let xml = file("1.1.0", false, &bytes(&mz, false), &bytes(&it, false)).replace(
+        "<binaryDataArrayList>",
+        r#"<userParam name="note" value="10 µL"/><binaryDataArrayList>"#,
+    );
+    let xml = xml.split_once("?>").map_or(xml.as_str(), |(_, t)| t);
+    for (label, whole) in [
+        ("ISO-8859-1", true),
+        ("windows-1252", true),
+        ("UTF-8", false),
+    ] {
+        let mut data: Vec<u8> = format!(r#"<?xml version="1.0" encoding="{label}"?>{xml}"#)
+            .chars()
+            .map(|c| c as u8)
+            .collect();
+        let mut seen = Vec::new();
+        let told = crate::mzml::parse_counted(&data[..], |item| {
+            if let crate::mzml::Item::Spectrum(s) = item {
+                seen.push(s.mz);
+            }
+        });
+        assert_eq!(told.unwrap().cause.is_empty(), whole, "{label}");
+        if !whole {
+            continue;
+        }
+        assert_eq!(seen, [mz.to_vec()], "{label}");
+        let at = |what: &[u8]| data.windows(what.len()).position(|w| w == what).unwrap() as u64;
+        let sc = crate::idxread::Scan {
+            start: at(b"<spectrum index"),
+            end: at(b"</spectrum>") + 11,
+            ..Default::default()
+        };
+        assert_eq!(data.spettro(&sc).unwrap(), (mz.to_vec(), it.to_vec()));
+    }
+}

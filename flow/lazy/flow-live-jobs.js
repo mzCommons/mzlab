@@ -76,16 +76,16 @@
   const guard = async fn => { await enter(); try { return await fn(); } finally { leave(); } };
 
   /** spectra.centroid: a file of centroids is reused as it is («already centroided»). A profile file has the index of its centroids (`<name>.cen.mzidx`, where features.detect reads its peaks). A maker's file gets it from
-   * the engine (nothing is computed here). A low-resolution profile mzML gets it from the centroid copy of the engine, the call of Settings (`rb.flowCentroid`), reused when its source, parameters and engine are the same.
-   * Still with the desktop app: a high-resolution profile mzML (memory) and a plan that sets `fwhm` or `threshold` (the engine call has no parameters) */
+   * the engine (nothing is computed here). A profile mzML gets it from the centroid copy of the engine, the call of Settings (`rb.flowCentroid`), reused when its source, parameters and engine are the same.
+   * Still with the desktop app: a plan that sets `fwhm` or `threshold` (the engine call has no parameters) */
   const centroid = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
     const it = x.item(spec.item), j = job(spec);
     if (!it || !it.idx) { await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec)); return {}; }
     if (!x.profile(it)) { await x.call("cached", { job: j }); return {}; }
     const rb = await G.MZLAB_RUST_READY, native = !!(rb && rb.isNative && rb.isNative(it.input));
-    if (it.cen) { await x.call("cached", { job: j }); return {}; }      // the centroid index Data keeps (the card says «centroided earlier»): the same answer in the browser and in the app
     const given = inst.params || {}, custom = given.fwhm != null || given.threshold != null;
-    if (native ? !rb.nativeCentroidIndex : !rb || !rb.flowCentroid || it.hr || custom) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (it.cen && !custom) { await x.call("cached", { job: j }); return {}; }      // the centroid index Data keeps (the card says «centroided earlier»): the same answer in the browser and in the app
+    if (custom || (native ? !rb.nativeCentroidIndex : !rb || !rb.flowCentroid)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // a profile file whose mzML is not in the session (only its index is) waits for the file; the other files go on
     if (!native && rb.flowCentroid.can && (c => !c.source && !c.have)(await rb.flowCentroid.can(it.input))) { await x.call("block", { job: j, by: "input.missing" }); x.waitingSource.add(x.jk(spec)); return {}; }
     await x.call("started", { job: j });

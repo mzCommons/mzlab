@@ -408,6 +408,7 @@ impl State {
             "flow/line" => return text(mzlab_core::flow::line_route(&p.to_string(), Some(&mzlab_cli::flow::steps()))?),   // the short line of a plan, or the plan with its --set applied
             "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::route(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
             "flow/progress" => return self.flow_progress(p),
+            "flow/reports" => return self.flow_reports(p, body),
             "flow/report" => return self.flow_report(p),
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)
             "flow/run" => return self.flow_run(p),                                      // a whole plan: it does not hold the engine
@@ -500,7 +501,7 @@ pub struct Eng {
     pub(crate) labs: Vec<(Lab, u64)>,
     pub(crate) labs_sig: Option<String>,
     /// mzML name -> `method/1` of the sample of the `.wiff` it was made from (`rpc_metodo.rs`)
-    pub(crate) wiff_docs: HashMap<String, String>,
+    pub(crate) wiff_docs: HashMap<String, crate::rpc_metodo::WiffDoc>,
     /// the samples of a maker's file read as they are (`nativi.rs`)
     pub(crate) nat: Nativi,
 }

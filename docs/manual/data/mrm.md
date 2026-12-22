@@ -1,6 +1,6 @@
 # MRM transitions
 
-MRM files open with a panel of their precursor > fragment traces, for example a quantifier and a qualifier transition of the same compound. Each transition has its color. "+ MRM transitions" adds another panel.
+MRM files open with a panel of their precursor > fragment traces, for example a quantifier and a qualifier transition of the same compound. Each transition has its color. "+ MRM transitions" adds another panel. If the file has a UV detector, its trace opens from the menu of the transitions: see [UV detector](uv.md).
 
 ![MRM traces of the example calibration standards](../img/mrm.png)
 

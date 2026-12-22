@@ -49,28 +49,32 @@
     const num = p.type === "number" || p.type === "integer";
     return el("input", {
       type: num ? "number" : "text", id, "data-fk": id, value: cur ?? "", step: p.type === "integer" ? 1 : "any", min: p.minimum, max: p.maximum,
-      placeholder: p["x-estimate"] ? "estimated" : "", onchange: (/** @type {any} */ e) => { const t = e.target.value; set(t === "" ? null : num ? +t : t); },
+      placeholder: p["x-estimate"] ? "from the files" : "", onchange: (/** @type {any} */ e) => { const t = e.target.value; set(t === "" ? null : num ? +t : t); },
     });
   };
 
   /** the fields of a list of [name, schema] @param {any} inst @param {any} step @param {[string, any][]} entries @param {() => void} done @param {string} prefix */
   const fields = (inst, step, entries, done, prefix) => {
     const { el } = F, defaults = F.defaults(inst, step), rows = [];
+    const named = inst.preset ? F.effective(inst, step).preset?.params || {} : {};   // the values of a preset the plan names are written; those of the default preset are not
     for (const [name, p] of entries) {
-      const id = `fl-${prefix}-${inst.id}-${name}`, explicit = inst.params && name in inst.params, cur = explicit ? inst.params[name] : defaults[name];
-      const set = (/** @type {any} */ v) => { F.setParam(inst, step, name, v); done(); };
+      const id = `fl-${prefix}-${inst.id}-${name}`, explicit = inst.params && name in inst.params;
+      // a value the program measures in the files when the plan runs: the field is empty, because the default is not the value of the run
+      const measured = p["x-estimate"] && !explicit && !(name in named), cur = explicit ? inst.params[name] : measured ? null : defaults[name];
+      const set = (/** @type {any} */ v) => {
+        if (p["x-estimate"] && v != null) inst.params = { ...inst.params, [name]: v };   // also when it equals the default: left out, it would be measured
+        else F.setParam(inst, step, name, v);
+        done();
+      };
       const shown = p["x-label"] || p.title, text = shown + (p["x-unit"] ? ` (${p["x-unit"]})` : "");
       const label = el("label", { for: p.type === "array" ? undefined : id, text });
       const reset = explicit ? F.btn("reset", `Back to default: ${shown}`, () => set(null)) : el("span");
-      const ctl = control(p, name, cur, set, id), tipText = p["x-tip"] || p.description;
+      const ctl = control(p, name, cur, set, id);
+      const tipText = [p["x-tip"] || p.description, measured && "If you leave it empty, it is measured in your files when the plan runs."].filter(Boolean).join(" ");
       const tip = tipText ? F.tip(ctl, shown, tipText, `${id}-tip`) : null;
-      // a value the program estimates from the data when the plan runs: say so and offer to fix it at the default
-      const estTip = p["x-estimate"] && !explicit && defaults[name] !== undefined ? F.tip(null, `${shown} estimate`, "Left empty, it is estimated from the scan index of your files when the plan runs.", `${id}-est`) : null;
-      const est = estTip ? el("span", { class: "flx-est" }, estTip.btn,
-        F.btn("ok", `Use fixed value for ${shown}`, () => { inst.params = inst.params || {}; inst.params[name] = defaults[name]; done(); }, "Use fixed")) : null;
+      const est = measured && defaults[name] !== undefined ? el("span", { class: "flx-est" }, F.btn("ok", `Use fixed value for ${shown}`, () => set(defaults[name]), `Use fixed ${defaults[name]}`)) : null;
       rows.push(label, el("span", { class: "fl-meta" }, ctl, tip && tip.btn, est, reset));
       if (tip) rows.push(tip.note);
-      if (estTip) rows.push(estTip.note);
     }
     return rows;
   };
