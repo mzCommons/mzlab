@@ -105,6 +105,9 @@ fn frame(p: &Plot) -> Frame {
     let hi = all.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     let (lo, hi) = if lo.is_finite() && hi > lo {
         (lo, hi)
+    } else if lo.is_finite() {
+        // one peak alone: it stands in the middle, not outside a 0-1 axis
+        (lo - 1.0, lo + 1.0)
     } else {
         (0.0, 1.0)
     };
@@ -296,4 +299,25 @@ pub fn rows(p: &Plot) -> Vec<Vec<String>> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_spectrum_with_one_peak_draws_it_inside_the_plot() {
+        let peaks = [PeakView {
+            mz: 123.0,
+            rel: 100.0,
+            frag: None,
+        }];
+        let s = svg(&Plot {
+            title: "one".into(),
+            peaks: &peaks,
+            reference: None,
+            caption: vec![],
+        });
+        assert!(s.contains("<line x1=\"525.00\""), "{s}");
+    }
 }

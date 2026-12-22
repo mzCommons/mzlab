@@ -18,16 +18,16 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--targets` | path | targets CSV or JSON |
-| `--da` | string | tolerance, Da |
+| `--targets` | path | CSV or JSON |
+| `--da` | string | Da |
 | `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
-| `--blank-pattern` | string | blank name globs |
-| `--rt-ref` | string | RT ref: off, auto, id |
+| `--blank-pattern` | string | blank globs |
+| `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--log` | path | log file |
-| `--format` | csv\|json | see usage line |
+| `--format` | csv\|json | format |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--workers` | string | files at once |
@@ -55,12 +55,12 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--rt-tol` | string | RT window, min |
-| `--rt-warp` | off\|piecewise | RT map: off\|piecewise |
-| `--rt-gap` | string | max RT gap, min |
+| `--rt-warp` | off\|piecewise | RT map |
+| `--rt-gap` | string | RT gap, min |
 | `--min-series` | string | in >=N series |
-| `--pad` | string | widen windows, min |
+| `--pad` | string | widen, min |
 | `--polarity` | string | + or - |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
@@ -89,7 +89,7 @@ mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | string | CSV id,conc |
+| `--standards` | string | CSV id,conc or file names |
 | `--rt-tol` | string | RT window, min |
 | `--out` | path | output file |
 
@@ -111,7 +111,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc |
+| `--standards` | path | CSV id,conc or file names |
 | `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |

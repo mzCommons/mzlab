@@ -36,7 +36,7 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
 html.phone header{flex-wrap:nowrap;transition:transform .2s}html.phone header.away{transform:translateY(-110%)}
 html.phone header>:not(#nav):not(#phinfo){display:none!important}
 html.phone #nav button{display:none!important}
-.sito-noflow #nav [data-v="flow"]{display:none!important}
+.sito-noflow #flow-advanced{display:none}
 html.phone #phinfo{display:inline-flex;margin-left:auto;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font:700 16px Georgia,serif;color:var(--accent)}
 /* the read-only table viewer (telefono-tabelle.js): the card gives way to #phview; one slot at a time behind tabs that scroll inside their own row, never the page */
 #phone.view>:not(#phview){display:none}#phone.view{justify-content:flex-start}
@@ -82,9 +82,21 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 
 
 /* Guided Flow uses the Slate palette of the open workspace. */
-#flow-review,#flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
-#flow-review{width:min(44rem,90vw,90%);max-height:min(86dvh,86%);box-sizing:border-box;overflow:auto;overflow-wrap:anywhere}
-#flow-review::backdrop{background:#10182877}
+#flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
+#flow-page{max-width:60rem;margin:0 auto;padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
+#flow-page>.fp-hd{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.75rem}
+#flow-page h1{margin:0;font-size:calc(20px*var(--tz,1))}
+#flow-page .fp-hd h1{flex:1}
+#flow-page :is(.fp-hd,.fp-none) button,#flow-back{min-height:36px}
+#flow-review{position:static;width:100%;max-width:none;margin:0;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:1rem}
+/* The canvas takes the whole window. The header keeps only the way back: it is also what moves the window of the desktop app. */
+.flow-canvas header>:not(#flow-back,#fs-btn,#win-ctl){display:none!important}
+.flow-canvas #flow-back{margin-inline-end:auto}
+#flow-canvas{padding:var(--sp-2,8px)}
+@media(min-width:901px){.flow-canvas .flx :is(.fl-cv,.fl-insp){height:max(26rem,calc(100dvh - 13rem));max-height:none}}
+#flow-review .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#flow-review .primary:disabled{opacity:var(--off)}
+html:not(.flow-canvas) #flow-back{display:none}
 #flow-review h2{margin:0 0 .8rem}
 #flow-review fieldset,#flow-review section{min-width:0;border:1px solid var(--line);border-radius:8px;margin:.7rem 0;padding:.7rem}
 #flow-review label,#flow-review details{display:block;padding:.4rem 0}
@@ -98,21 +110,14 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 #flow-review table{width:100%;text-align:left;font-variant-numeric:tabular-nums}
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
-html:has(#flow-review[open]){overflow:hidden}
 
-/* Leave space for tools on a compact header: the tools keep their words from 1280 px. The canvas keeps its accessible name. */
-@media(max-width:1439.98px){
-  #nav [data-v="flow"] span{display:none}
-  #nav [data-v="flow"]{justify-content:center;min-width:32px}
-}
 @media(max-width:1150px){
   html:not(.phone) #nav button{padding-inline:5px}
 }
 @media(max-width:460px){
   html:not(.phone) #nav button{padding-inline:3px}
-  /* Files, the four tabs and the tools still fit two header rows at 400 px */
+  /* Files, the three tabs and the tools still fit two header rows at 400 px */
   html:not(.phone) header #nav{margin-inline-start:0;padding-inline:2px;gap:1px}
-  html:not(.phone) #nav [data-v="flow"]{min-width:28px}
   #flow-start svg{display:none}
 }
 #flow-review details:not([open])>label{display:none}

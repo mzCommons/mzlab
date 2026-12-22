@@ -9,10 +9,10 @@
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, DAD, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, and `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX) | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
-mzLab does not read SCIEX `.wiff2`, Bruker `.baf` and `.yep`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
+mzLab does not read SCIEX `.wiff2`, Bruker `.yep`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 
@@ -22,7 +22,7 @@ Reading a file is not yet proof that every number is right. The project keeps a 
 
 ## Methods
 
-The SCIEX `.dam` and Waters MassLynx `.EXP` methods can be loaded next to the data: their settings are shown and compared with what the file holds. See [Method and file details](../data/method.md).
+The SCIEX `.dam`, Waters MassLynx `.EXP` and Shimadzu `.lcm` (triple quadrupole) methods can be loaded next to the data: their settings are shown and compared with what the file holds. See [Method and file details](../data/method.md).
 
 Thermo `.meth` methods and `.sld` sequences open too. An Agilent `.m` method folder loads with "Load a .m folder" in the Method window; from the command line, `mzlab-cli method check METHOD.m FILE` compares it with a data file.
 

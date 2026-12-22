@@ -6,6 +6,7 @@ use mzlab_desktop::assoc::{Applied, Standing};
 use mzlab_desktop::assoc_os;
 use mzlab_desktop::libraries;
 use mzlab_desktop::opening::{self, NoticeAnswer, Pending};
+use mzlab_desktop::recent::Kind;
 use mzlab_desktop::State;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -78,6 +79,7 @@ pub fn take_opened(
         .partition(|p| opening::is_drawing(p));
     let refused = pending.take_refused();
     let drawings: Vec<Drawing> = draw.iter().map(|p| read_drawing(p)).collect();
+    crate::recent_cmd::note(&app, &data, Kind::File); // like a drop; a drawing is not a data file
     let files = register(&state, data);
     let ask = !(files.is_empty() && drawings.is_empty())
         && data_dir(&app).is_ok_and(|d| {

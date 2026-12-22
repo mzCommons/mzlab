@@ -43,6 +43,7 @@ I18N.add("en", {
   "qcal.h.resp": "Response",
   "qcal.h.resp.tip": "Signal, or signal over the internal standard",
   "qcal.h.conc": "Amount",
+  "qcal.dilution": "(×{n} dilution)",
   "qcal.h.unit": "Unit",
   "qcal.h.acc": "Accuracy %",
   "qcal.h.note": "Note",

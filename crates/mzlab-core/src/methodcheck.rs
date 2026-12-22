@@ -226,10 +226,11 @@ fn polarity_row(declared: &[&str], file: &str) -> Option<Row> {
 
 /// Words an instrument name of a maker carries (ProteoWizard writes the model, often with no maker name). The default maker is SCIEX (`.dam`, `.wiff`);
 /// a new method format sets `Method::maker` and adds its words here.
-const MAKERS: [(&str, &[&str]); 3] = [
+const MAKERS: [(&str, &[&str]); 4] = [
     ("SCIEX", &["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"]),
     ("Thermo", &["thermo", "orbitrap", "exploris", "exactive", "astral", "tsq", "ltq", "lcq", "velos", "fusion", "altis", "quantiva", "endura", "vantage"]),
     ("Waters", &["waters", "micromass", "xevo", "synapt", "quattro", "acquity", "vion", "tqd", "tq-s", "tq-xs", "zspray", "select series", "lct premier", "q-tof micro", "q-tof premier", "q-tof ultima"]),
+    ("Shimadzu", &["shimadzu", "lcms-", "lcms 80", "gcms-", "nexera", "labsolutions"]),
 ];
 
 /// The instrument row: the maker of the method against the (named) instrument of the file.
