@@ -409,20 +409,5 @@
       "tools/bench_site_reads.py"
     ],
     "seen": 1797931811
-  },
-  "WEBKIT-CRASH-LOG": {
-    "branch": "claude/webkit-crash-report",
-    "checkout": "7adbf1817891455aa1fe63ea68375468",
-    "created": 1797931988,
-    "expires": 1797946388,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/webkit-mac.yml",
-      "docs/agenti/compat-safari.md",
-      "tests/test_ci_stampa_falliti.py",
-      "tools/ci_stampa_falliti.py"
-    ],
-    "seen": 1797931988
   }
 }
