@@ -474,6 +474,7 @@
   },
   "THERMO-LCQ-PEAKS": {
     "branch": "claude/thermo-lcq-deca-xp",
+    "checkout": "10e3da26cc8e4032a4bf95c01c663634",
     "created": 1797937300,
     "expires": 1797958900,
     "lease": 21600,
