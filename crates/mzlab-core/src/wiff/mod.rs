@@ -145,6 +145,8 @@ pub struct Experiment {
     pub dp: Option<f64>,
     /// Half-width (m/z) of the isolation window of a product-ion experiment.
     pub iso_half: Option<f64>,
+    /// First and last m/z the experiment scans, as the method gives them.
+    pub range: Option<[f64; 2]>,
     /// Detection window (s) of a scheduled MRM experiment (sMRM), when the method says it is scheduled.
     pub window_s: Option<u32>,
     /// Polarity of the scans from the header (1 positive, -1 negative); `None` when the header does not say.

@@ -67,7 +67,7 @@ impl std::io::Write for Sha256Sink {
 }
 
 /// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #6107 (Thermo mzML as msconvert writes it: per-scan terms,
-/// filter and MSn precursor text, collision energy, ion-trap widths); BAF pinned on main after #3129 and not checked since: its file was not at hand.
+/// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); BAF pinned on main after #3129 and not checked since: its file was not at hand.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
@@ -81,8 +81,8 @@ const PINNED: &[(&str, [&str; 4])] = &[
     (
         "PXD077492",
         [
-            "d620893005fcb5ec5a48d8b19cc23bff43372d55757cd17e2b83abedf1ff40e8",
-            "b0712ae888db78fe403dcb7a44fe7d2442088db3a3c88f4338b92d163c638525",
+            "44b0b89b4e67ad7a61fda2a1493c0dff6794d350c3ced7706c4ba287d7845bd9",
+            "9767e0637dec5f1d0a9b529a59dcf79cc11eac361e803edcd03f992d77393fd3",
             "defaa5647471a87cc9a477f3a99096d239610bad2f5017d677363e19f2e9f0d0",
             "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
         ],

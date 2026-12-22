@@ -62,46 +62,39 @@ export function countStore(db, storeName) {
   });
 }
 
-/** @param {IDBDatabase} oldDb @param {IDBDatabase} newDb @param {string} storeName */
-export function copyStore(oldDb, newDb, storeName, oldStoreName = storeName) {
+/** Every record of a store with its key; the store may be missing. @param {IDBDatabase} db @param {string} store @returns {Promise<[any, any][]>} */
+function rowsOf(db, store) {
   return new Promise((resolve, reject) => {
-    try {
-      const oldTx = oldDb.transaction(oldStoreName, "readonly");
-      const oldStore = oldTx.objectStore(oldStoreName);
-      const isKeyPath = !!oldStore.keyPath;
-      /** @type {any[]} */
-      const entries = [];
-
-      const req = oldStore.openCursor();
-      req.onsuccess = () => {
-        try {
-          const cursor = req.result;
-          if (cursor) {
-            entries.push(isKeyPath ? cursor.value : [cursor.value, cursor.key]);
-            cursor.continue();
-          } else {
-            if (entries.length === 0) return resolve(true);
-            const newTx = newDb.transaction(storeName, "readwrite");
-            const newStore = newTx.objectStore(storeName);
-            for (const item of entries) {
-              if (isKeyPath) newStore.put(item);
-              else newStore.put(item[0], item[1]);
-            }
-            newTx.oncomplete = () => resolve(true);
-            newTx.onerror = () => reject(newTx.error);
-            newTx.onabort = () => reject(newTx.error);
-          }
-        } catch (err) {
-          reject(err);
-        }
-      };
-      req.onerror = () => reject(req.error);
-      oldTx.onerror = () => reject(oldTx.error);
-      oldTx.onabort = () => reject(oldTx.error);
-    } catch (e) {
-      reject(e);
-    }
+    if (!db.objectStoreNames.contains(store)) return resolve([]);
+    const tx = db.transaction(store, "readonly"), rows = /** @type {[any, any][]} */ ([]), req = tx.objectStore(store).openCursor();
+    req.onsuccess = () => { const c = req.result; if (c) { rows.push([c.key, c.value]); c.continue(); } else resolve(rows); };
+    req.onerror = tx.onabort = () => reject(req.error || tx.error);
   });
+}
+
+/** What the user made (lists, notebook) in ONE transaction together with its mark: an interrupted copy leaves nothing behind and is done again from the start.
+ * A record the new database already holds stays. @param {IDBDatabase} oldDb @param {IDBDatabase} newDb @param {string} oldName @param {boolean} fresh */
+async function copyWork(oldDb, newDb, oldName, fresh) {
+  const lists = await rowsOf(oldDb, "liste_utente"), kv = (await rowsOf(oldDb, "kv")).filter(([k]) => k !== "schema");      // schema: the state of the old database, not the user's
+  await new Promise((resolve, reject) => {
+    const tx = newDb.transaction(["user_lists", "kv"], "readwrite"), L = tx.objectStore("user_lists"), K = tx.objectStore("kv");
+    tx.oncomplete = () => resolve(true); tx.onerror = tx.onabort = () => reject(tx.error);
+    const missing = (/** @type {IDBObjectStore} */ os, /** @type {[any, any][]} */ rows, /** @type {(k: any, v: any) => void} */ put) => { const q = os.getAllKeys(); q.onsuccess = () => { const have = new Set(q.result); for (const [k, v] of rows) if (!have.has(k)) put(k, v); }; };
+    missing(L, lists, (_k, v) => L.put(v)); missing(K, kv, (k, v) => K.put(v, k));
+    K.put(oldName, "migrated_from"); K.put(1, "migration_runs"); K.put(fresh ? "files" : "kept", "migration_status");
+  });
+}
+
+/** The copies of the loaded files, one at a time: each leaves the old database once the new one holds it, so two copies of all of them never need room together. @param {IDBDatabase} oldDb @param {IDBDatabase} newDb */
+async function moveFiles(oldDb, newDb) {
+  const done = (/** @type {IDBTransaction} */ tx) => new Promise((resolve, reject) => { tx.oncomplete = () => resolve(true); tx.onerror = tx.onabort = () => reject(tx.error); });
+  if (oldDb.objectStoreNames.contains("files")) for (;;) {
+    const row = await new Promise((resolve, reject) => { const q = oldDb.transaction("files", "readonly").objectStore("files").openCursor(); q.onsuccess = () => resolve(q.result ? [q.result.key, q.result.value] : null); q.onerror = () => reject(q.error); });
+    if (!row) break;
+    const to = newDb.transaction("files", "readwrite"); to.objectStore("files").put(row[1], row[0]); await done(to);
+    const from = oldDb.transaction("files", "readwrite"); from.objectStore("files").delete(row[0]); await done(from);
+  }
+  await putKv(newDb, "migration_status", "ok");
 }
 
 /** @param {IDBDatabase} db @param {string} key */
@@ -148,45 +141,23 @@ async function doMigration(newDb, oldName) {
   if (!oldDb) return;
 
   try {
-    // [store in the legacy qqq_lab database, store in the new one]: the legacy database only has the Italian name
-    const STORES = [["files", "files"], ["kv", "kv"], ["liste_utente", "user_lists"]];
-    const migratedFrom = await getKv(newDb, "migrated_from");
-    const cFiles = await countStore(newDb, "files");
-    const cListe = await countStore(newDb, "user_lists");
-    const cKv = await countStore(newDb, "kv");
-    const schema = await getKv(newDb, "schema");
-    const isEmpty = cFiles === 0 && cListe === 0 && (cKv === 0 || (schema !== undefined && cKv <= 1));
-
-    if (!migratedFrom && isEmpty) {
-      for (const [o, n] of STORES) {
-        if (oldDb.objectStoreNames.contains(o) && newDb.objectStoreNames.contains(n)) {
-          await copyStore(oldDb, newDb, n, o);
-        }
-      }
-      await putKv(newDb, "migrated_from", oldName);
-      await putKv(newDb, "migration_runs", 1);
-      const matchFiles = (await countStore(newDb, "files")) === (await countStore(oldDb, "files"));
-      const matchListe = (await countStore(newDb, "user_lists")) === (await countStore(oldDb, "liste_utente"));
-      const matchKv = (await countStore(newDb, "kv")) >= (await countStore(oldDb, "kv"));
-      if (matchFiles && matchListe && matchKv) {
-        await putKv(newDb, "migration_status", "ok");
-      }
-    } else if (migratedFrom === oldName) {
-      const matchFiles = (await countStore(newDb, "files")) >= (await countStore(oldDb, "files"));
-      const matchListe = (await countStore(newDb, "user_lists")) >= (await countStore(oldDb, "liste_utente"));
-      const matchKv = (await countStore(newDb, "kv")) >= (await countStore(oldDb, "kv"));
-      if (matchFiles && matchListe && matchKv) {
-        const runs = Number((await getKv(newDb, "migration_runs")) || 1) + 1;
-        await putKv(newDb, "migration_runs", runs);
-        if (runs >= 3) {
-          oldDb.close();
-          await new Promise(r => {
-            const req = indexedDB.deleteDatabase(oldName);
-            req.onsuccess = req.onerror = req.onblocked = () => r(true);
-          });
-          await putKv(newDb, "migration_status", "cleaned");
-          return;
-        }
+    // migration_status: "files" = the user's work is over, the files are moving; "ok" = all over; "kept" = the new database already held something: the old one is never deleted
+    if (!(await getKv(newDb, "migrated_from"))) {
+      const cKv = await countStore(newDb, "kv"), schema = await getKv(newDb, "schema");
+      await copyWork(oldDb, newDb, oldName, !(await countStore(newDb, "files")) && !(await countStore(newDb, "user_lists")) && (!cKv || (schema !== undefined && cKv <= 1)));
+    } else if ((await getKv(newDb, "migrated_from")) !== oldName) return;
+    const status = await getKv(newDb, "migration_status");
+    if (status === "files") await moveFiles(oldDb, newDb);
+    else if (status === "ok") {
+      const runs = Number((await getKv(newDb, "migration_runs")) || 1) + 1;
+      await putKv(newDb, "migration_runs", runs);
+      if (runs >= 3) {
+        oldDb.close();
+        await new Promise(r => {
+          const req = indexedDB.deleteDatabase(oldName);
+          req.onsuccess = req.onerror = req.onblocked = () => r(true);
+        });
+        await putKv(newDb, "migration_status", "cleaned");
       }
     }
   } finally {
@@ -248,7 +219,7 @@ export function clearFilesIn(db) {
       const g = kv.get("notebook");
       g.onsuccess = () => {
         if (typeof g.result !== "string") return;
-        try { const j = JSON.parse(g.result); RESET_FILES.notebook.forEach(k => { delete j[k]; }); j._t = Date.now(); kv.put(JSON.stringify(j), "notebook"); } catch (_) { ok = false; }
+        try { const j = JSON.parse(g.result); RESET_FILES.notebook.forEach(k => { delete j[k]; }); j._t = Date.now(); delete j._f; kv.put(JSON.stringify(j), "notebook"); } catch (_) { ok = false; }
       };
     }
     tx.oncomplete = () => resolve(ok);

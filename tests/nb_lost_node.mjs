@@ -49,5 +49,9 @@ NBP.keep(nb(400));                                                       // one 
 await snap("copy_only");
 full = true; NBP.keep(nb(500)); NBP.done(nb(500));                       // a write that lands later clears it
 await snap("late_ok");
+full = false; NBP.keep(nb(600)); NBP.refused(nb(600)); await tick(1100);     // the engine refused the write, the copy stays: silent
+await snap("refused_copy_kept");
+NBP.keep(nb(700)); NBP.refused(nb(700)); store.clear(); await tick(1100);     // WebKit on a full disk: the copy was taken without an error, then dropped
+await snap("refused_copy_dropped");
 console.log(JSON.stringify(out));
 process.exit(0);
