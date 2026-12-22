@@ -1,15 +1,1 @@
-{
-  "LIBDLG-QUEUED-CLOSE": {
-    "branch": "ag/libdlg-queued-close",
-    "created": 1797977790,
-    "expires": 1797992190,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests/libdlg_queued_node.mjs",
-      "tests/test_bridge_node.py"
-    ],
-    "seen": 1797977790
-  }
-}
+{}
