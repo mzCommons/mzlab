@@ -423,5 +423,31 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "ZIP-ROOM": {
+    "branch": "claude/project-thread-eywme3",
+    "created": 1797903195,
+    "expires": 1797931995,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/pack_read_cmd.rs",
+      "crates/mzlab-cli/src/unzip_cmd.rs",
+      "crates/mzlab-core/src/pack_read.rs",
+      "crates/mzlab-core/src/zipread.rs",
+      "crates/mzlab-core/src/zipread/tests.rs",
+      "crates/mzlab-desktop/src/zip_pick.rs",
+      "crates/mzlab-lettori/src/open/mod.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz_spill.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz_spill_tests.rs",
+      "crates/mzlab-lettori/src/open/mzml_wrapped.rs",
+      "crates/mzlab-zip-wasm/src/lib.rs",
+      "docs/agenti/zip-open.md",
+      "docs/manual/cli/ref-file.md",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "tests/test_parita_zip.py"
+    ],
+    "seen": 1797903195
   }
 }
