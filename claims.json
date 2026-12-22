@@ -170,6 +170,7 @@
   },
   "FLOW-RPT-FINGERPRINT-SPEED": {
     "branch": "codex/flow-rpt-speed",
+    "checkout": "1e24a9cddc2846039a15423ae6b53946",
     "created": 1797958183,
     "expires": 1797986983,
     "lease": 28800,
