@@ -329,6 +329,21 @@
     ],
     "seen": 1797903001
   },
+  "RING-EZ": {
+    "branch": "claude/ring-ez-6352",
+    "created": 1797904501,
+    "expires": 1797918901,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/draw.rs",
+      "crates/mzlab-mol/src/layout/mod.rs",
+      "crates/mzlab-mol/src/layout/ring_ez.rs",
+      "crates/mzlab-mol/tests/layout_macro.rs",
+      "docs/agenti/mol.md"
+    ],
+    "seen": 1797904501
+  },
   "SEL-ELEMENTS": {
     "branch": "claude/sel-elements-6354",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
