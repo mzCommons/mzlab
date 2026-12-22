@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
 SAMPLE = str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-10min.mzML")
-VIEWS = [("desktop-1280", 1280, 800), ("desktop-1440", 1440, 900), ("tablet-land", 1180, 820), ("tablet-port", 820, 1180)]
+VIEWS = [("desktop-1280", 1280, 800), ("desktop-1440", 1440, 900), ("tablet-land", 1180, 820), ("tablet-port", 820, 1180), ("tablet-fold", 820, 1180)]      # fold: the toolbar has no room for the Scan button
 steps = []
 
 
@@ -26,17 +26,22 @@ with sync_playwright() as p:
         pg.set_input_files("#pick", [SAMPLE])
         pg.click("text=Load data")
         ready(pg)
+        if tag == "tablet-fold": pg.evaluate("Q('#stbar').style.maxWidth = '200px'; BARRA.fit()"); assert not pg.is_visible("[data-cmd-main=scan]")
+
+        def scan(button, command):
+            """The button of the Scan menu, or «More» where the menu folds into it (the fonts of the system decide it on a tablet in portrait)."""
+            if pg.is_visible(button): pg.click(button); return button.startswith("[data-cmd-main")
+            pg.click("#stbar [data-cmd=more]"); pg.click(f"#stmenu [data-cmd={command}]"); return True
 
         def header():
             assert pg.evaluate("!BANCO.on()"), "the file must be low resolution"
-            pg.click("[data-cmd-main=scan]")
+            scan("[data-cmd-main=scan]", "hdr")
             pg.wait_for_selector("#hrinfo:not([hidden]) table", timeout=30000)
             txt = pg.inner_text("#hrinfo")
             assert "Polarity" in txt and "RT (min)" in txt, txt[:300]
 
         def lst():
-            pg.click("[data-cmd-car=scan]")
-            pg.get_by_text('List of the scans', exact=True).first.click()
+            if not scan("[data-cmd-car=scan]", "lst"): pg.get_by_text('List of the scans', exact=True).first.click()
             pg.wait_for_selector("#hrinfo:not([hidden]) .r, #hrinfo:not([hidden]) tr", timeout=30000)
 
         def clean():
