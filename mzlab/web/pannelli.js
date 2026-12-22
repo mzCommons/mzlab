@@ -526,7 +526,7 @@ function afterDraw(/** @type {Pannello} */ p) {
   const zb = zoomBar(p);
   if (!(p._a && (p.zoom || p.zoomY)) || p._exp) { zb.hidden = true; return; }
   const a = p._a, g = p.cv.getContext("2d"), bw = 90, x = a.W - M.r - bw, y = 3, f0 = a.full[0], f1 = a.full[1], u = p.type === "spec" ? "m/z" : "RT";
-  const txt = `${u} ${a.x0.toFixed(p.type === "spec" ? 1 : 2)}-${a.x1.toFixed(p.type === "spec" ? 1 : 2)}` + (p.type === "spec" ? "" : " min") + (a.map && p.zoomY ? ` · m/z ${a.y0.toFixed(0)}-${a.y1.toFixed(0)}` : "");
+  const txt = `${u} ${a.x0.toFixed(p.type === "spec" ? 1 : 2)}-${a.x1.toFixed(p.type === "spec" ? 1 : 2)}` + (p.type === "spec" ? "" : " min") + (a.map && p.zoomY ? ` · ${a.pda ? "λ" : "m/z"} ${a.y0.toFixed(0)}-${a.y1.toFixed(0)}${a.pda ? " nm" : ""}` : "");
   // the range in words is for screen readers and hover only: on screen the x axis already says it
   const lbl = I18N.t("ctl.zoomed", { range: txt });
   zb.hidden = false; zb.title = lbl; zb.setAttribute("aria-label", lbl);

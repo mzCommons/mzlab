@@ -52,6 +52,12 @@ try:
             assert pg.evaluate(f"{M}._msLog.at(-1)").find(f"± {ppm} ppm") > 0, pg.evaluate(f"{M}._msLog")
             pg.keyboard.press("f"); ready(pg)
         step("the EIC strip of a high-resolution file uses its ppm, stated in the log", eic)
+        def zoomed():
+            pg.evaluate(f"(() => {{ const p = {M}; p.zoom = [0.5, 1.5]; p.zoomY = [220, 300]; draw(p); }})()"); ready(pg)
+            lbl = pg.evaluate(f"zoomBar({M}).title")
+            assert "λ 220-300 nm" in lbl and "m/z" not in lbl, lbl
+            pg.evaluate(f"(() => {{ const p = {M}; p.zoom = p.zoomY = null; draw(p); }})()"); ready(pg)
+        step("the zoom range of the map is in nm", zoomed)
         def axe():
             if not AXE: steps.append(("axe-core not available (SKIP)", "ok")); return
             pg.add_script_tag(path=AXE)
