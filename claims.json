@@ -1,6 +1,7 @@
 {
   "A11Y-PANEL-NAMES": {
     "branch": "claude/a11y-panel-names",
+    "checkout": "3f4f54c07b5f4049a60fff84118f4df8",
     "created": 1797910925,
     "expires": 1797946925,
     "lease": 36000,
