@@ -205,27 +205,6 @@
     ],
     "seen": 1797940163
   },
-  "FLOW-RPT-VIEW": {
-    "branch": "codex/flow-rpt-view",
-    "checkout": "1d4f3d34023948eb8490c96e52a3230b",
-    "created": 1797953161,
-    "expires": 1797974761,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "docs/users/flow-button.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-reports.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-web-batch.js",
-      "flow/lazy/worker-flow-reports.js",
-      "mzlab/web/lang/en/flow-button.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_button_reports.py"
-    ],
-    "seen": 1797953161
-  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
