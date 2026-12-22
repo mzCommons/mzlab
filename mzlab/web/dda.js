@@ -102,12 +102,12 @@ const DDA = (() => {
   }
 
   // ---------------------------------------------------------------- creation
-  function make(/** @type {Pannello} */ c, /** @type {Bag} */ s1, /** @type {HTMLCanvasElement | undefined} */ cv = undefined) {
+  function make(/** @type {Pannello} */ c, /** @type {Bag} */ s1) {
     try {
       const f = E.files[s1.k]; if (!trio(f) || f.kind !== "full") return null;
       const f2 = ms2Item(f); if (!f2) return null;
       if (byId(s1.duo)) return byId(s1.duo);
-      const s2 = addPanel("spec", { cv, tab: s1.tab, level: 2, k: f2.k, dda: s1.id, dock: s1.id, sid: null, ion: null, title: "MS2", x: 0, y: s1.y, w: s1.w, h: s1.h, full: true });
+      const s2 = addPanel("spec", { tab: s1.tab, level: 2, k: f2.k, dda: s1.id, dock: s1.id, sid: null, ion: null, title: "MS2", x: 0, y: s1.y, w: s1.w, h: s1.h, full: true });
       s1.duo = s2.id;
       stackAfter(s2, s1); relayout(); fitHost();
       ctl(c); preload(f.k).then(() => { draw(c); draw(s1); });
@@ -199,7 +199,7 @@ const DDA = (() => {
     return out;
   }
   async function step(/** @type {Pannello} */ s2, /** @type {number} */ d) {
-    try {
+    if (s2._pre) return /** @type {any} */ (window).TICPROV.stepChild(d); try {      // _pre: the file is still being indexed
       const s1 = byId(s2.dda), f = E.files[s1.k], D = await get(f.k);
       if (s2.sid == null) {                                                // nothing shown yet: the first MS2 after (before) the chromatogram cursor, else the first / last one
         const l0 = list(s2, D); if (!l0.length) return false;

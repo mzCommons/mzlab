@@ -260,7 +260,7 @@ impl Ask {
         }
         Ok(Ask {
             mz,
-            da: range("da", num("da")?, 0.5, 0.001, 5.0)?,
+            da: range("da", num("da")?, 0.5, 1e-4, 5.0)?,
             rt,
             level: count("ms_level", num("ms_level")?, 1, 10.0)? as u8,
             offset: q.some("mz_offset").map(Spec::parse).transpose()?,
