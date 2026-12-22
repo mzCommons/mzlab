@@ -167,6 +167,7 @@
   },
   "FEATURE-TSV-WRONG-FILE": {
     "branch": "codex/feature-table-files",
+    "checkout": "376c2fe3a65444ae9b5e0bba17e304f1",
     "created": 1797953736,
     "expires": 1797968136,
     "lease": 14400,
