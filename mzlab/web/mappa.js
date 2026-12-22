@@ -174,12 +174,8 @@ window.MAPPA = (() => {
     }
     ctx.putImageData(d, 0, 0); return off;
   }
-  // the cell of the zoomed region at (rt, m/z), with its lower m/z limit and its width; null outside it or without a zoom
-  function cellAt(/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) {
-    const R = p.zoom || p.zoomY ? st(p).reg : null; if (!R) return null;
-    const i = Math.floor((rt - R.rt0) / (R.rt1 - R.rt0) * R.nrt), j = Math.floor((mz - R.mz0) / R.dmz);
-    return i >= 0 && i < R.nrt && j >= 0 && j < R.nmz ? { v: R.v[i * R.nmz + j], mz0: R.mz0 + j * R.dmz, dmz: R.dmz } : null;
-  }
+  // the cell of the zoomed region at (rt, m/z); null outside it or without a zoom
+  const cellAt = (/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) => p.zoom || p.zoomY ? MIRINO.cellOf(st(p).reg, rt, mz) : null;
   // value of the map at (rt, m/z): from the zoomed region when there is one, otherwise from the whole map
   function valueAt(/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) {
     const a = p._a; if (!a || !a.mapv) return null;

@@ -132,8 +132,7 @@ function axes(g, W, H, x0, x1, ymax, yfmt, o = {}) {
   const pitch = ticks.length > 1 ? Y(ticks[0]) - Y(ticks[1]) : 0;
   const stride = pitch > 0 ? Math.ceil(16 * fz() / pitch) : ticks.length;   // Linear steps and log decades both have uniform pixel spacing.
   const zero = Math.max(0, ticks.indexOf(0));
-  const yt = stride > 1 ? ticks.filter((_, i) => (i - zero) % stride === 0) : ticks;
-  const yf = yfmt === fmt ? tickFmt(yt) : yfmt;   // a tick is written with its own value: a zoom needs more digits
+  const yt = stride > 1 ? ticks.filter((_, i) => (i - zero) % stride === 0) : ticks, yf = yfmt === fmt ? tickFmt(yt) : yfmt;   // a tick is written with its own value: a zoom needs more digits
   frame(g, W, H, nice(x0, x1, o.xn || Math.max(8, Math.round((W - M.l - M.r) / (75 * fz())))).map(t => [X(t), t]), yt.map(t => [Y(t), yf(t)]), o.xt, o.yt);
   if (y0 < 0) { g.save(); g.strokeStyle = ecss("--line"); g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + .5); g.lineTo(W - M.r, Math.round(Y(0)) + .5); g.stroke(); g.restore(); }   // zero line
   return { X, Y, yt };
