@@ -198,18 +198,6 @@
     ],
     "seen": 1797907955
   },
-  "MODULE-LOAD-TEST": {
-    "branch": "claude/load-message-test",
-    "checkout": "f578606283984cb5a1f5507a1078831c",
-    "created": 1797907676,
-    "expires": 1797914876,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_errori.py"
-    ],
-    "seen": 1797907676
-  },
   "MRM-INTS-BY-MASS": {
     "branch": "claude/mrm-ints-by-mass",
     "checkout": "3331a8e9b59f492cb67625c0ad4227e5",
