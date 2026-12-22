@@ -2,18 +2,20 @@
 //! mzML, then its decoding; the scans of a maker's sample), `done` of `total` (bytes or scans) and, once, the provisional TIC (`readers::tic_ms1`, the
 //! rule of the site) so the chart is drawn before the index exists. The counters only watch what is read: the index is the same bytes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::mzidx_spill::Spill;
 use mzlab_core::Error;
 
 /// The phases, by the names the page gives the stages of a loading (`progresso.js`, `nativo-fasi.js`).
 pub(crate) const SCAN: u8 = 1;
 pub(crate) const READ: u8 = 2;
 pub(crate) const SCANS: u8 = 3;
+pub(crate) const INDEX: u8 = 4;
 
 #[derive(Default)]
 pub(crate) struct Progress {
@@ -52,6 +54,7 @@ impl Progress {
             SCAN => "scan",
             READ => "read",
             SCANS => "scans",
+            INDEX => "index",
             _ => "",
         };
         let tic = self.tic.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -155,6 +158,43 @@ impl<T: ReadAt> ReadAt for Tally<'_, T> {
     fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<(), Error> {
         self.inner.read_at(off, buf)?;
         self.reached(off + buf.len() as u64);
+        Ok(())
+    }
+}
+
+/// The scratch file of a build, which tells `p` how much of what it wrote was read back at least once (phase `INDEX`: the rounds of a file whose peaks
+/// pass the budget). A dense range of m/z is read again by each of its rounds, so a repeated read is not counted.
+pub(crate) struct Rounds<'a, S> {
+    inner: S,
+    p: &'a Progress,
+    seen: HashSet<u64>,
+    written: u64,
+    back: u64,
+}
+
+impl<'a, S> Rounds<'a, S> {
+    pub(crate) fn new(inner: S, p: &'a Progress) -> Self {
+        Rounds {
+            inner,
+            p,
+            seen: HashSet::new(),
+            written: 0,
+            back: 0,
+        }
+    }
+}
+
+impl<S: Spill> Spill for Rounds<'_, S> {
+    fn put(&mut self, offset: u64, data: &[u8]) -> Result<(), Error> {
+        self.written += data.len() as u64;
+        self.inner.put(offset, data)
+    }
+    fn get(&mut self, offset: u64, buf: &mut [u8]) -> Result<(), Error> {
+        self.inner.get(offset, buf)?;
+        if self.seen.insert(offset) {
+            self.back += buf.len() as u64;
+            self.p.set(INDEX, self.back, self.written);
+        }
         Ok(())
     }
 }

@@ -104,7 +104,7 @@ const KEYS: &str = r#"{"format":"contaminants/1","entries":[["AAAAAAAAAAAAAA",["
 
 fn run(candidates: &str) -> String {
     let ms2 = Ms2::of(candidates.as_bytes(), KEYS.as_bytes()).unwrap();
-    background_text_ms2(&[], &table(), &[], LISTS, ms2).unwrap()
+    background_text_ms2(&[], &table(), &[], LISTS, ms2, &[]).unwrap()
 }
 
 #[test]
@@ -221,7 +221,7 @@ fn the_hits_and_the_set_come_together_or_not_at_all() {
     // files of another format are refused
     let bad = Ms2::of(b"{\"hits\":[]}", b"{\"format\":\"other\"}").unwrap();
     assert_eq!(
-        background_text_ms2(&[], &table(), &[], LISTS, bad)
+        background_text_ms2(&[], &table(), &[], LISTS, bad, &[])
             .unwrap_err()
             .key,
         "error.badStatInput"

@@ -219,6 +219,7 @@
   "note.spec.mean.sumHint": "spectrum get hint (stderr) in the mean mode of a window: --sum is the way to add the scans and see their number and ions; no placeholders.",
   "warn.export.precMismatch": "Warning in the MassBank record (dialog and spectrum export); {ppm} = difference in ppm, already formatted, between the exact mass of the formula plus the adduct and the precursor of the spectrum.",
   "warn.export.adductAssumed": "Warning of spectrum export when no adduct was given: {polarity} = positive or negative, {adduct} = the adduct written in its place.",
+  "warn.export.siriusCharge": "Warning of the SIRIUS export: {n} = number of multiply charged ions written as comment lines.",
   "warn.export.skipped": "Warning of the SIRIUS export: {n} = number of spectra left out.",
   "err.msnfigura.png.render": "Engine error message; {detail} = technical detail.",
   "err.read.empty": "Engine error message of the text reader: the text is empty.",

@@ -578,9 +578,9 @@ impl ScanHead {
         &self.warnings
     }
 
-    /// The MS level of scan `idx` as [`crate::scan_metadata`] gives it when the transition table names a Q1 (`srm_q1_named`) or not;
-    /// only a v66 flat-peak run (TSQ) depends on it, and only `open` reads that table.
-    pub fn level(&self, idx: usize, srm_q1_named: bool) -> Option<u32> {
+    /// The MS level of scan `idx` as [`crate::scan_metadata`] gives it when the run measures transitions (`srm_run`,
+    /// [`RawFileReader::srm_run`]) or not; only a flat-peak run depends on it, and only `open` reads what says it.
+    pub fn level(&self, idx: usize, srm_run: bool) -> Option<u32> {
         let row = self.scan_index.get(idx)?;
         let slot = event_slot(
             self.declared_events as usize,
@@ -589,17 +589,11 @@ impl ScanHead {
             row.scan_event,
         );
         let event = self.scan_events.get(slot);
-        crate::mzml::scan_level(
-            self.flat_peaks,
-            self.header.version,
-            srm_q1_named,
-            event.as_ref(),
-        )
-        .1
+        crate::mzml::scan_level(self.flat_peaks, srm_run, event.as_ref()).1
     }
 
-    /// Whether the levels depend on the transition table (a v66 flat-peak run): [`Self::level`] then needs it named.
+    /// Whether the levels depend on what `open` reads after the head (a flat-peak run): [`Self::level`] then needs `srm_run`.
     pub fn level_needs_table(&self) -> bool {
-        self.flat_peaks && self.header.version >= 66
+        self.flat_peaks
     }
 }
