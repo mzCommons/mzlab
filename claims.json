@@ -30,26 +30,6 @@
     ],
     "seen": 1797890993
   },
-  "ENGINE-MEMORY-AFTER-REMOVE": {
-    "branch": "claude/project-thread-9mgjcg",
-    "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
-    "created": 1797898878,
-    "expires": 1797920478,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/memory.md",
-      "mzlab/web/empty-hint.js",
-      "mzlab/web/mappa-margini.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/rust-bridge.js",
-      "mzlab/web/rust-recycle.js",
-      "tests/mappa_margini_node.js",
-      "tests/rust_loading_node.mjs",
-      "tests/test_rust_loading.py"
-    ],
-    "seen": 1797898878
-  },
   "EXPORT-VALUES-CHECK": {
     "branch": "claude/project-thread-8e28g1",
     "checkout": "72ca9b0b7d90493aa12c304335abce8a",
