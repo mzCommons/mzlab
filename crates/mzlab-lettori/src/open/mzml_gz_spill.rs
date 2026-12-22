@@ -144,6 +144,7 @@ pub(super) fn create(need: u64, dir: &Path) -> Result<Spill> {
 }
 
 /// What `src` yields, written into a temp file of `dir` (`need` bytes asked of the disk); a cut stream keeps what it gave.
+#[cfg(feature = "wrapped")]
 pub(super) fn spill_in(
     src: &mut dyn Read,
     need: u64,
