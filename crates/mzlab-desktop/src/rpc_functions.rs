@@ -3,7 +3,7 @@
 
 use mzlab_core::functions::{self, Correction};
 use mzlab_core::idxread::Index;
-use mzlab_core::{Error, Result};
+use mzlab_core::Result;
 use serde_json::Value;
 use std::path::Path;
 
