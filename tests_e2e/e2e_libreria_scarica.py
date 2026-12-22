@@ -151,7 +151,16 @@ try:
             pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[open] #lib-list", timeout=10000)      # the window closed for the rerun: the checks below read it, so open it again
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" in names and not any(n.endswith((".piece", ".new")) for n in names), names
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s
-            assert pg.locator("#lib-avail-list [data-one]").count() == 0 and "prova-pos" in pg.inner_text("#lib-list")
+            cell = pg.locator("#lib-list td[title='prova-pos.mzlib']")
+            cell.wait_for(state="visible")
+            assert pg.locator("#lib-avail-list [data-one]").count() == 0
+            try:
+                for width, height in [(1440, 900), (1280, 800), (820, 1180), (1180, 820)]:
+                    pg.set_viewport_size({"width": width, "height": height})
+                    assert cell.inner_text() == "Prova · ESI+ · MS2", cell.inner_text()
+                    assert cell.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width
+            finally:
+                pg.set_viewport_size({"width": 1400, "height": 1000})
             r = pg.evaluate("T.search", [[[m + 3, v] for m, v in PEAKS], 321.1]); assert "Voce3" in r, r
         step("the download resumes from the first missing piece and the package is ready and searchable", resumed)
         # a second version, published while the first one is installed
@@ -193,6 +202,18 @@ try:
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "aggiornamento", "2"]], s
             assert len(reqs) == before, "no network call without a click"
         step("«update available» is known at the next visit without asking the network", known_next_visit)
+        def local_name():
+            pg.evaluate("""async () => {
+                const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie");
+                const src = await (await dir.getFileHandle("prova-pos.mzlib")).getFile();
+                const out = await (await dir.getFileHandle("local-copy.mzlib", {create:true})).createWritable();
+                await out.write(src);
+                await out.close();
+                LIB.open();
+            }""")
+            assert pg.locator("#lib-list td[title='local-copy.mzlib']").inner_text() == "local-copy"
+            assert pg.locator("#lib-list td[title='prova-pos.mzlib']").inner_text() == "Prova · ESI+ · MS2"
+        step("a local package keeps its file stem beside the catalog title", local_name)
         def cancel():
             pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
             plan["prova-pos/001.bin"] = lambda n: "hold"
@@ -245,7 +266,10 @@ try:
         def auto_update():
             # LIB-UPDATE-AUTO: version 1 installed, version 2 on the site, the last check older than a week -> the window updates by itself, once, and says so
             pg.evaluate("T.wipe()"); plan.clear(); hits.clear(); held.clear()
-            e1 = publish(MSP1, "1"); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
+            publish(MSP1, "1")
+            pg.evaluate("LIB.open()")
+            pg.wait_for_selector("#libdlg[data-auto='recent'] #lib-list > p")
+            pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             keep, side, cat = pg.evaluate("T.b64", "prova-pos.mzlib"), pg.evaluate("T.b64", ".mzlab/prova-pos.mzlib.pkg.json"), pg.evaluate("T.b64", ".mzlab/catalogo.json")
             e2 = publish(MSP2, "2")
