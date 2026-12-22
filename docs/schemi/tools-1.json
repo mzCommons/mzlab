@@ -4048,25 +4048,25 @@
                     "minimum":1,
                     "maximum":4,
                     "default":2,
-                    "description":"Most reactions chained from the parent; one hypothesis per net formula change, fewest steps first"
+                    "description":"Most reactions chained from the parent; one hypothesis per net change of formula, the fewest steps first"
                   },
                   {
                     "type":"integer",
                     "minimum":0,
                     "default":0,
-                    "description":"Most net formulas kept per generation, best prediction level first; 0 means no cap"
+                    "description":"Most net formulas one generation keeps, the best prediction level first; 0 means no cap"
                   },
                   {
                     "type":"boolean",
                     "default":false,
-                    "description":"Writes the rules used and the formulas of each generation in the registry (also when a cap is set)"
+                    "description":"Writes the rules used and the formulas formed per generation in the registry (written also when a cap is set)"
                   },
                   {"type":"number","minimum":0,"default":50,"description":"Lowest m/z"},
                   {
                     "type":"integer",
                     "minimum":0,
                     "default":500,
-                    "description":"Hypotheses taken from the suspect index, best supported first; the registry says how many were left out"
+                    "description":"Hypotheses taken from the suspect index, the best supported first; the number left out is written in the registry"
                   },
                   {
                     "type":"boolean",
@@ -4076,7 +4076,7 @@
                   {
                     "type":"boolean",
                     "default":false,
-                    "description":"Keeps hypotheses within filter_steps rule steps of the parent whose expected M+2/M is within m2_tol of the parent's; the registry counts what it left out"
+                    "description":"Keeps only hypotheses reachable from the parent in filter_steps rule steps whose expected M+2/M is within m2_tol of the parent's; the counts of what it left out are written in the registry"
                   },
                   {
                     "type":"integer",
@@ -4089,12 +4089,12 @@
                     "type":"number",
                     "minimum":0,
                     "default":0.1,
-                    "description":"Largest difference between the expected M+2/M and the reference ratio (formula filter on)"
+                    "description":"Largest difference between the expected M+2/M of a hypothesis and the reference ratio (formula filter on)"
                   },
                   {
                     "type":"number",
                     "minimum":0,
-                    "description":"Observed M+2/M of the parent (for example from raw isotopes); default: the ratio of its formula"
+                    "description":"Observed M+2/M of the parent (for example from raw isotopes); without it the ratio of the parent's formula is used"
                   },
                   {
                     "type":"boolean",

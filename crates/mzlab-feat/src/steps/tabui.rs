@@ -99,15 +99,15 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
             .min(1.0)
             .max(4.0)
             .default_num(f64::from(d.max_steps))
-            .doc("Most reactions chained from the parent; one hypothesis per net formula change, fewest steps first"),
+            .doc("Most reactions chained from the parent; one hypothesis per net change of formula, the fewest steps first"),
         Param::integer("max_per_generation", "Most per generation")
             .min(0.0)
             .default_num(d.max_per_generation as f64)
-            .doc("Most net formulas kept per generation, best prediction level first; 0 means no cap")
+            .doc("Most net formulas one generation keeps, the best prediction level first; 0 means no cap")
             .advanced(),
         Param::boolean("generation_log", "Log the generations")
             .default_bool(d.generation_log)
-            .doc("Writes the rules used and the formulas of each generation in the registry (also when a cap is set)")
+            .doc("Writes the rules used and the formulas formed per generation in the registry (written also when a cap is set)")
             .advanced(),
         Param::number("min_mz", "Lowest m/z")
             .min(0.0)
@@ -116,7 +116,7 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
         Param::integer("max_suspects", "Most suspects")
             .min(0.0)
             .default_num(d.max_suspects as f64)
-            .doc("Hypotheses taken from the suspect index, best supported first; the registry says how many were left out")
+            .doc("Hypotheses taken from the suspect index, the best supported first; the number left out is written in the registry")
             .advanced(),
         Param::boolean("other_polarity", "Other polarity too")
             .default_bool(d.other_polarity)
@@ -124,7 +124,7 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
             .advanced(),
         Param::boolean("formula_filter", "Formula filter")
             .default_bool(d.formula_filter)
-            .doc("Keeps hypotheses within filter_steps rule steps of the parent whose expected M+2/M is within m2_tol of the parent's; the registry counts what it left out")
+            .doc("Keeps only hypotheses reachable from the parent in filter_steps rule steps whose expected M+2/M is within m2_tol of the parent's; the counts of what it left out are written in the registry")
             .tip("Keeps only hypotheses reachable from the parent in a few steps with a consistent M+2/M.")
             .advanced(),
         Param::integer("filter_steps", "Filter: most steps")
@@ -136,11 +136,11 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
         Param::number("m2_tol", "Filter: M+2/M tolerance")
             .min(0.0)
             .default_num(d.m2_tol)
-            .doc("Largest difference between the expected M+2/M and the reference ratio (formula filter on)")
+            .doc("Largest difference between the expected M+2/M of a hypothesis and the reference ratio (formula filter on)")
             .advanced(),
         Param::number("m2_ref", "Filter: observed parent M+2/M")
             .min(0.0)
-            .doc("Observed M+2/M of the parent (for example from raw isotopes); default: the ratio of its formula")
+            .doc("Observed M+2/M of the parent (for example from raw isotopes); without it the ratio of the parent's formula is used")
             .advanced(),
         Param::boolean("nominal", "Unit resolution")
             .default_bool(d.nominal)
