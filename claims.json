@@ -180,6 +180,33 @@
     ],
     "seen": 1797966825
   },
+  "FORMULA-MS1-IONS": {
+    "branch": "claude/formula-ions-7090",
+    "created": 1797967817,
+    "expires": 1797996617,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_formula_neg_multi_tests.rs",
+      "crates/mzlab-cli/src/ion_composition_cmd.rs",
+      "crates/mzlab-core/src/composition.rs",
+      "crates/mzlab-core/tests/composition_cut.rs",
+      "crates/mzlab-core/tests/composition_ions.rs",
+      "crates/mzlab-feat/src/attributio/review/explain.rs",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "mzlab/chem/composition.py",
+      "mzlab/web/composizione.js",
+      "mzlab/web/ident-controlli.js",
+      "tests/data/assist/reg/fs_pos.jsonl",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/golden/ref/composizione.json",
+      "tests/test_composition.py",
+      "tests/test_composition_taglio.py",
+      "tools/composition_reference.py"
+    ],
+    "seen": 1797967817
+  },
   "GC-SCAN-SIM-TRACE": {
     "branch": "claude/scan-sim-trace",
     "checkout": "dd8d77dc063c49a68929b5ff09ee7247",
