@@ -4,7 +4,7 @@ use crate::checksum::{seal, Checksum};
 use crate::event::Event;
 use crate::head::{file_info, header, Controller, Device};
 use crate::index::{index_entry, run_header, Addresses, FlatPeaks, PacketKind, RunFacts};
-use crate::writer::{run_header_len, Analog, IndexRow, Instrument, NO_METHOD_EVENT};
+use crate::writer::{field_block, run_header_len, Analog, IndexRow, Instrument, NO_METHOD_EVENT};
 
 /// Where the scan data sits relative to the streams that describe it.
 #[derive(Clone, Copy, PartialEq)]
@@ -29,6 +29,8 @@ pub struct Raw {
     pub error_entries: u32,
     /// Entries written in the error log (minutes, text), after the run; `error_entries` is then their count.
     pub errors: Vec<(f32, String)>,
+    /// Trailer record of each scan (ion injection time in ms, charge); empty: a file without a trailer.
+    pub trailer: Vec<(f32, i32)>,
     /// Scan-event count written at the scan-trailer address.
     pub events: u32,
     /// Controllers after the MS one, appended after the run: `true` a sound analog channel (`Analog <k>`, unit `bar`, one value per scan), `false` a
@@ -58,6 +60,7 @@ impl Raw {
             layout: Layout::DataFirst,
             error_entries: 0,
             errors: Vec::new(),
+            trailer: Vec::new(),
             events: 0,
             analog: Vec::new(),
             stray_first: false,
@@ -87,13 +90,16 @@ impl Raw {
         let records: Vec<FlatPeaks> = (0..self.scans).map(|k| record(self, k)).collect();
         let data: Vec<u8> = records.iter().flat_map(|r| r.bytes(v)).collect();
         let index = index(self, &records);
-        let tail = after_run_header(v, &self.model);
+        let tail = after_run_header(self);
         let start = (header(v, "").len() + file_info(v, 0, &[]).len()) as u64;
         let (data_len, index_len) = (data.len() as u64, index.len() as u64);
         let run_len = run_header_len(v) + tail.bytes.len() as u64;
         let (own, data_at) = match self.layout {
             Layout::DataFirst => (start + data_len, start),
-            Layout::DataLast => (start, start + run_len + index_len + 4),
+            Layout::DataLast => (
+                start,
+                start + run_len + index_len + 4 + 8 * self.trailer.len() as u64,
+            ),
         };
         let index_at = own + run_len;
         let at = Addresses {
@@ -108,6 +114,7 @@ impl Raw {
         let facts = RunFacts {
             scans: self.scans,
             events: 0,
+            trailers: self.trailer.len() as u32,
             status: 0,
             mass: (100.0, 900.0),
             times: (0.0, f64::from(self.scans) / 10.0),
@@ -118,6 +125,10 @@ impl Raw {
         run.extend(tail.bytes);
         run.extend(&index);
         run.extend(self.events.to_le_bytes());
+        for &(ms, z) in &self.trailer {
+            run.extend(ms.to_le_bytes());
+            run.extend(z.to_le_bytes());
+        }
         let run_end = start + run.len() as u64 + data_len;
         let mut listed: Vec<Controller> = vec![(Device::Ms, own)];
         if self.stray_first {
@@ -180,9 +191,10 @@ fn has_method_event(model: &str) -> bool {
     model.starts_with("TSQ")
 }
 
-/// Strings, no status fields, no errors, one segment of one SRM event (the events of the method stand in for the missing scan events), no trailer
-/// or tune fields.
-fn after_run_header(version: u32, model: &str) -> Tail {
+/// Strings, no status fields, no errors, one segment of one SRM event (the events of the method stand in for the missing scan events), the trailer fields
+/// and no tune fields.
+fn after_run_header(r: &Raw) -> Tail {
+    let (version, model) = (r.layout_version, r.model.as_str());
     let mut bytes = Instrument::Ms([model, model, "SN63", "2.0", "1.0"]).bytes();
     bytes.extend([0u8; 4]);
     let logs = bytes.len() as u64;
@@ -194,7 +206,15 @@ fn after_run_header(version: u32, model: &str) -> Tail {
         bytes
             .extend(Event::srm(450.0, 20.0, &[(299.5, 300.5), (309.5, 310.5)]).quadrupole(version));
     }
-    bytes.extend([0u8; 8]);
+    // 10 is a 32-bit real, 8 a 32-bit integer
+    let schema = [(10, 2, "Ion Injection Time (ms):"), (8, 0, "Charge State:")];
+    let fields = if r.trailer.is_empty() {
+        &[]
+    } else {
+        &schema[..]
+    };
+    bytes.extend(field_block(fields.iter().copied()));
+    bytes.extend([0u8; 4]);
     Tail { bytes, logs }
 }
 
@@ -248,8 +268,10 @@ fn index(r: &Raw, records: &[FlatPeaks]) -> Vec<u8> {
         };
         let entry = (start + p.peak_bytes(), size, PacketKind::Flat);
         let mut e = index_entry(r.layout_version, k as u32, entry, &row);
-        // no scan event of its own: the event of the method
-        e[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        if r.trailer.is_empty() {
+            // nothing of its own: the event of the method
+            e[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        }
         b.extend(e);
         start += p.bytes(r.layout_version).len() as u64;
     }

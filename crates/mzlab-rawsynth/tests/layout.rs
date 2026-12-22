@@ -43,6 +43,7 @@ fn the_blocks_of_every_file_follow_one_another() {
     for version in [57, 60, 62, 63] {
         let mut raw = Raw::tsq(version, 3);
         raw.analog = vec![true];
+        raw.trailer = vec![(12.5, 1), (13.5, 2), (14.5, 3)];
         all.push((format!("tsq_{version}.raw"), raw.bytes()));
     }
     let files = write("rawsynth-layout", all);

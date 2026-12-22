@@ -91,8 +91,8 @@ pub(crate) fn signal_entry(
 /// What a run header says besides addresses.
 pub(crate) struct RunFacts {
     pub scans: u32,
-    /// Scan events, and as many trailer records.
     pub events: u32,
+    pub trailers: u32,
     /// Records of the status log.
     pub status: u32,
     pub mass: (f64, f64),
@@ -137,7 +137,7 @@ pub(crate) fn run_header(version: u32, f: &RunFacts, a: &Addresses) -> Vec<u8> {
     put_u32(&mut b, old(a.events));
     put_u32(&mut b, old(a.trailer));
     // scan events, trailer records, tune records
-    for x in [f.events, f.events, u32::from(ms)] {
+    for x in [f.events, f.trailers, u32::from(ms)] {
         put_u32(&mut b, x);
     }
     for x in if wide { [0, 0] } else { [kind, place] } {

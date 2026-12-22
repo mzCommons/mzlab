@@ -122,6 +122,7 @@ impl Analog<'_> {
         let facts = RunFacts {
             scans: self.points.len() as u32,
             events: 0,
+            trailers: 0,
             status: 0,
             mass: self.mass,
             times: (
@@ -274,7 +275,9 @@ pub struct MsWriter<'a, W: Write + Seek> {
 }
 
 /// The field block of a log: the count, then type, decimals or length and label of each.
-fn field_block<'a>(fields: impl ExactSizeIterator<Item = (u32, u32, &'a str)>) -> Vec<u8> {
+pub(crate) fn field_block<'a>(
+    fields: impl ExactSizeIterator<Item = (u32, u32, &'a str)>,
+) -> Vec<u8> {
     let mut b = Vec::new();
     put_u32(&mut b, fields.len() as u32);
     for (kind, size, label) in fields {
@@ -289,6 +292,7 @@ pub(crate) fn run_header_len(version: u32) -> u64 {
     let none = RunFacts {
         scans: 0,
         events: 0,
+        trailers: 0,
         status: 0,
         mass: (0.0, 0.0),
         times: (0.0, 0.0),
@@ -385,6 +389,7 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
         let facts = RunFacts {
             scans: n,
             events: n,
+            trailers: n,
             status: status.1,
             mass: tail.mass,
             times: tail.times,
