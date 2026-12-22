@@ -1,4 +1,22 @@
 {
+  "APP-WRITE-LOSS": {
+    "branch": "codex/app-write-loss",
+    "created": 1797970861,
+    "expires": 1797992461,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/src/libraries.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/portable.rs",
+      "crates/mzlab-desktop/src/portable_tests.rs",
+      "crates/mzlab-desktop/src/selfupdate_swap.rs",
+      "crates/mzlab-desktop/src/selfupdate_swap_tests.rs",
+      "crates/mzlab-desktop/src/session_work.rs",
+      "crates/mzlab-desktop/tests/libraries.rs"
+    ],
+    "seen": 1797970861
+  },
   "CI-FEATURE-TESTS": {
     "branch": "claude/windows-repeat-hint-1797969646",
     "checkout": "0b52e51d1d93428eb90ed47673a899f1",
