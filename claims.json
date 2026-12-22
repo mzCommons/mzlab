@@ -262,34 +262,6 @@
     ],
     "seen": 1797962137
   },
-  "PANEL-SETTINGS-STAY": {
-    "branch": "claude/hide-group-keeps",
-    "checkout": "f8073f9bb64e4b67886c4b81fbe3ae7c",
-    "created": 1797962933,
-    "expires": 1797984533,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/layout.md",
-      "mzlab/web/barra.js",
-      "mzlab/web/carica.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/hidden-panels.js",
-      "mzlab/web/history.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/nb-tabs.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/tabs.js",
-      "mzlab/web/view-layout.js",
-      "tests/test_groups_for.py",
-      "tests/test_groups_user.py",
-      "tests_e2e/e2e_hide_group.py",
-      "tests_e2e/e2e_panel_settings_stay.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797962933
-  },
   "QUANT-RATIO-VERDICT": {
     "branch": "codex/quant-ratio-verdict",
     "checkout": "5331b5c8801f47b7864f3e7920e55906",
