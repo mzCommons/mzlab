@@ -289,6 +289,7 @@
   },
   "SEARCH-ENTER-RACE": {
     "branch": "claude/search-enter-race",
+    "checkout": "7cbc05c41eb9436db1ecf03536f8b698",
     "created": 1797901605,
     "expires": 1797912405,
     "lease": 10800,
