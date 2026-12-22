@@ -14,7 +14,7 @@ Download `SHA256SUMS` from the same release. Then [check your file](#check-the-d
 When a release includes a build attestation, you can also check its origin with the GitHub CLI. Replace `FILE` with the downloaded filename in `gh attestation verify "FILE" --repo mzCommons/mzlab`.
 
 ## Command line
-On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it. Releases after 1.2.0 also have a compressed copy of each, less than half the size: `.gz` on Linux and macOS (unpack it with `gunzip FILE.gz`), `.zip` on Windows.
+On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it. If the release lists a compressed copy, take that one, it is less than half the size: `.gz` on Linux and macOS (unpack it with `gunzip FILE.gz`), `.zip` on Windows.
 
 On Linux and macOS, download and review the [installer](tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](docs/use-with-claude.md).
 

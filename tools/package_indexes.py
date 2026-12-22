@@ -144,7 +144,7 @@ def formula(version: str, sums: dict[str, str]) -> str:
         rows = []
         for arch, cond in (("aarch64", "on_arm"), ("x86_64", "on_intel")):
             name = f"mzlab-cli-{os_key}-{arch}"
-            if packed_name(name) in sums:      # brew unpacks a .gz by itself; releases up to 1.2.0 have only the plain file
+            if packed_name(name) in sums:      # brew unpacks a .gz by itself; older releases have only the plain file
                 name = packed_name(name)
             rows.append(f'    {cond} do\n      url "{download(tag, name)}"\n      sha256 "{need(sums, name)}"\n    end')
         return "\n".join(rows)

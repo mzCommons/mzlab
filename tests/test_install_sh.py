@@ -106,7 +106,7 @@ class Server:
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
     def release(self, sums: dict[str, str] | None = None, drop: tuple[str, ...] = (), packed: bool = False):
-        """`packed`: the release also has the NAME.gz files (from the release after 1.2.0)."""
+        """`packed`: the release also has the NAME.gz files (older ones do not)."""
         body = {n: fake_binary(n) for n in CLI}
         if packed:
             body |= {f"{n}.gz": gzip.compress(fake_binary(n), mtime=0) for n in CLI if not n.endswith(".exe")}
