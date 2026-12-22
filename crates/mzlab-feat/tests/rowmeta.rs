@@ -113,6 +113,7 @@ fn stored_files_give_the_summaries_of_the_files_in_memory() {
 
 /// At m/z 60 the 0.0015 Da of the join are 25 ppm: a file that far from the mean of its row still gives its summary. So does a file whose apex RT comes
 /// back from the `rt_ref` frame one rounding step away.
+#[cfg(feature = "untargeted")]
 #[test]
 fn the_join_at_low_mz_and_a_rounded_rt_keep_the_summary() {
     let files: Vec<FileFeatures> = (0..2)
