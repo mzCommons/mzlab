@@ -465,6 +465,7 @@
   },
   "MANY-FILES-PAGE": {
     "branch": "claude/project-thread-5ahrrc",
+    "checkout": "ded11abf9ef641c3932586b441bf1647",
     "created": 1797952053,
     "expires": 1797959253,
     "lease": 7200,
