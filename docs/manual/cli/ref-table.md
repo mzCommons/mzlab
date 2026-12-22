@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 Feature vs reference, blank.
 
 ```
-mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
+mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -41,7 +41,7 @@ See also: `table.filter`, `tp.dig_lr`.
 PFAS evidence per ion.
 
 ```
-mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
+mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -288,7 +288,7 @@ See also: [`table slots`](#table-slots), `dad spectrum`, `dad delay`, [`table ca
 Polarity pairs by mass, RT.
 
 ```
-mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]
+mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--out PATH]
 ```
 
 | Argument | Kind | Required |

@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json licenses`. Every command also has `--j
 Crate licenses.
 
 ```
-mzlab-cli licenses [--json]
+mzlab-cli licenses
 ```
 
 Output: Text, schema `licenses/1`.

@@ -109,7 +109,7 @@
   function open(p) {
     const s = st(p); if (s.pop) { close(p, true); return; }
     if (!p._a || !p._a.data || !p._a.data[0]) return;
-    const pop = document.createElement("div"); pop.className = "sp-pop tp-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("tabp.title"));
+    const pop = document.createElement("div"); pop.className = "sp-pop tp-pop" + (p._a.data[0].d.scans > 1 && !p._a.data[0].d.diff && !p.uv ? " tp-wide" : ""); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("tabp.title"));
     pop.innerHTML = h`<div class="tp-facts"></div>
       <div class="tp-ctl"><label>${T("tabp.thr")} <input data-f="thr" data-num="0:100" value="${s.thr}"></label>
       <label>${T("tabp.max")} <input data-f="max" data-num="1:5000 i" value="${s.max}"></label>

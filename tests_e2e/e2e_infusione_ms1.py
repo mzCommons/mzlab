@@ -53,8 +53,8 @@ try:
         assert [x[5:] for x in rows] == [["1", "M"], ["1", "M+1"], ["", ""], ["", ""]], rows
         assert float(rows[2][4]) < 10 < 90 < float(rows[3][4]), rows
         box = pg.evaluate("(() => { const e = document.querySelector('.tp-pop'), s = e.querySelector('.tp-sc'); return [e.getBoundingClientRect().right <= innerWidth, s.scrollWidth <= s.clientWidth + 1]; })()")
-        assert box == [True, True], box
         pg.screenshot(path=str(HERE / "shots" / "infusion_ms1_table.png"))
+        assert box == [True, True], box
         with pg.expect_download() as dl: pg.click(".tp-pop [data-f=csv]")
         text = open(dl.value.path(), encoding="utf-8-sig").read()
         assert "Scans (of 60)" in text.splitlines()[0] and text.splitlines()[4].split(",")[3] == "30", text
