@@ -371,6 +371,17 @@
     ],
     "seen": 1797903001
   },
+  "REAL-WIFF-PI-TEST": {
+    "branch": "claude/wiff-scan-type-check",
+    "created": 1797903868,
+    "expires": 1797918268,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/readers_mzidx.rs"
+    ],
+    "seen": 1797903868
+  },
   "SEL-ELEMENTS": {
     "branch": "claude/sel-elements-6354",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
