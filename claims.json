@@ -137,6 +137,25 @@
     ],
     "seen": 1797939275
   },
+  "LEAF-SOLID": {
+    "branch": "claude/project-thread-lhaw1e",
+    "created": 1797939913,
+    "expires": 1797968713,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/leaf-names.md",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/leaf-magnet.js",
+      "mzlab/web/leaf-pile.js",
+      "mzlab/web/leaf-solid.js",
+      "mzlab/web/leaf-wind.js",
+      "tests/leaf_seasons_node.mjs",
+      "tests_e2e/e2e_foglia_pila.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797939913
+  },
   "LIB-PLAN-PREVIEW": {
     "branch": "codex/lib-plan-preview",
     "checkout": "e5959611327f417da5c4bc4885a39331",
