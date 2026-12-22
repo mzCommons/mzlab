@@ -77,24 +77,5 @@
       "tests/test_pfas_wasm.py"
     ],
     "seen": 1797941037
-  },
-  "WIFF-SMRM-REAL-TIMES": {
-    "branch": "claude/project-thread-aictla",
-    "checkout": "bc68ced520d34792a0e2065b66fb4d96",
-    "created": 1797941479,
-    "expires": 1797970279,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/chromatograms.rs",
-      "crates/mzlab-core/src/wiff/experiments.rs",
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/tests/wiff_scheduled.rs",
-      "docs/agenti/wiff-variants.md",
-      "tests/test_wiff_programmati_sito.py",
-      "tools/wiff_riferimento.py"
-    ],
-    "seen": 1797941479
   }
 }
