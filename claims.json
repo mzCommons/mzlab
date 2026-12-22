@@ -396,6 +396,7 @@
   },
   "SERVE-CATALOG": {
     "branch": "claude/project-thread-a1jg9y",
+    "checkout": "24fdd8b408df4c18b2f695150219ffb0",
     "created": 1797906753,
     "expires": 1797935553,
     "lease": 28800,
