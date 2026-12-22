@@ -179,6 +179,15 @@ fn first_dependent_without_trailer_matches_final_parent_and_points() {
     let table = mzlab_core::mzidx_reader::righe(&mut *reader, 0).unwrap();
     let rows: serde_json::Value = serde_json::from_str(&table.rows_json()).unwrap();
     for parent in [0, 3] {
+        let second = warm.child_at(parent, parent + 2).unwrap();
+        let (header, peaks) = unpack(&second);
+        let full = early_scan::bytes(&mut *reader, 0, parent + 2).unwrap();
+        assert_eq!(header["k"], parent + 2);
+        assert_eq!(header["parent"], rows[parent + 2][10]);
+        assert_eq!(peaks, unpack(&full).1);
+        for invalid in [parent, 3, parent + 4, usize::MAX] {
+            assert!(warm.child_at(parent, invalid).is_none());
+        }
         let b = warm.child(parent).unwrap();
         let (h, points) = unpack(&b);
         let k = parent + 1;

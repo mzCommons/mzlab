@@ -88,8 +88,9 @@ async function warm(m) {
       const q = ev.data;
       let buf = null;
       if (q.parent == null) buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
-      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child) {
-        try { const b = w.child(q.parent); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
+      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child &&
+          (q.k == null || (Number.isInteger(q.k) && q.k > q.parent && q.k <= 0x7fffffff))) {
+        try { const b = w.child(q.parent, q.k ?? -1); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
       }
       m.port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
     };
