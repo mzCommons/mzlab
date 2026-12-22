@@ -43,21 +43,25 @@ fn run(n: i32) -> (Vec<Vec<u8>>, Vec<u8>, Vec<u8>) {
     (records, peak, profile)
 }
 
-fn open(records: &[Vec<u8>], peak: Vec<u8>, profile: Vec<u8>) -> Box<dyn Reader> {
+fn members(records: &[Vec<u8>], peak: Vec<u8>, profile: Vec<u8>) -> FileSet {
     let m = |n: &str, b: Vec<u8>| Member {
         name: format!("run.d/AcqData/{n}"),
         dim: b.len() as u64,
         data: Box::new(b),
         sha1: None,
     };
-    let fs = FileSet {
+    FileSet {
         members: vec![
             m("MSScan.bin", lc::index(records)),
             m("MSScan.xsd", lc::xsd("DataDependentScanParamType")),
             m("MSPeak.bin", peak),
             m("MSProfile.bin", profile),
         ],
-    };
+    }
+}
+
+fn open(records: &[Vec<u8>], peak: Vec<u8>, profile: Vec<u8>) -> Box<dyn Reader> {
+    let fs = members(records, peak, profile);
     readers::open(fs, &Limits::desktop()).unwrap_or_else(|e| panic!("{e:?}"))
 }
 
@@ -116,4 +120,45 @@ fn an_mrm_visit_that_does_not_decode_is_a_loss() {
         l.losses(0).unwrap(),
         Losses::of(3, 2, AGILENT_DAMAGED).in_cycles()
     );
+}
+
+#[test]
+fn missing_peak_data_never_turns_profiles_into_mrm_visits() {
+    let (records, _, profile) = run(5);
+    for mixed in [true, false] {
+        let rows: Vec<_> = records
+            .iter()
+            .skip(usize::from(!mixed))
+            .step_by(if mixed { 1 } else { 2 })
+            .cloned()
+            .collect();
+        let mut fs = members(&rows, Vec::new(), profile.clone());
+        fs.members.retain(|m| !m.name.ends_with("MSPeak.bin"));
+        let mut l = readers::open(fs, &Limits::desktop()).unwrap();
+        assert!(l
+            .chromatograms(0)
+            .unwrap()
+            .iter()
+            .all(|c| !c.id.starts_with("SRM")));
+        assert_eq!(l.scan(0, 4).unwrap().intensity[2], 104.);
+        let loss = l.losses(0).unwrap();
+        if mixed {
+            assert_eq!(loss, Losses::of(10, 5, "warn.agilent.missingPeaks"));
+            assert!(loss
+                .report(std::path::Path::new("run.d"))
+                .unwrap()
+                .contains("MSPeak.bin"));
+        } else {
+            assert_eq!(loss, Losses::complete(5));
+        }
+    }
+}
+
+#[test]
+fn absent_scan_index_is_named() {
+    let (records, peak, profile) = run(5);
+    let mut fs = members(&records, peak, profile);
+    fs.members.retain(|m| !m.name.ends_with("MSScan.bin"));
+    let e = readers::open(fs, &Limits::desktop()).err().unwrap();
+    assert_eq!(e.key, "err.file.agilentNoScan");
 }

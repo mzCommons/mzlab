@@ -64,6 +64,7 @@
   "err.file.brukerDamaged": "No placeholder in the text. The error carries {detail} (the SQLite table or the block of the _bin file that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.agilent": "No placeholder in the text. The error carries {detail} (the file of the .D folder that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.agilentCut": "Agilent .D folder copied halfway: no whole scan is left to read. {name} = name of the .D folder.",
+  "err.file.agilentNoScan": "Agilent folder with data but no scan index. {name} is the folder name.",
   "err.file.agilentNoPeaks": "Agilent .D folder with the scan list but without the MSPeak.bin spectra file (missing or empty). {name} = name of the .D folder.",
   "err.file.agilentIms": "Ion mobility (IMS) .D folder (Agilent, frames split into drift bins): format not yet read, no data loaded.",
   "err.file.base64": "Engine error message; {detail} = technical detail.",

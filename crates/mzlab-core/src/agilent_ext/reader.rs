@@ -72,7 +72,7 @@ impl AgilentReader {
             };
             if left_out > 0 {
                 self.d.visits_lost = left_out;
-                let n = self.d.data_file;
+                let n = PEAK;
                 self.d.notes.push(format!("{n}: {left_out} MRM visits whose points do not decode, left out of the SRM chromatograms"));
             }
             self.srm = Some(found);
@@ -184,6 +184,7 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
     match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
+        None if find(fs, PEAK).is_some() || find(fs, PROFILE).is_some() => Fiducia::Forse,
         _ => Fiducia::No,
     }
 }
@@ -277,6 +278,9 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
+    if find(&fs, SCAN).is_none() && find(&fs, DATA_MS).is_none() && find(&fs, MSD).is_none() {
+        return Err(Error::new("err.file.agilentNoScan").with("name", name));
+    }
     limits.ok_entries(fs.members.len() as u64)?;
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();

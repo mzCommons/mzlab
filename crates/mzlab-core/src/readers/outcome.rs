@@ -165,6 +165,8 @@ impl Losses {
     pub fn report(&self, file: &std::path::Path) -> Option<String> {
         let end = if self.cause == TRUNCATED {
             ", the file ends before the rest"
+        } else if self.cause == AGILENT_MISSING_PEAKS {
+            ", AcqData/MSPeak.bin is missing or empty. MRM visits are unavailable"
         } else {
             ""
         };
@@ -250,6 +252,8 @@ pub const HEADER_REBUILT: &str = "warn.raw.headerRebuilt";
 /// Cause of the scans of an Agilent `.D` whose index record is damaged (no time, points outside the data file, a `data.ms` record that does not frame):
 /// left out of the index, the others are read.
 pub const AGILENT_DAMAGED: &str = "warn.agilent.damaged";
+/// A mixed run still has profile spectra, but no file for the MRM visits.
+pub const AGILENT_MISSING_PEAKS: &str = "warn.agilent.missingPeaks";
 
 /// Cause of the spectra of a Bruker `.d` whose frames lie past the end of a `*_bin` cut short.
 pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
@@ -283,6 +287,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         RECORD_WIDTH,
         WATERS_DAMAGED,
         AGILENT_DAMAGED,
+        AGILENT_MISSING_PEAKS,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::SPECTRUM_DAMAGED,

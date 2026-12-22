@@ -344,6 +344,11 @@ impl AgilentD {
             .iter()
             .filter(|r| self.is_mrm(r) && r.points > 0)
         {
+            // The profile file can supply scans, never the MRM visits stored in MSPeak.bin.
+            if self.data_file == super::reader::PROFILE {
+                left_out += 1;
+                continue;
+            }
             match self.points_of(peak, r) {
                 Ok((mz, it)) => srm.add(r, self.polarity_of(r), &mz, &it),
                 Err(e) if crate::readers::damages_one(&e) => left_out += 1,

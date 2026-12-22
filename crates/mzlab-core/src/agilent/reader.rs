@@ -78,6 +78,9 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
     match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
+        None if find(fs, PEAK).is_some() || find(fs, "AcqData/MSProfile.bin").is_some() => {
+            Fiducia::Forse
+        }
         _ => Fiducia::No,
     }
 }
@@ -224,6 +227,9 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
+    if find(&fs, SCAN).is_none() && find(&fs, DATA_MS).is_none() && find(&fs, MSD).is_none() {
+        return Err(Error::new("err.file.agilentNoScan").with("name", name));
+    }
     // a ChemStation Scan/SIM or LC/MSD run is refused with the key the site hands to the `agilent` module, which reads it
     if find(&fs, SCAN).is_none() && (find(&fs, DATA_SIM).is_some() || find(&fs, DATA_MS).is_none())
     {

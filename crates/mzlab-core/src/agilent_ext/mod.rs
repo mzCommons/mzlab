@@ -172,7 +172,13 @@ impl AgilentD {
         } else {
             (0, 0)
         };
-        let cause = if bad > 0 { AGILENT_DAMAGED } else { TRUNCATED };
+        let cause = if self.visits_lost > 0 && self.data_file == reader::PROFILE {
+            crate::readers::AGILENT_MISSING_PEAKS
+        } else if bad > 0 {
+            AGILENT_DAMAGED
+        } else {
+            TRUNCATED
+        };
         // a run of MRM visits alone has no spectra: its visits are the items, read ones included
         let visits = self.records.iter().filter(|r| self.is_mrm(r)).count();
         if n == 0 && c == 0 && visits > 0 && cut + bad > 0 {
