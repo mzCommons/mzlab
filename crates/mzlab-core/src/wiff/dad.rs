@@ -461,6 +461,20 @@ pub fn tof_bin_step(ole: &Ole, sample: u32, experiment: usize) -> Option<u32> {
 /// Verifies the `0xffffffff` marker. A bin is `step` TDC ticks wide (`tof_bin_step`); the point `k` of the block (empty bins counted) sits at
 /// `first_bin + step * (k + 1)` ticks, the time ProteoWizard converts to m/z with `TofSampleData::bin_to_mz`.
 pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
+    // about one byte in two is a point on real files
+    let mut pts = Vec::with_capacity(block.len() / 2);
+    tof_points(block, step, |tick, count| pts.push((tick, count)))?;
+    Ok(pts)
+}
+
+/// How many points `decode_tof_block` gives, with the same checks and no vector.
+pub(super) fn count_tof_block(block: &[u8]) -> Result<usize> {
+    let mut n = 0;
+    tof_points(block, 0, |_, _| n += 1)?;
+    Ok(n)
+}
+
+fn tof_points(block: &[u8], step: u32, mut point: impl FnMut(u32, u32)) -> Result<()> {
     if block.len() < 9 || block.get(..4) != Some(&[0xff; 4][..]) {
         return Err(bad("not a TOF 0xffffffff block"));
     }
@@ -468,7 +482,6 @@ pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
     let tick = |k: u32| first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)));
     let mut k = 0u32;
     let mut pos = 9usize;
-    let mut pts = Vec::new();
     while let Some(b) = u8_at(block, pos) {
         let cut = || bad("truncated TOF token");
         let (skip, count, len) = match b {
@@ -493,12 +506,12 @@ pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
         };
         k = k.wrapping_add(skip);
         if let Some(c) = count {
-            pts.push((tick(k), c));
+            point(tick(k), c);
             k = k.wrapping_add(1);
         }
         pos += len;
     }
-    Ok(pts)
+    Ok(())
 }
 #[cfg(test)]
 #[path = "dad_tests.rs"]

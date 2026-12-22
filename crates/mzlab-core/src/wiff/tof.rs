@@ -3,7 +3,7 @@
 //! sparse profile data. Checked against ProteoWizard's mzML in `tests/wiff_tof_reference.rs`.
 
 use super::bad;
-use super::dad::{decode_tof_block, tof_bin_step, TofSampleData};
+use super::dad::{count_tof_block, decode_tof_block, tof_bin_step, TofSampleData};
 use super::modes::is_tof;
 use super::scan::{Block, Points};
 use super::{Experiment, Record};
@@ -93,15 +93,15 @@ pub(super) fn read_block(
     };
     let mut bytes = vec![0u8; len];
     scan.read_at(r.at, &mut bytes)?;
+    if !keep {
+        return Ok(match count_tof_block(&bytes) {
+            Ok(n) => Block::Counted { n, version: 2 },
+            Err(_) => Block::Damaged,
+        });
+    }
     let Ok(points) = decode_tof_block(&bytes, t.step) else {
         return Ok(Block::Damaged);
     };
-    if !keep {
-        return Ok(Block::Counted {
-            n: points.len(),
-            version: 2,
-        });
-    }
     Ok(Block::Scan(Points {
         mz: points.iter().map(|&(tick, _)| t.mz(tick)).collect(),
         intensity: points.iter().map(|&(_, n)| f64::from(n)).collect(),

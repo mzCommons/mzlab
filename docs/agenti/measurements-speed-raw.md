@@ -49,6 +49,7 @@ One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open,
 | producer (scan + extras) | 8.31 s | 4.03 s |
 | scan table | 14.30 s | 8.88 s |
 | write mzML | 9.25 s | 4.94 s |
+| Four real `.wiff` pairs of the private library (one low-resolution, 3 TOF; 4-91 MB `.wiff.scan`): the open pass counts the points of a block without storing them, and the nibble stream of a low-resolution scan is read eight bytes at a time (`wiff/points.rs`); `readers::open` + index, then every scan (`--features estesi`, files in memory, 4 vCPU, best of 10, two alternating rounds; the machine was noisy); index and mzML identical on eight pairs (SHA-256) | open: low-resolution 40 ms, TOF 155-416 ms | 21 ms; 140-332 ms (every TOF scan: unchanged) | −48; −3 to −20 |
 
 Conversion gain 1.87x (over the 1.3x bar). The SRM-from-scans wrapper (`srm.rs`) is unchanged: keying its transitions and not cloning the index added about 4 KB to every lettori `.wasm` (all over their caps in CI, thermo 781,184 B against 778,240 B), and measured later the gain stays under 1.3x on open + traces (discarded, `optimizations-tried.md`).
 
