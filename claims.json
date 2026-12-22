@@ -112,6 +112,7 @@
   },
   "MASSLIST-CSV-GUARD": {
     "branch": "claude/masslist-csv-guard-17979166146981",
+    "checkout": "29b281a42576446b9f380c6b38879246",
     "created": 1797916747,
     "expires": 1797931147,
     "lease": 14400,
