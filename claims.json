@@ -534,22 +534,6 @@
     ],
     "seen": 1797945335
   },
-  "WATERS-EMPTY-SCANS": {
-    "branch": "claude/waters-empty-scans",
-    "checkout": "c1fb7a7b63874793835cf03cfc18c698",
-    "created": 1797946453,
-    "expires": 1797975253,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/cuts.rs",
-      "crates/mzlab-lettori/src/waters/idx.rs",
-      "crates/mzlab-lettori/src/waters/scans.rs",
-      "crates/mzlab-lettori/tests/waters_empty_scans.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1797946453
-  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
