@@ -16,7 +16,7 @@ import { createNativo } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
 import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
-import { rawSink } from "./rust-opfs.js";
+import { rawSink } from "./rust-opfs.js"; import { readAhead } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
 import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
@@ -186,13 +186,13 @@ async function lrFreeDerived() {                                         // ever
 }
 // Operations on single scans (`scans.rs` of the engine): the scans of a centroid file come from the mzML by offset, a background comes from the indexes.
 function scanOp({ op, id, slot, path, query, blob }) {
-  const q = query || "";
+  const q = query || "", rd = op === "specbg" ? null : readAhead(readerFor(blob), blob.size);
   if (op === "scanbin") {
-    const b = engine.scanbin(slot, q, readerFor(blob));
+    const b = engine.scanbin(slot, q, rd);
     postMessage({ id, op, n: b.length, info: null, buf: b.length ? b.buffer : null, len: b.length }, b.length ? [b.buffer] : []);
     return;
   }
-  const info = op === "specbg" ? engine.spectrum_bg(slot, q) : engine.mzml_route(slot, path, q, readerFor(blob));
+  const info = op === "specbg" ? engine.spectrum_bg(slot, q) : engine.mzml_route(slot, path, q, rd);
   postMessage({ id, op, n: 0, info, buf: null, len: 0 });
 }
 
@@ -290,8 +290,8 @@ async function lrIndexOwn(m) {
     if (res.reason === "cancelled") { safe(() => Promise.all([part, part.replace(/\.part$/, ".sp.part"), ...(partCen ? [partCen] : [])].map(n => ARCH.removeHeld("idx", n)))); throw cancelled(); }      // the stopped builder still holds these files for a moment
     await ARCH.remove("idx", part);
     let key = ""; try { key = JSON.parse(res.text).error_key || ""; } catch (_) { /* not JSON */ }
-    if (key) throw res.text;
-    throw JSON.stringify({ error_key: res.reason === "crash" ? "err.engine.indexCrash" : "err.engine.indexWhy", params: { detail: String(res.text || res.reason).slice(0, 200) } });
+    const own = /^error\.quota/.test(key) && await sul.again(m.name); if (own) { lrFile.set(m.name, own); return { ...await lrIndexOwn(m), files: [[m.name, own]] }; }      // the copy left no room for the index: read in place
+    if (key) throw res.text; throw JSON.stringify({ error_key: res.reason === "crash" ? "err.engine.indexCrash" : "err.engine.indexWhy", params: { detail: String(res.text || res.reason).slice(0, 200) } });
   }
   await ARCH.promote("idx", part, m.name + ".mzidx"); return lrIndexOpened(m, res.stats, t0);
 }
@@ -318,7 +318,7 @@ async function lrOp(m) {
     case "lr_gunzip": { CANCELLED.delete(m.name); await ARCH.ensureRoom(await gzRoom(m.blob), m.name); return { info: "{}", files: [[m.dest, await plain.gunzipTo(m)]] }; }      // a .mzXML.gz: its mzXML into conv/ for the readers module (gz-flusso.js)
     case "lr_put": if (m.nat && nativo.ready(m.nat)) return lrPut(m); return copies.through(m.name, m.copies | 0, m.rank ?? -1, () => postMessage({ op: "progress", id: m.id, frac: 0, phase: m.nat ? "read" : "load", wait: true, copies: m.copies | 0 }), () => lrPut(m)); case "lr_warm": case "lr_warm_claim": return (await scalda())[m.op](m);      // lr_put queued behind the copies running: the row says «Queued»; one whose members the dialog copied ahead (all held) copies nothing and does not wait
     case "lr_cancel": { for (const n of m.names || []) { CANCELLED.add(n); copies.drop(n, cancelled()); idxPool().cancel(n); ARCH.release(n); } return { info: "{}" }; }      // «Cancel» of the loading: the builders of these files end now
-    case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); }
+    case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); }
     case "lr_index_cen": try {                                                // mzFinder works on centroids: the index of a profile sample with its scans as centroids, apart from the one of the Data tab
       const job = await nativo.lateJob(await nativo.indexJob(m.name), ISOLATED), part = m.name + ".cen.mzidx.part";
       if (!job) jerr("err.session.fileNotFound");

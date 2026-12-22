@@ -17,7 +17,7 @@ async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ p
   /** @type {((dir: LibDir, rel: string, pkg: LibPkg) => Promise<void>) | undefined} */ complete, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
   if (pkg.index !== "rebuild" || !pkg.full) return pkg.sha256;
   const fail = (/** @type {string} */ key, /** @type {object} */ params) => Object.assign(new Error(key), { key, params });
-  if (!complete) { await drop(); throw fail("lib.err.needWasm", {}); }
+  if (!complete) { await drop(); throw fail("lib.err.needWasm", { detail: "not started" }); }
   const wire = pkg.transport || pkg, n = wire.pieces.length;
   if (onProgress) onProgress({ id: pkg.id, piece: n, pieces: n, bytes: wire.size, total: wire.size, phase: "index" });
   try { await complete(dir, newRel, pkg); } catch (e) { await drop(); throw e; }

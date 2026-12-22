@@ -95,6 +95,14 @@ fn bodies() -> Vec<(&'static str, String)> {
         .chain(STRUCTURE_TEXTS.iter())
         .map(|t| ("lr_read", json!({"text": t, "hr": true}).to_string()))
         .collect();
+    v.extend(contexts());
+    v.extend(filters());
+    v
+}
+
+/// Texts whose reading depends on the context of the request.
+fn contexts() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
     for (t, extra) in [
         ("305.12", json!({"want": ["mz"]})),
         ("C6H12O6", json!({"want": ["mz"]})),
@@ -110,6 +118,33 @@ fn bodies() -> Vec<(&'static str, String)> {
             .extend(extra.as_object().unwrap().clone());
         v.push(("lr_read", r.to_string()));
     }
+    v
+}
+
+/// The same route as the filter of a list (`rowfilter/1`), and the requests that are none.
+fn filters() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
+    let (rows, cols) = (
+        json!(["Polyethylene glycol PEG", "Caffeine", "Acide benzoïque"]),
+        json!({"mz": [305.12, 195.0877, null], "rt": [4.2, null, 5.5]}),
+    );
+    for t in [
+        "",
+        "glycol poly",
+        "BENZOIQUE",
+        "mz > 300",
+        "mz 300-310 peg",
+        "rt 4-6",
+        "305.12 5 ppm",
+        "195.1",
+        "mz >",
+    ] {
+        v.push((
+            "lr_read",
+            json!({"text": t, "rows": rows, "cols": cols}).to_string(),
+        ));
+    }
+    v.push(("lr_read", json!({"text": "a", "rows": 3}).to_string()));
     v.push(("lr_read", "{}".into()));
     v.push(("lr_read", "not json".into()));
     v

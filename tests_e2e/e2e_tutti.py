@@ -48,6 +48,13 @@ try:
             except TimeoutError: raise AssertionError("the page never reached the MRM block: " + pg.evaluate("JSON.stringify({tab: E.tab, top: E.panels.filter(p => p.tab === 'mrm').map(p => Math.round(p.el.getBoundingClientRect().top)), y: scrollY, h: document.documentElement.scrollHeight, ih: innerHeight, wrap: [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).slice(0, 4).map(e => (e.id || e.className) + ':' + e.scrollTop + '/' + e.scrollHeight), rm: matchMedia('(prefers-reduced-motion: reduce)').matches})"))
             open_kind(pg, "ms2"); pg.wait_for_timeout(3500)
             assert pg.evaluate("E.tab") == "ms2" and "full" in pg.evaluate(VIS)
+            # the page is still short when the scroll starts (a panel is being drawn) and grows after it: the page still gets there
+            pg.evaluate("scrollTo({top: 0, behavior: 'instant'})"); frames(pg, 3)
+            pg.evaluate("""() => { const w = document.querySelector('#dpanels'), y = Math.round(w.getBoundingClientRect().top + scrollY);
+              w.style.setProperty('max-height', innerHeight + 150 - y + 'px', 'important'); w.style.overflow = 'clip'; setTimeout(() => { w.style.maxHeight = w.style.overflow = ''; }, 1500); }""")
+            open_kind(pg, "mrm")
+            wait_for_js(pg, "(()=>{const t=E.panels.find(p=>p.tab==='mrm').el.getBoundingClientRect().top;return t>-5&&t<600})()", timeout=10000)
+            open_kind(pg, "ms2"); wait_for_js(pg, "E.tab === 'ms2'")
         step("a click on a file of another group makes its type the current one and goes to its block", goto)
         def empty_area():
             for kind in ("full", "ms2", "mrm"):

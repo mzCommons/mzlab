@@ -23,7 +23,7 @@
   const session = S => ({
     S, plan: S.plan, items: /** @type {any[]} */ ([]), ok: false, q: Promise.resolve(), seq: 0, sent: "", keys: new Map(), nodes: new Map(), info: new Map(), errors: new Map(), notes: new Map(), last: new Map(),
     running: new Map(), observing: new Map(), waitingInput: new Set(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
-    waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), tick: new Map(), registry: null, drainSoon: 0,
+    waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), turn: Promise.resolve(), tick: new Map(), registry: null, drainSoon: 0,
   });
 
   /** @param {any} x @param {string} op @param {any} [body] one call to the scheduler; the calls go one after the other, and a change is followed by a read of the events */
@@ -90,14 +90,16 @@
   /** the plan the scheduler works on: the plan of the page with the placeholder scan input replaced by one input per .mzidx of OPFS (or loading in Data), as `runPlanFromData` does for the app;
    * `ids` = what identifies each input (size and date of its index) @param {any} S @param {any} x */
   const build = async (S, x) => {
-    const files = await kit().listIdx(), plan = JSON.parse(JSON.stringify(S.plan)), open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : [];
+    // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them
+    const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => n === stem || n.replace(/\.[^.]+$/, "") === stem);
+    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
     const stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };
     // `hr`: a high-resolution profile file (heavy: stays with the desktop app); `size`: its bytes, for the room the centroid copy needs
     const sizeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return { hr: !!(f && f.hr_profile), size: f && f.size || 0 }; };
     const items = files.map((/** @type {any} */ f) => { const stem = f.name.replace(/\.mzidx$/, ""), input = open.find((/** @type {string} */ n) => n && (n === stem || stemOf(n) === stem)) || stem + ".mzML"; return { input, stem, idx: f, cen: f.cen || null, mode: modeOf(input), ...sizeOf(input) }; });
-    for (const stem of x.loading.keys()) if (!items.some((/** @type {any} */ i) => i.stem === stem)) items.push({ input: stem + ".mzML", stem, idx: null, cen: null, mode: modeOf(stem + ".mzML"), ...sizeOf(stem + ".mzML") });
+    for (const stem of x.loading.keys()) if (mine(stem) && !items.some((/** @type {any} */ i) => i.stem === stem)) items.push({ input: stem + ".mzML", stem, idx: null, cen: null, mode: modeOf(stem + ".mzML"), ...sizeOf(stem + ".mzML") });
     // the files in the order of the plan's scan inputs, the order `flow run` aligns them in (a file the plan does not name follows, by name: the sort is stable)
     const named = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").map((/** @type {any} */ i) => i.name);
     // a file is the plan's input by its name, or by its stem (the index of a file is named after the file with or without its extension)
@@ -106,7 +108,7 @@
     // an MSn step reads the infusion open in Data, not the first file of the series: its key follows that file
     const infusion = (() => { try { return F.runPlanFromData(S).names[0]; } catch (_) { return ""; } })(), msnSteps = F.webMsn ? F.webMsn.STEPS : [];
     const scan = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml"), first = scan[0];
-    if (items.length && first) {
+    if (items.length && first && !S.only) {
       const refs = items.map((/** @type {any} */ i) => "file:" + i.input);
       plan.inputs.splice(plan.inputs.indexOf(first), 1, ...items.map((/** @type {any} */ i) => ({ name: i.input, sha256: "", type: first.type })));
       // the other scan inputs the plan already names are among the items now: each file once
@@ -153,35 +155,44 @@
     };
   };
 
+  /** one at a time per session: sending a plan, and picking jobs up to their claim (`started`). A plan that changed in between gave the job a new key while its executor went on with the old one: the
+   * result was kept under the old key and the scheduler took the new one for done (`err.flow.lineage` in the alignment). What a job computes after its claim is outside: the scheduler cancels it.
+   * @template T @param {any} x @param {() => Promise<T>} fn @returns {Promise<T>} */
+  const alone = (x, fn) => { const go = x.turn.then(fn); x.turn = go.catch(() => {}); return go; };
+
   /** starts what the scheduler offers while the pool has a free worker; the instant jobs (reused, waiting for a file) do not take a place @param {any} x */
   /** a plan names scan inputs (raw or mzML); a library-only plan does not and needs no file of Data @param {any} plan */
   const scans = plan => plan.inputs.some((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml");
   const step = async x => {
-    for (let guard = 0; guard < 64 && x.ok && (x.items.length || !scans(x.plan)); guard++) {
-      const p = await kit().getPool(), free = Math.max(0, p.limit - x.pooled);
-      p.onJob = (/** @type {any} */ e) => progress(x, e.job, e.frac);
-      p.onProgress = (/** @type {any} */ e) => { if (e.phase === "detect") x.peak = Math.max(x.peak, e.memMB || 0); };
-      if (!free) return;
-      const specs = await call(x, "next", { slots: free, mem_mb: budgetMb() || 1e9, mb_default: 0 });
-      if (!specs.length) return;
-      for (const spec of specs) {
-        const inst = instOf(x, spec.instance), exec = inst && F.liveJobs[base(inst)], key = jk(spec);
-        if (x.running.has(key)) continue;
-        if (!exec) { await call(x, "block", { job: { instance: spec.instance, item: spec.item }, by: "platform.computer" }); continue; }
-        let r = /** @type {any} */ ({});
-        try { r = await exec(x, spec, inst); } catch (e) {
-          const err = /** @type {any} */ (e);
-          x.errors.set(inst.id, err);
-          await call(x, "started", { job: { instance: spec.instance, item: spec.item } }).catch(() => {});
-          await call(x, "finished", { job: { instance: spec.instance, item: spec.item }, result: { error_key: err.key || "error.featWorker", params: F.liveJobs.strings(err.params) } }).catch(() => {});
-        }
-        if (r.done) {
-          x.pooled++;
-          x.running.set(key, r.done);
-          r.done.catch(() => {}).then(() => { x.pooled--; x.running.delete(key); return drain(x); }).catch(() => {}).then(() => { wake(x); return pump(x); });
-        }
+    for (let guard = 0; guard < 64; guard++) if (!await alone(x, () => pick(x))) return;
+  };
+  /** one round of `step`: true when jobs were handed out @param {any} x */
+  const pick = async x => {
+    if (!x.ok || x.stopped || (!x.items.length && scans(x.plan))) return false;
+    const p = await kit().getPool(), free = Math.max(0, p.limit - x.pooled);
+    p.onJob = (/** @type {any} */ e) => progress(x, e.job, e.frac);
+    p.onProgress = (/** @type {any} */ e) => { if (e.phase === "detect") x.peak = Math.max(x.peak, e.memMB || 0); };
+    if (!free) return false;
+    const specs = await call(x, "next", { slots: free, mem_mb: budgetMb() || 1e9, mb_default: 0 });
+    if (!specs.length) return false;
+    for (const spec of specs) {
+      const inst = instOf(x, spec.instance), exec = inst && F.liveJobs[base(inst)], key = jk(spec);
+      if (x.running.has(key)) continue;
+      if (!exec) { await call(x, "block", { job: { instance: spec.instance, item: spec.item }, by: "platform.computer" }); continue; }
+      let r = /** @type {any} */ ({});
+      try { r = await exec(x, spec, inst); } catch (e) {
+        const err = /** @type {any} */ (e);
+        x.errors.set(inst.id, err);
+        await call(x, "started", { job: { instance: spec.instance, item: spec.item } }).catch(() => {});
+        await call(x, "finished", { job: { instance: spec.instance, item: spec.item }, result: { error_key: err.key || "error.featWorker", params: F.liveJobs.strings(err.params) } }).catch(() => {});
+      }
+      if (r.done) {
+        x.pooled++;
+        x.running.set(key, r.done);
+        r.done.catch(() => {}).then(() => { x.pooled--; x.running.delete(key); return drain(x); }).catch(() => {}).then(() => { wake(x); return pump(x); });
       }
     }
+    return true;
   };
   /** @param {any} x */
   const pump = x => {
@@ -247,9 +258,11 @@
 
   /** reads the plan again and tells the scheduler what changed @param {any} x */
   const replan = async x => {
-    await send(x, await build(x.S, x));
-    await settleIndex(x);
-    await drain(x);
+    await alone(x, async () => {
+      await send(x, await build(x.S, x));
+      await settleIndex(x);
+      await drain(x);
+    });
     await pump(x);
   };
 
@@ -360,6 +373,7 @@
       let before = "";
       for (;;) {
         await pump(live); await drain(live);
+        if (live.stopped) { if (!live.running.size) break; await new Promise(res => { live.waiters.push(res); setTimeout(res, 500); }); continue; }
         const nodes = /** @type {any[]} */ (await call(live, "nodes")), pending = nodes.filter(n => !TERMINAL.has(n.state)), seen = JSON.stringify(nodes.map(n => n.state));
         if (live.memAsk.size && !live.running.size) { await answerAsks(live, o); continue; }
         if (!pending.length && !live.running.size) break;
@@ -392,6 +406,17 @@
     const one = files.get(id), inputs = /** @type {any[]} */ (live.plan.inputs || []);
     return one ? [one] : inputs.map(f => files.get(id + "|" + f.name)).filter(Boolean);
   };
+
+  /** Cancel of a batch: no job of the session of S starts after this and the ones in the pool lose their worker, whose memory goes with it; `run` then ends with what was done @param {any} S */
+  const stop = S => {
+    if (!x || x.S !== S) return;
+    x.stopped = true;
+    const pool = kit().poolIfAny();
+    if (pool) for (const key of x.running.keys()) pool.cancelJob(key);
+    wake(x);
+  };
+  /** forgets the session of S: what it made stays in OPFS @param {any} S */
+  const close = S => { if (x && x.S === S) { retire(x); x = null; } };
 
   /** the estimate of the alignment when every detection of the live session is kept in OPFS, else null @param {any} S */
   const preflight = async S => {
@@ -431,7 +456,8 @@
     clearTimeout(timer);
     if (!following) return;
     timer = setTimeout(async () => {
-      const S = /** @type {any} */ (document.querySelector(".flx-list"))?.__flow;
+      // a batch owns the session while it runs: the plan of the page is followed again when it ends
+      const S = F.batch && F.batch.running() ? x && x.S : /** @type {any} */ (document.querySelector(".flx-list"))?.__flow;
       if (!S) return;
       try { if (x && x.S === S) await replan(x); else await attach(S, false); } catch (_) { /* the plan cannot be scheduled yet: the next change tries again */ }
     }, 300);
@@ -454,6 +480,6 @@
     const n = x.items.length, mode = x.items.filter((/** @type {any} */ i) => i.mode), done = mode.filter((/** @type {any} */ i) => x.profile(i) && i.cen).length, already = mode.filter((/** @type {any} */ i) => !x.profile(i)).length;
     return F.liveView.centroidWords(n, mode.length, done, already);
   };
-  F.live = { stepOf: id => { const i = x && instOf(x, id); return i ? base(i) : ""; }, isCentroidStep: id => { const i = x && instOf(x, id); return !!i && base(i) === "spectra.centroid"; }, modeOf, centroidNote, run, preflight, attach, change, state: () => x, following: () => following, held: () => held, setLive, setHeld, runNow, active: () => !!(x && x.ok) };
+  F.live = { stepOf: id => { const i = x && instOf(x, id); return i ? base(i) : ""; }, isCentroidStep: id => { const i = x && instOf(x, id); return !!i && base(i) === "spectra.centroid"; }, modeOf, centroidNote, run, stop, close, preflight, attach, change, state: () => x, following: () => following, held: () => held, setLive, setHeld, runNow, active: () => !!(x && x.ok) };
   change();
 })();

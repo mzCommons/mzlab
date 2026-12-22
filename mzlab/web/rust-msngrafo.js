@@ -67,6 +67,19 @@ export async function msnCompleta(json) {
 }
 
 /**
+ * The `frag-atoms/1` of a request (a JSON string): which atoms of a structure explain each peak; a failure is thrown as the JSON string `{error_key, params}`.
+ * @param {string} request
+ */
+export async function fragAtoms(request) {
+  if (/** @type {any} */ (globalThis).MZLAB_DESKTOP) {                // the app: the same function, native (rpc_peaks.rs)
+    const r = await fetch((/Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/") + "rpc", { method: "POST", body: JSON.stringify({ op: "fragatoms", request }) });
+    if (!r.ok) throw await r.text();
+    return r.text();
+  }
+  return (await load("msngrafo")).frag_atoms(request);
+}
+
+/**
  * The library text with the entry of `molecule` and the graph of the query added: the JSON string `{library, duplicate}` of the module.
  * @param {string} name @param {Blob} blob the mzML @param {string} query the parameters of the graph as a query string
  * @param {string} library the library file of the user ("" = none) @param {string} molecule

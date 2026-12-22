@@ -67,9 +67,32 @@ try:
         step("the first click on a file shows it while the others are still being opened", first_click)
         opened, sent = state()
         queued = [n for n in names if n not in opened and n not in sent]           # the file still in the queue (the other one is held in its append)
+        def tablet_progress():
+            for width, height in ((820, 1180), (1180, 820)):
+                pg.set_viewport_size({"width": width, "height": height})
+                if not pg.is_visible("#flst"):
+                    pg.click("#stbar [data-cmd=file]")
+                pg.wait_for_selector("#flst .fl.up")
+                rows = pg.locator("#flst .fl.up[aria-busy=true]")
+                assert rows.count() == 2
+                for row in rows.all():
+                    bar = row.get_by_role("progressbar")
+                    assert bar.count() == 1 and bar.get_attribute("aria-label")
+                    assert row.inner_text().count("%") <= 1
+                    cancel = row.locator("[data-up-x]")
+                    assert cancel.get_attribute("aria-label")
+                    cancel.click(trial=True, timeout=5000)
+                    assert cancel.evaluate("""b => {
+                      const r=b.getBoundingClientRect(), box=b.closest("#flst").getBoundingClientRect();
+                      return r.left >= box.left-1 && r.right <= box.right+1 && r.right <= innerWidth+1;
+                    }""")
+            assert pg.locator("#dpanels [role=progressbar]").count() == 0
+        step("each held file keeps one progress bar and a reachable cancel button in both tablet orientations", tablet_progress)
         def remove_one():
             assert len(queued) == 1, (opened, sent)
-            pg.click(f"#flst [data-up-x='{queued[0]}']")
+            button = pg.locator(f"#flst [data-up-x='{queued[0]}']")
+            button.focus()
+            button.press("Enter")
             wait_for_js(pg, f"!document.querySelector(\"#flst [data-up='{queued[0]}']\")", 10000)
             assert pg.locator("#flst .fl.up").count() == 1
         step("× on a waiting row: that file is not opened", remove_one)

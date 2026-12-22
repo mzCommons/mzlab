@@ -3,7 +3,7 @@
 again while its index is removed. The page's storage.estimate() shows room for the index alone and the browser (CDP Storage.overrideQuotaForOrigin)
 refuses the copy halfway, as on a nearly full disk; the worker's own estimate does not see the override. Synthetic file (mzml_grande.py)."""
 # covers: mzlab/web/rust-sul-posto, mzlab/web/quota-lotto, mzlab/web/lettura-sync
-import sys, os, tempfile
+import sys, os, re, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path
 from lib import *
@@ -45,6 +45,30 @@ try:
             a.evaluate("removeAllFiles()"); wait_for_js(a, "ST.files.length === 0 && UPBUSY === 0", 30000)
             wait_for_js(a, "(" + WALK + ").then(o => !Object.keys(o).some(k => k.includes('grande')))", 30000)
         step("with room the file is copied, as before (the reference index)", copied)
+        def beside():
+            room(4 * SIZE, int(SIZE * 1.1))         # the copy fits, its index does not fit beside it (as for a dense file of some GB)
+            a.evaluate("window.__notes = []")
+            a.set_input_files("#pick", [SRC]); wait_for_js(a, DONE, 240000)
+            o = a.evaluate(WALK)
+            assert "files/grande.mzML" not in o and "idx/grande.mzML.sul" in o, (o, a.evaluate(WHY))
+            assert not [k for k in o if k.endswith(".part")], o
+            assert a.evaluate(SHA) == ref["sha"], "the index of the second try differs from the one built from the copy"
+            wait_for_js(a, "E.files.some(f => f.k != null)", 60000)
+            n = a.evaluate("(async () => { const k = E.files.find(f => f.k != null).k; const s = await J(`api/spectra?k=${k}&i0=0&i1=5&level=1`); return s.scans[2].mz.length; })()")
+            assert n > 0, n
+            a.evaluate("removeAllFiles()"); wait_for_js(a, "ST.files.length === 0 && UPBUSY === 0", 30000)
+            wait_for_js(a, "(" + WALK + ").then(o => !Object.keys(o).some(k => k.includes('grande')))", 30000)
+        step("the index does not fit beside the copy: the copy goes, the file loads in place with the same index", beside)
+        def no_room():
+            room(4 * SIZE, int(SIZE * 0.1))
+            a.set_input_files("#pick", [SRC])
+            wait_for_js(a, "UPBUSY === 0 && /MB/.test(document.getElementById('unopen')?.innerText || '')", 240000)
+            t = a.evaluate("document.getElementById('unopen').innerText")
+            got = [int(x) for x in re.findall(r"(\d+) MB", t)]
+            assert got and got[0] > 0, ("the room written is not 0", t)
+            o = a.evaluate(WALK); assert not [k for k in o if k.endswith(".part") and o[k]], o
+            a.locator("#unopen").get_by_role("button", name=a.evaluate("I18N.t('common.close')"), exact=True).click()
+        step("no room even for the index: the message counts what was written", no_room)
         def in_place():
             room(int(SIZE * 1.2), int(SIZE * 0.6))         # the page sees room for the index alone; the browser refuses the copy halfway, as with a full disk
             a.evaluate("window.__notes = []")

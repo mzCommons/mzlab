@@ -119,7 +119,7 @@ const run = (extra) => {
   const sessionStorage = { getItem: () => null, setItem() {} }, caches = { keys: async () => [] };
   const setTimeoutFake = f => { g.timers.push(f); return 0; };
   const names = ["window", "document", "navigator", "location", "sessionStorage", "caches", "NOMI", "E", "UPBUSY", "PROGRESSO", "CONVROWS", "setTimeout", "history"];
-  const vals = [window, document, navigator, location, sessionStorage, caches, { CACHE_APP: "x" }, g.E, g.UPBUSY, g.PROGRESSO, g.CONVROWS, g.fakeTimers ? setTimeoutFake : setTimeout, { replaceState() {} }];
+  const vals = [window, document, navigator, location, sessionStorage, caches, { CACHE_APP: "x", ISOLATES: !g.webkit }, g.E, g.UPBUSY, g.PROGRESSO, g.CONVROWS, g.fakeTimers ? setTimeoutFake : setTimeout, { replaceState() {} }];
   new Function(...names, src)(...vals);
   return g;
 };
@@ -134,7 +134,8 @@ def test_e11_the_isolation_reload_waits_for_the_loading(tmp_path):
     upbusy: { UPBUSY: 2 },
     progress: { UPBUSY: 0, PROGRESSO: { busy: () => true } },
     rows: { UPBUSY: 0, PROGRESSO: { busy: () => false }, CONVROWS: { rows: [{ state: "wait" }] } },
-    quiet: { UPBUSY: 0, PROGRESSO: { busy: () => false }, CONVROWS: { rows: [{ state: "done" }] }, E: { files: [] } } })) {
+    quiet: { UPBUSY: 0, PROGRESSO: { busy: () => false }, CONVROWS: { rows: [{ state: "done" }] }, E: { files: [] } },
+    webkit: { webkit: true, UPBUSY: 0, E: { files: [] } } })) {
     const g = run({ ...extra, fakeTimers: true });
     await new Promise(r => setTimeout(r, 30));
     out[k] = g.reloads;
@@ -142,7 +143,7 @@ def test_e11_the_isolation_reload_waits_for_the_loading(tmp_path):
   console.log(JSON.stringify(out)); process.exit(0);
 })();
 """
-    assert node(tmp_path, code) == {"upbusy": 0, "progress": 0, "rows": 0, "quiet": 1}
+    assert node(tmp_path, code) == {"upbusy": 0, "progress": 0, "rows": 0, "quiet": 1, "webkit": 0}
 
 
 def test_f6_the_engine_module_and_the_opfs_count_start_with_the_engine(tmp_path):

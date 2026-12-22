@@ -23,11 +23,14 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         lc: "inst".into(),
         windows_ok: false,
         samples: 1,
+        sample: String::new(),
     }
 }
 
 #[path = "flow_batch_mrm_tests.rs"]
 mod mrm;
+#[path = "flow_batch_tp_tests.rs"]
+mod tp;
 
 fn dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mzlab_cli_batch_{tag}_{}", std::process::id()));
@@ -124,7 +127,8 @@ fn a_corrupt_file_leaves_the_group_partial_with_the_table_of_the_others() {
         .iter()
         .find(|f| f.get("state").and_then(Value::str) == Some("error"))
         .unwrap();
-    assert_eq!(bad.get("step").and_then(Value::str), Some("idx"));
+    // bytes that are no XML stop the first step that reads the file: it writes no empty sample for the index to refuse
+    assert_eq!(bad.get("step").and_then(Value::str), Some("cen"));
     assert!(bad
         .get("error_key")
         .and_then(Value::str)

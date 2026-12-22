@@ -148,8 +148,15 @@
                   "type": "object",
                   "properties": {
                     "prec": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Precursor m/z; null when the scans have none."
+                    },
+                    "shift": {
                       "type": "number",
-                      "description": "Precursor m/z."
+                      "description": "Only for neutral-loss or neutral-gain scans: their fixed loss or gain, Da."
                     },
                     "ce": {
                       "type": [
@@ -178,6 +185,10 @@
                     }
                   }
                 }
+              },
+              "shift": {
+                "type": "number",
+                "description": "Only for an item of neutral-loss or neutral-gain scans with one fixed mass: that loss or gain, Da. It is never listed in `precursors`."
               },
               "chromatograms": {
                 "type": "integer"

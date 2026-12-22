@@ -87,7 +87,9 @@ pub(super) fn tail_end(tail: &[u8]) -> Option<usize> {
 
 /// Byte after the first spectrum end tag following the last listed offset.
 pub(super) fn end_tag<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<Option<u64>> {
-    Ok(src.close_span(from, b"</spectrum")?.map(|(_, end)| end))
+    Ok(src
+        .close_span(from + 1, super::source::SPECTRUM_END)?
+        .map(|(_, end)| end))
 }
 
 #[test]

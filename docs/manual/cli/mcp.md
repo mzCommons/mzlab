@@ -8,7 +8,9 @@
 mzlab-cli mcp --root FOLDER [--share none|summary|tables]
 ```
 
-For Claude Desktop, add a block to `claude_desktop_config.json` (Settings, Developer, Edit config):
+`mzlab-cli mcp --config desktop --root FOLDER` prints the block below with the right paths; `--config code` prints the line for Claude Code.
+
+For Claude Desktop, add the block to `claude_desktop_config.json` (Settings, Developer, Edit config):
 
 ```
 { "mcpServers": { "mzlab": { "command": "/path/to/mzlab-cli",

@@ -61,7 +61,7 @@ const METODO_DOC = (() => {
   function all(/** @type {any} */ d, /** @type {{ k: number }} */ f) {
     const c = d.fields || [], reg = d.log || [];
     const fields = c.length ? `<table>${c.map((/** @type {any} */ f) => rowOf(`${f.origin || ""} · ${f.key || ""}`, (typeof f.value === "number" && !Number.isInteger(f.value) ? shown(f.value) : String(f.value ?? "")) + (f.unit ? " " + f.unit : ""))).join("")}</table>` : "";
-    const log = window.METODO_REGISTRO && METODO_REGISTRO.timed(reg).length ? METODO_REGISTRO.html(reg, f) : reg.length ? `<table>${reg.map((/** @type {any} */ x, /** @type {number} */ i) => rowOf(String(i + 1), x.text)).join("")}</table>` : "";
+    const log = window.METODO_REGISTRO && METODO_REGISTRO.timed(reg).length ? METODO_REGISTRO.html(reg, f) : reg.length ? `<table>${reg.map((/** @type {any} */ x, /** @type {number} */ i) => rowOf(join([x.at, x.source, x.clock_min == null ? "" : T("method.doc.log.clock", { t: n(x.clock_min) })]) || String(i + 1), x.text)).join("")}</table>` : "";
     return fold(T("method.doc.fields", { n: c.length }), fields) + fold(T("method.doc.log"), log);
   }
 

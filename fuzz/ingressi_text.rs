@@ -42,7 +42,14 @@ pub fn archives(data: &[u8]) {
         0 => {
             let (mut src, mut sink) = (body.to_vec(), Count(0));
             let len = body.len() as u64;
-            let _ = mzlab_core::zipread::unzip(&mut src, len, &mut sink, 64 << 20, false, false);
+            let _ = mzlab_core::zipread::unzip(
+                &mut src,
+                len,
+                &mut sink,
+                mzlab_core::zipread::Limit::Usual(64 << 20),
+                false,
+                false,
+            );
         }
         _ => {
             let _ = mzlab_core::pack::parse_manifest(body);

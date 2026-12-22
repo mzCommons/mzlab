@@ -8,7 +8,8 @@ use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, ScanEntry};
 
-use super::mrm::{self, Traces};
+use super::mrm::{self, Channel, Traces};
+use super::product::Product;
 use super::rec::{self, Shape};
 
 const UNITS: &str = "number of detector counts";
@@ -66,8 +67,12 @@ pub(super) struct Data {
     pub events: Vec<Event>,
     /// (Q1, Q3, polarity) of the SRM chromatograms.
     pub transitions: Vec<(f64, f64, i8)>,
+    /// The head of each scan of `TLM Raw Data` (one per entry of the index); empty for the other families.
+    pub products: Vec<Product>,
     pub records: usize,
     pub unreadable: usize,
+    /// Of the unreadable records, the profile scans of a single quadrupole (`rec::is_profile`): whole, in a layout with no m/z axis in the record.
+    pub profiles: usize,
 }
 
 fn absent(n: &str) -> Error {
@@ -104,13 +109,14 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
         cromat: Vec::new(),
         events: Vec::new(),
         transitions: Vec::new(),
+        products: Vec::new(),
         records: n,
         unreadable: 0,
+        profiles: 0,
     };
     let mut srm = Traces::default();
     let prints = if fam == Fam::Tlm {
-        d.unreadable = tlm(&raw, &idx, &rt, n, &mut srm, limits)?;
-        Vec::new()
+        tlm(&mut d, (&raw, &idx, &rt, &tic), n, &mut srm, limits)?
     } else {
         let offs = if ole.is_lost(&format!("{g}/Spectrum Index")) {
             // a copy cut short lost its index: the records say where they start (`rec::rebuild`), the ones past the cut are counted
@@ -145,16 +151,15 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
     Ok(d)
 }
 
-/// The points of the records of `TLM Raw Data` into `srm`; returns the records that are not decoded.
+/// The records of `TLM Raw Data`: the points of the MRM ones into `srm`, the product-ion scans into `d` (index and place); returns the m/z range of each scan, with no hash (none is SIM).
 fn tlm(
-    raw: &[u8],
-    idx: &[u8],
-    rt: &[u8],
+    d: &mut Data,
+    (raw, idx, rt, tic): (&[u8], &[u8], &[u8], &[u8]),
     n: usize,
     srm: &mut Traces,
     limits: &Limits,
-) -> Result<usize> {
-    let mut bad = 0;
+) -> Result<Vec<(u64, (f64, f64))>> {
+    let mut ranges = Vec::new();
     let offs = mrm::offset_tlm(idx, n, limits)?;
     let shared = mrm::shared(raw, &offs);
     for (i, off) in offs.into_iter().enumerate() {
@@ -164,38 +169,51 @@ fn tlm(
             mrm::record(raw, off)
         };
         let Some(r) = r else {
-            bad += 1;
+            d.unreadable += 1;
             continue;
         };
+        if let Some(p) = Product::of(&r) {
+            limits.ok_entries(d.indice.len() as u64 + 1)?;
+            d.indice
+                .push(product_entry(&p, i, moment(rt, i), u64_at(tic, i)));
+            let len = mrm::end(raw, off).unwrap_or(off) - off;
+            d.pos.push((off, len, Shape::default()));
+            d.products.push(p);
+            ranges.push((0, p.window()));
+            continue;
+        }
         let Some(pts) = mrm::points(&r) else {
-            bad += 1;
+            d.unreadable += 1;
             continue;
         };
-        let pol = mrm::polarity_tlm(&r);
-        for (q1, q3, y) in pts {
-            srm.add((q1, q3), 100.0, pol, moment(rt, i), y as f64, limits)?;
+        let (event, pol) = (mrm::event_tlm(&r), mrm::polarity_tlm(&r));
+        for (place, (q1, q3, y)) in pts.into_iter().enumerate() {
+            let c = Channel {
+                event,
+                place,
+                q1,
+                q3,
+                pol,
+            };
+            srm.add(c, 100.0, moment(rt, i), y as f64, limits)?;
         }
     }
-    Ok(bad)
+    Ok(ranges)
 }
 
-/// Where `kind` and the point count sit in a `.qgd` record (20 or 24): the one under which most of the first records are valid.
-fn offset_ko(offs: &[u64], raw: &[u8], n: usize) -> usize {
-    [20, 24]
-        .into_iter()
-        .max_by_key(|&ko| {
-            (0..n.min(16))
-                .filter(|&i| {
-                    let a = usize::try_from(offs[i]).unwrap_or(usize::MAX);
-                    let b = offs.get(i + 1).map_or(raw.len(), |&o| o as usize);
-                    a <= b
-                        && raw
-                            .get(a..b)
-                            .is_some_and(|r| rec::gc_shape(r, ko).is_some())
-                })
-                .count()
-        })
-        .unwrap_or(20)
+/// The index entry of the product-ion scan of record `i`.
+fn product_entry(p: &Product, i: usize, rt: f64, tic: f64) -> ScanEntry {
+    ScanEntry {
+        id: format!("scan={}", i + 1),
+        rt,
+        livello: 2,
+        polarita: p.polarity,
+        tic,
+        base_peak: None,
+        filtro: p.filter(),
+        precursore: Some(p.precursor()),
+        position: None,
+    }
 }
 
 /// The scan records of `.qgd` and `Mass Raw Data` into `d.pos`/`d.indice` (MRM records of a `.qgd` into `srm`); returns the hash of the m/z list and the m/z range of each scan.
@@ -206,7 +224,6 @@ fn scans(
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
-    let ko = offset_ko(offs, raw, n);
     let mut prints = Vec::new();
     for i in 0..n {
         let a = usize::try_from(offs[i]).unwrap_or(usize::MAX);
@@ -214,51 +231,61 @@ fn scans(
         let r = (a <= b).then(|| raw.get(a..b)).flatten();
         let f = r.and_then(|r| {
             if fam == Fam::Gc {
-                rec::gc_shape(r, ko)
+                rec::gc_shape(r, rec::gc_place(r))
             } else {
                 rec::lc_shape(r)
             }
         });
         let (Some(r), Some(f)) = (r, f) else {
             d.unreadable += 1;
+            d.profiles += usize::from(fam == Fam::Lc && r.is_some_and(rec::is_profile));
             continue;
         };
         let t = moment(rt, i);
         if f.mrm {
             for j in 0..f.npk {
                 let (q1, q3, y) = rec::point(r, &f, j);
-                srm.add(
-                    (q1.into(), q3.unwrap_or(0).into()),
-                    20.0,
-                    0,
-                    t,
-                    y as f64,
-                    limits,
-                )?;
+                // a `.qgd` record does not say its event
+                let c = Channel {
+                    event: 0,
+                    place: 0,
+                    q1: q1.into(),
+                    q3: q3.unwrap_or(0).into(),
+                    pol: 0,
+                };
+                srm.add(c, 20.0, t, y as f64, limits)?;
             }
             continue;
         }
-        let mz = (0..f.npk).map(|j| f64::from(rec::point(r, &f, j).0) / 20.0);
+        // an unused channel of a SIM record is a point at m/z 0
+        let mz = (0..f.npk)
+            .map(|j| f64::from(rec::point(r, &f, j).0) / 20.0)
+            .filter(|&v| v > 0.0);
         let (mn, mx) = mz.fold((f64::MAX, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
         let filter = if fam == Fam::Gc {
-            "EI".to_string()
+            format!("EI {}", if rec::gc_is_sim(r) { "SIM" } else { "scan" })
         } else {
-            format!("Q1 event {}", usize::from(f.ev) + 1)
+            format!("Q1 event {} scan", usize::from(f.ev) + 1)
         };
         limits.ok_entries(d.indice.len() as u64 + 1)?;
         d.indice.push(ScanEntry {
             id: format!("scan={}", i + 1),
             rt: t,
             livello: 1,
-            polarita: 0,
+            polarita: if fam == Fam::Lc {
+                rec::lc_polarity(r)
+            } else {
+                0
+            },
             tic: u64_at(tic, i),
             base_peak: None,
-            filtro: format!("{filter} scan"),
+            filtro: filter,
             precursore: None,
             position: None,
         });
         d.pos.push((a, b - a, f));
-        let h = if f.npk <= SIM_POINTS {
+        // a `.qgd` record says itself that it is SIM
+        let h = if fam == Fam::Lc && f.npk <= SIM_POINTS {
             rec::fingerprint(r, &f)
         } else {
             0
@@ -268,7 +295,7 @@ fn scans(
     Ok(prints)
 }
 
-/// A scan whose m/z list (at most 64 values) repeats is SIM: its filter says so, and the events are tallied with the m/z range seen.
+/// A scan of `Mass Raw Data` whose m/z list (at most 64 values) repeats is SIM: its filter says so, and the events are tallied with the m/z range seen.
 fn mark_sim(d: &mut Data, prints: &[(u64, (f64, f64))]) {
     let mut n: HashMap<u64, u32> = HashMap::new();
     for (h, _) in prints.iter().filter(|(h, _)| *h != 0) {

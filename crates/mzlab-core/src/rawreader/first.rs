@@ -139,8 +139,16 @@ impl Warm {
     /// The first MS2 of this survey when its immediate successor proves the link. A gap, a different master, a missing event or
     /// ambiguous isolation waits for the full scan table. Only one extra packet is read, even when the file has thousands of cycles.
     pub fn child(&mut self, parent: usize) -> Option<Vec<u8>> {
-        let k = parent.checked_add(1)?;
-        if self.rows.get(parent)?.1 != 1 || self.rows.get(k)?.1 != 2 {
+        self.child_at(parent, parent.checked_add(1)?)
+    }
+
+    /// Read one requested product in the same uninterrupted run of MS2 rows.
+    /// Check the in-memory levels before decoding, never search by retention time.
+    pub fn child_at(&mut self, parent: usize, k: usize) -> Option<Vec<u8>> {
+        if self.rows.get(parent)?.1 != 1
+            || k <= parent
+            || self.rows.get(parent + 1..=k)?.iter().any(|r| r.1 != 2)
+        {
             return None;
         }
         let raw = &self.raw;
@@ -167,7 +175,7 @@ impl Warm {
             return None;
         }
         // Match rawreader::extra::scan_extra: "Master Index" is not a scan number. Without a named master the previous MS1
-        // is the parent. Here the two rows are adjacent and the child has an explicit dependent event.
+        // is the parent. No survey intervenes and the child has an explicit dependent event.
         let master = params
             .as_ref()
             .and_then(|t| t.0.get_i32("Master Scan Number:"));

@@ -173,7 +173,7 @@ impl NumpressReader {
         let t = traces
             .into_iter()
             .find(|t| t.id == id)
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))?;
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         // the bytes of the chromatogram with its numpress arrays plain, read as a file of its own
         if t.end <= t.start || t.end - t.start > self.limits.byte {
             return Err(Error::fixed_limit("mzML chromatogram", self.limits.byte));
@@ -241,7 +241,8 @@ impl NumpressReader {
         let (mut spettro, mut arrays) = (None, Vec::new());
         // a pre-1.0 draft says its byte order on the root tag, which a spectrum read alone lacks: the root is put back in front of it
         let root = root_tag(&self.groups);
-        let whole = [root.as_bytes(), &simple[..]].concat();
+        let end = if root.is_empty() { "" } else { "</mzML>" };
+        let whole = [root.as_bytes(), &simple[..], end.as_bytes()].concat();
         let losses = mzml::parse_one(&whole, |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
@@ -268,6 +269,7 @@ impl NumpressReader {
             s.id = self.indice[k].id.clone();
         }
         let mut extra = extra_di(&byte);
+        crate::order::sort_points(&mut s, &mut arrays);
         extra.arrays = arrays;
         *self.last.borrow_mut() = Some((k, extra));
         Ok(s)

@@ -1,7 +1,7 @@
 # e2e_session_files: a saved work keeps its integrations on their own files when the list changes (file-index.js), and nothing is dropped without a word when a file or the notebook
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
-# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
+# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -55,13 +55,44 @@ def reordered(pg):
     pg.evaluate("HISTORY.undo()"); assert pg.evaluate("E.files.map(f => f.label)") == [m[:-5] for m in MRM]
     same(pg, before); assert pg.evaluate(TOPS) == tops
     pg.evaluate("HISTORY.redo()"); same(pg, before); reload(pg); same(pg, before); assert pg.evaluate(TOPS) == tops
+def renumbered(pg):
+    before = integrated(pg); keys = "Object.fromEntries(E.panels.flatMap(p => p.ints).map(i => [i.file, i.key]))"; want = pg.evaluate(keys)
+    # as saved by a reader that numbered the channels another way: the first names the trace of other masses, the second a number that is not there, the third has masses the file does not hold
+    pg.evaluate("""async () => { const p = E.panels.find(q => q.type === 'mrm'), by = n => p.ints.find(i => i.file === n), a = by('MRM-Sample-0min'), list = await getMrm(a.k);
+      a.key = `m|${a.k}|${list.find(t => trKey(t) !== a.ion).id}`; p.intf = a.key; by('MRM-Sample-5min').key = `m|${by('MRM-Sample-5min').k}|9999`; by('MRM-Sample-15min').ion = '1.5>1.2'; }""")
+    pg.add_init_script("addEventListener('load', () => { const t = window.toast; window.toast = m => { (window.__toasts ||= []).push(m); t(m); }; })")
+    reload(pg); wait_for_js(pg, "(window.__toasts || []).some(m => m.includes('MRM-Sample-15min (1)'))")
+    got = pg.evaluate(keys); assert got["MRM-Sample-0min"] == want["MRM-Sample-0min"] and got["MRM-Sample-5min"] == want["MRM-Sample-5min"] and got["MRM-Sample-15min"] == "m|2|none", (want, got)
+    assert pg.evaluate("E.panels.find(q => q.type === 'mrm').intf") == want["MRM-Sample-0min"]
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); reload(pg); wait_for_js(pg, f"JSON.stringify({keys}) === {json.dumps(json.dumps(got, separators=(',', ':')))}")      # the one with no trace is still in the saved work
+    areas = {f: a for f, _, _, a in before}; wait_for_js(pg, f"E.panels.flatMap(p => p.ints).find(i => i.file === 'MRM-Sample-0min').area?.toFixed(3) === '{areas['MRM-Sample-0min']:.3f}'")
+    # two channels with the same masses at different times, once read as one; a fragment written with fewer digits; two channels that both hold the window
+    got = pg.evaluate("""async () => { const { traceOf } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), it = { key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8 }, t = (id, ion, a, b) => ({ id, ion, rt: [a, b] });
+      return [traceOf(it, [t(1, '300.1>150.1', 0, 3), t(2, '300.1>150.1', 6, 9)]), traceOf(it, [t(4, '300.1>150.104', 0, 9)]), traceOf(it, [t(1, '300.1>151', 0, 9), t(2, '300.1>150.1', 0, 9), t(3, '300.1>150.1', 0, 9)]), traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)]),
+        traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)], true), traceOf(it, [t(1, '300.1>150.1', 0, 9)], true)]; }""")
+    assert got == [2, 4, None, 1, None, 1], got
+    # a work of an older version is marked once; two channels that fit are in doubt only in a .lcd that mzLab read, whose copy in the site is an .mzML
+    got = pg.evaluate("""async () => { const u = { panels: [{ ints: [{ key: 'm|0|1' }, { key: 'x|0|1' }] }, {}] }; FILEIDX.markOld(u); const n = structuredClone(u); delete n.panels[0].ints[0].old; FILEIDX.markOld(n);
+      const { run } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), real = window.fetch, p = E.panels.find(q => q.type === 'mrm'), out = [u.panels[0].ints.map(i => i.old || 0), n.panels[0].ints.map(i => i.old || 0), NB.ui.mrmIds];
+      const two = async () => [1, 2].map(id => ({ id, ion: '300.1>150.1', rt: [0, 9] }));
+      for (const [source, by, old] of [['a.lcd', 'mzlab', 1], ['a.lcd', 'other', 1], ['a.wiff', 'mzlab', 1], ['a.lcd', 'mzlab', 0]]) {
+        window.fetch = (u, o) => String(u).includes('api/fileinfo') ? Promise.resolve(new Response(JSON.stringify({ source_files: [source], conversion: [by] }))) : real(u, o);
+        const it = { id: 990, k: 0, file: 'MRM-Sample-0min', key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8, ...(old ? { old } : {}) }; p.ints = [it]; await run(two, t => t.ion); out.push([it.key, it.old || 0]); }
+      window.fetch = real; return out; }""")
+    assert got == [[1, 0], [0, 0], 1, ["m|0|none", 1], ["m|0|1", 0], ["m|0|1", 0], ["m|0|1", 0]], got
+def hidden_renumbered(pg):
+    show(pg, MRM[:1]); wait_for_js(pg, "(E.panels.find(p => p.type === 'mrm')?._a?.sr || []).length > 1", 60000)
+    pg.locator(".tg[data-h^='m|']").first.click(); hid = "JSON.stringify(E.panels.find(p => p.type === 'mrm').hid)"; want = pg.evaluate(hid); assert ">" in want, "a hidden transition is saved with its masses: " + want
+    # the same masses under the number of the other transition, as saved by a reader that numbered them another way
+    pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'), [k, ion] = Object.entries(p.hid)[0]; p.hid = { [p._a.sr.find(s => s.key !== k).key]: ion }; }"); assert pg.evaluate(hid) != want
+    reload(pg); wait_for_js(pg, f"{hid} === {json.dumps(want)}")
 def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
     pg.evaluate("reorderFilesRaw(2, 0, true)"); pg.evaluate("HISTORY.undo(e => e.kind === 'int')"); same(pg, before)
-def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them
+def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them; the worker of the page left may hold them for a moment
     url = pg.url.split("#")[0]; pg.goto(url + "static/version.js")
-    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) await d.removeEntry(n); } }; await go(await navigator.storage.getDirectory()); }""", name)
+    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) for (let i = 0; ; i++) try { await d.removeEntry(n); break; } catch (e) { if (e.name !== 'NoModificationAllowedError' || i > 100) throw e; await new Promise(r => setTimeout(r, 100)); } } }; await go(await navigator.storage.getDirectory()); }""", name)
     pg.goto(url); ready_page(pg)
 def missing(pg):
     show(pg, FULL); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom') && E.panels.some(p => p.type === 'spec')")
@@ -81,6 +112,42 @@ def missing(pg):
     got = pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), q = E.panels.find(p => p.title === 'second spectrum'), f = E.files[1];
       return [c.ints.map(i => [i.id, i.k, i.key]), q && [q.k, q.anns.length, q.link === c.id], f.label, f.color, f.vis]; }""")
     assert got == [[[900, 0, "c|0|tic"], [901, 1, "c|1|tic"]], [1, 1, True], "renamed", "#123456", True], got
+def two_tabs():
+    r = Run(port=8888, wd="/tmp/wd_session_files_8888"); chrom = "E.panels.find(p => p.type === 'chrom')"; shown = "document.querySelector('#nb-tabs')"
+    saved = lambda: [[p.get("note"), len(p.get("ints") or [])] for p in one.evaluate(SAVED)["ui"]["panels"] if p["type"] == "chrom"]
+    clean = "nbLast === JSON.stringify(NB)"
+    try:
+        with sync_playwright() as p:
+            r.b = p.chromium.launch(); ctx = r.b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
+            one = ctx.new_page(); one.goto(f"http://127.0.0.1:{r.port}/"); ready_page(one); show(one, FULL); wait_for_js(one, chrom + " != null"); one.evaluate("uiSave(true)"); wait_for_js(one, clean)
+            two = ctx.new_page(); two.goto(one.url); ready_page(two); wait_for_js(two, f"E.files.length === 2 && {chrom} != null", 60000)
+            one.evaluate(f"() => {{ {chrom}.w -= 40; uiSave(true); }}"); wait_for_js(one, clean); wait_for_js(two, f"nbRemote._t === {one.evaluate('nbRemote._t')}"); assert not two.evaluate("!!" + shown) and not one.evaluate("!!" + shown), "another layout is no conflict"
+            one.evaluate(f"() => {{ {chrom}.ints.push({{ id: 901, k: 0, key: 'c|0|tic', a: 1, b: 2, ion: 'tic', file: E.files[0].label }}); uiSave(true); }}"); two.wait_for_selector("#nb-tabs")
+            two.evaluate(f"() => {{ {chrom}.note = 'second tab'; NB.drawIon = 'x'; uiSave(true); }}"); wait_for_js(two, clean)
+            assert saved() == [[None, 1]] and one.evaluate(SAVED)["drawIon"] == "x", ("the work of the first tab stays, the rest is saved", saved())
+            two.click("#nb-tabs-keep"); one.wait_for_selector("#nb-tabs"); assert saved() == [["second tab", 0]], saved()
+            one.click("#nb-tabs-load"); wait_for_js(one, "!document.querySelector('#nb-tabs') && window.qqReady && typeof E !== 'undefined' && E.panels.length > 0", 60000); assert one.evaluate(chrom + ".note") == "second tab"
+    finally: r.close()
+def closed_tab():
+    """A tab closed before its write arrives, and a write made on an older copy that covers the one of the open tab: neither change is lost."""
+    r = Run(port=8892, wd="/tmp/wd_session_files_8892"); clean = "nbLast === JSON.stringify(NB)"; fields = "(n => [n.drawIon, n.drawName])"
+    try:
+        with sync_playwright() as p:
+            r.b = p.chromium.launch(); ctx = r.b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
+            def tab(): pg = ctx.new_page(); pg.goto(f"http://127.0.0.1:{r.port}/"); ready_page(pg); pg.evaluate("nbEnsure()"); return pg
+            one, two = tab(), tab()
+            two.evaluate("() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('api/notebook') && o?.method === 'POST' ? new Promise(() => {}) : f(u, o); NB.drawName = 'closed'; nbSave(true); }"); two.close()
+            wait_for_js(one, f"Date.now() > {one.evaluate('Date.now()') + 20}"); one.evaluate("() => { NB.drawIon = 'open'; return nbSave(true); }"); wait_for_js(one, clean); three = tab(); assert three.evaluate(fields + "(NB)") == ["open", "closed"], three.evaluate(fields + "(NB)")
+            # a third tab writes on the copy it read before the last change of the first one
+            wait_for_js(three, clean); old = three.evaluate("JSON.stringify(nbRemote)"); one.evaluate("() => { NB.drawIon = 'open 2'; return nbSave(true); }"); wait_for_js(one, clean)
+            three.evaluate("old => { const n = JSON.parse(old), t = Date.now(); n.drawName = 'third'; n._f.drawName = n._t = t; return fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", old); assert three.evaluate(SAVED)["drawIon"] == "open"
+            one.evaluate("nbSync()"); wait_for_js(one, clean); assert one.evaluate(fields + "(NB)") == ["open 2", "third"]; assert one.evaluate(f"{SAVED}.then({fields})") == ["open 2", "third"]
+    finally: r.close()
+def no_panel(pg):
+    show(pg, FULL); wait_for_js(pg, "E.panels.length > 0"); pg.evaluate("() => { E.files[1].label = 'renamed'; E.files[1].color = '#123456'; E.files[1].colorSet = true; closeAllPanels(); uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); pg.reload(); ready_page(pg); wait_for_js(pg, "E.files.length === 2 && E.files[1].color === '#123456' && E.files[1].label === 'renamed'", 60000)
 def other_work(pg):
     show(pg, FULL[:1]); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom')"); pg.evaluate("() => { E.panels.find(p => p.type === 'chrom').note = 'old work'; uiSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
     drop_file(pg, "FullScan-0min"); pg.set_input_files("#pick", [str(EX / FULL[1])])
@@ -93,6 +160,7 @@ def failed_read(times, port):
         pg.add_init_script("""(() => { let left = %d, cur = window.fetch; const wrap = f => (u, i) => { const s = typeof u === 'string' ? u : u.url;
           if (left > 0 && /api\\/notebook/.test(s) && !(i && i.method === 'POST')) { left--; return Promise.resolve(new Response('{"error":"x","error_key":"err.store.read"}', { status: 500 })); } return f.call(window, u, i); };
           cur = wrap(cur); Object.defineProperty(window, 'fetch', { configurable: true, get: () => cur, set: v => { cur = wrap(v); } }); window.__again = () => { left = 0; }; })()""" % times)
+        pg.wait_for_load_state('networkidle')      # Firefox reports the scripts still loading in the page left as errors
         pg.reload(); ready_page(pg); pg.evaluate("nbEnsure()"); pg.evaluate("() => { NB.drawIon = 'x'; return nbSave(true); }")
         if times > 3:
             pg.wait_for_selector("#nb-lost"); pg.evaluate("window.__again()"); got = pg.evaluate(SAVED); assert got.get("ket") == ket and "drawIon" not in got, list(got)
@@ -102,7 +170,12 @@ def failed_read(times, port):
 step("a file removed from the list: the integrations of the others stay on their files", lambda: session(8881, removed))
 step("the list in another order, undone and done again: traces and integrations follow their files", lambda: session(8882, reordered))
 step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
+step("channels numbered another way: each integration goes back to its transition, one with none is kept and named", lambda: session(8887, renumbered))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
+step("two tabs: the second does not erase the work of the first, the user chooses", two_tabs)
+step("two tabs saving at the same moment, one closed: every change stays", closed_tab)
+step("a hidden transition numbered another way: the same masses stay hidden", lambda: session(8893, hidden_renumbered))
+step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
 step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))

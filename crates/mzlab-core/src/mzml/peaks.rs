@@ -264,7 +264,7 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
                 .collect(),
         )
     };
-    let damaged = !sani || rt_bad;
+    let damaged = !sani || rt_bad || s.odd;
     let mobility = (mob.is_some() || s.mobility_scan.is_some()).then_some(Mobility {
         index: s.index,
         values: mob,

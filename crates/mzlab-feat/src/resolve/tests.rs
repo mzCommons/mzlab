@@ -81,6 +81,20 @@ fn separated_ions_become_two_rows() {
 }
 
 #[test]
+fn a_small_ion_beside_a_large_one_is_cut_whatever_the_shape() {
+    // a twentieth of the large one: the shape of the whole row stays good
+    let y = two(25.0, 50.0, 4.0);
+    let (mut f, rt) = row(&y);
+    f.shape[0] = 0.99;
+    let mut out = Found::default();
+    let (p, q) = (Params::default(), QParams::default());
+    let rp = ResolveParams::default();
+    look(&f, 0, f.shape[0], &rt, &y, 0, &p, &q, &rp, &mut out).unwrap();
+    assert_eq!(out.pieces.len(), 2);
+    assert!((out.pieces[1].1.apex[0] as i64 - 65).abs() <= 1);
+}
+
+#[test]
 fn apexes_closer_than_the_limit_stay_one() {
     // 3 scans = 0.03 min apart with a deep valley: not two ions
     let f = run(&two(3.0, 900.0, 0.7));
@@ -89,10 +103,22 @@ fn apexes_closer_than_the_limit_stay_one() {
 
 #[test]
 fn shallow_valley_is_a_possible_mixture() {
-    // two maxima 0.16 min apart whose valley stays above half of the lower one
-    let f = run(&two(16.0, 950.0, 5.0));
+    // two maxima 0.13 min apart whose valley stays above 0.8 of the lower one
+    let f = run(&two(13.0, 950.0, 5.0));
     assert!(f.pieces.is_empty());
     assert_eq!(f.multi.len(), 1);
+}
+
+#[test]
+fn a_clear_shallow_valley_parts_two_ions_and_a_ripple_does_not() {
+    // the valley is between 0.5 and 0.8 of the small one
+    let y = two(15.0, 330.0, 4.0);
+    assert_eq!(run(&y).pieces.len(), 2);
+    // the same trace with a scatter of the size of the dip
+    let noisy: Vec<f64> = (0..y.len())
+        .map(|i| y[i] + [40.0, -40.0, 0.0][i * i % 7 % 3])
+        .collect();
+    assert!(run(&noisy).pieces.is_empty());
 }
 
 #[test]

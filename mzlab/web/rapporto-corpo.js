@@ -15,7 +15,7 @@ const RAPPORTO_CORPO = (() => {
 
   async function fileInfo(f) {
     try { const j = await J(`api/fileinfo?k=${f.k}`); return { name: f.file, instrument: j.instrument || "", serial: j.serial || "", components: j.components || [], analyzers: j.analyzers || [], software: j.software || [],
-      conversion: j.conversion || [], start: j.start || "", scans: j.scans, levels: j.levels || {}, rt: j.rt || [], filtri: Object.keys(j.filters || {}).length ? j.filters : undefined, mz: j.mz_range || undefined }; }
+      conversion: j.conversion || [], start: j.start || "", scans: j.scans, levels: j.levels || {}, rt: j.scans || f.rt_max == null ? j.rt || [] : [f.rt_min, f.rt_max].map(v => +v.toFixed(3)), filtri: Object.keys(j.filters || {}).length ? j.filters : undefined, mz: j.mz_range || undefined }; }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); return { name: f.file, error: String(e && e.message || e) }; }
   }
   const slim = r => ({ mz: r.mz, rt: r.rt, rt_window: r.win, tolerance: r.tol, unit: r.unit, median_area: r.median_area, rt_drift_per_file: r.rt_drift_per_file, area_drift_per_file: r.area_drift_per_file,
@@ -52,8 +52,8 @@ const RAPPORTO_CORPO = (() => {
   // ---------------------------------------------------------------- HTML (standalone, printable)
   const CSS = `:root{--bg:#fff;--ink:#1d2127;--muted:#5a6270;--line:#d4d8de;--accent:#3b4350}@media (prefers-color-scheme:dark){:root{--bg:#14171b;--ink:#e4e7eb;--muted:#98a2b0;--line:#323944;--accent:#cdd3dc}}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:980px;margin:0 auto;padding:16px}h1{font-size:calc(22px*var(--tz,1))}h2{font-size:calc(17px*var(--tz,1));border-bottom:2px solid var(--accent);padding-bottom:3px;margin-top:26px;color:var(--accent)}h3{font-size:calc(14px*var(--tz,1));margin:14px 0 4px}
-table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}td.n{text-align:right;font-variant-numeric:tabular-nums}.m{color:var(--muted)}code,pre{font:11px/1.35 ui-monospace,monospace;word-break:break-all;white-space:pre-wrap}
-@media print{body{max-width:none;padding:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}`;
+table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}td{overflow-wrap:anywhere;min-width:4em}td.n{text-align:right;font-variant-numeric:tabular-nums}.m{color:var(--muted)}code,pre{font:11px/1.35 ui-monospace,monospace;word-break:break-all;white-space:pre-wrap}
+@media print{:root{--bg:#fff;--ink:#1d2127;--muted:#5a6270;--line:#d4d8de;--accent:#3b4350}body{max-width:none;padding:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}`;
   const num = (v, d = 2) => I18N.sci(v, d);
   const tab = (head, rows) => `<table><thead><tr>${head.map(h => `<th scope="col">${eh(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td${typeof c === "number" ? ' class="n"' : ""}>${eh(typeof c === "number" ? num(c, 3) : c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const roleTxt = r => (window.QAQC ? QAQC.roleName(r) : r);
@@ -65,7 +65,7 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
     let h = `<!doctype html><html lang="${eh(rep.language || "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${eh(t("rep.title"))}</title><style>${CSS}</style></head><body>`;
     h += `<h1>${eh(t("rep.title"))}</h1><p class="m">${eh(t("rep.sub", { name: P.name || "", ver: P.version || "", commit: P.commit || "", date: (rep.created || "").slice(0, 19).replace("T", " ") }))}</p><p class="m">${eh(t(qaOn ? "rep.note" : "rep.note.plain"))}</p>`;
     h += `<h2>1. ${eh(t("rep.s1"))}</h2><p>${eh(t("rep.s1.sum", { n: D.n_files, s: D.roles.sample, b: D.roles.blank, q: D.roles.qc, st: D.roles.standard, d: D.roles.dark }))}</p>`;
-    h += tab([t("qaqc.col.file"), t("qaqc.col.type"), t("rep.size"), t("rep.time"), "SHA-256"], D.files.map(f => [f.name, roleTxt(f.role), f.size, f.time == null ? "–" : String(f.time), `<${f.sha256}>`].map((c, i) => (i === 4 ? String(c).slice(1, -1) : c))));
+    h += tab([t("qaqc.col.file"), t("qaqc.col.type"), t("rep.size"), t("rep.time"), "SHA-256"], D.files.map(f => [f.name, roleTxt(f.role), f.size ? String(f.size) : "–", f.time == null ? "–" : String(f.time), `<${f.sha256}>`].map((c, i) => (i === 4 ? String(c).slice(1, -1) : c))));
     h += `<h2>2. ${eh(t("rep.s2"))}</h2><p class="m">${eh(t("rep.s2.note"))}</p>`;
     h += tab([t("qaqc.col.file"), t("rep.instr"), t("rep.analyzers"), t("rep.software"), t("rep.start"), t("rep.scans"), "RT (min)"], A.map(a => [a.name, a.error || [a.instrument, a.serial].filter(Boolean).join(" · "), (a.analyzers || []).join(", "), (a.software || []).join(", "), a.start || "–", a.scans == null ? "–" : String(a.scans), a.rt && a.rt.length ? a.rt.join(" – ") : "–"]));
     h += `<h2>3. ${eh(t("rep.s3"))}</h2><p>${eh(t("rep.s3.prog", { name: P.name || "", ver: P.version || "", commit: P.commit || "" }))}</p><h3>${eh(t("rep.params"))}</h3>${tab([t("rep.param"), t("rep.value")], kv(X.parameters).filter(r => r[0] !== "qaqc"))}`;

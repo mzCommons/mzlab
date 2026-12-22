@@ -6,7 +6,7 @@
 const W_MAX: usize = 8;
 
 /// How one record is laid out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) struct Shape {
     /// Bytes of the header.
     pub head: usize,
@@ -36,15 +36,43 @@ fn validate(r: &[u8], f: Shape) -> Option<Shape> {
     ok.then_some(f)
 }
 
-/// The layout of a `.qgd` record: `kind` (the width of the intensity, +100 for MRM) and the point count sit at `ko` (20 in the files with a 32-bit index, 24 in the others).
+/// The bytes of the header of a `.qgd` record.
+const GC_HEAD: usize = 32;
+/// The two places of `kind` in a `.qgd` record: a full scan has it at 20, SIM and MRM at 24. The other place is zero.
+const GC_SCAN: usize = 20;
+const GC_SIM: usize = 24;
+
+/// Where `kind` sits in this `.qgd` record. One file can hold both (a Scan/SIM method writes a scan and a SIM record in turn), so each record is asked.
+pub(super) fn gc_place(r: &[u8]) -> usize {
+    match u16_at(r, GC_SCAN) {
+        Some(k) if k != 0 => GC_SCAN,
+        _ => GC_SIM,
+    }
+}
+
+/// A SIM (or MRM) record of a `.qgd`, told by the place of its `kind`.
+pub(super) fn gc_is_sim(r: &[u8]) -> bool {
+    gc_place(r) == GC_SIM
+}
+
+/// (bytes of an intensity, MRM) from the `kind` of a `.qgd` record: the width, +100 for MRM; the width 1 stands for 4 bytes.
+fn gc_kind(kind: usize) -> (usize, bool) {
+    let mrm = kind >= 100;
+    match if mrm { kind - 100 } else { kind } {
+        1 => (4, mrm),
+        w => (w, mrm),
+    }
+}
+
+/// The layout of a `.qgd` record: `kind` and the point count sit at `ko` (`gc_place`).
 pub(super) fn gc_shape(r: &[u8], ko: usize) -> Option<Shape> {
     let (kind, npk) = (usize::from(u16_at(r, ko)?), usize::from(u16_at(r, ko + 2)?));
-    let mrm = kind >= 100;
+    let (w, mrm) = gc_kind(kind);
     validate(
         r,
         Shape {
-            head: 32,
-            w: if mrm { kind - 100 } else { kind },
+            head: GC_HEAD,
+            w,
             npk,
             mrm,
             ev: 0,
@@ -52,13 +80,46 @@ pub(super) fn gc_shape(r: &[u8], ko: usize) -> Option<Shape> {
     )
 }
 
-/// The layout of a record of `Mass Raw Data`: event at 8, width of the intensity at 52, point count at 54, points from 64.
+/// The bytes of an intensity of a record of `Mass Raw Data` from its code at 52: 2 and 3 are the width itself, 1 stands for 4 bytes (the scans too
+/// intense for 3).
+fn lc_width(r: &[u8]) -> Option<usize> {
+    u16_at(r, 52).map(|w| if w == 1 { 4 } else { usize::from(w) })
+}
+
+/// The flags of a record of `Mass Raw Data` at byte 44: negative polarity and profile data.
+const LC_NEGATIVE: u8 = 0x04;
+const LC_PROFILE: u8 = 0x10;
+/// The bit every flag byte seen has; without it the byte is not the one described here and the polarity is not said.
+const LC_KNOWN: u8 = 0x40;
+
+/// The polarity of a record of `Mass Raw Data` (+1, -1, 0 when its flags are not the known ones).
+pub(super) fn lc_polarity(r: &[u8]) -> i8 {
+    match r.get(44) {
+        Some(b) if b & LC_KNOWN == 0 => 0,
+        Some(b) if b & LC_NEGATIVE != 0 => -1,
+        Some(_) => 1,
+        None => 0,
+    }
+}
+
+/// A profile scan of `Mass Raw Data`: no points, a stream of `u16` samples after the head whose length in bytes is the `u32` at 60. The record does not
+/// say the m/z of the first sample, so it is counted and not read.
+pub(super) fn is_profile(r: &[u8]) -> bool {
+    let len = r.get(60..64).and_then(|b| b.try_into().ok());
+    r.get(44).is_some_and(|b| b & LC_PROFILE != 0)
+        && len.is_some_and(|b| {
+            let n = u32::from_le_bytes(b) as usize;
+            n > 0 && n.is_multiple_of(2) && n.checked_add(64) == Some(r.len())
+        })
+}
+
+/// The layout of a record of `Mass Raw Data`: event at 8, code of the width of the intensity at 52, point count at 54, points from 64.
 pub(super) fn lc_shape(r: &[u8]) -> Option<Shape> {
     validate(
         r,
         Shape {
             head: 64,
-            w: usize::from(u16_at(r, 52)?),
+            w: lc_width(r)?,
             npk: usize::from(u16_at(r, 54)?),
             mrm: false,
             ev: u16_at(r, 8)?,
@@ -79,6 +140,10 @@ pub(super) fn point(r: &[u8], f: &Shape, j: usize) -> (u16, Option<u16>, u64) {
     for (i, b) in r.get(y0..y0 + f.w).unwrap_or(&[]).iter().enumerate() {
         y |= u64::from(*b) << (8 * i);
     }
+    // the top bit of a 4-byte intensity is a mark, not counts: without it the points add up to the TIC and equal msconvert
+    if f.w == 4 {
+        y &= 0x7FFF_FFFF;
+    }
     (a, q3, y)
 }
 
@@ -97,20 +162,10 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
     let (head, w, npk, mrm) = match gc {
         Some(ko) => {
             let kind = usize::from(u16_at(r, ko)?);
-            let mrm = kind >= 100;
-            (
-                32,
-                if mrm { kind - 100 } else { kind },
-                usize::from(u16_at(r, ko + 2)?),
-                mrm,
-            )
+            let (w, mrm) = gc_kind(kind);
+            (GC_HEAD, w, usize::from(u16_at(r, ko + 2)?), mrm)
         }
-        None => (
-            64,
-            usize::from(u16_at(r, 52)?),
-            usize::from(u16_at(r, 54)?),
-            false,
-        ),
+        None => (64, lc_width(r)?, usize::from(u16_at(r, 54)?), false),
     };
     let f = Shape {
         head,
@@ -123,33 +178,24 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
 }
 
 /// Where the records start when `Spectrum Index` is lost (a copy cut short): walks the raw stream record by record, each as long as its head says, and stops at the first one that is not
-/// whole. Returns the start of every whole record (at most `n`) and the end of the last. For a `.qgd` the place of `kind` (20 or 24) is the one that walks further.
+/// whole. Returns the start of every whole record (at most `n`) and the end of the last.
 pub(super) fn rebuild(raw: &[u8], gc: bool, n: usize) -> Vec<u64> {
-    let walk = |ko: Option<usize>| {
-        let (mut at, mut v) = (0usize, Vec::new());
-        while v.len() < n {
-            let Some(len) = raw.get(at..).and_then(|r| own_len(r, ko)) else {
-                break;
-            };
-            if at + len > raw.len() {
-                break;
-            }
-            v.push(at as u64);
-            at += len;
+    let (mut at, mut v) = (0usize, Vec::new());
+    while v.len() < n {
+        let Some(len) = raw
+            .get(at..)
+            .and_then(|r| own_len(r, gc.then(|| gc_place(r))))
+        else {
+            break;
+        };
+        if at + len > raw.len() {
+            break;
         }
         v.push(at as u64);
-        v
-    };
-    if gc {
-        let (a, b) = (walk(Some(20)), walk(Some(24)));
-        if b.len() > a.len() {
-            b
-        } else {
-            a
-        }
-    } else {
-        walk(None)
+        at += len;
     }
+    v.push(at as u64);
+    v
 }
 
 /// The offsets of `Spectrum Index`: `n` 32-bit values, or 2 bytes and `n` 64-bit values (newer `.qgd`).
@@ -173,36 +219,5 @@ pub(super) fn offset(idx: &[u8], n: usize) -> Option<Vec<u64>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn gc_and_lc_records() {
-        let mut r = vec![0u8; 32];
-        r[20..22].copy_from_slice(&2u16.to_le_bytes());
-        r[22..24].copy_from_slice(&2u16.to_le_bytes());
-        for (mz, y) in [(2000u16, 7u16), (2100, 9)] {
-            r.extend_from_slice(&mz.to_le_bytes());
-            r.extend_from_slice(&y.to_le_bytes());
-        }
-        let f = gc_shape(&r, 20).expect("gc record");
-        assert_eq!((f.w, f.npk, f.mrm), (2, 2, false));
-        assert_eq!(point(&r, &f, 1), (2100, None, 9));
-        assert!(gc_shape(&r[..r.len() - 1], 20).is_none());
-        assert_eq!(offset(&[1, 0, 0, 0, 5, 0, 0, 0], 2), Some(vec![1, 5]));
-        assert_eq!(offset(&[0; 7], 2), None);
-        // the same two records walked with no index; a tail that is not whole ends the walk
-        let mut raw = r.clone();
-        raw.extend_from_slice(&r);
-        assert_eq!(
-            rebuild(&raw, true, 5),
-            vec![0, r.len() as u64, raw.len() as u64]
-        );
-        assert_eq!(
-            rebuild(&raw[..raw.len() - 1], true, 5),
-            vec![0, r.len() as u64]
-        );
-        assert_eq!(rebuild(&raw, true, 1), vec![0, r.len() as u64]);
-        assert_eq!(rebuild(&[0xFF; 100], true, 5), vec![0]);
-    }
-}
+#[path = "rec_tests.rs"]
+mod tests;

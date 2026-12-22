@@ -28,6 +28,9 @@ impl std::fmt::Debug for Params {
         if self.grid_touch != crate::axis::LR_TOUCH {
             d.field("grid_touch", &self.grid_touch);
         }
+        if self.mz_scale != 1.0 {
+            d.field("mz_scale", &self.mz_scale);
+        }
         if self.min_snr != 0.0 {
             d.field("min_snr", &self.min_snr);
         }

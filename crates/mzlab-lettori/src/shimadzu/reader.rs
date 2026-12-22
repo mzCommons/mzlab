@@ -9,7 +9,7 @@ use mzlab_core::readers::{
 };
 
 use super::load::Fam;
-use super::{meta, rec, refusal, ShimadzuReader, F32_EXACT};
+use super::{meta, mrm, rec, refusal, ShimadzuReader, F32_EXACT};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -29,7 +29,10 @@ impl Reader for ShimadzuReader {
         Ok(match (bad, n) {
             (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
-            (_, 0) => Losses::of(all, all.saturating_sub(bad), cause).in_cycles(),
+            // the records of a triple quadrupole are MRM cycles, some of them scans
+            (_, n) if n == 0 || self.fam == Fam::Tlm => {
+                Losses::of(all, all.saturating_sub(bad), cause).in_cycles()
+            }
             _ => Losses::of(n + bad, n, cause),
         })
     }
@@ -74,14 +77,21 @@ impl Reader for ShimadzuReader {
             .raw
             .get(a..a + n)
             .ok_or_else(|| refusal("scan outside the raw stream"))?;
-        let pts = ascending(
-            (0..f.npk)
-                .map(|j| {
-                    let (mz, _, y) = rec::point(r, &f, j);
-                    (f64::from(mz) / 20.0, y)
-                })
-                .collect(),
-        );
+        let product = self.d.products.get(k);
+        let pts = match product {
+            Some(p) => {
+                let r = mrm::record(&self.d.raw, a);
+                p.points(&r.ok_or_else(|| refusal("scan outside the raw stream"))?)
+            }
+            None => ascending(
+                (0..f.npk)
+                    .map(|j| {
+                        let (mz, _, y) = rec::point(r, &f, j);
+                        (f64::from(mz) / 20.0, y)
+                    })
+                    .collect(),
+            ),
+        };
         let wide = pts
             .iter()
             .any(|p| p.1 > F32_EXACT)
@@ -92,9 +102,9 @@ impl Reader for ShimadzuReader {
             level: v.livello,
             rt: v.rt,
             polarity: v.polarita,
-            profile: false,
+            profile: product.is_some(),
             filter: v.filtro.clone(),
-            precursor: None,
+            precursor: v.precursore,
             mz: pts.iter().map(|p| p.0).collect(),
             intensity: pts.iter().map(|p| p.1 as f32).collect(),
             wide,
@@ -123,6 +133,9 @@ impl Reader for ShimadzuReader {
         if self.fam == Fam::Lc {
             out.push(field("event", (usize::from(f.ev) + 1).to_string()));
         }
+        if let Some(p) = self.d.products.get(k) {
+            out.push(field("event", p.event.to_string()));
+        }
         Ok(out)
     }
 
@@ -147,7 +160,7 @@ impl Reader for ShimadzuReader {
             .iter()
             .find(|h| h.id == id)
             .cloned()
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
     }
 
     fn method(&mut self, c: usize) -> Result<String> {
@@ -169,44 +182,18 @@ impl Reader for ShimadzuReader {
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         SpectrumExtra {
             sim: s.filter.contains("SIM"),
+            window: self.d.products.get(s.index).map(|p| p.window()),
             ..SpectrumExtra::default()
         }
     }
 }
 
-/// The points of a scan in ascending m/z. Some acquisitions store them out of order and every reader of the output expects them ascending:
-/// such a scan is sorted (points of equal m/z keep the order of the file), any other is returned as it is.
+/// The points of a scan in ascending m/z (`order`): a scan stored out of order is sorted, any other is returned as it is.
 fn ascending(pts: Vec<(f64, u64)>) -> Vec<(f64, u64)> {
-    if !pts.windows(2).any(|w| w[1].0 < w[0].0) {
-        return pts;
+    match crate::order::ascending(pts.len(), &|i| pts[i].0) {
+        Some(ix) => ix.into_iter().map(|i| pts[i]).collect(),
+        None => pts,
     }
-    // by m/z, then by place in the file: a total order, so this heap sort gives what a stable sort would; the sort of the standard library
-    // would add 14 KB to the module of the site
-    let after = |a: usize, b: usize| pts[a].0.total_cmp(&pts[b].0).then(a.cmp(&b)).is_gt();
-    let sift = |ix: &mut [usize], mut root: usize, end: usize| loop {
-        let mut child = 2 * root + 1;
-        if child >= end {
-            break;
-        }
-        if child + 1 < end && after(ix[child + 1], ix[child]) {
-            child += 1;
-        }
-        if !after(ix[child], ix[root]) {
-            break;
-        }
-        ix.swap(root, child);
-        root = child;
-    };
-    let n = pts.len();
-    let mut ix: Vec<usize> = (0..n).collect();
-    for start in (0..n / 2).rev() {
-        sift(&mut ix, start, n);
-    }
-    for end in (1..n).rev() {
-        ix.swap(0, end);
-        sift(&mut ix, 0, end);
-    }
-    ix.into_iter().map(|i| pts[i]).collect()
 }
 
 #[cfg(test)]

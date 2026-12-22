@@ -9,6 +9,7 @@
     "schema": {"const": "flowbatch/1"},
     "code": {"type": "integer", "description": "the exit code: 0 every group complete, 1 a file or a group failed, 3 a plan fails the check, 9 time limit"},
     "preset": {"type": "string"},
+    "tp": {"type": "object", "description": "Only with --tp: how the molecule was read. found (one record), formula (no structure), ambiguous (several records, the user chooses), unknown or impossible; the last three leave the TP chain out", "required": ["state"], "properties": {"state": {"enum": ["found", "formula", "ambiguous", "unknown", "impossible"]}, "name": {"type": "string"}, "id": {"type": "string"}, "formula": {"type": "string"}, "structure": {"type": "boolean"}, "reason": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "formula": {"type": "string"}}}}}},
     "groups": {
       "type": "array",
       "items": {
@@ -18,6 +19,7 @@
           "group": {"type": "string"},
           "preset": {"enum": ["q1", "mrm", "hrms", "dia"]},
           "reason": {"type": "string"},
+          "tp": {"type": "object", "description": "Only with --tp: what the TP option does in this group", "required": ["status", "adduct", "expected_mz", "kinetics", "steps"], "properties": {"status": {"enum": ["planned", "weak", "not_acquired", "no_parent", "polarity"]}, "adduct": {"type": "string"}, "expected_mz": {"type": ["number", "null"]}, "kinetics": {"enum": ["off", "needs_confirmation", "no_times", "ready"]}, "steps": {"type": "array", "items": {"type": "string"}}}},
           "state": {"enum": ["planned", "complete", "partial", "failed", "stopped", "invalid"]},
           "files": {
             "type": "array",
@@ -67,7 +69,7 @@
               "align": {"type": ["object", "null"], "description": "the memory the alignment asked for and the way it took (memory, slabs, refused); null before the run, the detections are not known yet", "properties": {"mb": {"type": "number"}, "via": {"type": "string"}}}
             }
           },
-          "problem": {"type": "object", "description": "why the group as a whole failed", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}},
+          "problem": {"type": "object", "description": "why the group as a whole failed; in a `partial` group on the site, the step this browser leaves to a computer (`err.flow.unavailable`)", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}},
           "retry": {
             "type": "object",
             "description": "what running the same command again does for the files that failed",
