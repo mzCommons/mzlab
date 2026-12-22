@@ -1,4 +1,35 @@
 {
+  "APP-INSTALL-OFFLINE": {
+    "branch": "claude/windows-offline-installer",
+    "created": 1797904208,
+    "expires": 1797918608,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/release.yml",
+      "DOWNLOAD.md",
+      "crates/mzlab-desktop/linux/main.desktop",
+      "crates/mzlab-desktop/linux/mzlab-mime.xml",
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/src/assoc_os.rs",
+      "crates/mzlab-desktop/src/open.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tests/assoc.rs",
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "crates/mzlab-desktop/windows/offline.json",
+      "docs/agenti/desktop-default-app.md",
+      "docs/agenti/rust-desktop-recent.md",
+      "docs/users/desktop.md",
+      "tests/test_deb_cli.py",
+      "tests/test_installer_check.py",
+      "tests/test_note_release.py",
+      "tests/test_nsis_associations.py",
+      "tools/note_release.py"
+    ],
+    "seen": 1797904208
+  },
   "APP-REOPEN-WORK": {
     "branch": "claude/app-reopen-work",
     "checkout": "69b14d977722486db34ba805c09c3d32",
