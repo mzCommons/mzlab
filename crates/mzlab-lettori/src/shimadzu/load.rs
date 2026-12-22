@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::labmethods::shimadzu_method;
+use mzlab_core::labmethods::shimadzu_transitions;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, ScanEntry};
@@ -143,7 +143,7 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
     }
     if fam == Fam::Tlm && !srm.series.is_empty() {
         // a run whose method cannot be read keeps its channels, told by their masses alone
-        if let Ok(m) = shimadzu_method("", ole) {
+        if let Some(m) = shimadzu_transitions(ole) {
             srm.name(&m);
         }
     }
