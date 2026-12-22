@@ -174,6 +174,15 @@ def test_kinetics_parent_ion_and_product():
     assert m["formation_decay"]["t_max"] > 5
 
 
+def test_a_late_series_counts_from_its_first_time():
+    """k1 * start is over e^700: A at time 0 has no number and exp(-k1 t) is 0 in a double (#6943)."""
+    dt = np.array([0, 5, 10, 20, 60.0])
+    y = 0.6 / (0.2 - 0.6) * (np.exp(-0.6 * dt) - np.exp(-0.2 * dt))
+    d, c = f.fit_decay(1440 + dt, np.exp(-0.6 * dt), 8), f.fit_consecutive(1440 + dt, y, 0.6, 8)
+    assert d["t_zero"] == c["t_zero"] == 1440 and abs(d["A"] - 1) < 1e-3
+    assert abs(c["k2"] / 0.2 - 1) < 0.02 and "t_zero" not in f.fit_consecutive(dt, y, 0.6, 8)
+
+
 def test_kinetics_few_points_warns_and_does_not_crash():
     r = f.kinetics([0, 10, 30], [1, 0.5, 0.1], [1, 0.4, 0.2])
     assert r["warnings"] and r["n"] == 3

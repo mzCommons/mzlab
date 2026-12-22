@@ -109,25 +109,53 @@ fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &mut dyn F
         .collect()
 }
 
+/// `k t` of the first time from which time 0 cannot be the start of the reaction: ln(1e10), a parent already ten decades down at its first point.
+const LATE: f64 = 23.025850929940457;
+
+/// The time the curve of a series counts from: 0, or the first time `start` when `k start` passes `LATE` (what was there at 0 has no meaning then, and
+/// overflows a double at last). A fit that does not count from 0 says so in `t_zero`.
+fn zero_of(start: f64, k: f64) -> f64 {
+    if k * start > LATE {
+        start
+    } else {
+        0.0
+    }
+}
+
+fn earliest(t: &[f64]) -> f64 {
+    t.iter().copied().fold(f64::INFINITY, f64::min)
+}
+
+/// `o` with `t_zero` when the curve does not count from 0.
+fn with_zero(o: Obj, zero: f64) -> Obj {
+    if zero > 0.0 {
+        o.n("t_zero", zero)
+    } else {
+        o
+    }
+}
+
 /// First-order decay `y = A exp(-k t)`, `k >= 0`, with residual-bootstrap 95% interval of `k`.
-/// The curve is solved from the first time on (`exp(-k t)` of a series that starts late is 0 in a double) and `A` is taken back to time 0.
+/// The curve is solved from the first time on (`exp(-k t)` of a series that starts late is 0 in a double) and `A` is taken back to time 0, or given at
+/// the first time (`t_zero`, see `zero_of`).
 pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
-    let start = t.iter().copied().fold(f64::INFINITY, f64::min);
+    let start = earliest(t);
     let from_start: Vec<f64> = t.iter().map(|x| x - start).collect();
     let t = from_start.as_slice();
     let (first, mut wk) = (decay_grid(t), Work::default());
     let (a, k, sse) = solve_decay(t, y, &first, &mut wk);
     let fit: Vec<f64> = t.iter().map(|x| a * libm::exp(-k * x)).collect();
     let ks = bootstrap(y, &fit, n_boot, seed, &mut |yb| solve_decay(t, yb, &first, &mut wk).1);
-    Obj::new()
-        .n("A", a * libm::exp(k * start))
+    let zero = zero_of(start, k);
+    let o = Obj::new()
+        .n("A", a * libm::exp(k * (start - zero)))
         .n("k", k)
         .n("sse", sse)
         .n("half_life", if k > 0.0 { std::f64::consts::LN_2 / k } else { f64::INFINITY })
         .i("n", t.len() as i64)
         .b("reliable", t.len() >= 5)
-        .put("k_ci", floats(&[percentile(&ks, 2.5), percentile(&ks, 97.5)]))
-        .done()
+        .put("k_ci", floats(&[percentile(&ks, 2.5), percentile(&ks, 97.5)]));
+    with_zero(o, zero).done()
 }
 
 /// `k1 / (k2 - k1) (e^{-k1 t} - e^{-k2 t})` (the limit `k1 t e^{-k1 t}` when `k2 ~ k1`), written over `e`.
@@ -146,7 +174,11 @@ fn solve_consecutive(t: &[f64], k1: f64, k2s: &[f64], yy: &[f64], wk: &mut Work)
 }
 
 /// Formation-decay of an intermediate B in A -> B -> C with `k1` known (the decay of the parent), scale and `k2` free.
+/// A series that starts too late for `k1` counts from its first time (`t_zero`, see `zero_of`): from 0 every `exp(-k1 t)` is 0 or noise.
 pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) -> (Obj, f64) {
+    let zero = zero_of(earliest(t), k1);
+    let from_zero: Vec<f64> = t.iter().map(|x| x - zero).collect();
+    let t = from_zero.as_slice();
     let k2s = rate_grid(t, 500);
     let mut wk = Work::default();
     let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y, &mut wk);
@@ -161,8 +193,8 @@ pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) 
         .n("sse", sse)
         .put("k2_ci", floats(&[percentile(&kk, 2.5), percentile(&kk, 97.5)]))
         .i("n", t.len() as i64)
-        .n("t_max", t_max);
-    (o, sse)
+        .n("t_max", zero + t_max);
+    (with_zero(o, zero), sse)
 }
 
 fn aicc(sse: f64, n: usize, k: usize) -> f64 {
@@ -216,17 +248,15 @@ pub fn kinetics(times: &[f64], parent_area: &[f64], ion_area: &[f64]) -> Value {
     let sse = sum_sq(x.iter().zip(&p).map(|(a, b)| a - c * b));
     let mut models = Obj::new().put("tracks_parent", Obj::new().n("c", c).n("sse", sse).i("n_par", 1).n("aicc", aicc(sse, n, 1)).done());
     let de = fit_decay(&t, &x, 120, 0);
-    models = models.put(
-        "decay",
-        Obj::new()
+    let decay = Obj::new()
             .n("A", get(&de, "A"))
             .n("k", get(&de, "k"))
             .put("k_ci", de.get("k_ci").cloned().unwrap_or(Value::Null))
             .n("sse", get(&de, "sse"))
             .i("n_par", 2)
-            .n("aicc", aicc(get(&de, "sse"), n, 2))
-            .done(),
-    );
+            .n("aicc", aicc(get(&de, "sse"), n, 2));
+    let zero = de.get("t_zero").and_then(Value::f64).unwrap_or(0.0);
+    models = models.put("decay", with_zero(decay, zero).done());
     if k1 > 0.0 {
         let (fc, sse) = fit_consecutive(&t, &x, k1, 300, 0);
         models = models.put("formation_decay", fc.i("n_par", 2).n("aicc", aicc(sse, n, 2)).done());

@@ -197,3 +197,27 @@ fn a_series_that_starts_late_has_the_rate_of_the_same_series_from_zero() {
     let f = fit_decay(&t, &first_order(&t, 0.3), 20, 0);
     assert!((get(&f, "k") / 0.3 - 1.0).abs() < 1e-3, "{}", get(&f, "k"));
 }
+
+/// k1 = 0.6 from 1440 min: `A` at time 0 was e^864 (null in JSON) and the product, fitted on underflowed exponentials, had k2 0.028.
+#[test]
+fn a_late_series_counts_from_its_first_time_and_says_so() {
+    let t = [1440.0, 1445.0, 1450.0, 1460.0, 1500.0];
+    let f = fit_decay(&t, &first_order(&t, 0.6), 20, 0);
+    assert!((get(&f, "A") / 1e5 - 1.0).abs() < 1e-3, "{}", get(&f, "A"));
+    assert_eq!(get(&f, "t_zero"), 1440.0);
+    let from: Vec<f64> = t.iter().map(|x| x - 1440.0).collect();
+    let mut y = Vec::new();
+    consecutive_shape(&from, 0.6, 0.2, &mut y);
+    let (late, _) = fit_consecutive(&t, &y, 0.6, 8, 0);
+    let (zero, _) = fit_consecutive(&from, &y, 0.6, 8, 0);
+    let (late, zero) = (late.done(), zero.done());
+    assert!((get(&late, "k2") / 0.2 - 1.0).abs() < 0.02);
+    for k in ["s", "k2", "sse"] {
+        assert_eq!(get(&late, k), get(&zero, k), "{k}");
+    }
+    assert_eq!(get(&late, "t_max"), 1440.0 + get(&zero, "t_max"));
+    assert!(zero.get("t_zero").is_none());
+    // a series that starts a little after 0 keeps the clock of its times
+    let f = fit_decay(&[10.0, 20.0, 40.0], &[50.0, 25.0, 6.25], 8, 0);
+    assert!(f.get("t_zero").is_none() && (get(&f, "A") - 100.0).abs() < 0.5);
+}

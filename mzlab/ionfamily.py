@@ -856,10 +856,18 @@ def _rate_grid(t, n: int):
     return np.array(ks)
 
 
+_LATE = math.log(1e10)  # k t of the first time from which time 0 cannot be the start of the reaction
+
+
+def _zero_of(start: float, k: float) -> float:
+    """The time a curve counts from: 0, or the first time when k * start passes _LATE (`t_zero` of the fit)."""
+    return start if k * start > _LATE else 0.0
+
+
 def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
     """First-order decay y = A exp(-k t) (k >= 0) with residual-bootstrap 95% intervals (reported, but with 3-6 points they are
     wide and optimistic: `reliable` is False below 5 points). The curve is solved from the first time on (exp(-k t) of a series
-    that starts late is 0 in a double) and A is taken back to time 0."""
+    that starts late is 0 in a double) and A is taken back to time 0, or given at the first time (`t_zero`, see _zero_of)."""
     t, y = np.asarray(t, float), np.asarray(y, float)
     start = float(t.min())
     t = t - start
@@ -881,7 +889,8 @@ def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
         i = int(np.argmin(S))
         return float(A[i]), float(ks[i]), float(S[i])
     A, k, sse = solve(y)
-    out = {"A": A * math.exp(k * start), "k": k, "sse": sse, "half_life": float(math.log(2) / k) if k > 0 else float("inf"), "n": int(len(t)),
+    zero = _zero_of(start, k)
+    out = {"A": A * math.exp(k * (start - zero)), "k": k, "sse": sse, "half_life": float(math.log(2) / k) if k > 0 else float("inf"), "n": int(len(t)),
            "reliable": bool(len(t) >= 5)}
     res = y - A * np.exp(-k * t)
     rng = np.random.default_rng(seed)
@@ -890,6 +899,8 @@ def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
         yb = A * np.exp(-k * t) + rng.choice(res, len(res), replace=True)
         ks_.append(solve(yb)[1])
     out["k_ci"] = [float(np.percentile(ks_, 2.5)), float(np.percentile(ks_, 97.5))]
+    if zero > 0:
+        out["t_zero"] = zero
     return out
 
 
@@ -908,8 +919,11 @@ def _consecutive_shape(t, k1, k2):
 
 def fit_consecutive(t, y, k1: float, n_boot: int = 300, seed: int = 0) -> dict:
     """Formation-decay of an intermediate B in A -> B -> C: y = s * k1/(k2-k1) (e^{-k1 t} - e^{-k2 t}), k1 known (parent decay),
-    s (scale) and k2 free; grid on k2, closed-form s. Residual bootstrap for the intervals."""
+    s (scale) and k2 free; grid on k2, closed-form s. Residual bootstrap for the intervals. A series that starts too late for k1
+    counts from its first time (`t_zero`, see _zero_of)."""
     t, y = np.asarray(t, float), np.asarray(y, float)
+    zero = _zero_of(float(t.min()), k1)
+    t = t - zero
     k2s = _rate_grid(t, 500)
     def solve(yy):
         G = _consecutive_shape(t, k1, k2s)
@@ -926,7 +940,8 @@ def fit_consecutive(t, y, k1: float, n_boot: int = 300, seed: int = 0) -> dict:
         yb = s * _consecutive_shape(t, k1, k2)[0] + rng.choice(res, len(res), replace=True)
         kk.append(solve(yb)[1])
     return {"s": s, "k2": k2, "sse": sse, "k2_ci": [float(np.percentile(kk, 2.5)), float(np.percentile(kk, 97.5))], "n": int(len(t)),
-            "t_max": float(math.log(k2 / k1) / (k2 - k1)) if k2 > 0 and abs(k2 - k1) > 1e-9 else float(1 / k1)}
+            "t_max": zero + (float(math.log(k2 / k1) / (k2 - k1)) if k2 > 0 and abs(k2 - k1) > 1e-9 else float(1 / k1)),
+            **({"t_zero": zero} if zero > 0 else {})}
 
 
 def _aicc(sse, n, k):
@@ -973,7 +988,8 @@ def kinetics(times, parent_area, ion_area, labels=None) -> dict:
     sse = float(((X - c * P) ** 2).sum())
     models["tracks_parent"] = {"c": c, "sse": sse, "n_par": 1, "aicc": _aicc(sse, n, 1)}
     de = fit_decay(t, X)
-    models["decay"] = {"A": de["A"], "k": de["k"], "k_ci": de["k_ci"], "sse": de["sse"], "n_par": 2, "aicc": _aicc(de["sse"], n, 2)}
+    models["decay"] = {"A": de["A"], "k": de["k"], "k_ci": de["k_ci"], "sse": de["sse"], "n_par": 2, "aicc": _aicc(de["sse"], n, 2),
+                       **({"t_zero": de["t_zero"]} if "t_zero" in de else {})}
     if k1 > 0:
         fc = fit_consecutive(t, X, k1)
         models["formation_decay"] = {**fc, "n_par": 2, "aicc": _aicc(fc["sse"], n, 2)}

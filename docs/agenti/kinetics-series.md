@@ -9,6 +9,7 @@ One step for the three manual jobs of a kinetic campaign: the areas of fixed RT 
 - **UV caveat**: the reference must not react. In a photolysis series the parent decays, so its UV peak is not an injection check; use an internal reference or the parent of a dark control (`uv_rt` picks the apex). A reference that itself trends (|Spearman rho| of its UV area against time >= 0.8, reported as `uv.time_spearman`) gives `warn.flow.kinetics.uvTrend`.
 
 - **Rate grid**: `kinetics::rate_grid` searches k from 0.001/span to 50/span, and on to 5/(shortest interval) when the times are uneven (minutes, then a day). The fit runs on times counted from the first one, `A` is given at time 0.
+- **Late start** (`kinetics::zero_of`): when k x first time is above ln(1e10) = 23, time 0 is not the start of the reaction. The fit and the product fit (with its k1) then count from the first time: key `t_zero` (absent otherwise), `A` is the value there, `t_max` stays on the axis of the times, warning `lateStart`.
 
 ## Formation-decay of a product (opt-in)
 A product forms from the parent and then decays, so a first-order fit is the wrong model. With `products` empty (default) the document is byte-identical to before: no new keys, also none in `params`.
@@ -24,7 +25,7 @@ A product forms from the parent and then decays, so a first-order fit is the wro
 - `files`: file, kind, series, `time_min`, `uv_rt_min`, `uv_area`, `factor`, `uv_off`, `used`, `reason`.
 - `points`: every ion and series point with `area`, `factor`, normalised `value`, `state`, `used`, `reason`.
 - `fits`: `k`, `k_ci`, `half_life`, `A`, `r2`, `n`, `times`, `spearman_time`, `reliable`, `note`.
-- `choices`: every automatic decision with its reason. `warnings`: keys `warn.flow.kinetics.*` (`fewPoints`, `forced`, `missing`, `noDecay`, `notFitted`, `unmatched`, `uvMissing`, `uvOff`, `uvTrend`).
+- `choices`: every automatic decision with its reason. `warnings`: keys `warn.flow.kinetics.*` (`fewPoints`, `forced`, `lateStart`, `missing`, `noDecay`, `notFitted`, `unmatched`, `uvMissing`, `uvOff`, `uvTrend`).
 
 A file whose factor is off by more than `uv_tol` % is flagged and warned, never dropped. Errors: `err.flow.kinetics.{areas,uv,row,param,samples}`, each with its line.
 

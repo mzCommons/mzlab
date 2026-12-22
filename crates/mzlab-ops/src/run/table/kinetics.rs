@@ -288,9 +288,17 @@ fn fit_json(
         .put("r2", r2_of(&y, sse))
         .n("spearman_time", rho)
         .b("reliable", reliable)
-        .put("note", text(note))
-        .done();
-    let flags = [(k <= 0.0, "noDecay"), (!reliable, "fewPoints")];
+        .put("note", text(note));
+    let zero = f.get("t_zero").and_then(Value::f64);
+    let o = match zero {
+        Some(z) => o.n("t_zero", z).done(),
+        None => o.done(),
+    };
+    let flags = [
+        (k <= 0.0, "noDecay"),
+        (!reliable, "fewPoints"),
+        (zero.is_some(), "lateStart"),
+    ];
     (o, flags.iter().filter(|c| c.0).map(|c| c.1).collect())
 }
 
@@ -435,6 +443,7 @@ fn warn_keys(
         ("warn.flow.kinetics.fewPoints", flags.contains(&"fewPoints")),
         ("warn.flow.kinetics.notFitted", flags.contains(&"notFitted")),
         ("warn.flow.kinetics.noDecay", flags.contains(&"noDecay")),
+        ("warn.flow.kinetics.lateStart", flags.contains(&"lateStart")),
         ("warn.flow.kinetics.unmatched", unmatched),
         (
             "warn.flow.kinetics.uvMissing",
