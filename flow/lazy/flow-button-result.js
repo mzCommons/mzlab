@@ -78,7 +78,7 @@
     tab(I18N.t("flow.start.all"), () => true);
     tab(I18N.t("flow.start.highlighted"), r => !!r.highlighted);
     tab(I18N.t("flow.start.to.check"), r => !!r.to_check || !!checks.get(r.id)?.reason);
-    tab(I18N.t("flow.start.tp"), r => !!r.tp);
+    tab(I18N.t("flow.start.tp"), r => r.tp === "tp");
     draw(doc.rows);
   }
   /** @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */

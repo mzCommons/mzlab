@@ -29,7 +29,7 @@ QTOOLS.flowBoot=async()=>({F,lists:[]});
 TABLE = """
 export default async function init(){}
 export function table_attrib(){
- const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,area:0,alternatives:[],tp:""}));
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,area:0,alternatives:[],tp:id===100?"tp":"none"}));
  return JSON.stringify({schema:"attrib/1",rows,measures:[],review:[]});
 }
 """
@@ -84,6 +84,10 @@ def check(browser, desktop, flag, width, height):
     expect(pg.locator("#flow-running")).to_contain_text("det")
     pg.evaluate("window.finish()")
     expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_text("TP (1)", exact=True).click()
+    expect(modal.locator("tbody tr")).to_have_count(1)
+    expect(modal.locator("tbody tr")).to_contain_text("Signal 100")
+    modal.get_by_text("All (101)", exact=True).click()
     modal.get_by_text("Show more").click()
     expect(modal.locator("tbody tr")).to_have_count(101)
     modal.get_by_text("Signal 0", exact=True).click()
