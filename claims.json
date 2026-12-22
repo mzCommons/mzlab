@@ -44,6 +44,7 @@
   },
   "FIGURE-PNG-TRUTH": {
     "branch": "claude/project-thread-oqvi1n",
+    "checkout": "8c5ccfcfd8e64a0dbfc48600b4d4fdc0",
     "created": 1797905735,
     "expires": 1797934535,
     "lease": 28800,
