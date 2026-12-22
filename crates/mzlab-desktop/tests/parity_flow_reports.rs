@@ -9,6 +9,16 @@ fn reports(state: &State, input: &[u8]) -> String {
     output
 }
 
+fn progress(state: &State) -> serde_json::Value {
+    let Answer::Text(text) = state
+        .rpc("flow/reports", &json!({"op":"progress"}), &[])
+        .unwrap()
+    else {
+        panic!("missing progress");
+    };
+    serde_json::from_str(&text).unwrap()
+}
+
 #[test]
 fn reports_use_the_shared_registry() {
     let state = State::new();
@@ -16,6 +26,13 @@ fn reports_use_the_shared_registry() {
     let expected = mzlab_feat::flow_reports::run(input).unwrap();
     assert_eq!(reports(&state, input), expected);
     assert!(state.rpc("flow/reports", &json!({}), b"bad").is_err());
+    assert_eq!(progress(&state)["running"], false);
+    assert_eq!(progress(&state)["run"], 2);
+    assert!(state
+        .rpc("flow/reports", &json!({"op":"cancel"}), &[])
+        .is_err());
+    assert_eq!(reports(&state, input), expected);
+    assert_eq!(progress(&State::new())["run"], 0);
 }
 
 #[test]
@@ -30,5 +47,10 @@ fn full_and_partial_match_cli() {
             reports(&state, &input).as_bytes() == expected,
             "desktop differs from CLI for {case}"
         );
+        let status = progress(&state);
+        assert_eq!(status["running"], false);
+        assert_eq!(status["cancelled"], false);
+        assert_eq!(status["done"], 12);
+        assert_eq!(status["total"], 12);
     }
 }

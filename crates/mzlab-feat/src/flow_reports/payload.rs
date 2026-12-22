@@ -7,12 +7,30 @@ use mzlab_core::jsonb::{text, write};
 /// Consume the exact JSON from ReportSession.run. Keep the registry and
 /// readiness-only results byte-for-byte stable if no engine produces data.
 pub fn with_payloads(readiness: &str) -> Result<String> {
-    enrich(readiness, report_payload)
+    with_progress(readiness, |_, _| true)
 }
 
+/// Return false to stop. Poll before and after an engine so that a stop
+/// during a calculation discards its result but preserves earlier reports.
+pub fn with_progress(
+    readiness: &str,
+    progress: impl FnMut(usize, usize) -> bool,
+) -> Result<String> {
+    controlled(readiness, report_payload, progress)
+}
+
+#[cfg(test)]
 fn enrich(
     readiness: &str,
+    evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
+) -> Result<String> {
+    controlled(readiness, evaluate, |_, _| true)
+}
+
+fn controlled(
+    readiness: &str,
     mut evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
+    mut progress: impl FnMut(usize, usize) -> bool,
 ) -> Result<String> {
     let mut doc = parse(readiness.as_bytes())?;
     if key(&doc, "schema")? != VERSION {
@@ -34,7 +52,11 @@ fn enrich(
     let inputs = field(&doc, "inputs")?;
     let mut changed = false;
     let mut cancelled = false;
-    for node in &mut nodes {
+    let total = nodes.len();
+    for (done, node) in nodes.iter_mut().enumerate() {
+        if !cancelled && !progress(done, total) {
+            cancelled = true;
+        }
         if node.get("payload").is_some() || node.get("summary").is_some() {
             return Err(bad());
         }
@@ -55,6 +77,12 @@ fn enrich(
             continue;
         }
         let payload = evaluate(&id, inputs, settings);
+        if !progress(done, total) {
+            mark_cancelled(node)?;
+            cancelled = true;
+            changed = true;
+            continue;
+        }
         let Value::Obj(fields) = node else {
             return Err(bad());
         };
@@ -79,6 +107,9 @@ fn enrich(
             }
         }
         changed = true;
+    }
+    if !cancelled {
+        progress(total, total);
     }
     if !changed {
         return Ok(readiness.to_owned());
@@ -147,4 +178,36 @@ fn engine_errors_are_local() {
         "coverage/1"
     );
     assert!(with_payloads(&out).is_err());
+}
+
+#[test]
+fn stop_during_evaluation_discards_only_unfinished_reports() {
+    let input = r#"{"schema":"flow-reports/1","inputs":{"files":[],"rows":[]},"nodes":[
+        {"id":"quality","settings":{},"status":"partial"},
+        {"id":"mixtures","settings":{},"status":"ready"},
+        {"id":"coverage","settings":{},"status":"partial"}
+    ]}"#;
+    let calls = std::cell::Cell::new(0);
+    let result = controlled(
+        input,
+        |_, _, _| {
+            calls.set(calls.get() + 1);
+            parse(b"{}")
+        },
+        |done, total| {
+            assert_eq!(total, 3);
+            assert!(done <= 1);
+            calls.get() < 2
+        },
+    )
+    .unwrap();
+    assert_eq!(calls.get(), 2);
+    let doc = parse(result.as_bytes()).unwrap();
+    let nodes = array(&doc, "nodes").unwrap();
+    assert!(nodes[0].get("payload").is_some());
+    for node in &nodes[1..] {
+        assert_eq!(key(node, "status").unwrap(), "cancelled");
+        assert_eq!(key(node, "reason").unwrap(), "err.flow.cancelled");
+        assert!(node.get("payload").is_none());
+    }
 }
