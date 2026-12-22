@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{compile, Auto, Options};
-use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
-use mzlab_core::json::{self, Value};
+use mzlab_core::flow::auto_tp::{parent_json, Parent};
 
 use super::flow_facts::{library_of, read_all};
+use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
@@ -44,36 +44,6 @@ struct Args {
     dry: bool,
 }
 
-fn tp_mut(o: &mut Options) -> &mut TpRequest {
-    o.tp.get_or_insert_with(TpRequest::default)
-}
-
-/// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.
-fn candidates_of(query: &str) -> Result<Vec<Candidate>, Outcome> {
-    let o = crate::plain::mol_find_cmd::run(vec![query.into(), "--set".into(), "limit=50".into()]);
-    if o.code != 0 {
-        return Err(o);
-    }
-    let doc = json::parse(&o.stdout).map_err(|e| Outcome::fail_error(&e))?;
-    let text = |h: &Value, k: &str| h.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
-    let typed: String = query.chars().filter(|c| !c.is_whitespace()).collect();
-    Ok(doc
-        .get("hits")
-        .map(|h| h.arr())
-        .unwrap_or_default()
-        .iter()
-        .filter(|h| matches!(h.get("score"), Some(Value::Num(n)) if *n == 0.0))
-        .filter(|h| text(h, "formula") != typed)
-        .map(|h| Candidate {
-            id: text(h, "id"),
-            name: text(h, "name"),
-            formula: text(h, "formula"),
-            smiles: text(h, "smiles"),
-            synonyms: vec![query.to_string()],
-        })
-        .collect())
-}
-
 fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     let usage = |m: String| Outcome::fail_error(&Error::new("err.cli.usage").with("message", m));
     let mut a = Args {
@@ -103,18 +73,14 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
             "--preset" => a.opts.preset = value(&mut it)?,
             "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
-            "--tp" => tp_mut(&mut a.opts).query = value(&mut it)?,
-            "--tp-adduct" => tp_mut(&mut a.opts).adduct = value(&mut it)?,
-            "--tp-max" => {
-                let v = value(&mut it)?;
-                tp_mut(&mut a.opts).max_per_generation = v
-                    .parse::<u32>()
-                    .ok()
-                    .filter(|n| (1..=1000).contains(n))
-                    .ok_or_else(|| usage("--tp-max needs a whole number from 1 to 1000".into()))?;
-            }
-            "--tp-confirmed" => tp_mut(&mut a.opts).roles_confirmed = true,
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
+            f if f.starts_with("--tp") => {
+                let word = || it.next().ok_or_else(|| format!("{f} needs a value"));
+                match tp_args::flag(&mut a.opts, f, word) {
+                    Some(r) => r.map_err(usage)?,
+                    None => return Err(usage(format!("unknown option {f}"))),
+                }
+            }
             s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
             _ => a.files.push(PathBuf::from(x)),
         }
@@ -148,6 +114,23 @@ fn text_of(a: &Auto) -> String {
         t += &format!("left out  {}  {} {}\n", s.file, s.reason, s.detail);
     }
     t
+}
+
+/// What to say when every file was left out: how many, the first one with its reason, and what the user can do.
+pub(super) fn none_planned(a: &Auto) -> String {
+    let first = a.skipped.first().map_or(String::new(), |s| {
+        let detail = if s.detail.is_empty() {
+            String::new()
+        } else {
+            format!(", {}", s.detail)
+        };
+        format!("; {}: {}{detail}", s.file, s.reason)
+    });
+    format!(
+        "no plan: {} of {} files left out{first}. Look at a file with `file items FILE`, or choose a preset with --preset\n",
+        a.skipped.len(),
+        a.files
+    )
 }
 
 fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
@@ -197,17 +180,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             Err(o) => return o,
         }
     }
-    if let Some(t) = a.opts.tp.as_mut() {
-        if t.query.is_empty() {
-            return Outcome::fail_error(&Error::new("err.cli.usage").with(
-                "message",
-                "--tp needs the molecule: name, synonym or formula",
-            ));
-        }
-        match candidates_of(&t.query) {
-            Ok(c) => t.candidates = c,
-            Err(o) => return o,
-        }
+    if let Err(o) = tp_args::resolve(&mut a.opts) {
+        return o;
     }
     let mut auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
         Ok(x) => x,
@@ -229,6 +203,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut o = Outcome::ok(body.into_bytes());
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
+        o.stderr = none_planned(&auto);
     } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) {
         o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {

@@ -89,6 +89,18 @@ fn header<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     line.strip_prefix(key)?.strip_prefix('=')
 }
 
+/// The precursor intensity of a record: `PRECURSOR_INTENSITY`, or the second number of `PEPMASS` (an MGF of an earlier version or of another program).
+fn precursor_intensity(lines: &[String]) -> f64 {
+    let of = |key: &str, n: usize| {
+        let v = lines.iter().find_map(|l| header(l, key))?;
+        v.split_whitespace().nth(n)?.parse::<f64>().ok()
+    };
+    of("PRECURSOR_INTENSITY", 0)
+        .or_else(|| of("PEPMASS", 1))
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0)
+}
+
 /// The spectra: one record per row of the table, the most intense precursor when a row has several (the first on a tie), written in the order of the table.
 /// Returns the MGF text, how many rows have a spectrum, how many records were left out and how many of them never ended.
 fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize, usize) {
@@ -109,20 +121,18 @@ fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize, usize) {
                 .iter()
                 .find_map(|l| header(l, "FEATURE_ID"))
                 .and_then(|v| v.trim().parse::<u32>().ok());
-            let intensity = lines
-                .iter()
-                .find_map(|l| header(l, "PEPMASS"))
-                .and_then(|v| v.split_whitespace().nth(1))
-                .and_then(|v| v.parse::<f64>().ok())
-                .filter(|v| v.is_finite())
-                .unwrap_or(0.0);
+            let intensity = precursor_intensity(&lines);
             match id.and_then(|i| known.get(&i).map(|&k| (i, k))) {
                 Some((i, k)) => {
                     let mut rec = vec!["BEGIN IONS".to_string()];
                     // `SCANS` is the key GNPS joins on: the row ID, whatever scan the spectrum came from
                     let mut written = false;
                     for l in lines.iter().filter(|l| header(l, "SCANS").is_none()) {
-                        rec.push(l.clone());
+                        // the m/z alone: mzmine and MS-DIAL lose the precursor of a `PEPMASS` with two numbers
+                        match header(l, "PEPMASS").and_then(|v| v.split_whitespace().next()) {
+                            Some(mz) => rec.push(format!("PEPMASS={mz}")),
+                            None => rec.push(l.clone()),
+                        }
                         if header(l, "MSLEVEL").is_some() && !written {
                             rec.push(format!("SCANS={i}"));
                             written = true;

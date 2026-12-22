@@ -112,6 +112,12 @@ fn two_files_with_one_name_in_two_folders_are_told_apart() {
     let o = run(args("run.mzML"));
     assert_eq!(o.code, 2, "{}", o.stderr);
     assert!(o.stderr.contains("more than one file"), "{}", o.stderr);
+    // the end of the path is enough, whatever folder stands in front
+    let o = run(args("standard/run.mzML"));
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains(&format!("{std},standard,")));
     // the full path picks one of them; the rows carry the paths
     let o = run(args(&std));
     assert_eq!(o.code, 0, "{}", o.stderr);
@@ -133,4 +139,30 @@ fn a_standard_that_is_none_of_the_files_is_refused_with_the_names() {
         o.stderr
     );
     assert!(o.stderr.contains("off.mzML"), "{}", o.stderr);
+}
+
+#[test]
+fn an_empty_list_or_an_endless_window_is_refused_and_a_name_may_hold_commas() {
+    let f = files("list");
+    for list in ["", " , "] {
+        let mut a = f.clone();
+        a.extend(["--standards", list].map(String::from));
+        let o = run(a);
+        assert_eq!(o.code, 2, "{list:?}: {}", o.stderr);
+        assert!(o.stdout.is_empty());
+    }
+    assert_eq!(go(&f, &["--rt-tol", "inf"]).code, 2);
+    let d = std::env::temp_dir().join(format!("mzlab_ionratio_comma_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let a = vec![
+        mzml(&d, "S1, day 2.mzML", 1.0e4, 5.0e3),
+        mzml(&d, "s2.mzML", 2.0e4, 1.0e4),
+        mzml(&d, "x.mzML", 1.5e4, 7.5e3),
+        "--standards".into(),
+        "s2.mzML, S1, day 2.mzML".into(),
+    ];
+    let o = run(a);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(t.matches(",standard,").count(), 2, "{t}");
 }

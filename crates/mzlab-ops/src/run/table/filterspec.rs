@@ -129,8 +129,12 @@ fn spec_labelled(job: &[(String, Value)], labels: &Labels) -> String {
     } else {
         format!(",\"labels\":{}", labels.to_json())
     };
+    let order = match param(job, "order").and_then(|v| v.str()) {
+        Some("evidence") => ",\"order\":\"evidence\"",
+        _ => "",
+    };
     format!(
-        "{{\"normalize\":{{\"method\":{method}}},\"filter\":[{}]{labels}}}",
+        "{{\"normalize\":{{\"method\":{method}}},\"filter\":[{}]{labels}{order}}}",
         rules.join(",")
     )
 }
