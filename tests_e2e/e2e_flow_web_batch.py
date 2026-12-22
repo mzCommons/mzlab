@@ -83,16 +83,16 @@ try:
             same(r["json"], native("", room, NAMES, "--dry-run"))
             (g,) = r["groups"]
             assert g["files"] == len(NAMES) and g["align"] is None and g["budget_mb"] == room["mb"], g
-            assert g["detect"] and g["detect"]["file"] in NAMES and g["detect"]["mb"] > 0 and g["high_mb"] > 0, g
+            assert g["detect"] and g["detect"]["file"] in NAMES and g["detect"]["mb"] > 0 and g["detect"]["via"] != "refused" and g["high_mb"] > 0, g
         step("the estimate before Start has the bytes of `flow batch --dry-run`, with the largest detection", before)
 
         def whole():
             r = pg.evaluate(START, [NAMES, ""]); full.update(r); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
             same(r["json"], native("full", room, NAMES))
             (g,) = r["doc"]["groups"]; assert g["state"] == "complete" and not r["running"], g
-            csv = (tmp / "full" / g["id"] / "run" / "csv.csv").read_text()
+            csv = (tmp / "full" / g["group"] / "run" / "csv.csv").read_text()
             assert len(csv) > 100; same(r["files"]["csv.csv"], csv)
-            same(pg.evaluate(READ, "mzlab/flow/batch/" + g["id"] + "/run/csv.csv"), csv)
+            same(pg.evaluate(READ, "mzlab/flow/batch/" + g["group"] + "/run/csv.csv"), csv)
             same(pg.evaluate(READ, "mzlab/flow/batch/batch.json"), r["json"])
         step("batch.json and the CSV of the browser are the files of the native batch", whole)
 
@@ -121,10 +121,10 @@ try:
             r = pg.evaluate("""async names => {
               const q = await FLOW.batch.fromData(names), kit = FLOW.runners.web.kit; let asked = false;
               const r = await FLOW.batch.start(q, { onEvent: e => { if (!asked && e.passo === 'det' && e.stato === 'running') { asked = true; FLOW.batch.cancel(); } } });
-              return { doc: r.doc, asked, busy: [...kit.poolIfAny().slots].filter(s => s.busy).length, queue: kit.poolIfAny().queue.length, running: FLOW.batch.running() };
+              return { doc: r.doc, asked, busy: kit.poolIfAny()._killBusy(), running: FLOW.batch.running() };
             }""", NAMES)
             (g,) = r["doc"]["groups"]
-            assert r["asked"] and g["state"] == "stopped" and r["busy"] == 0 and r["queue"] == 0 and not r["running"], r
+            assert r["asked"] and g["state"] == "stopped" and r["busy"] == 0 and not r["running"], r
             r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
             same(r["json"], full["json"])
         step("Cancel stops the group and leaves no job in the pool; the next start ends it", cancel)

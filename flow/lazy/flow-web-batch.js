@@ -63,7 +63,7 @@
         const recipe = det ? await kit().recipeOf(g.plan, reg.steps, det) : "";
         for (const file of det ? g.files : []) {
           const idx = indexOf(list, file);
-          const est = idx ? await kit().stimaDetect((idx.cen || idx).path, recipe).catch(() => null) : null;
+          const est = idx ? await kit().ask({ op: "detect", paths: [(idx.cen || idx).path], recipe, budgetMb: a.doc.groups[k].preflight.budget_mb }).catch(() => null) : null;
           if (est && (!most || est.mb > most.mb)) most = { file, mb: est.mb, via: est.via };
         }
         groups.push({ group: g.id, state: a.doc.groups[k].state, ...a.doc.groups[k].preflight, detect: most, high_mb: kit().highMb() });
@@ -77,7 +77,7 @@
     const al = x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), up = al ? x.upstream(al) : [];
     if (!up.length || !x.items.length) return null;
     const first = x.source(x.items[0]).path;
-    const m = await kit().ask({ op: "meta", paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
+    const m = await kit().ask({ op: "meta", budgetMb: (await room()).mb, paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
     return m.mem || null;
   };
 
