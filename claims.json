@@ -413,19 +413,6 @@
     ],
     "seen": 1797944508
   },
-  "SWEEP-NO-PUSH-RUNS": {
-    "branch": "claude/sweep-dispatch",
-    "checkout": "0cd9f0cea0024b73babae55b51531d0c",
-    "created": 1797951097,
-    "expires": 1797961897,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/auto-merge-sweep.yml",
-      "tests/test_sweep_dispatch.py"
-    ],
-    "seen": 1797951097
-  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
