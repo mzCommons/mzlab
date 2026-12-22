@@ -1,19 +1,4 @@
 {
-  "DRAW-SIDEBAR-MOCKS": {
-    "branch": "codex/draw-sidebar-info",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797938662,
-    "expires": 1797953062,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "strategia/barra-draw/LEGGIMI-codex.md",
-      "strategia/barra-draw/codex-A2-1440.png",
-      "strategia/barra-draw/codex-A2-820.png",
-      "strategia/barra-draw/codex-A2-states.png"
-    ],
-    "seen": 1797938662
-  },
   "FLOW-PAGE": {
     "branch": "claude/project-thread-sb8ydx",
     "created": 1797938353,
