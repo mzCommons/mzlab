@@ -80,6 +80,7 @@ function filePanelUndo() {
 }
 // The three steps of taking one file out: take (hide it), back (undo) and free (release its copy in OPFS and its indexes, only in the browser, when the notice closes without an undo).
 function fileRemoval(/** @type {any} */ f) {
+  const me = {};      // the removal the file is out for (f.out): the timer of an older one, ended by adding the file back, must not free it
   // the panels and the current file are kept as objects, not indexes: a file freed meanwhile shifts the indexes (reindexAfterFree)
   const was = { vis: f.vis, cur: E.cur === f.k, ps: E.panels.filter(q => q.k === f.k && q.type !== "xic") };
   const src = (/** @type {any} */ g) => (g.file || "").split("#")[0];
@@ -97,7 +98,7 @@ function fileRemoval(/** @type {any} */ f) {
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
   const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
     panels = batch.panels ??= filePanelUndo();
-    f.gone = true; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
+    f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
     E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = tabFiles(q.tab).find(x => x.k !== f.k); if (o) q.k = o.k; });
     if (E.cur === f.k) STATO.file((tabFiles()[0] || { k: 0 }).k, "file-removed");
@@ -114,12 +115,17 @@ function fileRemoval(/** @type {any} */ f) {
     if (!quiet) show();
   };
   const free = (quiet = false) => {
-    if (!(window.MZLAB_BROWSER && f.gone && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
-    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { /* not in the browser store: nothing to free */ });
+    if (!(window.MZLAB_BROWSER && f.gone && f.out === me && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
+    f.freeing = true;
+    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { f.freeing = false; /* not in the browser store: nothing to free */ });
   };
   return { take, back, free };
 }
 let _reindex = Promise.resolve();
+let _freed = Promise.resolve();
+/** Runs the free of a removal whose undo has expired. upload() waits for it (filesFreed): a file added in that moment would take back the copy that is going away. @param {() => Promise<any>} fn */
+const freeRemoved = fn => { const go = fn().then(reindexAfterFree); _freed = Promise.all([_freed, go]).then(() => {}, () => {}); };
+const filesFreed = () => _freed;
 /** api/remove takes the file out of the engine session, whose indexes shift: the entries of E.files (the same objects, so another removal still waiting for its undo keeps working) take the new indexes and every panel index follows its file name, as bootSession0 does for a new session. One at a time, so two frees never apply an older session over a newer one. */
 function reindexAfterFree() {
   const one = async () => {
@@ -140,7 +146,7 @@ function reindexAfterFree() {
 function removeFile(/** @type {any} */ f) {
   const r = fileRemoval(f); r.take();
   // no `tab`: the list holds the files of every tab, so the removal is undone from whichever tab is on screen
-  if (HISTORY) HISTORY.removed({ what: f.label, data: f.label, undo: r.back, redo: r.take, expires: window.MZLAB_BROWSER ? () => r.free().then(reindexAfterFree) : null });
+  if (HISTORY) HISTORY.removed({ what: f.label, data: f.label, undo: r.back, redo: r.take, expires: window.MZLAB_BROWSER ? () => freeRemoved(r.free) : null });
   else r.free();
 }
 /** The rows of the loading table that are read but not open: waiting in the queue of OPENNOW, set aside («Choose», ×) or of the other world. */
@@ -175,7 +181,7 @@ function removeSourceRow(/** @type {FileRiga} */ r) {
   if (open.length === 1) return removeFile(open[0]);
   if (open.length > 1) return removeAllFiles(open, r.name);
   const x = rowRemoval(r); x.take();
-  if (HISTORY) HISTORY.removed({ what: r.name, data: r.name, undo: x.back, redo: x.take, expires: window.MZLAB_BROWSER ? () => x.free().then(reindexAfterFree) : null });
+  if (HISTORY) HISTORY.removed({ what: r.name, data: r.name, undo: x.back, redo: x.take, expires: window.MZLAB_BROWSER ? () => freeRemoved(x.free) : null });
   else x.free();
   renderFiles();
 }
@@ -196,7 +202,7 @@ function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string
   // removed from a hidden side bar (palette, shortcut): bring it back so the notice and the empty list are in view
   if (window.BARRA && BARRA.isDataView() && !BARRA.open) BARRA.show("file");
   const undo = () => [...rs].reverse().forEach((r, i) => r.back(i < rs.length - 1));      // only the last step repaints
-  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => Promise.all(rs.map(r => r.free(true))).then(() => { renderFiles(); return reindexAfterFree(); }) : null });
+  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => freeRemoved(() => Promise.all(rs.map(r => r.free(true))).then(() => renderFiles())) : null });
   else rs.forEach(r => r.free());
 }
 /** The × of a row: a file listed as one row (DDA, DIA) goes with all its parts, one Undo for them. */

@@ -372,7 +372,7 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
     if(CONVROWS.skip.size){const sk=CONVROWS.skip;CONVROWS.skip=new Set();if(demo)demo=demo.filter(n=>!sk.has(n));else files=files.filter(f=>!sk.has(f.name));if(!(demo||files).length){syncWork();return}}
     PRE.push(...pre)}
   else if(typeof AVVIO!=="undefined"&&!(await AVVIO.pronto()))return;
-  const box=$("#up");fail();
+  const box=$("#up");fail();await filesFreed();
   if(demo){demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return;files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files);if(!files.length)return;files.forEach(f=>INFLIGHT.add(fkey(f)))}
   if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
