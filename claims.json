@@ -313,6 +313,17 @@
     ],
     "seen": 1797942233
   },
+  "MANINT-SUMMARY-DECIMAL": {
+    "branch": "claude/manint-summary-decimal",
+    "created": 1797942725,
+    "expires": 1797957125,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/integrazioni-manuali.js"
+    ],
+    "seen": 1797942725
+  },
   "MSCONVERT-DIFF-REST": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
