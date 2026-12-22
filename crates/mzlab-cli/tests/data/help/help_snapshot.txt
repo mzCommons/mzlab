@@ -13,7 +13,7 @@ For scripts and agents: --json is accepted by every command (the data as JSON on
 text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain error (partial outputs written); 2 usage; 3 plan, schema or
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
-usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV
+usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference, blank
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2
@@ -58,6 +58,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows
+       mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
        mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -87,7 +88,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
-       mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
+       mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
@@ -97,7 +98,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad delay FILE ...   DAD-to-MS delay
        mzlab-cli dad peaks FILE ...   UV peaks
        mzlab-cli dad purity FILE --rt START,END ...   UV peak purity
-       mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
+       mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
@@ -146,6 +147,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
+       mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQUEST.json|-   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
@@ -187,7 +189,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
        mzlab-cli licenses [--json]   crate licenses
        mzlab-cli report [--note TEXT] [--json]   anonymous error report
-       mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this computer, until Ctrl+C
+       mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this PC until Ctrl+C
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -207,7 +209,7 @@ For scripts and agents: --json is accepted by every command (the data as JSON on
 text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain error (partial outputs written); 2 usage; 3 plan, schema or
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
-usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV
+usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference, blank
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2
@@ -252,6 +254,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows
+       mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
        mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -281,7 +284,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
-       mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
+       mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
@@ -291,7 +294,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad delay FILE ...   DAD-to-MS delay
        mzlab-cli dad peaks FILE ...   UV peaks
        mzlab-cli dad purity FILE --rt START,END ...   UV peak purity
-       mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
+       mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
@@ -340,6 +343,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
+       mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQUEST.json|-   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
@@ -381,7 +385,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
        mzlab-cli licenses [--json]   crate licenses
        mzlab-cli report [--note TEXT] [--json]   anonymous error report
-       mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this computer, until Ctrl+C
+       mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this PC until Ctrl+C
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -401,7 +405,7 @@ For scripts and agents: --json is accepted by every command (the data as JSON on
 text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain error (partial outputs written); 2 usage; 3 plan, schema or
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
-usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV
+usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference, blank
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2
@@ -446,6 +450,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows
+       mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
        mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -475,7 +480,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design
        mzlab-cli sample design validate DESIGN.json [--samples S.json]   check a design
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
-       mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
+       mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
@@ -485,7 +490,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad delay FILE ...   DAD-to-MS delay
        mzlab-cli dad peaks FILE ...   UV peaks
        mzlab-cli dad purity FILE --rt START,END ...   UV peak purity
-       mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
+       mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
@@ -534,6 +539,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
+       mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQUEST.json|-   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
@@ -575,7 +581,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
        mzlab-cli licenses [--json]   crate licenses
        mzlab-cli report [--note TEXT] [--json]   anonymous error report
-       mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this computer, until Ctrl+C
+       mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this PC until Ctrl+C
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1252,6 +1258,7 @@ mzlab-cli peak area: the area of a peak between two boundaries, from zero or fro
 usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
+               (rows out of time order are sorted, with a line on stderr)
   --from/--to  the boundaries (each taken to the nearest point of the trace)
   --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
                held at or above 0) or line

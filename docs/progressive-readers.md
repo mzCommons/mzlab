@@ -22,22 +22,23 @@ Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIE
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. |
 | bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. |
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. |
+| bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. |
-| shimadzu | shimadzu | N | R | .qgd or supported .lcd scans. MRM chromatograms have no survey spectrum. Q-TOF QTFL is refused. |
+| shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. |
 | andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. |
 | mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. |
-| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
+| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. |
-| mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. |
-| mzdata | aperti | N | R | .mzData or .xml with an mzData root. |
+| mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. |
+| mzdata | mzxml | N | R | .mzData or .xml with an mzData root. |
 | mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. |
 | mz5 | hdf5 | N | R | .mz5 HDF5 tables. |
 | mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. |
 
-Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .baf, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Routing evidence
 

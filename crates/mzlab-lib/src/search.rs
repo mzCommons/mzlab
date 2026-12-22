@@ -220,25 +220,43 @@ pub fn analogs_with<S: Source>(
     o: &AnalogOpts,
     acc: &mut FlashAcc,
 ) -> Result<Vec<AnalogHit>> {
+    analogs_kept(lib, q, o, acc, None)
+}
+
+/// `analogs_with` over the spectra `keep` admits: the `candidates` scored are taken among them, so a filter that few spectra pass never loses an analogue to
+/// the ones it excludes. `keep` reads the metadata: it is asked of the first cut only, and of the whole list just when that cut was full and lost some.
+pub fn analogs_kept<S: Source>(
+    lib: &Library<S>,
+    q: &Query,
+    o: &AnalogOpts,
+    acc: &mut FlashAcc,
+    keep: Option<&dyn Fn(u32) -> bool>,
+) -> Result<Vec<AnalogHit>> {
     let pol = if o.pol != 0 { o.pol } else { q.pol };
     let ranges = lib.ranges(pol, q.prec - o.max_delta, q.prec + o.max_delta)?;
     let light = lib.light()?;
     let frag = FragTol::from_params(o.frag_da, o.frag_ppm);
     let pq = q.prec;
-    let sc = flash_top(
-        lib,
-        q,
-        FlashMode::Hybrid,
-        frag,
-        &ranges,
-        acc,
-        Some(o.candidates),
-        |s| {
+    let mut best = |cut: Option<usize>| {
+        flash_top(lib, q, FlashMode::Hybrid, frag, &ranges, acc, cut, |s| {
             s.pairs >= o.min_hybrid_pairs
                 && (light.recs[s.index as usize].precq as f64 / crate::clean::MZ_SCALE - pq).abs()
                     >= o.min_delta
-        },
-    )?;
+        })
+    };
+    let mut sc = best(Some(o.candidates))?;
+    if let Some(keep) = keep {
+        let n = sc.len();
+        sc.retain(|s| keep(s.index));
+        if n >= o.candidates && sc.len() < n {
+            sc = best(None)?;
+            sc = sc
+                .into_iter()
+                .filter(|s| keep(s.index))
+                .take(o.candidates)
+                .collect();
+        }
+    }
     let mut out = Vec::new();
     for s in sc {
         let rec = lib.rec(s.index)?;

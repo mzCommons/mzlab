@@ -88,6 +88,25 @@ fn eht_fallback_has_no_charges() {
     assert!((f.f_minus.iter().sum::<f64>() - 1.0).abs() < 0.05);
 }
 
+/// The short path of `eht.rs` against the whole one of sci-form, bit for bit.
+#[test]
+fn eht_fallback_is_the_one_of_sci_form() {
+    for smiles in [
+        "c1ccccc1O",
+        "CS(=O)(=O)Nc1ccc(Br)cc1",
+        "FC(Cl)=C[N+](=O)[O-]",
+    ] {
+        let mol = mzlab_feat::chem::graph::Mol::parse(smiles).unwrap();
+        let m = mzlab_chem::Mol3d::from_mol(&mol).unwrap();
+        let xyz = &mzlab_chem::embed(&m, 42, 1).unwrap()[0].xyz;
+        let (f, homo, lumo) = mzlab_chem::eht::fukui(&m.el, xyz).unwrap();
+        let r = sci_form_qm::eht::solve_eht(&m.el, xyz, None).unwrap();
+        let d = sci_form_qm::reactivity::compute_fukui_descriptors(&m.el, xyz, &r);
+        assert_eq!((f.f_plus, f.f_minus), (d.f_plus, d.f_minus), "{smiles}");
+        assert_eq!((homo, lumo), (r.homo_energy, r.lumo_energy), "{smiles}");
+    }
+}
+
 #[test]
 fn hydrogen_bond_geometry() {
     // Water dimer: H1 points at O3 (H···O 1.94 Å, 180°); the hydrogens of the second water are 2.6 Å or more from O0.

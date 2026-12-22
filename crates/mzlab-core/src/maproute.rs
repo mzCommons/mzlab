@@ -182,6 +182,9 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
         // the page asks a file to get ready for its whole-file map while it is idle: the per-scan cells are built, nothing is sent
         let g = grid_of(items, routes, a.level)?;
         let Some(r) = route(items, routes, k) else { return Ok(None) };
+        if q.get("steps") == Some("1") && let Some((share, _)) = r.step_scan_cells(a.level, &g)? {
+            return Ok(Some(crate::jsonb::write(&Obj::new().b("warm", true).n("share", share).done())));
+        }
         let built = r.warm_scan_cells(a.level, &g)?;
         return Ok(Some(crate::jsonb::write(&Obj::new().b("warm", built).done())));
     }
@@ -204,6 +207,13 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
         // the page fixes the whole view from where every open file has data: the head and the extent only, no map is built or sent
         let o = map_head(&a, &g, mz1, hr).put("extent", extent_value(r.data_extent(a.level)?, declared_survey_window(r, a.level)));
         return Ok(Some(crate::jsonb::write(&o.done())));
+    }
+    // `steps=1`: a very long file gives the map of the peaks read so far with their `share` and the m/z `reached`, and the page asks again; the last answer is the plain one
+    let share = if q.get("steps") == Some("1") && a.region.is_none() && !a.mean && refk.is_none() { r.step_scan_cells(a.level, &g)? } else { None };
+    if let Some((share, reached)) = share {
+        let m = r.map_so_far(a.level, &g, mz1, a.bg && a.stretch.is_none())?;
+        let o = map_head(&a, &g, mz1, hr).put("extent", extent_value(r.data_extent(a.level)?, declared_survey_window(r, a.level)));
+        return Ok(Some(crate::jsonb::write(&o.n("share", share).n("reached", reached).put("data", f32s(&m)).done())));
     }
     let mut m = one_map(r, &a, &g, mz1)?;
     let mut o = map_head(&a, &g, mz1, hr);
