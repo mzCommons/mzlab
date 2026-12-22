@@ -37,5 +37,5 @@ The `flow` commands of `crates/mzlab-cli` and the rules of `flow run` (inputs, o
   - The answer gives the expected m/z with the adduct per group; the search runs even if the parent is absent. `quant.kinetics` only with `--tp-confirmed` and more than one time.
   - `file info` gives each file's acquisition, resolution and polarity. Files are split by instrument, polarity, resolution and acquisition and never aligned across groups.
   - `mzlab_core::flow::auto` picks the preset of `crates/mzlab-core/data/flow-presets-1.json`: `q1`, `mrm`, `hrms`, `dia` (DIA only when its windows cycle, else MS1 only).
-  - Roles come from the names; a name with no role word is a sample, marked `doubtful`. Every value is logged with its origin: `recipe`, `group`, `estimate`, `edit`.
+  - Roles come from the names; a name with no role word is a sample, marked `doubtful`. Every value is logged with its origin: `recipe`, `group`, `estimate`, `edit`. The high-resolution levels and tolerances come from the files at the run: `flow-hr-levels.md`.
   - Same bytes for any file order. Writes nothing without `--out`. Exit 3: a plan fails the check; 1: nothing to plan. MCP gets the tool from the catalog. Tests: `flow_auto_tests.rs`.
