@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use mzlab_core::error::Error;
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::zipread;
+use mzlab_core::zipread::{self, Limit};
 
 use crate::extract;
 use crate::pack_cmd::{done_json_or_text, flags, out_err, with_log};
@@ -19,10 +19,10 @@ pub const UNZIP_HELP: &str = "mzlab-cli file unzip: the mass-spectrometry files 
 usage: mzlab-cli file unzip FILE.zip --out DIR [--max-bytes SIZE] [--dry-run] [--force] [--json]
 
   --out DIR      where the files go, at their paths in the archive (created if missing); an existing file is never replaced without --force (then nothing is written)
-  --max-bytes    the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary
+  --max-bytes    the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary. Without it, files that inflate to more than 4 GiB and 250 times their packed size are refused
   --dry-run      list the files that would be written (unzip-run/1) and write nothing
 kept: mzML, mzXML (also .gz), .raw, .meth, .wiff + .wiff.scan, .cdf, .lcd, .qgd, .dam, and every file inside a .d or .raw folder; the rest is left out and counted.
-refused: a name that leaves the folder, an encrypted entry or a method other than stored and deflate, a bad CRC, an entry that inflates beyond its declared size (a bomb).
+refused: a name that leaves the folder, an encrypted entry or a method other than stored and deflate, a bad CRC, too little free disk space (checked first, not on Windows), an entry that inflates beyond its declared size (a bomb).
 exit: 0 done; 1 no file mzLab reads in the archive, or over --max-bytes; 2 usage; 3 damaged or unsafe archive; 4 archive not found; 6 an output exists (no --force) or cannot be written";
 
 struct Disk {
@@ -77,10 +77,10 @@ pub fn unzip_run(args: Vec<String>) -> Outcome {
     };
     let max = match p.get("--max-bytes") {
         Some(t) => match size_of(t) {
-            Ok(v) => v,
+            Ok(v) => Limit::Asked(v),
             Err(m) => return Outcome::fail(&m),
         },
-        None => 64 << 30,
+        None => Limit::Usual(64 << 30),
     };
     let dry = p.flag("--dry-run");
     let mut log = String::new();
