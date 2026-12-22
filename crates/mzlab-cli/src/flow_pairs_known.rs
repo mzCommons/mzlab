@@ -259,14 +259,6 @@ const BY_DATA: &[(&str, &str)] = &[
         "err.flow.formula.file",
     ),
     (
-        "export.inclusion.table <- table of one sample",
-        "error.badSamples",
-    ),
-    (
-        "features.union.blanks <- table of one sample",
-        "error.badSamples",
-    ),
-    (
         "export.mztab.table <- table of one sample",
         "error.badSamples",
     ),

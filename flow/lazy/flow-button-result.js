@@ -4,8 +4,8 @@
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
-  /** @param {any} F @param {string} path @param {string} samples */
-  async function attribution(F, path, samples) {
+  /** @param {any} F @param {string} path @param {string} samples @param {string} annot */
+  async function attribution(F, path, samples, annot) {
     const ctx = await F.tpCtx("feat-worker.js");
     const url = (/** @type {string} */ name) => new URL("wasm-feat/" + name, ctx.base).href;
     const { table } = await (await fetch(url("manifest.json"))).json();
@@ -14,10 +14,53 @@
     const pool = await F.runners.web.kit.getPool();
     const data = await pool.fs.read("mzlab/flow/batch/" + path);
     const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
-    return JSON.parse(mod.table_attrib(read, data.length, samples, "{}"));
+    return JSON.parse(mod.table_attrib(read, data.length, samples, annot ? JSON.stringify({ annot }) : "{}"));
   }
-  /** @param {HTMLElement} host @param {any} doc */
-  function table(host, doc) {
+  // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
+  /** @param {any[]} files */
+  function annotation(files) {
+    const outputs = files.filter(f => /^\s*\{\s*"format"\s*:\s*"annot\/1"/.test(f.text));
+    return outputs.length === 1 ? outputs[0].text : "";
+  }
+  /** @param {string} state */
+  function statusText(state) {
+    switch (state) {
+      case "no_spectrum": return I18N.t("flow.start.noSpectrum");
+      case "no_library": return I18N.t("flow.start.noLibrary");
+      case "no_candidate": return I18N.t("flow.start.noCandidate");
+      case "search_failed": return I18N.t("flow.start.searchFailed");
+      case "unrated": return I18N.t("flow.start.unrated");
+      case "clue": return I18N.t("flow.start.clue");
+      default: return "";
+    }
+  }
+  /** @param {HTMLElement} cell @param {any} row @param {string} status @param {any[]} rivals */
+  function detail(cell, row, status, rivals) {
+    if (status) cell.append(node("strong", status));
+    if (rivals.length) {
+      cell.append(node("div", I18N.t("flow.start.otherCandidates")));
+      const list = node("ul");
+      for (const rival of rivals) {
+        const reason = rival.why === "lower_score" ? I18N.t("flow.start.lowerScore")
+          : rival.why === "gates" ? I18N.t("flow.start.failedGates") + (rival.failed?.join(", ") || "—") : "";
+        const score = I18N.t("flow.start.score") + (rival.score ?? "—");
+        const item = node("li");
+        item.append(node("strong", rival.name || "—"), document.createTextNode(" · " + [rival.entry, score, reason].filter(Boolean).join(" · ")));
+        list.append(item);
+      }
+      cell.append(list);
+    }
+    const others = (row.alternatives || []).filter((/** @type {string} */ name) => !rivals.some(v => v.name === name));
+    if (others.length) cell.append(node("p", I18N.t("flow.start.alternatives") + others.join(", ")));
+    cell.append(node("p", I18N.t("flow.start.row") + row.row_uid));
+  }
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot */
+  function table(host, doc, annot) {
+    const byId = new Map();
+    for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
+    if (annot) for (const row of JSON.parse(annot).rows || []) {
+      if (row.state || row.rivals?.length) byId.set(row.id, { state: row.state, rivals: row.rivals || byId.get(row.id)?.rivals });
+    }
     const filters = node("div"), view = node("div");
     const checks = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
@@ -41,7 +84,10 @@
         for (const r of rows.slice(limit, limit + 100)) {
           const tr = body.insertRow();
           tr.dataset.uid = r.row_uid;
-          const show = button(r.name, () => {
+          const info = byId.get(String(r.id));
+          const status = statusText(info?.state);
+          const level = info?.state === "clue" || r.level === "0" ? null : r.level;
+          const show = button(r.name || status || I18N.t("flow.start.signal") + " " + r.id, () => {
             expanded?.remove();
             active?.setAttribute("aria-expanded", "false");
             if (active === show) { active = expanded = null; return; }
@@ -50,7 +96,7 @@
             expanded = body.insertRow(tr.sectionRowIndex + 1);
             const cell = expanded.insertCell();
             cell.colSpan = head.cells.length;
-            cell.append(node("p", I18N.t("flow.start.row") + r.row_uid), node("p", I18N.t("flow.start.alternatives") + (r.alternatives.join(", ") || "—")));
+            detail(cell, r, status, info?.rivals || []);
             cell.append(node("p", I18N.t("flow.start.blank.ratio") + (r.blank_ratio ?? "—")));
             for (const [i, c] of (measures.get(r.id) || []).entries()) {
               cell.append(node("div", [doc.files[i].file, c.state, c.area ?? "—"].join(" · ")));
@@ -58,7 +104,7 @@
           });
           show.setAttribute("aria-expanded", "false");
           tr.insertCell().append(show);
-          for (const v of [r.level, r.rt, r.area, r.detected + "/" + r.files, r.tp]) tr.insertCell().textContent = String(v ?? "—");
+          for (const v of [level, r.rt, r.area, r.detected + "/" + r.files, r.tp]) tr.insertCell().textContent = String(v ?? "—");
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -82,7 +128,7 @@
     draw(doc.rows);
   }
   /** @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
-  U.results = async (host, result, F, plans) => {
+  async function results(host, result, F, plans) {
     host.append(button(I18N.t("flow.start.save.batch.report"), () => save("batch.json", result.json)));
     for (const g of result.doc.groups) {
       host.append(node("h3", g.group + " · " + g.state));
@@ -91,10 +137,13 @@
       for (const f of group?.files || []) host.append(button(I18N.t("flow.start.save") + f.name, () => save(f.name, f.text)));
       if (!g.table) continue;
       try {
-        const doc = await attribution(F, g.table.file, plans.find(p => p.id === g.group).samples);
+        const annot = annotation(group?.files || []);
+        const doc = await attribution(F, g.table.file, plans.find(p => p.id === g.group).samples, annot);
         if (!host.isConnected) return;
-        table(host, doc);
+        table(host, doc, annot);
+        U.reportPicker(host, { doc, group, samples: plans.find(p => p.id === g.group)?.samples, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
-  };
+  }
+  U.results = results;
 })();

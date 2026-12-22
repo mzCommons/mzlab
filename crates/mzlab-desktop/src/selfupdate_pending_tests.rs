@@ -60,3 +60,14 @@ fn an_older_version_is_deleted_when_a_newer_one_is_kept() {
         "an older version is never offered"
     );
 }
+
+#[test]
+fn only_a_whole_download_counts_as_waiting() {
+    let d = tempfile::tempdir().unwrap();
+    assert!(!any(d.path()), "no folder yet");
+    fs::create_dir_all(root(d.path())).unwrap();
+    fs::write(root(d.path()).join("2.0.0.part"), b"pay").unwrap();
+    assert!(!any(d.path()), "a download that did not end");
+    store(d.path(), "2.0.0", b"payload").unwrap();
+    assert!(any(d.path()));
+}

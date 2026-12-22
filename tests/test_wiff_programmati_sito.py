@@ -66,6 +66,14 @@ def test_the_index_of_sparse_blocks_comes_from_the_module(work):
     assert p.returncode == 0 and "sparse MRM block" not in p.stderr, (p.returncode, p.stdout[-500:], p.stderr[-1500:])
 
 
+def test_a_window_for_each_transition_is_read_by_the_module_too(work):
+    mod, cli = module_and_cli(work, "programmati_prolungati")
+    assert mod == cli
+    mod, cli = module_and_cli(work, "programmati_finestre")
+    assert mod == cli
+    assert b" rt=0.5468 window=40 " in cli and b" rt=1.5312 window=130 " in cli
+
+
 def test_sparse_blocks_without_a_scheduled_method_go_to_the_module_too(work):
     out = probe(work, "mrmrado")
     assert "variant" in out["reasons"], out

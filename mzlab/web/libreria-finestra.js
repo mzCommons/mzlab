@@ -312,15 +312,22 @@ function dlBind(/** @type {View} */ V) {
   };
 }
 
+/** The windows of «Identify all the MS2» and of the «What is it?» of its rows: the precursor as the survey scans read it, the fragments as the product scans do
+ * (an ion trap after a high-resolution survey: a few ppm and 0.5 Da). */
+function winOf(/** @type {any} */ f) {
+  const q = LIB().profOf(f), s = !q.hr && W_.HR ? W_.HR.prof(f, 1) : null;
+  return { ppm: q.hr ? q.v : s && s.hr ? s.tol : 10, frag: q.hr ? 0.01 : 0.5 };
+}
+
 /**
  * The «What is it?» view of one MS2 spectrum in the window: identity and analogs together, level and evidence.
  * `ctx.p` the spectrum panel (provenance, number of scans, scan window); `ctx.nScans` when known; `ctx.back` adds «← All MS²».
  * @param {Query} q @param {{ p?: any, k?: number, nScans?: number, back?: () => void, show?: () => void }} ctx
  */
 function showQuery(q, ctx) {
-  const d = dialog(), L = LIB(), prof = L.profOf(q.f), top = q.peaks.reduce((x, y) => Math.max(x, y[0]), 0);
+  const d = dialog(), L = LIB(), prof = L.profOf(q.f), win = winOf(q.f), top = q.peaks.reduce((x, y) => Math.max(x, y[0]), 0);
   /** @type {any} */
-  const st = { prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, frag: Math.max(0.005, +(10e-6 * top).toFixed(4)), res: null, an: null, tab: "id", sel: { k: "id", i: 0 },
+  const st = { prec: q.prec != null ? +q.prec.toFixed(4) : null, v: win.ppm, frag: prof.hr ? Math.max(0.005, +(10e-6 * top).toFixed(4)) : win.frag, res: null, an: null, tab: "id", sel: { k: "id", i: 0 },
     n: ctx.nScans || 1, lo: null, decided: "", open: new Set(), why: false, sortId: { key: "ent", dir: -1 }, sortAn: { key: "mcos", dir: -1 }, tok: 0 };
   const opts = `<label>${t("lib.search.tol")} (ppm) <input id="lw-tol" data-num=">0" inputmode="decimal" value="${st.v}"></label><label>${t("lib.search.peaksWithin")} (Da) <input id="lw-frag" data-num=">0" inputmode="decimal" value="${st.frag}"></label><hr>${thrHtml()}<p class="sm muted" id="lw-score">${t("lw.opt.scoring")}</p><hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`;
   const dls = `<button type="button" id="lw-copy" title="${t("lib.copy.title")}">${t("lib.copy")}</button><button type="button" id="lw-xlsx">Excel</button>`;
@@ -398,7 +405,7 @@ async function noLibrary(/** @type {() => unknown} [again] */ again) {
 async function readQueries(/** @type {() => number} */ slot, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
   const dda = await J(`api/dda?k=${slot()}`), at = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, i])), /** @type {any[]} */ queries = [];
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
-    const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
+    const q = `k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`, b = typeof scBin === "function" && E.files[slot()].spectrum_mode === "centroid" ? await scBin(`api/scanbin?${q}`) : await J(`api/spectra?${q}`); n = b.n;      // no binary block for a file saved as profile
     slot(); // Reject a page returned after the file slots changed.
     for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
@@ -412,9 +419,10 @@ async function identifyAll(/** @type {number} */ k) {
   if (k2 == null || file.gone || f.gone || E.files[k] !== f || E.files[k2] !== file) return info(t("lib.noMs2"));
   const slot = () => { if (!file || file.gone || E.files[k2] !== file || E.files[k] !== f || f.gone) throw new Error(t("lib.noMs2")); return k2; };
   await loadScript("m:libreria-tutti.js");
+  const win = winOf(f), says = (/** @type {string} */ p) => file.polarity === p || f.polarity === p, pol = says("negative") ? -1 : says("positive") ? 1 : 0;      // not stated: both, as «What is it?» does
   const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL, tok = (/** @type {any} */ (d)._lwOwn = {}), live = () => /** @type {any} */ (d)._lwOwn === tok;   // the dialog is shared: another run (or «What is it?») takes it over and this one stops writing
   const shell = () => {
-    d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", { ppm: L.profOf(f).v })}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>${DK.dockBtn(DK.is(d))}`,
+    d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", win)}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>${DK.dockBtn(DK.is(d))}`,
       `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><label style="justify-content:flex-start"><input type="checkbox" id="li-fold" checked> ${t("lw.fold.label")}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
       `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-xlsx-ok">${t("lw.tri.xlsxAccepted")}</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
     $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
@@ -425,15 +433,15 @@ async function identifyAll(/** @type {number} */ k) {
   const say = (/** @type {string} */ x, /** @type {number} */ v, /** @type {number} */ m) => { if (!live()) return; $("#li-st").innerHTML = h`${x}${m ? raw(h` <progress max="${m}" value="${v}"></progress>`) : ""}`; };
   try {
     say(t("lib.all.reading"), 0, 1);
-    const pint = DK.intensities(slot()), queries = await readQueries(slot, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, say);
+    const pint = DK.intensities(slot()), queries = await readQueries(slot, pol, say);
     const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
-    const r = await L.call("searchAll", { ...DK.pack(queries), tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01, contEnt: W_.LIVELLI?.thresholds?.().entropy_min, contPeaks: W_.LIVELLI?.thresholds?.().peaks_min_few }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
+    const r = await L.call("searchAll", { ...DK.pack(queries), tol: { v: win.ppm, unit: "ppm" }, frag: win.frag, contEnt: W_.LIVELLI?.thresholds?.().entropy_min, contPeaks: W_.LIVELLI?.thresholds?.().peaks_min_few }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
     const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return; slot();
     if (W_.LISTE) await W_.LISTE.ready(); if (!live()) return;
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
     let showHid = false, all = false, fold = true, sel = -1, /** @type {Set<string>} */ opened = new Set(), /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
-    const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows), tri = triage(d, f, groups, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, { ppm: L.profOf(f).v, frag: 0.01 }, () => { if (show) show(); });
+    const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows), tri = triage(d, f, groups, pol, win, () => { if (show) show(); });
     // the MS1 intensity of a row: the highest of the precursor intensities of its scans
     const intOf = (/** @type {any} */ g) => g.rows.reduce((/** @type {number | null} */ a, /** @type {any} */ x) => { const v = PI.get(x.key); return v != null && (a == null || v > a) ? v : a; }, null);
     show = () => {
@@ -496,4 +504,4 @@ function gotoScan(/** @type {string | number} */ sid, /** @type {HTMLDialogEleme
   } catch (_) { toast(t("lib.all.cantOpen")); }
 }
 
-W_.LIBWIN = { whatIs, identifyAll };
+W_.LIBWIN = { whatIs, identifyAll, winOf };

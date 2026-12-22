@@ -108,10 +108,7 @@ fn experiment(f: &Fun) -> Option<V> {
                     ("q1", num(Some(f64::from(q1)))),
                     ("q3", num(Some(f64::from(q3)))),
                     ("dwell_ms", num(Some(f64::from(dw) * 1000.0))),
-                    (
-                        "ce_eV",
-                        num(f.ee.as_ref().and_then(|t| t.value("Collision Energy", j))),
-                    ),
+                    ("ce_eV", num(f.ee.as_ref().and_then(|t| t.energy(j)))),
                     ("name", f.names.get(j).and_then(|n| text(n))),
                     ("polarity", polarity_v(f.polarita)),
                 ])
@@ -160,8 +157,8 @@ fn ms(l: &WatersReader) -> Option<V> {
         obj(vec![
             (
                 "mode",
-                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.mark == super::idx::CALIBRATED)) {
-                    "reference function; scans marked 0x4C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
+                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.calibrated())) {
+                    "reference function; scans marked 0x4C or 0x5C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
                 } else {
                     "reference function; the correction is not applied to the m/z"
                 })),
@@ -286,7 +283,7 @@ fn origin(l: &mut WatersReader) -> Source {
                 bytes: m.dim,
             })
             .collect();
-    files.sort_by(|a, b| a.name.cmp(&b.name));
+    mzlab_core::sortc::slice_by(&mut files, |a, b| a.name.cmp(&b.name));
     files.truncate(FILE_MAX);
     Source {
         format: FORMAT,

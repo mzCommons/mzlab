@@ -204,7 +204,9 @@ fn side_cut(
         return None;
     }
     let has = |e: &str| c.search(&format!("_FUNC{:03}.{e}", f.indice)).is_some();
-    let energies = ee.as_ref().map_or(0, Table::records);
+    let energies = ee
+        .as_ref()
+        .map_or(0, |t| (0..n).filter(|&k| t.energy(k).is_some()).count());
     let mut v = Vec::new();
     if has("EE") && energies < n {
         v.push(format!(

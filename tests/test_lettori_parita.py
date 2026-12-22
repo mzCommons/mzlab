@@ -1,5 +1,5 @@
 """Parity of the readers: the mzML that a readers module (.wasm, `to_mzml`, what the site writes in OPFS) gives for a dataset is byte for byte the one `mzlab-cli file convert` writes
-(what the desktop app writes). One synthetic dataset per family (no laboratory data): Python generators for aperti, agilent, waters, shimadzu, sciex; the Rust example `synthetic`
+(what the desktop app writes). One synthetic dataset per family (no laboratory data): Python generators for mzxml, agilent, waters, shimadzu, sciex; the Rust example `synthetic`
 (crates/mzlab-lettori/examples, the writers of the reader tests) for thermo, bruker, andi. The modules run in Node (wasm-bindgen --target nodejs). Needs the wasm32 target and wasm-bindgen-cli (the version of Cargo.lock); without them the test is skipped,
 with MZLAB_GOLDEN_STRICT=1 it fails."""
 import base64
@@ -129,7 +129,7 @@ def mzxml(path: Path, n=40):
 
 def create(fam: str, d: Path) -> Path:
     d.mkdir(parents=True, exist_ok=True)
-    if fam == "aperti":
+    if fam == "mzxml":
         return mzxml(d / "campione.mzXML")
     if fam == "agilent":
         import agilent_sintetico
@@ -162,7 +162,7 @@ def synthetic(base: Path):
         assert r.returncode == 0, r.stderr[-2000:]
 
 
-@pytest.mark.parametrize("fam", ["aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
+@pytest.mark.parametrize("fam", ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
 def test_module_mzml_equals_the_cli_one(tools, fam):
     ds = create(fam, tools["tmp"] / f"in_{fam}")
     cli = da_cli(tools, fam, ds)
@@ -190,6 +190,15 @@ def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
     wasm = da_wasm(tools, "mzpeak", ds, zstd=name == "synth_zstd.mzpeak")
     assert cli.count(b"<spectrum ") == 4
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_the_uv_spectra_of_an_mzpeak_are_the_same_in_the_module_and_the_cli(tools):
+    """MZPEAK-UV: the optical spectra (`wavelength_spectra_*`) follow the scans in the mzML of the page, which always asks for them, and in the one of `--set conv.dad=true`, byte for byte."""
+    ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_uv.mzpeak"
+    cli = da_cli(tools, "mzpeak_uv", ds, "--set", "conv.dad=true")
+    wasm = da_wasm(tools, "mzpeak", ds)
+    assert (cli.count(b"<spectrum "), cli.count(b"MS:1000617")) == (9, 5)
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
 METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration (min)","values":[30],"unit":"min"},{"id":"use_lock_masses","label":"Use Lock Masses","value":"Off"},{"id":"stepped_energies","label":"Stepped Energies","values":[20,35,60]}],"periods":[{"experiments":[{"index":1,"type":"MasterScan","ms_level":1,"mz":[150,800],"resolution":60000,"polarity":"Positive","parameters":[{"id":"MSn Level","value":1},{"id":"Orbitrap Resolution","value":60000},{"id":"Maximum Injection Time","value":100,"unit":"ms"}]},{"index":2,"type":"ddMSnScan","ms_level":2,"resolution":22500,"isolation_mz":1.5,"nce":[20,35,60],"parameters":[{"id":"MSn Level","value":2},{"id":"Isolation Window","value":1.5,"unit":"m/z"},{"id":"Orbitrap Resolution","value":22500}]}]}]}'''

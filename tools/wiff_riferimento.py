@@ -369,6 +369,7 @@ def scheduled(out: Path):
     w = Writer()
     w.sample(1, blocks, method)
     w.save(out, "programmati")
+    from wiff_scheduled_windows import own_windows; own_windows(out, Writer, mrm_method, blocks, method)  # noqa: E402,E702
     return {"targets": [t[2] for t in sched], "window_s": 60}
 
 

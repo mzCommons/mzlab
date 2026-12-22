@@ -80,6 +80,7 @@ function filePanelUndo() {
 }
 // The three steps of taking one file out: take (hide it), back (undo) and free (release its copy in OPFS and its indexes, only in the browser, when the notice closes without an undo).
 function fileRemoval(/** @type {any} */ f) {
+  const me = {};      // the removal the file is out for (f.out): the timer of an older one, ended by adding the file back, must not free it
   // the panels and the current file are kept as objects, not indexes: a file freed meanwhile shifts the indexes (reindexAfterFree)
   const was = { vis: f.vis, cur: E.cur === f.k, ps: E.panels.filter(q => q.k === f.k && q.type !== "xic") };
   const src = (/** @type {any} */ g) => (g.file || "").split("#")[0];
@@ -97,7 +98,7 @@ function fileRemoval(/** @type {any} */ f) {
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
   const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
     panels = batch.panels ??= filePanelUndo();
-    f.gone = true; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
+    f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
     E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = tabFiles(q.tab).find(x => x.k !== f.k); if (o) q.k = o.k; });
     if (E.cur === f.k) STATO.file((tabFiles()[0] || { k: 0 }).k, "file-removed");
@@ -114,12 +115,17 @@ function fileRemoval(/** @type {any} */ f) {
     if (!quiet) show();
   };
   const free = (quiet = false) => {
-    if (!(window.MZLAB_BROWSER && f.gone && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
-    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { /* not in the browser store: nothing to free */ });
+    if (!(window.MZLAB_BROWSER && f.gone && f.out === me && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
+    f.freeing = true;
+    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { f.freeing = false; /* not in the browser store: nothing to free */ });
   };
   return { take, back, free };
 }
 let _reindex = Promise.resolve();
+let _freed = Promise.resolve();
+/** Runs the free of a removal whose undo has expired. upload() waits for it (filesFreed): a file added in that moment would take back the copy that is going away. @param {() => Promise<any>} fn */
+const freeRemoved = fn => { const go = fn().then(reindexAfterFree); return _freed = Promise.all([_freed, go]).then(() => {}, () => {}); };
+const filesFreed = () => _freed;
 /** api/remove takes the file out of the engine session, whose indexes shift: the entries of E.files (the same objects, so another removal still waiting for its undo keeps working) take the new indexes and every panel index follows its file name, as bootSession0 does for a new session. One at a time, so two frees never apply an older session over a newer one. */
 function reindexAfterFree() {
   const one = async () => {
@@ -140,7 +146,7 @@ function reindexAfterFree() {
 function removeFile(/** @type {any} */ f) {
   const r = fileRemoval(f); r.take();
   // no `tab`: the list holds the files of every tab, so the removal is undone from whichever tab is on screen
-  if (HISTORY) HISTORY.removed({ what: f.label, data: f.label, undo: r.back, redo: r.take, expires: window.MZLAB_BROWSER ? () => r.free().then(reindexAfterFree) : null });
+  if (HISTORY) HISTORY.removed({ what: f.label, data: f.label, undo: r.back, redo: r.take, expires: window.MZLAB_BROWSER ? () => freeRemoved(r.free) : null });
   else r.free();
 }
 /** The rows of the loading table that are read but not open: waiting in the queue of OPENNOW, set aside («Choose», ×) or of the other world. */
@@ -175,7 +181,7 @@ function removeSourceRow(/** @type {FileRiga} */ r) {
   if (open.length === 1) return removeFile(open[0]);
   if (open.length > 1) return removeAllFiles(open, r.name);
   const x = rowRemoval(r); x.take();
-  if (HISTORY) HISTORY.removed({ what: r.name, data: r.name, undo: x.back, redo: x.take, expires: window.MZLAB_BROWSER ? () => x.free().then(reindexAfterFree) : null });
+  if (HISTORY) HISTORY.removed({ what: r.name, data: r.name, undo: x.back, redo: x.take, expires: window.MZLAB_BROWSER ? () => freeRemoved(x.free) : null });
   else x.free();
   renderFiles();
 }
@@ -196,7 +202,7 @@ function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string
   // removed from a hidden side bar (palette, shortcut): bring it back so the notice and the empty list are in view
   if (window.BARRA && BARRA.isDataView() && !BARRA.open) BARRA.show("file");
   const undo = () => [...rs].reverse().forEach((r, i) => r.back(i < rs.length - 1));      // only the last step repaints
-  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => Promise.all(rs.map(r => r.free(true))).then(() => { renderFiles(); return reindexAfterFree(); }) : null });
+  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => freeRemoved(() => Promise.all(rs.map(r => r.free(true))).then(() => renderFiles())) : null });
   else rs.forEach(r => r.free());
 }
 /** The × of a row: a file listed as one row (DDA, DIA) goes with all its parts, one Undo for them. */
@@ -350,15 +356,18 @@ function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} *
   return `<div class="fgh" data-gt="${EH(G.g)}" data-ug="${EH(n)}" style="cursor:pointer"><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every(f => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${EH(I18N.t("files.ugrp.toggle", { g: n }))}"></span><span>${EH(n)}</span><em>${G.fs.length}</em></div>`;
 }
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
+const _nameW = { font: "", w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
 function namesWidth(/** @type {number} */ dflt) {
   let names = E.files.filter((/** @type {any} */ f) => !f.gone).map((/** @type {any} */ f) => String(f.label || ""));
   // while the files are being opened the panel already has its final width: the labels are the ticked file names without extension
   if (!names.length && S.opening) names = ST.files.filter(usable).map((/** @type {FileRiga} */ f) => f.name.replace(/\.[^.]+$/, ""));
   if (!names.length) return dflt;
+  if (!_nameCtx) document.fonts?.addEventListener?.("loadingdone", () => _nameW.w.clear());
   const g = (_nameCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"))), nm = document.querySelector("#flst .nm");
   g.font = nm ? getComputedStyle(nm).font : "600 13px system-ui, sans-serif";
-  return Math.ceil(maxOf(names.map(n => g.measureText(n).width)) + 110);
+  if (_nameW.font !== g.font) { _nameW.font = g.font; _nameW.w.clear(); }
+  return Math.ceil(maxOf(names.map(n => { let w = _nameW.w.get(n); if (w === undefined) _nameW.w.set(n, w = g.measureText(n).width); return w; })) + 110);
 }
 
 // index of the file opened first: the first one that is not a blank (the list order stays), the first of all when every file is a blank

@@ -12,7 +12,8 @@ use crate::json::Out;
 use std::collections::BTreeMap;
 
 const PRUNE: f64 = 1e-9;
-const MAX_OFFSET: i32 = 40;
+/// Far above any pattern a mass spectrometer sees (the pruning ends it first): Sn8 peaks 60 units above its lightest ion, a 65 kDa protein 40.
+const MAX_OFFSET: i32 = 2000;
 const MIN_REL: f64 = 0.05;
 
 /// offset -> (probability, probability x mass)
@@ -38,15 +39,22 @@ fn conv(a: &Dist, b: &Dist) -> Dist {
 fn element_dist(el: &str) -> Result<Dist> {
     let iso = isotopes_of(el).ok_or_else(|| Error::new("err.iso.element").with("symbol", el))?;
     let a0 = iso.iter().map(|i| i.0.round() as i32).min().unwrap_or(0);
-    Ok(iso
-        .iter()
-        .filter(|i| i.1 > 0.0)
-        .map(|&(m, p)| (m.round() as i32 - a0, (p, m * p)))
-        .collect())
+    let mut out = Dist::new();
+    for &(m, p) in iso.iter().filter(|i| i.1 > 0.0) {
+        out.insert(m.round() as i32 - a0, (p, m * p));
+    }
+    Ok(out)
+}
+
+/// The pattern of no atom: one line at 0 (inserted: `Dist::from` brings a sort of its own, #7045).
+fn unit() -> Dist {
+    let mut d = Dist::new();
+    d.insert(0, (1.0, 0.0));
+    d
 }
 
 fn power(d: Dist, mut n: i64) -> Dist {
-    let (mut res, mut base) = (Dist::from([(0, (1.0, 0.0))]), d);
+    let (mut res, mut base) = (unit(), d);
     while n > 0 {
         if n & 1 == 1 {
             res = conv(&res, &base);
@@ -68,7 +76,7 @@ pub struct UnitPeak {
 
 /// Pattern of an ion given as element counts (the adduct already included) and its charge `z`; sorted by m/z.
 pub fn unit_pattern(counts: &BTreeMap<String, i64>, z: i32) -> Result<Vec<UnitPeak>> {
-    let mut dist = Dist::from([(0, (1.0, 0.0))]);
+    let mut dist = unit();
     for (el, &k) in counts {
         if k > 0 {
             dist = conv(&dist, &power(element_dist(el)?, k));

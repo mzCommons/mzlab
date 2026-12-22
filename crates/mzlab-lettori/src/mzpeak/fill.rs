@@ -1,4 +1,4 @@
-//! Puts the arrays back in the XML: each placeholder (`MS:1002841` = `data:N`, `peaks:N`, `chrom:N`) of the spectrum or chromatogram that the mzML reader asks for
+//! Puts the arrays back in the XML: each placeholder (`MS:1002841` = `data:N`, `peaks:N`, `chrom:N`, `uv:N`) of the spectrum or chromatogram that the mzML reader asks for
 //! becomes its `<binaryDataArray>` elements, read from the signal files (plain base64, the precision the file has).
 use base64::Engine;
 use mzlab_core::error::Result;
@@ -13,6 +13,7 @@ pub struct Fill {
     pub data: Option<Signal>,
     pub peaks: Option<Signal>,
     pub chrom: Option<Signal>,
+    pub uv: Option<Signal>,
     pub models: Vec<Vec<f64>>,
 }
 
@@ -67,10 +68,15 @@ fn placeholder(block: &str) -> Option<(&str, u64)> {
 
 impl Fill {
     fn arrays(&mut self, kind: &str, k: u64) -> Result<(String, usize)> {
-        let model = self.models.get(k as usize).cloned().unwrap_or_default();
+        // the spacing models are those of the scans
+        let model = match kind {
+            "data" | "peaks" => self.models.get(k as usize).cloned().unwrap_or_default(),
+            _ => Vec::new(),
+        };
         let sig = match kind {
             "data" => self.data.as_mut(),
             "peaks" => self.peaks.as_mut(),
+            "uv" => self.uv.as_mut(),
             _ => self.chrom.as_mut(),
         };
         let series = sig

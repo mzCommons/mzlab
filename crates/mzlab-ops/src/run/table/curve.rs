@@ -98,8 +98,7 @@ impl<'a> Run<'a> {
             log: Vec::new(),
             warn: [false; 3],
         };
-        for (a, line, why) in skipped {
-            let sample = if *why == "sum_row" { "sum" } else { "" };
+        for (a, sample, line, why) in skipped {
             run.note(a, sample, "skipped", why, &format!("line {line}"));
         }
         for r in resp {
@@ -125,6 +124,15 @@ impl<'a> Run<'a> {
                     &format!("{v}"),
                 );
             }
+        }
+        for t in stds.iter().filter(|t| t.dilution != 1.0) {
+            run.note(
+                &t.analyte,
+                &t.sample,
+                "applied",
+                "dilution",
+                &format!("{}", t.dilution),
+            );
         }
         for s in run.samples.clone() {
             if !stds.iter().any(|t| t.sample == s) {
@@ -466,6 +474,7 @@ fn warnings(run: &Run<'_>) -> Vec<String> {
         "warn.flow.curve.edge",
         "warn.flow.curve.unit",
         "warn.flow.curve.ambiguous",
+        "warn.flow.curve.unmatched",
     ];
     let on = [
         run.warn[0],
@@ -478,6 +487,7 @@ fn warnings(run: &Run<'_>) -> Vec<String> {
         edge,
         unit,
         reason("ambiguous_root"),
+        reason("unmatched_peak"),
     ];
     keys.iter()
         .zip(on)
@@ -489,6 +499,9 @@ fn warnings(run: &Run<'_>) -> Vec<String> {
 #[cfg(test)]
 #[path = "curve_area_tests.rs"]
 mod area_tests;
+#[cfg(test)]
+#[path = "curve_guard_tests.rs"]
+mod guard_tests;
 #[path = "curve_limits.rs"]
 mod limits_of_run;
 #[cfg(test)]
