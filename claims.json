@@ -1,1 +1,28 @@
-{}
+{
+  "WIFF-SMRM-MEMORY": {
+    "branch": "claude/project-thread-aictla",
+    "created": 1797936903,
+    "expires": 1797965703,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/labmethods/meth.rs",
+      "crates/mzlab-core/src/method_wiff/extended.rs",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/methodinfo/mass_range.rs",
+      "crates/mzlab-core/src/wiff/chromatograms.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "crates/mzlab-core/src/wiff/run_extended.rs",
+      "crates/mzlab-core/src/wiff/scan_extended.rs",
+      "crates/mzlab-core/src/wiff/unindexed.rs",
+      "crates/mzlab-core/tests/wiff_scheduled.rs",
+      "docs/agenti/wiff-full-spec.md",
+      "docs/agenti/wiff-variants.md",
+      "tests/test_wiff_programmati_sito.py",
+      "tests/test_wiff_scheduled_areas.py",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1797936903
+  }
+}
