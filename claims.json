@@ -198,21 +198,6 @@
     ],
     "seen": 1797927496
   },
-  "GUARDIE-MEMORIA-PROOFS": {
-    "branch": "claude/proofs-memory-6738",
-    "checkout": "52791aba05e14d20b095d709b8c8ab99",
-    "created": 1797929179,
-    "expires": 1797939979,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/evid.rs",
-      "crates/mzlab-feat/src/evid/out.rs",
-      "crates/mzlab-feat/tests/evid_graph.rs",
-      "crates/mzlab-ops/src/run/feat/run_evid.rs"
-    ],
-    "seen": 1797929179
-  },
   "LIB-FRAG-ATOMS": {
     "branch": "claude/frag-atoms",
     "checkout": "70dd2c35424c43c7b90fe1465a664b24",
