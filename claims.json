@@ -255,6 +255,7 @@
   },
   "OPEN-HR-UNDECLARED": {
     "branch": "claude/open-hr-undeclared",
+    "checkout": "2565869c3d994c6194f2b0c6fecab835",
     "created": 1797959480,
     "expires": 1797973880,
     "lease": 14400,
