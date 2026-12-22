@@ -285,7 +285,6 @@
       "mzlab/web/compat-scrivi-worker.js",
       "mzlab/web/export-worker.js",
       "mzlab/web/normative-importa-worker.js",
-      "mzlab/web/rust-pack.js",
       "mzlab/web/zip-worker.js",
       "tests/test_opfs_write_counts.py"
     ],
