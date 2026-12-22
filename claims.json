@@ -111,6 +111,7 @@
   },
   "LIB-OVER-16": {
     "branch": "claude/lib-over-16-179795558213145",
+    "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
     "created": 1797955740,
     "expires": 1797970140,
     "lease": 14400,
