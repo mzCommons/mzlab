@@ -14,7 +14,7 @@ _FILE_PARTS_B = ('<dataProcessingList count="1"><dataProcessing id="synthetic"><
 
 def _chrom_type(cid: str, extra: str) -> str:
     """The one chromatogram type term the PSI-MS rules require, from the id (TIC, BPC, TWC, SRM ...) unless `extra` already gives it."""
-    if "MS:1003019" in extra: return ""
+    if any(a in extra for a in ("MS:1003019", "MS:1002715", "MS:1003020")): return ""
     acc, name = (("MS:1000235", "total ion current chromatogram") if cid == "TIC" else ("MS:1000628", "basepeak chromatogram") if cid == "BPC"
                  else ("MS:1000812", "absorption chromatogram") if cid == "TWC" else ("MS:1001473", "selected reaction monitoring chromatogram") if cid.startswith("SRM")
                  else ("MS:1003019", "pressure chromatogram"))

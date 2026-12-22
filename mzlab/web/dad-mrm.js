@@ -97,7 +97,7 @@ AZIONI.register({ id: "mrm.uvAtRt", group: "extract", views: ["mrm"], visible: h
 const check = (id, name, aria, on, flip, axis = false, when = axis ? hereAxis : here) => AZIONI.register({ id, group: "view", scope: "panel", views: axis ? ["mrm", "chrom", "xic"] : ["mrm"], visible: when, checked: (/** @type {any} */ c) => on(c.p), name: () => T(name), aria: () => T(aria),
   run: (/** @type {any} */ c) => { COMMANDS.run("spec.display", c.p, () => flip(c.p)); ctl(c.p); drawSoon(c.p); uiSave(); } });
 check("mrm.twc", "ctx.mrm.twc", "ctx.mrm.twc.aria", p => p.overlay === "twc", p => { p.overlay = p.overlay === "twc" ? null : "twc"; }, true);
-check("mrm.pdaAlign", "disp.pdaAlign", "disp.pdaAlign.title", p => !!p.pdaAlign, p => { p.pdaAlign = !p.pdaAlign; }, true, c => here(c) || (c.p.overlay === "twc" && hereAxis(c)));
+check("mrm.pdaAlign", "disp.pdaAlign", "disp.pdaAlign.title", p => !!p.pdaAlign, p => { p.pdaAlign = !p.pdaAlign; g.shareDelay(p); }, true, c => here(c) || (c.p.overlay === "twc" && hereAxis(c)));
 /** @param {any} p */
 function draw0(p) { if (typeof g.draw === "function") g.draw(p); }
 if (typeof redrawSoon === "function") redrawSoon();      // a restored panel with the TWC drawn before this module came

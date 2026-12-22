@@ -83,8 +83,19 @@ try:
         wait_for_js(pg, "_tic.overlay === 'twc' && _tic._a?.twc === true")
         assert pg.evaluate(shown) is True and pg.evaluate("!!_tic.el.querySelector('[data-o=pdadelay]')")
         before = top(pg, "_tic")
+        assert pg.evaluate("DISP.pdaShift(_tic)") == 0.5                 # linked panels have one delay: the one typed in the UV channel
+        pg.evaluate("(() => { const n = _tic.el.querySelector('[data-o=pdadelay]'); n.value = ''; n.dispatchEvent(new Event('change')); })()")
+        wait_for_js(pg, f"Math.abs(DISP.pdaShift(_tic) - {LAG}) < 0.02 && DISP.pdaShift(_uv2) === DISP.pdaShift(_tic)")
         pg.evaluate("AZIONI.run('mrm.pdaAlign', { p: _tic, view: 'chrom' })")
-        wait_for_js(pg, f"Math.abs(DISP.pdaShift(_tic) - {LAG}) < 0.02")
+        wait_for_js(pg, "DISP.pdaShift(_tic) === 0 && DISP.pdaShift(_uv2) === 0 && !_uv2.el.querySelector('[data-o=pdaAlign]').checked")
+        wait_for_js(pg, "Math.abs(_uv2._a.sr[0].x[200] - 2) < 0.02")
+        pg.evaluate("HISTORY.undo()")
+        wait_for_js(pg, f"Math.abs(DISP.pdaShift(_tic) - {LAG}) < 0.02 && DISP.pdaShift(_uv2) === DISP.pdaShift(_tic)")
+        pg.evaluate("_uv2.tl = false; (() => { const n = _uv2.el.querySelector('[data-o=pdadelay]'); n.value = '0.3'; n.dispatchEvent(new Event('change')); })()")
+        assert pg.evaluate("DISP.pdaShift(_uv2) === 0.3 && _tic.pdaDelay == null")      # a panel out of the link keeps its own
+        pg.evaluate("toggleTl(_uv2)")
+        assert pg.evaluate("DISP.pdaShift(_uv2) === DISP.pdaShift(_tic)")
+        print("linked panels share the delay and its undo, a panel out of the link has its own OK")
         ready(pg)
         assert top(pg, "_tic") == before                                # only the UV curve moves
         v = pg.evaluate("(() => { _tic.cur = 2 + DISP.pdaShift(_tic); cursorLine(_tic); return GRADIENTE.cursorText(_tic); })()")
