@@ -575,6 +575,8 @@ jobs:
           one mzlab-cli-macos-x86_64 'mzlab-cli-*-macos-x86_64' mzlab-cli-macos-x86_64
           one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
           one mzlab-cli-windows-aarch64 'mzlab-cli-*-windows-aarch64.exe' mzlab-cli-windows-aarch64.exe
+          # a compressed copy of each (less than half the download); the plain names stay for scripts that already fetch them
+          python3 tools/package_indexes.py pack --dist dist
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
           # The libraries for an app with no internet: the folder static/librerie/ of the site, stored (the pieces are already compressed).
           mkdir lib-zip && unzip -q "dist/${p}sito.zip" 'static/librerie/*' -d lib-zip

@@ -1,5 +1,6 @@
 """tools/package_indexes.py: MCP bundles hold a runnable binary and a valid manifest; the registry entry, the Homebrew formula and the winget
 manifests take every checksum from SHA256SUMS and refuse a release that lacks a file."""
+import gzip
 import json
 import stat
 import sys
@@ -46,6 +47,30 @@ def test_manifests_take_their_checksums_from_sha256sums(tmp_path):
     assert sums["mzlab-cli-macos-aarch64"] in rb and sums["mzlab-cli-linux-x86_64"] in rb and f'version "{V}"' in rb
     inst = (tmp_path / "winget" / "manifests" / "m" / "mzCommons" / "mzLab" / V / "mzCommons.mzLab.installer.yaml").read_text()
     assert sums[f"mzLab-{V}-Windows-ARM64.exe"].upper() in inst and "InstallerType: nullsoft" in inst
+
+
+def test_each_cli_binary_gets_a_compressed_copy_with_the_same_content(tmp_path):
+    for c in pk.CLI:
+        (tmp_path / c).write_bytes(c.encode() * 50)
+    first = {p.name: p.read_bytes() for p in pk.pack_cli(tmp_path)}
+    assert {p.name: p.read_bytes() for p in pk.pack_cli(tmp_path)} == first and set(first) == {pk.packed_name(c) for c in pk.CLI}
+    assert gzip.decompress(first["mzlab-cli-linux-x86_64.gz"]) == (tmp_path / "mzlab-cli-linux-x86_64").read_bytes()
+    with zipfile.ZipFile(tmp_path / "mzlab-cli-windows-aarch64.zip") as z:
+        assert z.namelist() == ["mzlab-cli-windows-aarch64.exe"] and z.read(z.namelist()[0]) == b"mzlab-cli-windows-aarch64.exe" * 50
+
+
+def test_the_formula_takes_the_compressed_binary_when_the_release_has_it():
+    names = release_names()
+    old = pk.formula(V, pk.parse_sums(fake_sums(names)))
+    sums = pk.parse_sums(fake_sums(names + [pk.packed_name(c) for c in pk.CLI]))
+    new = pk.formula(V, sums)
+    assert ".gz" not in old and new.count('.gz"\n') == 4 and sums["mzlab-cli-macos-aarch64.gz"] in new
+
+
+def test_the_release_packs_before_the_checksums():
+    yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    last = yml.index("mzlab-cli-windows-aarch64.exe\n")
+    assert last < yml.index("package_indexes.py pack --dist dist") < yml.index("sha256sum * > SHA256SUMS")
 
 
 def test_a_missing_release_file_stops_the_manifests(tmp_path):
