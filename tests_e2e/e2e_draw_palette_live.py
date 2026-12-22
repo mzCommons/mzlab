@@ -23,6 +23,11 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             assert menu.evaluate("m => m.getBoundingClientRect().right <= innerWidth + 1")
             page.keyboard.press("Escape")
             assert button.evaluate("b=>b.ownerDocument.activeElement===b")
+        buttons.first.press("Alt+ArrowDown")
+        assert buttons.first.get_attribute("aria-expanded") == "true"
+        page.click("#ex-smi")
+        assert buttons.first.get_attribute("aria-expanded") == "false"
+        assert frame.locator("#tp-bar [role=menu]:visible").count() == 0
         buttons.first.press("Enter")
         wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")
         buttons.first.press("Enter")

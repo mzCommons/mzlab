@@ -137,7 +137,7 @@ function installMenu(box, button, items, menu, current, previous, options) {
   const doc = box.ownerDocument;
   let held = false, timer = 0;
   const cancel = () => window.clearTimeout(timer);
-  const hide = () => { cancel(); menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
+  const hide = () => { cancel(); window.CLOSABLE?.remove(menu); menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
   const open = () => {
     previous();
     cancel();
@@ -150,6 +150,8 @@ function installMenu(box, button, items, menu, current, previous, options) {
     menu.style.cssText = "position:fixed;max-height:95vh;max-width:95vw;overflow:auto;margin:0;z-index:10";
     menu.style.left = Math.max(0, Math.min(x, doc.documentElement.clientWidth - menu.offsetWidth)) + "px";
     menu.style.top = Math.max(0, Math.min(y, doc.documentElement.clientHeight - menu.offsetHeight)) + "px";
+    // Pointer events outside the editor frame reach the host document only.
+    window.CLOSABLE?.add(menu, () => { hide(); button.focus(); }, button, { x: false });
     items[current()].focus();
   };
   button.onpointerdown = e => {
@@ -182,6 +184,6 @@ function installMenu(box, button, items, menu, current, previous, options) {
   doc.addEventListener("pointerdown", e => {
     if (!e.composedPath().includes(box)) hide();
   }, options);
-  options.signal?.addEventListener("abort", cancel, { once: true });
+  options.signal?.addEventListener("abort", hide, { once: true });
   return () => { previous(); hide(); };
 }
