@@ -326,24 +326,5 @@
       "vendor/opentfraw/src/robust.rs"
     ],
     "seen": 1797932561
-  },
-  "WATERS-MZML-FUNCTIONS": {
-    "branch": "claude/waters-ms1-functions",
-    "checkout": "6194f59b41cc491b82cc5d6580148aaf",
-    "created": 1797932824,
-    "expires": 1797943624,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_waters_tests.rs",
-      "crates/mzlab-core/src/channels/groups.rs",
-      "crates/mzlab-core/src/channels/tests.rs",
-      "crates/mzlab-core/src/scanname.rs",
-      "crates/mzlab-core/src/scanname/tests.rs",
-      "crates/mzlab-core/src/scantable/tests_undeclared.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs",
-      "crates/mzlab-core/src/scantable/waters_fixture.rs"
-    ],
-    "seen": 1797932824
   }
 }
