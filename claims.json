@@ -11,31 +11,6 @@
     ],
     "seen": 1797942318
   },
-  "CSV-GUARD-READ": {
-    "branch": "claude/quant-rest-6618",
-    "checkout": "585074ae13a64702918bd1d9fc96f63b",
-    "created": 1797939645,
-    "expires": 1797954045,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/carryover.rs",
-      "crates/mzlab-core/src/samples/carryover_tests.rs",
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/tests/samples3/import_edges.rs",
-      "crates/mzlab-feat/src/flow_semi.rs",
-      "crates/mzlab-feat/src/flow_semi_tests.rs",
-      "crates/mzlab-feat/src/massacc/refs.rs",
-      "crates/mzlab-feat/tests/massacc.rs",
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_guard_tests.rs",
-      "crates/mzlab-ops/src/run/table/quant.rs",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/quancurve.js",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1797939645
-  },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
     "checkout": "c0823625be8c4252947fc327d725b233",
