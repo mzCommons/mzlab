@@ -1,16 +1,4 @@
 {
-  "BARRA-FIT-FLAKE": {
-    "branch": "claude/barra-fit-820-1797928345",
-    "checkout": "b7102c5af6f246dbafffd6b05a8befe5",
-    "created": 1797928669,
-    "expires": 1797971869,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_barra_fit.py"
-    ],
-    "seen": 1797928669
-  },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
     "checkout": "c0823625be8c4252947fc327d725b233",
