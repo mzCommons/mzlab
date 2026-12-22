@@ -71,7 +71,7 @@ fn quant_follows_the_view_and_names_the_ion_only_when_known() {
 fn mgf_and_sirius_hold_only_the_rows_with_a_spectrum() {
     let (t, s) = (table(), samples());
     let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: -1 };
-    let sp = vec![None, Some(Ms2 { mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
+    let sp = vec![None, Some(Ms2 { mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1, charge: 0 })];
     let m = mgf(&c, &sp);
     assert!(m.starts_with("# Tabui feature table"));
     assert!(m.contains("BEGIN IONS\nFEATURE_ID=2\nPEPMASS=300.2000\nSCANS=2\nRTINSECONDS=420.00\nCHARGE=1-\nMSLEVEL=2\nIONMODE=Negative\nMERGED_ACROSS_N_SAMPLES=1\n100 10\n150.12346 55.56\nEND IONS\n"));
@@ -90,7 +90,7 @@ fn the_sirius_block_is_the_one_of_the_spectrum_export() {
     use mzlab_core::specwrite::{sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER};
     let (t, s) = (table(), samples());
     let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: -1 };
-    let sp = vec![None, Some(Ms2 { mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
+    let sp = vec![None, Some(Ms2 { mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1, charge: 0 })];
     let ms = sirius(&c, &sp);
     let mut want = String::new();
     let peaks = [(100.0, 10.0), (150.123456, 55.56)];

@@ -68,7 +68,7 @@
         if (typeof t !== "string") throw fail("err.flow.input.missing", { input: n });
         return t;
       });
-      return { name: inst.id + ".ipotesi.json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) }), imported, isotopes) };
+      return { name: inst.id + ".json", text: hr.tp_generate(rules, text, structure, JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...decided, ...(inst.params || {}) }), imported, isotopes) };
     } catch (e) { throw asError(e); }
   };
 
@@ -95,7 +95,6 @@
     try { return { ...await parentOf(S, inst), samples }; } catch (e) { throw asError(e); }
   };
 
-  const NAMES = /** @type {Record<string, string>} */ ({ "tp.filter": ".filtri.json", "tp.position": ".sites.json", "tp.network": ".rete.json", "tp.review": ".review.json", "tp.pillars": ".json" });
   const step = (/** @type {any} */ i) => String(i && i.step).split("@")[0];
 
   /** the `.tp.mzfeat` of the tp.link job an input points to (null when it is not a tp.link of this plan or not made yet) @param {any} c the context of the executor @param {any} inst @param {string} port */
@@ -129,7 +128,7 @@
         if (samples === undefined || samples === null) return null;
         const rules = G.QTOOLS.ctx.files["regole_tp_3.json"], up = String(F.refs(inst, "tp")[0] || "").split(".")[0];
         const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t;
-        return { name: inst.id + NAMES[kind], text: await c.p.ident("flowpillars", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
+        return { name: inst.id + ".json", text: await c.p.ident("flowpillars", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
         m.table = same ? tp : await tpFile(c, inst, "table");
@@ -139,7 +138,7 @@
         const rules = G.QTOOLS.ctx.files["regole_tp_3.json"];
         m.rules = typeof rules === "string" ? new TextEncoder().encode(rules) : rules;
       }
-      return { name: inst.id + NAMES[kind], text: await c.p.tpPost(m) };
+      return { name: inst.id + ".json", text: await c.p.tpPost(m) };
     } catch (e) { throw asError(e); }
   };
 

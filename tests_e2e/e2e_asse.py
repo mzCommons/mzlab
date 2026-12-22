@@ -53,6 +53,7 @@ try:
         step("zoom box in one direction", boxz)
         def marked():
             pg.evaluate(f"MAPPA.whole({MP})"); wait_for_js(pg, f"{MP}.zoom===null")
+            wait_for_js(pg, f"(a=>a&&a.x0===a.full[0]&&a.x1===a.full[1]&&a.y0===a.fullY[0]&&a.y1===a.fullY[1])({MP}._a)")      # the whole map is drawn: the point goes where these axes say
             pg.evaluate(f"(()=>{{const p={MP},a=p._a;MAPPA.pts(p).push({{rt:(a.x0+a.x1)/2,mz:(a.y0+a.y1)/2,note:''}});MAPPA.redraw(p)}})()"); wait_for_js(pg, f"MAPPA.pts({MP}).length>0")
             q0 = pg.evaluate(f"({{...MAPPA.pts({MP})[0]}})"); b = box(); sx, sy = pg.evaluate(f"[{MP}._a.X({q0['rt']}),{MP}._a.Y({q0['mz']})]")
             pg.mouse.move(b[0] + sx, b[1] + sy); pg.mouse.down(); pg.keyboard.down("Shift"); pg.mouse.move(b[0] + sx + 40, b[1] + sy + 8, steps=4); pg.mouse.move(b[0] + sx + 80, b[1] + sy + 16, steps=4); pg.mouse.up(); pg.keyboard.up("Shift")
