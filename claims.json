@@ -1,19 +1,4 @@
 {
-  "APP-LATE-LOAD": {
-    "branch": "claude/app-late-load",
-    "checkout": "03c5e620f847484585b307559d1daacb",
-    "created": 1797915337,
-    "expires": 1797929737,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/aggiorna.js",
-      "mzlab/web/cartella-puntata.js",
-      "mzlab/web/predefinito.js",
-      "tests_e2e/e2e_predefinito.py"
-    ],
-    "seen": 1797915337
-  },
   "COVERAGE-MAP": {
     "branch": "claude/project-thread-c72p9k",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
