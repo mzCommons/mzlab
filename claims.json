@@ -35,6 +35,7 @@
   },
   "FLOW-ROW-HISTORY": {
     "branch": "claude/flow-row-history3",
+    "checkout": "98cf91a7ca684051922c7d694edf6090",
     "created": 1797983466,
     "expires": 1798005066,
     "lease": 21600,
