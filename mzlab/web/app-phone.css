@@ -82,7 +82,6 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 
 
 /* Guided Flow uses the Slate palette of the open workspace. */
-#flow-start:disabled{opacity:.65;cursor:default}
 #flow-review,#flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
 #flow-review{width:min(44rem,90vw);max-height:86dvh;box-sizing:border-box;overflow:auto;overflow-wrap:anywhere}
 #flow-review::backdrop{background:#10182877}
