@@ -294,7 +294,9 @@ jobs:
             Windows) app=target/desktop/mzlab.exe ;;
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
-          python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+          # macOS: the app ended by itself at some starts only (an exception of the system while the page reloads), so one good start proves little
+          [ "$RUNNER_OS" = macOS ] && starts=6 || starts=1
+          for i in $(seq "$starts"); do python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app" || exit 1; done
       # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
       - name: App as command line (mzlab cli, every system)
         shell: bash
