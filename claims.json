@@ -334,6 +334,7 @@
   },
   "TSQ-SRM-TABLE": {
     "branch": "claude/tsq-srm-table-1797942620",
+    "checkout": "5da4c258696e4348a6690078a3918014",
     "created": 1797945183,
     "expires": 1797966783,
     "lease": 21600,
