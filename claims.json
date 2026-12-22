@@ -171,28 +171,6 @@
     ],
     "seen": 1797916533
   },
-  "RED-CHECKS-BLOCK": {
-    "branch": "claude/red-checks-block",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797916651,
-    "expires": 1797945451,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      ".github/workflows/sito-rust.yml",
-      ".github/workflows/test.yml",
-      "docs/agenti/ci-fast.md",
-      "docs/agenti/ci-selection.md",
-      "tests/test_ci_inputs.py",
-      "tests/test_ci_pytest_doppi.py",
-      "tests/test_ci_red_blocks_merge.py",
-      "tools/ci_inputs.py",
-      "tools/ci_other_run.py",
-      "tools/ci_pytest_doppi.py"
-    ],
-    "seen": 1797916651
-  },
   "RESOLVE-SHOULDER": {
     "branch": "claude/project-thread-x8snad",
     "checkout": "e120871402614ce2b34bdd45e5519f89",
