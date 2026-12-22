@@ -106,3 +106,38 @@ fn a_malformed_survey_scan_is_refused() {
     assert!(ask(json!({"flags": true, "ms1": {"mz": [1.0, 2.0], "it": [1.0]}})).is_err());
     assert!(ask(json!({"flags": true, "blank": {"mz": [1.0]}})).is_err());
 }
+
+/// A request that states no polarity but reads the ion as a negative adduct: the search and the flags are negative. Invented compound of neutral mass 200.
+#[cfg(feature = "flow")]
+#[test]
+fn the_adduct_of_the_request_states_the_polarity() {
+    let (h, cl, na) = (198.992_723_5, 234.969_401_3, 220.974_667_8);
+    let of = |name: &str, pol: i8| {
+        let mut s = spec(name, vec![70.1, 110.3, 130.4, 150.5]);
+        (s.prec, s.pol, s.meta.adduct) = (h, pol, String::new());
+        s
+    };
+    let (b, _) = build_in_memory(&[of("Neg", -1), of("Pos", 1)], BuildOpts::default()).unwrap();
+    let set = LibSet::new(vec![Library::open(b, CACHE_BYTES).unwrap()]).unwrap();
+    for (adduct, prec, other, label) in [("[M+Cl]-", cl, h, "[M-H]-"), ("[M-H]-", h, cl, "[M+Cl]-")]
+    {
+        let r = json!({"prec": prec, "pol": 0, "adduct": adduct, "mz": [70.1, 110.3, 130.4, 150.5], "it": [100, 150, 200, 250], "tol": 10, "mask": 1,
+            "flags": true, "ms1": {"mz": [prec, other, na], "it": [100, 80, 80]}});
+        let v: Value = serde_json::from_str(&match_text(&set, &r.to_string()).unwrap()).unwrap();
+        let names: Vec<&str> = v["compounds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["Neg"], "{adduct}");
+        let items: Vec<(&str, f64)> = v["flags"]["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| i["kind"] == "adduct")
+            .map(|i| (i["label"].as_str().unwrap(), i["mz"].as_f64().unwrap()))
+            .collect();
+        assert_eq!(items, [(label, other)], "{adduct}");
+    }
+}

@@ -133,7 +133,7 @@ fn engine(files: &[File], areas: &[Vec<f64>], method: Method) -> String {
     let inputs = mzlab_feat::store::origin_from_meta(&meta).inputs;
     let json = samples::to_json(&campioni_2(files));
     let all = mzlab_feat::samples::samples_of(json.as_bytes()).unwrap();
-    let cols = mzlab_feat::samples::columns(&inputs, &all);
+    let cols = mzlab_feat::samples::columns(&inputs, &all).unwrap();
     let b = batches_of(&cols, &design(files));
     let (t, _) = mzlab_feat::store::read_table(&table(areas)).unwrap();
     let d = correct(&t, &cols, &b, method).unwrap();

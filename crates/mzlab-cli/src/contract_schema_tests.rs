@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "dad delay {E} --json",
     "peak table {F} --auto",
     "file items {F}",
+    "file functions {F}",
     "file channels {F} --json",
     "file validate {F} --json",
     "raw info {F} --json",

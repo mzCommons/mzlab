@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keeps one open issue "Triage queue" listing the open `bug` and `suggestion` issues not labelled `triaged` (docs/agenti/triage.md).
+"""Keeps one open issue "Triage queue" listing the open `bug` and `suggestion` issues not labelled `triaged` and not taken by an agent (docs/agenti/triage.md).
 
 Issue text is untrusted: only numbers, labels and dates are read, nothing of a title or body is printed, run or written. Reads and writes
 with `gh api` REST (GITHUB_TOKEN in the workflow `triage.yml`). Standard library only.
@@ -35,11 +35,11 @@ def open_issues() -> list[dict]:
 
 
 def pending(issues: list[dict]) -> list[dict]:
-    """[{number, kind, created}] oldest first, one per issue; pull requests and already triaged issues left out."""
+    """[{number, kind, created}] oldest first, one per issue; pull requests, triaged issues and the ones an agent has taken (`agent:*`: found or confirmed by it) left out."""
     seen: dict[int, dict] = {}
     for i in issues:
         labels = {lb["name"] if isinstance(lb, dict) else str(lb) for lb in i.get("labels", [])}
-        if "pull_request" in i or labels & SKIP or not labels & set(KINDS):
+        if "pull_request" in i or labels & SKIP or not labels & set(KINDS) or any(x.startswith("agent:") for x in labels):
             continue
         n = int(i["number"])
         seen[n] = {"number": n, "kind": "bug" if "bug" in labels else "suggestion", "created": str(i.get("created_at", ""))[:10],

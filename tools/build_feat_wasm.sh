@@ -8,30 +8,18 @@ want() { [ "$part" = all ] || [ "$part" = "$1" ]; }
 # What each module is built from (package, features, wasm-opt set, cap after wasm-opt) is in tools/moduli/<name>.toml, read by tools/moduli.py: the cap rule is in docs/agenti/wasm-caps.md.
 static=${1:-site/static}
 out=$static/wasm-feat
-R=target/wasm32-unknown-unknown/release
-# the wasm-bindgen + wasm-opt of each module run in the background while cargo builds the next one (tools/wasm_paralleli.sh); wasm_wait below joins them
+# the modules of a part are built in lanes side by side, and the wasm-bindgen + wasm-opt of each run in the background while cargo builds the next one (tools/wasm_paralleli.sh)
 . tools/wasm_paralleli.sh
-# one cargo build per module of the part; mzlab-feat-wasm is built several times with different features into the same cargo output, wasm_pack copies it at once
-build_parte() {
-  local n riga uscita pacchetto flags tetto opt
-  for n in $(python3 tools/moduli.py --list "$1"); do
-    riga=$(python3 tools/moduli.py --row "$n")
-    IFS='|' read -r uscita pacchetto flags tetto opt <<<"$riga"
-    # shellcheck disable=SC2086
-    # every module is built as the cdylib alone, so LTO runs (with the rlib beside it cargo drops it: chem -49 kB, search -22 kB, calc -24 kB; tools/cargo_wasm.sh)
-    MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags </dev/null
-    wasm_pack "$static/$uscita" "$R/${pacchetto//-/_}.wasm" "$tetto" "$n" "$opt"
-  done
-}
-if want a; then build_parte a; fi
+# the CI jobs of one part build nothing outside the lanes: a Rust cache saved before the lanes existed would carry its old target directory along for ever
+case "${GITHUB_ACTIONS:-}:$part" in true:a|true:b) rm -rf target/wasm32-unknown-unknown target/release ;; esac
+if want a; then wasm_lanes a "$static"; fi
 if want b; then
-  build_parte b
+  wasm_lanes b "$static"
   # attributio-all: the table of classes beside the fused .wasm (the manifest names it)
   cp crates/mzlab-feat/data/classi-1.json "$out/attributio-all/classi-1.json"
-  # the readers module (crates/mzlab-lettori-wasm), loaded only when a file needs it: tools/build_lettori_wasm.sh (it has its own jobs: it overlaps with the ones above)
+  # the readers module (crates/mzlab-lettori-wasm), loaded only when a file needs it: tools/build_lettori_wasm.sh
   # part b leaves the readers to the job of the engine in sito-rust.yml (it balances the three jobs); all (pages, release) builds them here
   [ "$part" = b ] || tools/build_lettori_wasm.sh "$static"
 fi
-wasm_wait
 [ "$part" = all ] || [ "$part" = manifest ] || exit 0
 python3 tools/moduli.py --manifest "$out"

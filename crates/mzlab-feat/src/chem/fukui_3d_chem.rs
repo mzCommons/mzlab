@@ -47,34 +47,7 @@ fn unit(v: [f64; 3]) -> [f64; 3] {
 
 /// `Ok` when the molecule is a neutral closed-shell form of supported chemistry with stereo fixed by the coordinates.
 pub(super) fn check(mol: &Mol, xyz: &[[f64; 3]]) -> Result<(), Error> {
-    let n = mol.atoms.len();
-    let mut nb: Vec<Vec<usize>> = vec![Vec::new(); n];
-    let mut sum = vec![0_i32; n];
-    for b in &mol.bonds {
-        let (a, c) = (b.a as usize, b.b as usize);
-        nb[a].push(c);
-        nb[c].push(a);
-        sum[a] += i32::from(b.o);
-        sum[c] += i32::from(b.o);
-    }
-    for (i, a) in mol.atoms.iter().enumerate() {
-        let id = i as u32 + 1;
-        let z = mzlab_mol::atomic_number(&a.el).unwrap_or(0) as u8;
-        if !SUPPORTED.contains(&z) {
-            return Err(Error::UnsupportedElement(id));
-        }
-        let chg = i32::from(a.chg);
-        // A charge is only allowed on N, O, P, S next to the opposite charge (nitro, N-oxide): anything else is a zwitterion or a salt form.
-        if chg != 0 {
-            let paired = nb[i].iter().any(|&j| i32::from(mol.atoms[j].chg) == -chg);
-            if !matches!(z, 7 | 8 | 15 | 16) || chg.abs() != 1 || !paired {
-                return Err(Error::Protonation(id));
-            }
-        }
-        if !valences(z).contains(&(sum[i] - chg)) {
-            return Err(Error::Protonation(id));
-        }
-    }
+    let nb = valences_ok(mol)?;
     for site in mol.stereo_sites() {
         match site {
             Site::Tetra(c) => {
@@ -117,6 +90,39 @@ pub(super) fn check(mol: &Mol, xyz: &[[f64; 3]]) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+/// The first half of `check`, also for a flat drawing with implicit hydrogens; returns the neighbours of every atom.
+pub(super) fn valences_ok(mol: &Mol) -> Result<Vec<Vec<usize>>, Error> {
+    let n = mol.atoms.len();
+    let mut nb: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut sum = vec![0_i32; n];
+    for b in &mol.bonds {
+        let (a, c) = (b.a as usize, b.b as usize);
+        nb[a].push(c);
+        nb[c].push(a);
+        sum[a] += i32::from(b.o);
+        sum[c] += i32::from(b.o);
+    }
+    for (i, a) in mol.atoms.iter().enumerate() {
+        let id = i as u32 + 1;
+        let z = mzlab_mol::atomic_number(&a.el).unwrap_or(0) as u8;
+        if !SUPPORTED.contains(&z) {
+            return Err(Error::UnsupportedElement(id));
+        }
+        let chg = i32::from(a.chg);
+        // A charge is only allowed on N, O, P, S next to the opposite charge (nitro, N-oxide): anything else is a zwitterion or a salt form.
+        if chg != 0 {
+            let paired = nb[i].iter().any(|&j| i32::from(mol.atoms[j].chg) == -chg);
+            if !matches!(z, 7 | 8 | 15 | 16) || chg.abs() != 1 || !paired {
+                return Err(Error::Protonation(id));
+            }
+        }
+        if !valences(z).contains(&(sum[i] + i32::from(a.h) - chg)) {
+            return Err(Error::Protonation(id));
+        }
+    }
+    Ok(nb)
 }
 
 #[cfg(test)]

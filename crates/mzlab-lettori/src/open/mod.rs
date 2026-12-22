@@ -15,6 +15,7 @@ mod mzml_header;
 pub mod mzml_numpress;
 mod mzml_opaque;
 mod mzml_terms;
+mod mzml_uv;
 #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
 pub mod mzml_wrapped;
 pub mod mzml_xml;

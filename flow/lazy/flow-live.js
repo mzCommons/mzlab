@@ -120,6 +120,7 @@
         s.in[port] = many ? [...new Set([...list.slice(0, at), ...refs, ...list.slice(at + 1)])] : msnSteps.includes(base(s)) && refs.includes("file:" + infusion) ? "file:" + infusion : refs[0];
       }
     }
+    F.withReadings(plan);
     return { plan, items, ids: Object.fromEntries(items.map((/** @type {any} */ i) => [i.input, i.idx ? `${i.idx.key}:${i.mode}` : "loading"])) };
   };
 

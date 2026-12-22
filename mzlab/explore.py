@@ -789,7 +789,7 @@ class Item:
         b = self._cells(mz, bin_da, level, hr)
         u, inv = np.unique(b, return_inverse=True)
         sy = np.bincount(inv, weights=y)
-        smz = np.bincount(inv, weights=y * mz) / np.maximum(sy, 1e-12)
+        smz = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny)
         return u, smz, sy / n, n
 
     # ------------------------------------------------------------------ DDA and single scans as they are in the file
@@ -846,7 +846,7 @@ class Item:
             cell = np.floor(np.log(np.maximum(mz, 1e-9)) / np.log1p(3e-6)).astype(np.int64) if prof["hr"] else np.floor(mz / 0.1).astype(np.int64)
             u, inv = np.unique(cell, return_inverse=True)
             sy = np.bincount(inv, weights=y)
-            mz, y = np.bincount(inv, weights=y * mz) / np.maximum(sy, 1e-12), sy / len(sids)
+            mz, y = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), sy / len(sids)
         d = prof["dec"] + 1
         return {"sids": sids, "level": level, "n": len(sids), "rt": round(float(np.mean([r.scans[i].rt for i in sids])), 4),
                 "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y]}
@@ -892,7 +892,7 @@ class Item:
                 u, inv = np.unique(b, return_inverse=True)
                 sy = np.bincount(inv, weights=y)
                 mean = np.bincount(inv, weights=mz) / np.bincount(inv)             # a zero-sum cell keeps its m/z, never 0
-                mz, y = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, 1e-12), mean), sy
+                mz, y = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), mean), sy
             out.append({"i": i, "sid": int(ids[i]), "rt": float(rt[i]), "mz": mz, "y": y})
         return out
 
