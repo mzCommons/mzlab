@@ -17,7 +17,7 @@ fn kind(k: ChromKind, id: &str, unit: &str) -> Term {
         ChromKind::Tic => ("MS:1000235", "total ion current chromatogram"),
         ChromKind::Bpc => ("MS:1000628", "basepeak chromatogram"),
         ChromKind::Srm => ("MS:1001473", "selected reaction monitoring chromatogram"),
-        ChromKind::Sic => ("MS:1000627", "selected ion current chromatogram"),
+        ChromKind::Sic => ("MS:1001472", "selected ion monitoring chromatogram"),
         ChromKind::Pda => ("MS:1000812", "absorption chromatogram"),
         ChromKind::Pressure => ("MS:1003019", "pressure chromatogram"),
         ChromKind::Analog | ChromKind::Other => {
