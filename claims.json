@@ -419,6 +419,7 @@
   },
   "WATERS-6BYTE-EXPONENT": {
     "branch": "claude/waters-6byte-exponent",
+    "checkout": "c999e4a16a654189b863bb112832fd73",
     "created": 1797938026,
     "expires": 1797952426,
     "lease": 14400,
