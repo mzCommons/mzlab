@@ -4,11 +4,12 @@
 // channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table`. Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
 import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
+import { colorOfSample, concKey, concOfSample, sampleOf } from "./integrazioni-campione.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
 /** The columns of the engine (manint::HEAD) with their labels (literal keys: tools/controlla_i18n.py reads them). */
-const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.manint.h.channel"), sample: t("canali.manint.h.sample"), time_min: t("canali.manint.h.time"),
+const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.manint.h.channel"), sample: t("canali.manint.h.sample"), time_min: t("canali.manint.h.time"), conc: t("canali.manint.h.conc"),
   start_min: t("canali.manint.h.start"), end_min: t("canali.manint.h.end"), apex_rt_min: t("canali.manint.h.apex"), area: t("canali.manint.h.area"),
   height: t("canali.manint.h.height"), snr: t("canali.manint.h.snr"), baseline: t("canali.manint.h.base"), overlap: t("canali.manint.h.overlap"),
   pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
@@ -44,8 +45,8 @@ const ICON = {
 /** @typedef {{ p: any, it: any, k: number, tr: number, label: string, fol?: boolean, src?: boolean }} Rec */
 /** `had`: rows at the last draw (null before the first), so an integration after none opens the card; `say`: the text for the live status at the next draw; `log`: the
  * per-file lines of the last automatic integration (this session only). */
-/** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[], byShape: boolean }} */
-const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", busy: 0, focus: null, had: null, reach: 0, say: "", log: [], sums: [], byShape: false };
+/** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[], byShape: boolean, conc: string }} */
+const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", busy: 0, focus: null, had: null, reach: 0, say: "", log: [], sums: [], byShape: false, conc: "" };
 /** The rows as shown: by the shape of a followed window, lowest first (empty last), when the user sorted by it (`st.byShape`). @param {string[][]} body @param {string[]} head */
 const ordered = (body, head) => { const i = head.indexOf("shape"), v = (/** @type {string[]} */ r) => r[i] === "" ? 2 : +r[i]; return st.byShape && i >= 0 ? [...body].sort((x, y) => v(x) - v(y)) : body; };
 
@@ -66,8 +67,6 @@ function rows(text) {
 }
 
 const card = () => /** @type {HTMLElement | null} */ (document.getElementById("manint"));
-/** The sample name the engine writes (manint::sample_of). @param {string} n */
-const sampleOf = n => n.replace(/\.mzml$/i, "");
 /** The channel as the engine names it (manint::label_of), to find the record of a row. @param {any} tr @param {number} i */
 const labelOf = (tr, i) => tr.q1 != null && tr.q3 != null ? `${tr.q1}>${tr.q3}` : tr.q1 != null ? `${tr.q1}` : `ion ${i + 1}`;
 /** The window of a record as the engine reads it; null for a record drawn with the older window baseline (no `bm`). @param {any} it */
@@ -129,8 +128,7 @@ const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n:
 const COPY = ["apex_rt_min", "area", "height"];
 /** The two columns the eye looks for (the apex RT and the area): semi-bold on a light tint, header included (app.css `.manint-key`). */
 const KEY = ["apex_rt_min", "area"];
-/** The colour of a sample as the Files list and the chart draw it (`f.color`), by the sample name the engine writes; "" when no file has that name. @param {string} name */
-const colorOfSample = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name); return f && f.color ? String(f.color) : ""; };
+document.addEventListener("filelist", () => { if (st.csv && st.conc !== concKey()) draw(); });      // a concentration corrected in the sample table: the card follows
 /** A noise zone is set but the engine gives no S/N (fewer than 5 scans, constant, non-finite): «n/a», never 0 or infinity. @param {number} i */
 const zoneMemo = { key: /** @type {string | null} */ (null), flags: /** @type {boolean[]} */ ([]) };
 const hasZone = (/** @type {number} */ i) => {
@@ -186,8 +184,9 @@ const TEXT_COLS = ["channel", "sample", "label", "baseline", "origin", "overlap"
 /** One sheet of the Excel file from a table of the engine: its header as shown, the numbers as numbers, the role of the file last. @param {string} text @param {string} name @param {Record<string, string>} labels */
 function sheetOf(text, name, labels) {
   const all = rows(text), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), body = all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== "");
-  return { name, head: [...head.map(c => labels[c] || HEADS()[c] || c), t("export.int.role")],
-    rows: body.map(r => [...r.map((v, i) => v !== "" && !TEXT_COLS.includes(head[i]) && Number.isFinite(+v) ? +v : v), roleOf(r[iS])]), widths: [...head.map(c => TEXT_COLS.includes(c) ? 20 : 14), 12] };
+  const conc = !head.includes("conc") && body.some(r => concOfSample(r[iS]));      // the traces of the page carry their own
+  return { name, head: [...head.map(c => labels[c] || HEADS()[c] || c), t("export.int.role"), ...(conc ? [HEADS().conc] : [])],
+    rows: body.map(r => [...r.map((v, i) => v !== "" && !TEXT_COLS.includes(head[i]) && Number.isFinite(+v) ? +v : v), roleOf(r[iS]), ...(conc ? [concOfSample(r[iS])] : [])]), widths: [...head.map(c => TEXT_COLS.includes(c) ? 20 : 14), 12, ...(conc ? [12] : [])] };
 }
 /** The Excel file of the card: one sheet per table (the files' transitions, the traces the page makes), the engine's numbers. */
 function xlsx() {
@@ -249,11 +248,13 @@ function downloadBatch() {
 function draw() {
   const el = card(); if (!el) return;
   const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = ordered(all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""), head);
+  st.conc = concKey(); const iC = body.some(r => concOfSample(r[iS])) ? head.length : -1; if (iC > 0) { head.push("conc"); body.forEach(r => r.push(concOfSample(r[iS]))); }
   const X = G.MANTR, xn = X ? X.count() : 0, total = body.length + xn;      // + the windows on the traces the page makes itself (integrazioni-tracce.js)
   const had = st.had; st.had = total;
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
   const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu", "ion_ratio_40"];
+  if (iC > 0) { cols.pop(); cols.splice(cols.indexOf(col(head, "time_min")) + 1, 0, iC); }      // after the time, as in the table of the traces
   const cls = (/** @type {string} */ c) => [plain.includes(c) ? "" : "num", KEY.includes(c) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = (/** @type {string} */ c) => cls(c) ? ` class="${cls(c)}"` : "";
   // the shape column sorts (a native button in its header, the order in aria-sort): the samples where an interference changed the peak come first
   const ths = cols.map(c => head[c] === "shape" ? h`<th scope="col" class="num" aria-sort="${st.byShape ? "ascending" : "none"}"><button type="button" class="manint-sort" data-shsort title="${tips.shape}">${H.shape}</button></th>`

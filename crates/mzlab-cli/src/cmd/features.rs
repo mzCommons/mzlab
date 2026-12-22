@@ -186,6 +186,16 @@ fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String
     }
 }
 
+/// `--out results/` names a folder: made before the work, so a path that cannot be used fails at once.
+fn make_folder(a: &Args) -> std::result::Result<(), Outcome> {
+    match &a.out {
+        Some(p) if !a.dry_run && p.to_string_lossy().ends_with(std::path::is_separator) => {
+            std::fs::create_dir_all(p).map_err(|e| out_failure(p, &e))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// `mzlab-cli features ...`: the feature table in CSV on the standard output or at `--out`.
 fn run(args: Vec<String>) -> Outcome {
     let a = match parse(args.into_iter()) {
@@ -193,6 +203,9 @@ fn run(args: Vec<String>) -> Outcome {
         Ok(None) => return super::features_help(),
         Err(e) => return Outcome::fail(&e),
     };
+    if let Err(o) = make_folder(&a) {
+        return o;
+    }
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let k = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = std::env::temp_dir().join(format!("mzlab-cli-{}-feat{k}", std::process::id()));

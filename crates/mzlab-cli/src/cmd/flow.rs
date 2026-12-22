@@ -21,6 +21,8 @@ mod flow_batch;
 mod flow_facts;
 #[path = "../flow_package_cmd.rs"]
 mod flow_package_cmd;
+#[path = "../flow_tp_args.rs"]
+mod flow_tp_args;
 #[path = "../recipe_cmd.rs"]
 mod recipe_cmd;
 use crate::Outcome;

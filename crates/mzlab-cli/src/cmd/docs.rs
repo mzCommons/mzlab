@@ -48,7 +48,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mcp", "", super::mcp::run),
     Entry::new(
         "serve",
-        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   the mzLab site on this computer; runs until Ctrl+C",
+        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this computer, until Ctrl+C",
         super::serve::run,
     )
     .schema("serve/1")
