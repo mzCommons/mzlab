@@ -326,18 +326,6 @@
     ],
     "seen": 1797905379
   },
-  "SESSION-RECOVERY-UPDATE": {
-    "branch": "codex/recovery-update",
-    "checkout": "19fc649cd8b743f2a842e374baa123fb",
-    "created": 1797881597,
-    "expires": 1797924797,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_taccuino_flush.py"
-    ],
-    "seen": 1797881597
-  },
   "SPECTRUM-PROFILE-NONE": {
     "branch": "claude/spectrum-profile-none-1797908866",
     "checkout": "6d3777e2dc09482686577a9c3dc2bce8",
