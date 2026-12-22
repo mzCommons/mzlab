@@ -330,7 +330,7 @@
       };
       // the row under the mouse or the focus: its trace is drawn on, the others fade (a row of another kind has no trace here)
       const node = tree.find(n => n.group === group), hk = node && window.SIMUI ? key(node, only) : null;
-      if (hk != null) { row.onpointerenter = row.onfocus = () => SIMUI.lit(p, hk); row.onpointerleave = row.onblur = () => SIMUI.lit(p, null); }
+      if (hk != null) { row.onpointerenter = () => SIMUI.lit(p, hk); row.onfocus = () => { if (row.matches(":focus-visible")) SIMUI.lit(p, hk); }; row.onpointerleave = row.onblur = () => SIMUI.lit(p, null); }
       row.onkeydown = e => {
         // the tree owns its keys: the page-wide handlers (Space = play the scans, arrows = step them) must not see them
         if (/^(Arrow(Up|Down|Left|Right)|Home|End| |Enter)$/.test(e.key)) e.stopPropagation();

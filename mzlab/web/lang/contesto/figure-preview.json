@@ -1,4 +1,6 @@
 {
+  "figure.cap.diff": "Caption of the image of a difference map; {map} = the kind of map, for example «RT-m/z map».",
+  "figure.key.more": "Last entry of the colour key of an image when there are too many traces; {n} = how many are not listed.",
   "figure.copySvg": "Button in the figure dialog. Copies the SVG source text to the clipboard. Shown only for SVG.",
   "figure.copied": "Status after a successful copy.",
   "figure.copyError": "Status when the browser refuses clipboard access.",

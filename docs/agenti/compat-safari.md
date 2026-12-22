@@ -15,7 +15,7 @@
 | `createSyncAccessHandle` (worker) | `rust-worker.js`, `libreria-cartella.js`, `compat-scrivi-worker.js` | 15.2 (promise-based methods before 16.4: awaited with `await` in `compat-scrivi-worker.js`) | `capacita` `opfsSync`; `libreria-worker.js` → IndexedDB | `e2e_capacita` |
 | `FileSystemFileHandle.createWritable` | `infusione-grafo-esporta.js`, `flow-web-msn.js`, `52_attributio_banco.js`, `libreria-cartella.js` | 26 | `compat.js`: chunks in memory, written at `close()` by the worker with a sync handle (OPFS files only; no `seek`, `position`, `keepExistingData`) | `test_compat`, `e2e_safari_ipad` |
 | `FileSystemHandle.move(dir, name)` | `archivio.js` | 15.2 (`move(name)` rejected) | copy | `e2e_opfs_promote` |
-| `SharedArrayBuffer`, `crossOriginIsolated` | `idxpool.js`, `idx-aiuti.js` | 15.2 (COOP/COEP from `sw.js`) | indexing with a single builder, same bytes | `e2e_isolamento` |
+| `SharedArrayBuffer`, `crossOriginIsolated` | `idxpool.js`, `idx-aiuti.js` | 15.2 (COOP/COEP from `sw.js`) | off in WebKit (`NOMI.ISOLATES`): under COEP it refuses most workers a worker starts together on one module; indexing with a single builder per file, same bytes | `e2e_isolamento` |
 | `AbortSignal.any` | `pannelli.js` (corrections summary) | 17.4 | `compat.js` | `test_compat`, `e2e_safari_ipad` |
 | `Array.prototype.at`, `findLast`, `Object.hasOwn` | `avvio.js`, `flow-run-end.js`, `libreria-worker.js` | 15.4 | below the floor | — |
 | `requestIdleCallback` | `first-paint.js`, `mappa.js`, `shell.js`, `rust-budget.js`, `tpmine-loader.js`, `flow-tool.js` | absent | every use falls back to `setTimeout` | — |
@@ -56,7 +56,7 @@ Safari closes a tab long before the device runs out of RAM (iPad about 1-1.5 GB,
 
 ### Budget on WebKit
 - **Device estimate**: `rust-budget.js` recognises iOS/iPadOS (`iPad|iPhone|iPod`, or `MacIntel` with `maxTouchPoints > 1`) and treats it as a small device: `budget_auto` gives 192 MB safe and 192 high (`smallDevice`). Safari on Mac (no `deviceMemory`) starts from 512/2048 MB, lowered by the growth probe (`rust-sonda.js`, `probe_mb`).
-- **Shared memory**: `SharedArrayBuffer` and the threads of the index builder are used only with `crossOriginIsolated`; without it, the same code runs in a single worker with the same bytes.
+- **Shared memory**: `SharedArrayBuffer` and the threads of the index builder are used only with `crossOriginIsolated`; without it (always so in WebKit), the same code runs in a single worker with the same bytes.
 
 ### Paths and calm refusal
 | Path | Calm refusal before allocating | Test with fake budget |

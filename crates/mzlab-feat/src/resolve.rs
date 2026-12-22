@@ -1,7 +1,7 @@
 //! Peaks that hide two ions: a trace with several maxima is cut at its valleys.
 //!
-//! A feature is looked at again when its trace is long (more scans than `Params::long_trace`) or its shape is poor (below
-//! `ResolveParams::max_shape`): the trace within `window_ppm` is searched for maxima with `peakq::detect_prominence`. Two neighbouring maxima
+//! A feature is looked at again when its trace is long (more scans than `Params::long_trace`), its shape is poor (below
+//! `ResolveParams::max_shape`) or a valley deeper than `valley_frac` crosses it: the trace within `window_ppm` is searched for maxima with `peakq::detect_prominence`. Two neighbouring maxima
 //! are two ions when the valley between them is lower than `valley_frac` of the lower maximum and their apexes are at least `min_sep` minutes
 //! apart; the feature becomes one row per ion (`FLAG_RESOLVED`; area, height, edges and quality come from the trace of the piece). Maxima
 //! that are not separated stay one feature; `mark_mixtures` sets `FLAG_MIXTURE` on it when the MS2 spectra before and after the deepest valley
@@ -23,7 +23,7 @@ use crate::trace_base::filled;
 pub struct ResolveParams {
     pub window_ppm: f64,
     pub pad: usize,
-    /// Features with a shape correlation below this are searched for several maxima (long traces always).
+    /// Features with a shape correlation below this are searched for several maxima (long traces and traces with a deep valley always).
     pub max_shape: f64,
     /// The valley must be lower than this fraction of the lower of the two maxima.
     pub valley_frac: f64,
@@ -66,8 +66,9 @@ pub struct Resolved {
 }
 
 /// Cheap necessary condition of a split, on the trace between the edges of a feature smoothed with three points: a point lower than 0.9 times
-/// the lower of the highest points on both sides, the lower of which is at least a twentieth of the highest of the trace.
-fn may_split(y: &[f64]) -> Result<bool> {
+/// the lower of the highest points on both sides, the lower of which is at least a twentieth of the highest of the trace. A trace of good
+/// shape asks for a real valley (`depth`) and takes a lower maximum (`least`): a small isomer beside a large one hardly changes the shape.
+fn may_split(y: &[f64], depth: f64, least: f64) -> Result<bool> {
     let n = y.len();
     if n < 7 {
         return Ok(false);
@@ -84,7 +85,7 @@ fn may_split(y: &[f64]) -> Result<bool> {
     for i in 0..n {
         left = left.max(sm[i]);
         let lower = left.min(right[i]);
-        if lower >= 0.05 * top && sm[i] < 0.9 * lower {
+        if lower >= least * top && sm[i] < depth * lower {
             return Ok(true);
         }
     }
@@ -116,12 +117,16 @@ fn look(
         f.scan_lo[i] as usize,
         (f.scan_hi[i] as usize).min(rt.len() - 1),
     );
-    if f.npts[i] < 2 * p.min_points as u16
-        || !(f.scan_hi[i] - f.scan_lo[i] + 1 > p.long_trace || (shape as f64) < rp.max_shape)
-    {
+    if f.npts[i] < 2 * p.min_points as u16 {
         return Ok(());
     }
-    if !may_split(&y[slo - w0..=shi - w0])? {
+    let suspect = f.scan_hi[i] - f.scan_lo[i] + 1 > p.long_trace || (shape as f64) < rp.max_shape;
+    let (depth, least) = if suspect {
+        (0.9, 0.05)
+    } else {
+        (rp.valley_frac, rp.prom.rel_prominence)
+    };
+    if !may_split(&y[slo - w0..=shi - w0], depth, least)? {
         return Ok(());
     }
     let w1 = w0 + y.len() - 1;

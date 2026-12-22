@@ -248,6 +248,7 @@ impl State {
                 self.clear_store(p)?;                                                       // a cold start first keeps the files of the run that ends as the last session
                 text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
             }
+            "lr_session_back" => text(self.session_back(s("pending"))?),                                 // «Reopen last session»: files and notebook of the last run (`session_work.rs`)
 
             // ---- the methods (.dam) and how an item was acquired
             _ => Err(Error::new("rpc.unknown")),
