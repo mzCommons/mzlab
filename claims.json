@@ -330,6 +330,7 @@
   },
   "SAMPLES-SAVE-FLAKE": {
     "branch": "claude/samples-save-flake",
+    "checkout": "43f45ae2deda458485e869397a27aea2",
     "created": 1797912463,
     "expires": 1797919663,
     "lease": 7200,
