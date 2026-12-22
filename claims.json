@@ -357,5 +357,22 @@
       "tests/test_sw_cache_node.py"
     ],
     "seen": 1797908994
+  },
+  "TABLET-POLISH": {
+    "branch": "claude/tablet-polish",
+    "created": 1797911211,
+    "expires": 1797940011,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/groups-by.md",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/app-touch-map.css",
+      "mzlab/web/disegno-cerca.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/groups.js",
+      "tests_e2e/e2e_tablet_controls.py"
+    ],
+    "seen": 1797911211
   }
 }
