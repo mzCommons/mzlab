@@ -23,9 +23,19 @@
     const mod = await import(/* webpackIgnore: true */ url(table.js));
     await mod.default({ module_or_path: url(table.wasm) });
     const pool = await F.runners.web.kit.getPool();
-    const data = await pool.fs.read(DIR + path);
-    const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
-    return JSON.parse(mod.table_attrib(read, data.length, samples, annot ? JSON.stringify({ annot }) : "{}"));
+    // Read on submit. Keeping the bytes of every group alive can double the table memory.
+    const load = async () => {
+      const data = await pool.fs.read(DIR + path);
+      const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
+      return { read, size: data.length };
+    };
+    /** @param {number} mz @param {number} ppm @param {number | undefined} rt */
+    async function find(mz, ppm, rt) {
+      const { read, size } = await load();
+      return JSON.parse(mod.table_find_mass(read, size, mz, ppm, rt));
+    }
+    const { read, size } = await load();
+    return { find, doc: JSON.parse(mod.table_attrib(read, size, samples, annot ? JSON.stringify({ annot }) : "{}")) };
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
   /** @param {any[]} files */
@@ -76,8 +86,56 @@
   }
   /** @param {string} tag @param {string} text */
   const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
-  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z */
-  function table(host, doc, annot, digits) {
+  /** @param {HTMLElement} host @param {any} doc @param {any} find @param {HTMLElement} filters @param {(rows:any[])=>void} draw */
+  function massSearch(host, doc, find, filters, draw) {
+    let generation = 0;
+    const hits = new Map(), form = document.createElement("form"), note = node("span");
+    note.setAttribute("role", "status");
+    function field(/** @type {string} */ key, value = "") {
+      const label = node("label", I18N.t(key) + " "), input = document.createElement("input");
+      input.type = "number"; input.min = "0"; input.step = "any"; input.defaultValue = value;
+      label.append(input);
+      form.append(label, " ");
+      return input;
+    }
+    const mz = field("flow.mass.mz"), ppm = field("flow.mass.ppm", "5"), rt = field("flow.mass.rt");
+    mz.required = ppm.required = true;
+    const submit = document.createElement("button");
+    submit.textContent = I18N.t("flow.mass.find");
+    const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); filters.querySelector("button")?.click(); mz.focus(); });
+    form.append(submit, " ", reset, " ", note);
+    host.append(form);
+    function clear() {
+      generation++;
+      note.textContent = "";
+      hits.clear();
+    }
+    form.oninput = () => {
+      if (note.textContent) filters.querySelector("button")?.click();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const run = ++generation;
+      for (const el of filters.children) el.setAttribute("aria-pressed", "false");
+      note.textContent = I18N.t("flow.mass.busy");
+      try {
+        const result = await find(mz.valueAsNumber, ppm.valueAsNumber, rt.value ? rt.valueAsNumber : undefined);
+        if (run !== generation || !form.isConnected) return;
+        hits.clear();
+        for (const row of result.rows) hits.set(String(row.id), row.ions);
+        const rows = doc.rows.filter((/** @type {any} */ r) => hits.has(String(r.id)));
+        if (rows.length !== hits.size) throw Error();
+        note.textContent = result.status !== "complete" ? I18N.t("flow.mass.unavailable") :
+          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : I18N.t("flow.mass.none");
+        draw(rows);
+      } catch (_) {
+        if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
+      }
+    };
+    return { hits, clear };
+  }
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {any} find */
+  function table(host, doc, annot, digits, find) {
     const byId = new Map();
     for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
     if (annot) for (const row of JSON.parse(annot).rows || []) {
@@ -86,6 +144,7 @@
     const filters = node("div"), view = node("div"), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const checks = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
+    const { hits, clear } = massSearch(host, doc, find, filters, draw);
     host.append(filters, view);
     /** @param {any[]} rows */
     function draw(rows) {
@@ -128,7 +187,13 @@
             cell.append(node("p", I18N.t("flow.start.row") + r.row_uid));
           });
           show.setAttribute("aria-expanded", "false");
-          tr.insertCell().append(show);
+          const name = tr.insertCell();
+          name.append(show);
+          for (const ion of hits.get(String(r.id)) || []) {
+            const family = I18N.t("flow.mass.family", { name: r.name || r.row_uid });
+            name.append(node("div", ["m/z " + ion.mz, ion.role.replace(/_/g, " ") + " " + family,
+              ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(" · ")));
+          }
           tr.append(node("td", level ?? "—"));
           for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
             const cell = number("td", text ?? "—");
@@ -146,6 +211,7 @@
     function tab(name, match) {
       const rows = doc.rows.filter(match);
       const b = button(name + " (" + rows.length + ")", () => {
+        clear();
         for (const el of filters.children) el.setAttribute("aria-pressed", String(el === b));
         draw(rows);
       });
@@ -186,10 +252,10 @@
       if (!g.table) continue;
       try {
         const annot = annotation(group?.files || []), plan = plans.find(p => p.id === g.group);
-        const doc = await attribution(F, await tableOf(F, g, plan), plan.samples, annot);
+        const { doc, find } = await attribution(F, await tableOf(F, g, plan), plan.samples, annot);
         if (!host.isConnected) return;
         tables.push(doc);
-        table(host, doc, annot, UNIT.includes(g.preset) ? 1 : 4);
+        table(host, doc, annot, UNIT.includes(g.preset) ? 1 : 4, find);
         U.reportPicker(host, { doc, group, samples: plans.find(p => p.id === g.group)?.samples, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
