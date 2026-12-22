@@ -374,6 +374,20 @@
     ],
     "seen": 1797935375
   },
+  "SHIMADZU-LC-PROFILE": {
+    "branch": "claude/shimadzu-profile-count",
+    "created": 1797944508,
+    "expires": 1797966108,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec_tests.rs",
+      "crates/mzlab-lettori/tests/common/shimadzu.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1797944508
+  },
   "TSQ-SRM-TABLE": {
     "branch": "claude/tsq-srm-table-1797942620",
     "checkout": "5da4c258696e4348a6690078a3918014",
