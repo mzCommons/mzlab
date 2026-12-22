@@ -70,8 +70,8 @@ const SPS_ROUNDING: f64 = 0.006;
 
 /// The precursors of a scan. Several isolated together (MSX, multi-band): one per reaction, each with its own target, window and energy. An MSn
 /// chain, laid out as msconvert does: the SPS ions of the final step from the last the trailer lists to the first, the final step, then the earlier
-/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`); the trailer's selected ion and charge on the first step
-/// only. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
+/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`) and its own width; the trailer's selected ion and charge
+/// on the step they belong to, never on the other SPS ions. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
 /// the list instead, which loses an ion when the list is sorted by m/z). A single step: the trailer's selected ion (`fallback`: the spectrum's own
 /// when the trailer gives none).
 fn precursors(
@@ -104,6 +104,7 @@ fn precursors(
                 out.push(Precursore {
                     selected_mz: Some(mz),
                     iso_target: Some(mz),
+                    charge: None,
                     ..end.clone()
                 });
             }
@@ -202,9 +203,14 @@ pub(super) const DAMAGED_HEADER: &str = "mzLab damaged header";
 /// half of the junk floats of a record, and a record has dozens (`SILENT-DAMAGE-CHECKS`, `tools/recovery_cases.py` case J1).
 const TRAILER_MIN: f64 = 1e-9;
 
-/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN`.
+/// The step of a 64-bit `(a / b - 1) * 1e6` around zero. A Fusion trailer holds such a rounding residue in a ppm correction that is zero.
+const PPM_STEP: f64 = f64::EPSILON / 2.0 * 1e6;
+
+/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN` and no whole number of `PPM_STEP`.
 fn impossible_number(v: f64) -> bool {
-    !v.is_finite() || v.abs() > 1e30 || (v != 0.0 && v.abs() < TRAILER_MIN)
+    !v.is_finite()
+        || v.abs() > 1e30
+        || (v != 0.0 && v.abs() < TRAILER_MIN && (v / PPM_STEP).fract() != 0.0)
 }
 
 /// `impossible_number` of a trailer value written as text (text that is no number is not judged).

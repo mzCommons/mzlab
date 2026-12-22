@@ -272,7 +272,7 @@ pub trait Reader {
     /// The XWC band proposed from the DAD / PDA of sample `c` (JSON `{nm, bw, rt, n}`, `wiff::dad_uv::dad_propose_json`), if it has the optical matrix.
     #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { optical::propose(self, c, rt0, rt1) }
     /// The optical (DAD / PDA) matrix of sample `c` as the reader holds it, for `convert.mzml` with `dad`; `None` when the sample has none.
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, _c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         Ok(None)
     }

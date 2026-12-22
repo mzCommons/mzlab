@@ -12,7 +12,7 @@ fn field(name: &str, value: String) -> Field {
 }
 
 /// The chain of reactions of an MS3+ scan as `opentfraw.reaction.N.*` values, N counting from 1: precursor, activation (and the
-/// supplemental one), energy with its unit, the steps of a stepped NCE, the isolation width of the final step and the flags not yet understood.
+/// supplemental one), energy with its unit, the steps of a stepped NCE, the isolation width of the step and the flags not yet understood.
 /// Nothing for a scan with fewer than two reactions (MS2, stepped NCE included), whose header stays as it was.
 pub(crate) fn reaction_fields(p: &opentfraw::PrecursorInfo) -> Vec<Field> {
     if p.reactions.len() < 2 {

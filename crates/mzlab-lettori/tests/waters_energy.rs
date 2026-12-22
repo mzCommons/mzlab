@@ -51,6 +51,8 @@ fn an_ms2_scan_carries_the_energy_of_its_row() {
 fn without_a_row_or_with_a_zero_the_energy_is_the_one_of_the_method() {
     assert_eq!(extra(MSMS, None, 0).ce, Some(20.0));
     assert_eq!(extra(MSMS, Some(&[0.0, 0.0, 0.0]), 0).ce, Some(20.0));
+    // a value no instrument sets is a damaged row
+    assert_eq!(extra(MSMS, Some(&[2.5e9, 35.0, 45.0]), 0).ce, Some(20.0));
 }
 
 #[test]

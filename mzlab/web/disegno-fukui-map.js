@@ -1,72 +1,170 @@
 // @ts-check
-// Map of the Fukui indices on the structure of the user's own 3D record (docs/agenti/reactivity.md): the atoms are projected onto their best plane (the two widest
-// axes) and drawn with the bonds of the file; the colour is one signed scale shared by f+, f0 and f- (blue negative, orange positive, white zero: safe for the common
-// colour blindnesses) and the sign is also in the shape (filled disc for >= 0, ring with a minus for < 0). Pure functions and a drawing of SVG text: nothing is recomputed.
+// Picture of the Reactivity tab (docs/agenti/reactivity.md) from a `fukui-view/1`: the density of f+, f- or f0 seen from above, or a disc with the value of every
+// atom, under the bonds of the 3D shape. One colour scale for the three indices (ColorBrewer PuOr: purple below zero, orange above, white at zero), so they can be
+// compared. The coordinates and the numbers are those of the engine: here they are only drawn.
 
-/** @typedef {{ el: string, x: number, y: number, z: number }} MolAtom */
+/** @typedef {{ i: number, el: string, x: number, y: number, z: number, q: number, f_plus: number, f_zero: number, f_minus: number }} Atom */
+/** @typedef {{ unit: string, step: number, nx: number, ny: number, x0: number, y0: number, f_plus: number[], f_minus: number[] }} DensityMap */
+/** @typedef {{ schema: string, engine: string, method: string, solvent: string, geometry: string, conformers: number, open_stereo: number, atoms: Atom[], bonds: [number, number, number][], energy_eh: [number, number, number], map: DensityMap }} View */
+/** @typedef {"f_minus" | "f_plus" | "f_zero"} Index */
+/** @typedef {"density" | "atoms"} Mode */
 
-/** Atoms and bonds of a V2000 record (the first one); null for anything else (V3000, no counts line). @param {string} text @returns {{ atoms: MolAtom[], bonds: [number, number, number][] } | null} */
-export function parseMol(text) {
-  const L = text.split(/\r?\n/), c = L[3] || "";
-  if (/V3000/.test(c)) return null;
-  const na = parseInt(c.slice(0, 3), 10), nb = parseInt(c.slice(3, 6), 10);
-  if (!(na > 0) || !(nb >= 0) || L.length < 4 + na + nb) return null;
-  const atoms = [], bonds = /** @type {[number, number, number][]} */ ([]);
-  for (let i = 0; i < na; i++) {
-    const l = L[4 + i], x = parseFloat(l.slice(0, 10)), y = parseFloat(l.slice(10, 20)), z = parseFloat(l.slice(20, 30));
-    if (![x, y, z].every(Number.isFinite)) return null;
-    atoms.push({ el: l.slice(31, 34).trim(), x, y, z });
-  }
-  for (let i = 0; i < nb; i++) {
-    const l = L[4 + na + i], a = parseInt(l.slice(0, 3), 10) - 1, b = parseInt(l.slice(3, 6), 10) - 1, o = parseInt(l.slice(6, 9), 10);
-    if (!(a >= 0 && a < na && b >= 0 && b < na)) return null;
-    bonds.push([a, b, o]);
-  }
-  return { atoms, bonds };
+export const INDICES = /** @type {const} */ (["f_minus", "f_plus", "f_zero"]);
+/** the sign as a character, never only as a colour @param {number} v @param {number} n */
+export const signed = (v, n) => { const t = Math.abs(v).toFixed(n); return (v < 0 && Number(t) ? "\u2212" : "") + t; };
+const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c);
+const INK = "#1c2733", HETERO = new Set(["N", "O", "S", "P", "F", "Cl", "Br", "I", "Si"]);
+const UP = [[255, 255, 255], [254, 224, 182], [253, 184, 99], [224, 130, 20], [179, 88, 6], [127, 59, 8]];
+const DOWN = [[255, 255, 255], [216, 218, 235], [178, 171, 210], [128, 115, 172], [84, 39, 136], [45, 0, 75]];
+
+/** @param {number} t share of the top of the scale, -1 to 1 @returns {number[]} red, green, blue */
+export function ramp(t) {
+  const P = t < 0 ? DOWN : UP, x = Math.min(1, Math.abs(t)) * 5, i = Math.min(4, Math.floor(x));
+  return P[i].map((a, k) => Math.round(a + (P[i + 1][k] - a) * (x - i)));
+}
+const rgb = (/** @type {number} */ t) => `rgb(${ramp(t).join(",")})`;
+
+/** The numbers of one index on the grid; f0 is the mean of the other two. @param {View} v @param {Index} k */
+const grid = (v, k) => (k === "f_zero" ? v.map.f_plus.map((p, i) => (p + v.map.f_minus[i]) / 2) : v.map[k]);
+
+/** Ends of the scale shared by the three indices; the part below zero is at least a quarter of the part above. @param {View} v @param {Mode} mode */
+export function scaleOf(v, mode) {
+  const all = mode === "density" ? [v.map.f_plus, v.map.f_minus] : [v.atoms.map(a => a.f_plus), v.atoms.map(a => a.f_minus)];
+  let top = 1e-9, low = 0;
+  for (const list of all) for (const x of list) { if (x > top) top = x; if (x < low) low = x; }
+  return { top, low: Math.max(top / 4, -low) };
 }
 
-/** Flat coordinates on the plane of the two widest axes (power iteration on the covariance), scaled to 0..1 on the longer side; the third axis is the depth (back first). @param {MolAtom[]} atoms */
-export function project(atoms) {
-  const n = atoms.length, m = [0, 1, 2].map(k => atoms.reduce((s, a) => s + [a.x, a.y, a.z][k], 0) / n);
-  const P = atoms.map(a => [a.x - m[0], a.y - m[1], a.z - m[2]]);
-  /** @type {number[][]} */ const C = [0, 1, 2].map(i => [0, 1, 2].map(j => P.reduce((s, p) => s + p[i] * p[j], 0)));
-  const axes = /** @type {number[][]} */ ([]);
-  for (let k = 0; k < 3; k++) {
-    let v = k === 0 ? [1, 0.37, 0.11] : k === 1 ? [0.11, 1, 0.37] : [0.37, 0.11, 1];
-    for (let it = 0; it < 60; it++) {
-      let w = [0, 1, 2].map(i => C[i][0] * v[0] + C[i][1] * v[1] + C[i][2] * v[2]);
-      for (const u of axes) { const d = w[0] * u[0] + w[1] * u[1] + w[2] * u[2]; w = w.map((t, i) => t - d * u[i]); }
-      const len = Math.hypot(w[0], w[1], w[2]);
-      if (len < 1e-12) break;
-      v = w.map(t => t / len);
+/** The heavy atoms with the highest values. @param {View} v @param {Index} k */
+export const highest = (v, k) => v.atoms.filter(a => a.el !== "H").sort((a, b) => b[k] - a[k]).slice(0, 3);
+
+/** Two heavy atoms that cover each other in the picture: the molecule is not flat. @param {View} v */
+export function covered(v) {
+  const h = v.atoms.filter(a => a.el !== "H");
+  return h.some((a, i) => h.slice(i + 1).some(b => Math.hypot(a.x - b.x, a.y - b.y) < 0.6));
+}
+
+/** Where each pixel falls on the grid (nearest edge kept outside it) and the weights of its four grid points: a cubic curve through them, so that no grid shows in a large picture.
+ *  @param {number} n pixels @param {number} size grid points @param {(i: number) => number} at place of a pixel in grid steps */
+function weights(n, size, at) {
+  const P = new Int32Array(4 * n), W = new Float64Array(4 * n);
+  for (let i = 0; i < n; i++) {
+    const x = Math.max(0, Math.min(size - 1, at(i))), a = Math.floor(x), t = x - a;
+    [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, (t - 1) * t * t / 2]
+      .forEach((c, m) => { P[4 * i + m] = Math.max(0, Math.min(size - 1, a + m - 1)); W[4 * i + m] = c; });
+  }
+  return { P, W };
+}
+
+/** The density as a PNG data address, three pixels per unit of the drawing. @param {View} v @param {Index} k @param {number} top @param {number} w @param {number} h
+ *  @param {number} left @param {number} up @param {number} sc */
+function paint(v, k, top, w, h, left, up, sc) {
+  const c = document.createElement("canvas"), r = 3, Z = grid(v, k), { nx, ny, x0, y0, step } = v.map;
+  c.width = w * r; c.height = h * r;
+  const X = weights(c.width, nx, i => (left + i / r / sc - x0) / step), Y = weights(c.height, ny, j => (up - j / r / sc - y0) / step), row = new Float64Array(nx);
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")), I = g.createImageData(c.width, c.height);
+  for (let j = 0, o = 0; j < c.height; j++) {
+    row.fill(0);
+    for (let m = 4 * j; m < 4 * j + 4; m++) for (let a = 0, q = Y.P[m] * nx; a < nx; a++) row[a] += Y.W[m] * Z[q + a];
+    for (let i = 0; i < c.width; i++, o += 4) {
+      let z = 0;
+      for (let m = 4 * i; m < 4 * i + 4; m++) z += X.W[m] * row[X.P[m]];
+      const p = ramp(z / top);
+      I.data[o] = p[0]; I.data[o + 1] = p[1]; I.data[o + 2] = p[2]; I.data[o + 3] = 255;
     }
-    axes.push(v);
   }
-  const pts = P.map(p => axes.map(u => p[0] * u[0] + p[1] * u[1] + p[2] * u[2]));
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-  const side = Math.max(x1 - x0, y1 - y0, 1e-9);
-  return pts.map(p => ({ x: (p[0] - x0) / side, y: (p[1] - y0) / side, z: p[2] }));
+  g.putImageData(I, 0, 0);
+  return c.toDataURL();
 }
 
-/** Colour of a value on the symmetric scale of the map: white at 0, blue to −max, orange to +max (ColorBrewer PuOr ends). @param {number} v @param {number} max */
-export function mapColor(v, max) {
-  const t = max > 0 ? Math.max(-1, Math.min(1, v / max)) : 0, end = t < 0 ? [33, 102, 172] : [230, 97, 1], k = Math.abs(t);
-  return "rgb(" + end.map(e => Math.round(255 + (e - 255) * k)).join(",") + ")";
+/** Free places for the values of the atoms: around each disc the direction farthest from discs, bonds and values already placed; a value without room is left out
+ *  (it stays in the CSV). @param {{ x: number, y: number, r: number, t: string }[]} discs @param {number[][]} lines @param {number} w @param {number} h @param {number} fs */
+export function placeValues(discs, lines, w, h, fs) {
+  /** @type {({ x: number, y: number } | null)[]} */ const out = [];
+  const boxes = /** @type {number[][]} */ ([]), hits = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  for (const d of discs) {
+    const tw = d.t.length * fs * 0.56, dist = d.r + 3;
+    let best = -1, at = null, box = /** @type {number[]} */ ([]);
+    for (let s = 0; s < 24; s++) {
+      const a = s * Math.PI / 12, x = d.x + Math.cos(a) * (dist + tw / 2), y = d.y + Math.sin(a) * (dist + fs * 0.5), b = [x - tw / 2, y - fs * 0.5, x + tw / 2, y + fs * 0.5];
+      if (b[0] < 1 || b[1] < 1 || b[2] > w - 1 || b[3] > h - 1 || boxes.some(o => hits(b, o))) continue;
+      const far = (/** @type {number} */ px, /** @type {number} */ py) => Math.hypot(Math.max(b[0] - px, 0, px - b[2]), Math.max(b[1] - py, 0, py - b[3]));
+      let room = Infinity;
+      for (const o of discs) if (o !== d) room = Math.min(room, far(o.x, o.y) - o.r);
+      for (const [x1, y1, x2, y2] of lines) for (let u = 0; u <= 8; u++) room = Math.min(room, far(x1 + (x2 - x1) * u / 8, y1 + (y2 - y1) * u / 8) - 0.5);
+      if (room > best) { best = room; at = { x, y }; box = b; }
+    }
+    if (at) boxes.push(box);
+    out.push(at);
+  }
+  return out;
 }
 
-/** The SVG of the map for one column. @param {{ atoms: MolAtom[], bonds: [number, number, number][] }} mol @param {number[]} values per atom @param {(i: number, v: number) => string} tip */
-export function mapSvg(mol, values, tip) {
-  const W = 360, pad = 22, pts = project(mol.atoms), H = Math.round(2 * pad + pts.reduce((m, q) => Math.max(m, q.y), 0) * (W - 2 * pad));
-  let max = 1e-12;
-  for (const v of values) max = Math.max(max, Math.abs(v));
-  const X = (/** @type {{x: number}} */ p) => (pad + p.x * (W - 2 * pad)).toFixed(1), Y = (/** @type {{y: number}} */ p) => (pad + p.y * (W - 2 * pad)).toFixed(1);
-  const order = pts.map((_, i) => i).sort((a, b) => pts[a].z - pts[b].z);
-  const bonds = mol.bonds.map(([a, b]) => `<line x1="${X(pts[a])}" y1="${Y(pts[a])}" x2="${X(pts[b])}" y2="${Y(pts[b])}"/>`).join("");
-  const atoms = order.map(i => {
-    const p = pts[i], v = values[i], neg = v < 0, col = mapColor(v, max), r = mol.atoms[i].el === "H" ? 7 : 10;
-    return `<g tabindex="0" class="fk-at"><title>${tip(i, v).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</title><circle cx="${X(p)}" cy="${Y(p)}" r="${r}" fill="${neg ? "#fff" : col}" stroke="${neg ? col : "#555"}" stroke-width="${neg ? 3 : 1}"/>`
-      + `<text x="${X(p)}" y="${(+Y(p) + 3.5).toFixed(1)}" text-anchor="middle" font-size="${r > 8 ? 10 : 8}">${neg ? "\u2212" : mol.atoms[i].el}</text></g>`;
-  }).join("");
-  return { svg: `<svg class="fk-map" viewBox="0 0 ${W} ${H}" role="group"><g stroke="#888" stroke-width="2">${bonds}</g>${atoms}</svg>`, max };
+/**
+ * The picture as SVG text, `w` units wide, on white (it is also the exported image).
+ * @param {View} v @param {Index} k @param {Mode} mode @param {{ w?: number, label: string, bar?: string, note?: string }} o `label`: text for a screen reader;
+ *  `bar`: title above the picture and the colour scale under it (the export); `note`: line under the scale
+ */
+export function pictureSvg(v, k, mode, o) {
+  const w = o.w || 304, A = v.atoms, pad = 1.15, sc0 = { x: A.map(a => a.x), y: A.map(a => a.y) }, S = scaleOf(v, mode);
+  let left = minOf(sc0.x) - pad, up = maxOf(sc0.y) + pad, wide = maxOf(sc0.x) + pad - left, high = up - minOf(sc0.y) + pad;
+  if (wide < 7) { left -= (7 - wide) / 2; wide = 7; }                       // a small molecule is not blown up to the whole width
+  if (high < wide * 0.4) { up += (wide * 0.4 - high) / 2; high = wide * 0.4; }
+  const sc = w / wide, h = Math.round(high * sc), fs = Math.max(7, Math.min(12.5, sc * 0.5)), n1 = (/** @type {number} */ x) => +x.toFixed(1);
+  const P = A.map(a => ({ x: (a.x - left) * sc, y: (up - a.y) * sc })), top3 = new Set(highest(v, k).map(a => a.i));
+  const near = A.map(() => /** @type {number[]} */ ([]));
+  for (const [a, b] of v.bonds) { near[a].push(b); near[b].push(a); }
+  const onHetero = (/** @type {number} */ i) => A[i].el === "H" && near[i].some(j => A[j].el === "N" || A[j].el === "O");
+  const named = A.map((a, i) => (a.el === "H" ? onHetero(i) || A.length < 4 : HETERO.has(a.el) || (mode === "density" && top3.has(i)) || near[i].every(j => A[j].el === "H")));
+  const shown = A.map((a, i) => a.el !== "H" || named[i]);
+  let body = "";
+  if (mode === "density") body += `<image href="${paint(v, k, S.top, w, h, left, up, sc)}" width="${w}" height="${h}"/>`;
+  const size = (/** @type {number} */ f) => sc * (0.13 + 0.42 * Math.sqrt(Math.abs(f) / S.top));
+  if (mode === "atoms") for (const a of [...A].sort((x, y) => x.z - y.z)) if (a.el !== "H")
+    body += `<circle cx="${n1(P[a.i].x)}" cy="${n1(P[a.i].y)}" r="${n1(size(a[k]))}" fill="${rgb(a[k] / S.top)}"${a[k] < 0 ? ' stroke="#542788"' : ""}/>`;
+  let lines = ""; const segs = /** @type {number[][]} */ ([]);
+  for (const [a, b, order] of v.bonds) {
+    if (!shown[a] || !shown[b]) continue;
+    const p = P[a], q = P[b], dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
+    if (L < 1) continue;
+    const s = Math.min(0.45, named[a] ? fs * 0.66 / L : 0), t = 1 - Math.min(0.45, named[b] ? fs * 0.66 / L : 0), gap = Math.min(1.8, sc * 0.07);
+    const ln = (/** @type {number} */ off, /** @type {number} */ f, /** @type {number} */ g, dash = false) => {
+      const c = [p.x + dx * f - dy / L * off, p.y + dy * f + dx / L * off, p.x + dx * g - dy / L * off, p.y + dy * g + dx / L * off].map(n1);
+      lines += `<line x1="${c[0]}" y1="${c[1]}" x2="${c[2]}" y2="${c[3]}"${dash ? ' stroke-dasharray="3 2.5"' : ""}/>`;
+    };
+    segs.push([p.x, p.y, q.x, q.y]);
+    if (order === 2) { ln(-gap, s, t); ln(gap, s, t); }
+    else if (order === 3) { ln(-1.7 * gap, s, t); ln(0, s, t); ln(1.7 * gap, s, t); }
+    else if (order === 4) {                                                  // the dashed line goes to the side of the ring: where the other aromatic neighbours are
+      let side = 0;
+      for (const [x, y, r] of v.bonds) if (r === 4 && (x === a || y === a || x === b || y === b)) for (const j of [x, y]) if (j !== a && j !== b) side += Math.sign((P[j].x - p.x) * -dy + (P[j].y - p.y) * dx);
+      ln(0, s, t); ln((side < 0 ? -2.2 : 2.2) * gap, Math.max(s, 0.14), Math.min(t, 0.86), true);
+    } else ln(0, s, t);
+  }
+  let text = "";
+  const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ t, /** @type {number} */ f, bold = false) => {
+    text += `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" font-size="${n1(f)}"${bold ? ' font-weight="600"' : ""} stroke="#fff" stroke-width="${n1(f * 0.21)}" stroke-linejoin="round" paint-order="stroke">${t}</text>`; };
+  A.forEach((a, i) => { if (named[i]) put(P[i].x, P[i].y + fs * 0.35, esc(a.el) + (mode === "density" && a.el !== "H" ? `<tspan font-size="${n1(fs * 0.72)}" dy="${n1(fs * 0.2)}">${i + 1}</tspan>` : ""), fs, true); });
+  if (mode === "atoms") {
+    const order = A.filter(a => a.el !== "H").sort((a, b) => Math.abs(b[k]) - Math.abs(a[k])), vs = fs * 0.82;
+    const at = placeValues(order.map(a => ({ ...P[a.i], r: size(a[k]), t: signed(a[k], 2) })), segs, w, h, vs);
+    order.forEach((a, i) => { const p = at[i]; if (p) put(p.x, p.y + vs * 0.35, signed(a[k], 2), vs); });
+  }
+  const over = o.bar ? 26 : 0, under = o.bar ? (o.note ? 52 : 36) : 0, H = h + over + under;
+  let extra = "";
+  if (o.bar) {
+    const stops = Array.from({ length: 21 }, (_, i) => `<stop offset="${i * 5}%" stop-color="${rgb((-S.low + (S.top + S.low) * i / 20) / S.top)}"/>`).join(""), y = h + over + 8, zero = 10 + (w - 20) * S.low / (S.top + S.low);
+    const say = (/** @type {number} */ x, /** @type {string} */ t, /** @type {string} */ anchor) => `<text x="${n1(x)}" y="${y + 20}" text-anchor="${anchor}" font-size="10">${t}</text>`;
+    extra = `<text x="10" y="17" font-size="12.5" font-weight="600">${esc(o.bar)}</text><defs><linearGradient id="fk-ramp">${stops}</linearGradient></defs><rect x="10" y="${y}" width="${w - 20}" height="8" fill="url(#fk-ramp)" stroke="#c5ccd6" stroke-width=".5"/>`
+      + say(10, signed(-S.low, 2), "start") + say(zero, "0", "middle") + say(w - 10, signed(S.top, 2) + (mode === "density" ? " e/\u00C5\u00B2" : ""), "end")
+      + (o.note ? `<text x="10" y="${y + 35}" font-size="9" fill="#5b6675">${esc(o.note)}</text>` : "");
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${esc(o.label)}" font-family="Inter,system-ui,sans-serif" fill="${INK}"><rect width="${w}" height="${H}" fill="#fff"/>`
+    + `<g${over ? ` transform="translate(0 ${over})"` : ""}>${body}<g stroke="${INK}" stroke-width="${n1(Math.max(0.9, Math.min(1.5, sc * 0.06)))}" stroke-linecap="round">${lines}</g>${text}</g>${extra}</svg>`;
+}
+
+/** The colour scale of the page as a CSS gradient, with the place of zero in percent. @param {{ top: number, low: number }} s */
+export function scaleCss(s) {
+  const all = s.top + s.low;
+  return { css: `linear-gradient(90deg,${Array.from({ length: 21 }, (_, i) => `${rgb((-s.low + all * i / 20) / s.top)} ${i * 5}%`).join(",")})`, zero: 100 * s.low / all };
 }
