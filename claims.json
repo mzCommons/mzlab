@@ -1,22 +1,4 @@
 {
-  "NIGHT-STABLE": {
-    "branch": "claude/night-follow-up",
-    "checkout": "213399f4d0804cd187269c9a0046fa50",
-    "created": 1797910497,
-    "expires": 1797939297,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-live-card.js",
-      "mzlab/web/upload-rows.js",
-      "tests/test_ci_night_plan.py",
-      "tests/test_ci_pytest_aree.py",
-      "tests_e2e/e2e_integra_hr.py",
-      "tests_e2e/e2e_predefinito.py",
-      "tools/ci_night_plan.py"
-    ],
-    "seen": 1797910497
-  },
   "SHIMADZU-MRM-RECORDS": {
     "branch": "claude/shimadzu-product-ion",
     "checkout": "f40c699195d44839a2a8e7029e22d1c7",
