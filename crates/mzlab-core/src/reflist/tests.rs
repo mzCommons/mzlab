@@ -291,3 +291,16 @@ fn review_reads_back_what_the_page_exports() {
     assert_eq!(keys(&v), vec![]);
     assert_eq!(v.get("items").unwrap().arr().len(), 2);
 }
+
+/// The laboratory list writes a leading `'` before a text that starts like a formula (`csvCell` in liste.js): it comes back without it.
+#[test]
+fn the_formula_guard_of_our_csv_is_taken_off() {
+    let v = run(
+        "mz,name,formula,polarity,note\n100.5,'=1+1,,negative,'-H2O\n200.25,'quoted',,positive,\n",
+    );
+    let it = v.get("items").unwrap().arr();
+    let cell = |i: usize, k: &str| it[i].get(k).and_then(Value::str);
+    assert_eq!(cell(0, "name"), Some("=1+1"));
+    assert_eq!(cell(0, "note"), Some("-H2O"));
+    assert_eq!(cell(1, "name"), Some("'quoted'"));
+}

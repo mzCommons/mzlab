@@ -10,6 +10,7 @@
   "ctl.zoomed": "Hover text and screen reader text of the zoom bar; {range} = visible range (e.g. \"RT 5.00-8.00 min\").",
   "ctl.map.norm.title": "The quoted names are the three entries ctl.map.norm.abs / max / tic.",
   "ctl.spec.lv": "Accessible label of the spectrum title (MS with the level as a superscript); {n} = MS level.",
+  "ctl.spec.levelLab": "Accessible name of the menu MS1 / MS2 in the header of a spectrum.",
   "ctl.ms2tr.opt": "Entry of the MS2 transitions menu; {q1} = precursor m/z, {q3} = fragment m/z.",
   "ctl.ms2tr.grp": "Group heading in the MS2 fragments menu; {q1} = precursor m/z.",
   "ctl.ms2tr.more": "Disabled last entry of the MS2 fragments menu; {n} = fragments found but not listed.",

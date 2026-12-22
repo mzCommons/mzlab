@@ -12,4 +12,21 @@ What the Data view calls what a Thermo `.raw` recorded besides the scans, and ho
 - «Instrument parameters» (kind `reg`, series `status:<section>/<label>` and `trailer:<label>`): values the instrument SAMPLED over time, drawn as traces. The group is «Status and events»; the °C ones are also rows under «Instrument» (detail «Parameter · group · unit»).
 - The curve of a parameter is the value in the file, not scaled or smoothed (`method_raw/series.rs`, `decimate` keeps min and max per bucket above 4,000 points). Spray current follows the gradient (high in water, near zero in organic, back up when the run ends): a real reading, not an artefact.
 - «Instrument events» (value `events`, never a kind of a panel) is the error log of the `.raw` (`method/1.log`: `t_min`, `text`, `level`). Its row shows «N entries» and opens a table per file in the big dialog; a time moves the cursor of the first chromatogram, as in the Method window. Files without timed entries have no row (a `.wiff` lists its entries without times in the Method window only).
-- No CLI or MCP route returns the events yet: `commands --json` is at its cap (`cli-catalog.md`). A route and the logs of the other makers are open work in issue #6169.
+
+## `raw events` (CLI and MCP)
+`mzlab-cli raw events FILE [--sample ID]` prints `raw-events/1` (`docs/schemi/raw-events-1.json`): the entries of `method/1.log`, with the bytes of the site and of the app. `raw log` is the sampled series, `raw events` the messages. A file with no log answers `n` 0, exit 0. Code: `crates/mzlab-cli/src/raw_events_cmd.rs`. Parity: `crates/mzlab-desktop/tests/natevents.rs`, `tests/test_raw_log_wasm.py`.
+
+Three times exist, and only the first is a retention time: `t_min`, `clock_min` (the clock of the log), `at` (date and time of the computer). An entry without one keeps its text. The «Instrument events» row lists entries with `t_min`; the Method window lists all.
+
+| Files | Entries | Time | Code |
+|---|---|---|---|
+| Thermo `.raw` | error log: `text`, `level` | `t_min` | `method_raw/registry.rs` |
+| SCIEX `.wiff` | stream `SampleN/Log`: states at the start and end of the run (`when`, `source`) and plain messages (an aborted acquisition). The other records are the settings of the modules: they stay in `raw` | `clock_min` | `method_wiff/log.rs` |
+| Bruker `.d` (TDF, TSF) | table `ErrorLog` | `t_min` of the frame it names | `mzlab-lettori/src/bruker/tables.rs` |
+| Agilent GC/MS `.D` | `AcqData-CumulativeAuditTrail.xml`: comments | `at` | `agilent/audit.rs` |
+| Agilent LC/MS `.d` | none: the audit files are about edits of the method, the converter log about the data file | | |
+| Waters `.raw` | none: `_HISTORY.INF` is processing after the run | | |
+| Shimadzu `.lcd`, `.qgd` | `Error Log` and `Operation Log` hold times and numeric codes with no published meaning: not decoded | | |
+
+- SCIEX log layout: 36 bytes, u32 number of records, then per record u32 sequence number, u32 milliseconds, u32 8, u16 byte length, UTF-16LE text; a text of 2,048 bytes goes on in the next record. The clock starts before the scans, by a time that changes per file and that no record states: never call it a retention time. Milliseconds 0 = a record added afterwards, without a time. A stream with another layout gives the texts without times.
+- Bruker: a message whose frame is not in `Frames` has no time. A missing or damaged table gives no entries and never stops the opening.

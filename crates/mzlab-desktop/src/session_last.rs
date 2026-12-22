@@ -76,15 +76,10 @@ impl Last {
     }
 }
 
-/// Written whole or not at all (a temp file renamed over the old one).
+/// Written whole or not at all, and on the disk when it returns: the store is emptied right after, and a power cut must not find both empty.
 pub(crate) fn write_whole(dir: &Path, name: &str, what: &impl Serialize) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir)?;
-    let tmp = dir.join(format!("{name}.tmp"));
-    std::fs::write(
-        &tmp,
-        serde_json::to_vec(what).map_err(std::io::Error::other)?,
-    )?;
-    std::fs::rename(&tmp, dir.join(name))
+    let bytes = serde_json::to_vec(what).map_err(std::io::Error::other)?;
+    crate::store::write_synced(dir, name, &bytes)
 }
 
 fn name(p: &Path) -> String {
@@ -132,11 +127,14 @@ pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Pat
 }
 
 impl crate::engine::State {
-    /// `lr_clear` on the store: a cold start (`keep: true`) first keeps the run's files as the last session, then the store is cleared as asked.
-    pub(crate) fn clear_store(&self, p: &serde_json::Value) -> mzlab_core::Result<()> {
+    /// `lr_clear` on the store: a cold start (`keep: true`) first keeps the run's files as the last session, then the store is cleared as asked. False = the work could
+    /// not be kept (a full disk): the store stays as it is and the page opens it, as after a reload.
+    pub(crate) fn clear_store(&self, p: &serde_json::Value) -> mzlab_core::Result<bool> {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         if p["keep"].as_bool() == Some(true) {
-            self.keep_last_session(&mut st);
+            if !self.keep_last_session(&mut st) {
+                return Ok(false);
+            }
         } else if p["scope"].as_str() != Some("files") {
             // a full reset forgets the last session too (it holds full local paths)
             if let Ok(dir) = st.data_dir() {
@@ -151,18 +149,20 @@ impl crate::engine::State {
                 }
             }
         }
-        st.clear_scope(p)
+        st.clear_scope(p).map(|()| true)
     }
 
-    /// At a cold start (before the store is cleared): the files of the run that ends become the last session. Failures are not worth an error.
-    pub(crate) fn keep_last_session(&self, st: &mut crate::store::Store) {
+    /// At a cold start (before the store is cleared): the files of the run that ends become the last session; the drawing of a run that held no file waits beside the
+    /// earlier session. False = there was work and it could not be written.
+    pub(crate) fn keep_last_session(&self, st: &mut crate::store::Store) -> bool {
         let (Ok(dir), Ok(own)) = (st.data_dir(), st.own_dir()) else {
-            return;
+            return true; // no folder to read from: nothing to keep
         };
         // from the entries as registered: `list` prunes the files already gone, which would drop them from the «missing» notice
         let paths = paths_of(st.entries_kept(), &own);
         if Last::replaced_by(&dir, &paths, &|p| p.exists()) {
-            let _ = crate::session_work::keep(&dir, &paths);
+            return crate::session_work::keep(&dir, &paths).is_ok();
         }
+        !paths.is_empty() || crate::session_work::keep_drawing(&dir).is_ok()
     }
 }

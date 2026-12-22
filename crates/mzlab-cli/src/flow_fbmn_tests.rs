@@ -30,7 +30,7 @@ fn table() -> Vec<u8> {
     write_table(&t, &Recipe::default(), &Origin::default())
 }
 
-const MGF: &str = "BEGIN IONS\nTITLE=a.3\nPEPMASS=200.1 30.0\nRTINSECONDS=90.000\nSCANS=3\nMSLEVEL=2\nFEATURE_ID=1\n100.00000 5.0\nEND IONS\n";
+const MGF: &str = "BEGIN IONS\nTITLE=a.3\nPEPMASS=200.1\nRTINSECONDS=90.000\nSCANS=3\nMSLEVEL=2\nPRECURSOR_INTENSITY=30.0\nFEATURE_ID=1\n100.00000 5.0\nEND IONS\n";
 const GROUPS: &str = r#"{"format":"ionnet/1","edges":[{"ID1":1,"ID2":2,"EdgeType":"MS1 correlation","Score":0.9,"Annotation":""}]}"#;
 
 fn plan(groups: bool) -> String {

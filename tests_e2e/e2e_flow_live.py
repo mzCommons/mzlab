@@ -187,6 +187,22 @@ try:
             assert not r, r
         step("the cards and the table of files say what the steps did, by keyboard, with no axe violation", cards)
 
+        def change_while_starting():
+            # a detection was picked with one key; the plan changes before the job is claimed. The result must belong to the plan of now: no job is taken for done with its peaks kept under the old key
+            pg.evaluate("""async () => { const p = await FLOW.runners.web.kit.getPool(), was = p.fs.exists, H = window.__h; H.asked = 0;
+              const gate = new Promise(r => { H.go = () => { p.fs.exists = was; r(); }; });
+              p.fs.exists = async function (path) { if (/\\.mzfeatf$/.test(path)) { H.asked++; await gate; } return was.call(this, path); }; }""")
+            n = pg.evaluate("window.__ev.length")
+            pg.evaluate(SET, [ids["detect"], "min_height", 160000])
+            until(pg, "() => window.__h.asked >= 1")
+            pg.evaluate(SET, [ids["detect"], "min_height", 170000])
+            # the page sends a change after 300 ms: time for a plan that does not wait for the job to reach the scheduler
+            until(pg, "() => (FLOW.live.state().sent || '').includes('170000') || performance.now() > (window.__h.until ||= performance.now() + 1500)")
+            pg.evaluate("window.__h.go()"); settled(pg, '"min_height":170000')
+            until(pg, "async () => { const s = await (" + NODES + ")(); return s.every(n => ['done', 'reused', 'error', 'skipped'].includes(n[1])); }", timeout=180)
+            nodes = pg.evaluate(NODES); assert all(s in ("done", "reused") for _, s in nodes), (nodes, pg.evaluate("(n) => window.__ev.slice(n).slice(-8)", n), pg.evaluate("[...FLOW.live.state().errors].map(([k, e]) => [k, e.key || String(e)])"))
+        step("a change of the plan while a detection is being started never leaves a table without its peaks", change_while_starting)
+
         # --- C. a mixed series: a profile file whose centroid index Data holds (first: the recipe of the series is taken from the first file), a centroid file, a profile file without one
         MODES = """(names) => { const rows = names.map((n, k) => ({ name: n.replace(/\\.mzidx$/, '.mzML'), spectrum_mode: k === 1 ? 'centroid' : 'profile', group: 'sample', kind: 'full', use: true }));
           const open = rows.map((r, k) => ({ file: r.name, name: r.name, label: r.name, k, type: 'sample', kind: 'full', group: 'sample', vis: false }));
@@ -207,6 +223,11 @@ try:
               const word = document.querySelector(c + ' .fln-lw');
               return word && /2 of 3 files ready \(1 centroided earlier, 1 already centroided\)/.test(word.title || word.dataset.tip || '');
             }""", CARD % cen)
+            # the tooltip follows the files also when the words of the card stay the same, before and after a hover moved it to data-tip
+            tips = pg.evaluate("""([c, id]) => { const was = FLOW.live.centroidNote, w = document.querySelector(c + ' .fln-lw'), e = FLOW.liveView.node(id), out = [], tip = () => w.title || w.dataset.tip || '';
+              const paint = async (note) => { FLOW.live.centroidNote = () => note; FLOW.liveView.ingest([{ ...e }]); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); out.push([w.textContent, tip().includes(note)]); };
+              return (async () => { try { await paint('1 of 3 files ready (x)'); await paint('1 of 3 files ready (y)'); w.dataset.tip = w.title; w.removeAttribute('title'); await paint('1 of 3 files ready (z)'); } finally { FLOW.live.centroidNote = was; FLOW.liveView.ingest([e]); } return out; })(); }""", [CARD % cen, cen])
+            assert all(t[1] for t in tips) and len({t[0] for t in tips}) == 1, tips
             # the profile file without a centroid index stays with the computer: its detection does not run, the other two are detected
             jobs_until(pg, det, "j.filter(x => x[1] === 'done' || x[1] === 'reused').length >= 2")
             states = dict(pg.evaluate(JOBS, det))

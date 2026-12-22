@@ -177,6 +177,18 @@ def check_mrm(folder, run):
         assert any(c[2] for c in expected) and any(c[2] == "" and c[0] for c in expected), expected      # a flagged and a clean region
         same_cells(cells(state["csv"]), expected)
         cells_page = check_facts(page, MRM_ARR, expected)
+        # a region that two traces share is one band on the chart, not one per trace
+        bands = page.evaluate(f"""() => {{
+            const p = {MRM}, a = p._a, noop = () => {{}}, boxes = [], texts = [];
+            const g = {{ save: noop, restore: noop, beginPath: noop, rect: noop, clip: noop, fillRect: (...r) => boxes.push(r), fillText: t => texts.push(t) }};
+            const same = p.ints.map(i => ({{ ...i, nz: {{ z: [1.0, 1.8], scope: 'trace' }} }}));
+            NOISEINFO.bands(p, g, same, a.sr, a.X, a.H, a.W - M.r);
+            const one = boxes.length;
+            same[0].nz = {{ z: [0.1, 0.9], scope: 'file' }};
+            NOISEINFO.bands(p, g, same, a.sr, a.X, a.H, a.W - M.r);
+            return {{ one, two: boxes.length - one, texts }};
+        }}""")
+        assert bands["one"] == 1 and bands["two"] == 2 and len(bands["texts"]) == 3, bands
         # the card of the table shows the same cells
         page.evaluate("(h => { if (h.getAttribute('aria-expanded') !== 'true') h.click(); })(document.querySelector('#manint-h'))")
         wait_for_js(page, "!!document.querySelector('#manint-b table')")

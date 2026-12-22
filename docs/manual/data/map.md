@@ -8,7 +8,8 @@ The map draws every ion of a file as an image: retention time across, m/z up, in
 
 | Gesture | Action |
 |---|---|
-| Wheel | zoom on both axes around the pointer (Shift: RT only, Alt: m/z only) |
+| Ctrl/⌘ + wheel | zoom on both axes around the pointer; the wheel alone scrolls the page |
+| Shift + wheel, Alt + wheel | zoom RT only, zoom m/z only |
 | Drag a box | enlarge that region |
 | ⤢, 0 or Backspace | whole view |
 | Ctrl/⌘+Z | undo the last action |
@@ -20,7 +21,7 @@ The zoom is real: after a moment the region is computed again with finer bins.
 
 ## The sight
 
-The sight is a crosshair that reads file, scan, RT, m/z and intensity. Next to the map it shows the spectrum of that scan (same m/z axis), and below it the XIC of that m/z (same RT axis). Holding Shift while you move keeps the sight on one row or one column. "Mark" records the point with its number, RT and m/z in a table.
+The sight is a crosshair that reads file, scan, RT, m/z and intensity. It is off at the start: press "sight" in the panel bar, or M with the map in use. Next to the map it shows the spectrum of that scan (same m/z axis), and below it the XIC of that m/z (same RT axis). Holding Shift while you move keeps the sight on one row or one column. "mark" (or "Mark point" in the right-click menu) records the point with its number, RT and m/z in a table.
 
 A right click opens the menu: extract the XIC or the spectrum into a new panel, lock the sight, reset the zoom.
 
