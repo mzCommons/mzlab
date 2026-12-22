@@ -230,21 +230,5 @@
       "docs/agenti/value-states.md"
     ],
     "seen": 1797924304
-  },
-  "OPEN-TRIO": {
-    "branch": "codex/trio-level",
-    "checkout": "c7374d3e18a74841a6c0b8dd2b808561",
-    "created": 1797925162,
-    "expires": 1797939562,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra-spettro.js",
-      "mzlab/web/dda.js",
-      "mzlab/web/titoli.js",
-      "tests/test_titoli.py",
-      "tests_e2e/e2e_hr_dda.py"
-    ],
-    "seen": 1797925162
   }
 }
