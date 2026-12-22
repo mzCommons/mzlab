@@ -22,7 +22,11 @@ pub fn roles(
         return Err(bad());
     }
     let of = |kind: &str| (0..cols.len()).filter(|&k| cols[k].kind == kind).collect();
-    Ok((of("blank"), of("sample"), unknown))
+    // a file at time zero is a sample too: the parent compound is strongest there
+    let sample = (0..cols.len())
+        .filter(|&k| matches!(cols[k].kind.as_str(), "sample" | "t0"))
+        .collect();
+    Ok((of("blank"), sample, unknown))
 }
 
 /// The blank and sample columns of a table that has blank files.

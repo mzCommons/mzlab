@@ -135,12 +135,13 @@ fn bad() -> Error {
 }
 
 /// Reads a `samples/1` document as the table of features sees it: an infusion takes the type its name would give (the table has no infusion role) and the
-/// group is the type, but for a sample, a standard or a calibration; a type outside `KINDS` is `error.badSamples`.
+/// group is the type, but for a sample, a standard or a calibration; a pool goes with the QC files, as in `per_tp`; a type outside `KINDS` is `error.badSamples`.
 pub fn from_json(bytes: &[u8]) -> Result<Vec<Sample>> {
     let mut out = Vec::new();
     for c in samples::from_json(bytes)? {
         let kind = match c.kind.as_str() {
             "infusion" => samples::table_kind_of_name(&c.file).to_string(),
+            "pool" => "qc".to_string(),
             k => k.to_string(),
         };
         if !KINDS.contains(&kind.as_str()) {
