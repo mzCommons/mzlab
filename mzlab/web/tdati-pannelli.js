@@ -4,7 +4,7 @@
 const T = (k, p) => I18N.t(k, p);
 const MAXROWS = 300;
 const nm = (v, n = 3) => TDATI.num(v, n);
-const ptitle = p => String(p.title || "").replace(/<[^>]*>/g, "");
+const ptitle = p => String(ptitleP(p) || "").replace(/<[^>]*>/g, "");  // the title on screen: a default one is saved as a code ("@chrom")
 
 // at most MAXROWS indices of x inside [lo, hi], evenly spread; a sorted x (decima.js, loaded by the first drawing) gives the window by binary search, not a pass over 10^6 points
 function pick(x, lo, hi) {
