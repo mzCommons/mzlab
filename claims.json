@@ -13,31 +13,6 @@
     ],
     "seen": 1797950284
   },
-  "FLOW-CACHE-SAMPLE": {
-    "branch": "claude/bug-hunt-uncovered-3",
-    "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
-    "created": 1797956648,
-    "expires": 1797985448,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert.rs",
-      "crates/mzlab-cli/src/convert_name_tests.rs",
-      "crates/mzlab-cli/src/convert_names.rs",
-      "crates/mzlab-cli/src/convert_report.rs",
-      "crates/mzlab-cli/src/flow_cache.rs",
-      "crates/mzlab-cli/src/flow_cache_tests.rs",
-      "crates/mzlab-cli/src/msn_lib.rs",
-      "crates/mzlab-cli/src/out_guard.rs",
-      "crates/mzlab-cli/src/out_guard_tests.rs",
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-cli/src/raw_iso_fig_cmd.rs",
-      "crates/mzlab-cli/src/raw_profile_cmd.rs",
-      "docs/agenti/cli-convert.md",
-      "docs/agenti/cli-flow.md"
-    ],
-    "seen": 1797956648
-  },
   "FLOW-WEB-RECORD": {
     "branch": "claude/flow-web-record-1797950618",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
