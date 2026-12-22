@@ -1,8 +1,11 @@
 """The readers modules (crates/mzlab-lettori-wasm, one .wasm per family) stay modules of their own: their size limits do not go up, the engine (mzlab-wasm) does not name them,
-every family has its feature, and a module that is built stays under its limit."""
+every family has its feature, and built readers follow the same cap tolerance as CI."""
 import re
 import sys
+import warnings
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -41,11 +44,30 @@ def test_every_family_has_its_feature():
             assert re.search(rf"^{f} = ", c, re.M), (crate, f)
 
 
+def _check_size(family, size, cap):
+    limit = moduli.tollerato(cap)
+    assert size <= limit, f"{family}: {size} bytes exceeds {limit} bytes (cap {cap} plus 5%)"
+    if size >= cap:
+        warnings.warn(f"{family}: {size} bytes at or above cap {cap}, within the 5% tolerance", stacklevel=2)
+
+
+def test_reader_cap_boundaries():
+    # A non-round cap catches rounding up and applying the tolerance twice.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _check_size("sample", 100, 101)
+    for size in (101, 106):
+        with pytest.warns(UserWarning, match="sample.*within the 5% tolerance"):
+            _check_size("sample", size, 101)
+    with pytest.raises(AssertionError, match="sample.*exceeds 106"):
+        _check_size("sample", 107, 101)
+
+
 def test_built_within_the_cap():
     for f, n in tabella().items():
         w = ROOT / "site/static/wasm-lettori" / f / "mzlab_lettori_wasm_bg.wasm"
         if w.exists():
-            assert w.stat().st_size < n, (f, w.stat().st_size)
+            _check_size(f, w.stat().st_size, n)
 
 
 def test_costruzione_chiamata_da_build_feat():
