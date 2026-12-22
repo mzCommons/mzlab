@@ -473,6 +473,22 @@
     ],
     "seen": 1797935950
   },
+  "WASM-BUILD-LANES": {
+    "branch": "claude/wasm-build-lanes",
+    "created": 1797937129,
+    "expires": 1797965929,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-fast.md",
+      "tests/test_wasm_lanes.py",
+      "tools/build_feat_wasm.sh",
+      "tools/build_lettori_wasm.sh",
+      "tools/wasm_lanes.py",
+      "tools/wasm_paralleli.sh"
+    ],
+    "seen": 1797937129
+  },
   "WATERS-DOUBLE-CAL": {
     "branch": "claude/waters-calibrated-bit",
     "checkout": "f571c55d066b47f38b03c8e8f03ea1d6",
