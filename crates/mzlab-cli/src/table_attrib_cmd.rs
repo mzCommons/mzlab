@@ -13,7 +13,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a feature table (attrib/1) and the decisions on its rows.
 
-usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
+usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--return FILE...] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
 
 One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and is dropped, with a notice, when the evidence of the row changes.
 
@@ -25,12 +25,13 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --clear ID        take away the decision of the row ID
   --decisions FILE  the attrib-decisions/1 document (default: TABLE.attrib.json beside the table; missing = none yet). It is rewritten after --decide or --clear, unless --dry-run
   --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step; a row it does not name is Unknown
+  --return FILE     read back a result table of SIRIUS 6 (structure_identifications, canopus_structure_summary, spectral_matches) or GNPS2 (merged_results_with_gnps); repeat for each file. The answer is a candidates/1 (its `report` counts the ids that are not rows of TABLE), not an attrib/1; give it to a later run as `hits`
   --actor A         who decides: user (default), agent (an AI agent: say so) or auto
   --samples F       a samples/1 document (default: proposed from the file names)
   --dry-run         print the document and write nothing
   --json            accepted: the answer is always JSON (attrib/1; its `decisions` is the text kept in the run file)
   --out PATH        write the attrib/1 there instead of the standard output
-Exit codes: 0 ok; 2 usage; 3 --level is not a level (err.attrib.level), a document is not valid (err.attrib.read), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
+Exit codes: 0 ok; 2 usage; 3 --level is not a level (err.attrib.level), a document or a --return file is not valid (err.attrib.read, err.attrib.return), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
 
 /// The catalog entry (in `features::TABLE`, after `table tag`).
 pub(super) const ENTRY: Entry = Entry::new(
@@ -50,6 +51,7 @@ struct Job {
     date: String,
     decisions: Option<std::path::PathBuf>,
     identities: Option<std::path::PathBuf>,
+    returns: Vec<std::path::PathBuf>,
     actor: String,
     samples: Option<std::path::PathBuf>,
     dry: bool,
@@ -73,6 +75,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--clear",
         "--decisions",
         "--identities",
+        "--return",
         "--actor",
         "--samples",
         "--out",
@@ -102,6 +105,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         date: s("--date"),
         decisions: p.get("--decisions").map(Into::into),
         identities: p.get("--identities").map(Into::into),
+        returns: p.all("--return").into_iter().map(Into::into).collect(),
         actor: p.get("--actor").unwrap_or("user").to_string(),
         samples: p.get("--samples").map(Into::into),
         dry: p.flag("--dry-run"),
@@ -132,6 +136,19 @@ fn request(j: &Job, doc: &str) -> Result<String> {
         .str(&j.actor)
         .raw(",\"decisions\":")
         .str(doc);
+    if !j.returns.is_empty() {
+        let mut files = Vec::new();
+        for p in &j.returns {
+            files.push(text_of(p, false)?);
+        }
+        req.0.clear();
+        req.raw("{\"op\":\"return\",\"files\":[");
+        for (i, f) in files.iter().enumerate() {
+            req.raw(if i > 0 { "," } else { "" }).str(f);
+        }
+        req.raw("]}");
+        return Ok(req.0);
+    }
     if let Some(p) = &j.identities {
         let v = parse(text_of(p, false)?.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
         req.raw(",\"identities\":");

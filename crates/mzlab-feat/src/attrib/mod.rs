@@ -5,8 +5,10 @@
 //! `error` and `not processed` are in `STATES` for the run record that will carry them; the table itself never holds them.
 
 pub mod decide;
+pub(crate) mod hit_name;
 mod from_annot;
 pub mod keys;
+pub mod returned;
 mod route;
 
 use mzlab_core::budget::sha256_hex;
