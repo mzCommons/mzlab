@@ -337,23 +337,6 @@
     ],
     "seen": 1797907242
   },
-  "PRINT-PAGE": {
-    "branch": "claude/print-page",
-    "checkout": "2d702ea550ac49b38a8237408f6915c0",
-    "created": 1797909938,
-    "expires": 1797953138,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-print.css",
-      "mzlab/web/index.html",
-      "mzlab/web/print-page.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_print_page.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797909938
-  },
   "RED-CHECKS-BLOCK": {
     "branch": "claude/red-checks-block",
     "checkout": "e3a6bc6f70a848719642c52e7953bd17",
