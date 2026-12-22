@@ -13,7 +13,7 @@ STATE = "[document.documentElement.className,document.documentElement.dataset.th
 # the plots kept by name, and what is different between now and then ("" for nothing). Compared are the mean colours of squares of 4 x 4 pixels: the browser draws a canvas
 # with the graphics card or, once it was read, in the memory, and the edges of thin lines get other shades; a colour, a label or a line somewhere else still counts
 KEEP = """window.__keep = {}; window.__shots = () => E.panels.filter(p => p.el && p.el.offsetWidth).flatMap(p => [...p.el.querySelectorAll('canvas')].filter(c => c.width && c.height).map((c, i) => {
-    const w = c.width, h = c.height, W = Math.ceil(w / 4), d = c.getContext('2d').getImageData(0, 0, w, h).data, m = new Float32Array(W * Math.ceil(h / 4) * 4);
+    const w = c.width, h = c.height, W = Math.ceil(w / 4), g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true }), d = (g.drawImage(c, 0, 0), g.getImageData(0, 0, w, h).data), m = new Float32Array(W * Math.ceil(h / 4) * 4);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let q = 0; q < 4; q++) m[((y >> 2) * W + (x >> 2)) * 4 + q] += d[(y * w + x) * 4 + q] / 16;
     return { n: p.num + '/' + i, w, h, W, m }; }));
   window.__draw = () => Promise.all(E.panels.filter(p => p.el && p.el.offsetWidth).map(p => draw(p)));
