@@ -289,6 +289,7 @@
   },
   "OPEN-CHILD-CHOICE": {
     "branch": "codex/open-child-choice",
+    "checkout": "1786a5fab40c443cbc2f706e986f8657",
     "created": 1797911763,
     "expires": 1797954963,
     "lease": 43200,
