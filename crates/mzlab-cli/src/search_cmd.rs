@@ -18,7 +18,7 @@ usage: mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--file NAME...] [
                   two masses (400.1 400.1023, 305.1 - 261.1), a window (5 ppm 400), R 400 0.01, 10 ng/mL caffeine in nM, dilute 1 mg/mL to
                   10 ng/mL in 1 mL, CF2 series 412.9664, kmd CF2 412.9664
   --table FILE    a feature table, a JSON array of {id, mz, rt} (or {\"features\": [...]}): its features that fit are listed
-  --spectrum FILE a spectrum, JSON {mz: [...], y: [...]}: a number is also looked for among its peaks
+  --spectrum FILE a spectrum, JSON {mz: [...], y: [...]} or that of `spectrum get`: a number is also looked for among its peaks
   --file NAME     an open file by name (repeat it; the first is file 0): a piece of a name, or scan 12 in NAME, finds it
   --set res=hr|lr   the resolution of the files; unset: a number with three decimals or more is high resolution, the rest is
   --set scans=1     files with scans are open: the XIC rows are offered (default 0)
@@ -97,9 +97,17 @@ fn spectrum(path: &str) -> Result<Value, String> {
     let v = parse(t.as_bytes()).map_err(|_| format!("--spectrum {path}: not JSON"))?;
     match (v.get("mz"), v.get("y")) {
         (Some(Value::Arr(_)), Some(Value::Arr(_))) => Ok(v),
-        _ => Err(format!(
-            "--spectrum {path}: needs {{\"mz\": [...], \"y\": [...]}}"
-        )),
+        // the document of `spectrum get` holds pairs
+        _ => {
+            let p = crate::plain::peaks_in::of_doc(&v).ok_or_else(|| {
+                format!("--spectrum {path}: needs {{\"mz\": [...], \"y\": [...]}} or `points`")
+            })?;
+            let (mz, y) = p.into_iter().map(|(m, y)| (num(m), num(y))).unzip();
+            Ok(Obj::new()
+                .put("mz", Value::Arr(mz))
+                .put("y", Value::Arr(y))
+                .done())
+        }
     }
 }
 

@@ -249,7 +249,7 @@ const CartPunt = (() => {
   async function grant() { S.perm = await perm(true); if (S.perm === "granted") { await rescan(); follow(); } else render(); }
 
   if (typeof document !== "undefined") {
-    addEventListener("load", () => CartPunt.start());
+    if (document.readyState === "complete") setTimeout(() => CartPunt.start(), 0); else addEventListener("load", () => CartPunt.start(), { once: true });      // the load event can come before this script (carica.js, slices)
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.handle) rescan(); });
     addEventListener("focus", () => { if (S.handle && !S.obs) rescan(); });
   }
