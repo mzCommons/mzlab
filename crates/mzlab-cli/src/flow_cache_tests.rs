@@ -123,6 +123,26 @@ fn a_second_run_in_the_same_folder_reuses_every_step() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Inputs with the same bytes (the samples of one `.wiff` share the hash of the file) keep their own entry: a second run gives each its own files.
+#[test]
+fn inputs_with_the_same_hash_are_not_taken_one_for_the_other() {
+    let (dir, files) = fixture("cache_same_hash");
+    let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
+    for (name, _) in &files {
+        std::fs::write(data.join(name), &files[0].1).unwrap();
+    }
+    let run = || {
+        let o = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&out)]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+    };
+    run();
+    let first = made(&out);
+    run();
+    assert!(cached(&out).iter().all(|(_, c)| *c), "{:?}", cached(&out));
+    assert!(made(&out) == first, "the second run changed the files");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The detection measures what the plan leaves out: naming its default preset writes the values of the preset, so it is another run and the cache must
 /// not give back the detection made without it (the parameters resolve the same, the bytes differ).
 #[test]
