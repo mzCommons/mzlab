@@ -37,7 +37,7 @@ const key = (/** @type {GradModel} */ m) => JSON.stringify(m.points);
 function ensure(/** @type {Bag} */ p) {
   if (p.overlay === "press") pressEnsure(p);
   filesOf(p).forEach((/** @type {FileAperto} */ f) => {
-    const n = nameOf(f); if (cache.has(n) || pending.has(n)) return;
+    const n = nameOf(f); if (f._pre || cache.has(n) || pending.has(n)) return;      // _pre: still read, its method comes with the session
     pending.add(n);
     get(f).then(g => { pending.delete(n); if (g && typeof redrawSoon === "function") redrawSoon(); }, () => pending.delete(n));
   });
