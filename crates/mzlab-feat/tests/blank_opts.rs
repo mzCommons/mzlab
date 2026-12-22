@@ -6,7 +6,7 @@ use mzlab_feat::filters_blank::{qc_cv_percent, BlankOpts, Quantity, Scope, Stat}
 use mzlab_feat::norm::Method;
 use mzlab_feat::samples::{propose, Sample};
 use mzlab_feat::table::CELL_FILLED;
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_NA};
 use mzlab_feat::view;
 
 /// Files: two blanks, two samples, three QC. `cells[row][file]` = (area, height).
@@ -66,6 +66,28 @@ fn blank_max_versus_mean() {
     };
     assert_eq!(run(Stat::Mean), vec![0]); // 250 >= 3 * 50
     assert_eq!(run(Stat::Max), vec![1]); // 250 < 3 * 100
+}
+
+#[test]
+fn a_blank_that_did_not_measure_the_row_is_left_out() {
+    // the second blank ended before the row: the level is 100, not the mean of 100 and 0
+    let (mut t, s) = table(
+        &KINDS,
+        &[vec![
+            (100.0, 1.0),
+            (f64::NAN, 0.0),
+            (250.0, 1.0),
+            (10.0, 1.0),
+        ]],
+    );
+    t.state[1] = CELL_NA;
+    let o = opts(Quantity::Area, Stat::Mean, Scope::MaxFeature, false);
+    let kept = |t: &Aligned, rule| filters::apply(t, &s, &[rule]).unwrap() == [0];
+    assert!(!kept(&t, Rule::BlankWith(3.0, o)));
+    assert!(!kept(&t, Rule::Blank(3.0)));
+    // with an area in no blank there is nothing to compare with
+    (t.area[0], t.state[0]) = (f64::NAN, CELL_NA);
+    assert!(kept(&t, Rule::BlankWith(3.0, o)));
 }
 
 #[test]

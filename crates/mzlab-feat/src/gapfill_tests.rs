@@ -21,12 +21,8 @@ fn the_xic_fill_integrates_on_the_real_times() {
     let p = FillParams::default();
     let t = cell(0.04, 7);
     let (sum, h) = trace_area_in(&y, (0, &rt), &t, &[], 0.6, &p, &mut Vec::new()).unwrap();
-    let on_times = FillParams {
-        xic: true,
-        ..p
-    };
-    let (xic, _) =
-        trace_area_in(&y, (0, &rt), &t, &[], 0.6, &on_times, &mut Vec::new()).unwrap();
+    let on_times = FillParams { xic: true, ..p };
+    let (xic, _) = trace_area_in(&y, (0, &rt), &t, &[], 0.6, &on_times, &mut Vec::new()).unwrap();
     assert_eq!(h, 1e5);
     assert!((sum - 2.8e5 * 0.6).abs() < 1e-6, "{sum}");
     let want = 60.0 * (0.5 * 9e4 * 0.01 + 0.5 * 1.6e5 * 0.02 * 2.0 + 0.5 * 9e4 * 0.01);

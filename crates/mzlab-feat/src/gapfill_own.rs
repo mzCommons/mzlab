@@ -46,7 +46,10 @@ impl Rivals {
             }
             if al.member_start.len() == al.len() + 1 {
                 // the first member is the reference ion, the row itself
-                let (a, z) = (al.member_start[row] as usize, al.member_start[row + 1] as usize);
+                let (a, z) = (
+                    al.member_start[row] as usize,
+                    al.member_start[row + 1] as usize,
+                );
                 for m in a + 1..z {
                     let rt = place(f64::from(al.member_rt[m]));
                     ions.push((al.member_mz[m], row, Rival { rt, held: false }));
