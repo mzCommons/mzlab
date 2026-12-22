@@ -1,4 +1,4 @@
-//! Streaming readers of spectral libraries: MSP, MGF, MassBank records (`.txt`), JSON arrays (MoNA, GNPS) and JSON lines (mzMine).
+//! Streaming readers of spectral libraries: MSP (and AMDIS `.msl`), MGF, MassBank records (`.txt`), JSON arrays (MoNA, GNPS) and JSON lines (mzMine).
 //! `Parser::push` takes the file in any chunking (even in the middle of a character) and calls the callback for every usable record.
 //! A record without a precursor or without peaks is counted and dropped, never an error; text fields are cut at `MAX_FIELD_BYTES`.
 
@@ -37,7 +37,7 @@ pub fn detect(name: &str, head: &[u8]) -> Result<Format> {
     if ext_is(&[".lib", ".mzvault", ".sqlite", ".db", ".nist"]) {
         return Err(Error::new("lib.err.unsupported"));
     }
-    if ext_is(&[".msp"]) {
+    if ext_is(&[".msp", ".msl"]) {
         return Ok(Format::Msp);
     }
     if ext_is(&[".mgf"]) {
@@ -345,7 +345,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
     fn emit(&mut self) {
         self.in_peaks = false;
         if let Some(mut c) = self.cur.take() {
-            let s = finish(&mut c, &mut self.stats);
+            let s = finish(&mut c, &mut self.stats, self.fmt == Format::Msp);
             c.reset();
             self.spare = Some(c);
             if let Some(s) = s {
@@ -589,7 +589,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         };
         let mut rec = self.new_rec();
         flatten(&v, &mut rec, 0);
-        let s = finish(&mut rec, &mut self.stats);
+        let s = finish(&mut rec, &mut self.stats, false);
         rec.reset();
         self.spare = Some(rec);
         if let Some(s) = s {
