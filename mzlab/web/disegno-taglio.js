@@ -70,11 +70,11 @@ export function piecesGained(/** @type {any} */ st, /** @type {number[]} */ bids
 const KINDS = /** @type {Record<string, string>} */ ({ neutral: "draw.cut.kind.neutral", radical: "draw.cut.kind.radical", cation: "draw.cut.kind.cation",
   anion: "draw.cut.kind.anion", radicalCation: "draw.cut.kind.radicalCation", radicalAnion: "draw.cut.kind.radicalAnion" });
 
-/** one line per piece for the status line and the screen reader: «C6H4F• radical · exact mass 95.0297» */
+/** One line per piece for the status line and screen reader. Only a radical has a dot. */
 export function pieceLine(/** @type {Label} */ l, /** @type {Helpers} */ h) {
   const dot = dots(l), q = l.charge ? (Math.abs(l.charge) > 1 ? Math.abs(l.charge) : "") + (l.charge > 0 ? "+" : "−") : "";
   const kind = h.t(KINDS[l.kind] || KINDS.neutral), mass = l.mz != null ? `m/z ${h.num(l.mz)}` : `${h.t("draw.labels.exactMass")} ${h.num(l.mass)}`;
-  return `${l.formula}${q}${dot} ${kind} · ${mass}`;
+  return `${l.formula}${q}${dot} ${kind}, ${mass}`;
 }
 
 /**
