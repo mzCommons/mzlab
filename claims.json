@@ -1,6 +1,7 @@
 {
   "APP-MAC-ABORT": {
     "branch": "claude/mac-start-abort",
+    "checkout": "03c5e620f847484585b307559d1daacb",
     "created": 1797923829,
     "expires": 1797938229,
     "lease": 14400,
