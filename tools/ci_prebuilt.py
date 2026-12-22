@@ -72,6 +72,11 @@ LANES = {
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
     "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
 }
+# a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
+SAME = {
+    "host|mzlab-lettori|||synthetic": "host|mzlab-lettori||tutte|synthetic",
+    "host|mzlab-lettori|||thermo_synthetic": "host|mzlab-lettori||thermo|thermo_synthetic",
+}
 # GROUP -> its builds, lane after lane
 GROUPS = {g: [line for lane in lanes for line in lane] for g, lanes in LANES.items()}
 

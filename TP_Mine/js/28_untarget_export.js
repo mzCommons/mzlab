@@ -20,9 +20,9 @@
   const head = table => HEAD.concat(table.samples);
   const rows = (table, res, feats) => feats.map(f => rowOf(table, f, res.get(f.key)));
 
-  /** CSV with «;», UTF-8 with BOM (Excel); text fields quoted when they hold «;», quotes or new lines; numbers with the decimal point */
+  /** CSV with «;», UTF-8 with BOM (Excel); text fields quoted when they hold «;», quotes or new lines; numbers with the decimal point; a text that a spreadsheet would run as a formula gets a leading ' (csv_safe of the engine, #4920) */
   function csv(table, res, feats) {
-    const q = v => { const s = v == null ? "" : String(v); return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const q = v => { let s = v == null ? "" : String(v); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     return "﻿" + [head(table)].concat(rows(table, res, feats)).map(r => r.map(q).join(";")).join("\r\n") + "\r\n";
   }
 

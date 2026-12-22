@@ -119,7 +119,7 @@ impl Gather<'_> {
         let mut hits: Vec<PathBuf> = Vec::new();
         for p in places {
             let hit = if p.is_dir() {
-                Some(p.join(name)).filter(|q| q.exists())
+                crate::fence::below(&p, name).filter(|q| q.exists())
             } else {
                 Some(p).filter(|q| q.file_name().is_some_and(|n| n.to_string_lossy() == name))
             };

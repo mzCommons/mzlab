@@ -75,6 +75,22 @@ impl Losses {
             ..self
         }
     }
+    /// The same read of a Thermo `.raw`, `rebuilt` when its run header was made again from the scan index: every scan then counts as one with a damaged
+    /// header, and the cause is `HEADER_REBUILT` when no item is missing.
+    pub fn with_rebuilt_header(self, rebuilt: bool) -> Losses {
+        if !rebuilt {
+            return self;
+        }
+        Losses {
+            cause: if self.cause.is_empty() || self.cause == HEADER_DAMAGED {
+                HEADER_REBUILT
+            } else {
+                self.cause
+            },
+            headers: self.read,
+            ..self
+        }
+    }
     /// The same read with `n` spectra read at the width their bytes prove.
     pub fn with_rewidth(self, n: usize) -> Losses {
         Losses { rewidth: n, ..self }
@@ -228,6 +244,9 @@ pub const RAW_DAMAGED: &str = "warn.raw.damaged";
 /// the field is named in `mzLab damaged header`.
 pub const HEADER_DAMAGED: &str = "warn.raw.headerDamaged";
 
+/// Cause of a Thermo `.raw` read whole though its run header is damaged: the scan numbers and the run range come from the scan index.
+pub const HEADER_REBUILT: &str = "warn.raw.headerRebuilt";
+
 /// Cause of the scans of an Agilent `.D` whose index record is damaged (no time, points outside the data file, a `data.ms` record that does not frame):
 /// left out of the index, the others are read.
 pub const AGILENT_DAMAGED: &str = "warn.agilent.damaged";
@@ -259,6 +278,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         EVENTS_REFUSED,
         RAW_DAMAGED,
         HEADER_DAMAGED,
+        HEADER_REBUILT,
         MEMBER_MISSING,
         RECORD_WIDTH,
         WATERS_DAMAGED,

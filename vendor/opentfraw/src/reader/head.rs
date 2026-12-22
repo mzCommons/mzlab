@@ -101,7 +101,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
 
     // 6. Select the MS controller RunHeader, or fall back to an analog/UV controller on 0-MS files.
     // Multi-controller files (e.g. UV + MS) have one RunHeader per controller.
-    let (run_header, run_header_end, is_ms_run) = {
+    let (mut run_header, run_header_end, is_ms_run) = {
         let addrs = &raw_file_info.preamble.run_header_addrs;
         let mut chosen = None;
         let mut second = None;
@@ -216,9 +216,25 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         });
     }
 
-    let first_scan = run_header.sample_info.first_scan_number;
-    let last_scan = run_header.sample_info.last_scan_number;
-    let num_scans = compute_num_scans(first_scan, last_scan);
+    let declared = |rh: &RunHeader| {
+        compute_num_scans(
+            rh.sample_info.first_scan_number,
+            rh.sample_info.last_scan_number,
+        )
+    };
+    // a guessed layout is judged by its own checks below, never helped
+    if robust::is_verified(header.found_version, version) {
+        let said = declared(&run_header);
+        let addrs = &raw_file_info.preamble.run_header_addrs;
+        warnings.extend(super::run_check::rebuild(
+            r,
+            &mut run_header,
+            version,
+            addrs,
+            said,
+        )?);
+    }
+    let num_scans = declared(&run_header);
     if num_scans == 0 {
         return Err(Error::NoRun {
             reason: "the run header declares no scan",

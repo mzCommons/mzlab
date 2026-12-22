@@ -46,3 +46,15 @@ def test_the_committed_list_gives_balanced_halves():
 def test_divided_files_exist_and_are_not_solo_311():
     for f in m.SPLIT_FILES:
         assert (ROOT / f).is_file() and f not in m.outside_rest(), f
+
+
+def test_parts_cover_every_test_once():
+    slow = [("tests/s1.py", 100.0), ("tests/s2.py", 60.0), ("tests/s3.py", 50.0)]
+    split = next(iter(m.SPLIT_FILES))
+    ids = [f"tests/s{i}.py::t{j}" for i in (1, 2, 3) for j in range(3)] + [f"tests/test_{i}.py::t" for i in range(300)] + [f"{split}::t[{k}]" for k in "abcdef"]
+    for n in (1, 2, 3):
+        parts = m.part_of(ids, slow, n)
+        assert len(parts) == len(ids) and set(parts) == set(range(1, n + 1))
+    assert len({parts[0], parts[3], parts[6]}) == 3 and parts[0] == parts[1] == parts[2]          # one slow file per part, never divided
+    assert min(parts[9:309].count(k) for k in (1, 2, 3)) > 60
+    assert sorted(parts[309:]) == [1, 1, 2, 2, 3, 3]

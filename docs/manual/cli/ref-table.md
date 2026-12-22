@@ -28,7 +28,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--format` | json\|csv | see usage line |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
-| `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalised |
+| `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalized |
 
 Output: Text, schema `compare/1`.
 

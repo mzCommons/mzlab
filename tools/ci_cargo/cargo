@@ -3,7 +3,8 @@
 The real `cargo run` holds the lock of the build directory until the program ends, so every other worker that calls cargo waits for it; here the lock is
 released as soon as the build is done. Any other command, or a target this script cannot find, goes to the real cargo untouched.
 Builds also get a target directory per feature family (target/fam/<name>): the same crate built with other features in a shared directory is compiled again
-at every alternation and the builds queue on one lock. The built files are hard-linked back to target/ so the paths written in the tests keep working."""
+at every alternation and the builds queue on one lock. The built files are hard-linked back to target/ so the paths written in the tests keep working.
+With MZLAB_PREBUILT (tools/ci_prebuilt.py) a native program of that folder is not compiled at all: `run` starts it, `build --release` copies it to target/release."""
 import json
 import os
 import shutil
@@ -73,9 +74,42 @@ def rispecchia(radice, fam_dir):
                     continue
 
 
+def prebuilt(args, radice):
+    """The stored program of a `cargo run` (the path) or of a `cargo build --release` (copied under target/, then the path); None when this folder has none.
+    Only for one native package: the .wasm of the prebuilt jobs are installed by tests/cargo_util.py, and a debug `build` leaves its file elsewhere."""
+    if not os.environ.get("MZLAB_PREBUILT") or os.environ.get("CARGO_TARGET_DIR") or args[:1] not in (["run"], ["build"]) or (args[0] == "build" and "--release" not in args):
+        return None
+    sys.path.insert(0, os.path.dirname(AQUI))
+    from ci_prebuilt import SAME, canon, directory, manifest, outputs
+    keys = canon(args)
+    if len(keys) != 1 or not keys[0].startswith("host|"):
+        return None
+    d = directory()
+    stored = manifest(d)
+    name = stored.get(keys[0]) or stored.get(SAME.get(keys[0], ""))
+    if not name:
+        return None
+    src = os.path.join(str(d), name)
+    if args[0] == "build":
+        dst = os.path.join(radice, outputs(keys[0])[0])
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        tmp = f"{dst}.{os.getpid()}.tmp"          # replaced in one step: a test that runs the previous copy keeps it
+        shutil.copyfile(src, tmp)
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, dst)
+        return dst
+    os.chmod(src, 0o755)          # an artifact comes back without the permission to run
+    return src
+
+
 def main():
     global ENV
     args = sys.argv[1:]
+    pronto = prebuilt(args, os.getcwd())
+    if pronto and args[0] == "build":
+        sys.exit(0)
+    if pronto:
+        os.execve(pronto, [pronto, *(args[args.index("--") + 1:] if "--" in args else [])], ENV)
     fam = famiglia(args) if args and not os.environ.get("CARGO_TARGET_DIR") else None
     if fam:
         radice = os.path.join(os.getcwd(), "target")

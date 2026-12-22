@@ -3,6 +3,7 @@
 //! Pure Rust with no I/O and no clock: the caller owns files and time (`crates/mzlab-cli/examples/flow.rs`), the same code runs in the engine and natively.
 
 pub mod auto;
+mod auto_facts;
 mod auto_json;
 mod auto_plan;
 pub mod auto_tp;
@@ -29,6 +30,7 @@ mod sched_route;
 pub mod states;
 mod write;
 
+pub use auto_facts::facts_of_info;
 pub use auto_json::auto_json;
 pub use canon::{cache_key, canonical, value_text, Resolved};
 pub use check::{check, conversion_path, Platform, Problem};

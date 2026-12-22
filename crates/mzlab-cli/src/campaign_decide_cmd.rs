@@ -72,8 +72,10 @@ fn on_disk(folder: &Path, rel: &str) -> PathBuf {
 }
 
 fn listing(folder: &Path, dir: &str) -> Vec<Entry> {
-    let mut out: Vec<Entry> = std::fs::read_dir(on_disk(folder, dir))
+    let at = on_disk(folder, dir);
+    let mut out: Vec<Entry> = std::fs::read_dir(&at)
         .into_iter()
+        .filter(|_| crate::fence::allowed(&at))
         .flatten()
         .flatten()
         .map(|e| Entry {
@@ -133,7 +135,12 @@ fn answer(j: &Job) -> mzlab_core::error::Result<String> {
         let toml = j.folder.join("campaign.toml");
         return Err(Error::new("err.cli.file").with("path", toml.display().to_string()));
     }
-    let read = |p: &str| std::fs::read(on_disk(&j.folder, p)).ok();
+    let read = |p: &str| {
+        let at = on_disk(&j.folder, p);
+        crate::fence::allowed(&at)
+            .then(|| std::fs::read(&at).ok())
+            .flatten()
+    };
     let list = |d: &str| listing(&j.folder, d);
     let io = Io::new(&read, &list);
     let root = j
