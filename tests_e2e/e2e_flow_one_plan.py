@@ -1,5 +1,5 @@
 """One plan for the Flow page and its canvas (flow/lazy/flow-button-canvas.js), on two demo files. Advanced shows the plan of the page. A value changed there comes back as a setting of the page.
-A second table (from the alignment, before the gaps are filled) added there makes a custom plan: the page says so, its cards do too, the run gives the bytes of `mzlab-cli flow batch --plan`, a new visit still has it, and one button goes back to the automatic plan.
+A second table (from the alignment, before the gaps are filled) added there makes a custom plan: the page says so, its cards do too, the run gives the bytes of `mzlab-cli flow batch --plan`, a new visit still has it, and one button goes back to the automatic plan. With two groups each has its own.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_one_plan.py"""
 # covers: flow/lazy/flow-button-canvas.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-web-batch.js
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -91,6 +91,19 @@ try:
             review.get_by_role("button", name="Use the automatic plan").press("Enter")
             expect(custom).to_have_count(0); ready(); expect(find).to_contain_text("Automatic")
         step("a new run starts from the custom plan, and one button goes back to the automatic one", again)
+
+        def groups():
+            """Two groups (the second file of the series with its scans marked negative): each has its plan on the canvas, and a sample list changed there stays with its group."""
+            other = tmp / "HRMS-neg.mzML"; other.write_bytes(RAW[1].read_bytes().replace(b"MS:1000130", b"MS:1000129").replace(b"positive scan", b"negative scan"))
+            pg.evaluate("setView('data')"); pg.set_input_files("#pick", str(other)); pg.wait_for_function("E.files.some(f => f.file.startsWith('HRMS-neg'))"); pg.locator("#flow-start").click()
+            expect(pg.get_by_role("tab", name="Files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
+            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution · HRMS-0min.mzML +1", "dda at hr resolution · HRMS-neg.mzML"])
+            edit("const t = JSON.parse(S.samplesJson['samples.json']); Object.assign(t.samples[0], { kind: 'blank', time: null }); S.samplesJson['samples.json'] = JSON.stringify(t);")
+            pick.select_option(index=1); pg.wait_for_function("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-neg.mzML')")
+            back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.get_by_role("tab", name="Files")).to_contain_text("1 blank, 2 sample")
+            expect(find).to_contain_text("Automatic"); expect(find).to_contain_text("Custom plan")
+            review.get_by_role("button", name="Reset").click(); expect(custom).to_have_count(0); expect(pg.get_by_role("tab", name="Files")).not_to_contain_text("blank")
+        step("two groups: each has its plan on the canvas, and a changed sample list stays with its group", groups)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
