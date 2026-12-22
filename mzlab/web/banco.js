@@ -427,7 +427,7 @@ const BANCO = (() => {
   const tIso = async (b, p, tok) => { await loadScript("iso-form.js"); if (tok === ist.tok) ISOFORM.render(b, specOf(p) || null, undefined, "hri-"); };
   // TODO mzFlow: identificazione su feature table — the «identify all the MS2 of the file» button left this tab (LIB.identifyAll stays for the Flow work)
   // on the TIC or the Full Scan of a DDA file the search takes the MS2 spectrum open below them
-  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), sp = (s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => tok !== ist.tok); };
+  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), own = s1 && s1.level === 2 && s1._a?.data?.[0]?.d, sp = (!own && s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => tok !== ist.tok); };
   // the tabs «File and instrument», «Scans» and «Precursor tree» of the bar for file k in a container of the caller (Flow's Explore): the same functions on a stand-in cell that moves no panel
   const FILE_TABS = { fil: tFil, lst: tLst, alb: (b, p, tok) => INF.render(b, p, tok) };
   async function fileView(host, k, tab) {
