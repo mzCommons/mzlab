@@ -12,24 +12,6 @@
     ],
     "seen": 1797949207
   },
-  "DRAW-PALETTE-BUTTONS": {
-    "branch": "codex/draw-palette-buttons",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797948004,
-    "expires": 1797962404,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-contesto.js",
-      "mzlab/web/disegno-taglio.js",
-      "mzlab/web/disegno-tavolozza.js",
-      "mzlab/web/lang/en.js",
-      "tests_e2e/e2e_draw_palette_live.py",
-      "tests_e2e/e2e_draw_two_tabs.py"
-    ],
-    "seen": 1797948004
-  },
   "DRAW-REACTIVITY-TAB": {
     "branch": "claude/fukui-tab",
     "checkout": "7ab8ebf34476443aa64f3e8908fb965d",
@@ -98,15 +80,20 @@
     "branch": "codex/draw-sidebar-info",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797946554,
-    "expires": 1797960954,
+    "expires": 1797963621,
     "lease": 14400,
     "owner": "Codex",
     "paths": [
       "mzlab/web/disegno-analisi.js",
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-contesto.js",
       "mzlab/web/disegno-proprieta.js",
       "mzlab/web/disegno-scheda.js",
+      "mzlab/web/disegno-taglio.js",
+      "mzlab/web/disegno-tavolozza.js",
       "mzlab/web/disegno-verifica.js",
       "mzlab/web/lang/contesto/draw-properties.json",
+      "mzlab/web/lang/en.js",
       "mzlab/web/lang/en/draw-properties.js",
       "strategia/barra-draw/codex-live-Empty-1440.png",
       "strategia/barra-draw/codex-live-Empty-820.png",
@@ -116,11 +103,13 @@
       "strategia/barra-draw/codex-live-Molecule-820.png",
       "strategia/barra-draw/codex-live-Reactivity-1440.png",
       "strategia/barra-draw/codex-live-Reactivity-820.png",
+      "tests_e2e/e2e_draw_palette_live.py",
       "tests_e2e/e2e_draw_properties.py",
       "tests_e2e/e2e_draw_sidebar.py",
-      "tests_e2e/e2e_draw_summary.py"
+      "tests_e2e/e2e_draw_summary.py",
+      "tests_e2e/e2e_draw_two_tabs.py"
     ],
-    "seen": 1797946554
+    "seen": 1797949221
   },
   "DRAW-SMALL-LABELS": {
     "branch": "codex/draw-small-labels",
