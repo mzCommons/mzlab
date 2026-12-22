@@ -160,6 +160,7 @@
   },
   "FEAT-TABLE-FOLLOWUPS": {
     "branch": "codex/feat-table-followups",
+    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797929441,
     "expires": 1797943841,
     "lease": 14400,
