@@ -8,13 +8,16 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::baseline::integrate;
-use crate::peakq_auto::background;
-use crate::peaks::{noise_level, savgol};
+use crate::peaks::savgol;
 
 #[path = "peakq_lrauto_json.rs"]
 mod json;
 use json::clamp;
+#[path = "peakq_lrauto_noise.rs"]
+mod noise;
 pub use json::{lr_auto_json, lr_auto_json_gated, Clamp};
+pub use noise::AUTO_FRAC;
+use noise::{auto_half, ground, sg_variance};
 
 /// How two touching peaks share their valley.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,35 +119,6 @@ pub struct LrAuto {
     pub peaks: Vec<LrAutoPeak>,
 }
 
-/// The MAD noise of the first differences; when more than half the steps are equal (a flat or regular trace) their RMS instead, so the noise is
-/// never zero.
-fn robust_noise(y: &[f64]) -> f64 {
-    let mad = noise_level(y);
-    if mad > 0.0 {
-        return mad;
-    }
-    let d: f64 = y.windows(2).map(|w| (w[1] - w[0]).powi(2)).sum::<f64>() / (y.len() - 1) as f64;
-    (d / 2.0).sqrt().max(1e-9)
-}
-
-/// The share of the FWHM (points) of the tallest peak taken as the automatic half window (tools/synthetic_data_jagged.py, PR body).
-pub const AUTO_FRAC: f64 = 0.4;
-
-/// The automatic half window: `AUTO_FRAC` of the FWHM of the tallest maximum of a coarse smoothing (window 5), between 2 and 30 points.
-fn auto_half(d: &[f64]) -> usize {
-    let c = savgol(d, 5, 2);
-    let top = (0..c.len()).fold(0, |m, i| if c[i] > c[m] { i } else { m });
-    let h = c[top] / 2.0;
-    let (mut l, mut r) = (top, top);
-    while l > 0 && c[l] > h {
-        l -= 1;
-    }
-    while r + 1 < c.len() && c[r] > h {
-        r += 1;
-    }
-    (((r - l) as f64 * AUTO_FRAC).round() as usize).clamp(2, 30)
-}
-
 /// A heap key: the f64 ordered by `total_cmp`, so the merge order is the same on every target.
 #[derive(Clone, Copy, PartialEq)]
 struct Key(f64);
@@ -180,7 +154,7 @@ fn lowest(s: &[f64], a: usize, b: usize) -> usize {
 
 /// The maxima of `s` above `thr` that survive the valley rule, by index. Pairs merge worst first (the shallowest valley against what it needs); of a
 /// merged pair the lower maximum goes and the group keeps the lower of the two valleys. A heap with lazy entries keeps it O(k log k).
-fn maxima(s: &[f64], thr: f64, valley: f64, floor: f64) -> Vec<usize> {
+fn maxima(s: &[f64], thr: f64, valley: f64, floor: impl Fn(f64) -> f64) -> Vec<usize> {
     let ap: Vec<usize> = (1..s.len().saturating_sub(1))
         .filter(|&j| s[j] > thr && s[j] > s[j - 1] && s[j] >= s[j + 1])
         .collect();
@@ -205,7 +179,7 @@ fn maxima(s: &[f64], thr: f64, valley: f64, floor: f64) -> Vec<usize> {
     let (mut ver, mut alive) = (vec![0u32; k], vec![true; k]);
     let need = |i: usize, j: usize, v: usize| {
         let small = s[ap[i]].min(s[ap[j]]);
-        (small - s[v]) - (valley * small).max(floor)
+        (small - s[v]) - (valley * small).max(floor(small))
     };
     let mut heap = BinaryHeap::new();
     let key = |x: f64| Reverse(Key(x));
@@ -299,31 +273,44 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: LrAutoParam
     if n < 7 {
         return out;
     }
-    let noise = robust_noise(y);
+    let g = ground(y);
+    let (noise, ion) = (g.noise, g.ion);
     out.noise = noise;
-    let (b, yc) = background(y, noise);
-    let det = if p.despike { median3(&yc) } else { yc };
-    let m = if p.half > 0 {
-        p.half.min((n - 1) / 2).max(1)
+    let spikeless = |c: &[f64]| if p.despike { median3(c) } else { c.to_vec() };
+    let det = spikeless(&g.above);
+    // the narrow window of the tallest peak, and on a counting trace the wider one that joins the chance dips of one peak
+    let (narrow, m) = if p.half > 0 {
+        let m = p.half.min((n - 1) / 2).max(1);
+        (m, m)
     } else {
-        auto_half(&det)
+        (auto_half(&det, None), auto_half(&det, ion))
     };
     out.half = m;
     let s = savgol(&det, 2 * m + 1, 2);
-    let mf = m as f64;
+    // a peak is judged by its height with the narrow window too: the wide one lowers a small peak, it must not hide it
+    let sharp = savgol(&spikeless(&g.first), 2 * narrow + 1, 2);
     // noise of the smoothed copy: the raw noise times the root of the central weight of the quadratic filter
-    let w0 = 3.0 * (3.0 * mf * mf + 3.0 * mf - 1.0)
-        / ((2.0 * mf - 1.0) * (2.0 * mf + 1.0) * (2.0 * mf + 3.0));
-    let thr = noise * w0.sqrt();
-    let apex: Vec<usize> = maxima(&s, thr, p.valley, 3.0 * thr)
+    let w0 = sg_variance(m);
+    let thr = noise * sg_variance(narrow).sqrt();
+    // on a counting trace the noise grows with the signal (Poisson): at `level` counts its variance is `level` times one ion more
+    let floor = |level: f64| match ion {
+        Some(q) => 3.0 * ((noise * noise + q * level) * w0).sqrt(),
+        None => 3.0 * noise * w0.sqrt(),
+    };
+    let tall = |i: usize| sharp[i] >= p.snr * noise;
+    let top = |i: usize| sharp[i] >= sharp[i - 1] && sharp[i] >= sharp[i + 1];
+    let apex: Vec<usize> = maxima(&s, thr, p.valley, floor)
         .into_iter()
-        .filter(|&a| s[a] >= p.snr * noise)
+        .filter(|&a| {
+            s[a] >= p.snr * noise
+                || (a.saturating_sub(m).max(1)..(a + m + 1).min(n - 1)).any(|i| tall(i) && top(i))
+        })
         .collect();
     out.peaks = peaks_of(
         &Trace {
             rt,
             y,
-            b: &b,
+            b: &g.level,
             s: &s,
             thr,
         },

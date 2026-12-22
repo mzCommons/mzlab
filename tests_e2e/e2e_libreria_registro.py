@@ -56,7 +56,7 @@ def decisions(page):
         path = route.request.url.removeprefix("http://localhost/")
         if not path:
             route.fulfill(content_type="text/html", body="<main><div id=idn-asg><button id=idn-assign></button><button id=idn-asg-clear></button></div></main>")
-        elif path in {"ident-assign.js", "ident-campagna.js", "mol-svg.js", "libreria-review.js", "libreria-registro.js"}:
+        elif path in {"ident-assign.js", "ident-atoms.js", "rust-msngrafo.js", "feat-manifesto.js", "ident-campagna.js", "mol-svg.js", "libreria-review.js", "libreria-registro.js"}:
             route.fulfill(content_type="text/javascript", path=WEB / path)
         else:
             route.abort()

@@ -17,12 +17,12 @@ macro_rules! keys {
 
 keys! {
     PrecursorMz = "precursormz", Precursor = "precursor", PrecursorSlash = "precursorm/z", PepMass = "pepmass",
-    PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct",
+    PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct", Ion = "ion",
     IonMode = "ionmode", Polarity = "polarity", IonizationMode = "ionizationmode", Charge = "charge",
     Name = "name", Title = "title", CompoundName = "compoundname", ChName = "chname", RecordTitle = "recordtitle",
     CollisionEnergy = "collisionenergy", Ce = "ce", InstrumentType = "instrumenttype", Instrument = "instrument",
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
-    InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
+    InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", InchiAux = "inchiaux", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
     Accession = "accession", SpectrumId = "spectrumid", LibId = "libid", Usi = "usi", Db = "db#", Id = "id",
     Authors = "authors", Author = "author", License = "license", Licence = "licence",
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
@@ -267,11 +267,31 @@ fn is_placeholder(v: &str) -> bool {
         .any(|p| v.eq_ignore_ascii_case(p))
 }
 
+/// `AAAAAAAAAAAAAA-BBBBBBBBBB-N`, or its first block alone: `INCHIAUX` can also hold other text.
+fn looks_like_key(v: &str) -> bool {
+    let first = v.trim().split('-').next().unwrap_or("");
+    first.len() == 14 && first.bytes().all(|c| c.is_ascii_uppercase())
+}
+
+/// The collision energy as text: mzmine writes a list even for one value (`[30.0]`, `[20.0, 40.0]`), so its brackets go.
+fn energy_of(c: &Rec) -> String {
+    let v = c.get(&[K::CollisionEnergy, K::Ce]).unwrap_or("").trim();
+    limit(
+        v.strip_prefix('[')
+            .and_then(|v| v.strip_suffix(']'))
+            .unwrap_or(v),
+    )
+}
+
 /// The InChIKey of a record; when it gives only an InChI, the first block derived from it (14 letters, never a made-up second block).
 fn inchikey_of(c: &Rec) -> String {
-    let key = limit(c.get(&[K::InchiKey, K::InchiKeySmiles]).unwrap_or(""));
-    if !is_placeholder(&key) && !crate::inchikey::is_empty_key(&key) {
-        return key;
+    // GNPS and mzmine write the InChIKey of an MGF record in `INCHIAUX`
+    let aux = c.get(&[K::InchiAux]).filter(|k| looks_like_key(k));
+    for key in [c.get(&[K::InchiKey, K::InchiKeySmiles]), aux] {
+        let key = limit(key.unwrap_or(""));
+        if !is_placeholder(&key) && !crate::inchikey::is_empty_key(&key) {
+            return key;
+        }
     }
     c.get(&[K::Inchi])
         .and_then(crate::inchikey::skeleton_from_inchi)
@@ -337,6 +357,8 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     // GNPS writes the adduct only at the end of the name («Caffeine M+H»): the effective adduct is known before the polarity is
     let adduct = c
         .get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+        // the MGF of MS-DIAL names the adduct in `ION`
+        .or_else(|| c.get(&[K::Ion]).filter(|v| v.trim_start().starts_with('[')))
         .unwrap_or("");
     let adduct = if adduct.is_empty() {
         adduct_in_name(&name).to_string()
@@ -353,7 +375,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     let meta = Meta {
         name,
         adduct: limit(&adduct),
-        ce: g(&[K::CollisionEnergy, K::Ce]),
+        ce: energy_of(c),
         instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
         formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
         inchikey: inchikey_of(c),

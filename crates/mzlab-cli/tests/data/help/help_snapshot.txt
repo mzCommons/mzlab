@@ -153,6 +153,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
+       mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -343,6 +344,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
+       mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -533,6 +535,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
+       mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results

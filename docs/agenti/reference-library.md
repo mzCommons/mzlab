@@ -5,6 +5,10 @@ release assets (release `library`) of the private `Freeesta/mzlab-dati`, never i
 container or workflow fetches them with GitHub alone (data sites such as Zenodo, EBI, PRIDE and MassIVE are blocked from the cloud).
 Rules and how to add files: `libreria/LEGGIMI.md` of the data repository; human catalog: `libreria/CATALOGO.md` there.
 
+**Need a real vendor file for a test or a check? Start here**, before you search the web or ask the owner: `python3 tools/library.py list
+--vendor V --mode M`, then `fetch ID --with-conversions`. Where the files are, how to pick one by maker, instrument and acquisition, and
+the larger local archive on the owner's computer: section "Real vendor files for tests" in `AGENTS.md` of private `mzlab-dati`.
+
 ## Tool (`tools/library.py`)
 - `list [--vendor V] [--mode M] [--kind original|conversion] [--json]`, `fetch ID|NAME... [--with-conversions] [--json]` (prints the
   cached paths), `verify [ID...]`, `catalog [--write FILE]`, `add PATH... --access public|private ... [--of ID --tool --command --variant]`.
