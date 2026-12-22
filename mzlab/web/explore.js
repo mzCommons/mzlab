@@ -911,6 +911,11 @@ function info(/** @type {string} */ html) {
   Q("#bigtt").textContent = title; Q("#bigbody").innerHTML = html;
   const d = Q("#bigdlg"); Q("#bigx").onclick = () => d.close(); d.showModal(); if (onopen) onopen();
 }
+/** After an entry ran: the press put the focus on the entry, now hidden. It goes back to where the menu was opened, unless the action took it. @param {any} m */
+function ctxBack(m) {
+  const a = document.activeElement, f = m._from;
+  if ((!a || a === document.body || m.contains(a)) && f && f !== document.body && f.isConnected && !m.contains(f)) f.focus({ preventScroll: true });
+}
 function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   ev.preventDefault(); items = AZIONI.clean(items);
   const m = Q("#ctx");
@@ -941,7 +946,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (it.id) d.dataset.azione = it.id; if (it.sub && !it.dim && window.MENUSUB) { MENUSUB.wire(d, it, m); return d; }   // an entry with a submenu (menu-sotto.js)
     // an action not available now: grey, still reachable from the keyboard
     if (it.dim) { d.className = "dim"; if (it.id) { d.tabIndex = -1; d.setAttribute("aria-disabled", "true"); } }
-    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); }; }
+    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); ctxBack(m); }; }
     return d;
   };
   items.forEach((/** @type {Bag | string} */ it) => {
@@ -963,7 +968,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
     else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus(); }
   }); }
-  m._ret = ev.kbd ? document.activeElement : null; m._lp = !!ev.lp; m._t = Date.now();
+  m._from = document.activeElement; m._ret = ev.kbd ? m._from : null; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer
