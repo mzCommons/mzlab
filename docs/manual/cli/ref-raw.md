@@ -178,7 +178,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--side` | string | min side width, min |
 | `--gap` | string | window-side gap, min |
 | `--bin` | string | bins: nominal or 0.1 |
-| `--mz-range` | string | m/z range LO,HI |
+| `--mz-range` | string | m/z range |
 | `--top` | string | bins kept by net, 0 all |
 | `--channel` | string | channel id |
 | `--ms-level` | string | MS level (1) |
@@ -278,7 +278,7 @@ mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--md` | string | mass defect window LO-HI |
+| `--md` | string | mass defect LO-HI |
 | `--mz` | string | m/z |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
@@ -342,7 +342,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--mz-range` | string | m/z range LO,HI |
+| `--mz-range` | string | m/z range |
 | `--list` | path | list names |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |

@@ -53,8 +53,9 @@ def test_the_pfas_rows_come_from_table_pfas_and_the_output_respects_the_schema(m
         v.validate(doc)
         assert doc["counts"]["filled"] + doc["counts"]["missing"] == len(doc["fields"])
     rows = json.loads(web(made, RECORD, d / "p.json"))["pfas"]["rows"]
-    assert [r["id"] for r in rows] == ["1", "2"] and rows[1]["pfas_level"] is None
+    assert [r["id"] for r in rows] == ["1", "2", "3"] and rows[1]["pfas_level"] is None
     assert all(r["pfas_level"] in ("4", "5b", None) and r["reasons"] for r in rows)
+    assert "possible internal standard labelled with 13C" in rows[2]["reasons"]
 
 
 def test_a_preset_is_the_same_refusal_on_both_sides(made):

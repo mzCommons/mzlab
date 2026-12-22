@@ -1,6 +1,6 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
+from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; import lib_flow_page   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
 def _wff(self, expression, arg=None, polling=None, timeout=30000):
@@ -129,7 +129,7 @@ _real_click = _Page.click
 def _click(self, selector, *a, **k):
     # «Load data» is gone: the files are open already, the click is the first click on a file
     if isinstance(selector, str) and (selector == "#opbtn" or "Load data" in selector): return open_first(self)
-    return _real_click(self, selector, *a, **k)
+    return lib_flow_page.click(_real_click, self, selector, *a, **k)
 _Page.click = _click
 _real_wfs = _Page.wait_for_selector
 def _wfs(self, selector, *a, **k):
