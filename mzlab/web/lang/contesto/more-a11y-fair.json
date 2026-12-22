@@ -62,6 +62,7 @@
   "dda.scanParent": "Description of the MS2 spectrum; {n} = parent scan number.",
   "dda.avgTitle": "Title of the panel with the average of the MS2 spectra; {n} = how many, {mz} = m/z of the ion.",
   "chk.transition": "Row of the \"Does the method match the data?\" table; {q1} and {q3} = m/z of precursor and fragment.",
+  "chk.ion": "Row of the \"Does the method match the data?\" table for an ion measured without a fragment (SIM/SIR); {q1} = its m/z.",
   "calc.toLosses": "{v} = absolute value of the calculation result.",
   "calc.interpreted": "{formula} = formula with subscripts (HTML).",
   "calc.add.hit": "Line above the adducts table when the observed m/z matches; {adduct} with superscripts (HTML), {ppm} signed error with one decimal.",

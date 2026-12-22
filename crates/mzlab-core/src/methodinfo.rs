@@ -41,6 +41,8 @@ pub struct Transition {
     pub ep: Option<f64>,
     pub cep: Option<f64>,
     pub cxp: Option<f64>,
+    /// Detection window (s) of a scheduled `.wiff` transition; `dwell` is then its target RT (min).
+    pub window_s: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -203,13 +205,14 @@ fn transition_from_hit(d: &[u8], h: &MrmHit, end: usize) -> Transition {
     Transition {
         q1: mass(h.q1),
         q3: mass(h.q3),
-        dwell: round(h.dwell, 1),
+        dwell: h.dwell,
         name: ascii(&h.name),
         ce: p(&[4, 0, b'C', 0, b'E', 0]),
         dp: p(&[4, 0, b'D', 0, b'P', 0]),
         ep: p(&[4, 0, b'E', 0, b'P', 0]),
         cep: p(&[6, 0, b'C', 0, b'E', 0, b'P', 0]),
         cxp: p(&[6, 0, b'C', 0, b'X', 0, b'P', 0]),
+        window_s: None,
     }
 }
 
@@ -275,6 +278,9 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
                 None => break,
             },
         };
+        if let Kind::Mrm(rows) = &mut kind {
+            mass_range::settle_dwell(ole, base, i, rows);
+        }
         if header_cut(ole, base, i) {
             damaged.push(DAMAGED_HEADER);
         }
