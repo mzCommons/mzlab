@@ -43,6 +43,7 @@
   },
   "FLOW-AUTO-SAMPLES": {
     "branch": "claude/flow-auto-samples-1797908775",
+    "checkout": "430bb1524958451fbe16e15a5152a242",
     "created": 1797909103,
     "expires": 1797937903,
     "lease": 28800,
