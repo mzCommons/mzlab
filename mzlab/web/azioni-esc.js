@@ -37,10 +37,13 @@ const ESC = (() => {
   // weak: a control that left the page (a rebuilt panel) must not keep its whole old subtree alive through this list
   /** @type {WeakRef<HTMLElement>[]} */ const hist = [];
   const recent = () => hist.map(r => r.deref()).filter((/** @type {HTMLElement | undefined} */ x) => !!x);
-  document.addEventListener("focusin", e => {
-    const t = e.target; if (!(t instanceof HTMLElement) || t.closest("dialog")) return;
+  const note = (/** @type {EventTarget | null} */ t) => {
+    if (!(t instanceof HTMLElement) || t.closest("dialog")) return;
     const i = hist.findIndex(r => r.deref() === t); if (i >= 0) hist.splice(i, 1); hist.push(new WeakRef(t)); if (hist.length > 8) hist.shift();
-  }, true);
+  };
+  document.addEventListener("focusin", e => note(e.target), true);
+  // Safari gives no focus to a button that is clicked: the button is noted here, so the dialog it opens gives the focus back to it
+  document.addEventListener("click", e => note(e.target instanceof Element ? e.target.closest("button") : null), true);
   document.addEventListener("close", e => {
     if (!(e.target instanceof HTMLDialogElement)) return;
     setTimeout(() => {
