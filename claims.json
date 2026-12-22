@@ -304,6 +304,21 @@
     ],
     "seen": 1797908726
   },
+  "MZML-CUT-NOTICE": {
+    "branch": "claude/mzml-cut-notice",
+    "created": 1797910420,
+    "expires": 1797921220,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr.js",
+      "tests_e2e/e2e_mzml_cut.py"
+    ],
+    "seen": 1797910420
+  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
