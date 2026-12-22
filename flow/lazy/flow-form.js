@@ -62,15 +62,14 @@
       const shown = p["x-label"] || p.title, text = shown + (p["x-unit"] ? ` (${p["x-unit"]})` : "");
       const label = el("label", { for: p.type === "array" ? undefined : id, text });
       const reset = explicit ? F.btn("reset", `Back to default: ${shown}`, () => set(null)) : el("span");
-      const ctl = control(p, name, cur, set, id), tipText = p["x-tip"] || p.description;
+      const ctl = control(p, name, cur, set, id);
+      // a value the program estimates from the data when the plan runs: its note says so, and a button fixes it at the default
+      const estimated = p["x-estimate"] && !explicit && defaults[name] !== undefined;
+      const tipText = [p["x-tip"] || p.description, estimated && "If you do not change it, it is estimated from the scan index of your files when the plan runs."].filter(Boolean).join(" ");
       const tip = tipText ? F.tip(ctl, shown, tipText, `${id}-tip`) : null;
-      // a value the program estimates from the data when the plan runs: say so and offer to fix it at the default
-      const estTip = p["x-estimate"] && !explicit && defaults[name] !== undefined ? F.tip(null, `${shown} estimate`, "Left empty, it is estimated from the scan index of your files when the plan runs.", `${id}-est`) : null;
-      const est = estTip ? el("span", { class: "flx-est" }, estTip.btn,
-        F.btn("ok", `Use fixed value for ${shown}`, () => { inst.params = inst.params || {}; inst.params[name] = defaults[name]; done(); }, "Use fixed")) : null;
+      const est = estimated ? el("span", { class: "flx-est" }, F.btn("ok", `Use fixed value for ${shown}`, () => { inst.params = inst.params || {}; inst.params[name] = defaults[name]; done(); }, "Use fixed")) : null;
       rows.push(label, el("span", { class: "fl-meta" }, ctl, tip && tip.btn, est, reset));
       if (tip) rows.push(tip.note);
-      if (estTip) rows.push(estTip.note);
     }
     return rows;
   };

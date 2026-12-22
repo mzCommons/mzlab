@@ -59,7 +59,7 @@ try:
         def loaded(pg):
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             assert names(pg) == ["gcsynth"], names(pg)
-            assert "has no AcqData" not in pg.inner_text("#up"), pg.inner_text("#up")
+            assert "has no AcqData" not in pg.inner_text("#unopen"), pg.inner_text("#unopen")
         def browse():
             pg = page(); pg.set_input_files("#pickdir", str(top / "gcsynth.D")); loaded(pg)
         step("browse: the GC .D (data.ms on top, AcqData with only Contents.xml) loads as one file, no notice", browse)
@@ -68,8 +68,8 @@ try:
         step("drop: the same folder, dropped, loads as one file, no notice", drop)
         def notice():
             pg = page(); pg.set_input_files("#pickdir", str(top / "cut/incompleta.D"))
-            pg.wait_for_function("document.querySelector('#up') && /has no AcqData/.test(document.querySelector('#up').innerText)", timeout=60000)
-            t = pg.inner_text("#up")
+            pg.wait_for_function("document.querySelector('#unopen') && /has no AcqData/.test(document.querySelector('#unopen').innerText)", timeout=60000)
+            t = pg.inner_text("#unopen")
             assert "AcqData/Contents.xml (" in t and "GC.ini (" in t and "data.ms" not in t.split("Received:")[-1], t
         step("a .D without data.ms: the notice lists what was received, with sizes", notice)
         b.close()

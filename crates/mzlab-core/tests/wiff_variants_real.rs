@@ -263,8 +263,8 @@ fn compare_chromatograms(label: &str, want: &Run, got: &Run) -> (usize, usize) {
 type Fixed<'a> = dyn Fn(&str) -> Option<(u32, Option<f64>)> + 'a;
 
 /// Every spectrum of the reference (but the last block) is ours: time, level, polarity, precursor and the nonzero points. A neutral-loss scan
-/// (`fixed`: the code and fixed mass of its experiment) has no precursor m/z whatever the reference says: its header mass is the loss. A precursor-ion
-/// scan has the m/z Q3 stays on as its selected ion, as ProteoWizard writes it, and that m/z is the fixed mass of its experiment.
+/// (`fixed`: the code and fixed mass of its experiment) has no precursor m/z whatever the reference says: its header mass is the loss. Nor has a
+/// precursor-ion scan: ProteoWizard lists the m/z Q3 stays on as the selected ion, mzLab as the product (#6413), and both must be the same m/z.
 fn compare_spectra(label: &str, want: &Run, got: &Run, fixed: &Fixed) -> usize {
     let n = want.spectra.len().saturating_sub(1);
     for e in &want.spectra[..n] {
@@ -286,20 +286,18 @@ fn compare_spectra(label: &str, want: &Run, got: &Run, fixed: &Fixed) -> usize {
         );
         use mzlab_core::wiff::modes::{CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION};
         let code = fixed(&e.id);
-        let no_precursor = matches!(code, Some((CODE_NEUTRAL_LOSS, _)));
-        // a neutral-loss scan has no precursor and no window, whatever the reference lists
+        let no_precursor = matches!(code, Some((CODE_NEUTRAL_LOSS | CODE_PRECURSOR_ION, _)));
         assert_eq!(
             g.precursor.is_some(),
             e.precursor.is_some() && !no_precursor,
             "{label} {}: precursor",
             e.id
         );
-        if let (Some((CODE_PRECURSOR_ION, _)), Some(p)) = (code, e.precursor) {
+        if let (Some((CODE_PRECURSOR_ION, product)), Some(p)) = (code, e.precursor) {
             assert!(
-                g.precursor.is_some_and(|m| (m - p).abs() < 1e-3),
-                "{label} {}: selected ion {:?} vs {p}",
-                e.id,
-                g.precursor
+                product.is_some_and(|m| (m - p).abs() < 1e-3),
+                "{label} {}: fixed product {product:?} vs {p}",
+                e.id
             );
         }
         let pts: Vec<(f64, f64)> = (0..e.mz.len())
@@ -349,7 +347,7 @@ fn real_files_match_proteowizard_mzml() {
                 .next()
                 .and_then(|v| v.parse::<usize>().ok());
             n.and_then(|n| w.experiments.get(n.wrapping_sub(1)))
-                .and_then(|x| Some((x.code?, x.fixed)))
+                .and_then(|x| Some((x.code?, x.fixed.or(x.precursor))))
         };
         spectra += compare_spectra(&label, &want, &got, &fixed);
         eprintln!(

@@ -81,9 +81,10 @@ pub(crate) fn write_run_kept(
     }
     let runner = FileRunner::located(&out, found, order, meter, fresh).armed(budget_mb, limit);
     let written = whole(&out.join("plan.json"), text.as_bytes());
+    let mut lost = None;
     let ran = written.map_err(crate::flow::io).and_then(|_| {
         if st.events {
-            run_events(ready, text.as_bytes(), runner, &out, workers)
+            run_events(ready, text.as_bytes(), runner, (&out, workers), &mut lost)
         } else {
             run_checked(ready, text.as_bytes(), &runner, workers)
         }
@@ -114,7 +115,7 @@ pub(crate) fn write_run_kept(
         let plan_sha = sha256_hex(text.as_bytes());
         o.stdout = crate::flow_json::run_json(o.code, &out, &plan_sha, &run, &blank).into_bytes();
     }
-    (o, Some(run))
+    (crate::stderr::after_lines(o, lost), Some(run))
 }
 
 /// The exit code and the last lines on stderr: every step done, or the ones that failed or did not run.
@@ -227,13 +228,14 @@ pub fn run_plan_notify(
 }
 
 /// Runs the checked plan `ready` like `run_checked` and prints the `flowlive/1` events on stdout, one line each, as they happen (`flow run --events`);
-/// returns the run and its `prov/1` text (`text` is the plan as it was read).
+/// returns the run and its `prov/1` text (`text` is the plan as it was read). The first line that cannot be written goes to `lost` and ends the
+/// lines, not the run: its result is the folder.
 pub(crate) fn run_events(
     ready: &Plan,
     text: &[u8],
     runner: FileRunner,
-    dir: &Path,
-    workers: usize,
+    (dir, workers): (&Path, usize),
+    lost: &mut Option<std::io::Error>,
 ) -> mzlab_core::Result<(Run, String)> {
     use std::io::Write;
     let live = LiveRun::with_runner(ready.clone(), steps(), runner, dir, (workers, &|_| false))?;
@@ -242,10 +244,11 @@ pub(crate) fn run_events(
         let idle = live.wait_idle(std::time::Duration::from_millis(100));
         let mut out = std::io::stdout().lock();
         for (n, line) in live.event_lines(seq) {
-            let _ = writeln!(out, "{line}");
+            if lost.is_none() {
+                *lost = writeln!(out, "{line}").and_then(|_| out.flush()).err();
+            }
             seq = n;
         }
-        let _ = out.flush();
         if idle {
             let run = live.finish()?;
             let prov = prov_text(text, &run);

@@ -22,13 +22,13 @@ const SHAPE: [&str; 6] = [
 
 const CLOSE: &str = "</cvParam>";
 
-fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
-    let key = format!(" {name}=\"");
-    let da = tag.find(&key)? + key.len();
-    let until = tag[da..].find('"')?;
-    tag.get(da..da + until)
+#[inline(never)]
+fn attribute<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
+    let (_, value) = tag.split_once(key)?;
+    Some(value.split_once('"')?.0)
 }
 
+#[inline(never)]
 fn error(why: &str) -> Error {
     Error::new("err.file.xml").with("detail", why)
 }
@@ -39,7 +39,7 @@ fn group<'a>(head: &'a str, id: &str) -> &'a str {
     while let Some(i) = rest.find("<referenceableParamGroup ") {
         rest = &rest[i + 1..];
         let Some(e) = rest.find('>') else { break };
-        if attribute(&rest[..e], "id") == Some(id) && !rest[..e].ends_with('/') {
+        if attribute(&rest[..e], " id=\"") == Some(id) && !rest[..e].ends_with('/') {
             let body = &rest[e + 1..];
             return body
                 .find("</referenceableParamGroup>")
@@ -69,7 +69,7 @@ pub fn expand(xml: Vec<u8>, head: &str) -> Vec<u8> {
         out.push_str(&rest[..i]);
         rest = &rest[i + REF.len()..];
         let e = rest.find('>').map_or(rest.len(), |e| e + 1);
-        out.push_str(group(head, attribute(&rest[..e], "ref").unwrap_or("")));
+        out.push_str(group(head, attribute(&rest[..e], " ref=\"").unwrap_or("")));
         rest = &rest[e..];
     }
     out.push_str(rest);
@@ -88,9 +88,7 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     {
         return Ok(Cow::Borrowed(xml));
     }
-    let expected = s
-        .find("defaultArrayLength=\"")
-        .and_then(|i| attribute(s.get(i.saturating_sub(1)..)?, "defaultArrayLength"))
+    let expected = attribute(s, " defaultArrayLength=\"")
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(0);
     let mut out = String::with_capacity(s.len());
@@ -120,7 +118,7 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
 fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str>> {
     let expected = b
         .find('>')
-        .and_then(|e| attribute(&b[..e], "arrayLength"))
+        .and_then(|e| attribute(&b[..e], " arrayLength=\""))
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(expected);
     // the cvParams of the array: (start, end, accession)
@@ -129,7 +127,7 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     while let Some(rel) = b[da..].find("<cvParam") {
         let a = da + rel;
         let mut fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
-        let acc = attribute(&b[a..fine], "accession").unwrap_or("");
+        let acc = attribute(&b[a..fine], " accession=\"").unwrap_or("");
         // some writers close the term with a tag of its own: it goes with the term
         if !b[a..fine].ends_with("/>") {
             let rest = b[fine..].trim_start();
@@ -170,31 +168,94 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     if (values.len() as u64).saturating_mul(8) > limits.byte {
         return Err(Error::fixed_limit("numpress array", limits.byte));
     }
-    let mut out = String::with_capacity(b.len() + values.len() * 11);
-    let mut da = 0usize;
-    for (a, f, acc) in &cv {
-        if *a >= bin_a {
-            break;
-        }
-        if ACCESSIONS.contains(acc) || SHAPE.contains(acc) {
-            out.push_str(&b[da..*a]);
-            da = *f;
-        }
-    }
-    out.push_str(&b[da..bin_a]);
-    out.push_str(
-        "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\" value=\"\"/>\
-         <cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\" value=\"\"/>",
-    );
-    out.push_str("<binary>");
-    out.push_str(&numpress::plain_base64(&values));
-    out.push_str("</binary>");
-    out.push_str(&b[bin_f..]);
-    Ok(Cow::Owned(out))
+    Ok(Cow::Owned(swap_compression(
+        b,
+        &cv,
+        bin_a,
+        bin_f,
+        &numpress::plain_base64(&values),
+        true,
+    )))
 }
 
-/// An array compressed with plain zstd (MS:1003780) written again with no compression, its number type kept. The other zstd terms (byte shuffle, dictionary,
-/// Numpress behind zstd) have layouts this build does not read yet: `err.file.mzmlCompression` names the term, the array is never taken for plain bytes.
+/// mzML stores each byte position as a plane, including dictionary indices.
+/// Read directly from the planes to avoid a second copy of the dictionary.
+#[inline(never)]
+fn expand_planes(
+    values: &[u8],
+    width: usize,
+    indices: Option<(&[u8], usize)>,
+    expected: usize,
+    cap: u64,
+) -> Option<Vec<u8>> {
+    let entries = values.len() / width;
+    let count = match indices {
+        Some((bytes, w)) if bytes.len().is_multiple_of(w) => bytes.len() / w,
+        Some(_) => return None,
+        None => entries,
+    };
+    let len = count.checked_mul(width)?;
+    if entries * width != values.len() || len as u64 > cap || (expected != 0 && count != expected) {
+        return None;
+    }
+    let mut result = Vec::new();
+    result.try_reserve_exact(len).ok()?;
+    for i in 0..count {
+        let j = if let Some((bytes, w)) = indices {
+            let mut index = [0; 8];
+            for k in 0..w {
+                index[k] = bytes[k * count + i];
+            }
+            usize::try_from(u64::from_le_bytes(index)).ok()?
+        } else {
+            i
+        };
+        if j >= entries {
+            return None;
+        }
+        for k in 0..width {
+            result.push(values[k * entries + j]);
+        }
+    }
+    Some(result)
+}
+
+#[inline(never)]
+fn index_width(n: u64) -> usize {
+    match n {
+        0..=255 => 1,
+        256..=65535 => 2,
+        65536..=4294967295 => 4,
+        _ => 8,
+    }
+}
+
+/// MS:1003782 has two little-endian u64 fields before the two shuffled arrays.
+fn dictionary(raw: &[u8], width: usize, expected: usize, cap: u64) -> Option<Vec<u8>> {
+    if raw.is_empty() && expected == 0 {
+        return Some(Vec::new());
+    }
+    let header = raw.get(..16)?;
+    let offset = usize::try_from(u64::from_le_bytes(header[..8].try_into().ok()?)).ok()?;
+    let n = u64::from_le_bytes(header[8..].try_into().ok()?);
+    let values = raw.get(16..offset)?;
+    let bytes = &raw[offset..];
+    if n.checked_mul(width as u64) != Some(values.len() as u64) || (n == 0) != bytes.is_empty() {
+        return None;
+    }
+    // Writers differ at 255/256 and 65535/65536. Only accept alternate
+    // widths when the actual length and the declared count agree exactly.
+    let mut w = index_width(n);
+    if expected > 0 && bytes.len().is_multiple_of(expected) {
+        let actual = bytes.len() / expected;
+        if actual == index_width(n.saturating_sub(1)) || actual == index_width(n + 1) {
+            w = actual;
+        }
+    }
+    expand_planes(values, width, Some((bytes, w)), expected, cap)
+}
+
+/// Undo the byte transform after zstd, preserving the original number type.
 fn zstd_block<'a>(
     b: &'a str,
     cv: &[(usize, usize, &str)],
@@ -202,12 +263,18 @@ fn zstd_block<'a>(
     expected: usize,
     limits: &Limits,
 ) -> Result<Cow<'a, str>> {
-    if acc != "MS:1003780" {
+    // The caller matched ZSTD_ACCESSIONS. Dispatch once for the three supported terms.
+    let dictionary_coded = acc == "MS:1003782";
+    let shuffled = acc == "MS:1003781";
+    if !shuffled && !dictionary_coded && acc != "MS:1003780" {
         return Err(Error::new("err.file.mzmlCompression").with("term", acc));
     }
     let Some(i) = b.find("<binary>") else {
+        if expected != 0 && (shuffled || dictionary_coded) {
+            return Err(error("missing shuffled array"));
+        }
         // `<binary/>` or none: an empty array, only the compression term goes
-        return Ok(Cow::Owned(swap_compression(b, cv, 0, 0, "")));
+        return Ok(Cow::Owned(swap_compression(b, cv, 0, 0, "", false)));
     };
     let f = b[i..]
         .find("</binary>")
@@ -225,32 +292,60 @@ fn zstd_block<'a>(
     };
     // no points declared and no text: an empty array, with no zstd frame to open
     if expected == 0 && text.trim().is_empty() {
-        return Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, "")));
+        return Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, "", false)));
     }
     let packed = base64::Engine::decode(
         &mzlab_core::numarray::BASE64,
         text.split_ascii_whitespace().collect::<String>(),
     )
     .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
-    let raw = crate::zstd_hook::unpack(&packed, cap)?;
+    // A dictionary can contain one value per point plus its indices.
+    let bound = if dictionary_coded {
+        cap.saturating_mul(2).saturating_add(16).min(limits.byte)
+    } else {
+        cap
+    };
+    let raw = crate::zstd_hook::unpack(&packed, bound)?;
+    let raw = if shuffled {
+        expand_planes(&raw, width, None, expected, cap)
+    } else if dictionary_coded {
+        dictionary(&raw, width, expected, cap)
+    } else {
+        Some(raw)
+    }
+    .ok_or_else(|| error("invalid shuffled array"))?;
     let plain = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw);
-    Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, &plain)))
+    Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, &plain, false)))
 }
 
-/// `b` with the zstd term replaced by "no compression" and the text of `<binary>` (from `bin_a` to `bin_f`; both 0 for no `<binary>`) by `plain`.
+/// Numpress becomes f64. Zstd retains the declared number type.
+#[inline(never)]
 fn swap_compression(
     b: &str,
     cv: &[(usize, usize, &str)],
     bin_a: usize,
     bin_f: usize,
     plain: &str,
+    as_float: bool,
 ) -> String {
+    const PLAIN: &str =
+        r#"<cvParam cvRef="MS" accession="MS:1000576" name="no compression" value=""/>"#;
     let mut out = String::with_capacity(b.len() + plain.len());
     let mut da = 0usize;
     for (a, f, acc) in cv {
-        if ZSTD_ACCESSIONS.contains(acc) {
+        if bin_f != 0 && *a >= bin_a {
+            break;
+        }
+        let replace = if as_float {
+            ACCESSIONS.contains(acc) || SHAPE.contains(acc)
+        } else {
+            ZSTD_ACCESSIONS.contains(acc)
+        };
+        if replace {
             out.push_str(&b[da..*a]);
-            out.push_str("<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\" value=\"\"/>");
+            if !as_float {
+                out.push_str(PLAIN);
+            }
             da = *f;
         }
     }
@@ -258,6 +353,12 @@ fn swap_compression(
         out.push_str(&b[da..]);
     } else {
         out.push_str(&b[da..bin_a]);
+        if as_float {
+            out.push_str(
+                r#"<cvParam cvRef="MS" accession="MS:1000523" name="64-bit float" value=""/>"#,
+            );
+            out.push_str(PLAIN);
+        }
         out.push_str("<binary>");
         out.push_str(plain);
         out.push_str("</binary>");
@@ -288,4 +389,26 @@ mod crafted {
             "<spectrum é defaultArrayLength=\"3\"><cvParam accession=\"MS:1002312\"/></spectrum>";
         let _ = rewrite(xml.as_bytes(), &Limits::sito());
     }
+}
+
+#[test]
+fn dictionary_indices_have_their_own_planes() {
+    let mut raw = (16u64 + 256 * 4).to_le_bytes().to_vec();
+    raw.extend(256u64.to_le_bytes());
+    raw.extend(0..=255u8);
+    raw.resize(16 + 256 * 4, 0);
+    raw.extend([255, 0, 3, 0, 0, 0]);
+    let expected = [255u8, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0];
+    assert_eq!(dictionary(&raw, 4, 3, 12).unwrap(), expected);
+    assert!(dictionary(&raw, 4, 3, 11).is_none());
+    raw.pop();
+    raw.pop();
+    raw.pop();
+    assert_eq!(dictionary(&raw, 4, 3, 12).unwrap(), expected);
+    assert!(expand_planes(&[0; 7], 4, None, 2, 8).is_none());
+    assert!(dictionary(&[0; 16], 4, 0, 8).is_none());
+    assert_eq!(
+        dictionary(&16u128.to_le_bytes(), 4, 0, 8).unwrap(),
+        Vec::<u8>::new()
+    );
 }

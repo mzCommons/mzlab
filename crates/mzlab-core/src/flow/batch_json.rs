@@ -127,9 +127,14 @@ impl Batch {
         self.table_json(o, k, &rows, exists);
         self.cells_json(o, k);
         self.preflight_json(o, k, room);
-        if let Some((inst, key)) = &w.problem {
-            o.raw(",\"problem\":{\"instance\":").str(inst);
-            o.raw(",\"error_key\":").str(key).raw("}");
+        if let Some(p) = &w.problem {
+            o.raw(",\"problem\":{\"instance\":").str(&p.instance);
+            o.raw(",\"error_key\":").str(&p.error_key);
+            for (i, (name, v)) in p.params.iter().enumerate() {
+                o.raw(if i > 0 { "," } else { ",\"params\":{" });
+                o.str(name).raw(":").str(v);
+            }
+            o.raw(if p.params.is_empty() { "}" } else { "}}" });
         }
         retry_json(o, w, &rows);
         o.raw("}");
@@ -234,8 +239,13 @@ impl Batch {
             for f in self.rows(k).iter().filter(|f| f.state == "error") {
                 t += &format!("  {}  failed at {}: {}\n", f.file, f.step, f.error_key);
             }
-            if let Some((i, key)) = &w.problem {
-                t += &format!("  group failed {i} {key}\n");
+            if let Some(p) = &w.problem {
+                let what = if table_done(w) {
+                    "the table is written, not done:"
+                } else {
+                    "group failed"
+                };
+                t += &format!("  {what} {} {}\n", p.instance, p.error_key);
             }
         }
         for s in &self.auto.skipped {
