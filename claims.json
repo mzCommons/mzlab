@@ -39,24 +39,6 @@
     ],
     "seen": 1797973909
   },
-  "COMPAT-WRITE-SAFE": {
-    "branch": "claude/compat-write-safe",
-    "checkout": "9e8393812dde42c3ac6531b37dca45b0",
-    "created": 1797966518,
-    "expires": 1797988118,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/compat-safari.md",
-      "mzlab/web/compat-scrivi-worker.js",
-      "mzlab/web/compat.js",
-      "tests/compat_node.mjs",
-      "tests/test_archivio.py",
-      "tests/test_compat.py",
-      "tests/test_opfs_write_counts.py"
-    ],
-    "seen": 1797966518
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-lzw",
     "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
