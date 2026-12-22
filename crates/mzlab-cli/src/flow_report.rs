@@ -52,22 +52,12 @@ pub fn report(dir: &Path) -> Result<String> {
 
 /// `flow report RUNDIR [--out FILE]`: the report on stdout or in FILE; `--json` is the same document (it is JSON already).
 pub fn run(args: Vec<String>) -> Outcome {
-    if args.first().is_some_and(|a| a == "--inputs") {
-        return crate::emit::request(
-            args.into_iter().skip(1).collect(),
-            "mzlab-cli flow report --inputs REQUEST.json|- [--out FILE]",
-            "flow report --inputs",
-            |s| {
-                mzlab_feat::flow_reports::run(s.as_bytes())
-                    .map(|t| t.trim_end().to_owned())
-                    .map_err(|e| Outcome::fail_error(&e))
-            },
-        );
-    }
+    let mut inputs = false;
     let mut it = args.into_iter();
     let (mut dir, mut out) = (None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
+            "--inputs" if !inputs => inputs = true,
             "--out" => match it.next() {
                 Some(p) => out = Some(PathBuf::from(p)),
                 None => return Outcome::fail("--out needs a path"),
@@ -80,6 +70,18 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(dir) = dir else {
         return Outcome::fail("usage: mzlab-cli flow report RUNDIR [--out FILE]");
     };
+    if inputs {
+        // MCP removes trailing whitespace. Emit exactly the same payload
+        // across all transports, leaving the old folder mode untouched.
+        let path = Path::new(&dir);
+        let answer = std::fs::read(path)
+            .map_err(io(path))
+            .and_then(|bytes| mzlab_feat::flow_reports::run(&bytes));
+        return match answer {
+            Ok(text) => crate::emit(text, &out),
+            Err(e) => Outcome::fail_error(&e),
+        };
+    }
     match report(Path::new(&dir)) {
         Ok(mut text) => {
             // one trailing newline, whether or not the document already ends with one

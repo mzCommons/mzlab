@@ -101,7 +101,7 @@ impl Cache {
         } else {
             o.raw(r#","nodes":[]"#);
         }
-        o.raw("}\n");
+        o.raw("}");
         Ok(o.0)
     }
 
@@ -139,12 +139,30 @@ impl Cache {
 }
 
 fn evaluate(o: &mut Out, data: &input::Prepared, needs: &[&str], settings: &Value) {
+    // These resources live outside the attribution table. A report can only
+    // declare its own versioned source references, never override sample facts.
+    let external = [
+        "threshold",
+        "history",
+        "library_before",
+        "library_after",
+        "methods",
+    ];
+    let sources = settings.get("sources");
+    let invalid = sources.is_some_and(|v| {
+        !matches!(v, Value::Obj(_))
+            || v.entries().iter().any(|(k, s)| {
+                !needs.contains(&k.as_str())
+                    || !external.contains(&k.as_str())
+                    || s.str().is_none_or(|x| x.trim().is_empty())
+            })
+    });
     let missing: Vec<_> = needs
         .iter()
         .copied()
-        .filter(|k| !data.available.contains(k))
+        .filter(|k| !data.available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
         .collect();
-    let status = if !matches!(settings, Value::Obj(_)) {
+    let status = if invalid || !matches!(settings, Value::Obj(_)) {
         "failed"
     } else if !data.usable || missing.contains(&"sample") || missing.len() == needs.len() {
         "unavailable"

@@ -26,16 +26,13 @@ struct File<'a> {
 
 fn column<'a>(s: &'a Sample, map: &Value, name: &str) -> &'a str {
     let col = map.get(name).and_then(Value::str).unwrap_or(name);
-    s.extra
-        .iter()
-        .find_map(|(k, v)| match v {
-            Cell::Text(t) if k == col => Some(t.as_str()),
-            _ => None,
-        })
-        .unwrap_or("")
+    match s.extra_of(col) {
+        Some(Cell::Text(t)) => t,
+        _ => "",
+    }
 }
 
-fn file_uid(s: &Sample) -> String {
+pub(super) fn file_uid(s: &Sample) -> String {
     keys::file_uid(&crate::samples::Sample {
         file: s.file.clone(),
         sha256: s.sha256.clone(),
@@ -130,6 +127,10 @@ fn metadata(o: &mut Out, p: &mut Prepared, files: &[File], map: &Value) {
             })
             .raw(r#","reinjection":"#)
             .raw(if s.reinjection { "true" } else { "false" })
+            .raw(r#","blank_kind":"#)
+            .str(s.blank_kind.as_deref().unwrap_or(""))
+            .raw(r#","matrix":"#)
+            .str(&s.matrix)
             .raw(r#","sample_exclusion":"#)
             .str(f.reason);
         if f.reason == "missing_sample" {
@@ -195,7 +196,7 @@ fn signal(o: &mut Out, p: &mut Prepared, c: &Value, f: &File) -> Result<()> {
         _ => return Err(bad()),
     };
     let reason = match state {
-        "detected" if area.is_none() => "missing",
+        _ if acquired && state != "absent" && area.is_none() => "missing",
         "detected" | "absent" => "",
         other => other,
     };
@@ -244,7 +245,7 @@ fn quantity(v: &Value) -> Result<bool> {
     if field(v, "lod")?.f64() > field(v, "loq")?.f64() {
         return Err(bad());
     }
-    Ok(validity != "invalid")
+    Ok(validity == "valid")
 }
 
 fn rows(o: &mut Out, p: &mut Prepared, a: &Value, files: &[File], q: &Value) -> Result<()> {
@@ -287,6 +288,8 @@ fn rows(o: &mut Out, p: &mut Prepared, a: &Value, files: &[File], q: &Value) -> 
             .str(key(r, "evidence")?)
             .raw(r#","level":"#)
             .raw(&value_text(field(r, "level")?))
+            .raw(r#","name":"#)
+            .raw(&value_text(r.get("name").unwrap_or(&Value::Null)))
             .raw(r#","cells":["#);
         let quant = q.get(uid);
         if let Some(v) = quant {
@@ -332,13 +335,20 @@ pub(super) fn prepare(req: &Value) -> Result<Prepared> {
     {
         return Err(bad());
     }
-    let table = samples::table_from_value(field(req, "samples")?)?;
-    let files = join(a, &table.samples)?;
+    let samples = samples::from_value(field(req, "samples")?)?;
+    let files = join(a, &samples)?;
     let empty = Value::Obj(vec![]);
     let map = req.get("columns").unwrap_or(&empty);
     let q = req.get("quantities").unwrap_or(&empty);
     if !matches!(q, Value::Obj(_)) || !matches!(map, Value::Obj(_)) {
         return Err(bad());
+    }
+    for (k, v) in map.entries() {
+        if !matches!(k.as_str(), "injection" | "aliquot" | "pair" | "campaign")
+            || v.str().is_none_or(|s| s.trim().is_empty())
+        {
+            return Err(bad());
+        }
     }
     let mut p = Prepared::default();
     let mut o = Out::default();
@@ -346,12 +356,11 @@ pub(super) fn prepare(req: &Value) -> Result<Prepared> {
         .str(VERSION)
         .raw(r#","provenance":"#)
         .str(&sha256_hex(value_text(prov).as_bytes()))
-        .raw(r#","samples":"#)
-        .str(&samples::table_digest(&table))
         .raw(r#","columns":"#)
         .raw(&value_text(map));
     metadata(&mut o, &mut p, &files, map);
     rows(&mut o, &mut p, a, &files, q)?;
+    // Hash only the selected metadata. Free notes and unused columns do not invalidate a node.
     p.source = sha256_hex(o.0.as_bytes());
     let quantities = value_text(q);
     p.limits = sha256_hex(quantities.as_bytes());
