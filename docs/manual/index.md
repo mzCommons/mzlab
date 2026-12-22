@@ -45,7 +45,7 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Known contaminants](tools/contaminants.md): built-in lists and your own CSV suspect lists.
 - [Periodic table](tools/periodic-table.md): exact masses and isotopic abundances.
 - [Draw molecules](tools/draw.md): the Ketcher editor with formula and mass under each structure and Δm on each arrow.
-- [Flow](start/workspace.md): chains of steps on the open files, with ready-made templates. Still being validated.
+- [Flow](start/workspace.md#flow): one table of signals from a series of files, or your own chain of steps. Still being validated.
 - [Draw side cards](tools/draw-check.md): [check and CIP](tools/draw-check.md), [substructure search](tools/draw-search.md), [cuts and mechanism](tools/draw-pieces.md).
 
 ### Files

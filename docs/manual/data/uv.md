@@ -41,7 +41,7 @@ Drag over a UV peak, right click and choose "UV peak purity". mzLab compares eac
 
 ## Map
 
-Open a [map](map.md) with "+ RT-m/z map" and set the menu in its header to "DAD (TWC)". The map now has wavelength in place of m/z. With "sight" on, the UV spectrum at the cursor is on the right and the trace at that wavelength is below. In "Options", "strips" switches them to the mass spectrum and the TIC at the same time, and "Correction" subtracts another file.
+Open a [map](map.md) with "+ RT-m/z map" and set the menu in its header to "DAD (TWC)". The map now has wavelength in place of m/z. With "sight" on, the UV spectrum at the cursor is on the right and the trace at that wavelength is below. In "Options", "strips" switches them to the mass spectrum and the TIC at the same time. The "Background correction" button subtracts another file ("Subtract file").
 
 ## From the command line
 
