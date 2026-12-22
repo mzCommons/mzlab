@@ -88,4 +88,4 @@ try:
 finally:
     r.close()
 for n, s in steps: print(("ok   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else ": " + s))
-sys.exit(0 if len(steps) == 8 and all(s == "ok" for _, s in steps) else 1)
+sys.exit(0 if len(steps) == 9 and all(s == "ok" for _, s in steps) else 1)
