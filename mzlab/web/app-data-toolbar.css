@@ -85,8 +85,8 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #an-grp:not(:has(#chk-card):has(#cip-card)){min-height:116px}
 @media (pointer:coarse){#v-draw #an-grp:not(:has(#chk-card):has(#cip-card)){min-height:164px}}
 /* Drawing inspector */
-#v-draw:not(.noside) aside{display:flex;flex-direction:column;padding:14px 13px 0}
-#v-draw:not(.noside) aside>*{flex:none}
+#v-draw aside{display:flex;flex-direction:column;padding:14px 13px 0}
+#v-draw aside>*{flex:none}
 #v-draw #quick-card{margin:0 0 12px;padding:0;border:0}
 #v-draw #quick-card-b{margin:0}
 #quick-card .bar{position:relative;display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;padding:3px 4px;gap:4px}
