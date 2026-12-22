@@ -244,6 +244,17 @@
     ],
     "seen": 1797925717
   },
+  "READERS-CAP-STRICT": {
+    "branch": "codex/readers-cap-strict",
+    "created": 1797925833,
+    "expires": 1797940233,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_lettori_wasm.py"
+    ],
+    "seen": 1797925833
+  },
   "SITE-WORKER-BENCH": {
     "branch": "claude/site-worker-bench-1797915993",
     "checkout": "25182fdf15fc4e82b3c0feb18edb2b1a",
