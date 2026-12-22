@@ -185,7 +185,7 @@ pub fn fill_purity_with<R: ReadAt>(
     let charge: Vec<u32> = scans
         .iter()
         .map(|s| ix.scans.get(s.scan as usize).and_then(|x| x.charge))
-        .map(|z| z.map_or(1, |z| z.unsigned_abs().clamp(1, 100) as u32))
+        .map(|z| z.map_or(1, |z| z.unsigned_abs().clamp(1, 100)))
         .collect();
     let ranges: Vec<(f64, f64)> = asks.iter().map(|a| (a.0, a.1)).collect();
     // purity before / after each scan; the first window found for a scan stays
