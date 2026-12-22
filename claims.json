@@ -240,6 +240,7 @@
   },
   "INTEGRATION-CSV-BOUNDS": {
     "branch": "codex/integration-csv-bounds",
+    "checkout": "00006e7cc82745219d42cfd951b17467",
     "created": 1797969323,
     "expires": 1797983723,
     "lease": 14400,
