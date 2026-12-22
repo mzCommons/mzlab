@@ -26,8 +26,13 @@ fn region_len(version: u32) -> usize {
 }
 
 /// Sequence row, autosampler info and raw file info: the strings are empty, `data_addr` is the start of the first MS data, `controllers` the run-header addresses
-/// in the order the file lists them.
-pub(crate) fn file_info(version: u32, data_addr: u64, controllers: &[u64]) -> Vec<u8> {
+/// in the order the file lists them, `devices` the device word of those that are not 0. A device word and the number of its controller come before each address.
+pub(crate) fn file_info(
+    version: u32,
+    data_addr: u64,
+    controllers: &[u64],
+    devices: &[(u64, u32)],
+) -> Vec<u8> {
     assert!(
         version == 64 || version == 66,
         "file version {version}: only 64 and 66 are written"
@@ -50,11 +55,13 @@ pub(crate) fn file_info(version: u32, data_addr: u64, controllers: &[u64]) -> Ve
     b.extend(vec![0u8; 760]);
     let mut region = Vec::new();
     put_u64(&mut region, data_addr);
-    region.extend([0u8; 8]);
-    for &a in controllers {
+    for (k, &a) in controllers.iter().enumerate() {
+        let device = devices.iter().find(|d| d.0 == a);
+        put_u32(&mut region, device.map_or(0, |d| d.1));
+        put_u32(&mut region, device.map_or(0, |_| k as u32));
         put_u64(&mut region, a);
-        region.extend([0u8; 8]);
     }
+    region.extend([0u8; 8]);
     assert!(region.len() <= region_len(version), "too many controllers");
     region.resize(region_len(version), 0);
     b.extend(region);

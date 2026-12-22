@@ -71,6 +71,8 @@ mod run_read;
 mod run_noise;
 #[cfg(feature = "flow_tab")]
 pub mod run_tab;
+#[cfg(feature = "flow_reports")]
+pub mod run_reports;
 #[cfg(feature = "flow_stat")]
 pub mod run_mrm;
 #[cfg(feature = "flow_stat")]
@@ -87,7 +89,6 @@ pub mod run_trend;
 pub mod run_package;
 #[cfg(feature = "quant_targets")]
 pub mod run_quant;
-
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-wasm/1";

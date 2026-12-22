@@ -107,7 +107,9 @@ fn fields(line: &str, d: char) -> Vec<String> {
         }
     }
     out.push(cur);
-    out.into_iter().map(|f| f.trim().to_string()).collect()
+    out.iter()
+        .map(|f| mzlab_core::csv_safe::strip_guard(f.trim()).to_string())
+        .collect()
 }
 
 /// The RT window of a row: the given one, half a minute either side of a declared RT, or none.
