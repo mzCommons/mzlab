@@ -198,7 +198,7 @@ fn dia_pseudo_needs_the_feature_table() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The DDA output of `spectra.ms2` is the same with `dia_pseudo` absent or false (the pinned SHA-256 is that of the output before the parameter existed).
+/// The DDA output of `spectra.ms2` is the same with `dia_pseudo` absent or false (the pinned SHA-256 is that of the output before the parameter existed, with the precursor intensity on its own line).
 #[test]
 fn dda_output_has_the_same_hash() {
     let dir = fixture("ms2dia_dda");
@@ -213,7 +213,7 @@ fn dda_output_has_the_same_hash() {
         let mgf = std::fs::read(dir.join("work/s.mgf")).unwrap();
         assert_eq!(
             mzlab_core::budget::sha256_hex(&mgf),
-            "62ef91a3ce953e3c7f2ee56ff666c612ebf0e1b6c179367af1ed873db0a6982c",
+            "867e9bcad383d53fc5771cb938264a129ca62ce9446c02799803a22059caa0f5",
             "{params}"
         );
     }

@@ -43,6 +43,8 @@ pub enum DeviceFamily {
     OrbitrapAstral,
     /// Triple quadrupole - TSQ Vantage / Quantum / Quantiva / Altis / Endura.
     TripleQuad,
+    /// Single quadrupole - ISQ GC-MS: it has no collision cell, so no scan of it is SRM.
+    SingleQuad,
     /// Stellar - linear ion trap whose filters carry 4 decimals (the LTQ family writes 2).
     Stellar,
     /// Unknown / undetected.
@@ -62,12 +64,13 @@ impl DeviceFamily {
             Self::ExplorisOrbitrap => "Orbitrap Exploris",
             Self::OrbitrapAstral => "Orbitrap Astral",
             Self::TripleQuad => "Triple quadrupole",
+            Self::SingleQuad => "Single quadrupole",
             Self::Stellar => "Stellar (linear ion trap)",
             Self::Unknown => "unknown",
         }
     }
 
-    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families (checked on an LCQ Deca XP Plus, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others (a Stellar included).
+    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families (checked on an LCQ Deca XP Plus, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others (a Stellar and an Orbitrap IQ-X included).
     pub fn filter_decimals(self) -> usize {
         match self {
             Self::LcqIonTrap | Self::LtqIonTrap | Self::LtqFt | Self::LtqOrbitrap => 2,
@@ -88,11 +91,14 @@ impl DeviceFamily {
 /// preference to "Orbitrap Fusion" when both appear in the scan window.
 const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     // --- Orbitrap Astral ---
+    ("Orbitrap Astral Zoom", DeviceFamily::OrbitrapAstral),
     ("Orbitrap Astral", DeviceFamily::OrbitrapAstral),
     // --- Tribrid Orbitrap ---
     ("Orbitrap Ascend", DeviceFamily::Tribrid),
     ("Orbitrap Fusion Lumos", DeviceFamily::Tribrid),
     ("Orbitrap Eclipse", DeviceFamily::Tribrid),
+    ("Orbitrap IQ-X", DeviceFamily::Tribrid),
+    ("Orbitrap ID-X", DeviceFamily::Tribrid),
     ("Orbitrap Fusion", DeviceFamily::Tribrid),
     // --- Exploris single-stage Q-Orbitrap ---
     ("Orbitrap Exploris 480", DeviceFamily::ExplorisOrbitrap),
@@ -145,9 +151,11 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     // --- Stellar linear ion trap ---
     ("Stellar", DeviceFamily::Stellar),
     // --- TSQ triple-quadrupoles ---
+    ("TSQ Quantis", DeviceFamily::TripleQuad),
     ("TSQ Quantiva", DeviceFamily::TripleQuad),
     ("TSQ Quantum Ultra AM", DeviceFamily::TripleQuad),
     ("TSQ Quantum Ultra", DeviceFamily::TripleQuad),
+    ("TSQ Quantum Access MAX", DeviceFamily::TripleQuad),
     ("TSQ Quantum Access", DeviceFamily::TripleQuad),
     ("TSQ Quantum Discovery", DeviceFamily::TripleQuad),
     ("TSQ Quantum", DeviceFamily::TripleQuad),
@@ -156,8 +164,13 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("TSQ Altis Plus", DeviceFamily::TripleQuad),
     ("TSQ Altis", DeviceFamily::TripleQuad),
     ("TSQ 8000 Evo", DeviceFamily::TripleQuad),
+    ("TSQ 8000", DeviceFamily::TripleQuad),
     ("TSQ 9000", DeviceFamily::TripleQuad),
     ("TSQ", DeviceFamily::TripleQuad),
+    // --- Single quadrupoles ---
+    ("ISQ 7000", DeviceFamily::SingleQuad),
+    ("ISQ LT", DeviceFamily::SingleQuad),
+    ("ISQ", DeviceFamily::SingleQuad),
 ];
 
 /// Every model name of the registry, in its order.
@@ -302,20 +315,33 @@ impl DeviceFamily {
     }
 
     /// Match InstID model strings (see `docs/docs/format/03-raw-file-info.md`
-    /// section 11) against the registry, in the order given. Used when the
-    /// pre-scan-data window names no model, e.g. files written without an
-    /// embedded instrument method (#59).
+    /// section 11) against the registry, in the order given; letter case is
+    /// ignored (a TSQ writes "Access Max", the vocabulary "Access MAX").
     pub fn detect_from_model_strings(models: &[String]) -> Option<DetectedInstrument> {
         models.iter().find_map(|model| {
-            let hay = utf16le(model);
+            let hay = utf16le(&model.to_ascii_uppercase());
             MODEL_REGISTRY
                 .iter()
-                .find(|(name, _)| contains_word(&hay, &utf16le(name)))
+                .find(|(name, _)| contains_word(&hay, &utf16le(&name.to_ascii_uppercase())))
                 .map(|(name, family)| DetectedInstrument {
                     model: Some(name),
                     family: *family,
                 })
         })
+    }
+
+    /// The model of the file from the two places that name it. The InstID strings are the instrument's own name, so they win over a word of the
+    /// metadata window (an LTQ FT has "LTQ" there); the window stays when the InstID name is only the family its longer name starts with ("TSQ" for
+    /// a TSQ 9000), or when the InstID names no model of the registry.
+    pub fn choose(
+        window: DetectedInstrument,
+        inst_id: Option<DetectedInstrument>,
+    ) -> DetectedInstrument {
+        let Some(own) = inst_id else { return window };
+        match (window.model, own.model) {
+            (Some(w), Some(o)) if w.len() > o.len() && w.starts_with(o) => window,
+            _ => own,
+        }
     }
 
     /// Keyword heuristic over audit-tag + method path, with analyzer-type
@@ -406,6 +432,27 @@ mod tests {
         assert_eq!(det.model, Some("Q Exactive Plus"));
         assert_eq!(det.family, DeviceFamily::QOrbitrap);
         assert!(DeviceFamily::detect_from_model_strings(&["".to_string()]).is_none());
+    }
+
+    #[test]
+    fn the_inst_id_name_wins_unless_the_window_is_more_exact() {
+        let named = |s: &str| DeviceFamily::detect_from_model_strings(&[s.to_string()]);
+        let of = |window: &str, id: &str| {
+            let w = named(window).unwrap_or(DetectedInstrument::unknown());
+            DeviceFamily::choose(w, named(id)).model
+        };
+        assert_eq!(of("LTQ", "LTQ FT"), Some("LTQ FT"));
+        assert_eq!(
+            of("TSQ Quantum", "TSQ Quantum Access Max"),
+            Some("TSQ Quantum Access MAX")
+        );
+        assert_eq!(
+            of("LTQ Orbitrap Velos", "Orbitrap Velos Pro"),
+            Some("Orbitrap Velos Pro")
+        );
+        assert_eq!(of("TSQ 9000", "TSQ Series"), Some("TSQ 9000"));
+        assert_eq!(of("Q Exactive", ""), Some("Q Exactive"));
+        assert_eq!(of("", "Orbitrap IQ-X"), Some("Orbitrap IQ-X"));
     }
 
     /// The linear scan this pass replaced, kept as the reference.

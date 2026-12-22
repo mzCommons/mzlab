@@ -3,7 +3,8 @@
 use super::{adduct_for, js_num, pstr, Note, Spec, Written};
 use mzlab_core::json::Value;
 use mzlab_core::specwrite::{
-    fixed, intensity_decimals, sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER,
+    fixed, intensity_decimals, is_multiply_charged, sirius_compound, Ms2Block, SiriusCompound,
+    SIRIUS_HEADER,
 };
 
 /// Collapses a line break run to one space and trims, so a value never breaks a line of the file.
@@ -43,6 +44,14 @@ fn join(blocks: &[String]) -> String {
     }
 }
 
+fn ion_mode(s: &Spec) -> &'static str {
+    if s.polarity >= 0 {
+        "Positive"
+    } else {
+        "Negative"
+    }
+}
+
 pub(crate) fn done(
     text: String,
     n: usize,
@@ -70,17 +79,18 @@ pub(crate) fn mgf(p: &Value, spectra: &[Spec]) -> Written {
         .filter(|a| !a.trim().is_empty());
     let (mut blocks, mut adduct) = (Vec::new(), None);
     for s in spectra {
-        let rt = s.rt.unwrap_or(0.0);
-        let mut title = format!("scan={} rt={} file={}", s.sid, fixed(rt, 4), s.file);
+        // an unknown time is left out: written as 0 it would be read as a real one
+        let at =
+            s.rt.map_or(String::new(), |rt| format!(" rt={}", fixed(rt, 4)));
+        let mut title = format!("scan={}{at} file={}", s.sid, s.file);
         if !low && !s.title_extra.is_empty() {
             title.push(' ');
             title.push_str(&s.title_extra);
         }
-        let mut l = vec![
-            "BEGIN IONS".to_string(),
-            format!("TITLE={title}"),
-            format!("RTINSECONDS={}", fixed(rt * 60.0, 2)),
-        ];
+        let mut l = vec!["BEGIN IONS".to_string(), format!("TITLE={title}")];
+        if let Some(rt) = s.rt {
+            l.push(format!("RTINSECONDS={}", fixed(rt * 60.0, 2)));
+        }
         if let Some(m) = s.prec {
             l.push(format!("PEPMASS={}", js_num(m)));
         }
@@ -89,6 +99,8 @@ pub(crate) fn mgf(p: &Value, spectra: &[Spec]) -> Written {
             s.charge,
             if s.polarity >= 0 { "+" } else { "-" }
         ));
+        // mzmine and GNPS take the polarity from this field, not from the sign of the charge
+        l.push(format!("IONMODE={}", ion_mode(s)));
         // the adduct is written only when the caller chose it: the format has no field the file needs an assumed one for
         if let Some(a) = s.adduct.as_deref().or(default) {
             l.push(format!("ADDUCT={}", a.trim()));
@@ -121,15 +133,10 @@ pub(crate) fn msp(p: &Value, spectra: &[Spec]) -> Written {
         let mut w = Vec::new();
         let a = adduct_for(s, default, &mut w);
         l.push(format!("PRECURSORTYPE: {}", a.0));
-        l.push(format!(
-            "IONMODE: {}",
-            if s.polarity >= 0 {
-                "Positive"
-            } else {
-                "Negative"
-            }
-        ));
-        l.push(format!("RETENTIONTIME: {}", fixed(s.rt.unwrap_or(0.0), 4)));
+        l.push(format!("IONMODE: {}", ion_mode(s)));
+        if let Some(rt) = s.rt {
+            l.push(format!("RETENTIONTIME: {}", fixed(rt, 4)));
+        }
         if a.1 == "assumed" {
             l.push("Comment: PRECURSORTYPE assumed from the polarity".into());
         }
@@ -141,7 +148,17 @@ pub(crate) fn msp(p: &Value, spectra: &[Spec]) -> Written {
         }
         adduct = Some(a);
     }
-    done(join(&blocks), blocks.len(), warnings, adduct)
+    // the empty line closes the last record: readers such as mzmine keep a record only when they meet it
+    let mut text = join(&blocks);
+    if !text.is_empty() {
+        text.push('\n');
+    }
+    done(text, blocks.len(), warnings, adduct)
+}
+
+/// The notice of the multiply charged ions of a `.ms` file, which `specwrite` writes as comments.
+pub(crate) fn charge_note(unread: usize) -> Option<Note> {
+    (unread > 0).then(|| Note("warn.export.siriusCharge", vec![("n", unread.to_string())]))
 }
 
 pub(crate) fn sirius(p: &Value, spectra: &[Spec]) -> Written {
@@ -152,7 +169,7 @@ pub(crate) fn sirius(p: &Value, spectra: &[Spec]) -> Written {
     // a name and a formula given once with the parameters are the default of every spectrum that has none of its own
     let (fallback_name, fallback_formula) = (pstr(p, "name"), pstr(p, "formula"));
     let mut out = format!("{SIRIUS_HEADER}\n");
-    let (mut warnings, mut adduct, mut n, mut skipped) = (Vec::new(), None, 0, 0);
+    let (mut warnings, mut adduct, mut n, mut skipped, mut unread) = (Vec::new(), None, 0, 0, 0);
     for s in spectra {
         let ms2: Vec<(f64, f64)> = s.peaks.iter().copied().filter(|x| x.1 > 0.0).collect();
         let mass = s.prec.unwrap_or(0.0);
@@ -211,9 +228,11 @@ pub(crate) fn sirius(p: &Value, spectra: &[Spec]) -> Written {
                 ms2: &block,
             },
         );
+        unread += usize::from(is_multiply_charged(&a.0));
         adduct = Some(a);
         n += 1;
     }
+    warnings.extend(charge_note(unread));
     if skipped > 0 {
         warnings.push(Note(
             "warn.export.skipped",

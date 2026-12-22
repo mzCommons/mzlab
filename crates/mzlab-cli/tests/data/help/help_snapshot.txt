@@ -153,6 +153,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
+       mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -343,6 +344,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
+       mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -533,6 +535,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
+       mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
@@ -647,7 +650,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
   --report PATH      features-report/1: per file the profile share, the centroiding, the m/z shift and the rows, the merged duplicate rows and every
                      automatic choice with its reason; the CSV is the same with or without it
   --dry-run          print features-plan/1 (members, unit/profile/centroid decision of each, recipe) and write nothing
-  --out PATH         a .csv file, or a folder (then features.csv is written in it); default: standard output
+  --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {"polarity", "mode", "floor", "min_height", "min_points", "ppm", "rt_tol", "fill", "dedup_overlap", "preset"}
   --help             this text

@@ -6,12 +6,16 @@ Measured on a Linux container, 4 vCPU, 16 GB, headless Chromium 1243, persistent
 |---|---|---|---|---|
 | 1 DDA mzML 1.0 GB, 150,000 scans | loaded | 23 s | 606 MB | 117 MB |
 | 1 profile mzML 1.4 GB, 5000 scans | loaded | 33 s | 776 MB | 32 MB |
+| 1 centroid mzML 2.5 GB, 168 million peaks (Dec 2026, busy machine) | loaded | 199 s | 557 MB | |
+| 1 profile mzML 4.6 GB, 287 million points (same) | loaded; refused before #6720 | 287 s | 594 MB | |
 | 8 mzML of 204 MB, 240,000 scans | loaded | 18 s | 1.36-1.6 GB | 266 MB |
 | the same with 1024 / 512 / 256 MB per instance | loaded (budget 768 / 256 / 192) | | | |
 | 9 files (8 × 204 MB + 1 GB, 374,000 scans, 2.6 GB), 256 MB per instance | all 9 loaded | 32 s | 1.46 GB | 226 MB |
 | 9 files, 192 MB per instance | 8 loaded; the 1 GB file is refused with "…beside the 8 already open (240000 scans)…", index kept, no trap | 32 s | 1.44 GB | 178 MB |
 
 - Building the index is not the limit: the budgeted builder with a scratch file in OPFS handles 1.4 GB with the engine at 32 MB.
+- Room in the browser: the index takes 20 bytes a peak and its scratch 12 more while it is built, so a dense file (uncompressed profile, 4.6 GB: 5.7 + 3.4 GB) passes the 0.8 times the file that `ROOM` reserves. When the index does not fit beside the copy of a plain mzML, the copy goes and the user's File is read in place (`again` in `rust-sul-posto.js`); when it still does not fit, the message gives the room written and the room the whole build takes (`need` in `idx-spill.js`).
+- A spectrum of a time window reads every peak of the index (sorted by m/z): 2.4 s at 37 million points in the site, in proportion beyond. Reading the scans from the mzML instead is open in #6720.
 - The limit is the page engine: it holds the scan table of EVERY open file (~1.07 KB per DDA scan, outside the cache budget) plus the cache (`min(5/6 budget, 512 MB)`).
 - Each file has one scan table: `Index.scans` is an `Arc` and `routes_open::open_slot` opens the other engine slots (list, session item, MS1/MS2 part) with `Index::over` on the same `.mzidx` (site: `Engine.share_index` with the same size+date stamp as `createOpenGate`; app: `idxopen` on the list slot of the same name; test `rpc_idx_tests.rs`). The estimate for 240,000 DDA scans is ~260 MB.
 - When a reservation in `routes_open::open_beside` (site engine and desktop app) fails, the cache of the other files is emptied and the open is retried once; if it fails again, the refusal is `error.memoryBudget` phase `openFiles` with `aperti` and `scansioni` ("Remove some files or load fewer at once, or use the desktop app"). The index stays, is not rebuilt and the whole mzML is not reopened (`openStored` in `rust-carica.js`, `refusedMemory` in `rust-bridge.js`; tests `carica_worker_node.mjs`, `bridge_node.mjs` M2).
