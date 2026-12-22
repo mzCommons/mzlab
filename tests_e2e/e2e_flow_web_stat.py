@@ -181,6 +181,8 @@ try:
             # both chips are on from the start: the blank rule hides the row, then the background chip does and counts it; with both off the row is back with its level
             pg.click('.flw-feat [data-fc="blank"]'); pg.wait_for_function("document.querySelector('.flw-feat').innerText.includes('1 hidden as known background ions')", timeout=20000)
             pg.click('.flw-feat [data-kbg]'); pg.wait_for_selector('.flw-feat .ft-bg[data-bg="likely"]', timeout=20000)
+            wide = pg.evaluate("[document.querySelector('.flw-feat .tpt-wrap'), document.querySelector('.flw-feat')].map(e => Math.round(e.getBoundingClientRect().width))")
+            assert wide[0] > 0.9 * wide[1], ("the table is squeezed in its view", wide)
             tips = pg.evaluate("[...document.querySelectorAll('.flw-feat .ft-bg[data-bg=likely]')].map(c => c.title)")
             assert any("dibutyl phthalate" in t for t in tips), (tips, pg.inner_text(".flw-feat")[:800])
         step("the feature table shows the background ion in its column", background)
