@@ -115,7 +115,8 @@ fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec
     }
     let cell = |r: &super::csv_fields::Cells, i: Option<usize>| {
         i.and_then(|i| r.get(i))
-            .map_or(String::new(), |c| c.0.trim().to_string())
+            .map_or("", |c| crate::csv_safe::strip_guard(c.0.trim()))
+            .to_string()
     };
     Ok(recs[1..]
         .iter()

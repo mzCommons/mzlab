@@ -221,8 +221,11 @@ pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
         return Err("this installation cannot update itself".into());
     };
     let state = app.state::<Arc<State>>().inner().clone();
-    let updater = app
-        .updater_builder()
+    let mut updater = app.updater_builder();
+    if quit {
+        updater = updater.timeout(Duration::from_secs(10)); // the window is still there: a slow network must not hold it
+    }
+    let updater = updater
         .on_before_exit(move || state.cleanup())
         .build()
         .map_err(|e| e.to_string())?;

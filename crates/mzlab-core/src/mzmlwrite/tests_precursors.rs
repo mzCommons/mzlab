@@ -69,7 +69,7 @@ fn the_chain_of_an_ms3_is_written_with_its_parent_window_charge_and_activation()
         "</isolationWindow><selectedIonList count=\"1\"><selectedIon>",
         "<cvParam cvRef=\"MS\" accession=\"MS:1000744\" name=\"selected ion m/z\" value=\"300.25\" unitCvRef=\"MS\" unitAccession=\"MS:1000040\" unitName=\"m/z\"/>",
         "<cvParam cvRef=\"MS\" accession=\"MS:1000041\" name=\"charge state\" value=\"2\"/>",
-        "<cvParam cvRef=\"MS\" accession=\"MS:1000042\" name=\"peak intensity\" value=\"1234.5\"/>",
+        "<cvParam cvRef=\"MS\" accession=\"MS:1000042\" name=\"peak intensity\" value=\"1234.5\" unitCvRef=\"MS\" unitAccession=\"MS:1000131\" unitName=\"number of detector counts\"/>",
         "</selectedIon></selectedIonList><activation>",
         "<cvParam cvRef=\"MS\" accession=\"MS:1000422\" name=\"beam-type collision-induced dissociation\" value=\"\"/>",
         "<cvParam cvRef=\"MS\" accession=\"MS:1000138\" name=\"normalized collision energy\" value=\"35\" unitCvRef=\"UO\" unitAccession=\"UO:0000187\" unitName=\"percent\"/>",

@@ -1,5 +1,6 @@
 //! The MS2 spectrum of a row for the exports, read from the `.mzidx` of the file that has its best MS2 (`RowMeta::ms2_file`): among the MS2 scans of
-//! that file whose isolation window holds the m/z of the row and whose time lies between the edges of the peak, the one with the highest TIC. One pass
+//! that file that isolated the ion of the row (`ms2own`) between the edges of the peak, the one with the highest TIC. When that file only isolated a neighbour,
+//! the best scan of the other files where the row has a peak; a row whose ion no scan isolated has no spectrum. One pass
 //! over the MS2 peaks of each file reads all the scans wanted from it. Two options, both off by default (then the bytes are the ones of the single best scan):
 //! `consensus` (all the fitting scans of the row, then across the files where the row has a peak, with `msntree_build::consensus`) and `background` (the MS2
 //! peaks that recur in the blank files are taken out of every row, never the precursor).
@@ -12,53 +13,10 @@ use mzlab_core::msntree_build::consensus;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
-use crate::aligned::NO_FILE;
+use crate::aligned::{Aligned, NO_FILE};
 use crate::export::Ctx;
 use crate::export_ms::Ms2;
-
-/// Half window around the precursor of a scan that declares no isolation window, m/z (the one `ms2::link` assumes).
-const HALF_WINDOW: f64 = 0.6;
-
-/// The scan (index into `Index::scans`) chosen for an ion of `mz` between `rt_lo` and `rt_hi`, from the MS2 scans `by_rt` sorted by time.
-pub(crate) fn pick<R: ReadAt>(
-    index: &Index<R>,
-    by_rt: &[u32],
-    mz: f64,
-    polarity: i8,
-    rt_lo: f64,
-    rt_hi: f64,
-) -> Option<u32> {
-    fitting(index, by_rt, mz, polarity, rt_lo, rt_hi).max_by(|&x, &y| {
-        index.scans[x as usize]
-            .tic
-            .total_cmp(&index.scans[y as usize].tic)
-    })
-}
-
-/// Every scan of `by_rt` whose isolation window holds `mz` and whose time lies in `rt_lo..=rt_hi`, in time order.
-fn fitting<'a, R: ReadAt>(
-    index: &'a Index<R>,
-    by_rt: &'a [u32],
-    mz: f64,
-    polarity: i8,
-    rt_lo: f64,
-    rt_hi: f64,
-) -> impl Iterator<Item = u32> + 'a {
-    let a = by_rt.partition_point(|&g| index.scans[g as usize].rt < rt_lo);
-    by_rt[a..]
-        .iter()
-        .take_while(move |&&g| index.scans[g as usize].rt <= rt_hi)
-        .copied()
-        .filter(move |&g| {
-            let s = &index.scans[g as usize];
-            let (lo, hi) = match (s.iso, s.precursor) {
-                (Some((a, b)), _) => (a, b),
-                (None, Some(p)) if p != 0.0 => (p - HALF_WINDOW, p + HALF_WINDOW),
-                _ => return false,
-            };
-            (lo..=hi).contains(&mz) && (s.polarity == polarity || (polarity > 0 && s.polarity == 0))
-        })
-}
+use crate::ms2own::{Ion, Ms2Scans};
 
 /// The peaks of the scans `wanted` (indices into `Index::scans`) of the MS2 section of a polarity, by scan.
 type Peaks = (Vec<f64>, Vec<f64>);
@@ -125,19 +83,19 @@ pub struct SpecInfo {
     pub bg: &'static str,
     /// Per row of `Ctx::rows`: peaks taken out as background.
     pub lost: Vec<u32>,
+    /// Rows with MS2 scans in their window but none of their ion: they have no spectrum.
+    pub coisolated: usize,
 }
 
-/// The MS2 scans of an index in time order.
-fn ms2_by_rt<R: ReadAt>(index: &Index<R>) -> Vec<u32> {
-    let mut by_rt: Vec<u32> = (0..index.scans.len() as u32)
-        .filter(|&g| index.scans[g as usize].level == 2 && !index.scans[g as usize].is_lock())
-        .collect();
-    by_rt.sortc_by(|&a, &b| {
-        index.scans[a as usize]
-            .rt
-            .total_cmp(&index.scans[b as usize].rt)
-    });
-    by_rt
+/// Row `r` of the table as `Ms2Scans` asks for it.
+pub(crate) fn ion_of(t: &Aligned, r: usize, polarity: i8) -> Ion {
+    let q = t.meta.get(r);
+    Ion {
+        mz: t.mz[r],
+        charge: q.charge,
+        polarity,
+        rt: (f64::from(q.rt_lo), f64::from(q.rt_hi)),
+    }
 }
 
 /// The MS2 of every row of `Ctx::rows` (same order); `None` for a row with no MS2, or when no scan of its file fits. `open(k)` gives the index of file `k`.
@@ -165,6 +123,9 @@ pub fn spectra_with<R: ReadAt>(
     } else {
         best_spectra(c, open, &rows)?
     };
+    info.coisolated = (rows.iter().zip(&out))
+        .filter(|(r, m)| m.is_none() && t.meta.ms2_file[**r] != NO_FILE)
+        .count();
     if o.background {
         info.lost = vec![0; rows.len()];
         if blanks.is_empty() {
@@ -186,7 +147,7 @@ pub fn spectra_with<R: ReadAt>(
     Ok((out, info))
 }
 
-/// The scan with the highest TIC of the file of each row.
+/// The best scan of the ion of each row: from the file of its purest MS2, then, for the rows still without one, from the other files where they have a peak.
 fn best_spectra<R: ReadAt>(
     c: &Ctx,
     open: &mut impl FnMut(usize) -> Result<Index<R>>,
@@ -194,49 +155,49 @@ fn best_spectra<R: ReadAt>(
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
     let mut out: Vec<Option<Ms2>> = vec![None; rows.len()];
-    for k in 0..t.n_files {
-        let mine: Vec<usize> = (0..rows.len())
-            .filter(|&i| {
-                t.meta.ms2_file[rows[i]] == k as u32 && t.meta.ms2_file[rows[i]] != NO_FILE
-            })
-            .collect();
-        if mine.is_empty() {
-            continue;
-        }
-        let mut index = open(k)?;
-        let by_rt = ms2_by_rt(&index);
-        let chosen: Vec<(usize, u32)> = mine
-            .iter()
-            .filter_map(|&i| {
-                let (r, q) = (rows[i], t.meta.get(rows[i]));
-                pick(
-                    &index,
-                    &by_rt,
-                    t.mz[r],
-                    c.polarity,
-                    f64::from(q.rt_lo),
-                    f64::from(q.rt_hi),
-                )
-                .map(|g| (i, g))
-            })
-            .collect();
-        let wanted: Vec<u32> = chosen.iter().map(|x| x.1).collect();
-        let peaks = read_peaks(&mut index, c.polarity, &wanted)?;
-        for (i, g) in chosen {
-            if let Some((mz, it)) = peaks.get(&g).cloned() {
-                out[i] = Some(Ms2 {
-                    prec: index.scans[g as usize].isolated_ion().unwrap_or(0.0),
-                    mz,
-                    it,
-                    files: 1,
-                });
+    for home in [true, false] {
+        let left: Vec<usize> = (0..rows.len()).filter(|&i| out[i].is_none()).collect();
+        let mut tic = vec![f64::NEG_INFINITY; rows.len()];
+        for k in 0..t.n_files {
+            let mine = left.iter().copied().filter(|&i| {
+                let (f, r) = (t.meta.ms2_file[rows[i]], rows[i]);
+                f != NO_FILE && (f == k as u32) == home && (home || has_peak(c, r, k))
+            });
+            let mine: Vec<usize> = mine.collect();
+            if mine.is_empty() {
+                continue;
+            }
+            let mut index = open(k)?;
+            let scans = Ms2Scans::of(&index);
+            let mut chosen: Vec<(usize, u32)> = Vec::new();
+            for i in mine {
+                let found = scans.of_ion(&index, &ion_of(t, rows[i], c.polarity));
+                let Some(g) = found.of_the_row().and_then(|f| f.best(&index)) else {
+                    continue;
+                };
+                let y = index.scans[g as usize].tic;
+                if y > tic[i] {
+                    tic[i] = y;
+                    chosen.push((i, g));
+                }
+            }
+            let wanted: Vec<u32> = chosen.iter().map(|x| x.1).collect();
+            let peaks = read_peaks(&mut index, c.polarity, &wanted)?;
+            for (i, g) in chosen {
+                if let Some((mz, it)) = peaks.get(&g).cloned() {
+                    out[i] = Some(Ms2 { mz, it, files: 1 });
+                }
             }
         }
     }
     Ok(out)
 }
 
-/// The consensus of the fitting scans of each row in every file where it has a peak; the file of its best MS2 must give a spectrum, else the row has none.
+fn has_peak(c: &Ctx, r: usize, k: usize) -> bool {
+    c.area(r, k).is_some_and(|a| a > 0.0)
+}
+
+/// The consensus of the scans of the ion of each row in every file where it has a peak.
 /// Intensities are relative to the strongest peak (= 100), like `legacy::ms2::consensus`.
 fn consensus_spectra<R: ReadAt>(
     c: &Ctx,
@@ -245,33 +206,25 @@ fn consensus_spectra<R: ReadAt>(
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
     let mut per_row: Vec<Vec<(Vec<f64>, Vec<f64>)>> = vec![Vec::new(); rows.len()];
-    let mut prec: Vec<Option<f64>> = vec![None; rows.len()];
     for k in 0..t.n_files {
         let mine: Vec<usize> = (0..rows.len())
             .filter(|&i| {
                 let f = t.meta.ms2_file[rows[i]];
-                f != NO_FILE && (f == k as u32 || c.area(rows[i], k).is_some_and(|a| a > 0.0))
+                f != NO_FILE && (f == k as u32 || has_peak(c, rows[i], k))
             })
             .collect();
         if mine.is_empty() {
             continue;
         }
         let mut index = open(k)?;
-        let by_rt = ms2_by_rt(&index);
-        let mut sets: Vec<(usize, Vec<u32>)> = Vec::new();
-        for &i in &mine {
-            let (r, q) = (rows[i], t.meta.get(rows[i]));
-            let (lo, hi) = (f64::from(q.rt_lo), f64::from(q.rt_hi));
-            let g: Vec<u32> = fitting(&index, &by_rt, t.mz[r], c.polarity, lo, hi).collect();
-            if g.is_empty() {
-                continue;
-            }
-            if t.meta.ms2_file[r] == k as u32 {
-                prec[i] = pick(&index, &by_rt, t.mz[r], c.polarity, lo, hi)
-                    .map(|b| index.scans[b as usize].isolated_ion().unwrap_or(0.0));
-            }
-            sets.push((i, g));
-        }
+        let scans = Ms2Scans::of(&index);
+        let sets: Vec<(usize, Vec<u32>)> = mine
+            .into_iter()
+            .filter_map(|i| {
+                let found = scans.of_ion(&index, &ion_of(t, rows[i], c.polarity));
+                Some((i, found.of_the_row()?.scans))
+            })
+            .collect();
         let wanted: Vec<u32> = sets.iter().flat_map(|s| s.1.iter().copied()).collect();
         let peaks = read_peaks(&mut index, c.polarity, &wanted)?;
         for (i, g) in sets {
@@ -288,9 +241,7 @@ fn consensus_spectra<R: ReadAt>(
     }
     Ok(per_row
         .into_iter()
-        .zip(prec)
-        .map(|(files, prec)| {
-            let prec = prec?;
+        .map(|files| {
             let n = files.len() as u32;
             let (mz, rel) = match files.len() {
                 0 => return None,
@@ -305,12 +256,7 @@ fn consensus_spectra<R: ReadAt>(
                 return None;
             }
             let it = rel.iter().map(|r| 100.0 * r / mx).collect();
-            Some(Ms2 {
-                prec,
-                mz,
-                it,
-                files: n,
-            })
+            Some(Ms2 { mz, it, files: n })
         })
         .collect())
 }
@@ -340,8 +286,7 @@ fn background_list<R: ReadAt>(
     let mut all: Vec<(f64, f64, u32)> = Vec::new();
     for (bi, &b) in blanks.iter().enumerate() {
         let mut index = open(b)?;
-        let wanted: Vec<u32> = ms2_by_rt(&index)
-            .into_iter()
+        let wanted: Vec<u32> = (Ms2Scans::of(&index).by_rt.into_iter())
             .filter(|&g| {
                 let s = &index.scans[g as usize];
                 s.polarity == polarity || (polarity > 0 && s.polarity == 0)
