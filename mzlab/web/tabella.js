@@ -7,6 +7,22 @@
 //   - a list of «m/z; RT» lines typed or pasted: each ion is measured in every open file (the integration of the XIC panel, as the time profile),
 //   - the table loaded in mzFinder, when there is one.
 // The table lives in memory (it is rebuilt from the same list or file in a second); the pure parser is also run by node (tests/test_tabella.py).
+/** @param {string[]} head @param {string[]} names @param {number[]} metadata */
+function featureColumns(head, names, metadata) {
+  const /** @type {number[]} */ indices = [];
+  const /** @type {string[]} */ labels = [];
+  head.forEach((h, i) => {
+    if (!h.trim()) return;
+    if (metadata.includes(i) || /(:|\s)height$/i.test(h)) return;
+    indices.push(i);
+    labels.push(h.replace(/^datafile:/i, "").replace(/:area$|\s+(peak )?area$/i, ""));
+  });
+  const { matches, ambiguous } = matchTableFiles(names, labels);
+  const /** @type {[number, string][]} */ cols = [];
+  matches.forEach((/** @type {number} */ k, /** @type {number} */ i) => { if (k >= 0) cols.push([indices[i], names[k]]); });
+  return { cols, ambiguous };
+}
+
 const TABELLA = (() => {
   const MAX_LIST = 300;                                        // ions of a typed list (each costs one XIC per file)
   /** @param {string} k @param {Bag} [p] */
@@ -40,18 +56,8 @@ const TABELLA = (() => {
     const find = (/** @type {RegExp} */ re) => low.findIndex((/** @type {string} */ h) => re.test(h));
     const cMz = find(/^(row )?(m\/z|mz|average m\/z|row m\/z)$/), cRt = find(/^(row )?(retention time|rt|average rt|row retention time|average retention time)$/), cId = find(/^(row )?(id|row id|feature id)$/);
     if (cMz < 0 || cRt < 0) return { features: [], columns: [], error: "columns" };
-    const /** @type {number[]} */ indices = [];
-    const /** @type {string[]} */ labels = [];
-    head.forEach((h, i) => {
-      if (!h.trim()) return;
-      if ([cMz, cRt, cId].includes(i) || /(:|\s)height$/i.test(h)) return;
-      indices.push(i);
-      labels.push(h.replace(/^datafile:/i, "").replace(/:area$|\s+(peak )?area$/i, ""));
-    });
-    const { matches, ambiguous } = matchTableFiles(names, labels);
+    const { cols, ambiguous } = featureColumns(head, names, [cMz, cRt, cId]);
     if (ambiguous.length) return { features: [], columns: [], error: "ambiguous", ambiguous };
-    const /** @type {[number, string][]} */ cols = [];
-    matches.forEach((/** @type {number} */ k, /** @type {number} */ i) => { if (k >= 0) cols.push([indices[i], names[k]]); });
     const /** @type {Bag[]} */ features = [];
     lines.slice(1).forEach((/** @type {string} */ ln, /** @type {number} */ r) => {
       const c = split(ln), mz = parseDecimal(c[cMz]), rt = parseDecimal(c[cRt]);
