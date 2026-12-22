@@ -97,7 +97,7 @@ def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
     by = {x["id"]: x for x in cat["libraries"]}
     assert list(by) == ["mzlab-pos", "mzlab-neg", "mzlab-ei"]
     ei = by["mzlab-ei"]
-    assert ei["spectra"] == 3 and ei["polarity"] == 1 and ei["name"] == "mzLab \u00b7 GC-EI" and ei["source"] == "MassBank Europe"
+    assert ei["spectra"] == 3 and ei["polarity"] == 1 and ei["name"] == "mzLab GC-EI" and ei["source"] == "MassBank Europe"
     assert ei["contributors"] == {"MassBank Europe": 3} and ei["index"] == "rebuild"
     assert ei["optional"] is True and "optional" not in by["mzlab-pos"] and "optional" not in by["mzlab-neg"]     # the default pick never takes it
     assert by["mzlab-pos"]["contributors"]["MassBank Europe"] == 3 and by["mzlab-neg"]["contributors"]["MassBank Europe"] == 3     # no EI record leaks into the ESI packages
