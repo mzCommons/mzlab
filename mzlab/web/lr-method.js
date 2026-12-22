@@ -41,7 +41,7 @@ export function createMethodRoutes({ rpc, json, items }) {
   api.get = async (path, q) => {
     if (path === "/api/method_warnings") {
       const its = items();
-      if (!its) return json({ warnings: [] });
+      if (!its || !methods.length) return json({ warnings: [] });      // no method loaded: nothing to compare (the page asks at every group of files that opens)
       return raw(await rpc({ op: "lr_method_warnings", have: [...new Set(its.map(x => x.kind))].sort() }));
     }
     if (!["/api/method", "/api/metodo", "/api/filemethod", "/api/analog", "/api/registro", "/api/delay", "/api/gradient", "/api/pdasub"].includes(path) && !(path === "/api/chrom" && q.get("kind") === "pda") && !(path === "/api/map" && q.get("kind") === "pda") && path !== "/api/uvspec" && path !== "/api/uvpropose" && path !== "/api/uvpurity") return undefined;

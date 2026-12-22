@@ -26,16 +26,16 @@ const SAMPLES = (() => {
     rows.forEach(r => out.push([r.filename, r.type, r.time ?? "", r.time == null ? "" : tunit, r.conc ?? "", r.conc == null ? "" : (r.cunit || ""), r.rep || "", r.time == null || r.tconf == null ? "" : r.tconf ? "yes" : "no"].map(clean).join("\t")));
     return out.join("\n") + "\n";
   }
-  // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, rep}], warnings: [text]}
+  // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, rep}], cols: [names in the header], warnings: [text]}
   function parseTsv(text) {
     // «# mzLab ...» = provenance line of our own exports
     const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim() !== "" && !l.startsWith("#"));
     const warn = [];
-    if (!lines.length) return { rows: [], warnings: ["empty"] };
+    if (!lines.length) return { rows: [], cols: [], warnings: ["empty"] };
     const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
     const head = lines[0].split(sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
     const col = n => head.indexOf(n);
-    if (col("filename") < 0) return { rows: [], warnings: ["filename"] };
+    if (col("filename") < 0) return { rows: [], cols: head, warnings: ["filename"] };
     const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
     const rows = [];
     lines.slice(1).forEach((ln, i) => {
@@ -53,7 +53,7 @@ const SAMPLES = (() => {
       const tc = g("time_confirmed").toLowerCase();
       rows.push({ filename: g("filename"), type, time, conc: num(g("concentration")), cunit: cu === undefined ? null : cu, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
     });
-    return { rows, warnings: warn };
+    return { rows, cols: head, warnings: warn };
   }
   // name of a file without folder and extension, lower case: how the table and the files are matched
   const baseName = n => (String(n || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").replace(/\.(mzml|mzxml|raw|wiff|d|dam)$/i, "").toLowerCase();
@@ -130,7 +130,7 @@ const SAMPLES = (() => {
     const u = tunitGet();
     return files().map(f => { const k = kindOf(f); return { filename: f.file, type: Object.hasOwn(WORD, k) ? WORD[k] : k, time: timeShown(f.time, u), conc: f.conc ?? null, cunit: f.cunit || (f.conc != null ? "mg/L" : ""), rep: f.rep || "", tconf: f.time == null ? null : f.tconf !== false }; });
   }
-  // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings}
+  // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings}. An empty cell empties its field, a column the table does not have leaves it alone
   function importTsv(text) {
     const p = parseTsv(text);
     const byBase = new Map(files().map(f => [baseName(f.file), f]));
@@ -138,7 +138,10 @@ const SAMPLES = (() => {
     p.rows.forEach(r => {
       const f = byBase.get(baseName(r.filename));
       if (!f) { unknown.push(r.filename); return; }
-      const e = { file: f.file, time: r.time, conc: r.conc, rep: r.rep };
+      const e = { file: f.file };
+      if (p.cols.includes("time") || r.time != null) e.time = r.time;      // «t0» has a time without the column
+      if (p.cols.includes("concentration")) e.conc = r.conc;
+      if (p.cols.includes("replicate")) e.rep = r.rep;
       if (r.type) e.role = r.type;
       if (r.time != null && r.tconf === false) e.tconf = false;
       if (r.conc != null) e.cunit = r.cunit || f.cunit || "mg/L";

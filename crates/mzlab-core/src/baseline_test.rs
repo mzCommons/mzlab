@@ -370,3 +370,33 @@ fn validate_before_locating_window_edges() {
         r#"{"baseline":"zero","area":0,"below":0,"height":0,"rt":0}"#
     );
 }
+
+/// A line that meets zero between two points: the held line has a corner there, and the area, the part under it and the part cut off are exact.
+#[test]
+fn a_line_that_meets_zero_between_two_points_is_split_there() {
+    let line = |y0, y1| Baseline::Line {
+        t0: 0.0,
+        y0,
+        t1: 2.0,
+        y1,
+    };
+    for (y0, y1) in [(10.0, -10.0), (-10.0, 10.0)] {
+        let got = peak_area(&[0.0, 2.0], &[0.0, 0.0], 0.0, 2.0, line(y0, y1)).unwrap();
+        assert_eq!([got[0], got[1]], [-300.0, 300.0]);
+        assert_eq!(
+            super::clamped_removed(&[0.0, 2.0], 0.0, 2.0, line(y0, y1)),
+            300.0
+        );
+    }
+    // against the same trace read at a thousand times more points, which has a point almost on the corner: a trace that rises from 2 to 8
+    let fine: Vec<f64> = (0..=2000).map(|i| f64::from(i) / 1000.0).collect();
+    let y: Vec<f64> = fine.iter().map(|t| 2.0 + 3.0 * t).collect();
+    let l = line(9.0, -4.0);
+    let few = peak_area(&[0.0, 2.0], &[2.0, 8.0], 0.0, 2.0, l).unwrap();
+    let many = peak_area(&fine, &y, 0.0, 2.0, l).unwrap();
+    for k in 0..2 {
+        assert!((few[k] - many[k]).abs() < 1e-3, "{few:?} {many:?}");
+    }
+    let cut = |t: &[f64]| super::clamped_removed(t, 0.0, 2.0, l);
+    assert!((cut(&[0.0, 2.0]) - cut(&fine)).abs() < 1e-3);
+}

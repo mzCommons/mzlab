@@ -52,6 +52,7 @@ try:
                 pg.evaluate(f"(async()=>{{const p={SP}; p.zoom=[{m}-{a}, {m}+{b}]; await draw(p)}})()"); frames(pg, 3)
                 x, w, px, lo, hi = pg.evaluate(f"(() => {{ const A = {SP}._a, l = A.lbls.find(l => Math.abs(l.m - {m}) < 1e-6); return [l.x, l.w, A.X({m}), A.X(A.x0), A.X(A.x1)]; }})()")
                 assert lo - 2 <= x and x + w <= hi + 2 and min(px - lo, hi - px) < w / 2, ("label", x, x + w, "peak", px, "plot", lo, hi)
+                assert pg.evaluate(f"import('/static/figure-scene.js').then(S => !!S.captureSpectrum({SP}))"), ("the figure of this view has no SVG", a, b)
             pg.evaluate(f"(async()=>{{const p={SP}; p.zoom=null; await draw(p)}})()")
         step("the label of a peak at the edge stays inside the plot", edges)
         step("state is coherent", lambda: pg.evaluate("STATO.verifica()") == [] or (_ for _ in ()).throw(AssertionError("stato")))
