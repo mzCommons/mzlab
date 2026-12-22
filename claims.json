@@ -217,6 +217,7 @@
   },
   "LIB-CHARGE-ROUNDTRIP": {
     "branch": "codex/lib-charge-roundtrip",
+    "checkout": "965b74d2c22d4f489389155d3030817e",
     "created": 1797954797,
     "expires": 1797969197,
     "lease": 14400,
