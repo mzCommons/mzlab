@@ -229,6 +229,11 @@ function uipOpen(btn) {
   on("#uip-x", "click", close); window.CLOSABLE?.add(d, close, btn);
   if (uipEsc) document.removeEventListener("keydown", uipEsc);      // one at a time: with the mouse alone the listener of every closed window stayed, and the window with it
   document.addEventListener("keydown", uipEsc = e => { if (d.isConnected && e.key === "Escape") close(); });       // Esc closes the settings and gives the focus back to the gear
+  // Tab stays in the open panel (it goes round): outside, the focus would go under it, where Esc does not close it
+  d.addEventListener("keydown", e => {
+    const l = [...d.querySelectorAll("button,input,select,summary")].filter(x => !x.disabled && x.offsetParent && (x.type !== "radio" || x.checked)), end = l[e.shiftKey ? 0 : l.length - 1];
+    if (e.key === "Tab" && document.activeElement === end) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
+  });
   closeOutside(d, e => TEMASOFT.busy() || btn.contains(e.target) || !!e.target.closest("dialog"));
   (d.querySelector("input:checked") || d.querySelector("input,button")).focus();
 }

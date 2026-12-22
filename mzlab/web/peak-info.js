@@ -118,7 +118,7 @@
     p._pk = { m }; p._spectrumList?.select(d, j);
     const py = Math.max(M.t + 8, Math.min(a.H - M.b - 8, h.stick.y1));
     putHover(p, h, h.px, py);
-    if (p._pklive) p._pklive.textContent = h.html.replace(/<\/div>/g, ", ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/[ ,]+$/, "");
+    if (p._pklive) p._pklive.textContent = h.html.replace(/<\/div>/g, ", ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/[ ,]+$/, "");
   }
   /** @param {any} p @param {KeyboardEvent} e */
   function onKey(p, e) {
