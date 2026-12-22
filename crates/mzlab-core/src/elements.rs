@@ -307,10 +307,9 @@ pub fn fmt(f: &Formula) -> String {
 }
 
 pub fn ion_mz(neutral: f64, adduct: &str) -> Option<f64> {
-    adducts()
-        .iter()
-        .find(|(a, _)| *a == adduct)
-        .map(|(_, s)| neutral + s)
+    let hit = adducts().into_iter().find(|(a, _)| *a == adduct);
+    hit.map(|(_, s)| neutral + s)
+        .or_else(|| crate::adduct_table::bare_ion_mz(neutral, adduct))
 }
 
 /// The adduct name that asks for no adduct: the text typed is already the ion, nothing is added to it.
