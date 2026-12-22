@@ -3,7 +3,7 @@
 //! (a cycle that acquired nothing) is left out, so that the TIC and every transition of a dense experiment keep the same times.
 
 use super::super::chromatograms::{Blocks, Cycles, RowBase};
-use super::super::{scan, Record, Wiff};
+use super::super::{scan, Wiff};
 use super::block_count;
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -50,7 +50,7 @@ impl Wiff {
             } else if let Some(c) =
                 blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
             {
-                blocks.add(i, r, c);
+                blocks.add_cycle(i, r, c.width, c.points.into_iter());
             }
         }
         tally.check()?;
@@ -101,31 +101,11 @@ impl Wiff {
             if let Some(c) =
                 blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
             {
-                blocks.add(i, r, c);
+                blocks.add_cycle(i, r, c.width, c.points.into_iter());
             }
         }
         let cycles = blocks.cycles;
         let (chroms, base) = self.chromatograms_of(blocks);
         Ok((chroms, cycles, base))
-    }
-}
-
-impl Blocks {
-    fn add(&mut self, rec: usize, r: &Record, c: scan::Cols) {
-        let Some(e) = self.experiments.get_mut(r.experiment) else {
-            return;
-        };
-        if e.cols.len() < c.width {
-            e.cols.resize_with(c.width, Default::default);
-        }
-        let mut top = f64::NEG_INFINITY;
-        for (j, x) in c.points {
-            top = top.max(x);
-            if let Some(col) = e.cols.get_mut(j) {
-                col.0.push(r.time_min);
-                col.1.push(x);
-            }
-        }
-        self.add_row(rec, r, Some(if top.is_finite() { top } else { 0.0 }));
     }
 }

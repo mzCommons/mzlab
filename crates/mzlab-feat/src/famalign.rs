@@ -2,14 +2,16 @@
 //! and in-source fragments), not the single ion. Steps: (1) groups of ions as in `align`; (2) the map of RT (`rtmap`) from those groups; (3) the
 //! groups again with the RT corrected to the reference RT of the map; (4) the groups that hold members of the same family in some file are
 //! joined (union-find, deterministic) unless the RT of the two ions differ too much, their charges differ, or the joined row would span more RT than
-//! `max_span`; (5) one row per set: the reference ion (the one that is the root of its family most often over the files) gives the cells, and the
+//! `max_span`; (5) one row per set: the reference ion (the one that is the root of its family most often over the files and that no proof puts under another) gives the cells, and the
 //! other ions are listed as members. A cell is `CELL_DETECTED` only where the reference ion has a peak; the other ions of the family stay visible
 //! in the members and are what the gap filling does not need to guess.
 
 use crate::align::{align_grouped, AlignParams};
 use crate::rtmap::{build, RtMap, RtParams};
 use crate::sortc;
-use crate::table::{Aligned, FileFeatures, ROLE_M, ROLE_NONE};
+use crate::table::{
+    Aligned, FileFeatures, CELL_DETECTED, ROLE_ADDUCT, ROLE_DIMER, ROLE_ISF, ROLE_M, ROLE_NONE,
+};
 use crate::trace_base::filled;
 use mzlab_core::error::Result;
 
@@ -90,10 +92,26 @@ impl Sets {
     }
 }
 
-/// What the files say about each group: in how many files it is the root of a family (or a lone ion) and the count of each role.
+/// What the files say about each group: in how many files it is the root of a family (or a lone ion), the count of each role and the links
+/// (ion, root) that a proof decides in some file, sorted.
 struct Votes {
     base: Vec<u16>,
     role: Vec<[u16; 7]>,
+    proved: Vec<(u32, u32)>,
+}
+
+impl Votes {
+    /// Whether the files prove that `g` derives from `root` more often than the opposite.
+    fn derives(&self, g: u32, root: u32) -> bool {
+        let count = |link: (u32, u32)| {
+            let from = self.proved.partition_point(|&x| x < link);
+            self.proved[from..]
+                .iter()
+                .take_while(|&&x| x == link)
+                .count()
+        };
+        count((g, root)) > count((root, g))
+    }
 }
 
 /// Counts how often each group is a root of a family or a lone ion and which role it has, and collects the links (group, group of the root of its
@@ -111,6 +129,7 @@ impl Collector {
             votes: Votes {
                 base: filled(groups, 0)?,
                 role: filled(groups, [0; 7])?,
+                proved: Vec::new(),
             },
             links: Vec::new(),
             last: filled(groups, u32::MAX)?,
@@ -143,6 +162,9 @@ impl Collector {
                 && (f.rt[i] - f.rt[root]).abs() as f64 <= p.link_rt
             {
                 self.links.push((g, gr));
+                if matches!(f.role[i], ROLE_ADDUCT | ROLE_DIMER | ROLE_ISF) {
+                    self.votes.proved.push((g, gr));
+                }
             }
         }
     }
@@ -150,6 +172,7 @@ impl Collector {
     /// The votes and the links, sorted and with repeated links merged.
     fn done(mut self) -> (Votes, Vec<(u32, u32)>) {
         sortc::ord(&mut self.links);
+        sortc::ord(&mut self.votes.proved);
         (self.votes, self.links)
     }
 }
@@ -180,7 +203,8 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
 }
 
 /// Reference ion of a set of groups: the ones that are mostly a base come first; then most votes as the root of a family, the largest total area
-/// and the smallest index.
+/// and the smallest index. An ion that a proof puts under another ion of the set leaves it the place, unless that one is seen in fewer than half as
+/// many files: where the molecular ion is weak its fragment is alone and votes for itself.
 fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     let nf = ions.n_files;
     let area = |g: u32| {
@@ -195,6 +219,18 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
             votes.base[g as usize],
         )
     };
+    let seen = |g: u32| {
+        ions.state[g as usize * nf..(g as usize + 1) * nf]
+            .iter()
+            .filter(|&&s| s == CELL_DETECTED)
+            .count()
+    };
+    let yields = |g: u32| {
+        set.iter()
+            .any(|&x| x != g && votes.derives(g, x) && 2 * seen(x) >= seen(g))
+    };
+    let free: Vec<u32> = set.iter().copied().filter(|&g| !yields(g)).collect();
+    let set = if free.is_empty() { set } else { &free };
     let mut best = set[0];
     for &g in &set[1..] {
         if key(g) > key(best) || (key(g) == key(best) && area(g) > area(best)) {
