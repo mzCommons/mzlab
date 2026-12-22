@@ -1,6 +1,7 @@
 {
   "CAP-LIVE-COVERS-START": {
     "branch": "codex/cap-live-controls",
+    "checkout": "aa9738b0b8194198bf520b639ecf3fee",
     "created": 1797958235,
     "expires": 1797972635,
     "lease": 14400,
