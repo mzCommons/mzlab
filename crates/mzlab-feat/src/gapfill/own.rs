@@ -7,19 +7,19 @@ use crate::sortc;
 use crate::table::{Aligned, CELL_ABSENT};
 
 /// Two apexes closer than this (minutes) are one peak: a row split in two by its m/z still reads its own signal.
-pub(crate) const SAME_PEAK: f64 = 0.03;
+pub(super) const SAME_PEAK: f64 = 0.03;
 /// Two maxima are two peaks when the valley between them is lower than this fraction of the lower one (`ResolveParams::valley_frac`).
 const VALLEY: f64 = 0.5;
 
 /// Another ion with the m/z of the row: where its peak is in this file (`held`), or where it is expected.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Rival {
+pub(super) struct Rival {
     pub rt: f64,
     pub held: bool,
 }
 
 /// The ions of the table by m/z with their place in one file.
-pub(crate) struct Rivals {
+pub(super) struct Rivals {
     /// (m/z, row, place), by m/z.
     ions: Vec<(f64, usize, Rival)>,
 }
@@ -114,7 +114,7 @@ fn nearest(rt: &[f64], at: f64) -> usize {
 
 /// The top of the highest peak seen in `x[a0..a1]` that is the cell's own, with the points it may reach (inclusive). `rt` (minutes) is aligned with `x`, `centre` is
 /// where the peak is expected. `None`: no signal, or only that of others.
-pub(crate) fn own_apex(
+pub(super) fn own_apex(
     x: &[f64],
     rt: &[f64],
     (a0, a1): (usize, usize),

@@ -90,7 +90,6 @@ mod flow_src;
 pub mod flow_stat;
 pub mod flow_suspects;
 pub mod gapfill;
-mod gapfill_own;
 pub mod groups;
 pub mod halogen;
 mod histbin;

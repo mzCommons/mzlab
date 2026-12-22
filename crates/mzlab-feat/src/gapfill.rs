@@ -7,12 +7,14 @@ use crate::sortc;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
-use crate::gapfill_own::{own_apex, Rival, Rivals};
 use crate::rtmap::RtMap;
 use crate::sweep::{ppm_ranges, windows};
 use crate::table::{Aligned, CELL_ABSENT, CELL_FILLED, CELL_NA};
 use crate::trace::Params;
 use crate::trace_base::{reserve, SLAB_PEAKS};
+
+mod own;
+use own::{own_apex, Rival, Rivals};
 
 /// Parameters of the integration (defaults of `fill_gaps` and `trace_area`).
 #[derive(Clone, Copy)]
