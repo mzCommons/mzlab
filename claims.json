@@ -1,4 +1,23 @@
 {
+  "APP-MAC-ABORT": {
+    "branch": "claude/mac-start-abort",
+    "created": 1797923829,
+    "expires": 1797938229,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "Cargo.toml",
+      "crates/mzlab-desktop/src/conv_queue.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/panic_exit.rs",
+      "crates/mzlab-desktop/tests/panic_exit.rs",
+      "docs/agenti/rust.md",
+      "tests/test_desktop_panic_profile.py"
+    ],
+    "seen": 1797923829
+  },
   "CLI-MCP-CATALOG-TEST": {
     "branch": "claude/mcp-catalog-test",
     "checkout": "0ca03d9c2c6c438a8fb8763d15fa5dab",
