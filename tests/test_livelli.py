@@ -193,6 +193,17 @@ def test_rival_is_compared_to_global_winner_even_if_its_name_matches_local_winne
     assert best["alt"]["lib"] == "two" and "rivals" not in best
 
 
+def test_the_names_of_one_compound_are_told_as_in_rust():
+    """compound_names.json: the page, the worker and the two Rust copies (compound.rs, flow_level/names.rs) read the same pairs."""
+    cases = json.loads(Path(__file__).with_name("compound_names.json").read_text(encoding="utf-8"))["cases"]
+    for name in ("livelli.js", "libreria-worker.js"):
+        text = (WEB / name).read_text(encoding="utf-8")
+        line = next(ln for ln in text.splitlines() if ln.strip().startswith("const nameKey ="))
+        script = f"{line}\nconsole.log(JSON.stringify({json.dumps(cases)}.map(c => {{ const a = nameKey({{ name: c.a }}); return !!a && a === nameKey({{ name: c.b }}); }})));"
+        got = json.loads(subprocess.check_output(["node", "-e", script], text=True))
+        assert got == [c["same"] for c in cases], name
+
+
 def test_a_candidate_that_links_two_groups_merges_them_in_both_orders():
     # B has the key of A and the name of C: A, B and C are one compound, whatever the order
     d = lv("""const A = { name: 'Alpha', ik: 'AAAAAAAAAAAAAA-X' }, B = { name: 'Gamma', ik: 'AAAAAAAAAAAAAA-Y' }, C = { name: 'Gamma', ik: 'CCCCCCCCCCCCCC-X' }, D = { name: 'Other', ik: 'DDDDDDDDDDDDDD-X' };

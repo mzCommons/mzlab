@@ -17,6 +17,8 @@
   "err.formula.element": "{element} = symbol, {formula} = formula written by the user.",
   "err.formula.parens": "{formula} = formula written by the user.",
   "err.adduct.unknown": "{adduct} = adduct name.",
+  "err.attrib.read": "Error of the attribution table (attrib/1): the request, or the saved decisions text, is not valid JSON of the expected shape.",
+  "err.attrib.level": "Error of the attribution table: a decision names a level that is not L1 to L5 or rejected; {level} = the level given.",
   "err.iso.element": "{symbol} = element symbol.",
   "err.iso.mass": "Engine error of the isotope pattern with a total mass (`ion pattern --mass`, periodic table); {mass} = the text given as total m/z.",
   "err.iso.massLow": "Engine error of the isotope pattern with a total mass below the formula's own; {mz} = monoisotopic m/z of the formula alone (number, four decimals).",

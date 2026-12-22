@@ -178,3 +178,22 @@ fn the_damaged_headers_of_a_read_come_back_from_the_cache_sidecar() {
     assert!(from_text("10\n4\nwarn.file.truncated\n").is_some());
     assert!(from_text("10\n4\nwarn.file.truncated\nx\n").is_none());
 }
+
+/// A run header made again from the scan index keeps its own cause in the sidecar: the second read names what the first one did.
+#[test]
+fn a_rebuilt_run_header_comes_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, to_text, Partial};
+    use mzlab_core::readers::{Losses, HEADER_REBUILT};
+    let lost = Losses::complete(400).with_rebuilt_header(true);
+    assert!(lost.partial());
+    let p = Partial {
+        declared: lost.declared,
+        read: lost.read,
+        cause: lost.cause.to_string(),
+        losses: lost,
+        message: String::new(),
+        printed: false,
+    };
+    let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+    assert_eq!((back.losses, back.losses.cause), (lost, HEADER_REBUILT));
+}

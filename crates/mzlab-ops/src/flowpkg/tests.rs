@@ -1,0 +1,241 @@
+//! `flowpkg/1` and the long files: round trip, refusals, units, quotes, empty cells and zeros. Invented values only.
+
+use super::*;
+use mzlab_core::zip::zip_stored;
+
+const PLAN: &str = r#"{"format":"mzflow/2","inputs":[],"steps":[]}"#;
+
+const ATTRIB: &str = r#"{"schema":"attrib/1","files":[{"file":"a.mzML","file_uid":"f1"},{"file":"a.mzML","file_uid":"f2"},{"file":"b,\"1\".mzML","file_uid":"f3"}],
+"rows":[{"id":1,"row_uid":"r1","level":"L2","name":"=cmd, \"x\"","alternatives":["Beta","-Gamma"],"mz":200.1,"rt":5.25,"adduct":"[M+H]+"},
+{"id":2,"row_uid":"r1-2","level":null,"name":"Unknown","alternatives":[],"mz":300,"q3":120.5,"rt":6,"adduct":null}],
+"measures":[{"id":1,"cells":[{"state":"detected","area":1500000,"height":10000,"apex":5.25,"width":0.1,"snr":12},{"state":"filled","area":0,"height":0,"apex":null,"width":null,"snr":null},{"state":"absent","area":null,"height":null,"apex":null,"width":null,"snr":null}]},
+{"id":2,"cells":[{"state":"not acquired","area":null,"height":null,"apex":null,"width":null,"snr":null},{"state":"detected","area":0.5,"height":1,"apex":6,"width":0.2,"snr":null},{"state":"targeted","area":7,"height":2,"apex":6.01,"width":0.2,"snr":3}]}],
+"decisions":{"decisions":[{"actor":"user","before":"L2","date":"2026-12-21","evidence":"e1","level":"L3","proposed":"L2","reason":"two\nlines","row_uid":"r1-2"}],"schema":"attrib-decisions/1"},
+"keys":{"schema":"attrib-keys/1","rows":[{"id":1,"row_uid":"r1"},{"id":2,"row_uid":"r1-2"}]}}"#;
+
+type Files = Vec<(String, Vec<u8>)>;
+
+fn part(role: Role, name: &str, bytes: &[u8]) -> Part {
+    Part {
+        role,
+        name: name.into(),
+        bytes: bytes.to_vec(),
+    }
+}
+
+fn prov() -> String {
+    format!(
+        r#"{{"schema":"prov/1","agent":{{"name":"mzLab","version":"0"}},"plan_sha256":"{}","entity":{{"file:b.mzML":{{"sha256":"bb","bytes":20,"type":"mzml"}},"file:a.mzML":{{"sha256":"aa","bytes":10,"type":"mzml"}},"file:s.json":{{"sha256":"cc","bytes":5,"type":"samples"}},"ali.table":{{"sha256":"dd","type":"table"}}}},"activity":{{}}}}"#,
+        sha256_hex(PLAN.as_bytes())
+    )
+}
+
+fn parts() -> Vec<Part> {
+    vec![
+        part(Role::Table, "ali.mzfeat", &[0, 1, 2, 255]),
+        part(Role::Attrib, "ali.json", ATTRIB.as_bytes()),
+        part(Role::Prov, "", prov().as_bytes()),
+        part(Role::Plan, "", PLAN.as_bytes()),
+        part(
+            Role::Samples,
+            "",
+            br#"{"schema":"samples/1","columns":[],"samples":[]}"#,
+        ),
+        part(Role::Tp, "tp.json", b"{}"),
+        part(Role::Output, "ms2.mgf", b"BEGIN IONS\nEND IONS\n"),
+    ]
+}
+
+fn key(r: Result<impl Sized>) -> String {
+    r.err().map(|e| e.key.to_string()).unwrap_or_default()
+}
+
+fn without(role: Role) -> Vec<Part> {
+    parts().into_iter().filter(|p| p.role != role).collect()
+}
+
+fn with(role: Role, bytes: &[u8]) -> Vec<Part> {
+    let mut v = parts();
+    v.iter_mut().filter(|p| p.role == role).for_each(|p| {
+        p.bytes = bytes.to_vec();
+    });
+    v
+}
+
+#[test]
+fn a_package_opens_with_every_byte_and_writes_itself_again() {
+    let zip = write(parts()).unwrap();
+    let got = read(&zip).unwrap();
+    assert_eq!(got.parts.len(), parts().len());
+    for p in parts() {
+        let back = got.parts.iter().find(|x| x.path() == p.path()).unwrap();
+        assert_eq!((back.role, &back.bytes), (p.role, &p.bytes));
+    }
+    assert_eq!(write(got.parts).unwrap(), zip);
+    // the order the caller lists the members in does not matter
+    let mut other = parts();
+    other.reverse();
+    assert_eq!(write(other).unwrap(), zip);
+}
+
+#[test]
+fn the_raw_files_are_linked_by_fingerprint_and_never_needed() {
+    let p = read(&write(parts()).unwrap()).unwrap();
+    let info = |have: &[&str]| {
+        let have: Vec<String> = have.iter().map(|x| x.to_string()).collect();
+        parse(p.info(&have).as_bytes()).unwrap()
+    };
+    let none = info(&[]);
+    assert_eq!(none.get("traces").unwrap().str(), Some("none"));
+    assert_eq!(none.get("decisions").unwrap().f64(), Some(1.0));
+    let names: Vec<_> = none
+        .get("inputs")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|i| i.get("name").unwrap().str().unwrap().to_string())
+        .collect();
+    assert_eq!(names, ["a.mzML", "b.mzML", "s.json"]);
+    // the sample table is an input but no trace waits for it
+    assert_eq!(info(&["cc"]).get("traces").unwrap().str(), Some("none"));
+    assert_eq!(info(&["aa"]).get("traces").unwrap().str(), Some("some"));
+    assert_eq!(
+        info(&["bb", "aa"]).get("traces").unwrap().str(),
+        Some("all")
+    );
+}
+
+#[test]
+fn what_would_not_open_again_is_not_written() {
+    for role in [Role::Plan, Role::Prov, Role::Table] {
+        assert_eq!(key(write(without(role))), "err.pack.flowMissing");
+    }
+    assert_eq!(
+        key(write(with(Role::Plan, br#"{"format":"mzflow/2"}"#))),
+        "err.pack.flowPlan"
+    );
+    assert_eq!(
+        key(write(with(Role::Samples, b"[]"))),
+        "err.pack.flowMember"
+    );
+    let lost = ATTRIB.replace(
+        r#""reason":"two\nlines","row_uid":"r1-2""#,
+        r#""reason":"","row_uid":"r9""#,
+    );
+    assert_eq!(
+        key(write(with(Role::Attrib, lost.as_bytes()))),
+        "err.pack.flowDecision"
+    );
+    let mut twice = parts();
+    twice.push(part(Role::Table, "ALI.mzfeat", b"x"));
+    assert_eq!(key(write(twice)), "err.pack.duplicate");
+    let mut out = parts();
+    out.push(part(Role::Output, "../x", b"x"));
+    assert_eq!(key(write(out)), "err.pack.path");
+}
+
+#[test]
+fn a_damaged_or_later_package_is_refused() {
+    let good = unzip_stored(&write(parts()).unwrap()).unwrap();
+    let again = |edit: &dyn Fn(&mut Files)| {
+        let mut f = good.clone();
+        edit(&mut f);
+        let l: Vec<(&str, &[u8])> = f.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
+        key(read(&zip_stored(&l).unwrap()))
+    };
+    assert_eq!(again(&|_| {}), "");
+    assert_eq!(again(&|f| f[1].1.push(b' ')), "err.pack.flowHash");
+    assert_eq!(
+        again(&|f| {
+            f.pop();
+        }),
+        "err.pack.flowHash"
+    );
+    assert_eq!(
+        again(&|f| f.push(("x".into(), vec![]))),
+        "err.pack.flowRead"
+    );
+    assert_eq!(
+        again(&|f| {
+            f.remove(0);
+        }),
+        "err.pack.flowRead"
+    );
+    let later = |f: &mut Files| {
+        let t = String::from_utf8(f[0].1.clone()).unwrap();
+        f[0].1 = t.replace("flowpkg/1", "flowpkg/2").into_bytes();
+    };
+    assert_eq!(again(&later), "error.newerFormat");
+    assert_eq!(key(read(b"not a zip")), "err.pack.flowRead");
+}
+
+#[test]
+fn the_wide_matrix_tells_an_empty_cell_from_a_zero() {
+    let t = long::write(ATTRIB.as_bytes(), "areas", false).unwrap();
+    assert_eq!(
+        t,
+        "row_id,row_uid,mz,q3,rt_min,level,name,a.mzML [f1] area_counts_s,a.mzML [f2] area_counts_s,\"b,\"\"1\"\".mzML area_counts_s\"\n\
+         1,r1,200.1,,5.25,L2,\"'=cmd, \"\"x\"\"\",1500000,0,\n\
+         2,r1-2,300,120.5,6,,Unknown,,0.5,7\n"
+    );
+}
+
+#[test]
+fn the_long_files_have_one_line_per_cell_candidate_and_decision() {
+    let file = |k: &str| long::write(ATTRIB.as_bytes(), k, true).unwrap();
+    let cells = file("cells");
+    assert_eq!(cells.lines().count(), 1 + 6);
+    assert!(cells.contains("1\tr1\t200.1\t\t5.25\ta.mzML\tf2\tfilled\t0\t0\t\t\t\n"));
+    assert!(cells.contains("2\tr1-2\t300\t120.5\t6\ta.mzML\tf1\tnot acquired\t\t\t\t\t\n"));
+    // a comma is no separator here, a quote still needs quotes; the row nobody named has no candidate
+    assert_eq!(
+        file("candidates"),
+        "row_id\trow_uid\tmz\tq3\trt_min\trank\tlevel\tadduct\tname\n\
+         1\tr1\t200.1\t\t5.25\t1\tL2\t[M+H]+\t\"'=cmd, \"\"x\"\"\"\n\
+         1\tr1\t200.1\t\t5.25\t2\t\t[M+H]+\tBeta\n\
+         1\tr1\t200.1\t\t5.25\t3\t\t[M+H]+\t'-Gamma\n"
+    );
+    assert!(
+        file("decisions").ends_with("2\tr1-2\tL2\tL2\tL3\t\"two\nlines\"\t2026-12-21\tuser\te1\n")
+    );
+    assert_eq!(
+        file("fbmn"),
+        "row ID\tFEATURE_ID\tSCANS\trow_uid\n1\t1\t1\tr1\n2\t2\t2\tr1-2\n"
+    );
+}
+
+#[test]
+fn a_wrong_kind_or_document_is_an_error() {
+    let write = |t: &str, k: &str| key(long::write(t.as_bytes(), k, false));
+    assert_eq!(write(ATTRIB, "peaks"), "err.pack.flowKind");
+    assert_eq!(write("{}", "cells"), "err.pack.flowMember");
+    let cut = ATTRIB.replace(r#""measures":[{"id":1"#, r#""measures":[{"id":3"#);
+    assert_eq!(write(&cut, "cells"), "err.pack.flowMember");
+}
+
+#[test]
+fn the_route_of_the_site_and_the_app_is_the_same_code() {
+    let paths: Vec<String> = parts().iter().map(Part::path).collect();
+    let all = parts();
+    let files: Vec<(&str, &[u8])> = paths
+        .iter()
+        .map(String::as_str)
+        .zip(all.iter().map(|p| p.bytes.as_slice()))
+        .collect();
+    let zip = route("write", "{}", &mzlab_core::zip::pack(&files)).unwrap();
+    assert_eq!(zip, write(parts()).unwrap());
+    let packed = route("read", "{}", &zip).unwrap();
+    assert_eq!(route("write", "{}", &packed).unwrap(), zip);
+    let info = route("info", r#"{"have":["aa"]}"#, &zip).unwrap();
+    assert_eq!(info, read(&zip).unwrap().info(&["aa".into()]).into_bytes());
+    let long = route("long", r#"{"kind":"cells","tab":true}"#, ATTRIB.as_bytes()).unwrap();
+    assert_eq!(
+        long,
+        long::write(ATTRIB.as_bytes(), "cells", true)
+            .unwrap()
+            .into_bytes()
+    );
+    let stray = mzlab_core::zip::pack(&[("notes.txt", b"x")]);
+    assert_eq!(key(route("write", "{}", &stray)), "err.pack.path");
+    assert_eq!(key(route("list", "{}", &zip)), "err.run.input");
+}

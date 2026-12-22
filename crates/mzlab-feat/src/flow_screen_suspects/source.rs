@@ -114,7 +114,7 @@ impl Source {
 }
 
 fn hill(formula: &str) -> String {
-    match elements::parse_formula(formula) {
+    match mzlab_core::formula_any::parse_formula_any(formula) {
         Ok(f) => elements::fmt(&f),
         Err(_) => formula.trim().to_string(),
     }
@@ -262,7 +262,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
         let number = |c: Option<usize>| get(c).parse::<f64>().ok().filter(|v| v.is_finite());
         let formula = get(cform);
         let mass = number(cmass).or_else(|| {
-            elements::parse_formula(formula)
+            mzlab_core::formula_any::parse_formula_any(formula)
                 .ok()
                 .map(|f| elements::mass(&f))
         });

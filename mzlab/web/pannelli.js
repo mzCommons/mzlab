@@ -704,9 +704,9 @@ function ctl(/** @type {Pannello} */ p) {
   const precSel = precs.length && p.kind !== "pda" ? `<select data-o="prec" style="flex:none;min-width:7em" title="${I18N.t("ctl.prec.title")}"><option value="">${I18N.t("ctl.prec.all")}</option>${precs.map(v => `<option value="${v}" ${String(p.prec) === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select>` : "";
     const blanks = TF.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" || p.type === "mrm"), bkOn = p.bk !== "" && p.bk != null && E.files[+p.bk];
   const bkList = blanks.concat(bkOn && !blanks.includes(E.files[+p.bk]) ? [E.files[+p.bk]] : []);  // an old notebook may point to a file that is not marked as blank: keep it
-  const fo0 = p.fondo || { mode: "none", w: 1 }, fm = fo0.mode, fval = FONDOP.is(fo0) ? "flat" : fm === "poly" ? "poly" : fm === "tract" || p._pickIbk ? "tract" : fm === "auto" ? "snip" : "";
+  const fo0 = p.fondo || { mode: "none", w: 1 }, fm = fo0.mode, fval = FONDOP.is(fo0) ? "flat" : FONDOPOLY.has(fm) ? fm : fm === "tract" || p._pickIbk ? "tract" : fm === "auto" ? "snip" : "";
   const corr = corrWidget(p, { grp: [{ files: bkList, cur: bkOn ? "f" + p.bk : "", parts: ["blank"], head: I18N.t("corr.from.file"), dis: mrmP ? NOMRM : "" },
-    { files: [], cur: fval, snip: true, parts: ["tract", "flat", "poly", "snip"], head: I18N.t("corr.from.bg") }], title: I18N.t("corr.sub.title"), idle: "msub", dis: ms2c ? NOMS2 : "" })
+    { files: [], cur: fval, snip: true, parts: ["tract", "flat", "poly", "arpls", "snip"], head: I18N.t("corr.from.bg") }], title: I18N.t("corr.sub.title"), idle: "msub", dis: ms2c ? NOMS2 : "" })
     + corrInfo(p)
     + `${fm === "auto" ? `<label class="muted" title="${I18N.t("corr.snipw.title")}">&le;<input data-o="snipw" data-num="0.2:" value="${fo0.w}" style="width:50px"> min</label>` : ""}`;
   const fc = { n: TF.filter((/** @type {MzFile} */ f) => f.vis).length, tot: TF.length }, fsel = `<button data-o="fpop" class="fcount"${ONEF ? " disabled" : ""} title="${I18N.t("ctl.files.title")}" aria-label="${I18N.t("ctl.files.aria", fc)}">${I18N.t("ctl.files", fc)}</button>`;

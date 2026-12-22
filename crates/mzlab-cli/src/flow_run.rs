@@ -143,11 +143,11 @@ fn locate(
         let dirs = ins
             .iter()
             .filter(|p| p.is_dir())
-            .map(|d| d.join(name))
+            .filter_map(|d| crate::fence::below(d, name))
             .filter(|p| p.exists());
         let mut hits: Vec<PathBuf> = files.cloned().chain(dirs).collect();
-        if ins.is_empty() && plan_dir.join(name).exists() {
-            hits.push(plan_dir.join(name));
+        if ins.is_empty() {
+            hits.extend(crate::fence::below(plan_dir, name).filter(|p| p.exists()));
         }
         match hits.len() {
             1 => found.insert(f.name.clone(), hits.remove(0)),

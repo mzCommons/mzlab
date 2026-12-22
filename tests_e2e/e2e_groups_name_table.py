@@ -20,6 +20,7 @@ try:
         wait_for_js(pg, f"document.querySelectorAll('{HEAD}').length === 2", 10000)
         pg.click("text=Sample table"); wait_for_js(pg, "!!document.querySelector('.tg-name') && document.querySelector('.tg-name').offsetWidth > 0", 5000)
         def heads(): return pg.evaluate(NAMES)
+        def editing(): wait_for_js(pg, "!!document.activeElement?.matches('.tg-edit')", 5000)   # keys typed before the field has the focus are lost
         def dbl():
             assert heads() == ["Blank", "Ungrouped"], heads()
             pg.locator(f"{HEAD} .tg-name").first.dblclick()
@@ -30,20 +31,20 @@ try:
             assert heads()[0] == "Controls", heads()
         step("double click renames in place, Enter saves, the group stays open", dbl)
         def esc():
-            pg.locator(f"{HEAD} .tg-name").first.dblclick(); pg.keyboard.press("Control+a"); pg.keyboard.type("Nope"); pg.keyboard.press("Escape")
+            pg.locator(f"{HEAD} .tg-name").first.dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.type("Nope"); pg.keyboard.press("Escape")
             assert heads()[0] == "Controls" and pg.locator(".tg-edit").count() == 0, heads()
         step("Esc cancels", esc)
         def dup():
             pg.evaluate("GROUPS.set([ST.files[2].name], 'Samples')"); wait_for_js(pg, f"document.querySelectorAll('{HEAD}').length === 2", 5000)
-            pg.locator(f"{HEAD} .tg-name").first.dblclick(); pg.keyboard.press("Control+a"); pg.keyboard.type("samples"); pg.keyboard.press("Enter")
+            pg.locator(f"{HEAD} .tg-name").first.dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.type("samples"); pg.keyboard.press("Enter")
             assert pg.locator(".tg-edit").count() == 1 and pg.locator(".tg-err").inner_text().strip(), "no inline message for a duplicate"
             assert pg.locator(".tg-edit").get_attribute("aria-invalid") == "true"
             pg.keyboard.press("Escape"); assert heads()[0] == "Controls", heads()
         step("a duplicate name is refused with an inline message", dup)
         def blur_empty():
-            pg.locator(f"{HEAD} .tg-name").first.dblclick(); pg.keyboard.press("Control+a"); pg.keyboard.type("Blur name"); pg.locator("h1, body").first.click(position={"x": 2, "y": 2})
+            pg.locator(f"{HEAD} .tg-name").first.dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.type("Blur name"); pg.locator("h1, body").first.click(position={"x": 2, "y": 2})
             wait_for_js(pg, "ST.files.some(f => f.ugrp === 'Blur name')", 5000)
-            pg.locator(f"{HEAD} .tg-name").first.dblclick(); pg.keyboard.press("Control+a"); pg.keyboard.press("Delete"); pg.keyboard.press("Enter")
+            pg.locator(f"{HEAD} .tg-name").first.dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.press("Delete"); pg.keyboard.press("Enter")
             wait_for_js(pg, "ST.files.some(f => /^Group \\d+$/.test(f.ugrp || ''))", 5000)
         step("blur saves; an empty name goes back to the default «Group N»", blur_empty)
         def kbd():
@@ -57,7 +58,7 @@ try:
             pg.evaluate("GROUPS.set([], '')")
             pg.evaluate("ST.files.forEach(f => { if (f.ugrp === 'Samples') f.ugrp = undefined; }); renderFiles()")
             wait_for_js(pg, f"document.querySelectorAll('{HEAD}').length === 2 && !document.querySelector('{HEAD}[data-ug=\"Samples\"]')", 5000)
-            pg.locator(f"{HEAD}[data-ug=''] .tg-name").dblclick(); pg.keyboard.press("Control+a"); pg.keyboard.type("Loose"); pg.keyboard.press("Enter")
+            pg.locator(f"{HEAD}[data-ug=''] .tg-name").dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.type("Loose"); pg.keyboard.press("Enter")
             wait_for_js(pg, "E.ugNone === 'Loose'", 5000)
             assert pg.evaluate(NAMES)[-1] == "Loose" and not any(f.get("ugrp") == "Loose" for f in pg.evaluate("ST.files")), "a group was made"
         step("«Ungrouped» takes a label of its own, no group is made", none)

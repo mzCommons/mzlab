@@ -52,4 +52,17 @@ function b64F32(str, n) {
   if (n != null && m.length !== n) throw new Error("corrupt map payload: " + m.length + " values, expected " + n);
   return m;
 }
-if (typeof module !== "undefined") module.exports = { nearIdx };
+// The writer of the numbers of an intensity axis: the short form of fmt, with as many more digits as the step of the ticks needs. No two ticks share a label and none is written with another value (a zoom from 1.00e7 to 1.05e7).
+function tickFmt(/** @type {number[]} */ ticks) {
+  const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : Math.abs(ticks[0] || 0);
+  for (let d = 1; ; d++) {
+    const f = (/** @type {number} */ v) => v === 0 ? "0" : Math.abs(v) >= 1e4 || Math.abs(v) < 0.01 ? v.toExponential(d) : String(+v.toPrecision(d + 2));
+    if (d > 9 || ticks.every(t => Math.abs(+f(t) - t) <= step * 1e-3)) return f;
+  }
+}
+// The sample of an ascending trace under the pointer at x, or -1 before its first or after its last sample (by more than one sampling step): a run that is over has no value there.
+function sampleAt(/** @type {ArrayLike<number>} */ xs, /** @type {number} */ x) {
+  const n = xs.length; if (n > 1 && (x < 2 * xs[0] - xs[1] || x > 2 * xs[n - 1] - xs[n - 2])) return -1;
+  return nearIdx(xs, x);
+}
+if (typeof module !== "undefined") module.exports = { nearIdx, tickFmt, sampleAt };

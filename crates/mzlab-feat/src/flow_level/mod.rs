@@ -4,8 +4,11 @@
 //! Level 1 comes only from a standards file of the user (`extra`), and suspect fragments of a `screen/1` give 3a; without them every output is unchanged.
 
 mod extra;
+mod names;
 mod state;
 mod text;
+
+use names::name_key;
 
 pub use extra::{Params, Std, Suspect};
 pub use text::{level_text, level_text_json, level_text_with, Inputs};
@@ -121,29 +124,6 @@ pub(super) fn key(c: &Cand) -> String {
         .filter(|c| c.is_alphanumeric())
         .collect();
     format!("n:{n}")
-}
-
-/// The name without the adduct some sources append («… [M+H]+»), case and punctuation; empty for a record with no real name.
-fn name_key(name: &str) -> String {
-    let mut w: Vec<&str> = name.split_whitespace().collect();
-    let adduct = |t: &str| {
-        let t = t.strip_prefix('[').unwrap_or(t).as_bytes();
-        t.len() >= 2 && (t[0] == b'M' || t[0] == b'm') && (t[1] == b'+' || t[1] == b'-')
-    };
-    if w.len() > 1 && w.last().is_some_and(|t| adduct(t)) {
-        w.pop();
-    }
-    let n: String = w
-        .concat()
-        .to_lowercase()
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .collect();
-    if n.starts_with("unknown") || n == "na" || n == "null" {
-        String::new()
-    } else {
-        n
-    }
 }
 
 /// One compound: the same first InChIKey block, or the same name (`name_key`); libraries disagree on keys and spelling. JS twin: `same` of livelli.js.
@@ -399,6 +379,17 @@ pub(super) fn from_hits(docs: &[Value]) -> Vec<(String, Evidence)> {
                 explained: get("explained_share"),
                 ent_denoised: get("entropy_denoised"),
             });
+            // the best hit of another compound that the cut of the search left out: it only counts for the lead
+            if let Some(r) = h.get("rival") {
+                let score = r.get("score").and_then(Value::f64);
+                all[n].1.cands.push(Cand {
+                    name: text(r, "name"),
+                    ik: text(r, "inchikey"),
+                    ent: score.filter(|_| is_entropy),
+                    cos: score.filter(|_| !is_entropy),
+                    ..Cand::default()
+                });
+            }
         }
     }
     all
@@ -446,11 +437,6 @@ pub(super) fn scans_of(rows: &[(String, Evidence)], e: &Evidence) -> f64 {
 
 fn cmp_opt(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
     a.unwrap_or(f64::NAN).total_cmp(&b.unwrap_or(f64::NAN))
-}
-
-#[test]
-fn greek_letters_distinguish_competitors() {
-    assert_ne!(name_key("α-acid"), name_key("β-acid"));
 }
 
 #[cfg(test)]

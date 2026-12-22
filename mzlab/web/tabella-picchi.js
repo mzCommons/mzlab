@@ -154,7 +154,7 @@
       if (p.cv !== canvas || !p.el?.isConnected || p._spectrumList) return;
       p._spectrumList = mountSpectrumList(p);
       if (p._tp?.pop && p._spectrumList) render(p);
-    }).catch(e => info(T("draw.error", {message:e.message}))).finally(() => { p._listLoading = false; });
+    }).catch(e => info(T("draw.error", { message: EH(e.message) }))).finally(() => { p._listLoading = false; });
   }
   window.TABPICCHI = { sync, filters, rows, indexedRows, facts, open, close, save, item, tsv };
 })();

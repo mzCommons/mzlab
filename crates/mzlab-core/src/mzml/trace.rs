@@ -4,6 +4,7 @@
 use super::{build, lengths, Array, ArrayKind, Chrom, ChromKind, Chromatogram};
 use crate::error::Result;
 use crate::mzmlarray::{decode_array, Inflate, Want};
+use crate::mzmlhead::chromid;
 
 /// The (time in minutes, intensity) of a chromatogram's arrays, for the parse and for the index reader (`mzmlhead`) alike: the time and the intensity
 /// array (the first other array when there is no intensity one), each with its own number type and zlib flag, the time in its own unit. Arrays
@@ -101,9 +102,9 @@ pub(super) fn finish_chromatogram(c: Chrom, inf: &mut Inflate) -> Result<(Chroma
         "TWC" => ChromKind::Pda,
         _ if c.pda => ChromKind::Pda,
         s if c.pressure || s.starts_with("Pump Pressure") => ChromKind::Pressure,
-        s if s.starts_with("SRM") => ChromKind::Srm,
+        s if chromid::is_srm(s) => ChromKind::Srm,
         _ if c.srm => ChromKind::Srm,
-        s if s.starts_with("SIC ") || s.starts_with("SIM SIC ") => ChromKind::Sic,
+        s if s.starts_with("SIC ") || chromid::is_sim(s) => ChromKind::Sic,
         _ if !c.ms_term => ChromKind::Analog,
         _ => ChromKind::Other,
     };

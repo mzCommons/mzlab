@@ -176,11 +176,19 @@ fn test_formula_mass_warnings() {
     assert_eq!(r.warnings[0].entry_id, base.id);
     assert!(r.warnings[0].message.contains("C6H10O6"));
 
-    // unreadable formulas (isotope marks, ionic charges, unsupported elements) cannot be weighed: no warning
+    // a metal is weighed like any element: the right mass is silent, the mass without the iron is flagged
+    let r = validate_entries(&[with("C6H12FeO6", 235.998324)]);
+    assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+    let r = validate_entries(&[with("C6H12FeO6", 180.063388)]);
+    assert!(r.is_valid());
+    assert_eq!(r.warnings.len(), 1);
+    assert!(r.warnings[0].message.contains("C6H12FeO6"));
+
+    // unreadable formulas (isotope marks, ionic charges, unknown symbols) cannot be weighed: no warning
     let r = validate_entries(&[
         with("[13C]C5H12O6", 181.067),
         with("C10H12N+", 146.0964),
-        with("C6H12FeO6", 180.063388),
+        with("C6H12XxO6", 180.063388),
     ]);
     assert!(r.warnings.is_empty());
 }

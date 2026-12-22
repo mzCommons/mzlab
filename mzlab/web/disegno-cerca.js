@@ -1,28 +1,37 @@
 // @ts-strict
 // @ts-noany
 // Quick draw box (Disegno): the SMILES field is also a search box over the molecules database (name, synonym, formula; the one search of the engine).
-// A text that reads as a SMILES is never searched; choosing a suggestion puts its SMILES in the field and draws it with the «Draw» button, as a pasted SMILES.
+// A text the common reader (read/1) reads as a structure is never searched; choosing a suggestion puts its SMILES in the field and draws it with the «Draw» button, as a pasted SMILES.
 import { field } from "./molecules-field.js";
 import { ready, search, getMolecule } from "./molecules-archive.js";
 import { isCdxml } from "./disegno-file.js";
 import { ask } from "./disegno-verifica.js";
 
-/** True when `t` is made only of SMILES tokens (atoms, bonds, branches, ring digits, charges): "CC(=O)O", "c1ccccc1", "[Na+].[Cl-]". A name such as "caffeine" has letters no SMILES atom uses. */
-export function looksLikeSmiles(/** @type {string} */ t) {
-  return /^(?:Cl|Br|[BCNOPSFIcnops]|\[[^\]\s]+\]|[0-9%=#$:/\\.@+\-()*])+$/.test(t.trim()) && /[A-Za-z\[]/.test(t);
+/** @typedef {{ kind: string, smiles?: string, inchi?: string, title?: string, cxsmiles?: string, reaction?: boolean }} StructureReading */
+/** @type {{ text: string, answer: Promise<StructureReading | null | undefined> }} */
+let last = { text: "", answer: Promise.resolve(null) };
+/** The structure one line holds, as the common reader says (read/1: a SMILES, a reaction or an InChI, with the title or CXSMILES block after it): null when it holds none, undefined when the reader cannot be reached.
+ * The last answer is kept: the field, the button and the layout ask for the same text.
+ * @param {string} line */
+export function structureIn(line) {
+  const text = line.trim();
+  if (text !== last.text) {
+    const mine = last = { text, answer: fetch("api/read", { method: "POST", body: JSON.stringify({ text, want: ["smiles", "inchi"] }) }).then(r => r.json()).then(a => (a.readings && a.readings[0]) || null).catch(() => { if (last === mine) last = { text: "", answer: Promise.resolve(null) }; return undefined; }) };
+  }
+  return last.answer;
 }
+/** True for a text that is drawn as typed: a structure and nothing after it but a CXSMILES block («N oxide» is a name). @param {string} text */
+const drawnAsTyped = async text => { const r = await structureIn(text); return !!r && !r.title; };
 
 /** The typed text without accents, as the names of the database have none that matter ("caffeìna" finds "caffeina"). */
 export const withoutAccents = (/** @type {string} */ t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
-
-/** True for a text that is drawn as typed: a SMILES or an InChI. Anything else is a compound name. */
-export const isStructureText = (/** @type {string} */ t) => looksLikeSmiles(t) || /^InChI=/i.test(t.trim());
 
 /** The molfile of a plain SMILES laid out by the own engine (`draw/1`, layout new: long axis horizontal, rings above their substituents, the same bytes as `mzlab-cli mol draw`),
  * so Quick draw does not leave the tilt of Ketcher's own layout; `null` for anything else (InChI, reaction, CXSMILES) or on any failure, and the caller sends the text as typed.
  * @param {string} text */
 export async function laidOut(text) {
-  if (!looksLikeSmiles(text) || /[>|]/.test(text)) return null;
+  const r = await structureIn(text);
+  if (!r || !r.smiles || r.reaction || r.cxsmiles || r.title) return null;
   try { const mf = await ask(JSON.stringify({ spec: "smiles:" + text.trim(), format: "molfile", layout: "new" }), "draw"); return /M {2}END/.test(mf) ? mf : null; } catch (_) { return null; }
 }
 
@@ -30,7 +39,7 @@ export async function laidOut(text) {
  * @param {string} text @param {(text: string) => void} note @param {(key: string) => string} t translator
  * @param {(name:string)=>void} [resolved] */
 export async function nameToSmiles(text, note, t, resolved) {
-  if (isStructureText(text)) return text;
+  if (await drawnAsTyped(text)) return text;
   const r = await search(withoutAccents(text.trim()), 8, 5).catch(() => []);
   if (!r.length) { note(t("draw.quick.notFound")); return null; }
   if (!r[0].smiles) { /** @type {HTMLInputElement} */ (document.getElementById("ex-smi")).value = ""; note(t("draw.quick.noStructure")); return null; }
@@ -42,31 +51,40 @@ export async function nameToSmiles(text, note, t, resolved) {
   return r[0].smiles;
 }
 
-/** True for one line that is a structure as written: a SMILES or InChI, a reaction SMILES ("CC=O.OCC>>CC(=O)OCC"), either one followed by a title (a .smi line, "CCO ethanol") or by a CXSMILES block ("|...|").
- * Before a title, a word with an aromatic atom and no ring digit, or with a ring that never closes, is not a SMILES: "Co nitrate", "In vitro" and "CO2 emissions" are names. */
-const isStructureLine = (/** @type {string} */ t) => {
-  const first = t.split(/\s+/)[0], parts = first.split(">"), alone = first === t;
-  const ok = (/** @type {string} */ w) => {
-    if (!looksLikeSmiles(w)) return false;
-    if (alone) return true;
-    const bare = w.replace(/Cl|Br|\[[^\]]*\]|%\d\d/g, ""), digits = bare.replace(/\D/g, "");
-    return [...new Set(digits)].every(d => digits.split(d).length % 2 === 1) && (!!digits || !/[cnops]/.test(bare));
-  };
-  return isStructureText(t) || /^InChI=/i.test(first) || ok(first) || (parts.length === 3 && parts.some(Boolean) && parts.every(x => !x || ok(x)));
-};
+/** True for text whose first characters say its format, or for more lines than one: Ketcher's readers know them (KET «{», base64 CDX «VmpDRD», CDXML). Anything else on one line is a structure or a name. */
+const hasFormat = (/** @type {string} */ t) => !t || /[\r\n]/.test(t) || /^(?:\{|VmpDRD)/.test(t) || isCdxml(t);
 
-/** True for one line that Ketcher's reader would turn into query atoms: not a structure line, not the start of a KET ("{") or of a base64 CDX ("VmpDRD"), not a CDXML (`isCdxml`). A compound name, or junk. */
-export const isNameLine = (/** @type {string} */ t) => { t = t.trim(); return !!t && !/[\r\n]/.test(t) && !/^(?:\{|VmpDRD)/.test(t) && !isCdxml(t) && !isStructureLine(t); };
+/** True for one line that Ketcher's reader would turn into query atoms: not a structure for the reader of the engine (`structureIn`), not one of Ketcher's own formats. A compound name, or junk. Without the reader the text is Ketcher's.
+ * @param {string} line */
+export const isNameLine = async line => { const t = line.trim(); return !hasFormat(t) && await structureIn(t) === null; };
 
-/** Watches the paste events of the editor document: a single line on the canvas that is a name (`isNameLine`) is not handed to Ketcher, which would draw query atoms; `note` says so.
+/** Gives a held paste back to the editor. Where the browser has the asynchronous clipboard Ketcher reads it again during the event: it gets the text already in hand, as that reading may need a new permission or a new gesture by now.
+ * @param {Document} doc @param {EventTarget} to @param {ClipboardEvent} ev */
+function handBack(doc, to, ev) {
+  const w = /** @type {any} */ (doc.defaultView), clip = w.navigator.clipboard, own = !!(clip && clip.read && w.ClipboardItem);
+  const text = /** @type {DataTransfer} */ (ev.clipboardData).getData("text/plain");
+  if (own) Object.defineProperty(clip, "read", { configurable: true, value: async () => [new w.ClipboardItem({ "text/plain": new w.Blob([text], { type: "text/plain" }) })] });
+  try { to.dispatchEvent(ev); } finally { if (own) delete clip.read; }
+}
+
+/** Watches the paste events of the editor document: one line of plain text on the canvas waits for the reader; a structure then goes to Ketcher, a name (`isNameLine`) does not, as Ketcher would draw query atoms, and `note` says so.
  * A paste inside one of Ketcher's own fields (text tool, Open dialog, atom label) is that field's business.
  * @param {Document} doc @param {() => void} note shows the «not found» note */
 export function guardPaste(doc, note) {
-  doc.addEventListener("paste", e => {
-    const el = /** @type {any} */ (e.target);                              // the iframe has its own Element: no instanceof
+  const passed = new WeakSet();
+  doc.addEventListener("paste", async e => {
+    const el = /** @type {any} */ (e.target), data = e.clipboardData;                              // the iframe has its own Element: no instanceof
+    if (passed.has(e) || !data) return;
     if (el && el.matches && !el.matches(".cliparea,[data-cliparea]") && (["INPUT", "TEXTAREA", "SELECT"].includes(el.nodeName) || el.isContentEditable)) return;
-    if (!isNameLine((e.clipboardData && e.clipboardData.getData("text/plain")) || "")) return;
-    e.preventDefault(); e.stopImmediatePropagation(); note();
+    const text = data.getData("text/plain"), t = text.trim();
+    if (hasFormat(t) || [...data.types].some(x => !x.startsWith("text/"))) return;                      // a drawing copied with its own format beside the text is Ketcher's
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (await isNameLine(t)) { note(); return; }
+    const w = /** @type {any} */ (doc.defaultView), dt = new w.DataTransfer();
+    dt.setData("text/plain", text);
+    const again = new w.ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
+    passed.add(again);
+    handBack(doc, el, again);
   }, true);
 }
 
@@ -84,7 +102,7 @@ export function initCerca(t, note) {
     manage: null,
     limit: 8,
     ppm: 5,
-    skip: looksLikeSmiles,
+    skip: drawnAsTyped,
     prepare: async q => withoutAccents(q),
     onPick: m => {
       if (!m.smiles) { smi.value = ""; note(t("draw.quick.noStructure")); return; }

@@ -312,7 +312,7 @@
     for (const k of order) known[k] = itemsOf(plan, plan.steps[k], stepOf(plan.steps[k]), known);
     const roots = plan.inputs.map((/** @type {any} */ f) => fileRoot(f.name));
     // two inputs with one root get a hash in the name (`file_roots`), which no step id meets: the full name stands for it here
-    const rootOf = (/** @type {string} */ n) => { const r = fileRoot(n); return roots.filter((/** @type {string} */ x) => x === r).length > 1 ? r + "/" + n : r; };
+    const rootOf = (/** @type {string} */ n) => { const r = fileRoot(n), low = r.toLowerCase(); return roots.filter((/** @type {string} */ x) => x.toLowerCase() === low).length > 1 ? r + "/" + n : r; };
     /** @type {Map<string, any>} */ const taken = new Map();
     for (const [k, i] of plan.steps.entries()) {
       const step = stepOf(i), items = known[k];
@@ -321,7 +321,8 @@
       const names = [...stems.flatMap(s => ends.map(e => ["f", s + e])), ["k", i.id], ...Object.keys(step.out || {}).slice(1).map(p => ["k", i.id + "." + p])];
       let told = false;
       for (const [kind, name] of names) {
-        const key = kind + name;
+        // `a.json` and `A.json` are one file on most Mac and Windows disks
+        const key = kind + (kind === "f" ? name.toLowerCase() : name);
         if (!taken.has(key)) taken.set(key, i.id);
         const first = taken.get(key);
         if (!told && first !== i.id) { told = true; add(i, "", "err.flow.instance.output", { first, second: i.id, name }); }

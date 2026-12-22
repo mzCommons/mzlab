@@ -21,6 +21,18 @@ fn rows_with_mz_or_formula_become_ions() {
     assert_eq!(it[1].get("mz").and_then(Value::f64), Some(181.07066));
 }
 
+/// The mass of a metal compound counts its metal: tin was read as S + N and cobalt as C + O, with no error.
+#[test]
+fn a_metal_in_a_formula_is_that_metal() {
+    let v = run("name,formula\ntributyltin hydride,C12H28Sn\ncyanocobalamin,C63H88CoN14O14P\nferrocene,C10H10Fe\n");
+    assert_eq!((n(&v, "items"), n(&v, "errors")), (3, 0));
+    let it = v.get("items").unwrap().arr();
+    for (row, want) in it.iter().zip([293.1286, 1355.5747, 187.0205]) {
+        let mz = row.get("mz").and_then(Value::f64).unwrap();
+        assert!((mz - want).abs() < 1e-3, "{mz} {want}");
+    }
+}
+
 #[test]
 fn wrong_rows_carry_their_file_line() {
     let v = run("# note\nmz,name,formula,polarity,adduct\n100,A,,,\nx,B,,,\n,C,,,\n,D,Zz9,,\n5,E,,up,\n5,F,,,[M+X]+\n");
