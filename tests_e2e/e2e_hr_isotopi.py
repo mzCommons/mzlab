@@ -16,18 +16,20 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1500, "height": 1400})
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
-        FINE = "(await HR.isoFine(QQQRef.ionCounts('C13H24N4O3S','[M+H]+').n,1))"           # asked of the engine (api/isotope_fine)
-        merged = lambda R: f"HR.mergeBy({FINE},m=>m/HR.resAt({R},m))"
+        N = "QQQRef.ionCounts('C13H24N4O3S','[M+H]+').n"
+        FINE = f"(await HR.isoFine({N},1))"                          # asked of the engine (api/isotope_fine)
+        merged = lambda R: f"(await HR.isoFine({N},1,0.1,HR.fwhmFn({{R:{R}}})))"
         def counts():
             n = lambda R, lo, hi: pg.evaluate(f"(async()=>{merged(R)}.filter(r=>r.mz>{lo}&&r.mz<{hi}).length)()")
             fine = pg.evaluate(f"(async()=>{FINE}.filter(r=>r.mz>318.6&&r.mz<319.4).length)()")
             assert fine >= 3, fine                                    # M+2 has 34S, 13C2, 18O (and more): several exact masses
             a = n(35000, 318.6, 319.4); assert a == 1, a             # R200 35000 -> about 27 700 at m/z 319: one peak
             b = n(300000, 318.6, 319.4); assert b >= 3, b            # at R 240 000 and more they separate
-            assert pg.evaluate(f"(async()=>HR.mergeBy({FINE},null).length==={FINE}.length)()")      # no width: whole fine structure
+            assert n(70000, 318.6, 319.4) == 2                        # 34S and 13C2, 11 mDa apart, stay two peaks whatever lies between them
+            assert pg.evaluate(f"(async()=>{merged(0)}.length==={FINE}.length)()")      # no width: whole fine structure
         step("M+2 of C13H25N4O3S: one peak at R 27 000 (m/z 319), separated at high resolution", counts)
         def ratio():
-            v = pg.evaluate(f"(async()=>{{const m={merged(35000)};return m[1].rel/m[0].rel}})()")
+            v = pg.evaluate(f"(async()=>{{const m={merged(10000)};return m[1].rel/m[0].rel}})()")
             assert abs(v - 0.167) < 0.01, v
         step("M+1/M of the simulated ion is 0.167", ratio)
         def menu():
@@ -51,7 +53,7 @@ try:
             assert v["hrp"] == "undefined", v
         step("a charge distribution is drawn by the engine, one request per charge state", charges)
         def curve():
-            v = pg.evaluate("(async()=>{const i=QQQRef.ionCounts('C13H24N4O3S','[M+H]+');const pat=HR.mergeBy(await HR.isoFine(i.n,i.z),m=>0.01);const c=HR.isoCurve(pat,m=>0.01,10);const mx=Math.max(...c.y);const k=c.y.indexOf(mx);return {mx,mz:c.x[k],n:c.x.length,top:pat.reduce((a,b)=>b.rel>a.rel?b:a).mz,w10:HR.WDEF['10']}})()")
+            v = pg.evaluate("(async()=>{const i=QQQRef.ionCounts('C13H24N4O3S','[M+H]+');const w=HR.fwhmFn({fw:{mode:'da',v:0.01}}),pat=await HR.isoFine(i.n,i.z,0.1,w);const c=HR.isoCurve(pat,w,10);const mx=Math.max(...c.y);const k=c.y.indexOf(mx);return {mx,mz:c.x[k],n:c.x.length,top:pat.reduce((a,b)=>b.rel>a.rel?b:a).mz,w10:HR.WDEF['10']}})()")
             assert abs(v["mx"] - 100) < 1e-6 and abs(v["mz"] - v["top"]) < 0.005 and v["n"] > 100, v
             assert abs(v["w10"] - 1.8227) < 1e-3
         step("Gaussian profile: maximum 100 on the most intense peak", curve)

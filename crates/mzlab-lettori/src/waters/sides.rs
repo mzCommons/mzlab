@@ -83,7 +83,7 @@ impl Table {
         self.value_of(c, k)
     }
 
-    /// The collision energy of channel `k` of an `EE` table; `None` when the table has no such column or holds a value no instrument sets.
+    /// The collision energy of record `k` (a channel of an `EE` table, a scan of an `STS` one); `None` when the table has no such column or holds a value no instrument sets.
     pub(super) fn energy(&self, k: usize) -> Option<f64> {
         self.value("Collision Energy", k)
             .filter(|v| v.abs() <= ENERGY_MAX)

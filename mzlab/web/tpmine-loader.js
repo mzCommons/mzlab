@@ -181,24 +181,13 @@
     const go = () => { if (tabs.has(id)) openView(id); };
     Promise.race([earlyDone, all]).then(() => tabs.has(id) ? go() : all.then(go));
   }
-  // Keep the canvas route separate. The guided action does not switch views.
+  // The guided action and the canvas tab are both written in index.html, so the header keeps its width from the first paint.
+  // The guided action does not switch views, and stays when the canvas is turned off.
   function guidedFlow() {
-    const canvas = document.querySelector('#nav [data-v="flow"]');
-    if (!canvas) return;
-    const button = /** @type {HTMLButtonElement} */ (canvas.cloneNode(true));
-    button.id = "flow-start";
-    for (const key of ["v", "tname", "late"]) delete button.dataset[key];
-    button.setAttribute("aria-haspopup", "dialog");
-    const count = document.createElement("span");
-    button.append(count);
-    canvas.before(button);
-    const caption = document.createElement("span");
-    caption.textContent = I18N.t("flow.start.canvas");
-    canvas.setAttribute("aria-label", caption.textContent);
-    const icon = canvas.querySelector("svg");
-    icon?.querySelector("path")?.setAttribute("d", "M2 3h7v6H2zM15 15h7v6h-7zM9 6h9v9M2 15h7v6H2zM9 18h6");
-    if (icon) canvas.replaceChildren(icon, caption);
-    else canvas.replaceChildren(caption);
+    const button = /** @type {HTMLButtonElement | null} */ (document.getElementById("flow-start"));
+    const count = button?.querySelector("span");
+    if (!button || !count) return;
+    button.removeAttribute("data-late");
     const names = () => {
       const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
