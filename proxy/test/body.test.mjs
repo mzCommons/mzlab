@@ -123,7 +123,8 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
   const tools = toolsOf("tools-demo-1.json");
   assert.equal(tools.length, 12);
   assert.deepEqual(s.allow.tools, [
-    "9258bd1e211e4ecb077ffa1689f58e476cecc80a969b6ff1e0905d62341ff935",
+    "68af3f5eced704fc61db92bd1607e7bba1f12bbb1a9b886e6739333abcca6426",
+    "026de17758092af33fbaf959bd07b47873e7f51012d2f77534f0df6bcc7f5ae4",
     "a103ecea61a840773319defb6bdccda45291480376dc2c580c9adca58b1719ef",
     "33f438c323697656f9a418bb04133fd0ab7a10bd22747ce41dc05cc924020a5c",
     "1447264e3cf26aeeaf942bf97a180722ce8cd530402fb45b78300df095c65889",
@@ -141,7 +142,11 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
     "94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2",
   ]);
   // the whole catalog (flow_run, code_export, ui_show...) is not the demo's
-  await refused(s, post(orchestratorBody({ tools: toolsOf("tools-1.json") })), 400, "err.llm.proxy.body", "tools");
+  // one tool of it at a time beside the demo's: all together they would only meet the size cap first
+  const own = new Set(tools.map((x) => x.name));
+  const extra = toolsOf("tools-1.json").filter((x) => !own.has(x.name));
+  assert.ok(extra.some((x) => x.name === "flow_run"));
+  for (const x of extra) await refused(s, post(orchestratorBody({ tools: [...tools, x] })), 400, "err.llm.proxy.body", "tools");
   // the caps of the allow-list are the demo_* limits of the roles file
   const caps = demoMaxTokens();
   for (const e of Object.values(s.allow.system)) assert.equal(e.max_tokens, caps[e.role], e.role);

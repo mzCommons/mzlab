@@ -73,14 +73,19 @@ pub type Formula = Vec<(String, u64)>;
 
 pub(crate) fn add(f: &mut Formula, el: &str, n: u64) {
     match f.iter_mut().find(|(e, _)| e == el) {
-        Some(x) => x.1 += n,
+        Some(x) => x.1 = x.1.saturating_add(n),
         None => f.push((el.to_string(), n)),
     }
 }
 
+/// Two letters that are one element: `Co` is cobalt, never C + O, also where the reader then refuses cobalt.
+fn is_symbol(e: &str) -> bool {
+    mass_of(e).is_some() || nuclide(e, None).is_some()
+}
+
 /// Fix the capitals of a formula typed in lower case ('c9h10cl2n2o' -> 'C9H10Cl2N2O').
 pub fn normalize_formula(s: &str) -> String {
-    normalize_with(s, &|e| mass_of(e).is_some())
+    normalize_with(s, &is_symbol)
 }
 
 /// `normalize_formula` with another test for "these two letters are one element" (`formula_any`).
@@ -155,7 +160,7 @@ pub fn parse_formula(s: &str) -> Result<Formula> {
 }
 
 pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formula> {
-    let s = normalize_with(s, known);
+    let s = normalize_with(s, &is_symbol);
     if s.is_empty() {
         return Err(Error::new("err.formula.empty"));
     }
@@ -200,7 +205,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 return Err(Error::new("err.formula.parens").with("formula", &s));
             }
             for (el, n) in stack.pop().unwrap() {
-                add(stack.last_mut().unwrap(), &el, n * k);
+                add(stack.last_mut().unwrap(), &el, n.saturating_mul(k));
             }
         } else {
             return Err(unreadable());

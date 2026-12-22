@@ -39,6 +39,7 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 - mzLab's own texts (`commands`, `schema`, `flow steps|defaults|recipe`, `llm tools`, any `--help`; `OWN_DOCS` in `tools.rs`) hold nothing of the user's files: every level gives them whole up to 32 KB; a larger one is the digest with `part`, how to ask for less.
 - A failure is an `error/1` at every level, strings capped, also for a command without a JSON form. A result says in `_meta.mzlab` that it is data (`untrusted_data`), with the exit code and the level.
 - Every path is confined to `--root`: `..`, an absolute path or a symlink out of it is `err.mcp.path.outside` (exit 2), also inside a value the usage line does not call a path (`NAME=@FILE`, `A,B`, a SPEC; `paths.rs`; a SMILES with `/` passes).
+- The same root holds for a file name inside a plan, a manifest or a campaign folder (`crates/mzlab-cli/src/fence.rs`). In every use of the CLI, a plan names files under its own folder or the `--in` folders, and a cache index names files under its run folder.
 - The server works in the root, so a relative name is always one of the root. A lone `-` (standard input) is refused and no command can read the standard input (`argv::stdin`): it carries the requests; `--events` is refused (it writes the stream).
 - `ROOT/mcp-log.jsonl` (`llmlog/1`) gets a `tool_call_start` (SHA-256 and size of the arguments) and a `tool_call_end` (exit code, SHA-256 and size of what was returned) for every call.
 

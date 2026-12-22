@@ -33,6 +33,7 @@ The `flow` commands of `crates/mzlab-cli` and the rules of `flow run` (inputs, o
 - **`flow auto --tp MOLECULE`** (`auto_tp.rs`, FLOW-TP): searches the products of one molecule of the local catalog (`mol find`, exact name or synonym; no network).
   - Several records for a name are `ambiguous`, never guessed; a typed formula is a formula without structure. Ambiguous, unknown or impossible: exit 5, plans made without TP.
   - HR groups: `tp.generate` (one generation, at most 100 formulas, `generation_log`), `tp.link`, `tp.filter`, then `tp.suspects`, `features.union`, `quant.targets` for the missing ones.
+  - `--tp-adduct` other than [M+H]+ or [M-H]-: `tp.generate` gets `adduct`, `tp.link` reads it from the hypotheses. Unit resolution: only the parent takes it (`parent.json`).
   - Unit resolution: `tp.dig_lr` apart, areas untouched. MRM: no chain (a transition not in the method is "not acquired").
   - The answer gives the expected m/z with the adduct per group; the search runs even if the parent is absent. `quant.kinetics` only with `--tp-confirmed` and more than one time.
   - `file info` gives each file's acquisition, resolution and polarity. Files are split by instrument, polarity, resolution and acquisition and never aligned across groups.

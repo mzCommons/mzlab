@@ -77,7 +77,8 @@ try:
             assert "mzlab-big-x" not in s["caches"] and "other-cache" in s["caches"], s["caches"]
             assert "mzlab.map" in s["ls"] and "mzlab.invented" in s["ls"], s["ls"]
         def ready_start(q):
-            q.wait_for_function("typeof S !== 'undefined' && window.qqReady", timeout=60000); q.wait_for_timeout(500)
+            q.wait_for_function("typeof S !== 'undefined' && window.qqReady && !location.search.includes('riparti')", timeout=60000)   # the engine drops ?riparti when its half of the reset is done
+            q.wait_for_timeout(500)
         step("?reset=files: no files or session, folders and databases removed by name, libraries and preferences stay", partial)
         def full_cmd():
             load_files(); pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]")

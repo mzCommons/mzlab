@@ -186,6 +186,82 @@ fn polarity_gives_the_default_adduct_without_hiding_the_neutral_formula() {
     assert!((num(r, "default_mz") - 179.0350).abs() < 1e-3);
 }
 
+/// What the paste guard of Draw asks: does the line hold a structure? (cases of the JS rule it replaces; `Co` and `CO2` are not SMILES)
+#[test]
+fn a_line_with_a_structure_is_told_from_a_name() {
+    let c = Ctx {
+        want: vec!["smiles".into(), "inchi".into()],
+        ..ctx()
+    };
+    let got = |t: &str| answer(t, &c).get("readings").unwrap().at(0).cloned();
+    for t in [
+        "aspirin",
+        "acetic acid",
+        "<foo>",
+        "Co nitrate",
+        "Sc oxide",
+        "Cs chloride",
+        "In vitro",
+        "SO2 gas",
+        "CO2 emissions",
+        "Co",
+        "CO2",
+        "C1CC",
+        ">>",
+        "CCO\nCCN",
+    ] {
+        assert!(got(t).is_none(), "{t}");
+    }
+    for (t, smiles, key, val) in [
+        ("CCO", "CCO", "", ""),
+        ("[Cs+].[Cl-]", "[Cs+].[Cl-]", "", ""),
+        ("CCO ethanol", "CCO", "title", "ethanol"),
+        ("c1ccccc1 benzene", "c1ccccc1", "title", "benzene"),
+        ("C1CC1  cyclopropane", "C1CC1", "title", "cyclopropane"),
+        ("CO poisoning", "CO", "title", "poisoning"),
+        (
+            "C[C@H](N)C(=O)O |a:1|",
+            "C[C@H](N)C(=O)O",
+            "cxsmiles",
+            "|a:1|",
+        ),
+    ] {
+        let r = got(t).unwrap_or_else(|| panic!("{t}"));
+        assert_eq!(r.get("smiles").and_then(Value::str), Some(smiles), "{t}");
+        if !key.is_empty() {
+            assert_eq!(r.get(key).and_then(Value::str), Some(val), "{t}");
+        }
+        assert!(r.get("reaction").is_none(), "{t}");
+    }
+    let r = got("CC=O.OCC>>CC(=O)OCC").unwrap();
+    assert_eq!(r.get("reaction").and_then(Value::bool), Some(true));
+    assert_eq!(num(&r, "atoms"), 12.0);
+    let r = got("InChI=1S/CH4/h1H4 methane").unwrap();
+    assert_eq!(r.get("formula").and_then(Value::str), Some("CH4"));
+    assert_eq!(r.get("title").and_then(Value::str), Some("methane"));
+}
+
+/// The rule the periodic table («Build a formula») had in JS: a metal forms the ion itself, organic elements take a proton.
+#[test]
+fn a_metal_forms_the_ion_itself_in_positive_mode() {
+    let default_of = |t: &str, pol: i32| {
+        let a = answer(t, &Ctx { pol, ..ctx() });
+        let r = a.get("readings").unwrap().at(0).unwrap();
+        r.get("default_adduct")
+            .and_then(Value::str)
+            .map(str::to_string)
+    };
+    for t in ["ZnO", "(ZnO)5", "(ZnO", "C6H5Na", "KCl", "Zn(HCOO)2"] {
+        assert_eq!(default_of(t, 1).as_deref(), Some("[M]+"), "{t}");
+    }
+    for t in ["C6H12O6", "C2H5Cl", "C3H9Si", "C5H11NO2Se"] {
+        assert_eq!(default_of(t, 1).as_deref(), Some("[M+H]+"), "{t}");
+    }
+    assert_eq!(default_of("ZnO", -1).as_deref(), Some("[M-H]-"));
+    assert_eq!(default_of("ZnO", 0), None);
+    assert_eq!(default_of("C6H12O6+Na", 1), None);
+}
+
 /// A number still being typed keeps its reading, so a field that ranks by m/z does not flicker to a text search at the decimal mark.
 #[test]
 fn an_unfinished_decimal_is_the_number_typed_so_far() {

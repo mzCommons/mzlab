@@ -127,7 +127,13 @@
     let t = 0; for (let i = 0; i < m.length; i++) t = norm === "max" ? Math.max(t, m[i]) : t + m[i];
     return t > 0 ? (norm === "max" ? 1 : 1000) / t : 1;
   }
-  const MIRINO = { normFactor, nearest, aim, aimAt, stillAimed, latest, lru, budget, trace, column, diffPeaks, diffTrace };
+  // the cell of a grid of the map (the whole one or a zoomed region) at (rt, m/z): its value, its lower m/z limit and its width; null outside
+  function cellOf(/** @type {any} */ R, /** @type {number} */ rt, /** @type {number} */ mz) {
+    if (!R) return null;
+    const i = Math.floor((rt - R.rt0) / (R.rt1 - R.rt0) * R.nrt), j = Math.floor((mz - R.mz0) / R.dmz);
+    return i >= 0 && i < R.nrt && j >= 0 && j < R.nmz ? { v: R.v[i * R.nmz + j], mz0: R.mz0 + j * R.dmz, dmz: R.dmz } : null;
+  }
+  const MIRINO = { normFactor, cellOf, nearest, aim, aimAt, stillAimed, latest, lru, budget, trace, column, diffPeaks, diffTrace };
   if (typeof window !== "undefined") window.MIRINO = MIRINO;
   if (typeof module !== "undefined") module.exports = MIRINO;
 })();

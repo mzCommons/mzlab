@@ -465,8 +465,8 @@ export function open(p, opener) {
     const zn = e[2] > 0 ? b.z / 2 : -b.z / 2, xn = e[0] > 0 ? b.x / 2 : -b.x / 2;
     const lab = (/** @type {string} */ txt, /** @type {number[]} */ q, /** @type {number} */ dx, /** @type {number} */ dy, /** @type {CanvasTextAlign} */ al) => { c.textAlign = al; c.fillStyle = strong; c.fillText(txt, q[0] + dx, q[1] + dy); };
     const inside = (/** @type {number[]} */ ts, /** @type {number} */ lo, /** @type {number} */ hi) => ts.filter(t => t >= lo && t <= hi);
-    floorAxis(c, inside(nice(rtAt(0), rtAt(g.nrt - 1), 6), rtAt(0), rtAt(g.nrt - 1)).map(t => { const x = px(iOf(t)); return { txt: String(+t.toFixed(2)), q: project(x, 0, zn), q2: project(x, 0, zn * 1.06) }; }), "RT (min)", project(0, 0, zn), project(0, 0, zn * 1.06), strong);
-    floorAxis(c, inside(nice(mzAt(0), mzAt(g.nmz - 1), 6), mzAt(0), mzAt(g.nmz - 1)).map(t => { const z = pz(jOf(t)); return { txt: hr ? String(+t.toFixed(t > 1000 ? 1 : 2)) : String(Math.round(t)), q: project(xn, 0, z), q2: project(xn * 1.06, 0, z) }; }), V.pda ? "nm" : "m/z", project(xn, 0, 0), project(xn * 1.06, 0, 0), strong);
+    floorAxis(c, inside(nice(rtAt(0), rtAt(g.nrt - 1), 6), rtAt(0), rtAt(g.nrt - 1)).map(t => { const x = px(iOf(t)); return { txt: String(t), q: project(x, 0, zn), q2: project(x, 0, zn * 1.06) }; }), "RT (min)", project(0, 0, zn), project(0, 0, zn * 1.06), strong);
+    floorAxis(c, inside(nice(mzAt(0), mzAt(g.nmz - 1), 6), mzAt(0), mzAt(g.nmz - 1)).map(t => { const z = pz(jOf(t)); return { txt: String(t), q: project(xn, 0, z), q2: project(xn * 1.06, 0, z) }; }), V.pda ? "nm" : "m/z", project(xn, 0, 0), project(xn * 1.06, 0, 0), strong);
     // the vertical axis, with the intensity of a few heights
     const cx = e[0] > 0 ? -b.x / 2 : b.x / 2, cz = e[2] > 0 ? -b.z / 2 : b.z / 2, top = 1;   // the axis runs up to the maximum, also when smoothing lowers the peaks
     const a0 = project(cx, 0, cz), a1 = project(cx, b.y * top, cz); c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke();
@@ -523,7 +523,7 @@ export function open(p, opener) {
     if (!V.cur || !V.g) { rd.textContent = ""; return; }
     const g = V.g, { i, j } = V.cur, v = V.raw[i * g.nmz + j], rt = rtAt(i), mz = mzAt(j);
     const cell = !hr && !V.pda && g.dmz >= 0.9 ? T("m3d.read.nom", { n: Math.round(g.mz0 + j * g.dmz + 0.2) }) : "";
-    rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmt(v)}` + ASSE.tag();
+    rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmtA(v)}` + ASSE.tag();
     const auto = [P.bg == null && prefs.bg ? T("m3d.auto.bg") : "", V.held ? T("m3d.auto.hold", { n: V.held }) : "", P.thr == null && V.auto != null ? T("m3d.auto.thr") : "", P.pal == null && palName() === "slate" ? T("m3d.auto.pal") : ""].filter(Boolean); rd.title = T("m3d.read.ref", { v: fmt(V.refv) }) + (auto.length ? " · " + T("m3d.read.auto", { l: auto.join(", ") }) : "");
     Q("ti").value = String(i); Q("tt").textContent = `RT ${rt.toFixed(2)}`;
     mini();

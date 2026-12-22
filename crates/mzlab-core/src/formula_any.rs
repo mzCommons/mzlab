@@ -1,6 +1,7 @@
 //! Formulas with elements outside the 14 of the small mass table of `elements` (`Zn(HCOO)(CH3CN)2`): the reading of the isotope pattern and of the mass of a
 //! formula, and the lenient element counts. A capitalised letter followed by a lowercase one is one element whenever the pair is in the nuclide table (`Fe`, `Co`, `Cu`, `Hg`);
-//! `CO`, `CH3OH`, `HCN` and `NO` (uppercase second letters) and lower-case spellings (`co` = C + O) read as before. The strict `parse_formula` keeps its reading.
+//! `CO`, `CH3OH`, `HCN` and `NO` (uppercase second letters) and lower-case spellings (`co` = C + O) read as before. The strict `parse_formula` refuses an element
+//! outside its table.
 
 pub mod grammar;
 
@@ -74,7 +75,15 @@ mod tests {
         // the strict reading (the Python one) is unchanged for the elements outside its table; Zn and Mn joined it (metal complexes of the catalogue)
         assert!(parse_formula("Fe").is_err());
         assert_eq!(parse_formula("Zn").unwrap()[0], ("Zn".to_string(), 1));
-        assert_eq!(parse_formula("Co").unwrap(), parse_formula("CO").unwrap());
+        // a real symbol outside its table is refused, never read as other elements: `Co` as C + O gave a wrong mass with no error
+        for f in ["Co", "C10H10Ni", "C12H28Sn", "CdCl2", "C63H88CoN14O14P"] {
+            assert_eq!(
+                parse_formula(f).unwrap_err().key,
+                "err.formula.element",
+                "{f}"
+            );
+        }
+        assert_eq!(parse_formula("co").unwrap(), parse_formula("CO").unwrap());
     }
 
     #[test]

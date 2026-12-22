@@ -62,7 +62,7 @@ window.MAPPA = (() => {
     const ro = FRAME.ro(cv, () => { if (mirOn(p)) { overlay(p); margins(p); } });
     // the margin plots follow their own box too: it changes without the map's (the panel grows by the XIC, a hidden canvas is shown)
     const roMargins = MAPMARGINI.watch([sp, xc], () => { if (mirOn(p)) margins(p); });
-    st(p).ro = p._ro = () => { ro(); roMargins(); };
+    const panelRo = p._ro; st(p).ro = p._ro = () => { panelRo?.(); ro(); roMargins(); };      // panelRo: the observers of pannelli.js; without it a closed map stays watched, and in memory
     const wrap = () => {
       if (!p._setMax || p._setMax._mz) return;
       const orig = p._setMax, f = (/** @type {boolean} */ on) => { orig(on); onMax(p, on); }; f._mz = true; p._setMax = f;
@@ -174,12 +174,12 @@ window.MAPPA = (() => {
     }
     ctx.putImageData(d, 0, 0); return off;
   }
+  // the cell of the zoomed region at (rt, m/z); null outside it or without a zoom
+  const cellAt = (/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) => p.zoom || p.zoomY ? MIRINO.cellOf(st(p).reg, rt, mz) : null;
   // value of the map at (rt, m/z): from the zoomed region when there is one, otherwise from the whole map
   function valueAt(/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) {
-    const s = st(p), a = p._a; if (!a || !a.mapv) return null;
-    const R = s.reg && p.zoom || s.reg && p.zoomY ? s.reg : null;
-    if (R) { const i = Math.floor((rt - R.rt0) / (R.rt1 - R.rt0) * R.nrt), j = Math.floor((mz - R.mz0) / R.dmz); if (i >= 0 && i < R.nrt && j >= 0 && j < R.nmz) return R.v[i * R.nmz + j]; }
-    return a.mapv(rt, mz);
+    const a = p._a; if (!a || !a.mapv) return null;
+    const c = cellAt(p, rt, mz); return c ? c.v : a.mapv(rt, mz);
   }
   const binDa = (/** @type {Pannello} */ p) => { const s = st(p), a = p._a; if (s.reg && (p.zoom || p.zoomY)) return s.reg.dmz; return a && a.dmz ? a.dmz : 1; };
 
@@ -516,7 +516,7 @@ window.MAPPA = (() => {
     });
     g.fillStyle = ecss("--ink"); g.textAlign = "left";
     const lo = xi.c - xi.tol, hi = xi.c + xi.tol;
-    g.fillText(xi.uv ? T(sg ? "mappa.uv.botDiff" : "mappa.uv.bot", { lo: lo.toFixed(1), hi: hi.toFixed(1), max: fmt(ymax) }) : prev ? `XIC · ${T("mappa.preview")}` : `XIC${sg ? " A − B" : ""} ${lo.toFixed(isHrF(a.f) ? 4 : 1)}–${hi.toFixed(isHrF(a.f) ? 4 : 1)} · max ${fmt(ymax)}${tic ? " · " + T("mappa.bot.tic") : ""}`, ml + 4, mt + 8);
+    g.fillText(xi.uv ? T(sg ? "mappa.uv.botDiff" : "mappa.uv.bot", { lo: lo.toFixed(1), hi: hi.toFixed(1), max: fmtA(ymax) }) : prev ? `XIC · ${T("mappa.preview")}` : `XIC${sg ? " A − B" : ""} ${lo.toFixed(isHrF(a.f) ? 4 : 1)}–${hi.toFixed(isHrF(a.f) ? 4 : 1)} · max ${fmtA(ymax)}${tic ? " · " + T("mappa.bot.tic") : ""}`, ml + 4, mt + 8);
     if (pt.rt >= a.x0 && pt.rt <= a.x1) { g.save(); MAPCURSORE.line(g, ecss, s, "rt"); g.beginPath(); g.moveTo(X(pt.rt) + .5, mt); g.lineTo(X(pt.rt) + .5, H - mb); g.stroke(); g.restore(); }
     liveSync(p);
   }
@@ -778,7 +778,7 @@ window.MAPPA = (() => {
   }
   // a finger gesture has just moved the map: the mouse events that follow it are not clicks or boxes
   const touched = (/** @type {Pannello} */ p) => Date.now() - (st(p).gestAt || 0) < 700;
-  const ptText = (/** @type {Record<string, any> | null} */ q) => q ? `RT ${q.rt.toFixed(2)} min · m/z ${q.mz.toFixed(3)}${q.v != null ? " · " + T("mappa.read.int") + " " + fmt(q.v) : ""}` : "";
+  const ptText = (/** @type {Record<string, any> | null} */ q) => q ? `RT ${q.rt.toFixed(2)} min · m/z ${q.mz.toFixed(3)}${q.v != null ? " · " + T("mappa.read.int") + " " + fmtA(q.v) : ""}` : "";
   function extract(/** @type {Record<string, any>} */ ad, /** @type {string} */ what) {
     const q = ad.pt(); if (!q) { nearMsg(T("mapnav.nopt")); return; }
     if (what !== "spec") { if (ad.p._a.pda) wlOpen(ad.p, +q.mz.toFixed(1), +q.mz.toFixed(1), ad.p._a.f.k); else xicDirect(q.mz, ad.p); }      // on the PDA map the vertical axis is the wavelength (nm)
@@ -1015,7 +1015,7 @@ window.MAPPA = (() => {
     }
   }
 
-  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
+  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, cellAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
 })();
 if (window.BARRA && BARRA.late) BARRA.late();
 

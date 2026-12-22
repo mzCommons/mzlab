@@ -30,6 +30,13 @@ try:
             pg.fill("#xic-mz", "C16H22O4+16"); wait_for_js(pg, "document.querySelector('#xic-rows .xr-sum').textContent.includes('295.159')")
             pg.fill("#xic-mz", "no-such-name+16"); wait_for_js(pg, "document.querySelector('#xic-rows .xr-sum .fail')")
         step("a formula with a shift gives the same m/z; an unknown name is refused", plain)
+        def catalogue_and_typo():
+            pg.fill("#xic-mz", "geosmin"); wait_for_js(pg, "document.querySelector('#xic-rows .xr-sum').textContent.includes('183.17')")
+            pg.fill("#xic-mz", "geosmim"); wait_for_js(pg, "[...document.querySelectorAll('#asksug li')].some(e => e.textContent.includes('geosmin'))")
+        step("a compound that only the catalogue has is read, and a typo suggests it", catalogue_and_typo)
+        def shared():
+            pg.fill("#xic-mz", "dimer"); wait_for_js(pg, "document.querySelector('#xic-rows .xr-sum').textContent.includes('more than one compound')")
+        step("a name shared by several compounds lists them, no silent choice", shared)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

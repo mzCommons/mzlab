@@ -3,6 +3,7 @@ comparison catch the differences they are meant to catch on synthetic files, and
 import base64
 import importlib.util
 import json
+import os
 import struct
 import sys
 import zlib
@@ -247,6 +248,10 @@ def _fake_cli(tmp_path, code, conversion):
                    f"item = {{'input': 'a.raw', 'output': str(out / 'x.mzML'), 'conversion': {conversion!r}}}\n"
                    "Path(a[a.index('--report') + 1]).write_text(json.dumps({'schema': 'convert/1', 'items': [item]}))\n"
                    f"sys.exit({code})\n")
+    if os.name == "nt":      # Windows starts no shell script; a .cmd passes the arguments and the exit code on
+        cmd = tmp_path / "cli.cmd"
+        cmd.write_text(f'@"{sys.executable}" "{cli}" %*\n@exit /b %errorlevel%\n')
+        return cmd
     sh = tmp_path / "cli"
     sh.write_text(f"#!/bin/sh\nexec {sys.executable} {cli} \"$@\"\n")
     sh.chmod(0o755)

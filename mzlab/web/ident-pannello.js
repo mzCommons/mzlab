@@ -11,6 +11,7 @@ import { toolsHtml, paintLoss, wireTools } from "./ident-specchio.js";
 import { assignHtml, wireAssign, isAssigned } from "./ident-assign.js";
 import { featureSpectrum } from "./ident-campagna.js";
 import { flagsRequest, flagsHtml } from "./ident-flags.js";
+import { mountTrend } from "./ident-trend.js";
 import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 import { EI_FRAG, eiQuery, eiFields, eiHeads, eiHint, eiLine, hasEi, riFor, riRow, wireRi } from "./ident-ei.js";
 
@@ -221,7 +222,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   const draw = () => {
     const on = libs.filter((/** @type {any} */ l) => isOn(l, q)), why = !q ? "bn.idn.goNoSpec" : !on.length ? "bn.idn.goNoLib" : "bn.idn.goTip";
     const ei = !!(q && q.ei), libTable = (ei ? riRow() + eiHint(libs) : chromRow()) + libsHtml(libs, q, on);
-    b.innerHTML = h`<div class="idn"><div class="idn-row muted" role="status"><span>${q ? (camp && (sp.title || q.title) ? (sp.title || q.title) + " · " : "") + specLine(q) : I18N.t("bn.idn.needMs2")}</span><span id="idn-pur-slot">${raw(CHK.pur)}</span>${raw(q ? h`<span class="tol" title="${ei ? I18N.t("bn.idn.ei.tolTip") : I18N.t("bn.idn.tolTip", { f: prof.hr ? "0.01" : "0.5" })}">± ${prof.v} ${prof.unit}</span>` : "")}</div>
+    b.innerHTML = h`<div class="idn"><div class="idn-row muted" role="status"><span>${q ? (camp && (sp.title || q.title) ? (sp.title || q.title) + " · " : "") + specLine(q) : I18N.t("bn.idn.needMs2")}</span><span id="idn-pur-slot">${raw(CHK.pur)}</span>${raw(q ? h`<span class="tol" title="${ei ? I18N.t("bn.idn.ei.tolTip") : I18N.t("bn.idn.tolTip", { f: prof.hr ? "0.01" : "0.5" })}">± ${prof.v} ${prof.unit}</span>` : "")}</div><div class="idn-row sm" id="idn-trend" hidden></div>
       <div class="idn-row"><button type="button" id="idn-go" aria-disabled="${String(why !== "bn.idn.goTip")}" title="${I18N.t(why)}">${I18N.t("bn.idn.search")}</button><span class="idn-mode" role="group" aria-label="${I18N.t("bn.idn.mode")}" ${raw(ei ? "hidden" : "")}>${raw([["exact", "bn.idn.mode.exact", "bn.idn.mode.exactTip"], ["analog", "bn.idn.mode.analog", "bn.idn.mode.analogTip"]].map(([k, lab, tip]) => h`<button type="button" data-mode="${k}" aria-pressed="${String(MODE.v === k)}" title="${I18N.t(tip)}">${I18N.t(lab)}</button>`).join(""))}</span><button type="button" id="idn-add" aria-expanded="${String(S.pop)}" aria-controls="idn-pop" aria-haspopup="menu" title="${I18N.t("bn.idn.addTip")}">${I18N.t("bn.idn.add")} ▾</button>
         <div class="idn-pop" id="idn-pop" role="menu" ${raw(S.pop ? "" : "hidden")}><span id="idn-menu"></span><button type="button" role="menuitem" id="idn-file">${I18N.t("bn.idn.loadFile")}</button><button type="button" role="menuitem" id="idn-dir">${I18N.t("bn.idn.loadDir")}</button></div>
         <input type="file" id="idn-fin" accept=".msp,.mgf,.msl,.json,.jsonl,.ndjson,.mzlib" multiple hidden><input type="file" id="idn-din" webkitdirectory multiple hidden></div>
@@ -241,7 +242,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")), S);
     b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
-    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp, q, mutedList());
+    drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp, q, mutedList()); mountTrend(b, q, prof);
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
   /** Reads what the engine knows (msp, mgf, json, mzlib); the rest of a folder is counted and listed with the reason, never dropped silently. */

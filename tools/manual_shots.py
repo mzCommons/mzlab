@@ -186,7 +186,7 @@ def main(names: list[str]) -> int:
         r = Run()
         try:
             with sync_playwright() as p:
-                pg = r.page(p, viewport=VIEW, flow_hidden=True)      # Flow stays hidden, as users see it
+                pg = r.page(p, viewport=VIEW, flow_hidden=True)      # storage untouched: the picture shows the default, as users see it
                 pg.add_style_tag(content=STILL)
                 SHOTS[name](pg)
                 print(f"{name}: ok", file=sys.stderr)

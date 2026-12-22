@@ -102,7 +102,7 @@ pub fn inclusion_expected_flagged(
     for p in products {
         let neutral = match p.ion_mz {
             Some(_) => 0.0,
-            None => elements::mass(&elements::parse_formula(&p.formula)?),
+            None => elements::mass(&mzlab_core::formula_any::parse_formula_any(&p.formula)?),
         };
         let own = p.ion_mz.map(|m| [m - neutral]);
         for shift in own.as_ref().map_or(shifts, |o| &o[..]) {

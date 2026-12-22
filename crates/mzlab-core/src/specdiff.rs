@@ -19,6 +19,8 @@ use std::collections::BTreeMap;
 pub struct DiffReq {
     level: u8,
     window: (f64, f64),
+    /// `sid=N`: the one scan of the window to subtract from (`Opts::only`); the background keeps all of its scans.
+    only: Option<usize>,
     precursor: Option<f64>,
     filt: Option<String>,
     bin: f64,
@@ -69,6 +71,7 @@ impl<R: ReadAt> Routes<R> {
         Ok(Some(DiffReq {
             level,
             window: (rt0.min(rt1), rt0.max(rt1)),
+            only: q.get("sid").and_then(|v| v.parse().ok()),
             precursor,
             filt: q.some("filt").map(String::from),
             bin: q.num("bin")?.unwrap_or(0.1),
@@ -190,7 +193,10 @@ fn background<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>, req: 
 
 /// The answer for `req`: `bg` = the routes of the background file (`None` = the file itself).
 pub fn spectrum_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>, req: &DiffReq) -> Result<Option<String>> {
-    let Some(m) = main.mean_window(req, req.window, req.filt.as_deref())? else { return Ok(None) };
+    let before = std::mem::replace(&mut main.msn.opts.only, req.only);
+    let m = main.mean_window(req, req.window, req.filt.as_deref());
+    main.msn.opts.only = before;
+    let Some(m) = m? else { return Ok(None) };
     if let Some((rule, mzoff)) = &req.rebin {
         return binned_diff(main, bg, req, m, (*rule, mzoff.as_deref()));
     }

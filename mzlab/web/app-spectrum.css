@@ -35,6 +35,7 @@
 .pnl.spec .hd.hd-tight>[data-ms2-setup]{flex-shrink:1;min-width:3ch}
 /* the title gives way too (ellipsis): app-side-panels.css keeps it whole on every other spectrum header */
 .pnl.spec .hd.hd-tight .ttl{flex-shrink:1}
+@media (pointer:coarse){.pnl.spec .hd.hd-tight>[data-ms2-setup]{min-width:44px}}   /* a finger: never under the 44 px floor of the headers; what is still too wide goes into «⋯» */
 /* «Identify in library» (spettro-ident.js): icon and word; the chip with the first answer is one short line that gives way before the controls */
 .pnl .hd .libid{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:22em;min-width:0}.pnl .hd .libid svg{width:14px;height:14px;flex:none}.pnl .hd.hd-ico .libid-l{display:none}
 .pnl .hd .libid[aria-disabled=true]{color:var(--muted)}
