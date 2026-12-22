@@ -634,7 +634,7 @@ jobs:
           cp -r parts/. site/static/
           tools/build_feat_wasm.sh site/static manifest
       - name: Record the .wasm modules in static/build.json (they are in place now)
-        run: python3 tools/build_site.py --build-json
+        run: python3 tools/build_site.py --build-json --packs
       # the desktop app refuses an update whose file differs from its manifest entry: check the published bytes, build.json included
       - name: The manifest matches the site, byte for byte
         run: |
