@@ -1,4 +1,29 @@
 {
+  "APP-INSTALLERS-E2E": {
+    "branch": "claude/installers-e2e-6938",
+    "created": 1797979699,
+    "expires": 1798008499,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/open.rs",
+      "crates/mzlab-desktop/src/quit_guard.rs",
+      "crates/mzlab-desktop/src/selfupdate.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/selfupdate_quit.rs",
+      "crates/mzlab-desktop/src/selfupdate_tests.rs",
+      "crates/mzlab-desktop/src/selfupdate_try.rs",
+      "crates/mzlab-desktop/src/smoke.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
+      "crates/mzlab-desktop/tests/store_check.py",
+      "docs/agenti/microsoft-store.md",
+      "docs/agenti/rust-desktop-selfupdate.md"
+    ],
+    "seen": 1797979699
+  },
   "EI-MASSBANK-RI": {
     "branch": "claude/massbank-retention-index",
     "checkout": "563708cca3984ee6a49de77b38364e73",
