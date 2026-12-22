@@ -598,6 +598,24 @@
     ],
     "seen": 1797949613
   },
+  "WASM-BUILD-LANES": {
+    "branch": "claude/wasm-build-lanes",
+    "created": 1797949944,
+    "expires": 1797964344,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-fast.md",
+      "tests/test_ci_pytest_aree.py",
+      "tests/test_guardie_regole.py",
+      "tests/test_wasm_lanes.py",
+      "tools/build_feat_wasm.sh",
+      "tools/build_lettori_wasm.sh",
+      "tools/wasm_lanes.py",
+      "tools/wasm_paralleli.sh"
+    ],
+    "seen": 1797949944
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
