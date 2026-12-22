@@ -397,3 +397,9 @@ fn the_area_of_a_standard_leaves_out_the_empty_scans() {
     assert!((num(s, &["area"]) - (2e5 * 3.0 + 2e6 * 6.0)).abs() < 1e3);
     assert!((num(s, &["fwhm"]) - 0.2).abs() < 1e-3);
 }
+
+#[test]
+fn a_reference_name_guarded_against_formulas_keeps_its_name() {
+    let ions = massacc::refs::from_csv("name,ion,rt\n'-d5 standard,300.1234,5\n").unwrap();
+    assert_eq!(ions[0].name, "-d5 standard");
+}

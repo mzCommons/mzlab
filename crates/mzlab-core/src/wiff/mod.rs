@@ -149,6 +149,8 @@ pub struct Experiment {
     pub range: Option<[f64; 2]>,
     /// Detection window (s) of a scheduled MRM experiment (sMRM), when the method says it is scheduled.
     pub window_s: Option<u32>,
+    /// Start and end (min) of the acquisition of each transition, when the sample says them (the instrument made the windows longer during the run).
+    pub acquired: Vec<[f64; 2]>,
     /// Polarity of the scans from the header (1 positive, -1 negative); `None` when the header does not say.
     pub polarity: Option<i8>,
 }

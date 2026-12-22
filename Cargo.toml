@@ -49,8 +49,10 @@ opt-level = 3
 opt-level = 3
 
 # Desktop app only (`cargo tauri build --features app -- --profile desktop`): speed over size; the .wasm builds keep `release`.
+# `panic`: the web view library catches the exceptions of macOS only in an unwinding build (`crates/mzlab-desktop/src/panic_exit.rs`).
 [profile.desktop]
 inherits = "release"
+panic = "unwind"
 opt-level = 3
 
 # The `mzlab-cli` binary for analysis (`cargo build --profile cli -p mzlab-cli`): speed over size; the .wasm builds keep `release`.

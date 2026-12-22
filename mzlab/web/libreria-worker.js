@@ -14,6 +14,14 @@
 
 const MAGIC = 0x4d5a4c31;                       // "MZL1"
 const pad8 = (/** @type {number} */ n) => (n + 7) & ~7;
+function libraryCatalogTitles(/** @type {{id:string,name?:string}[]} */ packages, /** @type {{tipo:string,file:string}[]} */ infos) {
+  // Presentation only. Keep the file stem in the engine and in saved evidence.
+  const titles = new Map();
+  for (const p of packages) {
+    if (typeof p.name === "string" && p.name.trim()) titles.set(p.id + ".mzlib", p.name.trim());
+  }
+  return infos.map(i => i.tipo === "pacchetto" && titles.has(i.file) ? { ...i, catalogName: titles.get(i.file) } : i);
+}
 function unpackIndex(/** @type {ArrayBuffer} */ buf) {
   const h = new Uint32Array(buf, 0, 4); if (h[0] !== MAGIC) throw Object.assign(new Error("invalid archive"), { key: "lib.err.archive" });
   const n = h[1], o1 = 16, o2 = o1 + n * 8, o3 = o2 + pad8(n * 4), o4 = o3 + pad8(n);
@@ -281,7 +289,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       return addLibraryWasm(w, file, reqId, meta); }
     throw needWasm();
   }
-  // an old MZL1 archive (top 100 peaks as Float32 pairs) becomes a .mzlib once; then the old files go
+  // an old MZL1 archive (top 100 peaks as Float32 pairs) becomes a .mzlib once; then the old files go. `rd` answers a view of its window: its bytes are copied, its `.buffer` is the whole window
   async function migrateOne(/** @type {any} */ w, /** @type {LibMsg} */ info) {
     const id = info.id, opfs = await probeOpfs(); let idx, meta, peaks, file = null;
     if (opfs) { idx = unpackIndex(await (await readFile(id + ".idx")).arrayBuffer()); meta = JSON.parse(await (await readFile(id + ".meta.json")).text()); file = await readFile(id + ".peaks"); peaks = file.size > 200e6 ? null : await file.arrayBuffer(); }
@@ -292,7 +300,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     try {
       imp = w.Importer.forSpectra(scratch.read, scratch.write);
       for (let i = 0; i < n; i++) {
-        const a = idx.off[i], b = idx.off[i + 1], f = new Float32Array(peaks ? peaks.slice(a * 8, b * 8) : /** @type {any} */ (rd)(a * 8, (b - a) * 8).buffer), mz = new Float64Array(b - a), it = new Float64Array(b - a);
+        const a = idx.off[i], b = idx.off[i + 1], f = new Float32Array(peaks ? peaks.slice(a * 8, b * 8) : /** @type {any} */ (rd)(a * 8, (b - a) * 8).slice().buffer), mz = new Float64Array(b - a), it = new Float64Array(b - a);
         for (let j = 0; j < b - a; j++) { mz[j] = f[2 * j]; it[j] = f[2 * j + 1]; }
         imp.addSpectrum(precAt[i], idx.pol[i], mz, it, JSON.stringify(meta[i] || []));
       }
@@ -367,7 +375,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     await migrateAll();
     let voci = /** @type {LibVoce[]} */ ([]), r = {};
     if (await wasm()) { try { voci = (await foldRefresh()).voci; } catch (e_) { const e = /** @type {Lanciato} */ (e_); r = { folderError: String(e && e.name || e) }; } }
-    return { ...r, libs: [...(await listLibraries()).map(i => (MIGFAIL.has(i.id) ? { ...i, legacyError: MIGFAIL.get(i.id) } : i)), ...FOLD.infos], voci, folder: { mode: FOLD.mode, name: foldName() }, opfs: await probeOpfs() };
+    return { ...r, libs: [...(await listLibraries()).map(i => (MIGFAIL.has(i.id) ? { ...i, legacyError: MIGFAIL.get(i.id) } : i)), ...libraryCatalogTitles(FOLD.cat?.libraries || [], FOLD.infos)], voci, folder: { mode: FOLD.mode, name: foldName() }, opfs: await probeOpfs() };
   }
   async function indexCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     const w = await wasm();

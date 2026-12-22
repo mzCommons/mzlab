@@ -59,7 +59,7 @@ impl Calibration {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Encoding {
-    /// 6 bytes: ion count (`u16`) and the m/z word.
+    /// 6 bytes: ion count (`u16` times a power of 4) and the m/z word.
     A,
     /// 8 bytes: intensity word (21-bit mantissa, 5-bit exponent) and the m/z word.
     D,
@@ -104,10 +104,29 @@ fn mz_d(u: u32) -> Result<f64> {
     Ok(f64::from(u & 0x07FF_FFFF) / f64::from(1u32 << 27) * pow2((u >> 27) as i32))
 }
 
+/// The largest power of 4 of an ion count that is read: a count of 32 bits. The runs seen reach 6; a count is written with a power only when it does not fit
+/// 15 bits.
+const POWER_MAX: u8 = 8;
+
+/// The power of 4 of the ion count of a 6-byte record: the low nibble of the byte whose high nibble is the exponent of the m/z.
+pub(super) fn power(r: &[u8]) -> u8 {
+    r[2] & 0x0F
+}
+
+/// The ion count of a 6-byte record.
+fn count(r: &[u8]) -> f64 {
+    f64::from(u16_at(r, 0)) * pow2(2 * i32::from(power(r)))
+}
+
+/// The sum of the ion counts of a scan of 6-byte records: the TIC of its index row (`scans::ready`).
+pub(super) fn sum_a(b: &[u8]) -> f64 {
+    b.chunks_exact(Encoding::A.width()).map(count).sum()
+}
+
 /// m/z of the 4 bytes of the encoding A (from byte 2): high nibble the exponent, then a normalised 24-bit mantissa.
 pub(super) fn mz_a(r: &[u8]) -> Result<f64> {
     let m = u32::from_le_bytes([r[3], r[4], r[5], 0]);
-    if r[2] & 0x0F != 0 || m & 0x80_0000 == 0 {
+    if m & 0x80_0000 == 0 {
         return Err(damage("m/z word of the 6-byte record"));
     }
     Ok(f64::from(m) * pow2(i32::from(r[2] >> 4) - 24))
@@ -117,11 +136,14 @@ pub(super) fn mz_a(r: &[u8]) -> Result<f64> {
 fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
     Ok(match c {
         Encoding::A => {
-            let n = u16_at(r, 0);
-            if n == 0 {
+            let n = count(r);
+            if n == 0.0 {
                 return Ok(None);
             }
-            Some((mz_a(r)?, f32::from(n)))
+            if power(r) > POWER_MAX {
+                return Err(damage("ion count of the 6-byte record"));
+            }
+            Some((mz_a(r)?, n as f32))
         }
         Encoding::D | Encoding::E => {
             let word = u32_at(r, 0);
@@ -141,7 +163,7 @@ fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
 /// Whether `point` would read record `r`: the same tests on its words, without the numbers (the check of a whole scan does no arithmetic).
 fn sound(c: Encoding, r: &[u8]) -> bool {
     match c {
-        Encoding::A => u16_at(r, 0) == 0 || (r[2] & 0x0F == 0 && r[5] & 0x80 != 0),
+        Encoding::A => u16_at(r, 0) == 0 || (power(r) <= POWER_MAX && r[5] & 0x80 != 0),
         Encoding::D | Encoding::E => {
             let word = u32_at(r, 0);
             word & 0x001F_FFFF == 0

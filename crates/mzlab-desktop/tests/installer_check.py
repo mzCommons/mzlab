@@ -23,11 +23,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from e2e_smoke import RESTORED, binary, write_lr  # noqa: E402
+from e2e_smoke import IDENT, RESTORED, binary, check_recent, write_lr  # noqa: E402
 from note_release import nomi  # noqa: E402
 
 REPO = "https://github.com/mzCommons/mzlab"
-IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
 FOREIGN = "OtherLab.Raw"          # the class of an invented program that owns .raw before mzLab comes
 CLASSES = r"Software\Classes"
@@ -186,6 +185,7 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         if any(abs(a - b) > 2 for a, b in zip(state.get("inner", (0, 0)), RESTORED)):
             fails.append(f"the window lost its size at the update: {state.get('inner')}, saved {list(RESTORED)}")
     fails += double_click(lr, home, report, timeout)
+    fails += check_recent(data_dir(home), [lr])
     uninstall(app)
     if app.exists():
         fails.append(f"the uninstall left {app}")

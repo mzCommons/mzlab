@@ -14,7 +14,7 @@ const SAME: f64 = 1e-5;
 
 /// Whether `isolated` is an isotope peak of the ion `mono`: up to `MAX_STEPS` neutrons, at the stated charge, else at 1 to 3. The window is 3 mDa (8 ppm for a
 /// heavier ion, at most 5 mDa): two hydrogens (2.0157) or a close neighbour are not an isotope.
-fn is_isotope(mono: f64, isolated: f64, charge: Option<i64>) -> bool {
+pub fn is_isotope(mono: f64, isolated: f64, charge: Option<i64>) -> bool {
     let tol = (isolated * 8e-6).clamp(3e-3, 5e-3);
     let one = charge.map(i64::abs).filter(|z| *z > 0);
     let charges = one.map_or(1..=3, |z| z..=z);
