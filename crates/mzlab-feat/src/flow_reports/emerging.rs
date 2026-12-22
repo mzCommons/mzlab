@@ -150,6 +150,7 @@ fn observation(h: &Hit, campaign: &str) -> Value {
         "mz",
         "evidence",
         "spectrum_ref",
+        "spectrum",
         "adduct",
         "isotope",
         "kendrick",
@@ -276,6 +277,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
                     "mz",
                     "aligned_rt_min",
                     "spectrum_ref",
+                    "spectrum",
                 ] {
                     target.set(k, h.mapping.get(k).cloned().unwrap_or(Value::Null));
                 }
@@ -343,6 +345,27 @@ fn run(states: [&str; 3], changes: &str, reverse: bool) -> Value {
                 "isomer" => m.set("alternatives", Value::Arr(vec![text("r2")])),
                 "method" => m.set("method_version", text("m2")),
                 "sensitivity" => m.set("sensitivity_version", text("s2")),
+                "ambiguous" => m.set("match", text("ambiguous")),
+                "drifting_blank" => {
+                    m.set("background", Value::Bool(true));
+                    m.set("drift", Value::Bool(true));
+                }
+                "linked" => {
+                    m.set("spectrum_ref", text("c:scan:7"));
+                    m.set(
+                        "spectrum",
+                        Obj::new()
+                            .n("precursor_mz", 301.)
+                            .put(
+                                "peaks",
+                                Value::Arr(vec![Value::Arr(vec![
+                                    Value::Num(125.),
+                                    Value::Num(80.),
+                                ])]),
+                            )
+                            .done(),
+                    );
+                }
                 "blank" => m.set("background", Value::Bool(true)),
                 "drift" => m.set("drift", Value::Bool(true)),
                 _ => (),
@@ -402,6 +425,8 @@ fn reject_ambiguous_or_incomparable_history() {
     for change in [
         "split",
         "merge",
+        "ambiguous",
+        "drifting_blank",
         "isomer",
         "method",
         "sensitivity",
@@ -417,8 +442,59 @@ fn reject_ambiguous_or_incomparable_history() {
         for track in array(&result, "tracks").unwrap() {
             assert_eq!(tag(track, "status"), "unassessable");
             assert_eq!(track.get("carry_decision"), Some(&Value::Bool(false)));
-            assert!(!array(track, "flags").unwrap().is_empty());
+            let flags = array(track, "flags").unwrap();
+            let reason = match change {
+                "split" => "split_or_multiple",
+                "isomer" | "ambiguous" => "ambiguous_mapping",
+                "method" => "method_change",
+                "sensitivity" => "sensitivity_change",
+                "blank" | "drifting_blank" => "background",
+                "new_channel" => "unassessable_channel",
+                _ => change,
+            };
+            assert!(flags.contains(&text(reason)), "{change}: {flags:?}");
+            assert_eq!(track.get("first_detected"), Some(&Value::Null));
         }
         assert!(array(&result, "review_candidates").unwrap().is_empty());
     }
+}
+
+#[test]
+fn drifting_blank_keeps_both_warnings() {
+    let v = run(["detected"; 3], "drifting_blank", false);
+    let t = &array(&v, "tracks").unwrap()[0];
+    assert_eq!(
+        array(t, "flags").unwrap(),
+        &[text("background"), text("drift")]
+    );
+}
+
+#[test]
+fn alternatives_survive_even_when_no_decision_can_transfer() {
+    for case in ["isomer", "ambiguous"] {
+        let v = run(["detected"; 3], case, true);
+        let t = &array(&v, "tracks").unwrap()[0];
+        let last = &array(t, "observations").unwrap()[2];
+        if case == "isomer" {
+            assert_eq!(array(last, "alternatives").unwrap(), &[text("r2")]);
+        } else {
+            assert_eq!(tag(last, "match"), "ambiguous");
+        }
+    }
+}
+
+#[test]
+fn reacquisition_preserves_supplied_spectrum_and_source() {
+    let v = run(["detected", "absent", "detected"], "linked", true);
+    let t = &array(&v, "tracks").unwrap()[0];
+    let last = &array(t, "observations").unwrap()[2];
+    let target = &array(&v, "review_candidates").unwrap()[0];
+    assert_eq!(tag(target, "file_uid"), "c");
+    assert_eq!(tag(target, "spectrum_ref"), "c:scan:7");
+    assert_eq!(target.get("spectrum"), last.get("spectrum"));
+    let spectrum = target.get("spectrum").unwrap();
+    assert_eq!(
+        array(spectrum, "peaks").unwrap(),
+        &[Value::Arr(vec![Value::Num(125.), Value::Num(80.)])]
+    );
 }
