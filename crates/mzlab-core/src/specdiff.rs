@@ -321,7 +321,9 @@ fn strongest(mz: &[f64], y: &[f64]) -> BTreeMap<i64, (f64, f64)> {
 /// Low resolution: a line of the sample and one of the reference on the same nominal mass cancel; the m/z kept is that of the stronger one.
 fn subtract_unit(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let (a, b) = (strongest(mz, y), strongest(rmz, ry));
-    let cells: std::collections::BTreeSet<i64> = a.keys().chain(b.keys()).copied().collect();
+    let mut cells: Vec<i64> = a.keys().chain(b.keys()).copied().collect();
+    crate::sortc::slice_ord(&mut cells);
+    cells.dedup();
     let (mut om, mut oy) = (vec![], vec![]);
     for c in cells {
         let (ma, ya) = a.get(&c).copied().unzip();
