@@ -14,32 +14,40 @@ Each code covers the TIC and an individual scan **before the final index is read
 
 Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIEX .dam is a method and takes **–**. The table covers the union of build features in `crates/mzlab-lettori/src/lib.rs`. Desktop **R** describes the native sample route only. Any reader that hands over plain mzML instead uses **T**. The codes apply after a format has been recognised and its reader has opened. MGF is a spectral library input (`ident-catalogo.js`), outside the acquisition registry.
 
-| Reader ID | Family | Web | Desktop | Input and limits |
-|---|---|---|---|---|
-| thermo-raw | thermo | H | H | Thermo .raw file. Do not select this route from a Waters folder name. |
-| thermo-meth | thermo | – | – | .meth instrument method, no spectra. |
-| sciex-wiff | sciex | N | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. |
-| agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. |
-| bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. |
-| bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. |
-| bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). |
-| bruker-flex | brukerflex | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. |
-| waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. |
-| shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. |
-| andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. |
-| mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. |
-| mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. |
-| mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. |
-| mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. |
-| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
-| mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. |
-| mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. |
-| mzdata | mzxml | N | R | .mzData or .xml with an mzData root. |
-| mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. |
-| mz5 | hdf5 | N | R | .mz5 HDF5 tables. |
-| mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. |
+Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes `crates/mzlab-core/src`. A fixture exercises the reader or its rejection path. It does not certify early delivery on either platform. For ordinary mzML see `tests/test_mzml_first.py`.
+
+| Reader ID | Family | Web | Desktop | Input and limits | Fixture |
+|---|---|---|---|---|---|
+| thermo-raw | thermo | H | H | Thermo .raw file. Do not select this route from a Waters folder name. | `thermo_parent_lookup.rs` |
+| thermo-meth | thermo | – | – | .meth instrument method, no spectra. | `core/methreader_tests.rs` |
+| sciex-wiff | sciex | N | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. | `sciex_isolation.rs` |
+| agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. | `external_parity_agilent.rs` |
+| bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. | `bruker_without_tic.rs` |
+| bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
+| bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
+| bruker-flex | brukerflex | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
+| waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
+| shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
+| andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
+| mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
+| mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
+| mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |
+| mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. | `open_gz.rs` |
+| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. | `open_gz.rs` |
+| mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. | `open_wrapped.rs` |
+| mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
+| mzdata | mzxml | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
+| mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
+| mz5 | hdf5 | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
+| mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
 Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+
+## Reading a row
+
+- Random access before completion is possible on H and R. N and T cannot seek to another scan through the preview packet. Keep the requested scan for the finished index. Only H can return a verified linked product before completion. A missing product stays missing.
+- In the mzXML fixture, compare survey times and totals with the generated spectra, then request scans out of order including a repeated time and a different polarity. A second index lookup reads no bytes. Each click reads only its scan. Run `cargo test -p mzlab-lettori --no-default-features --features aperti --test open_mzxml_reads -- --nocapture` for byte counts with and without declared totals.
+- These checks measure reader calls within one open session. They do not measure a warm application restart. Paused browser and desktop delivery for each fixture, cancellation latency, peak worker memory and end-to-end cold and warm timings remain unverified by this matrix.
 
 ## Routing evidence
 

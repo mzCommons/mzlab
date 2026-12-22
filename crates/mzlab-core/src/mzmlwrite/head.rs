@@ -31,6 +31,17 @@ pub(super) fn totals(sp: &Spectrum, extra: &SpectrumExtra) -> (f64, Option<(f64,
     )
 }
 
+/// How many points the spectrum is written with: those of its frame (`SpectrumExtra::frame`) when it has one.
+#[cfg(feature = "mobility")]
+pub(super) fn points(sp: &Spectrum, extra: &SpectrumExtra) -> usize {
+    super::frame::of(sp, extra).map_or(sp.mz.len(), |f| f.mz.len())
+}
+
+#[cfg(not(feature = "mobility"))]
+pub(super) fn points(sp: &Spectrum, _: &SpectrumExtra) -> usize {
+    sp.mz.len()
+}
+
 /// Room for the header of `sp`: the fixed elements, the filter and about 130 bytes for each parameter the reader gave.
 fn head_capacity(sp: &Spectrum, extra: &SpectrumExtra) -> usize {
     #[cfg(feature = "precursori")]
@@ -109,7 +120,7 @@ pub(crate) fn spectrum_head_into(
     s.push_str("<spectrum index=\"");
     let _ = write!(s, "{index}\" id=\"");
     esc_into(s, &sp.id);
-    let _ = write!(s, "\" defaultArrayLength=\"{}\">", sp.mz.len());
+    let _ = write!(s, "\" defaultArrayLength=\"{}\">", points(sp, extra));
     // level 0: the file does not say it, so no level is written; a userParam says so to the reader of the mzML
     if sp.level > 0 {
         cv_into(s, "MS:1000511", "ms level", sp.level);

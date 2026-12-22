@@ -221,6 +221,43 @@ fn a_transition_duplicated_in_the_method_stays_as_the_scans() {
     );
 }
 
+/// The same transition in two time windows of the method has one energy: both rows say it.
+#[test]
+fn a_transition_listed_twice_alike_takes_what_both_rows_say() {
+    let m = r#"{"ms":{"periods":[{"experiments":[{"transitions":[
+{"q1":300,"q3":100,"ce_eV":10,"polarity":"positive"},
+{"q1":300,"q3":100,"ce_eV":10,"polarity":"positive"}]}]}]}}"#;
+    let mut l = fake_with(TSQ_FILTER, 1, m);
+    assert_eq!(
+        l.chromatograms(0).unwrap()[0].id,
+        "SRM SIC Q1=300 Q3=100 ce=10 polarity=positive"
+    );
+}
+
+/// Transitions 0.001 apart, both in the method: each takes the energy of its own row.
+#[test]
+fn close_transitions_take_their_own_row() {
+    let m = r#"{"ms":{"periods":[{"experiments":[{"transitions":[
+{"q1":300,"q3":100,"ce_eV":10,"polarity":"positive"},
+{"q1":300,"q3":100.001,"ce_eV":40,"polarity":"positive"}]}]}]}}"#;
+    let mut l = shifted(TSQ_FILTER, 1, m, 0.001);
+    let ids: Vec<String> = l
+        .chromatograms(0)
+        .unwrap()
+        .into_iter()
+        .map(|c| c.id)
+        .collect();
+    assert!(ids.contains(&"SRM SIC Q1=300 Q3=100 ce=10 polarity=positive".to_string()));
+    assert!(ids.contains(&"SRM SIC Q1=300 Q3=100.001 ce=40 polarity=positive".to_string()));
+}
+
+#[test]
+fn a_q1_held_in_single_precision_prints_as_written() {
+    assert_eq!(as_written(f64::from(123.456_f32)), 123.456);
+    assert_eq!(as_written(123.456), 123.456);
+    assert_eq!(as_written(300.0), 300.0);
+}
+
 #[test]
 fn crm_counts_as_srm() {
     let mut l = fake("+ c ESI CRM ms2 300.0@cid25.0 [100.0-100.0]");

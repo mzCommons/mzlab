@@ -39,7 +39,7 @@ pub(super) fn write_figures(
     let mut rows = Vec::new();
     for (i, (file, sample, svg)) in figs.iter().enumerate() {
         let path = figure_path(base, i, figs.len());
-        std::fs::write(&path, svg).map_err(|e| {
+        crate::emit::write_whole(&path, svg.as_bytes()).map_err(|e| {
             Outcome::fail_error(
                 &Error::new("err.cli.out")
                     .with("path", path.display())

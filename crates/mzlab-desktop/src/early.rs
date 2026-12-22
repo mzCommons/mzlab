@@ -37,7 +37,7 @@ pub(crate) fn pause() {
 enum Which {
     K(usize),
     Rt(f64),
-    Child(usize),
+    Child(usize, Option<usize>),
 }
 
 struct Ask {
@@ -79,7 +79,8 @@ impl Source {
             let pick = match which {
                 Which::K(k) => RawWhich::K(k),
                 Which::Rt(t) => RawWhich::Rt(t),
-                Which::Child(p) => return Ok(w.child(p).unwrap_or_default()),
+                Which::Child(p, None) => return Ok(w.child(p).unwrap_or_default()),
+                Which::Child(p, Some(k)) => return Ok(w.child_at(p, k).unwrap_or_default()),
             };
             if let Some(b) = w.scan(pick) {
                 return Ok(b);
@@ -94,7 +95,7 @@ impl Source {
             Which::K(k) => k,
             Which::Rt(rt) => early_scan::nearest(l.index(nat.c)?, rt)
                 .ok_or_else(|| Error::new("err.scan.outside"))?,
-            Which::Child(_) => return Ok(Vec::new()),
+            Which::Child(..) => return Ok(Vec::new()),
         };
         early_scan::bytes(&mut **l, nat.c, k)
     }
@@ -173,7 +174,7 @@ impl Early {
 }
 
 impl State {
-    /// `{name, parent}` returns no bytes when no child is verified. `natscan {name, k}` or `{name, rt}` (neither: the first scan of the provisional TIC): the bytes of `early_scan::bytes`.
+    /// `{name, parent}` (its first MS2) and `{name, parent, k}` return no bytes when no child is verified. `natscan {name, k}` or `{name, rt}` (neither: the first scan of the provisional TIC): the bytes of `early_scan::bytes`.
     pub(crate) fn nat_scan(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
         let nat = self
@@ -185,7 +186,7 @@ impl State {
             .ok_or_else(|| Error::new("err.session.fileNotFound").with("name", name))?;
         let which = if let Some(parent) = p.get("parent") {
             match parent.as_u64().and_then(|v| usize::try_from(v).ok()) {
-                Some(k) => Which::Child(k),
+                Some(v) => Which::Child(v, p["k"].as_u64().map(|k| k as usize)),
                 None => return Ok(Answer::Bytes(Vec::new())),
             }
         } else {

@@ -73,7 +73,28 @@ impl Drop for Staging {
     }
 }
 
-/// Unpacks `Mac.app.tar.gz` into `dest`, dropping the top folder (`mzLab.app/`), so `dest` is the bundle root. Entries that leave `dest` are refused.
+/// The archive holds an entry an update never has: it is not installed by any route (the updater plugin would unpack it with no such check).
+#[derive(Debug)]
+struct Refused(String);
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "update archive refused: {}", self.0)
+    }
+}
+
+impl std::error::Error for Refused {}
+
+fn refuse(why: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, Refused(why))
+}
+
+fn refused(e: &io::Error) -> bool {
+    e.get_ref().is_some_and(|x| x.is::<Refused>())
+}
+
+/// Unpacks `Mac.app.tar.gz` into `dest`, dropping the top folder (`mzLab.app/`), so `dest` is the bundle root. Only folders and plain files whose path stays in
+/// `dest` are taken: the bundle holds nothing else, and a link would send the entries after it elsewhere on the disk.
 pub fn unpack(bytes: &[u8], dest: &Path) -> io::Result<()> {
     let gz = flate2::read::GzDecoder::new(bytes);
     let mut ar = tar::Archive::new(gz);
@@ -85,12 +106,20 @@ pub fn unpack(bytes: &[u8], dest: &Path) -> io::Result<()> {
             match c {
                 Component::Normal(n) => rel.push(n),
                 _ => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "unsafe path in the archive",
-                    ))
+                    return Err(refuse(format!(
+                        "the path {} leaves the app",
+                        path.display()
+                    )))
                 }
             }
+        }
+        let kind = entry.header().entry_type();
+        // a file with holes is a plain file too: the archiver may store it in the sparse form
+        if !(kind.is_file() || kind.is_gnu_sparse() || kind.is_dir()) {
+            return Err(refuse(format!(
+                "{} is neither a file nor a folder ({kind:?})",
+                path.display()
+            )));
         }
         if rel.as_os_str().is_empty() {
             continue;
@@ -206,21 +235,23 @@ pub fn install(unit: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Res
     Ok(())
 }
 
-/// `install` with its notes and failure written to the update log in `dir`; `false` = nothing was swapped, the plugin's install follows.
-pub fn try_install(dir: &Path, unit: &Path, bytes: &[u8]) -> bool {
+/// `install` with its notes and failure written to the update log in `dir`; `Ok(false)` = nothing was swapped, the plugin's install follows. `Err` = the archive
+/// was refused: nothing was swapped and nothing may install it.
+pub fn try_install(dir: &Path, unit: &Path, bytes: &[u8]) -> Result<bool, String> {
     if !is_bundle(unit) {
-        return false;
+        return Ok(false);
     }
     match install(unit, bytes, &mut |l| {
         crate::selfupdate::log(dir, &format!("mac install: {l}"))
     }) {
-        Ok(()) => true,
+        Ok(()) => Ok(true),
+        Err(e) if refused(&e) => Err(e.to_string()),
         Err(e) => {
             crate::selfupdate::log(
                 dir,
                 &format!("mac install in place failed ({e}): the updater plugin installs"),
             );
-            false
+            Ok(false)
         }
     }
 }

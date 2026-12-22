@@ -9,7 +9,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, write_value, Out, Value};
 use mzlab_ops::flowpkg::{self, Package, Part, Role};
 
-use super::features::{decisions_of, samples_of};
+use super::features::{decisions_of, samples_of, set_aside};
 use super::Entry;
 use crate::emit::write_whole;
 use crate::{extract, Outcome};
@@ -24,7 +24,8 @@ usage: mzlab-cli flow save RUNDIR --out FILE.flowpkg [--samples FILE.json] [--dr
   --dry-run    list what the package would hold, write nothing
   --json       flowpkg-info/1: every member with its size and SHA-256, the decisions held, the inputs of the run
 inside: the plan, the record, the report, the samples, every table and output the record names, and the attribution table (attrib/1) of the final
-table and of each table with decisions (TABLE.attrib.json, written by `table attrib`) or identities (TABLE.identities.json). Raw files, their
+table and of each table with decisions (TABLE.attrib.json, written by `table attrib`) or identities (TABLE.identities.json), and the tags
+of the rows (TABLE.tags.json, written by `table tag`). Raw files, their
 indexes and the peaks of each file are not inside: the package keeps the name and SHA-256 of the raw files. The same folder gives the same bytes.
 exit: 0 done; 2 usage; 3 a file of the run changed after the run or is not valid; 4 RUNDIR or a needed file is missing; 6 the package exists (no --force) or cannot be written
 
@@ -115,7 +116,12 @@ fn samples(dir: &Path, given: Option<&Path>, prov: &Value) -> Result<Option<Vec<
 }
 
 /// The `attrib/1` of a table, built by the engine from the decisions and the identities kept beside it.
-fn attribution(dir: &Path, table: &Part, samples: Option<&[u8]>) -> Result<Part> {
+fn attribution(
+    dir: &Path,
+    table: &Part,
+    samples: Option<&[u8]>,
+    notes: &mut Vec<String>,
+) -> Result<Part> {
     let at = dir.join(&table.name);
     let text = |b: Vec<u8>| String::from_utf8(b).map_err(|_| Error::new("err.attrib.read"));
     let decisions = optional(&at.with_extension("attrib.json"))?.map_or(Ok(String::new()), text)?;
@@ -136,6 +142,13 @@ fn attribution(dir: &Path, table: &Part, samples: Option<&[u8]>) -> Result<Part>
         &samples,
         &req.0,
     )?;
+    let aside = set_aside(&doc);
+    if aside > 0 {
+        notes.push(format!(
+            "left out: {aside} decision(s) of {}, made on another evidence of their rows",
+            table.name
+        ));
+    }
     let stem = table.name.trim_end_matches(".mzfeat");
     Ok(part(
         Role::Attrib,
@@ -173,7 +186,8 @@ fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> 
         if sha256_hex(&bytes) != field(e, "sha256") {
             return Err(Error::new("err.pack.flowChanged").with("path", at.display()));
         }
-        let role = if kind == "table" {
+        // `tp.filter` calls its JSON marks a table, and the table of `tp.link` has the kind `tp`: what opens as a feature table is told by its extension
+        let role = if matches!(kind, "table" | "tp") && name.ends_with(".mzfeat") {
             let marked = key.split('.').next() == plan_doc.get("final_table").and_then(Value::str);
             if marked || !matches!(last, Some((_, true))) {
                 last = Some((parts.len(), marked));
@@ -194,9 +208,16 @@ fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> 
         .iter()
         .enumerate()
         .filter(|(i, t)| t.role == Role::Table && shown(*i, t))
-        .map(|(_, t)| attribution(dir, t, samples.as_deref()))
+        .map(|(_, t)| attribution(dir, t, samples.as_deref(), &mut notes))
         .collect();
-    parts.extend(documents?);
+    let mut beside = documents?;
+    for t in parts.iter().filter(|t| t.role == Role::Table) {
+        if let Some(b) = optional(&dir.join(&t.name).with_extension("tags.json"))? {
+            let stem = t.name.trim_end_matches(".mzfeat");
+            beside.push(part(Role::Tags, &format!("{stem}.json"), b));
+        }
+    }
+    parts.extend(beside);
     match samples {
         Some(b) => parts.push(part(Role::Samples, "", b)),
         None => notes.push("no samples/1 of the run found: give it with --samples".into()),
@@ -282,6 +303,11 @@ fn save(args: Vec<String>) -> Outcome {
 fn folder(got: &Package) -> Result<Vec<(String, Vec<u8>)>> {
     let mut out = Vec::new();
     for p in &got.parts {
+        if p.role == Role::Tags {
+            let stem = p.name.trim_end_matches(".json");
+            out.push((format!("{stem}.tags.json"), p.bytes.clone()));
+            continue;
+        }
         if p.role != Role::Attrib {
             let path = p.path();
             let name = path.rsplit('/').next().unwrap_or(&path);

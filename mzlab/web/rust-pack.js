@@ -4,6 +4,7 @@
 // A sync handle can only be opened with `await`, and the module calls back synchronously: every file and part is opened before the call, so one call serves up to MAX_OPEN of them
 // (a larger campaign uses the app or the command line, or a larger part size). A failure is thrown as the JSON string `{error_key, params}` of the module.
 
+import { replaceFile } from "./archivio.js";
 import { load } from "./rust-msngrafo.js";
 
 export const MAX_OPEN = 1024;
@@ -43,17 +44,6 @@ async function folderOf(root, path, made) {
     }
   }
   return { d, name };
-}
-
-/** Moves the file `tmp` of `d` to `name` (an older file of that name is replaced); a sync handle on either must be closed. @param {any} d @param {string} tmp @param {string} name */
-async function place(d, tmp, name) {
-  const fh = await d.getFileHandle(tmp);
-  await d.removeEntry(name).catch(() => {});
-  if (typeof fh.move === "function") { await fh.move(d, name); return; }
-  const bytes = new Uint8Array(await (await fh.getFile()).arrayBuffer());
-  const h = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle();
-  try { h.truncate(0); writeAll(h, bytes, 0); h.flush(); } finally { h.close(); }
-  await d.removeEntry(tmp);
 }
 
 /** The names `NAME.partNNNN` and `NAME.pack.json` already in `dir`, sorted. @param {any} dir @param {string} name */
@@ -124,8 +114,8 @@ export async function packFiles({ files, dir, name = "pack", partSize = 25e6, dr
     // the manifest is written first under its temporary name (a full disk shows before an older part is replaced), then the parts and the manifest are moved into place
     const mh = await (await dir.getFileHandle(manifestTmp, { create: true })).createSyncAccessHandle();
     try { mh.truncate(0); writeAll(mh, new TextEncoder().encode(manifest), 0); mh.flush(); } finally { mh.close(); }
-    for (const n of names) await place(dir, tmpOf(n), n);
-    await place(dir, manifestTmp, manifestName);
+    for (const n of names) await replaceFile(dir, tmpOf(n), n);
+    await replaceFile(dir, manifestTmp, manifestName);
     for (const o of old) if (o !== manifestName && !names.includes(o)) await dir.removeEntry(o).catch(() => {});   // parts of an older, longer pack
     return { manifest, doc: mod.pack_doc(manifest) };
   } catch (e) {
@@ -183,7 +173,7 @@ export async function unpackPack({ manifest, dir, out, force = false, dryRun = f
     // the temporary files are moved into place (or dropped) once the module has decided about each of them
     for (const v of ready.values()) {
       closeAll([v.ah]);   // a file the module never began (its parts are lost) still holds its handle, and an open file cannot be removed
-      if (v.keep) await place(v.d, v.tmp, v.name);
+      if (v.keep) await replaceFile(v.d, v.tmp, v.name);
       else await v.d.removeEntry(v.tmp).catch(() => {});
     }
     ready.clear();

@@ -46,6 +46,10 @@ fn main() {
     );
     w("bruker/synt.d/analysis.tdf", common_sqlite::minimal_tdf(3));
     w("bruker/synt.d/analysis.tdf_bin", common_sqlite::block2());
+    // a PASEF cycle with the constants of the mobility ramp
+    let (tdf, bin) = common_sqlite::pasef::folder_mobility(1, 400, 200, 2);
+    w("bruker_mobility/ramp.d/analysis.tdf", tdf);
+    w("bruker_mobility/ramp.d/analysis.tdf_bin", bin);
     // five frames, the copy of `tdf_bin` cut inside the fourth block: three spectra read, two counted as missing
     let b = common_sqlite::block2();
     let n = b.len() as i64;
@@ -71,12 +75,7 @@ fn main() {
         "bruker_baf/invented.d/Calibrator.ami",
         common_baf::tof10(c, 0.0, None),
     );
-    // a flex sample: MS (one big endian, one with the high-precision correction) and LIFT spectra
-    for shot in common_flex::plate() {
-        for (name, bytes) in shot.files("bruker_flex/invented") {
-            w(&name, bytes);
-        }
-    }
+    whole_folders(&w);
     // a numpress mzML with its terms in param groups, and the mzML the native reader writes from it (the module must write the same bytes)
     let grouped = common::np_groups::twins(mzlab_core::numpress::Np::Slof, true).1;
     let mut l = common::open(grouped.clone());
@@ -94,4 +93,14 @@ fn main() {
         "andi/synt.cdf",
         common::andi::andi_ms(&common::andi::FLAT_RUN),
     );
+}
+
+/// The samples their writer gives as a list of files.
+fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
+    // a flex sample: MS (one big endian, one with the high-precision correction) and LIFT spectra
+    for shot in common_flex::plate() {
+        for (name, bytes) in shot.files("bruker_flex/invented") {
+            w(&name, bytes);
+        }
+    }
 }

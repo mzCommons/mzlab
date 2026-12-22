@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{Facts, Group, Options, Skipped};
-use mzlab_core::flow::batch::{Batch, Lost, Pass};
+use mzlab_core::flow::batch::{Batch, Lost, Pass, Problem};
 use mzlab_core::flow::{Plan, Room, Run};
 use mzlab_core::step::Step;
 
@@ -39,7 +39,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --json           the flowbatch/1 document on stdout; without it, one line per group and one per file that failed
 
 A file whose job fails (an unreadable or corrupt file) is named with its step and the key of the error, and the group goes on without it: state `partial`, with
-the table of the other files. Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
+the table of the other files. It is `partial` too, with its table, when only the search of --tp fails (a molecule absent from the files). Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
 are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns. Cancel is --max-runtime or Ctrl-C: the jobs that
 run finish, no new one starts, the memory is freed and the next run resumes.
 exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 5 --tp molecule not usable, 6 cannot write, 9 time limit";
@@ -53,12 +53,16 @@ struct Args {
     workers: usize,
     budget_mb: Option<f64>,
     max_runtime: Option<f64>,
+    /// The clock of `--max-runtime` and its time at the start of the command: reading what the files hold counts too.
+    clock: limit::Clock,
+    start: f64,
     fresh: bool,
     dry: bool,
     json: bool,
 }
 
 fn args_of(args: Vec<String>) -> Result<Args, String> {
+    let clock = limit::wall();
     let mut a = Args {
         files: vec![],
         sample: None,
@@ -71,6 +75,8 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         workers: crate::flow::live::default_workers(),
         budget_mb: None,
         max_runtime: None,
+        start: clock(),
+        clock,
         fresh: false,
         dry: false,
         json: false,
@@ -132,16 +138,14 @@ struct Ctx<'a> {
     out: PathBuf,
     facts: Vec<(PathBuf, Facts)>,
     libs: Vec<(String, PathBuf)>,
-    start: f64,
-    clock: limit::Clock,
 }
 
 impl Ctx<'_> {
     /// The limit for the next run: what is left of `--max-runtime`.
     fn limit(&self) -> Option<Limit> {
         let total = self.a.max_runtime?;
-        let left = total - ((self.clock)() - self.start);
-        Some(Limit::new(left.max(0.000_001), self.clock.clone()))
+        let left = total - ((self.a.clock)() - self.a.start);
+        Some(Limit::new(left.max(0.000_001), self.a.clock.clone()))
     }
 
     fn found(&self, dir: &Path, names: &[String]) -> HashMap<String, PathBuf> {
@@ -217,8 +221,12 @@ fn pass_of(g: &Group, run: &Run) -> Pass {
             error_key: key.clone(),
         }));
         if p.lost.len() == before {
-            p.whole
-                .get_or_insert((a.instance.clone(), e.error_key.clone()));
+            let problem = Problem {
+                instance: a.instance.clone(),
+                error_key: e.error_key.clone(),
+                params: e.params.clone(),
+            };
+            p.failed(g, problem);
         }
     }
     p
@@ -290,17 +298,16 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
     };
-    let clock = limit::wall();
-    let start = clock();
     let ctx = Ctx {
         out: a.out.clone().unwrap_or_default(),
         a: &a,
         facts,
         libs,
-        start,
-        clock,
     };
-    let late = |c: &Ctx| c.a.max_runtime.is_some_and(|t| (c.clock)() - c.start >= t);
+    let late = |c: &Ctx| {
+        c.a.max_runtime
+            .is_some_and(|t| (c.a.clock)() - c.a.start >= t)
+    };
     for k in 0..batch.auto.groups.len() {
         match () {
             () if a.dry => break,

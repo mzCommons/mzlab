@@ -1,7 +1,7 @@
 """Step of e2e_shim.py: the first window on a maker's file. While the index of a picked sample (a synthetic full-scan .wiff pair) is still being built (an engine of its own, whose index
-build waits after the provisional TIC: MZLAB_SERVE_INDEX_PAUSE_MS), the page shows under the provisional TIC the scan at its apex, read straight from
-the file (`natscan`, early.rs), and a click on the TIC shows the scan there; when the index arrives the linked spectrum is at the time clicked and the
-early box is gone. The browser reaches the engine directly (no route handler: one would answer a request at a time and hold `natscan` behind `lr_index`)."""
+build waits after the provisional TIC: MZLAB_SERVE_INDEX_PAUSE_MS), the page shows the TIC and, in the linked spectrum panel under it, the scan at its
+apex, read straight from the file (`natscan`, early.rs); a click on the TIC shows the scan there. When the index arrives the same two panels stay, on the
+scan clicked, and only their tools change. The browser reaches the engine directly (no route handler: one would answer a request at a time and hold `natscan` behind `lr_index`)."""
 import json, math, os, subprocess, tempfile
 from pathlib import Path
 
@@ -26,11 +26,11 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
         q.goto(f"http://127.0.0.1:{dist_port}/index.html"); q.wait_for_selector("#drop", timeout=120000)
         q.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true && typeof E !== 'undefined'", timeout=30000)
         q.evaluate("document.getElementById('drop').click()")
-        q.wait_for_function("!!(window.TICPROV && TICPROV.scan() && TICPROV.panel() && TICPROV.panel()._a && TICPROV.panel()._a.sr)", timeout=60000)      # the scan can arrive before the panel is first drawn
-        first = q.evaluate("""(() => { const p = TICPROV.panel(), s = p._a.sr[0], h = TICPROV.scan(); let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
-          return { sess: !!S.sess, h, apex: s.x[b], cur: p.cur, box: !!document.getElementById('scanprov'), title: document.getElementById('scanprov-h').textContent,
+        q.wait_for_function("!!(window.TICPROV && TICPROV.scan() && TICPROV.panels()[1]?._a && TICPROV.panel()._a?.sr)", timeout=60000)      # the scan can arrive before the panel is first drawn
+        first = q.evaluate("""(() => { const [p, sp] = TICPROV.panels(), s = p._a.sr[0], h = TICPROV.scan(); window.__early = [p, sp, sp.cv]; let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
+          return { sess: !!S.sess, h, apex: s.x[b], cur: p.cur, type: sp.type, link: sp.link === p.id, wait: sp.el.classList.contains('pre') && sp.el.querySelector('.tbs').inert,
             x: [...s.x] }; })()""")
-        assert not first["sess"] and first["box"] and first["title"], f"the scan must be shown before the index: {first}"
+        assert not first["sess"] and first["type"] == "spec" and first["link"] and first["wait"], f"the scan must be shown before the index, in the linked spectrum panel whose tools wait: {first}"
         assert first["h"]["schema"] == "early_scan/1" and first["h"]["rt"] == first["apex"] == first["cur"], f"the first scan is the one at the apex of the provisional TIC: {first}"
         # a click on the TIC at one third of the trace. The survey changes the panel geometry
         # as it opens, so read both the live canvas bounds and its current axis before each try.
@@ -58,9 +58,9 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
         # the first layout then moves from the point clicked to the scan that was shown, once the index has found it (`resolveSurvey`)
         q.wait_for_function("(() => { const c = E.panels.find(p => p.type === 'chrom'); return E.panels.some(p => p.type === 'spec' && p.link === c.id && p.si != null); })()", timeout=30000)
         got = q.evaluate("""(() => { const c = E.panels.find(p => p.type === 'chrom'), sp = E.panels.find(p => p.type === 'spec' && p.link === c.id);
-          return { cur: c.cur, r0: sp && sp.r0, r1: sp && sp.r1, box: !!document.getElementById('scanprov'), minh: document.getElementById('dpanels').style.minHeight, early: !!TICPROV.scan() }; })()""")
+          return { cur: c.cur, r0: sp && sp.r0, r1: sp && sp.r1, same: c === __early[0] && sp === __early[1] && sp.cv === __early[2], wait: E.panels.some(p => p.el.classList.contains('pre') || p.el.querySelector('.tbs')?.inert), early: !!TICPROV.scan() }; })()""")
         assert abs(got["cur"] - second["h"]["rt"]) <= 1e-4 and got["r0"] < got["cur"] < got["r1"], f"the spectrum of the first layout is not the scan shown before the index: {got} {second}"
-        assert not got["box"] and not got["minh"] and not got["early"], f"the early scan stayed after the index: {got}"
+        assert got["same"] and not got["wait"] and not got["early"], f"the panels must be the same ones, with their tools on, after the index: {got}"
         assert not errs, errs
     finally:
         b.close(); eng.kill()
