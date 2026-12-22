@@ -29,6 +29,7 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "db normative import-official",
     "spectrum get",
     "spectrum export",
+    "spectrum ions",
     "raw scan",
     "raw profile",
     "raw ms2",
