@@ -21,8 +21,8 @@ use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
-usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE] [--workers N]
-                            [--budget-mb N] [--max-runtime TIME] [--fresh] [--dry-run] [--json]
+usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--workers N] [--budget-mb N]
+                            [--max-runtime TIME] [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
   --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
@@ -30,8 +30,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --preset P       auto (default), q1, mrm, hrms or dia
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
-  --tp MOLECULE    also search the transformation products of one molecule, as `flow auto --tp` plans it (with --tp-adduct A, --tp-max N, --tp-confirmed); each group
-                   gets `parent.json` next to `samples.json`; the groups of a molecule that is not usable run without TP and the exit code is 5
+  --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp` (also --tp-adduct, --tp-max, --tp-confirmed)
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
   --max-runtime T  stop starting jobs after T (90s, 20m, 2h) in the whole batch: the groups and files not reached are `not processed`; exit 9
@@ -43,7 +42,7 @@ A file whose job fails (an unreadable or corrupt file) is named with its step an
 the table of the other files. Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
 are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns. Cancel is --max-runtime or Ctrl-C: the jobs that
 run finish, no new one starts, the memory is freed and the next run resumes.
-exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 5 the molecule of --tp is ambiguous, unknown or impossible, 6 cannot write, 9 time limit";
+exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 5 --tp molecule not usable, 6 cannot write, 9 time limit";
 
 struct Args {
     files: Vec<PathBuf>,
