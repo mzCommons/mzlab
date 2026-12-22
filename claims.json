@@ -165,6 +165,7 @@
   },
   "LIB-FIRST-USE-FIXES": {
     "branch": "claude/lib-first-use-6548",
+    "checkout": "cd6ab75cfa674f049c260075a9ebe225",
     "created": 1797908884,
     "expires": 1797937684,
     "lease": 28800,
