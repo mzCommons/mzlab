@@ -42,26 +42,6 @@
     ],
     "seen": 1797903833
   },
-  "FIGURE-PNG-TRUTH": {
-    "branch": "claude/project-thread-oqvi1n",
-    "checkout": "8c5ccfcfd8e64a0dbfc48600b4d4fdc0",
-    "created": 1797905735,
-    "expires": 1797934535,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/panel-image.js",
-      "mzlab/web/panel-names.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/sim-ui.js",
-      "tests_e2e/e2e_panel_image.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797905735
-  },
   "FIREFOX-SAFARI-FIXES": {
     "branch": "claude/project-thread-caeq5k",
     "checkout": "4786c5ba23db48de8e18bbc5233c8067",
