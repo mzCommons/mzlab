@@ -63,6 +63,8 @@ mod fukui;
 pub mod fukui_3d;
 #[cfg(feature = "check")]
 mod fukui_3d_chem;
+#[cfg(feature = "check")]
+mod fukui_drawn;
 #[cfg(test)]
 mod fukui_reference;
 pub mod graph;
