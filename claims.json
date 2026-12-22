@@ -345,6 +345,7 @@
   },
   "NIGHT-1525-REDS": {
     "branch": "claude/night-1625-reds",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1797960181,
     "expires": 1797974581,
     "lease": 14400,
