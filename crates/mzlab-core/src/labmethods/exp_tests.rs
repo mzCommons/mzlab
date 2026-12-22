@@ -129,7 +129,7 @@ fn a_code_page_name_and_a_byte_order_mark_are_read() {
 fn it_is_checked_like_the_other_methods() {
     let lab = Lab::read("run.EXP", file(&[function(1, "MRM", TWO)]).into_bytes());
     let data = r#"{"file":"run.mzML","kind":"mrm","rt_max":11.9,"pda":false,"polarity":"positive","instrument":"Xevo TQ-S","transitions":[{"q1":301.2,"q3":111.1,"ce":18,"dwell":0.025},{"q1":255.3,"q3":137.6,"ce":22,"dwell":0.1}]}"#;
-    let j = method_json(data, &[lab.clone()], "run.mzML").unwrap();
+    let j = method_json(data, std::slice::from_ref(&lab), "run.mzML").unwrap();
     assert!(!j.contains(r#""status":"diff""#), "{j}");
     assert!(!j.contains("chk.pda"), "{j}");
     assert!(
@@ -138,7 +138,7 @@ fn it_is_checked_like_the_other_methods() {
     );
     let sciex = method_json(
         &data.replace("Xevo TQ-S", "3200 QTRAP"),
-        &[lab.clone()],
+        std::slice::from_ref(&lab),
         "run.mzML",
     )
     .unwrap();
@@ -159,7 +159,7 @@ fn single_ions_are_matched_without_a_fragment() {
     let sir = "NoOfChannels,2\r\nMass(amu)_1,222.2000\r\nDwell(s)_1,0.0500\r\nMass(amu)_2,333.3000\r\nDwell(s)_2,0.0500";
     let lab = Lab::read("s.EXP", file(&[function(1, "SIR", sir)]).into_bytes());
     let data = r#"{"file":"s.mzML","kind":"mrm","transitions":[{"q1":222.2,"q3":null,"ce":null,"dwell":0.05},{"q1":444.4,"q3":null,"ce":null,"dwell":null}]}"#;
-    let j = method_json(data, &[lab.clone()], "s.mzML").unwrap();
+    let j = method_json(data, std::slice::from_ref(&lab), "s.mzML").unwrap();
     let row = |q: &str, method: &str, got: &str, st: &str| {
         let want = format!(
             r#"{{"what":{{"key":"chk.ion","params":{{"q1":"{q}"}}}},"method":{method},"data":{got},"status":"{st}"}}"#
@@ -197,7 +197,7 @@ fn a_mixed_method_is_compared_part_by_part() {
     let mrm = r#"{"file":"m.mzML#MRM","kind":"mrm","transitions":[{"q1":301.2,"q3":111.1},{"q1":255.3,"q3":137.6}]}"#;
     let full = r#"{"file":"m.mzML#MS1","kind":"full","scan_window":[50,600]}"#;
     for data in [mrm, full] {
-        let j = method_json(data, &[lab.clone()], "m.mzML").unwrap();
+        let j = method_json(data, std::slice::from_ref(&lab), "m.mzML").unwrap();
         assert!(
             j.contains(r#""status":"ok""#) && !j.contains(r#""status":"diff""#),
             "{j}"
