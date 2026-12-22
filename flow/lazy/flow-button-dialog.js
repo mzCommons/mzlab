@@ -69,7 +69,7 @@
         if (panel.isConnected && dialog.open) U.mountReports(area, selected, data);
       } catch (_) { loaded = false; area.textContent = I18N.t("flow.report.failed"); }
     };
-    if (data && selected.size) panel.open = true;
+    if (selected.size) panel.open = true;
     return () => { selected.clear(); for (const c of area.querySelectorAll("input")) c.checked = false; };
   };
   /** The groups, the roles and the files left out, with a button for the plan of each group.
@@ -88,6 +88,30 @@
     }
     for (const f of preview.doc.left_out) status.append(node("p", I18N.t("flow.start.excluded") + f.file + " · " + f.reason));
     if (!plans.length) status.append(node("p", I18N.t("flow.start.no.compatible.files.selected")));
+  }
+  /** The choices of the last run. A new run on the same files starts from them, so one change does not cost all the others.
+   * @type {any} */ let last = null;
+  /** @param {any} q */
+  const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
+  /** @param {any} q @param {any} form */
+  function keep(q, { preset, checks, settings, sets, libs, molecule, dialog }) {
+    last = {
+      files: same(q), preset: preset.value, checks: checks.map((/** @type {any} */ c) => c.checked), settings: settings.value, sets: [...sets],
+      libs: [...libs.files], molecule: molecule.keep(), reports: [...choices.get(dialog)],
+    };
+  }
+  /** @param {any} q @param {any} form */
+  function recall(q, { preset, checks, settings, sets, libs, molecule, dialog }) {
+    if (last?.files !== same(q)) return;
+    preset.value = last.preset;
+    checks.forEach((/** @type {any} */ c, /** @type {number} */ i) => { c.checked = last.checks[i]; });
+    settings.value = last.settings;
+    for (const [k, v] of last.sets) sets.set(k, v);
+    const files = new DataTransfer();
+    for (const f of last.libs) files.items.add(f);
+    libs.files = files.files;
+    molecule.restore(last.molecule);
+    choices.set(dialog, new Set(last.reports));
   }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
    * @param {any} F @param {any} lists @param {any} q */
@@ -124,6 +148,8 @@
       const plansBox = node("div");
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
+      const form = { preset, checks, settings, sets, libs, molecule, dialog };
+      recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = node("div");
       actions.className = "flow-actions";
@@ -153,9 +179,9 @@
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc));
           U.steps.forms(F, known, view, plans, sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { actions.remove(); resolve({ request, plans }); };
+          start.onclick = () => { keep(q, form); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
-          if (turn === revision) status.textContent = String(error);
+          if (turn === revision) status.textContent = U.reason(error);
         }
       }
       body.oninput = update;

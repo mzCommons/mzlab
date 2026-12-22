@@ -153,6 +153,7 @@
       filters.append(b);
     }
     tab(I18N.t("flow.start.all"), () => true);
+    tab(I18N.t("flow.start.named"), U.steps.named);
     tab(I18N.t("flow.start.highlighted"), r => !!r.highlighted);
     tab(I18N.t("flow.start.to.check"), r => !!r.to_check || !!checks.get(r.id)?.reason);
     if (searched) tab(I18N.t("flow.start.tp"), r => r.tp === "tp");
@@ -161,8 +162,7 @@
   /** why a group has no table, or lacks a step: the name of the step and the text of the engine error @param {any} F @param {any} g @param {any} plan */
   function problem(F, g, plan) {
     const { instance, error_key: key, params } = g.problem, inst = plan?.plan.steps.find((/** @type {any} */ s) => s.id === instance);
-    const reason = I18N.t(key, params || {}).replace(/\{\w+\}/g, "…");
-    return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, reason].filter(Boolean).join(" · ");
+    return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, U.reason(key, params)].filter(Boolean).join(" · ");
   }
   /** @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
   async function results(host, result, F, plans) {

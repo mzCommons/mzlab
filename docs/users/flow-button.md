@@ -14,8 +14,9 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 6. Select Start. The five steps show which one is running and which file it is on. Cancel stops the run. A partial group can have results for only some files.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
-   Open **Export** to save the batch report and the outputs before you select New run. New run clears the results from the page.
+   Open **Export** to save the batch report and the outputs before you select New run. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
    After a search for products the table has a TP column: the molecule, its products, signals also in the controls and signals not explained. The TP filter shows the products only.
+   **With a name** shows only the signals that Flow could name.
    Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
 
 ## Every step and setting

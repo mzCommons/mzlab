@@ -17,6 +17,7 @@ The settings and the results share one row of five steps (`flow-button-steps.js`
 panel below. A card says what its step will do and, after the run, what it found. During the run the same cards are a list that follows the step events of the batch (`U.steps.progress`). The panels hold the forms of the canvas (`F.form`) on the plan the engine made.
 An edit becomes a `--set` line (`INSTANCE.NAME=VALUE`), so the engine makes and checks the plan again; a value that a line cannot hold needs the canvas.
 Before the run the plan has only automatic values and these lines: Reset drops the lines.
+Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
 
 The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.

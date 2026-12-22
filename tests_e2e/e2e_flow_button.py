@@ -41,6 +41,7 @@ const F = {
     return {doc:{tp,groups:q.files.length?[group]:[],left_out:[]},groups:[]};
   },
   start:async(q,o)=>{
+    if (window.full) throw new DOMException(window.full, "QuotaExceededError");
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
     return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
@@ -73,7 +74,7 @@ export const getMolecule=async id=>all.find(m=>m.id===id);
 TABLE = """
 export default async function init(){}
 export function table_attrib(read, size, samples, request){
- const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:id===49?"Unknown":"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
  const {annot} = JSON.parse(request);
  if (window.cached === !!annot) throw Error("Wrong group annotations");
  if (annot) for (const a of JSON.parse(annot).rows) {
@@ -101,6 +102,10 @@ def check_results(modal):
     modal.get_by_text("TP (1)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(1)
     expect(modal.locator("tbody tr")).to_contain_text("Signal 100")
+    named = modal.get_by_role("button", name=re.compile("^With a name"))
+    named.click()
+    expect(modal.locator('[data-uid="uid49"]')).to_have_count(0)
+    expect(named).to_have_text("With a name (" + tab(modal, "Identify").locator("strong").inner_text().split()[0] + ")")
     modal.get_by_text("All (101)", exact=True).click()
     modal.get_by_text("Show more").click()
     expect(modal.locator("tbody tr")).to_have_count(101)
@@ -203,7 +208,37 @@ def check_steps(pg, modal, width):
     tab(modal, "Files").click()
 
 
+def check_kept(pg, modal):
+    """A new run on the same files starts from the choices of the last one; Reset clears them."""
+    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    expect(tab(modal, "Identify")).to_contain_text("Testamol")
+    asked = pg.evaluate("window.asked")
+    assert asked["sets"] == ["det.floor=7"] and asked["tp"]["adduct"] == "[M+Na]+", asked
+    assert [lib["name"] for lib in asked["libraries"]] == ["small.msp"], asked["libraries"]
+    expect(modal.get_by_label("Molecule to study")).to_have_value("Testamol")
+    modal.get_by_text("Reset", exact=True).click()
+    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    pg.wait_for_function("!window.asked.sets.length && !window.asked.libraries.length && !('tp' in window.asked)")
+
+
+def check_full_disk(pg, modal, start):
+    """The text of the browser for a full disk becomes a sentence that says what to do."""
+    pg.evaluate("window.full = \"Failed to execute 'write' on 'FileSystemSyncAccessHandle': No space available for this operation\"")
+    start.click()
+    expect(modal).to_contain_text("The browser has no space left. Free space from the settings menu")
+    expect(modal).not_to_contain_text("Failed to execute")
+    pg.evaluate("window.full = ''")
+    modal.get_by_role("button", name="New run").click()
+
+
 def check_run(pg, page, modal, start):
+    tab(modal, "Find signals").click()
+    modal.get_by_label("Noise floor").fill("7")
+    modal.get_by_label("Noise floor").press("Tab")
+    study(modal)
+    modal.locator("#flow-panel-identify select").select_option("[M+Na]+")
+    modal.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
+    pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
     start.click()
     running = pg.locator("#flow-running")
     expect(running).to_contain_text("det")
@@ -224,6 +259,7 @@ def check_run(pg, page, modal, start):
     pg.evaluate("setView('data')")
     pg.locator("#flow-start").click()
     check_results(modal)
+    check_kept(pg, modal)
     pg.evaluate("window.cached = true; window.preset = 'mrm'")
     start.click()
     expect(modal.locator("tbody tr")).to_have_count(100)
@@ -248,6 +284,7 @@ def check_run(pg, page, modal, start):
     expect(modal.locator(".flow-problem")).to_have_text("tp.link · No feature at m/z 123.4568, …")
     expect(modal.locator("tbody tr")).to_have_count(100)
     modal.get_by_role("button", name="New run").click()
+    check_full_disk(pg, modal, start)
 
 
 def check_slow_download(pg, modal):

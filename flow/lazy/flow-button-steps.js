@@ -191,7 +191,10 @@
     return { box, event: (/** @type {any} */ ev) => { states.set(ev.group + "/" + ev.passo, ev.stato); draw(ev); } };
   }
 
-  /** The cards after the run, from the attribution tables of the groups. A row without a name keeps the empty name of the engine.
+  /** The engine calls a signal without a name "Unknown". @param {any} r a row of attrib/1 */
+  const named = r => !!r.name && r.name !== "Unknown";
+
+  /** The cards after the run, from the attribution tables of the groups.
    * @param {any} view @param {any} doc the batch @param {any[]} tables @param {number} outputs */
   function found(view, doc, tables, outputs) {
     const files = doc.groups.flatMap((/** @type {any} */ g) => g.files), rows = tables.flatMap(t => t.rows);
@@ -199,7 +202,7 @@
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }));
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length;
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(r => r.level && r.level !== "0").length }), searched ? count("flow.tp.card.products.one", "flow.tp.card.products", products) : "");
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), searched ? count("flow.tp.card.products.one", "flow.tp.card.products", products) : "");
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.
@@ -214,5 +217,5 @@
     }
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t("flow.step.none.why")));
   }
-  U.steps = { row, used, forms, plan, progress, found, record, stage, word };
+  U.steps = { row, used, forms, plan, progress, found, named, record, stage, word };
 })();

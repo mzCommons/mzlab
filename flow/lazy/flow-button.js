@@ -25,7 +25,13 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
-  T.guided = { node, button, save };
+  /** An error in words. A full disk comes as the text of the browser, wherever the write was. @param {any} error an error, or the key of one @param {any} [params] */
+  function reason(error, params) {
+    const raw = String(error?.message || error), key = error?.key || raw;
+    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space");
+    return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
+  }
+  T.guided = { node, button, save, reason };
 
   /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
    * The box is a dialog that is never modal: the settings and the results read its `open`, `close()` and "close" event.
@@ -61,7 +67,7 @@
       body.oninput = null;
       await run(guide, d, title, body, again, F, choice);
     } catch (error) {
-      body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + String(error)));
+      body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + T.guided.reason(error)));
       d.append(again);
       d.open = true;
       guide.phase("results");

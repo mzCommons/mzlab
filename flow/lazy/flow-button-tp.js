@@ -30,6 +30,21 @@
     return { lines, groups };
   }
 
+  /** The TP option of a request: the molecule picked, else every record that has the name typed.
+   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed */
+  async function asked(query, chosen, adduct, confirmed) {
+    let candidates = chosen ? [chosen] : [];
+    if (!chosen) {
+      const typed = query.replace(/\s/g, "");
+      const all = await (await app("molecules-archive.js")).search(query, 50);
+      candidates = all.filter((/** @type {any} */ r) => r.score === 0 && r.formula !== typed);
+    }
+    return {
+      query, adduct, confirmed,
+      candidates: candidates.map((/** @type {any} */ r) => ({ id: r.id, name: r.name, formula: r.formula, smiles: r.smiles || "", synonyms: [query] })),
+    };
+  }
+
   /** @param {() => void} changed */
   function molecule(changed) {
     const box = node("fieldset"), host = node("div"), options = node("div"), said = node("div");
@@ -66,6 +81,7 @@
         texts: { label: I18N.t("flow.tp.molecule"), placeholder: I18N.t("flow.tp.placeholder"), none: I18N.t("flow.tp.no.match"), count: (/** @type {number} */ n) => I18N.t("flow.tp.matches", { n }) },
         manage: null, onPick: (/** @type {any} */ r) => take(r.name, r),
       }).input;
+      if (input) input.value = text;
       const typed = () => { if (input) take(input.value.trim()); };
       input?.addEventListener("change", typed);
       input?.addEventListener("keydown", e => {
@@ -76,20 +92,7 @@
     }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
-    async function ask() {
-      if (!text) return undefined;
-      const query = text;
-      let candidates = chosen ? [chosen] : [];
-      if (!chosen) {
-        const typed = query.replace(/\s/g, "");
-        const found = await (await app("molecules-archive.js")).search(query, 50);
-        candidates = found.filter((/** @type {any} */ r) => r.score === 0 && r.formula !== typed);
-      }
-      return {
-        query, adduct: ion.value, confirmed: sure.checked,
-        candidates: candidates.map((/** @type {any} */ r) => ({ id: r.id, name: r.name, formula: r.formula, smiles: r.smiles || "", synonyms: [query] })),
-      };
-    }
+    const ask = async () => text ? asked(text, chosen, ion.value, sure.checked) : undefined;
 
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 */
@@ -107,7 +110,17 @@
       const record = await (await app("molecules-archive.js")).getMolecule(c.id).catch(() => null);
       take(c.name, { ...c, ...record, id: c.id });
     }
-    return { box, ask, show, reset() { ion.value = ""; sure.checked = false; text = ""; chosen = null; if (input) input.value = ""; said.replaceChildren(); layout(); } };
+    /** the choices, for the next visit on the same files */
+    const keep = () => ({ text, chosen, ion: ion.value, sure: sure.checked });
+    /** @param {any} was what `keep` gave */
+    function restore(was) {
+      ({ text, chosen } = was);
+      ion.value = was.ion;
+      sure.checked = was.sure;
+      if (input) input.value = text;
+      layout();
+    }
+    return { box, ask, show, keep, restore, reset() { ion.value = ""; sure.checked = false; text = ""; chosen = null; if (input) input.value = ""; said.replaceChildren(); layout(); } };
   }
   U.molecule = molecule;
 })();
