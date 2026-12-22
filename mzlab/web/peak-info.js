@@ -133,7 +133,7 @@
     if (e.key === "p" && !e.shiftKey && p.level > 1 && p.prec != null) { e.preventDefault(); measSet(p, p.prec); return; }          // P: the ruler starts from the precursor
     const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
     if (!dir) return;
-    e.preventDefault();
+    e.preventDefault(); if (p.rul || (p.meas && p.meas.ref != null)) e.stopPropagation();      // with the ruler on the arrow does not change the scan too (scroll.js): that would cancel the measure
     const d = a.data[0].d; let j = -1;
     if (e.shiftKey) {                                                             // by intensity: right / up = the next taller peak, left / down = the next shorter one
       const r = ranked(a), at = p._pk ? r.findIndex((/** @type {number} */ q) => Math.abs(d.mz[q] - p._pk.m) < EPS) : -1;
