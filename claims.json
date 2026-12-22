@@ -327,6 +327,32 @@
     ],
     "seen": 1797952671
   },
+  "KINETICS-KENDRICK": {
+    "branch": "claude/kinetics-kendrick",
+    "created": 1797953395,
+    "expires": 1797967795,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/kinetics/golden.json",
+      "crates/mzlab-core/src/kendrick.rs",
+      "crates/mzlab-core/src/kinetics.rs",
+      "crates/mzlab-core/src/kinetics_tests.rs",
+      "crates/mzlab-ops/src/run/table/kinetics.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_formation.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_formation_tests.rs",
+      "docs/agenti/kinetics-series.md",
+      "flow/lazy/flow-views-kinetics.js",
+      "mzlab/ionfamily.py",
+      "mzlab/web/lang/en/errors-flow.js",
+      "tests/golden/kmd.json",
+      "tests/test_ionfamily.py",
+      "tests/test_kmd.py",
+      "tests_e2e/e2e_flow_kinetics_view.py",
+      "tools/kmd_reference.py"
+    ],
+    "seen": 1797953395
+  },
   "LIB-LIST-LIGHT": {
     "branch": "claude/project-thread-s382rx",
     "checkout": "e2a9f8ebd1b84b84ba8f651071c7a7c6",
