@@ -77,10 +77,12 @@ function createCore(opts) {
   function kill(slot) { slot.dead = true; slots.delete(slot); try { slot.w.terminate(); } catch (_) { /* gone */ } }
   function pump() {
     while (queue.length) {
-      let slot = [...slots].find(s => !s.busy && !s.dead);
+      const live = [...slots], at = queue.findIndex(j => !j.path || !live.some(s => s.current?.path === j.path));   // exclusive OPFS handle: wait without occupying a worker
+      if (at < 0) return;
+      let slot = live.find(s => !s.busy && !s.dead);
       if (!slot && slots.size < limit) { slot = spawn(); slots.add(slot); }
       if (!slot) return;
-      start(slot, queue.shift());
+      start(slot, queue.splice(at, 1)[0]);
     }
   }
   async function start(slot, job) {
@@ -99,12 +101,11 @@ function createCore(opts) {
         else job.reject(e);
       } else job.reject(e);
     }
-    pump();
-    rest();
+    pump(); rest();
   }
-  function submit(run, id) {
+  function submit(run, id, path) {
     if (st.cancelled) return Promise.reject(fail("tpmine.feat.cancelled"));
-    return new Promise((resolve, reject) => { queue.push({ run, resolve, reject, tried: false, id }); pump(); });
+    return new Promise((resolve, reject) => { queue.push({ run, resolve, reject, tried: false, id, path }); pump(); });
   }
   const cancelJob = makeCancel({ queue, slots, kill, fail });
   const atOnce = () => Math.min(limit, [...slots].filter(s => s.busy).length + queue.length);
@@ -217,7 +218,7 @@ function rowOps(submit, call) {
     tpPost: m => submit(async (slot, load) => { await load(m.kind === "network" ? "table" : "interp"); return (await call(slot, { op: "tp_post", ...m, tp: own(m.tp), table: m.table && own(m.table), rules: m.rules && own(m.rules) })).text; }),
     linkInterp: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "tp_link_interp", ...m, table: own(m.table) })).bytes; }),
     digLr: m => submit(async (slot, load) => { await load("proofs"); await load("finder_lr"); return (await call(slot, { op: "dig_lr", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) })).text; }),
-    ident: (mod, op, m, full) => submit(async (slot, load) => { await load(mod); const r = await call(slot, { op, ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v instanceof Uint8Array || v instanceof ArrayBuffer ? own(v) : v])) }); return full ? r : r.text; }),   // flow-web-ident.js: flow_ms2 (`proofs`), flow_formula_ms2, flow_level (`attributio_ms2`), table_match_rows (`table`)
+    ident: (mod, op, m, full) => submit(async (slot, load) => { await load(mod); const r = await call(slot, { op, ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v instanceof Uint8Array || v instanceof ArrayBuffer ? own(v) : v])) }); return full ? r : r.text; }, undefined, m.path),   // flow-web-ident.js: flow_ms2 (`proofs`), flow_formula_ms2, flow_level (`attributio_ms2`), table_match_rows (`table`)
   };
 }
 
@@ -234,7 +235,7 @@ export function createFeatPool(opts) {
         const r = await call(slot, { op: "detect", path: f.path, name: f.name, recipe, budgetMb: mb || budgetOf(opts), holdMb: hold() }, undefined, detectStep(opts, f));   // `mb` (the high level the user agreed to), else the whole budget of the page, not a share: the Rust estimate of one detection (`trace_stima`) refuses a file it cannot hold
         if (opts.onProgress) opts.onProgress({ phase: "detect", name: f.name, done: ++done, total: files.length, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         if (r.weak) weak.set(r.bytes, r.weak); return r.bytes;
-      }, f.id)));
+      }, f.id, f.path)));
     },
     // The pipeline after mzmine 3.9.0 (admin mode, `.wasm` `untargeted`): the same two steps as `detectAll` and `align`; `params` = JSON string of the recipe {"engine": "untargeted", ...}.
     async detectAllUnt(files, params) {
@@ -245,7 +246,7 @@ export function createFeatPool(opts) {
         const r = await call(slot, { op: "detect_unt", path: f.path, name: f.name, params });
         if (opts.onProgress) opts.onProgress({ phase: "detect", name: f.name, done: ++done, total: files.length, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         return r.bytes;
-      })));
+      }, f.id, f.path)));
     },
     alignUnt(stored, paths, params) {
       return submit(async (slot, load) => {
