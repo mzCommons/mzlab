@@ -232,6 +232,18 @@
     ],
     "seen": 1797964126
   },
+  "OPFS-WRITE-COUNT": {
+    "branch": "codex/opfs-tiles",
+    "created": 1797964619,
+    "expires": 1797986219,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/rust-worker.js",
+      "tests/test_opfs_tiles.py"
+    ],
+    "seen": 1797964619
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
