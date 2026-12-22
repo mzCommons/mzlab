@@ -9,7 +9,31 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 STUB = "window.__prints=0;window.print=()=>{window.__prints++};0"
 PIX = "E.panels.filter(p=>p.el&&p.el.offsetWidth).map(p=>[...p.el.querySelectorAll('canvas')].map(c=>c.width?c.toDataURL():'').join())"
-LOOK = "[document.documentElement.className,document.documentElement.dataset.theme,EXPORTING," + PIX + "]"
+STATE = "[document.documentElement.className,document.documentElement.dataset.theme,EXPORTING]"
+# the plots kept by name, and what is different between now and then: "" or the size of the canvas, or the share of the pixels that changed. The edge of a line can
+# change by a shade when the browser moves a canvas from the graphics card to the memory after it was read, so a small share is the same plot
+KEEP = """window.__keep = {}; window.__shots = () => E.panels.filter(p => p.el && p.el.offsetWidth).flatMap(p => [...p.el.querySelectorAll('canvas')].filter(c => c.width && c.height).map((c, i) =>
+    ({ n: p.num + '/' + i, w: c.width, h: c.height, d: c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data })));
+  window.__diff = (name) => { const a = __keep[name], b = __shots(); if (a.length !== b.length) return `${a.length} plots, now ${b.length}`;
+    for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (x.n !== y.n || x.w !== y.w || x.h !== y.h) return `plot ${x.n} ${x.w}x${x.h}, now ${y.n} ${y.w}x${y.h}`;
+      let k = 0; for (let j = 0; j < x.d.length; j += 4) if (Math.abs(x.d[j] - y.d[j]) + Math.abs(x.d[j + 1] - y.d[j + 1]) + Math.abs(x.d[j + 2] - y.d[j + 2]) + Math.abs(x.d[j + 3] - y.d[j + 3]) > 48) k++;
+      if (k > x.w * x.h * 0.002) return `plot ${x.n}: ${(400 * k / x.d.length).toFixed(2)} % of the pixels changed`; }
+    return ''; }; 0"""
+def keep(pg, name):
+    """Keeps the plots once nothing changes any more: two looks half a second apart are the same."""
+    pg.evaluate("n => { __keep[n] = __shots(); }", name)
+    for _ in range(40):
+        pg.evaluate("new Promise(f => setTimeout(f, 500))")
+        if not pg.evaluate("n => __diff(n)", name): return
+        pg.evaluate("n => { __keep[n] = __shots(); }", name)
+    raise AssertionError("the plots never stop changing")
+def same_plots(pg, name):
+    """The plots are the kept ones, at the latest after 15 s: the page draws them again after the print."""
+    for _ in range(75):
+        d = pg.evaluate("n => __diff(n)", name)
+        if not d: return
+        pg.evaluate("new Promise(f => setTimeout(f, 200))")
+    raise AssertionError("not the plots of before: " + d)
 SHOWN = """(() => { const v = x => x.offsetWidth > 0 && x.offsetHeight > 0;
   return { extra: [...document.querySelectorAll('header,#dfiles,#tools,#pbar,#tour-invito,.pnl .hd>*,.pnl .cl,.pgrip')].filter(v).map(x => x.id || x.className || x.tagName),
     pnl: E.panels.filter(p => v(p.el)).sort((a, b) => a.num - b.num).map(p => { const r = p.el.getBoundingClientRect(), s = getComputedStyle(p.el); return [r.top, r.width, r.height, s.breakInside, p.el.querySelector('.hd').dataset.print]; }),
@@ -22,24 +46,24 @@ try:
         def open_page(theme):
             pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
             pg.evaluate("t => localStorage.setItem('mzlab.prefs', JSON.stringify({ v: 2, theme: t }))", theme)
-            pg.reload(); pg.evaluate(STUB)
+            pg.reload(); pg.evaluate(STUB); pg.evaluate(KEEP)
             stage(pg, [mz("B_FullMass-t0"), mz("B_FullMass-t15")]); open_first(pg); ready(pg)
             wait_for_js(pg, "!!window.PRINTPAGE"); assert pg.evaluate("document.documentElement.dataset.theme") == theme
             return pg
         def keys(theme):
             def run():
-                pg = open_page(theme); before = pg.evaluate(LOOK)
+                pg = open_page(theme); keep(pg, "before"); state = pg.evaluate(STATE)
                 pg.keyboard.press("Control+p"); wait_for_js(pg, "window.__prints === 1")
                 got[theme] = pg.evaluate(PIX); assert all(got[theme]), "a plot is empty"
+                assert pg.evaluate("__diff('before')"), "the plots do not wear the paper colours"
                 pg.evaluate("dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media="print"); s = pg.evaluate(SHOWN)
                 assert not s["extra"], s["extra"]
                 assert len(s["pnl"]) >= 2 and s["ink"] >= 2, s
                 tops = [x[0] for x in s["pnl"]]; assert tops == sorted(tops), tops
                 assert all(300 < x[1] <= 701 and 60 < x[2] <= 901 and x[3] == "avoid" and x[4] for x in s["pnl"]), s["pnl"]
                 pg.emulate_media(media="null"); n = pages(pg.pdf()); assert n == 1, f"{n} pages"      # pdf() sends beforeprint and afterprint
-                wait_for_js(pg, "!EXPORTING"); ready(pg); frames(pg, 4)
-                after = pg.evaluate(LOOK); assert after[:3] == before[:3], (before[:3], after[:3])
-                assert after[3] == before[3], "a plot is not the one of before"
+                wait_for_js(pg, "!EXPORTING"); now = pg.evaluate(STATE); assert now == state, (state, now)
+                same_plots(pg, "before")
                 got["page"] = pg
             return run
         step("Ctrl+P from the light theme: panels only, one page, the page is as before", keys("light"))
@@ -47,15 +71,20 @@ try:
         def same(): assert got["light"] == got["dark"], "the plots differ between the themes"
         step("the dark theme prints the plots of the light one", same)
         def menu():
-            pg = got["page"]; before = pg.evaluate(LOOK)
+            pg = got["page"]; keep(pg, "menu"); state = pg.evaluate(STATE)
             pg.evaluate("dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media="print")
             assert pg.evaluate("[document.documentElement.dataset.theme, getComputedStyle(document.querySelector('.pnl canvas')).filter]") == ["light", "invert(1) hue-rotate(180deg)"]
-            pg.emulate_media(media="null"); pg.evaluate("dispatchEvent(new Event('afterprint'))"); assert pg.evaluate(LOOK) == before
+            pg.emulate_media(media="null"); pg.evaluate("dispatchEvent(new Event('afterprint'))"); assert pg.evaluate(STATE) == state; same_plots(pg, "menu")
         step("print from the browser menu in the dark theme: colours turned over, then as before", menu)
         def many():
             pg = got["page"]
-            pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom');for(let i=0;i<8;i++)newSpec(c,5+i/5,5.1+i/5,E.cur)})()"); ready(pg)
-            n = pages(pg.pdf()); assert n == 2, f"{n} pages for {pg.evaluate('E.panels.length')} panels"      # a third one would be blank
+            pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom');for(let i=0;i<8;i++)newSpec(c,5+i/5,5.1+i/5,E.cur)})()"); ready(pg); keep(pg, "many")
+            rows = pg.evaluate("[...new Map(E.panels.filter(p => p.el.offsetWidth).map(p => [p.el.offsetTop, p.el.offsetHeight])).entries()].sort((a, b) => a[0] - b[0]).map(x => x[1])")
+            k = pg.evaluate("700 / Math.max(...E.panels.map(p => p.el.offsetLeft + p.el.offsetWidth))"); want, used = 1, 0      # 700 x 900 is the paper of print-page.js
+            for h in rows:                                                                         # the panels stand side by side or in one column: whole rows on each page
+                if used + h * k > 900: want, used = want + 1, 0
+                used += h * k
+            n = pages(pg.pdf()); assert want >= 2 and n == want, f"{n} pages for {len(rows)} rows, not {want}"      # one more would be blank
         step("many panels go on over the next pages", many)
         def dialog():
             pg = got["page"]; pg.evaluate("(()=>{const d=document.createElement('dialog');d.id='dlg-print';document.body.append(d);d.showModal()})()")
