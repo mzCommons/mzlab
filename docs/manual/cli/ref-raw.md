@@ -105,7 +105,7 @@ See also: `file method`, [`raw info`](#raw-info), `trace chrom`.
 
 ## `raw events`
 
-Instrument warnings, errors, run states.
+Instrument warnings, errors, states.
 
 ```
 mzlab-cli raw events FILE [--sample ID] [--out PATH]

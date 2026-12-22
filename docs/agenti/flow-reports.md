@@ -8,6 +8,26 @@
 - The MCP tool `flow_report` accepts `{"args":["request.json"],"flags":{"inputs":true}}`. Keep the file inside the MCP root. The server retains its sharing policy and size limits. Only tables mode returns the whole document within its size limit.
 - In the lazy `flowtab` module use `new ReportSession()`, call `run(bytes)` for each UTF-8 request and call `free()` when done. Native clients can keep a `flow_reports::Cache`. Both call the same Rust code. The picker is separate.
 
+## Engine boundary
+
+Keep the readiness graph and cache keys in flowtab. The registry declares each
+report once. Native callers can pass the projected inputs and the settings
+for one report to `report_payload(id, inputs, settings)`. A registered stub
+returns null. An unknown ID returns an error. Readiness alone never produces
+a statistical result.
+
+For the browser, load engines on demand in separate modules. Start with one
+entry point per engine behind a build feature. Measure each optimized module
+before grouping related engines. Keep the full dispatcher out of flowtab.
+This base adds no browser binding or new module download.
+
+File metadata can supply method and instrument. Sample columns can supply
+missing values and qc_kind. The projection omits empty fields. The optional
+request object `known_background` maps each row_uid to evidence with a
+nonempty source. Unknown rows fail validation. Engines read this map beside
+`inputs.files`. Never join it by position. Method affects blank and quality
+keys. Instrument and qc_kind affect quality. Background evidence affects blank.
+
 ## Request
 
 Send `{"schema":"flow-report-input/1","reports":{}}` for the registry only. Each entry gives an id, version and required inputs. To select nodes, set `reports` to an object such as `{"blank":{},"quality":{},"follow_up":{}}`. Supply these sibling fields.

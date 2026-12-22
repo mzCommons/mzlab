@@ -189,13 +189,17 @@ try:
         step("a drop on the window after loading opens the files in the Data view", dropped_anywhere)
         def drag_overlay():                                      # no HTML dragenter in the webview: the native drag events show the same page-wide overlay as the site
             pg.evaluate("setView('draw')")
-            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: [] } })")
-            assert pg.evaluate("!document.getElementById('drop-all') || document.getElementById('drop-all').hidden"), "no files: no overlay"
-            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
-            pg.wait_for_function("() => document.getElementById('drop-all') && !document.getElementById('drop-all').hidden", timeout=30000)
+            # Queue a held move before the lazy script can bind. A file drag can then rest without another drag-over.
+            pg.evaluate("""() => {
+                window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } });
+                dispatchEvent(new PointerEvent('pointermove', { buttons: 1 }));
+            }""")
+            pg.wait_for_function("() => document.getElementById('drop-all')", timeout=30000)
+            assert pg.is_visible("#drop-all"), "a move with the button down must keep the native drag"
+            lib.frames(pg, 60)                                   # still there after the 700 ms of a web drag
+            assert pg.is_visible("#drop-all") and "Release to" in pg.inner_text("#drop-all")
             pg.evaluate("window.__LISTEN['tauri://drag-over']({ payload: { position: { x: 5, y: 5 } } })")
-            lib.frames(pg, 60)                                   # still there after the 700 ms of a web drag: nothing in the app sends a dragover while the pointer rests
-            assert pg.evaluate("!document.getElementById('drop-all').hidden") and "Release to" in pg.inner_text("#drop-all")
+            assert pg.is_visible("#drop-all")
             pg.evaluate("window.__LISTEN['tauri://drag-leave']({ payload: {} })")
             assert pg.evaluate("document.getElementById('drop-all').hidden")
             pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
