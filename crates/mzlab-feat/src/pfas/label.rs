@@ -175,5 +175,5 @@ pub fn fields(
 }
 
 #[cfg(test)]
-#[path = "pfas_label_tests.rs"]
+#[path = "label_tests.rs"]
 mod tests;

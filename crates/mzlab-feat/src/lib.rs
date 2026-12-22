@@ -145,8 +145,6 @@ pub mod parent;
 pub mod parent_formula;
 #[cfg(feature = "untargeted")]
 pub mod pfas;
-#[cfg(feature = "untargeted")]
-pub mod pfas_label;
 pub mod pipeline;
 mod pipeline_steps;
 pub mod polarity_pair;

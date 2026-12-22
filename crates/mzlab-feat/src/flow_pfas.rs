@@ -1,13 +1,13 @@
 //! The text of the PFAS evidence (`pfas/1`): for each feature of a table its candidate formula (the composition search, the formula with fluorine, a small
 //! error and few double bonds), MD/C and m/C, and the diagnostic fragments, neutral losses and CF2 ladder of the best MS2 scan of the files that isolated it. Every automatic choice
 //! (the formula among the candidates, the scan among the scans) is in the output with its evidence; nothing says what an ion is. An ion that may be a standard labelled with 13C
-//! has `labelled` and no formula (`pfas_label`).
+//! has `labelled` and no formula (`pfas::label`).
 //! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_read`: the same bytes.
 
 use crate::flow_ms2::{read_table, Data, Named, Table};
 use crate::flow_pfas_scans::scans_of;
+use crate::pfas::label::{self, Partners};
 use crate::pfas::{atoms, mdc, pick_formula, search, Candidate, Evidence, Hit, LABELLED};
-use crate::pfas_label::{self, Partners};
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
@@ -183,7 +183,7 @@ pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<Str
                         let (id, mz, _) = feature(&t, x.row);
                         (x, id, mz)
                     });
-                    pfas_label::fields(
+                    label::fields(
                         &mut o,
                         native.as_ref().map(|x| (x.0, x.1.as_str(), x.2)),
                         false,
@@ -250,7 +250,7 @@ fn with_loss<'a>(f: &'a str, ms2: &str) -> Cow<'a, str> {
     let v = json::parse(f.as_bytes()).unwrap_or(Value::Null);
     let mut o = Out::default();
     o.raw(head);
-    pfas_label::fields(
+    label::fields(
         &mut o,
         None,
         true,
