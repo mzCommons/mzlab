@@ -67,6 +67,7 @@
   },
   "ENGINE-WASM-CAP": {
     "branch": "claude/engine-under-cap",
+    "checkout": "0b86201cba9c479a91ade45332a101a7",
     "created": 1797959521,
     "expires": 1797977521,
     "lease": 18000,
