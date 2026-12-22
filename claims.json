@@ -343,6 +343,7 @@
   },
   "RAW-MULTI-DETECTOR": {
     "branch": "claude/project-thread-tf4qi3",
+    "checkout": "1c48fd0ef5fa43b1b6c8034c1a02ddc2",
     "created": 1797938262,
     "expires": 1797967062,
     "lease": 28800,
