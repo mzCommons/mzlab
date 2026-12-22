@@ -176,6 +176,36 @@ Output: JSON, schema `tags/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `table attrib`
+
+Attribution table.
+
+```
+mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--decide` | string | row id to decide |
+| `--level` | string | MS level |
+| `--clear` | string | row id to clear |
+| `--reason` | string | why |
+| `--date` | string | date to record |
+| `--decisions` | path | feature-decisions/1 |
+| `--identities` | path | identities JSON |
+| `--actor` | string | user, auto, agent |
+| `--samples` | path | samples/1 file |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: JSON, schema `attrib/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
 ## `table kinetics`
 
 A feature over time.

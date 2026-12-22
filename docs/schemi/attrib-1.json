@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "attrib/1",
+  "title": "attrib/1: the attribution table of a feature table",
+  "description": "Written by `mzlab-cli table attrib`, by `table_attrib` of the .wasm `table` and by `feat/table` `attrib` of the app (one engine, crates/mzlab-feat/src/attrib/). One row per aligned ion signal (or per transition peak); the views `rows` (Overview), `measures`, `evidence` and `review` share the rows by `id`, and every row has a stable `row_uid`, every file a `file_uid` (see docs/agenti/attrib.md). A cell is detected, targeted, filled, absent or not acquired; a filled cell is never a detection. `decisions` is the attrib-decisions/1 text the caller keeps in the run file; a decision whose row evidence changed is dropped and named in `notices`.",
+  "type": "object",
+  "required": ["schema", "states", "files", "collisions", "rows", "measures", "evidence", "review", "notices", "decisions", "keys"],
+  "properties": {
+    "schema": {"const": "attrib/1"},
+    "states": {"type": "array", "items": {"enum": ["detected", "targeted", "filled", "absent", "not acquired", "error", "not processed"]}},
+    "files": {"type": "array", "items": {"type": "object", "required": ["file", "file_uid"], "properties": {"file": {"type": "string"}, "file_uid": {"type": "string"}}}},
+    "collisions": {"type": "integer", "minimum": 0, "description": "rows told apart by a `-N` suffix of the row_uid"},
+    "rows": {"type": "array", "items": {"type": "object", "required": ["id", "row_uid", "level", "name", "alternatives", "mz", "rt", "polarity", "adduct", "area", "detected", "targeted", "filled", "files", "blank_ratio", "ms2", "tp", "evidence"], "properties": {
+      "id": {"type": "integer", "minimum": 1},
+      "row_uid": {"type": "string"},
+      "level": {"type": ["string", "null"]},
+      "name": {"type": "string", "description": "`Unknown` when no identification names the row"},
+      "alternatives": {"type": "array", "items": {"type": "string"}},
+      "mz": {"type": ["number", "null"]},
+      "q3": {"type": ["number", "null"], "description": "MRM tables only"},
+      "rt": {"type": ["number", "null"]},
+      "polarity": {"type": ["string", "null"]},
+      "adduct": {"type": ["string", "null"]},
+      "area": {"type": ["number", "null"], "description": "area of the active file; null without a peak"},
+      "detected": {"type": "integer"}, "targeted": {"type": "integer"}, "filled": {"type": "integer"}, "files": {"type": "integer"},
+      "blank_ratio": {"type": ["number", "null"]},
+      "ms2": {"type": ["object", "null"], "properties": {"file": {"type": "integer"}, "purity": {"type": ["number", "null"]}}},
+      "tp": {"type": "string"},
+      "evidence": {"type": "string", "description": "hash of the evidence a decision is tied to"}
+    }}},
+    "measures": {"type": "array", "items": {"type": "object", "required": ["id", "cells"], "properties": {"id": {"type": "integer"}, "cells": {"type": "array", "items": {"type": "object", "required": ["state", "area", "height", "apex", "width", "snr"]}}}}},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["id"]}},
+    "review": {"type": "array", "items": {"type": "object", "required": ["id", "row_uid", "proposed", "decided", "reason", "date", "before", "after"]}},
+    "notices": {"type": "array", "items": {"type": "object", "required": ["code", "row_uid"], "properties": {"code": {"const": "decision.dropped"}}}},
+    "decisions": {"type": "object", "required": ["schema", "decisions"], "properties": {"schema": {"const": "attrib-decisions/1"}, "decisions": {"type": "array", "items": {"type": "object", "required": ["actor", "before", "date", "evidence", "level", "proposed", "reason", "row_uid"]}}}},
+    "keys": {"type": "object", "required": ["schema", "rows"], "properties": {"schema": {"const": "attrib-keys/1"}, "rows": {"type": "array", "items": {"type": "object", "required": ["id", "row_uid"]}}}}
+  }
+}
