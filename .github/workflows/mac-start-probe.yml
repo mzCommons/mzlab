@@ -14,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [run-50974715050, app-prebuilt, v1.2.0]
+        app: [run-51018188623]
+        n: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Get the app

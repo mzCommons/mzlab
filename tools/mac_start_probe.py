@@ -38,4 +38,4 @@ while time.monotonic() < end:
         else:
             r = json.loads(report.read_text()); k = "ok" if r.get("ok") else "bad"; count[k] += 1
             print(f"start {n} second={second} {k} {took:.1f} s" + ("" if k == "ok" else json.dumps(r)[:600]), flush=True)
-print("RESULT", app, json.dumps(count), "starts", n)
+print("RESULT (both fixes)", app, json.dumps(count), "starts", n)
