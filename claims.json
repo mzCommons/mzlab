@@ -125,6 +125,17 @@
     ],
     "seen": 1797934032
   },
+  "FLOW-RPT-09": {
+    "branch": "codex/flow-rpt-campaigns",
+    "created": 1797934593,
+    "expires": 1797948993,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/campaigns.rs"
+    ],
+    "seen": 1797934593
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
