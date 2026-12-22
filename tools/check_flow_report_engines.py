@@ -120,6 +120,56 @@ def fingerprint(left, right):
     return math.dist([left[k] for k in sorted(left)], [right[k] for k in sorted(left)])
 
 
+def profile_case(shuffle, incomplete):
+    files = fixture(2, False, False)
+    coordinates = iter([(1, 2), (2, 4), (3, 5), (4, 2), (5, 6), (6, 3)])
+    points = {}
+    for i, f in enumerate(files):
+        s = f["sample"]
+        s["group"] = "same"
+        if f["role"] == "sample" and not f["repeat"]:
+            f["id"] = s["sample_id"] = "p" if i == 0 else f"unit{i}"
+            f["uid"] = hashlib.sha256(f"file_uid/1\0{s['file']}\0{f['id']}".encode()).hexdigest()[:20]
+            f["method"] = s["extra"]["method"] = "a"
+            s["extra"]["aliquot"] = f["id"]
+            x, y = next(coordinates)
+            points[f["uid"]] = dict(x=x, y=y)
+            f["x"], f["y"] = 2 ** x, 2 ** y
+        elif f["repeat"] or f["role"] == "blank":
+            f["x"], f["y"] = 2, 4
+        else:
+            f["x"], f["y"] = 16, None if incomplete else 64
+    if shuffle:
+        random.Random(61).shuffle(files)
+    data = request(files, False)
+    data["reports"] = {"fingerprint": {}}
+    return data, points
+
+
+def profile_check(cli, shuffle, incomplete):
+    data, points = profile_case(shuffle, incomplete)
+    node = run(cli, data)["fingerprint"]
+    if node.get("payload") is None:
+        return None if node["status"] != "failed" else False
+    p = node["payload"]
+    scores = {s["file_uid"]: s for s in p["scores"] if s["fit_sample"]}
+    if set(scores) != set(points) or p["status"] != "exploratory":
+        return False
+    if {r["row_uid"] for r in p["features"]} != {"x", "y"}:
+        return False
+    # Pairwise distances are invariant to PCA sign changes and axis swaps.
+    for i, left in points.items():
+        for j, right in points.items():
+            distance = math.dist(scores[i]["scores"], scores[j]["scores"])
+            if not math.isclose(distance, fingerprint(left, right), abs_tol=1e-8):
+                return False
+    first = scores[next(iter(points))]
+    qc = first["nearest_qc"]
+    return (same(first["nearest_repeat"]["distance"], 0.0)
+            and same(first["nearest_blank"]["distance"], 0.0)
+            and (qc is None if incomplete else same(qc["distance"], 5.0)))
+
+
 def emerging(history):
     """Only acquired, comparable visits can establish absence."""
     hits = [i for i, observed in enumerate(history) if observed is True]
@@ -134,9 +184,8 @@ def follow_up(actions, resolved):
 
 
 def reference_examples():
-    # The four references below have no transport adapter yet.
+    # Independent examples for the remaining adapters.
     return dict(paired=paired({"a": 0, "b": 4, "c": None, "d": 3}, {"c": 5, "b": 2, "a": 2}),
-                fingerprint=fingerprint({"x": 2, "y": 4}, {"y": 8, "x": 5}),
                 emerging=emerging([None, False, True, True]),
                 follow_up=follow_up([("blank", ["a", "a", "b"], True), ("repeat", ["c"], False)], {"b"}))
 
@@ -236,6 +285,21 @@ def main():
             if not same(expected, value):
                 errors += 1
                 print(k, dict(blank=blank, zero=zero, shuffled=shuffled), "expected", expected, "got", value)
+    for shuffled in (False, True):
+        for incomplete in (False, True):
+            try:
+                ok = profile_check(args.cli.resolve(), shuffled, incomplete)
+            except (KeyError, TypeError, ValueError, IndexError) as exc:
+                print("fingerprint invalid payload", repr(exc))
+                ok = False
+            if ok is None:
+                missing.add("fingerprint")
+                continue
+            pending.discard("fingerprint")
+            checks += 1
+            if not ok:
+                errors += 1
+                print("fingerprint mismatch", dict(shuffled=shuffled, incomplete=incomplete))
     pending.update(missing)
     print(checks, "checks,", errors, "differences. Pending:", sorted(pending))
     return int(bool(errors or (pending and not args.allow_pending)))
