@@ -438,7 +438,7 @@ NAME_FORMAT_OK = {"cart.method", "cart.method.one", "cart.none", "help.convert.b
              "help.filegrandi.body", "help.start.body", "method.m.title", "predef.applied.done", "predef.guide.linux.cmd", "predef.settings.title", "predef.text", "uv.none"}
 NAME_TOOL_OK = {"pal.go.bio", "pal.go.pubchem", "pal.act.pubchem", "error.biot.columns", "flow.card.biot.inputTip", "flow.card.biot.label", "flow.card.biot.pick", "error.biot.empty", "error.biot.format", "error.biot.smiles", "cmd.bio.kw", "cmd.bio.lab", "cmd.bio.name", "cmd.bio.tip", "cmd.pubchem.kw", "cmd.pubchem.lab", "cmd.pubchem.name",
            "cmd.pubchem.tip", "help.convert.body", "ctx.spec.exportMassbank", "draw.error.ketcherNotStarted", "draw.tools.file",
-           "err.file.notAccepted", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.over4gb", "err.memory.tooBig",
+           "err.file.notAccepted", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.tooBig",
            "fair.mb.note", "fair.mb.title", "help.filegrandi.body", "help.prop.body", "help.start.body", "lib.avail.intro", "lib.intro", "load.hrnote", "draw.link.pubchem", "draw.link.pubchem.title", "bn.idn.pubchem", "bn.idn.pubchemL", "draw.link.other.title", "draw.link.pubchem-exact", "draw.link.pubchem-similar", "draw.link.pubchem-sub", "draw.link.biotransformer", "draw.link.copied.pubchem-exact", "draw.link.copied.pubchem-similar", "draw.link.copied.pubchem-sub"}
 
 
