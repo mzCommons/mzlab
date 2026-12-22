@@ -217,6 +217,7 @@
   },
   "NEWUSER-CLEAR-FIXES": {
     "branch": "claude/project-thread-g4efab",
+    "checkout": "cd6ab75cfa674f049c260075a9ebe225",
     "created": 1797904628,
     "expires": 1797933428,
     "lease": 28800,
