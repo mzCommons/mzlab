@@ -92,7 +92,7 @@ impl AgilentD {
             None => scan::Layout::builtin(),
         };
         let (records, missing, damaged) =
-            scan::parse(f.ms_scan, &layout, f.ms_peak_len, announced)?;
+            scan::parse(f.ms_scan, &layout, |_| f.ms_peak_len, announced)?;
         if records.is_empty() {
             // An index with no spectrum file behind it is not a cut copy: name the empty file.
             return Err(if missing > 0 && f.ms_peak_len == 0 {

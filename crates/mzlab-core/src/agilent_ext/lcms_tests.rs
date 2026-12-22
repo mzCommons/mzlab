@@ -128,7 +128,7 @@ fn a_qqq_profile_runs_on_the_measured_range_and_keeps_one_zero_beside_a_peak() {
     for y in [0i32, 0, 3, 0, 0, 0, 0, 5, 6, 0, 0] {
         raw.extend(y.to_le_bytes());
     }
-    let (x, y) = super::linear_points(&raw, 11, Some(101.0));
+    let (x, y) = super::linear_points(&raw, 11, Some(101.0), None);
     assert_eq!(y, [0.0, 3.0, 0.0, 0.0, 5.0, 6.0, 0.0]);
     let at = |i: f64| f64::from((100.0 + i * 0.1) as f32);
     assert_eq!(
@@ -143,22 +143,45 @@ fn a_qqq_profile_runs_on_the_measured_range_and_keeps_one_zero_beside_a_peak() {
             at(9.0)
         ]
     );
-    // no measured range: the stored step
-    let (x, _) = super::linear_points(&raw, 11, None);
-    assert!((x[0] - 100.0999).abs() < 1e-3);
+    // no measured range: the sampling period when it is the stored step before the cut, else the stored step
+    let (z, _) = super::linear_points(&raw, 11, None, Some(0.1));
+    assert_eq!(z, x);
+    for step in [None, Some(0.25), Some(f64::NAN)] {
+        let (z, _) = super::linear_points(&raw, 11, None, step);
+        assert!(z[6] < x[6] && (z[6] - 100.9).abs() < 1e-3, "{step:?}");
+    }
+}
+
+/// A centroid block of 8 bytes per point: every m/z, then every intensity.
+fn split_block(mz: [f32; 3], y: [[u8; 4]; 3]) -> Vec<u8> {
+    mz.iter()
+        .map(|v| v.to_le_bytes())
+        .chain(y)
+        .flatten()
+        .collect()
 }
 
 #[test]
-fn a_qqq_centroid_block_is_pairs_of_f32_mz_and_i32_intensity() {
-    let mut raw = Vec::new();
-    for (mz, y) in [(609.25f32, 1630i32), (150.25, 7)] {
-        raw.extend(mz.to_le_bytes());
-        raw.extend(y.to_le_bytes());
+fn a_qqq_centroid_block_is_every_mz_then_every_intensity() {
+    let mz = [109.25f32, 150.25, 609.5];
+    let x = vec![109.25, 150.25, 609.5];
+    let ints = split_block(mz, [1630i32, 7, 20].map(i32::to_le_bytes));
+    let real = split_block(mz, [1630.5f32, 7.25, 0.0].map(f32::to_le_bytes));
+    let (whole, part) = (vec![1630.0, 7.0, 20.0], vec![1630.5, 7.25, 0.0]);
+    // the largest intensity of the record says which number the intensities are, whatever the format suggests
+    for hint in [true, false] {
+        assert_eq!(
+            super::split_points(&ints, 3, 1630.0, hint),
+            (x.clone(), whole.clone())
+        );
+        assert_eq!(
+            super::split_points(&real, 3, 1630.5, hint),
+            (x.clone(), part.clone())
+        );
     }
-    assert_eq!(
-        super::pair_points(&raw, 2),
-        (vec![609.25, 150.25], vec![1630.0, 7.0])
-    );
+    // a record with no largest intensity: the format decides
+    assert_eq!(super::split_points(&ints, 3, 0.0, true), (x.clone(), whole));
+    assert_eq!(super::split_points(&real, 3, 0.0, false), (x, part));
 }
 
 #[test]
@@ -167,7 +190,7 @@ fn a_damaged_qqq_axis_is_not_trimmed_into_an_empty_scan() {
     raw.extend(f32::NAN.to_le_bytes());
     raw.extend(1.0f32.to_le_bytes());
     raw.extend([0u8; 12]);
-    let (x, _) = super::linear_points(&raw, 3, None);
+    let (x, _) = super::linear_points(&raw, 3, None, None);
     assert!(x.iter().any(|v| !v.is_finite()));
 }
 
@@ -183,4 +206,24 @@ fn a_qqq_profile_block_is_a_profile_but_one_point_keeps_the_q_tof_centroid_readi
     assert!(!AgilentD::is_linear_profile(&r));
     (r.points, r.bytes) = (5, 5 * 12);
     assert!(!AgilentD::is_linear_profile(&r));
+}
+
+#[test]
+fn a_transition_whose_stored_q3_moves_a_little_stays_one_trace() {
+    let mut s = super::Srm::default();
+    // the second transition is stored as 250.348, then as 250.35; the third lies 4 thousandths from it in every visit
+    for (k, q3) in [250.348, 250.348, 250.35].into_iter().enumerate() {
+        let r = visit(400.0, 1, k as f64);
+        s.add(&r, 1, &[100.2, q3, q3 + 0.004], &[1.0, 2.0, 3.0]);
+    }
+    let v = s.finish(0);
+    let got: Vec<_> = v.iter().map(|c| (c.q3, c.intensity.clone())).collect();
+    assert_eq!(
+        got,
+        [
+            (Some(100.2), vec![1.0; 3]),
+            (Some(250.348), vec![2.0; 3]),
+            (Some(250.352), vec![3.0; 3]),
+        ]
+    );
 }

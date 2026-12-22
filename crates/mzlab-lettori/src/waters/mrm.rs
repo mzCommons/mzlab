@@ -23,3 +23,52 @@ pub(super) fn values(b: &[u8], width: u64, n: usize) -> Result<Vec<f64>> {
         })
         .collect())
 }
+
+/// Above the largest count a channel holds (a 4-byte record can spell values up to 2^1024; the files seen stay below 2^30).
+const COUNTS_MAX: f64 = 1e13;
+/// How far the sum of the channels may lie from the TIC of the index, as a part of the larger: exact in the 4-byte records, up to 1.4% in the 2-byte ones.
+const TIC_PART: f64 = 0.05;
+/// The same in counts, for the scans with next to no signal.
+const TIC_COUNTS: f64 = 16.0;
+
+/// Which scans (channel values, TIC of the index) are damaged: a value no detector gives, or a sum that is not the TIC the index holds for the scan. The
+/// second test counts only when most scans of the function pass it, so a function whose TIC means something else is read as it is.
+pub(super) fn damaged(scans: &[(Vec<f64>, f32)]) -> Vec<bool> {
+    let absurd = |v: &[f64]| v.iter().any(|x| *x > COUNTS_MAX);
+    let off = |v: &[f64], tic: f32| {
+        let (sum, tic) = (v.iter().sum::<f64>(), f64::from(tic));
+        let d = (sum - tic).abs();
+        !d.is_finite() || (d > TIC_COUNTS && d > TIC_PART * sum.max(tic))
+    };
+    let fail: Vec<bool> = scans.iter().map(|(v, t)| off(v, *t)).collect();
+    let trust = 2 * fail.iter().filter(|x| **x).count() < fail.len();
+    scans
+        .iter()
+        .zip(fail)
+        .map(|((v, _), f)| absurd(v) || (trust && f))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::damaged;
+
+    #[test]
+    fn a_scan_whose_channels_do_not_add_up_to_its_tic_is_damaged() {
+        let good = |k: f64| (vec![1000.0 + k, 500.0], 1500.0 + k as f32);
+        let mut v = vec![
+            good(1.0),
+            good(2.0),
+            good(3.0),
+            (vec![90_000.0, 500.0], 1504.0),
+        ];
+        assert_eq!(damaged(&v), [false, false, false, true]);
+        // the quantisation of the 2-byte records, and a scan with no signal
+        v[3] = (vec![1010.0, 500.0], 1500.0);
+        v[0] = (vec![1.0, 0.0], 0.0);
+        assert_eq!(damaged(&v), [false; 4]);
+        // a TIC that is never the sum says nothing about one scan; a value no detector gives does
+        let odd = vec![(vec![5000.0], 9.0), (vec![7000.0], 9.0), (vec![1e40], 9.0)];
+        assert_eq!(damaged(&odd), [false, false, true]);
+    }
+}

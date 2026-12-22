@@ -180,10 +180,17 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     }
     let d = load::load(&ole, fam, limits)?;
     let mut meta = meta::collect(&ole, fam);
-    if d.unreadable > 0 {
+    if d.profiles > 0 {
+        meta.warnings.push(format!(
+            "{} profile scans not read: their records do not hold the m/z of the samples",
+            d.profiles
+        ));
+    }
+    if d.unreadable > d.profiles {
         meta.warnings.push(format!(
             "{} of {} records not decoded",
-            d.unreadable, d.records
+            d.unreadable - d.profiles,
+            d.records
         ));
     }
     // the file name without its folder, as the other readers keep it

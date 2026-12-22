@@ -125,6 +125,11 @@ fn a_damaged_page_of_frames_leaves_out_its_frames_and_counts_it() {
     let read = l.index(0).unwrap().len();
     assert!(read > 0 && read < 300, "{read}");
     assert_eq!(l.scan(0, 0).unwrap().mz.len(), 2);
+    // the first leaf holds the first frames: the numbers of the others say how many are gone
+    assert_eq!(
+        l.losses(0).unwrap(),
+        Losses::of(300, read, "warn.file.damaged")
+    );
     let doc = l.method(0).unwrap();
     assert!(
         doc.contains("analysis.tdf: table Frames, 1 damaged pages and 0 damaged records left out"),

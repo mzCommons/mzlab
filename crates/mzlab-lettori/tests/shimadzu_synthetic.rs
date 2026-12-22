@@ -154,3 +154,48 @@ fn tlm_entries_that_share_one_record_are_not_inflated_again() {
         .iter()
         .all(|c| l.chromatogram(0, &c.id).unwrap().intensity.len() <= 1));
 }
+
+#[test]
+fn channels_of_one_transition_in_several_events_stay_apart() {
+    let mut l = open("e.lcd", lcd_tlm_events(4)).unwrap();
+    let srm: Vec<_> = l
+        .chromatograms(0)
+        .unwrap()
+        .into_iter()
+        .filter(|v| v.tipo == ChromKind::Srm)
+        .map(|v| v.id)
+        .collect();
+    let base = "SRM SIC Q1=300.1 Q3=150.2 sample=1 period=1";
+    assert_eq!(
+        srm,
+        [
+            format!("{base} experiment=1 transition=0 polarity=positive"),
+            format!("{base} experiment=1 transition=1 polarity=positive"),
+            format!("{base} experiment=2 transition=2 polarity=positive"),
+            format!("{base} experiment=3 transition=3 polarity=negative"),
+        ]
+    );
+    for (k, id) in srm.iter().enumerate() {
+        let c = l.chromatogram(0, id).unwrap();
+        let want: Vec<f64> = (0..4).map(|i| (1000 * (k + 1) + i) as f64).collect();
+        assert_eq!(c.intensity, want, "{id}");
+        assert!(c.time.windows(2).all(|w| w[0] < w[1]), "{id}");
+    }
+}
+
+#[test]
+fn a_single_quadrupole_says_polarity_reads_wide_scans_and_counts_profiles() {
+    let mut l = open("k.lcd", lcd2020_kinds()).unwrap();
+    let ix = l.index(0).unwrap().to_vec();
+    assert_eq!(
+        ix.iter().map(|v| v.polarita).collect::<Vec<_>>(),
+        [1, -1, 1]
+    );
+    assert_eq!(l.scan(0, 1).unwrap().polarity, -1);
+    assert_eq!(l.scan(0, 2).unwrap().intensity, vec![90_000_000.0; 2]);
+    let x = l.losses(0).unwrap();
+    assert_eq!((x.declared, x.read), (4, 3));
+    let m = l.method(0).unwrap();
+    assert!(m.contains("1 profile scans not read"), "{m}");
+    assert!(!m.contains("records not decoded"), "{m}");
+}

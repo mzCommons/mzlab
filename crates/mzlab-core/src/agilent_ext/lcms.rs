@@ -2,7 +2,8 @@
 //! visit) and Q-TOF runs (centroids as flight times, profiles, MS/MS), in either polarity. Formats written in `docs/agenti/agilent.md`; the free reference for the
 //! idea of the layout is the `openaraw` crate (Apache-2.0), nothing is copied from it.
 //!
-//! - `SpectrumFormatID` 3 (QqQ): `points` m/z as `f64`, then `points` intensities as `f32`; 2 (Q-TOF centroid): the same with FLIGHT TIMES instead of m/z;
+//! - `SpectrumFormatID` 3 (QqQ): `points` m/z as `f64`, then `points` intensities as `f32` (the QqQ software of 2006: `f32` m/z, then `i32` or `f32`
+//!   intensities, also under format 1: `split_points`); 2 (Q-TOF centroid): the same with FLIGHT TIMES instead of m/z;
 //!   1 with `UncompressedByteCount = 16 + 4·points` (Q-TOF profile, `MSProfile.bin`): `x0`, `dx` (`f64`) and `points` `i32` intensities, as an LZF stream or as a
 //!   run-length stream behind a header that is stored as it is.
 //! - m/z of a time `t`: `(A·(t−T0))² − Σ c_k·clamp(t, tmin, tmax)^p_k`, with the powers `p_k` the set bits of the `ValueUseFlags` of the `Polynomial` step of
@@ -54,7 +55,7 @@ impl AgilentD {
     }
 
     /// The scan is a profile (`MSProfile.bin` block of the Q-TOF).
-    pub(crate) fn is_profile(&self, r: &ScanRec) -> bool {
+    pub(crate) fn is_profile(r: &ScanRec) -> bool {
         (r.format == 1 && !Self::is_gc_block(r)) || Self::is_linear_profile(r)
     }
 
@@ -118,13 +119,15 @@ impl AgilentD {
         r: &ScanRec,
     ) -> Result<(Vec<f64>, Vec<f64>)> {
         let n = r.points as usize;
-        if Self::is_gc_block(r) {
+        if Self::is_gc_block(r) && r.bytes as u64 != r.points as u64 * 8 {
             return super::peak::read_points(peak, r);
         }
         let (x, y) = match r.format {
-            // a QqQ of the 2006 software: a profile as the first m/z, the step (f32) and `points` i32 intensities, or one (f32 m/z, i32 intensity) pair per point
+            // a QqQ of the 2006 software: a profile as the first m/z, the step (f32) and `points` i32 intensities; its centroids are read by `split`
             2 if Self::is_linear_profile(r) => self.linear_profile(peak, r)?,
-            3 if r.bytes as u64 == r.points as u64 * 8 => self.pairs(peak, r)?,
+            3 if r.bytes as u64 == r.points as u64 * 8 => self.split(peak, r)?,
+            // the GC layout at 8 bytes per point
+            1 if Self::is_gc_block(r) => self.split(peak, r)?,
             2 | 3 => {
                 if r.bytes as u64 != r.points as u64 * 12 {
                     return Err(bad(format!(
@@ -171,11 +174,12 @@ impl AgilentD {
         crate::budget::points_fit(n, PROFILE_POINT, crate::budget::TARGET_BYTES)?;
         let raw = self.read_block(peak, r)?;
         let max_x = self.extra_of_record(r, "MeasuredMassRangeMax");
-        Ok(linear_points(&raw, n, max_x))
+        let step = self.extra_of_record(r, "SamplingPeriod");
+        Ok(linear_points(&raw, n, max_x, step))
     }
 
-    /// A QqQ centroid block of `MSPeak.bin` with `points` pairs: m/z (`f32`) and intensity (`i32`).
-    fn pairs<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
+    /// A centroid block of `MSPeak.bin` of 8 bytes per point (see `split_points`).
+    fn split<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
         // the decode and a reorder of an unsorted block must fit the memory of the target before the block is read
         crate::budget::points_fit(
             r.points as usize,
@@ -183,7 +187,9 @@ impl AgilentD {
             crate::budget::TARGET_BYTES,
         )?;
         let raw = self.read_block(peak, r)?;
-        Ok(pair_points(&raw, r.points as usize))
+        // the largest intensity as the record states it tells the two widths of number apart
+        let top = if r.max_y > 0.0 { r.max_y } else { r.base_value };
+        Ok(split_points(&raw, r.points as usize, top, r.format == 3))
     }
 
     /// A profile block: `x0`, `dx` and `points` intensities (see the module comment); the flight time of point `i` is `x0 + i·dx`.
@@ -258,18 +264,35 @@ impl Srm {
     /// `polarity` is +1, -1 or 0 (the file does not say): it is part of the trace, so the two polarities of one transition stay two chromatograms.
     pub(crate) fn add(&mut self, r: &ScanRec, polarity: i8, mz: &[f64], it: &[f64]) {
         for (&q3, &y) in mz.iter().zip(it) {
-            let (t, v) = self
-                .traces
-                .entry((
-                    thousandths(r.mz_of_interest),
-                    thousandths(q3),
-                    r.method_id,
-                    polarity,
-                ))
-                .or_default();
+            let key = (
+                thousandths(r.mz_of_interest),
+                thousandths(q3),
+                r.method_id,
+                polarity,
+            );
+            let key = self.known(key, r.time_min);
+            let (t, v) = self.traces.entry(key).or_default();
             t.push(r.time_min);
             v.push(y);
         }
+    }
+
+    /// The trace a point of `key` at `time` goes on with: its own, else the one of the same Q1, method and polarity whose Q3 is nearest within `Q3_JITTER`
+    /// and that has no point of this visit yet, else a new one. The stored Q3 of one transition moves by a few thousandths between the visits of a run.
+    fn known(&self, key: Key, time: f64) -> Key {
+        if self.traces.contains_key(&key) {
+            return key;
+        }
+        let (q1, q3, method, pol) = key;
+        self.traces
+            .range(
+                (q1, q3 - Q3_JITTER, i32::MIN, i8::MIN)..=(q1, q3 + Q3_JITTER, i32::MAX, i8::MAX),
+            )
+            .filter(|(k, (t, _))| {
+                (k.2, k.3) == (method, pol) && t.last().is_some_and(|l| *l < time)
+            })
+            .min_by_key(|(k, _)| (k.1 - q3).abs())
+            .map_or(key, |(k, _)| *k)
     }
 
     /// The chromatograms, numbered from `first`; the id is `SRM SIC Q1=<q1> Q3=<q3>`, with ` method=<n>` added when two rows of the method share both and ` polarity=positive|negative` when the visit says it.
@@ -339,13 +362,19 @@ fn plain(k: i64) -> String {
     format!("{}", k as f64 / 1000.0)
 }
 
+/// How far (in thousandths of m/z) the stored Q3 of one transition may move between two visits.
+const Q3_JITTER: i64 = 5;
+
+/// Q1 and Q3 in thousandths, `ScanMethodID`, polarity.
+type Key = (i64, i64, i32, i8);
+
 /// Times and intensities of one SRM chromatogram.
 type Trace = (Vec<f64>, Vec<f64>);
 
 /// The SRM chromatograms of the MRM visits: one per (Q1, Q3, `ScanMethodID`, polarity), the Q1 being `MzOfInterest` and the Q3 the m/z of a point of the visit.
 #[derive(Default)]
 pub(crate) struct Srm {
-    traces: BTreeMap<(i64, i64, i32, i8), Trace>,
+    traces: BTreeMap<Key, Trace>,
 }
 
 #[cfg(test)]
@@ -353,9 +382,15 @@ pub(crate) struct Srm {
 mod tests;
 
 /// The points of a QqQ profile block of `8 + 4n` bytes: the first m/z and the step (`f32`), then `n` `i32` intensities. The step is stored with a cut mantissa
-/// (0.0999999 for 0.1), so the axis runs from the first m/z to the end of the measured mass range, as msconvert has it (the stored step when the record has none).
+/// (0.0999999 for 0.1), so the axis runs from the first m/z to the end of the measured mass range, as msconvert has it. The software of 2006
+/// writes no range: the step is then the `SamplingPeriod` of the record when it is the stored one before the cut, else the stored one.
 /// Like msconvert, a run of zeros is cut down to the zero on each side of a non-zero point.
-pub(super) fn linear_points(raw: &[u8], n: usize, max_x: Option<f64>) -> (Vec<f64>, Vec<f64>) {
+pub(super) fn linear_points(
+    raw: &[u8],
+    n: usize,
+    max_x: Option<f64>,
+    step: Option<f64>,
+) -> (Vec<f64>, Vec<f64>) {
     let f = |at: usize| f32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]);
     let y: Vec<i32> = (0..n)
         .map(|i| {
@@ -369,7 +404,9 @@ pub(super) fn linear_points(raw: &[u8], n: usize, max_x: Option<f64>) -> (Vec<f6
         .collect();
     let x0 = f64::from(f(0));
     let max_x = max_x.filter(|m| m.is_finite() && n > 1);
-    let dx = max_x.map_or(f64::from(f(4)), |m| (m - x0) / (n - 1) as f64);
+    let cut = f64::from(f(4));
+    let step = step.filter(|s| (s - cut).abs() <= 1e-3 * cut);
+    let dx = max_x.map_or(step.unwrap_or(cut), |m| (m - x0) / (n - 1) as f64);
     if !(x0.is_finite() && dx.is_finite()) {
         // a damaged axis is not a spectrum: the caller refuses the scan (a value is not a number)
         return (vec![f64::NAN], vec![0.0]);
@@ -386,23 +423,27 @@ pub(super) fn linear_points(raw: &[u8], n: usize, max_x: Option<f64>) -> (Vec<f6
     )
 }
 
-/// The points of a QqQ centroid block of `8n` bytes: `n` pairs of an `f32` m/z and an `i32` intensity.
-pub(super) fn pair_points(raw: &[u8], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let x = (0..n).map(|i| {
-        f64::from(f32::from_le_bytes([
-            raw[8 * i],
-            raw[8 * i + 1],
-            raw[8 * i + 2],
-            raw[8 * i + 3],
-        ]))
-    });
-    let y = (0..n).map(|i| {
-        f64::from(i32::from_le_bytes([
-            raw[8 * i + 4],
-            raw[8 * i + 5],
-            raw[8 * i + 6],
-            raw[8 * i + 7],
-        ]))
-    });
-    (x.collect(), y.collect())
+/// The points of a centroid block of `8n` bytes: `n` m/z (`f32`), then `n` intensities, `i32` in the QqQ software of 2006 and `f32` in the GC/TQ one. The
+/// record does not say which, but its largest intensity `top` does: the reading whose maximum is `top` is taken, and `ints`
+/// when both or neither are.
+pub(super) fn split_points(raw: &[u8], n: usize, top: f64, ints: bool) -> (Vec<f64>, Vec<f64>) {
+    let word = |k: usize| [raw[4 * k], raw[4 * k + 1], raw[4 * k + 2], raw[4 * k + 3]];
+    let x = (0..n).map(|i| f64::from(f32::from_le_bytes(word(i))));
+    let real: Vec<f64> = (n..2 * n)
+        .map(|k| f64::from(f32::from_le_bytes(word(k))))
+        .collect();
+    let whole: Vec<f64> = (n..2 * n)
+        .map(|k| f64::from(i32::from_le_bytes(word(k))))
+        .collect();
+    let max = |v: &[f64]| v.iter().copied().fold(0.0, f64::max);
+    let fits = |v: &[f64]| v.iter().all(|y| y.is_finite()) && (max(v) - top).abs() <= 1e-3 * top;
+    // a count read as `f32` is next to zero: no detector gives it
+    let tiny = max(&real) > 0.0 && max(&real) < 1e-30;
+    let ints = match (top > 0.0 && fits(&whole), top > 0.0 && fits(&real)) {
+        (true, false) => true,
+        (false, true) => false,
+        _ => ints || tiny,
+    };
+    let y = if ints { whole } else { real };
+    (x.collect(), y)
 }

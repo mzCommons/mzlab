@@ -52,13 +52,46 @@ pub(super) fn gc_shape(r: &[u8], ko: usize) -> Option<Shape> {
     )
 }
 
-/// The layout of a record of `Mass Raw Data`: event at 8, width of the intensity at 52, point count at 54, points from 64.
+/// The bytes of an intensity of a record of `Mass Raw Data` from its code at 52: 2 and 3 are the width itself, 1 stands for 4 bytes (the scans too
+/// intense for 3).
+fn lc_width(r: &[u8]) -> Option<usize> {
+    u16_at(r, 52).map(|w| if w == 1 { 4 } else { usize::from(w) })
+}
+
+/// The flags of a record of `Mass Raw Data` at byte 44: negative polarity and profile data.
+const LC_NEGATIVE: u8 = 0x04;
+const LC_PROFILE: u8 = 0x10;
+/// The bit every flag byte seen has; without it the byte is not the one described here and the polarity is not said.
+const LC_KNOWN: u8 = 0x40;
+
+/// The polarity of a record of `Mass Raw Data` (+1, -1, 0 when its flags are not the known ones).
+pub(super) fn lc_polarity(r: &[u8]) -> i8 {
+    match r.get(44) {
+        Some(b) if b & LC_KNOWN == 0 => 0,
+        Some(b) if b & LC_NEGATIVE != 0 => -1,
+        Some(_) => 1,
+        None => 0,
+    }
+}
+
+/// A profile scan of `Mass Raw Data`: no points, a stream of `u16` samples after the head whose length in bytes is the `u32` at 60. The record does not
+/// say the m/z of the first sample, so it is counted and not read.
+pub(super) fn is_profile(r: &[u8]) -> bool {
+    let len = r.get(60..64).and_then(|b| b.try_into().ok());
+    r.get(44).is_some_and(|b| b & LC_PROFILE != 0)
+        && len.is_some_and(|b| {
+            let n = u32::from_le_bytes(b) as usize;
+            n > 0 && n.is_multiple_of(2) && n.checked_add(64) == Some(r.len())
+        })
+}
+
+/// The layout of a record of `Mass Raw Data`: event at 8, code of the width of the intensity at 52, point count at 54, points from 64.
 pub(super) fn lc_shape(r: &[u8]) -> Option<Shape> {
     validate(
         r,
         Shape {
             head: 64,
-            w: usize::from(u16_at(r, 52)?),
+            w: lc_width(r)?,
             npk: usize::from(u16_at(r, 54)?),
             mrm: false,
             ev: u16_at(r, 8)?,
@@ -105,12 +138,7 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
                 mrm,
             )
         }
-        None => (
-            64,
-            usize::from(u16_at(r, 52)?),
-            usize::from(u16_at(r, 54)?),
-            false,
-        ),
+        None => (64, lc_width(r)?, usize::from(u16_at(r, 54)?), false),
     };
     let f = Shape {
         head,
@@ -173,36 +201,5 @@ pub(super) fn offset(idx: &[u8], n: usize) -> Option<Vec<u64>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn gc_and_lc_records() {
-        let mut r = vec![0u8; 32];
-        r[20..22].copy_from_slice(&2u16.to_le_bytes());
-        r[22..24].copy_from_slice(&2u16.to_le_bytes());
-        for (mz, y) in [(2000u16, 7u16), (2100, 9)] {
-            r.extend_from_slice(&mz.to_le_bytes());
-            r.extend_from_slice(&y.to_le_bytes());
-        }
-        let f = gc_shape(&r, 20).expect("gc record");
-        assert_eq!((f.w, f.npk, f.mrm), (2, 2, false));
-        assert_eq!(point(&r, &f, 1), (2100, None, 9));
-        assert!(gc_shape(&r[..r.len() - 1], 20).is_none());
-        assert_eq!(offset(&[1, 0, 0, 0, 5, 0, 0, 0], 2), Some(vec![1, 5]));
-        assert_eq!(offset(&[0; 7], 2), None);
-        // the same two records walked with no index; a tail that is not whole ends the walk
-        let mut raw = r.clone();
-        raw.extend_from_slice(&r);
-        assert_eq!(
-            rebuild(&raw, true, 5),
-            vec![0, r.len() as u64, raw.len() as u64]
-        );
-        assert_eq!(
-            rebuild(&raw[..raw.len() - 1], true, 5),
-            vec![0, r.len() as u64]
-        );
-        assert_eq!(rebuild(&raw, true, 1), vec![0, r.len() as u64]);
-        assert_eq!(rebuild(&[0xFF; 100], true, 5), vec![0]);
-    }
-}
+#[path = "rec_tests.rs"]
+mod tests;

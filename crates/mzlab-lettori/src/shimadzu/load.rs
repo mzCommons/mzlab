@@ -8,7 +8,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, ScanEntry};
 
-use super::mrm::{self, Traces};
+use super::mrm::{self, Channel, Traces};
 use super::rec::{self, Shape};
 
 const UNITS: &str = "number of detector counts";
@@ -68,6 +68,8 @@ pub(super) struct Data {
     pub transitions: Vec<(f64, f64, i8)>,
     pub records: usize,
     pub unreadable: usize,
+    /// Of the unreadable records, the profile scans of a single quadrupole (`rec::is_profile`): whole, in a layout with no m/z axis in the record.
+    pub profiles: usize,
 }
 
 fn absent(n: &str) -> Error {
@@ -106,6 +108,7 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
         transitions: Vec::new(),
         records: n,
         unreadable: 0,
+        profiles: 0,
     };
     let mut srm = Traces::default();
     let prints = if fam == Fam::Tlm {
@@ -171,9 +174,16 @@ fn tlm(
             bad += 1;
             continue;
         };
-        let pol = mrm::polarity_tlm(&r);
-        for (q1, q3, y) in pts {
-            srm.add((q1, q3), 100.0, pol, moment(rt, i), y as f64, limits)?;
+        let (event, pol) = (mrm::event_tlm(&r), mrm::polarity_tlm(&r));
+        for (place, (q1, q3, y)) in pts.into_iter().enumerate() {
+            let c = Channel {
+                event,
+                place,
+                q1,
+                q3,
+                pol,
+            };
+            srm.add(c, 100.0, moment(rt, i), y as f64, limits)?;
         }
     }
     Ok(bad)
@@ -221,20 +231,22 @@ fn scans(
         });
         let (Some(r), Some(f)) = (r, f) else {
             d.unreadable += 1;
+            d.profiles += usize::from(fam == Fam::Lc && r.is_some_and(rec::is_profile));
             continue;
         };
         let t = moment(rt, i);
         if f.mrm {
             for j in 0..f.npk {
                 let (q1, q3, y) = rec::point(r, &f, j);
-                srm.add(
-                    (q1.into(), q3.unwrap_or(0).into()),
-                    20.0,
-                    0,
-                    t,
-                    y as f64,
-                    limits,
-                )?;
+                // a `.qgd` record does not say its event
+                let c = Channel {
+                    event: 0,
+                    place: 0,
+                    q1: q1.into(),
+                    q3: q3.unwrap_or(0).into(),
+                    pol: 0,
+                };
+                srm.add(c, 20.0, t, y as f64, limits)?;
             }
             continue;
         }
@@ -250,7 +262,11 @@ fn scans(
             id: format!("scan={}", i + 1),
             rt: t,
             livello: 1,
-            polarita: 0,
+            polarita: if fam == Fam::Lc {
+                rec::lc_polarity(r)
+            } else {
+                0
+            },
             tic: u64_at(tic, i),
             base_peak: None,
             filtro: format!("{filter} scan"),

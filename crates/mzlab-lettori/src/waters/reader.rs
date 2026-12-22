@@ -64,6 +64,10 @@ impl Reader for WatersReader {
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let n = self.index_without_tic(c)?.len();
+        // the scans of a SIR/MRM function are checked when its channels are decoded
+        if self.funs.iter().any(|f| f.f.mirato()) {
+            self.all_chromatograms(c)?;
+        }
         let damaged = self.bad + self.unlisted;
         Ok(super::counts::losses(&self.funs, c, n, damaged))
     }
@@ -250,6 +254,19 @@ pub(super) struct Fun {
     pub(super) idx_cut: bool,
     /// Rows of the index of a function left out whole as damaged (an index that does not match its DAT, a calibration line lost): no data is read from it.
     pub(super) left_out: Option<usize>,
+    /// Scans of a SIR/MRM function left out of its channels as damaged (`chroms::channels`).
+    pub(super) bad_visits: usize,
+}
+
+impl Fun {
+    /// Whether the record width of the DAT is one the reader decodes: channels of 2 or 4 bytes, or an encoding of a scanning function.
+    pub(super) fn decoded(&self) -> bool {
+        if self.f.mirato() {
+            matches!(self.larg, Some(2 | 4)) || self.righe.iter().all(|r| r.count == 0)
+        } else {
+            self.cod.is_some()
+        }
+    }
 }
 
 pub struct WatersReader {

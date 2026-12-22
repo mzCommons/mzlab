@@ -17,7 +17,7 @@ use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
-    Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO,
+    Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO, SPECTRUM_DAMAGED,
 };
 
 use mzlab_core::mzmlwrite::{Header, Precursore, SpectrumExtra};
@@ -83,6 +83,7 @@ impl BrukerReader {
         let mut header = BrukerHeader::read(&data, tsf);
         header.uncalibrated = uncalibrated;
         header.left_out = std::mem::take(&mut db.left_out);
+        let unlisted = super::tables::unlisted(&header.left_out, &data.frames);
         let (compression, guessed) = match tsf {
             true => (2, None),
             false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
@@ -115,6 +116,7 @@ impl BrukerReader {
             compressione: compression,
             missing_ones,
             uncalibrated,
+            unlisted,
         };
         l.build_index();
         Ok(l)
@@ -289,17 +291,20 @@ impl Reader for BrukerReader {
     }
 
     fn missing(&mut self, _c: usize) -> usize {
-        self.missing_ones + self.uncalibrated
+        self.missing_ones + self.uncalibrated + self.unlisted
     }
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.desc.len();
         // a cut `_bin` keeps its cause; the frames without calibration are counted in `method/1.warnings` too, so both are said when both occur
-        let cause = if self.uncalibrated > 0 && self.missing_ones == 0 {
+        // and so are the damaged pages of the tables the spectra are listed by
+        let cause = if self.missing_ones > 0 {
+            CUT_BIN
+        } else if self.uncalibrated > 0 {
             BRUKER_NO_CALIBRATION
         } else {
-            CUT_BIN
+            SPECTRUM_DAMAGED
         };
         Ok(Losses::of(n + self.missing(c), n, cause))
     }
@@ -490,4 +495,6 @@ pub struct BrukerReader {
     missing_ones: usize,
     /// Spectra of frames without a usable `MzCalibration`, left out.
     uncalibrated: usize,
+    /// Spectra lost with a damaged page or record of a table that lists them (`tables::unlisted`), at least.
+    unlisted: usize,
 }

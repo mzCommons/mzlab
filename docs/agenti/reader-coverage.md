@@ -45,10 +45,10 @@
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
 - That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
-- Open: Waters and Shimadzu SRM traces do not say positive polarity (Thermo ones do).
+- Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
 - Open: Agilent All Ions runs, AG-01 again (MTBLS599).
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
-- Seen, not proved: Shimadzu triple quadrupole (MTBLS2376), the msconvert traces look smoothed next to the stored counts.
+- Shimadzu triple quadrupole: msconvert smooths the traces (nearly the same sum, same times); mzLab gives the stored counts.
 - msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.
 - timsTOF references must be made with `--combineIonMobilitySpectra`, else msconvert writes one spectrum per mobility scan and the counts cannot be compared.
 

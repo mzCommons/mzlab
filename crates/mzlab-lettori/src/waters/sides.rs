@@ -65,6 +65,11 @@ impl Table {
         })
     }
 
+    /// Whole records of the table.
+    pub(super) fn records(&self) -> usize {
+        self.data.len() / self.rec
+    }
+
     fn value_of(&self, c: &Channel, k: usize) -> Option<f64> {
         let r = self.data.get(k * self.rec..(k + 1) * self.rec)?;
         Some(match c.kind {
