@@ -20,7 +20,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -229,7 +228,7 @@ def run_case(cli, work: Path, case, spec, clean: Path, other: bytes, refs: dict)
         proc = subprocess.Popen([str(cli), "file", "items", str(raw), "--cache", str(cache), "--json"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(whole * spec[1])
         if proc.poll() is None:
-            proc.send_signal(signal.SIGKILL)
+            proc.kill()                                                # SIGKILL; TerminateProcess on Windows, where signal has no SIGKILL
         proc.wait()
     outcomes = []
     for op in ops:

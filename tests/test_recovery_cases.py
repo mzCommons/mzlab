@@ -62,6 +62,7 @@ def test_the_bench_on_a_small_synthetic_raw(tmp_path):
     assert synth.exists(), "thermo_synthetic was not built"
     r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "recovery_cases.py"), "run", "--cli", str(cli), "--synth", str(synth), "--work", str(tmp_path),
                         "--scans", "400", "--json"], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": ""})
+    assert r.stdout, r.stderr[-2000:]
     doc = json.loads(r.stdout)
     assert doc["bad"] == [] and r.returncode == 0, r.stdout[-2000:]
     got = {c["case"]: c["outcome"] for c in doc["cases"]}
