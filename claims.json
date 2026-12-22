@@ -1,6 +1,7 @@
 {
   "CHEM-MAC-BITS": {
     "branch": "claude/chem-mac-bits-7179",
+    "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
     "created": 1797978703,
     "expires": 1798007503,
     "lease": 28800,
