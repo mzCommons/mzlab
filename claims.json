@@ -373,6 +373,7 @@
   },
   "MZML-PSI-EXAMPLES": {
     "branch": "claude/psi-official-examples",
+    "checkout": "40d86f03e72d422ba7b5c1f8e84cb5e5",
     "created": 1797941980,
     "expires": 1797963580,
     "lease": 21600,
