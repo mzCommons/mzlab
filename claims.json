@@ -248,19 +248,6 @@
     ],
     "seen": 1797909578
   },
-  "LIB-ZSTD-OFFLINE": {
-    "branch": "codex/lib-zstd-offline",
-    "checkout": "9ec1b961fee54fe09851c1ab24d0f46e",
-    "created": 1797881591,
-    "expires": 1797924791,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/tests/download_zip.rs",
-      "tests/test_libreria_scarica.py"
-    ],
-    "seen": 1797881591
-  },
   "MAP-SHRINK-ROWS": {
     "branch": "claude/map-shrink-rows",
     "checkout": "00a0faf38ea94dca91da437d52734baa",
