@@ -361,6 +361,7 @@
   },
   "WHATIS-SCAN-NUMBER": {
     "branch": "codex/whatis-scan-number",
+    "checkout": "54f20ebfe162417ba310d3d3bda9f7a3",
     "created": 1797966175,
     "expires": 1797980575,
     "lease": 14400,
