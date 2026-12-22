@@ -19,8 +19,11 @@
     const reason = node("small", I18N.t("flow.start.tp.unavailable"));
     reason.id = "flow-tp-reason";
     input.setAttribute("aria-describedby", reason.id);
-    label.append(input, I18N.t("flow.start.tp.search"), reason);
-    return label;
+    label.className = "flow-check";
+    label.append(input, node("span", I18N.t("flow.start.tp.search")));
+    const option = document.createDocumentFragment();
+    option.append(label, reason);
+    return option;
   }
   /** @param {any} q */
   function controls(q) {
@@ -35,7 +38,10 @@
       input.type = "checkbox";
       input.checked = true;
       const label = node("label");
-      label.append(input, f.name, node("small", [f.acquisition, f.resolution, f.polarity.join(", ")].join(" · ")));
+      label.className = "flow-check";
+      const text = node("span", f.name);
+      text.append(node("small", [f.acquisition, f.resolution, f.polarity.join(", ")].join(" · ")));
+      label.append(input, text);
       inputs.append(label);
       return input;
     });

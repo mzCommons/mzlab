@@ -92,9 +92,15 @@ def check(browser, desktop, flag, width, height):
     modal = pg.locator("#flow-review")
     expect(modal).to_contain_text("full scan")
     expect(modal.locator("fieldset").get_by_role("checkbox")).to_have_count(2)
-    tp = modal.get_by_role("checkbox", name="Search for transformation products")
+    tp = modal.get_by_role("checkbox", name="Search for transformation products (TP)", exact=True)
     expect(tp).to_be_disabled()
     expect(tp).not_to_be_checked()
+    expect(tp).to_have_accessible_description("The batch engine cannot run a TP search yet.")
+    assert tp.evaluate("""input => {
+        const box = input.getBoundingClientRect();
+        const text = input.nextElementSibling.getBoundingClientRect();
+        return text.left >= box.right && text.top < box.bottom && text.bottom > box.top;
+    }""")
     expect(modal.get_by_text("The batch engine cannot run a TP search yet.")).to_be_visible()
     assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
     pg.keyboard.press("Escape")
