@@ -46,26 +46,61 @@ fn names_and_tags_never_run_as_formulas_or_shift_a_row() {
     let (t, s) = (table(), samples());
     let tags = Tags::from_value(&parse(br#"{"1":["=A1","check"],"2":["IS"]}"#).unwrap()).unwrap();
     let v = view::build_tagged(&t, &s, &Method::None, &[], (Labels::default(), tags)).unwrap();
-    let c = Ctx { table: &t, samples: &s, view: Some(&v), table_sha256: "ab", polarity: 1 };
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: Some(&v),
+        table_sha256: "ab",
+        polarity: 1,
+    };
     let semi = csv_semicolon(&c);
     let lines: Vec<&str> = semi.lines().collect();
-    assert_eq!(lines[0], "id;mz;rt;rt_range:min;rt_range:max;charge;'=N,1 area;'=N,1 state;tags");
+    assert_eq!(
+        lines[0],
+        "id;mz;rt;rt_range:min;rt_range:max;charge;'=N,1 area;'=N,1 state;tags"
+    );
     assert!(lines[1].ends_with(";\"'=A1;check\""), "{}", lines[1]);
     assert!(lines[2].ends_with(";IS"));
-    assert!(csv_full(&c, false).lines().nth(1).unwrap().ends_with(",'=A1;check"));
+    assert!(csv_full(&c, false)
+        .lines()
+        .nth(1)
+        .unwrap()
+        .ends_with(",'=A1;check"));
 }
 
 #[test]
 fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
     let (t, s) = (table(), samples());
-    let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: -1 };
-    let one = |prec| Some(Ms2 { prec, mz: vec![100.0, 150.5], it: vec![1.0, 0.04], files: 1 });
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: None,
+        table_sha256: "ab",
+        polarity: -1,
+    };
+    let one = |prec| {
+        Some(Ms2 {
+            prec,
+            mz: vec![100.0, 150.5],
+            it: vec![1.0, 0.04],
+            files: 1,
+        })
+    };
     let sp = vec![one(250.1), one(400.2)];
     let m = mgf(&c, &sp);
-    assert!(m.contains("PEPMASS=250.1000\nSCANS=1\nRTINSECONDS=300.00\nCHARGE=1-\n"), "{m}");
-    assert!(m.contains("PEPMASS=400.2000\nSCANS=2\nRTINSECONDS=300.00\nCHARGE=2-\n"), "{m}");
+    assert!(
+        m.contains("PEPMASS=250.1000\nSCANS=1\nRTINSECONDS=300.00\nCHARGE=1-\n"),
+        "{m}"
+    );
+    assert!(
+        m.contains("PEPMASS=400.2000\nSCANS=2\nRTINSECONDS=300.00\nCHARGE=2-\n"),
+        "{m}"
+    );
     assert!(m.contains("100 1\n150.5 0.04\n"), "{m}");
     let ms = sirius(&c, &sp);
-    assert!(ms.contains(">ionization [M-H]-\n") && ms.contains(">ionization [M-2H]2-\n"), "{ms}");
+    assert!(
+        ms.contains(">ionization [M-H]-\n") && ms.contains(">ionization [M-2H]2-\n"),
+        "{ms}"
+    );
     assert!(ms.contains("150.5 0.04\n"), "{ms}");
 }
