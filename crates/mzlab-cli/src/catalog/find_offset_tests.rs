@@ -20,6 +20,11 @@ const TASKS: &[(&str, &str)] = &[
         "raw masscal",
     ),
     ("instrument log", "raw log"),
+    ("instrument events", "raw events"),
+    (
+        "warnings and errors of the instrument during the run",
+        "raw events",
+    ),
     ("pressure trace", "raw log"),
     ("spray voltage over the run of a raw file", "raw log"),
 ];
