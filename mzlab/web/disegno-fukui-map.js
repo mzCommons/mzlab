@@ -107,7 +107,7 @@ export function placeValues(discs, lines, w, h, fs) {
  */
 export function pictureSvg(v, k, mode, o) {
   const w = o.w || 304, A = v.atoms, pad = 1.15, sc0 = { x: A.map(a => a.x), y: A.map(a => a.y) }, S = scaleOf(v, mode);
-  let left = Math.min(...sc0.x) - pad, up = Math.max(...sc0.y) + pad, wide = Math.max(...sc0.x) + pad - left, high = up - Math.min(...sc0.y) + pad;
+  let left = minOf(sc0.x) - pad, up = maxOf(sc0.y) + pad, wide = maxOf(sc0.x) + pad - left, high = up - minOf(sc0.y) + pad;
   if (wide < 7) { left -= (7 - wide) / 2; wide = 7; }                       // a small molecule is not blown up to the whole width
   if (high < wide * 0.4) { up += (wide * 0.4 - high) / 2; high = wide * 0.4; }
   const sc = w / wide, h = Math.round(high * sc), fs = Math.max(7, Math.min(12.5, sc * 0.5)), n1 = (/** @type {number} */ x) => +x.toFixed(1);
