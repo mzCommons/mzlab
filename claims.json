@@ -16,24 +16,5 @@
       "tools/note_release.py"
     ],
     "seen": 1797925809
-  },
-  "OFFLINE-PACK": {
-    "branch": "claude/offline-pack",
-    "checkout": "5fc61e9232a94f2c85484ece47289c44",
-    "created": 1797925861,
-    "expires": 1797954661,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/pages.yml",
-      "docs/agenti/service-worker.md",
-      "mzlab/web/sw.js",
-      "tests/sw_packs_node.mjs",
-      "tests/test_app_wasm_guard.py",
-      "tests/test_site_packs.py",
-      "tools/build_site.py",
-      "tools/site_packs.py"
-    ],
-    "seen": 1797925861
   }
 }
