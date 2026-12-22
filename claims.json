@@ -1,6 +1,7 @@
 {
   "DRAW-SUB-OVERFLOW": {
     "branch": "claude/draw-sub-card",
+    "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
     "created": 1797908440,
     "expires": 1797922840,
     "lease": 14400,
