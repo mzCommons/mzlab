@@ -53,9 +53,7 @@ const LETTORI_MOD = {
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
   causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
   /** keeps what the conversion of `blob` lost under its name in the list; a whole copy opened under the same name clears what the damaged one left */
-  note(/** @type {string} */ name, /** @type {any} */ blob) {
-    for (const [map, v] of /** @type {[Map<string, any>, any][]} */ ([[this.missing, blob.mzlabMissing], [this.read, blob.mzlabRead], [this.report, blob.mzlabReport], [this.causes, blob.mzlabCause]])) if (v) map.set(name, v); else map.delete(name);
-  },
+  note: noteLoss,
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
@@ -123,9 +121,7 @@ const LETTORI_MOD = {
       const r = await ask({ op: "toMzml", fam, members, c, dest, cap: engineMb(), ...opts }, onProgress, id);
       const out = r.file || new Blob(r.parts, { type: "application/xml" });
       // the spectra a truncated file lacked: the converted mzML is whole, so the row of the loading learns it from here (`lr.js` adds it to the index's)
-      const cause = archiveCause(r.report);
-      if (cause) Object.defineProperty(out, "mzlabCause", { value: cause });
-      if (r.missing || cause) { Object.defineProperty(out, "mzlabMissing", { value: r.missing }); Object.defineProperty(out, "mzlabRead", { value: r.done || 0 }); Object.defineProperty(out, "mzlabReport", { value: r.report || "" }); }
+      carryLoss(out, r);
       return out;
     } finally { if (signal) signal.removeEventListener("abort", onAbort); }
   },
@@ -136,4 +132,15 @@ export default LETTORI_MOD;
 /** the cause key of a read report whose archive has members missing or damaged (`Losses::members`), "" for any other */
 function archiveCause(/** @type {string} */ report) {
   try { const l = report ? JSON.parse(report).losses : null; return l && l.members ? String(l.cause || "") : ""; } catch (_) { return ""; }
+}
+
+/** what the conversion `r` lost, on the blob it made: the page keeps it with `noteLoss` once the blob has its name in the list */
+function carryLoss(/** @type {Blob} */ out, /** @type {any} */ r) {
+  const cause = archiveCause(r.report);
+  if (!r.missing && !cause) return;
+  for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabRead: r.done || 0, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
+}
+
+function noteLoss(/** @type {string} */ name, /** @type {any} */ blob) {
+  for (const [map, v] of /** @type {[Map<string, any>, any][]} */ ([[LETTORI_MOD.missing, blob.mzlabMissing], [LETTORI_MOD.read, blob.mzlabRead], [LETTORI_MOD.report, blob.mzlabReport], [LETTORI_MOD.causes, blob.mzlabCause]])) if (v) map.set(name, v); else map.delete(name);
 }
