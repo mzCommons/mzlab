@@ -232,3 +232,24 @@ fn the_spectra_after_the_centroid_step_keep_the_name_of_the_source() {
     assert_eq!(text("s.mgf"), text("own.mgf"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A file whose scans give no spectrum (here MS1 only) leaves an empty MGF, and the run says so.
+#[test]
+fn a_file_with_no_ms2_spectrum_is_said_in_the_run() {
+    let dir = fixture("ms2dia_none");
+    let header = Header {
+        run: "dia".into(),
+        ..Default::default()
+    };
+    let mut w = MzmlWriter::new(Vec::new(), &header).unwrap();
+    w.open_spectra(1).unwrap();
+    w.spectrum(&scan(0, 1, 0.1, None, &[(130.0, 1e5)])).unwrap();
+    w.close_spectra().unwrap();
+    std::fs::write(dir.join("dia.mzML"), w.finish().unwrap()).unwrap();
+    let work = dir.join("work");
+    let plan = plan("{}", false);
+    let (_, prov) = crate::flow::run_plan(plan.as_bytes(), &dir, &work, 1, None).unwrap();
+    assert_eq!(std::fs::read_to_string(work.join("s.mgf")).unwrap(), "");
+    assert!(prov.contains("warn.flow.ms2.none"), "{prov}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
