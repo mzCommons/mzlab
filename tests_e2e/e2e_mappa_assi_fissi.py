@@ -74,6 +74,13 @@ try:
                 pg.locator(".pnl.map select[data-o=k]").select_option(label=lbl); wait_for_js(pg, f"E.files.find(f=>f.k==={M}.k).label==={lbl!r}"); shown(); fixed[lbl] = refs()
             assert len(set(fixed.values())) == 1 and fixed["a-wide"] == max(own.values()), (own, fixed)
         step("fixed colour scale: the same top on every file (the highest of the files)", scale)
+        def slow_spectrum():                                     # one spectrum of a file of several GB takes seconds: its panel was white and silent meanwhile
+            pg.evaluate("(()=>{const f0=window.fetch;window.fetch=async(u,...a)=>{if(/api\\/spectrum\\?/.test(String(u)))await new Promise(r=>window.__go=r);return f0(u,...a)}})()")
+            S, note = "E.panels.find(q=>q.type==='spec')", "document.querySelector('.pnl.spec .mapwait')"
+            pg.evaluate(f"(()=>{{const p={S};p.lock=null;p.si=null;p.r0=3.05;p.r1=6.05;window.__drawn=draw(p).then(()=>1)}})()")
+            wait_for_js(pg, f"{note}?.textContent==='Loading the spectrum…'"); wait_for_js(pg, "!!window.__go")
+            pg.evaluate("__go()"); pg.evaluate("__drawn"); assert not pg.evaluate(f"!!{note}"), "the note stays after the drawing"
+        step("a slow spectrum says that it is loading, until it is drawn", slow_spectrum)
         b.close()
     r.close()
 except Exception as e:
