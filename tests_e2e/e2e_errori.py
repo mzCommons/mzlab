@@ -12,7 +12,7 @@ steps = []
 
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, service_workers="block")      # its cache, full after about 20 s, would serve the script this test keeps from arriving
         native = []
         pg.on("dialog", lambda d: (native.append(d.message), d.dismiss()))
         pg.wait_for_function("window.ERRORI")
@@ -65,6 +65,27 @@ try:
         pg.click("#errbox .errx")
         assert pg.locator("#errbox").count() == 0
         steps.append(("close", "ok"))
+
+        # a tool whose script does not arrive: its own sentence, no report to send, again after the box was closed; it opens once the connection is back
+        gone = lambda route: route.abort()
+        pg.context.route("**/static/paletta.js*", gone)
+        for n in (1, 2):
+            pg.click("#tb-search")
+            pg.wait_for_selector("#errbox")
+            txt = pg.inner_text("#errbox")
+            assert "did not download" in txt and "Copy details" in txt, (n, txt)
+            assert "Something went wrong" not in txt and "Send report" not in txt and "paletta" not in txt, (n, txt)
+            pg.click("#errbox .errx")
+        pg.evaluate("() => { ERRORI.segnala(new TypeError('Importing a module script failed.')); ERRORI.segnala(new Error('prova-errore-tre')); }")
+        txt = pg.inner_text("#errbox")
+        assert "Something went wrong." in txt and "did not download" in txt and "Send report" in txt, txt
+        pg.click("#errbox .errx")
+        pg.context.unroute("**/static/paletta.js*", gone)
+        pg.click("#tb-search")
+        pg.wait_for_selector("#pal-in")
+        assert pg.locator("#errbox").count() == 0
+        pg.keyboard.press("Escape")
+        steps.append(("a part of the program that did not download: said as such, and tried again", "ok"))
 
         # workflow messages: program dialog, not alert()
         pg.evaluate("() => WORKFLOW.export()")

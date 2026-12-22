@@ -52,7 +52,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const w = WLIBS.get(id); if (w) { try { w.lib.free(); } catch (e) { /* already gone */ } WLIBS.delete(id); rebalance(); }
   }
   // one compound, as `same` of livelli.js (the worker cannot read it): same first InChIKey block, or same name without adduct, case and punctuation
-  const nameKey = (/** @type {LibHit} */ c) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  const nameKey = (/** @type {LibHit} */ c) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
   const same = (/** @type {LibHit} */ a, /** @type {LibHit} */ b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
   const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", ent: r.ent, entDn: r.entDn, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib, explained: r.explained });
   // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)

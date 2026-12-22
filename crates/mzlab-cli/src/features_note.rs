@@ -20,6 +20,11 @@ pub(crate) fn lines(name: &str, n: &Note) -> Vec<String> {
             n.defect, n.floor, n.min_height, n.profile, n.scans
         ));
     }
+    if n.scans == 0 {
+        out.push(format!(
+            "warning: {name}: no MS1 scan, so no feature can come from this file (an MRM file is measured with quant targets)"
+        ));
+    }
     for e in &n.notices {
         let notice = Notice {
             key: e.key,

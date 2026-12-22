@@ -18,9 +18,11 @@
   // at the first moment with no work going on (no open file). The session guard prevents loops; ?cap-off=isolamento turns it off.
   // After a reset the guard of the earlier page can come back (Chrome restores the sessionStorage of a page whose worker was unregistered, even after clear()):
   // such a page uses the reset's nonce as its own guard, so the stale "1" does not stop the one reload that isolates it.
+  // WebKit is never isolated (NOMI.ISOLATES): there only the reload after a reset is left. It gives the page its worker, and with it the files of the
+  // version on the server: the browser's own HTTP cache can still hand the page without a worker a file of the version before.
   function isolateOnce() {
     try {
-      if (window.crossOriginIsolated || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
+      if (window.crossOriginIsolated || (!NOMI.ISOLATES && !RESET_NONCE) || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
       // no open file and nothing being copied, indexed or converted (those are not in E.files until «Load data»)
       const idle = () => (typeof E === "undefined" || !Array.isArray(E.files) || !E.files.some((/** @type {any} */ f) => f && !f.gone))
         && !(typeof UPBUSY !== "undefined" && UPBUSY > 0)

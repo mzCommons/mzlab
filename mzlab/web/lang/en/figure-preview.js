@@ -1,4 +1,6 @@
 I18N.add("en", {
+  "figure.cap.diff": "{map}, difference",
+  "figure.key.more": "and {n} more traces",
   "figure.title": "Export figure",
   "figure.format": "Format",
   "figure.saveSvg": "Save SVG",

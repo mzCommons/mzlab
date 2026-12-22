@@ -145,3 +145,43 @@ fn the_title_is_one_line_and_the_file_is_deterministic() {
     assert_eq!(a, m.to_molfile("ethanol"));
     assert!(a.ends_with("M  END\n"));
 }
+
+/// A double bond that the text leaves open is written "either" (V2000 stereo 3): the drawing of `CC=CC` would otherwise be read back as
+/// trans by every reader. A bond with `/` or `\`, one in a ring, an aromatic one and one with two of a kind on an end keep a plain mark.
+#[test]
+fn a_double_bond_the_text_leaves_open_is_written_either() {
+    let drawn = |s: &str| -> Mol {
+        let mut m = Mol::from_smiles(s).unwrap_or_else(|e| panic!("{s}: {e:?}"));
+        m.coords = Some(m.layout_2d());
+        m
+    };
+    let mark = |s: &str| -> Vec<(u32, u32, u8, i8)> {
+        drawn(s)
+            .written_bonds()
+            .into_iter()
+            .filter(|&(.., o, _)| o == 2)
+            .collect()
+    };
+    assert_eq!(mark("CC=CC"), vec![(1, 2, 2, 2)]);
+    assert_eq!(mark("CC=CC=CC"), vec![(1, 2, 2, 2), (3, 4, 2, 2)]);
+    // stated by the text, drawn as stated
+    assert_eq!(mark("C/C=C/C"), vec![(1, 2, 2, 0)]);
+    assert_eq!(mark(r"C/C=C\C"), vec![(1, 2, 2, 0)]);
+    // two methyls on one end: cis and trans say the same thing
+    assert_eq!(mark("CC(C)=CC"), vec![(1, 3, 2, 0)]);
+    // an end with no substituent
+    assert_eq!(mark("CC=C"), vec![(1, 2, 2, 0)]);
+    // small rings and aromatic rings
+    assert_eq!(mark("C1=CCCCC1"), vec![(0, 1, 2, 0)]);
+    assert!(mark("c1ccccc1").iter().all(|&(.., m)| m == 0));
+    // the "either" mark comes back as an unknown element, and is written again
+    let m = drawn("CC=CC");
+    let back = Mol::from_molfile(&m.to_molfile("")).unwrap();
+    assert_eq!(
+        back.written_bonds()
+            .into_iter()
+            .filter(|&(.., o, _)| o == 2)
+            .collect::<Vec<_>>(),
+        vec![(1, 2, 2, 2)]
+    );
+}

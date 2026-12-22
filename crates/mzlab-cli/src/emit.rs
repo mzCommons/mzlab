@@ -44,7 +44,9 @@ pub(crate) fn emit(t: impl Into<Vec<u8>>, out: &Option<PathBuf>) -> Outcome {
         Some(p) => write_whole(p, &t).map_or_else(
             |e| {
                 Outcome::fail_error(
-                    &Error::new("err.cli.out").with("path", format!("{}: {e}", p.display())),
+                    &Error::new("err.cli.out")
+                        .with("path", p.display())
+                        .with("detail", e),
                 )
             },
             |_| Outcome::ok(Vec::new()),
@@ -85,5 +87,25 @@ pub(crate) fn request(
     match answer(&text) {
         Ok(j) => emit(format!("{j}\n"), &out),
         Err(o) => o,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_output_that_cannot_be_written_keeps_path_and_cause_apart() {
+        let to = std::path::PathBuf::from("/no-such-folder-of-mzlab/x.json");
+        let o = crate::emit("x", &Some(to.clone()));
+        assert_eq!(o.code, 6);
+        let e = o.error.unwrap();
+        assert_eq!(e.params[0], ("path".to_string(), to.display().to_string()));
+        assert_eq!(e.params[1].0, "detail");
+        assert!(
+            o.stderr.starts_with(
+                "error: The output /no-such-folder-of-mzlab/x.json cannot be written."
+            ),
+            "{}",
+            o.stderr
+        );
     }
 }

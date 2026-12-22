@@ -41,7 +41,9 @@ pub(super) fn write_figures(
         let path = figure_path(base, i, figs.len());
         std::fs::write(&path, svg).map_err(|e| {
             Outcome::fail_error(
-                &Error::new("err.cli.out").with("path", format!("{}: {e}", path.display())),
+                &Error::new("err.cli.out")
+                    .with("path", path.display())
+                    .with("detail", e),
             )
         })?;
         let mut o = Out::default();

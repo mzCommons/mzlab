@@ -1,6 +1,7 @@
 //! The comparison of conditions: Welch's t per feature for each requested pair, a one-way ANOVA over all the conditions, Benjamini-Hochberg q-values
 //! inside each family of tests, and log2FC with a pseudocount. The test works on log2(area + pseudocount) (a missing area is 0), so a feature that is
-//! absent in one condition still has a finite effect size. Fewer than `MIN_REPLICATES` files in a condition refuse the comparison with a reason: no number.
+//! absent in one condition still has a finite effect size. A NaN area is not available: its file is left out of that row, and a row with fewer than
+//! `MIN_REPLICATES` files left in a condition has no test. Fewer than `MIN_REPLICATES` files in a condition refuse the comparison with a reason: no number.
 
 use super::order::{cluster_order, order_method};
 use super::special::{f_upper, t_two_sided};
@@ -36,7 +37,7 @@ pub struct Row {
     pub mean_b: f64,
     /// log2((mean_b + pseudo) / (mean_a + pseudo)) on the raw areas.
     pub log2fc: f64,
-    /// Files of each condition, and how many of them gave an area (a missing, non-finite or non-positive cell counts as not detected).
+    /// Files of each condition whose cell is available, and how many of them gave an area (a non-positive cell counts as not detected).
     pub n_a: usize,
     pub n_b: usize,
     pub det_a: usize,
@@ -74,7 +75,7 @@ pub struct Anova {
     pub rows: Vec<AnovaRow>,
 }
 
-/// A refusal in words of the page: the condition and how many files it has.
+/// A refusal or a note in words of the page: the condition and how many files it has.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Warning {
     pub code: &'static str,
@@ -108,6 +109,12 @@ fn median(mut v: Vec<f64>) -> f64 {
         n if n % 2 == 1 => v[n / 2],
         n => (v[n / 2 - 1] + v[n / 2]) / 2.0,
     }
+}
+
+/// The files whose cell of this feature is available.
+fn known(m: &Matrix, r: usize, files: &[usize]) -> Vec<usize> {
+    let nan = |f: &usize| m[r].get(*f).is_some_and(|a| a.is_nan());
+    files.iter().copied().filter(|f| !nan(f)).collect()
 }
 
 /// Area of a cell as the test sees it: finite and positive, else 0 (not detected).
@@ -212,8 +219,13 @@ fn compare_pair(m: &Matrix, lay: &Layout, a: usize, b: usize, pseudo: f64) -> Co
     }
     let mut rows: Vec<Row> = (0..m.len())
         .map(|r| {
+            let (fa, fb) = (known(m, r, &fa), known(m, r, &fb));
             let (ya, yb) = (logs(m, r, &fa, pseudo), logs(m, r, &fb, pseudo));
-            let (t, df, p) = welch(&ya, &yb);
+            let (t, df, p) = if fa.len().min(fb.len()) < MIN_REPLICATES as usize {
+                (f64::NAN, f64::NAN, f64::NAN)
+            } else {
+                welch(&ya, &yb)
+            };
             let raw = |files: &[usize]| {
                 files.iter().map(|&f| area(m, r, f)).sum::<f64>() / files.len() as f64
             };
@@ -263,11 +275,20 @@ fn anova(m: &Matrix, lay: &Layout, groups: &[usize], pseudo: f64) -> Anova {
             rows: Vec::new(),
         };
     }
-    let n_total: usize = files.iter().map(Vec::len).sum();
-    let (df1, df2) = ((groups.len() - 1) as f64, (n_total - groups.len()) as f64);
+    let df1 = (groups.len() - 1) as f64;
     let mut rows: Vec<AnovaRow> = (0..m.len())
         .map(|r| {
-            let ys: Vec<Vec<f64>> = files.iter().map(|f| logs(m, r, f, pseudo)).collect();
+            let ys: Vec<Vec<f64>> = files
+                .iter()
+                .map(|f| logs(m, r, &known(m, r, f), pseudo))
+                .collect();
+            let n_total: usize = ys.iter().map(Vec::len).sum();
+            let enough = ys.iter().all(|y| y.len() >= MIN_REPLICATES as usize);
+            let df2 = if enough {
+                (n_total - groups.len()) as f64
+            } else {
+                f64::NAN
+            };
             let grand = ys.iter().flatten().sum::<f64>() / n_total as f64;
             let (mut ssb, mut ssw) = (0.0, 0.0);
             for y in &ys {
@@ -275,7 +296,7 @@ fn anova(m: &Matrix, lay: &Layout, groups: &[usize], pseudo: f64) -> Anova {
                 ssb += y.len() as f64 * (mean - grand) * (mean - grand);
                 ssw += var * (y.len() as f64 - 1.0);
             }
-            let f = if ssw > 0.0 {
+            let f = if enough && ssw > 0.0 {
                 (ssb / df1) / (ssw / df2)
             } else {
                 f64::NAN
@@ -364,7 +385,8 @@ pub fn compare(
     })
 }
 
-/// Per feature, the mean of log2(area + pseudocount) in each condition, centred and divided by the sd over the conditions (0 when it does not vary).
+/// Per feature, the mean of log2(area + pseudocount) in each condition, centred and divided by the sd over the conditions (0 when it does not vary,
+/// NaN for a condition with no available cell).
 fn heatmap(m: &Matrix, lay: &Layout, groups: &[usize], pseudo: f64) -> Vec<Vec<f64>> {
     if groups.len() < 2 {
         return Vec::new();
@@ -374,15 +396,20 @@ fn heatmap(m: &Matrix, lay: &Layout, groups: &[usize], pseudo: f64) -> Vec<Vec<f
             let means: Vec<f64> = groups
                 .iter()
                 .map(|&g| {
-                    let y = logs(m, r, &lay.files_of(g), pseudo);
+                    let y = logs(m, r, &known(m, r, &lay.files_of(g)), pseudo);
                     y.iter().sum::<f64>() / y.len() as f64
                 })
                 .collect();
-            let (mean, var) = mean_var(&means);
+            let there: Vec<f64> = means.iter().copied().filter(|v| !v.is_nan()).collect();
+            let (mean, var) = mean_var(&there);
             let sd = libm::sqrt(var);
             means
                 .iter()
-                .map(|v| if sd > 0.0 { (v - mean) / sd } else { 0.0 })
+                .map(|v| match v {
+                    v if v.is_nan() => f64::NAN,
+                    v if sd > 0.0 => (v - mean) / sd,
+                    _ => 0.0,
+                })
                 .collect()
         })
         .collect()

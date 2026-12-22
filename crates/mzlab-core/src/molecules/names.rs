@@ -2,6 +2,8 @@
 //! punctuation mark a space) and ranked: equal, starts with, starts a word, contains, then trigram similarity (sets of 3-letter pieces, as pg_trgm), ties by
 //! the shorter name. The index is built once per load of the archive; an answer says its source and carries formula, SMILES and, for a list entry, adduct and m/z.
 
+pub(super) mod read;
+
 use super::fold::fold;
 use super::Molecule;
 use crate::elements::{fmt, parse_formula};

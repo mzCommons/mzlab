@@ -10,7 +10,8 @@ use crate::libset::LibSet;
 use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Query, Tol};
 use crate::spec::Meta;
 mod specific;
-use analog::{analog_match, analog_opts};
+use analog::analog_match;
+use group::{analog_hits, group_by_compound, identity_hits};
 use mzlab_picchi::sortc::SortC;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,7 +111,7 @@ pub struct Compound {
     pub experimental: bool,
     /// Set when the compound's InChIKey14 is in the contaminant set of the request (`contam.rs`): its classes and, in identity mode, the level of its best spectrum. Only a flag: nothing is hidden or demoted.
     pub contaminant: Option<contam::Flag>,
-    /// The spectra, best score first; the first is the best one.
+    /// The spectra: those of the exact window first, then the analogues (their scores are not comparable), each best score first; the first is the best one.
     pub spectra: Vec<SpectrumMatch>,
 }
 
@@ -216,44 +217,6 @@ impl MatchResult {
             flags: None,
         }
     }
-}
-
-/// First block of the InChIKey, upper case; empty when the record has none.
-fn key_block(m: &Meta) -> String {
-    m.inchikey
-        .chars()
-        .take(14)
-        .collect::<String>()
-        .to_uppercase()
-}
-
-/// The name without the adduct some sources append («… [M+H]+»), case and punctuation; empty for a record with no real name («unknown…», «NA», «null»).
-/// Twin of `name_key` of `mzlab-feat` `flow_level` and of `nameKey` in livelli.js: libraries disagree on keys and spelling.
-fn name_key(name: &str) -> String {
-    let mut w: Vec<&str> = name.split_whitespace().collect();
-    let adduct = |t: &str| {
-        let t = t.strip_prefix('[').unwrap_or(t).as_bytes();
-        t.len() >= 2 && matches!(t[0], b'M' | b'm') && matches!(t[1], b'+' | b'-')
-    };
-    if w.len() > 1 && w.last().is_some_and(|t| adduct(t)) {
-        w.pop();
-    }
-    let n: String = w
-        .concat()
-        .to_lowercase()
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .collect();
-    if n.starts_with("unknown") || n == "na" || n == "null" {
-        String::new()
-    } else {
-        n
-    }
-}
-
-/// One compound: the same first InChIKey block, or the same `name_key`.
-fn same_compound(a: &(String, String), b: &(String, String)) -> bool {
-    (!a.0.is_empty() && a.0 == b.0) || (!a.1.is_empty() && a.1 == b.1)
 }
 
 fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
@@ -362,11 +325,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         Ok(())
     };
     let mut damaged: Vec<u16> = Vec::new();
-    let hits = if p.identity {
-        set.identity_lenient(q, &io, p.frag, p.mask, &mut damaged)?
-    } else {
-        Vec::new()
-    };
+    let hits = identity_hits(set, q, &io, p, &mut damaged)?;
     for h in hits {
         if h.hit.pairs.len() < p.min_shared {
             continue;
@@ -376,8 +335,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         })?;
     }
     if p.analogs {
-        let ao = analog_opts(p, q, pol, per);
-        for h in set.analogs_lenient(q, &ao, p.mask, &mut damaged)? {
+        for h in analog_hits(set, q, p, (pol, per), &mut damaged)? {
             add(set, h.lib, h.index, h.libs, true, &|m| {
                 analog_match(q, &h.hit, m)
             })?;
@@ -426,76 +384,6 @@ fn lib_refs<S: Source>(set: &LibSet<S>, p: &MatchParams) -> Vec<LibRef> {
         .collect()
 }
 
-/// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them
-/// (as `groupOf` of livelli.js does); the compound takes the name, key and formula of the first spectrum found.
-fn group_by_compound<S: Source>(
-    set: &LibSet<S>,
-    found: Vec<(Badge, SpectrumMatch, Meta)>,
-) -> Vec<Compound> {
-    // each compound with the (key block, name key) of all its members
-    let mut groups: Vec<(Compound, Vec<(String, String)>)> = Vec::new();
-    for (badge, sm, meta) in found {
-        let k = (key_block(&meta), name_key(&meta.name));
-        let exp = lib_kind(set, sm.lib) == Kind::Experimental;
-        let hit: Vec<usize> = (0..groups.len())
-            .filter(|&g| groups[g].1.iter().any(|m| same_compound(m, &k)))
-            .collect();
-        let Some(&first) = hit.first() else {
-            let ik = k.0.clone();
-            groups.push((
-                Compound {
-                    inchikey14: ik,
-                    name: meta.name,
-                    formula: meta.formula,
-                    smiles: meta.smiles,
-                    badge,
-                    experimental: exp,
-                    contaminant: None,
-                    spectra: vec![sm],
-                },
-                vec![k],
-            ));
-            continue;
-        };
-        for &g in hit.iter().skip(1).rev() {
-            let (c, keys) = groups.remove(g);
-            let into = &mut groups[first];
-            into.0.badge = if c.badge.rank() < into.0.badge.rank() {
-                c.badge
-            } else {
-                into.0.badge
-            };
-            into.0.experimental |= c.experimental;
-            into.0.spectra.extend(c.spectra);
-            into.1.extend(keys);
-        }
-        let (c, keys) = &mut groups[first];
-        if badge.rank() < c.badge.rank() {
-            c.badge = badge;
-        }
-        c.experimental |= exp;
-        c.spectra.push(sm);
-        keys.push(k);
-    }
-    let mut compounds: Vec<Compound> = groups.into_iter().map(|g| g.0).collect();
-    for c in &mut compounds {
-        c.spectra.sortc_by(|a, b| {
-            b.score
-                .total_cmp(&a.score)
-                .then(a.lib.cmp(&b.lib))
-                .then(a.index.cmp(&b.index))
-        });
-    }
-    compounds.sortc_by(|a, b| {
-        a.badge
-            .rank()
-            .cmp(&b.badge.rank())
-            .then(b.spectra[0].score.total_cmp(&a.spectra[0].score))
-            .then(a.name.cmp(&b.name))
-    });
-    compounds
-}
-
 #[cfg(feature = "flow")]
 pub mod adduct;
 mod analog;
@@ -504,6 +392,7 @@ pub(crate) mod contam;
 pub(crate) mod delta;
 mod ei;
 pub(crate) mod flags;
+mod group;
 mod json;
 pub(crate) mod polymer;
 mod rthint;

@@ -1,11 +1,12 @@
 //! The last session for the start page: how many files it has and which are gone (`session_last`), and one click that registers the files again like a dialog
-//! (`session_reopen`). App only; the rules and the file are `mzlab_desktop::session_last`. The page gets names, never paths.
+//! (`session_reopen`, for a last session without its work: the page first asks the engine for both, `lr_session_back`). App only; the rules and the file are `mzlab_desktop::session_last`. The page gets names, never paths.
 
 use std::path::Path;
 use std::sync::Arc;
 
 use mzlab_desktop::recent::Kind;
 use mzlab_desktop::session_last::{Last, View};
+use mzlab_desktop::session_work::has_work;
 use mzlab_desktop::State;
 use serde::Serialize;
 use tauri::AppHandle;
@@ -17,10 +18,21 @@ fn load(app: &AppHandle) -> Last {
     // the folder the engine keeps its store in (startup.rs)
 }
 
+#[derive(Serialize)]
+pub(crate) struct Seen {
+    #[serde(flatten)]
+    view: View,
+    /// its integrations, notes and panels are kept too
+    work: bool,
+}
+
 /// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).
 #[tauri::command]
-pub(crate) fn session_last(app: AppHandle) -> View {
-    load(&app).view(&|p: &Path| p.exists())
+pub(crate) fn session_last(app: AppHandle) -> Seen {
+    Seen {
+        view: load(&app).view(&|p: &Path| p.exists()),
+        work: crate::data_dir(&app).is_ok_and(|d| has_work(&d.join("sessione"))),
+    }
 }
 
 #[derive(Serialize)]

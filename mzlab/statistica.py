@@ -375,7 +375,7 @@ def pca_analysis(matrix, roles: list[str], groups: list[str] | None = None, fact
     z = np.log2(filled) if transform == "log" else filled
     zt = z.T                                          # samples x features
     sd = zt.std(axis=0, ddof=1)
-    live = sd > 0                                     # a constant feature carries nothing
+    live = (sd > 0) & (zt != zt[0]).any(axis=0)       # a constant feature carries nothing (its sd can miss 0 by a rounding step)
     idx, zt = idx[live], zt[:, live]
     if len(idx) < 2:
         raise UserError("err.stat.pca.nofeatures", text="fewer than two features vary between the samples")

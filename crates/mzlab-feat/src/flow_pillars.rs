@@ -130,7 +130,7 @@ fn counts_json(rows: &[Value]) -> Value {
 }
 
 /// The defaults the program took (a value equal to its default counts as taken: a plan run resolves every default into the parameters) and the fixed rules.
-fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, cond: Option<&Cond>) -> Value {
+fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin) -> Value {
     let drop0 = RefOpts::default().drop;
     let mut choices = Vec::new();
     for (key, set, v, why) in [
@@ -148,7 +148,7 @@ fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, cond: Option
     let named = param(params, "condition")
         .and_then(Value::str)
         .is_some_and(|s| !s.trim().is_empty());
-    if let Some(c) = cond.filter(|_| !named) {
+    if let Some(c) = k.cond.as_ref().filter(|_| !named) {
         choices.push(choice(
             "condition",
             text(&c.name),
@@ -160,6 +160,7 @@ fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, cond: Option
         text(RULES_TEXT),
         "fixed rules; the pillars are never combined",
     ));
+    choices.extend(k.l.left_out());
     Value::Arr(choices)
 }
 
@@ -302,7 +303,7 @@ pub fn pillars_text(
             .put("table", table)
             .put("parent", parent)
             .put("params", params_out)
-            .put("choices", choices_json(params, &lim, &o, k.cond.as_ref()))
+            .put("choices", choices_json(params, &lim, &o, &k))
             .put("counts", counts_json(&rows))
             .put("rows", Value::Arr(rows))
             .done(),

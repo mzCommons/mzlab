@@ -327,7 +327,9 @@ fn cell(v: Option<&Value>) -> String {
 /// `--full DIR`: every row as `DIR/raw-scan.csv` (the header `file,sample,` and the columns of a row); the answer carries its path, rows and SHA-256.
 fn write_full(dir: &Path, rows: &[String]) -> Result<String> {
     let io = |e: std::io::Error| {
-        Error::new("err.cli.out").with("path", format!("{}: {e}", dir.display()))
+        Error::new("err.cli.out")
+            .with("path", dir.display())
+            .with("detail", e)
     };
     std::fs::create_dir_all(dir).map_err(io)?;
     let mut csv = format!("file,sample,{}\n", COLUMNS.join(","));

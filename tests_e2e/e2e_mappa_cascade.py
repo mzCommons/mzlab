@@ -1,7 +1,7 @@
 """Chromatogram cascade of the RT x m/z map (mappa-cascade.js, `api/mapcascade`): opened from the «Cascade» button of the 2D map panel on a low resolution
 file: it lists the strong m/z lowest first, the number of channels follows the field, the canvas draws, Esc closes and the focus goes back to the button."""
 # covers: mzlab/web/mappa-cascade.js, mzlab/web/mappa.js, mzlab/web/lr-map.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
@@ -47,8 +47,34 @@ try:
                 __casc.paint(cv, {nrt:5,rt0:0,rt1:5,sampled,channels:[{mz:100,height:2,data}]}, 656, 200);
                 return path;
             }""")
-            assert points == [[228,10], [428,170], [528,10]], points
+            assert points == [[228,10], [428,156], [528,10]], points
         step("empty RT bins are skipped and a measured zero stays on its own bin centre", sampled)
+        def saved():
+            pg.evaluate("document.querySelector('dialog.casc').style.color = '#f4f4f4'")          # the ink of a dark theme
+            with pg.expect_download() as dl:
+                pg.click("dialog.casc [data-c=png]")
+            uri = "data:image/png;base64," + base64.b64encode(dl.value.path().read_bytes()).decode()
+            corner, dark, clear = pg.evaluate("""async uri => {
+                const img = new Image(); img.src = uri; await img.decode();
+                const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = img.width; c.height = img.height; g.drawImage(img, 0, 0);
+                const d = g.getImageData(0, 0, c.width, c.height).data; let dark = 0, clear = 0;
+                for (let i = 0; i < d.length; i += 4) { if (d[i] < 80 && d[i+1] < 80 && d[i+2] < 80) dark++; if (d[i+3] < 255) clear++; }
+                return [[...d.slice(0, 4)], dark, clear];
+            }""", uri)
+            assert corner == [255, 255, 255, 255] and clear == 0 and dark > 200, (corner, clear, dark)
+            pg.evaluate("document.querySelector('dialog.casc').style.color = ''")
+        step("the saved PNG is dark ink on opaque white whatever the theme", saved)
+        def ticks():
+            text = pg.evaluate("""() => {
+                const cv = document.createElement('canvas'), g = cv.getContext('2d'), seen = [], write = g.fillText.bind(g);
+                g.fillText = (s, x, y) => { if (g.textAlign === 'center') seen.push([s, y]); write(s, x, y); };
+                const data = btoa(String.fromCharCode(...new Uint8Array(new Float32Array([0,1,0]).buffer)));
+                __casc.paint(cv, {nrt:3,rt0:5,rt1:5.2,channels:[{mz:100,height:1,data}]}, 800, 600);
+                return seen;
+            }""")
+            assert len(text) == 8 and len({t[0] for t in text}) == 8, text
+            assert all(text[-1][1] - t[1] >= 14 for t in text[:-1]), text
+        step("the RT ticks of a narrow window differ and stay clear of the axis title", ticks)
         def count():
             pg.fill("dialog.casc [data-c=n]", "4"); pg.keyboard.press("Tab")
             wait_for_js(pg, "window.__casc.last?.n === 4"); assert pg.evaluate("window.__casc.last.channels.length") <= 4

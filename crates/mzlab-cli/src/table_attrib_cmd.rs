@@ -1,0 +1,207 @@
+//! `mzlab-cli table attrib`: the attribution table (`attrib/1`) of a feature table, and the decisions of the chemist on its rows. The decisions sit in a document
+//! beside the table (the run file), never in the `.mzfeat`. The bytes are those of the browser (`table_attrib` of `table`) and of the app (`feat/table`
+//! `attrib`): one engine, `mzlab_ops::run::table::core::attrib_json`.
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{parse, write_value, Out};
+use mzlab_ops::run::table::core;
+
+use super::table_row_cmd::{read, samples_of};
+use super::Entry;
+use crate::extract;
+use crate::Outcome;
+
+pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a feature table (attrib/1) and the decisions on its rows.
+
+usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
+
+One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and is dropped, with a notice, when the evidence of the row changes.
+
+  TABLE.mzfeat      a feature table; it is read and never changed
+  --decide ID       decide the level of the row ID (needs --level); a row the table does not have is exit 5
+  --level L         L1 to L5, or rejected
+  --reason TEXT     why (kept in the Review view)
+  --date D          the date to record (the program has no clock of its own; default: empty)
+  --clear ID        take away the decision of the row ID
+  --decisions FILE  the attrib-decisions/1 document (default: TABLE.attrib.json beside the table; missing = none yet). It is rewritten after --decide or --clear, unless --dry-run
+  --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step; a row it does not name is Unknown
+  --actor A         who decides: user (default), agent (an AI agent: say so) or auto
+  --samples F       a samples/1 document (default: proposed from the file names)
+  --dry-run         print the document and write nothing
+  --json            accepted: the answer is always JSON (attrib/1; its `decisions` is the text kept in the run file)
+  --out PATH        write the attrib/1 there instead of the standard output
+Exit codes: 0 ok; 2 usage; 3 --level is not a level (err.attrib.level), a document is not valid (err.attrib.read), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
+
+/// The catalog entry (in `features::TABLE`, after `table tag`).
+pub(super) const ENTRY: Entry = Entry::new(
+    "table attrib",
+    "mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table",
+    run,
+)
+.schema("attrib/1")
+.exits(&[0, 2, 3, 4, 5, 6]);
+
+struct Job {
+    table: std::path::PathBuf,
+    decide: Option<u32>,
+    clear: Option<u32>,
+    level: String,
+    reason: String,
+    date: String,
+    decisions: Option<std::path::PathBuf>,
+    identities: Option<std::path::PathBuf>,
+    actor: String,
+    samples: Option<std::path::PathBuf>,
+    dry: bool,
+    out: Option<std::path::PathBuf>,
+}
+
+fn id_of(v: Option<&str>) -> std::result::Result<Option<u32>, String> {
+    v.map(|v| {
+        v.parse::<u32>()
+            .map_err(|_| "an id is a whole number".to_string())
+    })
+    .transpose()
+}
+
+fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
+    let names = [
+        "--decide",
+        "--level",
+        "--reason",
+        "--date",
+        "--clear",
+        "--decisions",
+        "--identities",
+        "--actor",
+        "--samples",
+        "--out",
+    ];
+    let Some(p) = extract::parse(args, &names, &["--dry-run"])? else {
+        return Ok(Err(HELP));
+    };
+    let table = match p.pos.as_slice() {
+        [t] => std::path::PathBuf::from(t),
+        [] => return Err("table attrib needs a table".into()),
+        _ => return Err("table attrib takes one table".into()),
+    };
+    let (decide, clear) = (id_of(p.get("--decide"))?, id_of(p.get("--clear"))?);
+    if decide.is_some() && clear.is_some() {
+        return Err("--decide and --clear are two actions: give one".into());
+    }
+    if decide.is_some() != p.get("--level").is_some() {
+        return Err("--decide and --level go together".into());
+    }
+    let s = |k: &str| p.get(k).unwrap_or("").to_string();
+    Ok(Ok(Job {
+        table,
+        decide,
+        clear,
+        level: s("--level"),
+        reason: s("--reason"),
+        date: s("--date"),
+        decisions: p.get("--decisions").map(Into::into),
+        identities: p.get("--identities").map(Into::into),
+        actor: p.get("--actor").unwrap_or("user").to_string(),
+        samples: p.get("--samples").map(Into::into),
+        dry: p.flag("--dry-run"),
+        out: p.out(),
+    }))
+}
+
+/// The decisions file: `--decisions`, else `TABLE.attrib.json` beside the table.
+fn decisions_path(j: &Job) -> std::path::PathBuf {
+    j.decisions
+        .clone()
+        .unwrap_or_else(|| j.table.with_extension("attrib.json"))
+}
+
+fn text_of(path: &std::path::Path, missing_ok: bool) -> Result<String> {
+    match std::fs::read(path) {
+        Ok(b) => String::from_utf8(b)
+            .map_err(|_| Error::new("err.cli.file").with("path", path.display().to_string())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && missing_ok => Ok(String::new()),
+        Err(e) => Err(crate::error_text::file_error(path.display(), &e)),
+    }
+}
+
+/// The request of the engine route: the text of the identities file is a JSON list, spliced in as the `identities` array.
+fn request(j: &Job, doc: &str) -> Result<String> {
+    let mut req = Out::default();
+    req.raw("{\"actor\":")
+        .str(&j.actor)
+        .raw(",\"decisions\":")
+        .str(doc);
+    if let Some(p) = &j.identities {
+        let v = parse(text_of(p, false)?.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
+        req.raw(",\"identities\":");
+        write_value(&mut req, &v);
+    }
+    if let Some(id) = j.decide {
+        req.raw(",\"op\":\"decide\",\"id\":")
+            .int(i64::from(id))
+            .raw(",\"level\":")
+            .str(&j.level);
+        req.raw(",\"reason\":")
+            .str(&j.reason)
+            .raw(",\"date\":")
+            .str(&j.date);
+    } else if let Some(id) = j.clear {
+        req.raw(",\"op\":\"clear\",\"id\":").int(i64::from(id));
+    } else {
+        req.raw(",\"op\":\"build\"");
+    }
+    req.raw("}");
+    Ok(req.0)
+}
+
+fn answer(j: &Job) -> Result<String> {
+    let table = read(&j.table)?;
+    let (samples, _) = samples_of(j.samples.as_deref(), &table)?;
+    let path = decisions_path(j);
+    let doc = text_of(&path, j.decisions.is_none())?;
+    core::attrib_json(
+        &mut table.clone(),
+        table.len() as u64,
+        &samples,
+        &request(j, &doc)?,
+    )
+}
+
+/// The `decisions` text of an answer, the part kept in the run file.
+fn decisions_of(answer: &str) -> Result<String> {
+    let v = parse(answer.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
+    let mut o = Out::default();
+    write_value(
+        &mut o,
+        v.get("decisions")
+            .ok_or_else(|| Error::new("err.attrib.read"))?,
+    );
+    Ok(o.0 + "\n")
+}
+
+pub fn run(args: Vec<String>) -> Outcome {
+    let j = match job(args) {
+        Ok(Ok(j)) => j,
+        Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    let text = match answer(&j) {
+        Ok(t) => t,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    if (j.decide.is_some() || j.clear.is_some()) && !j.dry {
+        let saved = match decisions_of(&text) {
+            Ok(s) => s,
+            Err(e) => return Outcome::fail_error(&e),
+        };
+        if let Err(e) = std::fs::write(decisions_path(&j), saved) {
+            return Outcome::fail(&format!("cannot write the decisions: {e}"));
+        }
+    }
+    crate::emit(text + "\n", &j.out)
+}
+
+#[cfg(test)]
+#[path = "table_attrib_cmd_tests.rs"]
+mod tests;

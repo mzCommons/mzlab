@@ -32,6 +32,7 @@ const TOUCH = (() => {
   // hooks.down(ctx)                               a finger / pen went down on it (bring the panel to the front, ...)
   // hooks.hit                                     true: the events go to the element under the finger, not to the surface itself
   // hooks.snap(x, y)                              a tap about to be sent: the point to use instead (Ketcher's charge tool needs an atom; a fingertip is wider than one)
+  // hooks.left() / hooks.shut()                   the finger points at nothing any more (menu, two fingers, cancel) / true: this touch closed an open menu and does nothing else
   // hooks.panDrag                                 true: a sideways pan is a Shift + drag and up / down scrolls the page (the graphs); false: both are wheel events (the editor)
   // Palm policy: a pen blocks every other pointer while it is down (penAt follows it, so PALM counts from its LAST event), and a pen down drops a touch that came first
   const penDown = pts => [...pts.values()].some(q => q.pen);
@@ -53,10 +54,10 @@ const TOUCH = (() => {
       if (pts.size === 2) return startTwo(S);
       if (pts.size > 2) return;
       hooks.down && hooks.down(S.ctx);
-      mouse("mousemove", tgt(S, e.clientX, e.clientY), e.clientX, e.clientY, { buttons: 0 });                    // the hover information under the finger
-      G = { S, id: e.pointerId, mode: "wait", x0: e.clientX, y0: e.clientY };
+      G = { S, id: e.pointerId, mode: hooks.shut?.() ? "done" : "wait", x0: e.clientX, y0: e.clientY };
+      if (G.mode === "wait") mouse("mousemove", tgt(S, e.clientX, e.clientY), e.clientX, e.clientY, { buttons: 0 });                    // the hover information under the finger
       if ((e.buttons & 2) === 2) { G.mode = "done"; mouse("contextmenu", tgt(S, e.clientX, e.clientY), e.clientX, e.clientY, { button: 2, buttons: 2 }); return; }      // the barrel button of a pen
-      if (!pen) G.timer = setTimeout(() => { if (G && G.mode === "wait") { G.mode = "long"; win(S.el).__tpLong = Date.now(); mouse("contextmenu", tgt(S, G.x0, G.y0), G.x0, G.y0, { button: 2, buttons: 2 }); } }, LONG);   // long press = right click
+      if (!pen) G.timer = setTimeout(() => { if (G && G.mode === "wait") { G.mode = "long"; win(S.el).__tpLong = Date.now(); mouse("contextmenu", tgt(S, G.x0, G.y0), G.x0, G.y0, { button: 2, buttons: 2 }); hooks.left?.(); } }, LONG);   // long press = right click
     }
     function move(e) {
       const q = pts.get(e.pointerId); if (!q) return;
@@ -89,12 +90,12 @@ const TOUCH = (() => {
     function cancel(e) {
       if (!pts.has(e.pointerId)) return;
       pts.delete(e.pointerId);
-      if (G) { clearTimeout(G.timer); if (G.mode === "drag" && !G.two) mouse("mouseup", tgt(G.S, e.clientX, e.clientY), e.clientX, e.clientY); if (G.two && G.panning) endTwo(); if (!pts.size) G = null; }
+      if (G) { clearTimeout(G.timer); if (G.mode === "drag" && !G.two) mouse("mouseup", tgt(G.S, e.clientX, e.clientY), e.clientX, e.clientY); if (G.two && G.panning) endTwo(); if (!pts.size) G = null; hooks.left?.(); }
     }
     function dropTouch() {                                                               // a pen went down: a palm that rested first is not a gesture
       if (G && G.two) return endTwo();
       if (G) { clearTimeout(G.timer); if (G.mode === "drag") mouse("mouseup", tgt(G.S, G.x0, G.y0), G.x0, G.y0); }
-      pts.clear(); G = null;
+      pts.clear(); G = null; hooks.left?.();
     }
     // two fingers: pinch = zoom, sideways = pan, up / down = scroll (graphs) or pan (editor)
     function startTwo(S) {
@@ -118,7 +119,7 @@ const TOUCH = (() => {
       g.d = d; g.m = m;
     }
     function endTwo() {
-      const g = G; G = null;
+      const g = G; G = null; hooks.left?.();
       if (g && g.panning) mouse("mouseup", tgt(g.S, g.m.x, g.m.y), g.m.x, g.m.y, { shift: true });
       pts.clear();                                                                       // the remaining finger does nothing until it is lifted
     }
@@ -173,7 +174,7 @@ const TOUCH = (() => {
     ketcherDoc = d;
     const st = d.createElement("style");                                                  // the drawing area takes the finger; no callout / selection on a long press
     st.textContent = `${CANVAS}{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`; d.head.appendChild(st);
-    engine(d, { panDrag: false, hit: true, snap: (x, y) => { const w = /** @type {any} */ (d.defaultView); return w && w.tpSnap ? w.tpSnap(x, y) : null; }, surface: t => { const c = t.closest(CANVAS); return c ? { el: c, ctx: null } : null; } });
+    engine(d, { panDrag: false, hit: true, shut: shutMenu, left: () => leaveEditor(d), snap: (x, y) => { const w = /** @type {any} */ (d.defaultView); return w && w.tpSnap ? w.tpSnap(x, y) : null; }, surface: t => { const c = t.closest(CANVAS); return c ? { el: c, ctx: null } : null; } });
   }
   setInterval(bridgeKetcher, 1000);
 
@@ -192,6 +193,13 @@ const TOUCH = (() => {
   return { scan, get seen() { return seen; }, _state: () => ({ seen, pts: page.pts(), gesture: page.state(), ketcher: !!ketcherDoc }) };
 })();
 window.TOUCH = TOUCH;
+/** Ketcher keeps the ring or template it previews IN the structure until the mouse leaves the drawing area; a finger never leaves it, and the preview would be saved with the molecule. @param {Document} d */
+function leaveEditor(d) {
+  const w = /** @type {any} */ (d.defaultView), area = w && w.ketcher?.editor?.render?.clientArea;
+  if (area) area.dispatchEvent(new w.MouseEvent("mouseleave"));
+}
+/** Closes the menu of the page and says if it was open. */
+function shutMenu() { const m = Q("#ctx"), open = !!m && !m.hidden; if (open) m.hidden = true; return open; }
 // a finger or a pen: iOS sends no click to a plain area and the click of a chart is kept above, so the touch itself closes the chart menu (#ctx) and the .corrm menus it lands outside of
 function closeOnTouch(/** @type {PointerEvent} */ e) {
   if (e.pointerType === "mouse") return;
