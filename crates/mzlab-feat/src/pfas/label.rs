@@ -96,16 +96,10 @@ impl<'a> Partners<'a> {
             };
             (c >= n && self.added(row, at, natural(c, n), n)).then_some((native, light))
         });
-        // of two standards with a different label the lighter is no unlabelled compound of the other: go down to the one without a partner
-        let first = found.next()?;
-        let bare = |x: &(Native, &(f64, f64, usize))| {
-            let (mz, rt, row) = *x.1;
-            self.native((row, mz, rt), tol_ppm, formula).is_none()
-        };
-        if bare(&first) {
-            return Some(first.0);
-        }
-        Some(found.find(bare).unwrap_or(first).0)
+        // of two standards with a different label the lighter is no unlabelled compound of the other: go down to the one without a partner, or say none
+        found
+            .find(|(_, x)| self.native((x.2, x.0, x.1), tol_ppm, formula).is_none())
+            .map(|x| x.0)
     }
 
     fn added(&self, row: usize, light: usize, natural: f64, n: u32) -> bool {

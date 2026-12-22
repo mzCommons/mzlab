@@ -87,3 +87,20 @@ fn of_two_labels_the_partner_is_the_unlabelled_compound() {
     let x = Partners::new(&t).native((2, at(8.0), 5.0), 3.0, &f);
     assert_eq!(x.map(|x| (x.row, x.n)), Some((0, 8)));
 }
+
+#[test]
+fn a_labelled_row_is_never_given_as_the_unlabelled_compound() {
+    let at = |k: f64| ACID + k * step();
+    // the RT drifts: the last row meets only the middle one, which is itself the 13C4 of the first
+    let rows = [(ACID, 5.0, 1e6), (at(4.0), 5.09, 1e6), (at(8.0), 5.18, 1e6)];
+    let t = table(true, &rows);
+    let f = |_: f64| Some("C8F15O2".to_string());
+    let native = |i: usize| {
+        let x = Partners::new(&t).native((i, rows[i].0, rows[i].1), 3.0, &f);
+        x.map(|x| (x.row, x.n))
+    };
+    assert_eq!(
+        [native(0), native(1), native(2)],
+        [None, Some((0, 4)), None]
+    );
+}
