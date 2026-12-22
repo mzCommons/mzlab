@@ -21,6 +21,10 @@ pub trait FileSink {
     fn begin(&mut self, path: &str) -> Result<()>;
     fn write(&mut self, bytes: &[u8]) -> Result<()>;
     fn end(&mut self, keep: bool) -> Result<()>;
+    /// Asked once before the first file: an error when `need` bytes do not fit where the files go.
+    fn room(&mut self, _need: u64) -> Result<()> {
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

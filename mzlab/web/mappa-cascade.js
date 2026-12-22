@@ -10,25 +10,30 @@ dialog.casc[open]{display:flex}dialog.casc::backdrop{background:rgba(0,0,0,.45)}
 .casc-cv{flex:1;min-height:0;width:100%;display:block}.casc-msg{min-height:1.2em}`;
 const b64f = (/** @type {string} */ s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Float32Array(u.buffer); };
 
+/** Decimals of the RT ticks `step` min apart: a narrow window never repeats a number (as `rt_decimals` of the SVG). @param {number} step */
+const rtDecimals = step => step >= 0.5 ? 1 : step >= 0.05 ? 2 : step >= 0.005 ? 3 : 4;
+/** Colours of the saved image, those of the SVG: the page theme never reaches a file. */
+const PAPER = { bg: "#fff", ink: "#222", line: "#888", acc: "#1f6fb2" };
+
 /** The ridgeline of the answer `j` of `api/mapcascade` on a canvas of css size w x h: one baseline per channel, all on one height scale.
- * @param {HTMLCanvasElement} cv @param {Record<string, any>} j @param {number} w @param {number} h */
-export function paint(cv, j, w, h) {
+ * @param {HTMLCanvasElement} cv @param {Record<string, any>} j @param {number} w @param {number} h @param {{bg: string, ink: string, line: string, acc: string}} [paper] fixed colours, for a file */
+export function paint(cv, j, w, h, paper) {
   const d = window.devicePixelRatio || 1; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
   const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); g.setTransform(d, 0, 0, d, 0, 0);
-  const css = getComputedStyle(cv), ink = css.color, line = css.getPropertyValue("--line") || ink, acc = css.getPropertyValue("--accent") || ink;
-  g.clearRect(0, 0, w, h); g.font = "12px sans-serif"; g.textBaseline = "middle";
+  const css = getComputedStyle(cv), ink = paper?.ink || css.color, line = paper?.line || css.getPropertyValue("--line") || ink, acc = paper?.acc || css.getPropertyValue("--accent") || ink;
+  g.clearRect(0, 0, w, h); if (paper) { g.fillStyle = paper.bg; g.fillRect(0, 0, w, h); } g.font = "12px sans-serif"; g.textBaseline = "middle";
   /** @type {{mz: number, height: number, tr: Float32Array}[]} */
   const ch = j.channels.map((/** @type {Record<string, any>} */ c) => ({ mz: c.mz, height: c.height, tr: b64f(c.data) }));
-  const L = 78, R = 78, top = 10, bot = 30, n = ch.length; if (!n) return;
+  const L = 78, R = 78, top = 10, bot = 44, n = ch.length; if (!n) return;
   const step = (h - top - bot) / (n + 0.6), amp = step * 1.6, top1 = Math.max(...ch.map(c => c.height)) || 1, dec = j.hr ? 4 : 1;
   // Keep the grid centres and real zeros, skipping only rows with no scan at this level.
   const sampled = j.sampled ? atob(j.sampled) : null;
   const x = (/** @type {number} */ i) => L + (w - L - R) * (i + 0.5) / j.nrt;
   g.strokeStyle = line; g.beginPath(); g.moveTo(L, h - bot); g.lineTo(w - R, h - bot); g.stroke();
   g.fillStyle = ink; g.textAlign = "center";
-  const rt0 = j.rt0, rt1 = j.rt1, nt = 6;
-  for (let t = 0; t <= nt; t++) { const rt = rt0 + (rt1 - rt0) * t / nt; g.fillText(rt.toFixed(1), L + (w - L - R) * t / nt, h - bot + 12); }
-  g.fillText(T("casc.rt"), L + (w - L - R) / 2, h - 6);
+  const rt0 = j.rt0, rt1 = j.rt1, nt = 6, places = rtDecimals((rt1 - rt0) / nt);
+  for (let t = 0; t <= nt; t++) { const rt = rt0 + (rt1 - rt0) * t / nt; g.fillText(rt.toFixed(places), L + (w - L - R) * t / nt, h - bot + 12); }
+  g.fillText(T("casc.rt"), L + (w - L - R) / 2, h - 10);
   ch.forEach((c, k) => {
     const base = h - bot - k * step;
     g.strokeStyle = acc; g.lineWidth = 1.2; g.beginPath();
@@ -74,7 +79,7 @@ export function open(p, opener) {
   Q("n").addEventListener("change", () => { const v = Math.round(+Q("n").value); st.n = Math.min(100, Math.max(1, v || 15)); Q("n").value = st.n; load(); });
   Q("bg").addEventListener("change", () => { st.bg = Q("bg").checked; load(); });
   Q("close").addEventListener("click", () => dlg.close());
-  Q("png").addEventListener("click", () => cv.toBlob(b => { if (b) saveBlob(b, `${f.label}_cascade.png`); }, "image/png"));
+  Q("png").addEventListener("click", () => { const out = document.createElement("canvas"); if (last) paint(out, last, cv.clientWidth, cv.clientHeight, PAPER); out.toBlob(b => { if (b) saveBlob(b, `${f.label}_cascade.png`); }, "image/png"); });
   // the figure as SVG text: Rust draws it from the answer on screen (lazy module `cascadefig`, `api/cascade_figure`), the same bytes as the app and `trace cascade --figure`
   Q("svg").addEventListener("click", async () => { try { const r = await fetch("api/cascade_figure", { method: "POST", body: JSON.stringify(last) }); if (!r.ok) throw new Error(); saveBlob(new Blob([await r.text()], { type: "image/svg+xml" }), `${f.label}_cascade.svg`); } catch (_) { msg.textContent = T("m3d.err.load"); } });
   // the same numbers as a table («Dati», tdati.js): m/z, RT of the apex, height
