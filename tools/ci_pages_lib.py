@@ -81,6 +81,26 @@ def valid(root: Path) -> bool:
         return False
 
 
+def one_form(root: Path) -> int:
+    """Leaves one form of each package, for the zips of a release: the slim pieces, which every version of the app and page reads. The zstd copy only
+    shortens a download from the site, and the app that installs from a zip ignores it. Returns the bytes removed."""
+    path = root / "catalogo.json"
+    if not path.is_file():        # a build without packages (failed download) only warns
+        return 0
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    was_valid, removed = valid(root), 0
+    for lib in catalog["libraries"]:
+        if lib.pop("transport", None) is not None:
+            folder = root / lib["id"] / "zstd"
+            removed += sum(p.stat().st_size for p in folder.iterdir())
+            shutil.rmtree(folder)
+    if removed:
+        path.write_text(json.dumps(catalog, indent=1, ensure_ascii=False), encoding="utf-8")
+    if was_valid and not valid(root):
+        raise SystemExit("the library packages are no longer complete without their zstd copy")
+    return removed
+
+
 def previous(repo: str, name: str) -> int | None:
     def api(path):
         result = subprocess.run(["gh", "api", f"repos/{repo}/actions/{path}"], check=True,
@@ -123,5 +143,7 @@ if __name__ == "__main__":
         if sys.argv[2] == "success" and valid(candidate):
             candidate.rename(root)
             output("hit", "true")
+    elif sys.argv[1] == "one-form":
+        print(f"library packages: {one_form(root)} bytes of zstd copies left out of the release")
     elif sys.argv[1] == "check":
         output("complete", "true" if valid(root) else "false")

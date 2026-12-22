@@ -304,6 +304,9 @@ jobs:
         with:
           path: site/static/insilico
           key: insilico-${{ steps.pin.outputs.fonti }}-${{ hashFiles('crates/mzlab-cli/src/insilico_pack.rs', 'crates/mzlab-feat/src/flow_insilico.rs', 'crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs', 'tools/pubchemlite_pacchetto.py', 'Cargo.lock') }}
+      # after the caches are saved and before the manifest: only the zips of the release lose the second copy, the published site keeps it
+      - name: One form of each library in the zips (SITE-ZIP-LIB-ONCE)
+        run: python tools/ci_pages_lib.py one-form
       - name: Record the .wasm modules in static/build.json (they are in place now)
         run: python3 tools/build_site.py --build-json
       # The same steps as pages.yml (build job): a release ships exactly the site that would be published.
