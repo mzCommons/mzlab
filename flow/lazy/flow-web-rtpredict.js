@@ -18,7 +18,7 @@
     const bad = (/** @type {any} */ f) => !f || f.text.startsWith("MZFEAT");
     if (bad(cands) || bad(standards) || (wired && bad(queries))) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const sha = (/** @type {any} */ f) => (f ? J().sha(f.text) : "");
-    const key = await J().sha([spec.key, await sha(cands), await sha(standards), await sha(queries)].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, await sha(cands), await sha(standards), await sha(queries)].join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
