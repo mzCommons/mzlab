@@ -230,9 +230,7 @@ try:
             made = {n for n in r["run"] if n not in ("plan.json", "prov.json", "report.json")}; want = {f.name for f in nat.iterdir() if f.is_file() and not f.name.startswith(".") and f.suffix not in (".mzidx", ".mzML", ".mzfeatf", ".weak")} - {"plan.json", "prov.json", "report.json"}
             assert made == want, ("the outputs of the folder", sorted(made ^ want))
             for n in made: assert n == "lnk.json" or (page / n).read_bytes() == (nat / n).read_bytes(), n + " is not the file of flow batch"
-            o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json")
-            # a run with a molecule: the answer flow save gives for the folder of flow batch (it refuses some of them: #7070)
-            assert o.returncode == (cli("flow", "save", nat, "--out", tmp / (g + ".native.flowpkg"), "--json").returncode if tp else 0), o.stderr[-900:]
+            o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json"); assert o.returncode == 0, o.stderr[-900:]
         step("high resolution with a library: the page writes the run folder of flow batch, with the record and the outputs, and flow save takes it", lambda: presets("hr"))
         step("DIA: the page reads the MS2 spectra too, and writes the run folder of flow batch", lambda: presets("dia"))
         step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
