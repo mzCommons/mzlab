@@ -130,18 +130,6 @@
     ],
     "seen": 1797932435
   },
-  "FLOW-INTERFACE-STUDY": {
-    "branch": "codex/flow-interfaccia-codex",
-    "checkout": "95548ee21d184b03986cfcc992b3c53b",
-    "created": 1797935711,
-    "expires": 1797950111,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "strategia/flow-interfaccia-codex/README.md"
-    ],
-    "seen": 1797935711
-  },
   "FLOW-PAGE": {
     "branch": "claude/project-thread-sb8ydx",
     "checkout": "a1512ede8502409788aca319badd1f8d",
