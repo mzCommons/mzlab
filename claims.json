@@ -100,6 +100,7 @@
   },
   "FLOWPLAN-UNDER-CAP": {
     "branch": "claude/flowplan-under-cap",
+    "checkout": "724f8af03f314b158250cc1ff790dfe9",
     "created": 1797977789,
     "expires": 1797988589,
     "lease": 10800,
