@@ -215,7 +215,7 @@ pub const COMMON_DELTAS: [(&str, f64); 42] = [
     ("+C3H4O3", 88.016044),
     ("+O-H2 (oxo)", 13.979265),
     ("+C2H3NO (glycine)", 57.021464),
-    ("+C5H7NO3 (glutamine)", 129.042593),
+    ("+C5H7NO3 (glutamic acid)", 129.042593),
     ("+C3H5NO2S (cysteine)", 119.004099),
     ("+C10H15N3O6S (glutathione)", 305.068156),
     ("+C2H4O (ethoxy)", 44.026215),

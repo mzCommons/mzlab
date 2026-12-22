@@ -13,8 +13,10 @@ const RAPPORTO_CORPO = (() => {
   const isHr = () => !!(window.HR && typeof BANCO !== "undefined" && BANCO.on());
   const { note, candidates, setCandidates } = window.RAPPORTO;      // the candidates of the session stay in rapporto.js
 
+  // mzLab has no PSI-MS term of its own, so its mzML names the program with the generic term; the id of the conversion says that it is mzLab
+  const program = (/** @type {string[]} */ names, /** @type {string[]} */ ids) => [...new Set(ids.some(c => /^mzlab/i.test(c)) ? names.map(s => s.replace(/^custom unreleased software tool/i, "mzLab")) : names)];
   async function fileInfo(f) {
-    try { const j = await J(`api/fileinfo?k=${f.k}`); return { name: f.file, instrument: j.instrument || "", serial: j.serial || "", components: j.components || [], analyzers: j.analyzers || [], software: j.software || [],
+    try { const j = await J(`api/fileinfo?k=${f.k}`); return { name: f.file, instrument: j.instrument || "", serial: j.serial || "", components: j.components || [], analyzers: j.analyzers || [], software: program(j.software || [], j.conversion || []),
       conversion: j.conversion || [], start: j.start || "", scans: j.scans, levels: j.levels || {}, rt: j.scans || f.rt_max == null ? j.rt || [] : [f.rt_min, f.rt_max].map(v => +v.toFixed(3)), filtri: Object.keys(j.filters || {}).length ? j.filters : undefined, mz: j.mz_range || undefined }; }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); return { name: f.file, error: String(e && e.message || e) }; }
   }
@@ -65,7 +67,8 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
     let h = `<!doctype html><html lang="${eh(rep.language || "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${eh(t("rep.title"))}</title><style>${CSS}</style></head><body>`;
     h += `<h1>${eh(t("rep.title"))}</h1><p class="m">${eh(t("rep.sub", { name: P.name || "", ver: P.version || "", commit: P.commit || "", date: (rep.created || "").slice(0, 19).replace("T", " ") }))}</p><p class="m">${eh(t(qaOn ? "rep.note" : "rep.note.plain"))}</p>`;
     h += `<h2>1. ${eh(t("rep.s1"))}</h2><p>${eh(t("rep.s1.sum", { n: D.n_files, s: D.roles.sample, b: D.roles.blank, q: D.roles.qc, st: D.roles.standard, d: D.roles.dark }))}</p>`;
-    h += tab([t("qaqc.col.file"), t("qaqc.col.type"), t("rep.size"), t("rep.time"), "SHA-256"], D.files.map(f => [f.name, roleTxt(f.role), f.size ? String(f.size) : "–", f.time == null ? "–" : String(f.time), `<${f.sha256}>`].map((c, i) => (i === 4 ? String(c).slice(1, -1) : c))));
+    const dosed = D.files.some(f => f.concentration != null), dose = f => (f.concentration == null ? "–" : `${f.concentration} ${f.conc_unit || ""}`.trim());      // the column exists only when a file has a concentration
+    h += tab([t("qaqc.col.file"), t("qaqc.col.type"), t("rep.size"), t("rep.time"), ...(dosed ? [t("meta.conc")] : []), "SHA-256"], D.files.map(f => [f.name, roleTxt(f.role), f.size ? String(f.size) : "–", f.time == null ? "–" : String(f.time), ...(dosed ? [dose(f)] : []), String(f.sha256)]));
     h += `<h2>2. ${eh(t("rep.s2"))}</h2><p class="m">${eh(t("rep.s2.note"))}</p>`;
     h += tab([t("qaqc.col.file"), t("rep.instr"), t("rep.analyzers"), t("rep.software"), t("rep.start"), t("rep.scans"), "RT (min)"], A.map(a => [a.name, a.error || [a.instrument, a.serial].filter(Boolean).join(" · "), (a.analyzers || []).join(", "), (a.software || []).join(", "), a.start || "–", a.scans == null ? "–" : String(a.scans), a.rt && a.rt.length ? a.rt.join(" – ") : "–"]));
     h += `<h2>3. ${eh(t("rep.s3"))}</h2><p>${eh(t("rep.s3.prog", { name: P.name || "", ver: P.version || "", commit: P.commit || "" }))}</p><h3>${eh(t("rep.params"))}</h3>${tab([t("rep.param"), t("rep.value")], kv(X.parameters).filter(r => r[0] !== "qaqc"))}`;

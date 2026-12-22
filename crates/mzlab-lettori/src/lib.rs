@@ -8,6 +8,8 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 pub mod andi;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod bruker;
+#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+pub mod brukerbaf;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
@@ -19,6 +21,7 @@ pub mod not_carried;
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
+    feature = "mzxml",
     feature = "tutte"
 ))]
 pub mod open;
@@ -26,6 +29,7 @@ pub mod open;
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
+    feature = "mzxml",
     feature = "shimadzu",
     feature = "tutte"
 ))]
@@ -40,6 +44,7 @@ pub mod waters;
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
+    feature = "mzxml",
     feature = "zstd",
     feature = "tutte"
 ))]
@@ -48,11 +53,11 @@ pub mod zstd_hook;
 // The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_NUMPRESS: ReaderEntry = open::mzml_numpress::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "mzxml", feature = "tutte"))]
 static ENTRY_MZDATA: ReaderEntry = open::mzdata::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_XML: ReaderEntry = open::mzml_xml::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "mzxml", feature = "tutte"))]
 static ENTRY_MZXML: ReaderEntry = open::mzxml::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_GZ: ReaderEntry = open::mzml_gz::ENTRY;
@@ -85,6 +90,8 @@ static ENTRY_THERMO_METH: ReaderEntry = mzlab_core::methreader::ENTRY;
 static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
+#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -100,6 +107,8 @@ pub fn famiglia() -> &'static str {
         "thermo"
     } else if cfg!(feature = "aperti") {
         "aperti"
+    } else if cfg!(feature = "mzxml") {
+        "mzxml"
     } else if cfg!(feature = "andi") {
         "andi"
     } else if cfg!(feature = "hdf5") {
@@ -112,6 +121,8 @@ pub fn famiglia() -> &'static str {
         "shimadzu"
     } else if cfg!(feature = "bruker") {
         "bruker"
+    } else if cfg!(feature = "brukerbaf") {
+        "brukerbaf"
     } else {
         ""
     }
@@ -122,9 +133,9 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     let entries: &[Option<&'static ReaderEntry>] = &[
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_MZML_NUMPRESS),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "mzxml", feature = "tutte"))]
         Some(&ENTRY_MZXML),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "mzxml", feature = "tutte"))]
         Some(&ENTRY_MZDATA),
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_MZML_XML),
@@ -158,6 +169,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_BRUKER_TDF),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TSF),
+        #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+        Some(&ENTRY_BRUKER_BAF),
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
