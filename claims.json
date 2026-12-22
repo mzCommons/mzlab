@@ -196,6 +196,7 @@
   },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
+    "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
     "created": 1797931081,
     "expires": 1797945481,
     "lease": 14400,
