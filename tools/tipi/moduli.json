@@ -289,6 +289,8 @@
     "../../mzlab/web/rust-rolewords.js",
     "../../mzlab/web/rust-textread.js",
     "../../mzlab/web/rust-sequence.js",
+    "../../mzlab/web/rust-functions.js",
+    "../../mzlab/web/lr-functions.js",
     "../../mzlab/web/rust-metodo.js",
     "../../mzlab/web/rust-opfs.js",
     "../../mzlab/web/rust-read-ahead.js",
