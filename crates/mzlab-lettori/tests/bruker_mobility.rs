@@ -83,6 +83,37 @@ fn every_point_carries_the_mobility_of_its_scan() {
 }
 
 #[test]
+fn the_smallest_mzml_opens_with_the_same_peaks() {
+    let mut l = open(pasef::folder_mobility(1, 4000, 1200, 2));
+    let opz = mzlab_core::mzmlwrite::Options {
+        numpress: true,
+        ..Default::default()
+    };
+    let bytes = Vec::new();
+    let bytes =
+        mzlab_core::readers_mzml::write_with(&mut *l, 0, bytes, &mut |_, _| {}, opz).unwrap();
+    let file = Member {
+        name: "x.mzML".into(),
+        dim: bytes.len() as u64,
+        data: Box::new(bytes),
+        sha1: None,
+    };
+    let set = FileSet {
+        members: vec![file],
+    };
+    let mut again = mzlab_lettori::open(set, &Limits::desktop()).unwrap();
+    for k in 0..l.index(0).unwrap().len() {
+        let (a, b) = (l.scan(0, k).unwrap(), again.scan(0, k).unwrap());
+        assert_eq!(a.mz.len(), b.mz.len(), "{}", a.id);
+        for i in 0..a.mz.len() {
+            assert!((a.mz[i] - b.mz[i]).abs() < 1e-5, "{}", a.id);
+            let (x, y) = (a.intensity_f64(i), b.intensity_f64(i));
+            assert!((x - y).abs() <= x * 1e-3, "{}: {x} {y}", a.id);
+        }
+    }
+}
+
+#[test]
 fn a_run_without_a_usable_law_is_written_as_before_and_says_so() {
     // no table, and a law this program does not know
     for folder in [

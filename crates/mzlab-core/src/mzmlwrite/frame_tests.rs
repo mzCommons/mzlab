@@ -1,5 +1,6 @@
 use super::*;
 use crate::mzmlwrite::{Encoding, Options, SpectrumExtra};
+use crate::numpress;
 
 fn added() -> Spectrum {
     Spectrum {
@@ -66,13 +67,10 @@ fn the_smallest_choice_codes_the_mobility_too_and_keeps_the_scans_apart() {
     };
     let text = written_as(options, &added(), f.clone());
     assert_eq!(text.matches("MS-Numpress short logged float").count(), 2);
-    let mut seen = Vec::new();
-    crate::mzml::parse_one(text.as_bytes(), |it| {
-        if let crate::mzml::Item::Mobility(m) = it {
-            seen = m.values.unwrap_or_default();
-        }
-    })
-    .unwrap();
+    let last = text.rsplit("<binary>").next().unwrap();
+    let coded = last.split('<').next().unwrap();
+    let zlib = text.contains("MS:1002748");
+    let seen = numpress::decode_text(numpress::Np::Slof, zlib, coded, 3).unwrap();
     assert_eq!(seen.len(), 3);
     for (a, b) in seen.iter().zip(&f.mobility) {
         assert!((a - f64::from(*b)).abs() < 1e-4, "{a} {b}");
