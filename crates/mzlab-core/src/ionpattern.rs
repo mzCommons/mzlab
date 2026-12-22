@@ -7,7 +7,7 @@ use crate::adduct_table::composition;
 use crate::elements::ELECTRON;
 use crate::error::{Error, Result};
 use crate::formula_any::parse_formula_any;
-use crate::isoscore::isotopes_in;
+use crate::isoscore::isotopes_of;
 use crate::json::Out;
 use std::collections::BTreeMap;
 
@@ -36,7 +36,7 @@ fn conv(a: &Dist, b: &Dist) -> Dist {
 
 /// Distribution of one element, offsets counted from its lightest isotope.
 fn element_dist(el: &str) -> Result<Dist> {
-    let iso = isotopes_in(el).ok_or_else(|| Error::new("err.iso.element").with("symbol", el))?;
+    let iso = isotopes_of(el).ok_or_else(|| Error::new("err.iso.element").with("symbol", el))?;
     let a0 = iso.iter().map(|i| i.0.round() as i32).min().unwrap_or(0);
     Ok(iso
         .iter()
@@ -122,7 +122,7 @@ const AVERAGINE: [(&str, f64); 5] = [
 
 /// Mass of the most abundant isotope of an element, from the table the pattern is computed with.
 fn main_mass(el: &str) -> Result<f64> {
-    let iso = isotopes_in(el).ok_or_else(|| Error::new("err.iso.element").with("symbol", el))?;
+    let iso = isotopes_of(el).ok_or_else(|| Error::new("err.iso.element").with("symbol", el))?;
     Ok(iso
         .iter()
         .fold((0.0, 0.0), |a, &i| if i.1 > a.1 { i } else { a })

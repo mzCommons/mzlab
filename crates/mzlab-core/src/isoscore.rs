@@ -1,12 +1,11 @@
 //! Isotope-pattern score and fragment constraint of a candidate formula (`mzlab/chem/isoscore.py`): evidence with its parts, never a
 //! verdict. Same fusion at the resolving power, same matching, same weights; the scores are the ones Python computes.
 
-use crate::composition::{Counts, ISOTOPES};
+use crate::composition::Counts;
 use crate::elements::{mass_of, parse_formula, ELECTRON};
 use crate::error::{Error, Result};
 use crate::pysum::pysum;
 use crate::subformulas::submasses;
-use std::borrow::Cow;
 
 /// Silicon `(exact mass, IUPAC abundance)`: also the pattern of `composition::isotope_ratios`.
 pub(crate) const SI: [(f64, f64); 3] = [
@@ -59,16 +58,6 @@ pub fn isotopes_of(el: &str) -> Option<&'static [(f64, f64)]> {
         .chain(extra())
         .find(|(e, _)| *e == el)
         .map(|(_, p)| *p)
-}
-/// [`isotopes_of`], or the one nuclide of a label (`13C`, `D`) with abundance 1: what an atom of a formula adds to a pattern.
-pub(crate) fn isotopes_in(el: &str) -> Option<Cow<'static, [(f64, f64)]>> {
-    if el != "D" && !el.starts_with(|c: char| c.is_ascii_digit()) {
-        return isotopes_of(el).map(Cow::Borrowed);
-    }
-    // the masses `compose` searches with come first: the theory of a candidate starts at its own mass
-    let m = ISOTOPES.iter().find(|(e, ..)| *e == el).map(|(_, m, _)| *m);
-    m.or_else(|| mass_of(el))
-        .map(|m| Cow::Owned(vec![(m, 1.0)]))
 }
 const MERGE_TOL: f64 = 0.0005;
 const MAX_SHIFT: f64 = 6.0;
@@ -144,7 +133,7 @@ fn conv(a: &[(f64, f64)], b: &[(f64, f64)], floor: f64, cut: f64) -> Vec<(f64, f
 pub fn pattern_span(counts: &Counts) -> f64 {
     let mut s = MAX_SHIFT + 0.5;
     for (el, k) in counts.iter().filter(|(_, k)| *k > 0) {
-        if let Some(iso) = isotopes_in(el) {
+        if let Some(iso) = isotopes_of(el) {
             let reach = iso
                 .iter()
                 .filter(|(m, p)| *p >= 0.01 && m - iso[0].0 >= 1.5)
@@ -169,7 +158,7 @@ pub fn fine_pattern_cut(counts: &Counts, z: i32, min_rel: f64, cut: f64) -> Resu
         if *k <= 0 {
             continue;
         }
-        let Some(iso) = isotopes_in(el) else {
+        let Some(iso) = isotopes_of(el) else {
             return Err(Error::new("err.iso.element").with("symbol", el));
         };
         let mut base: Vec<(f64, f64)> = iso.iter().map(|(m, p)| (m - iso[0].0, *p)).collect();
@@ -189,7 +178,7 @@ pub fn fine_pattern_cut(counts: &Counts, z: i32, min_rel: f64, cut: f64) -> Resu
         counts
             .iter()
             .filter(|(_, k)| *k > 0)
-            .map(|(el, k)| isotopes_in(el).unwrap()[0].0 * *k as f64),
+            .map(|(el, k)| isotopes_of(el).unwrap()[0].0 * *k as f64),
     );
     let top = dist.iter().map(|d| d.1).fold(f64::MIN, f64::max);
     Ok(dist

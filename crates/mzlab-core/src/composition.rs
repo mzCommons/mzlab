@@ -20,7 +20,7 @@ mod grid;
 
 pub type Counts = Vec<(String, i64)>;
 
-pub(crate) const ISOTOPES: [(&str, f64, &str); 7] = [
+const ISOTOPES: [(&str, f64, &str); 7] = [
     ("2H", 2.01410177812, "H"),
     ("13C", 13.00335483507, "C"),
     ("15N", 15.00010889888, "N"),
