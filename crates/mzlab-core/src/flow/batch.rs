@@ -106,14 +106,11 @@ fn after(plan: &Plan, first: &str) -> Vec<String> {
 
 /// The table of the plan is made without the step `id`: it is not the export of the table, nor something the export reads. A plan with no export has no such step.
 fn extra(plan: &Plan, id: &str) -> bool {
-    let table = |i: &str| {
-        let step = plan.steps.iter().find(|s| s.id == i);
-        step.is_some_and(|s| s.step.split('@').next() == Some("export.table_csv"))
+    let csv = |s: &&super::Instance| s.step.starts_with("export.table_csv@");
+    let Some(csv) = plan.steps.iter().find(csv) else {
+        return false;
     };
-    plan.steps.iter().any(|s| table(&s.id))
-        && plan.steps.iter().any(|s| s.id == id)
-        && !table(id)
-        && !after(plan, id).iter().any(|i| table(i))
+    csv.id != id && plan.steps.iter().any(|s| s.id == id) && !after(plan, id).contains(&csv.id)
 }
 
 impl Batch {

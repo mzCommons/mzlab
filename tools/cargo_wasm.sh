@@ -20,5 +20,6 @@ esac
 # `chem` builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
 # `textread` and `calc` too: each request is a short text or a list of texts, not a file. 15-17 % smaller, same results; the slowest case measured, a filter
 # over 20,000 rows, takes 29-34 ms instead of 17-24 (WASM-NEAR-CAP, docs/agenti/wasm-potential.md section 14).
-case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-calc-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
+# `flowplan` and `flowtp` too: they plan from the facts of the files. 24 % smaller, 1-5 ms more for up to 100 files (section 15).
+case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-flowplan-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

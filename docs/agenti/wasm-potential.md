@@ -166,3 +166,7 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - Both were over their cap and inside the tolerance; `textread` had 3 kB left. Local builds, `mzlab-core` at 3 -> `z`: `textread` 177,558 -> 150,503 B, `calc` 290,108 -> 239,667 B. No cap is changed.
 - Time in Node, median of 41, same answers. Filter over 20,000 rows: 17-24 -> 29-34 ms. One ion: 0.015 -> 0.025 ms. One calculation of the search box: 0.1 -> 0.14 ms. Section 13 discarded `z` because it is slower; the ratio is real, but on one short text it is under 0.1 ms.
 - `s` gives less room (167,350 and 268,745 B). Not adopted for `rolewords` (228,147 -> 192,210 B): it is under its cap, and 1,000 sample names take twice as long (7 -> 14 ms). No browser timing.
+
+## 15. `mzlab-core` at `z` in `flowplan` and `flowtp` (#7189, 22 Dec 2026)
+- `flowplan` was over its tolerance on main. Local builds, `mzlab-core` at 3 -> `z`: `flowplan` 359,932 -> 271,759 B, `flowtp` 411,210 -> 311,590 B. No cap is changed.
+- The modules read facts of files and make a plan: they read no spectrum. Time in Node of one plan and its preflight, median of 41, same answers: 1 file 4.2 -> 5.1 ms, 100 files 10 -> 15 ms, 1,000 files 142 -> 198 ms (median of 9). No browser timing.
