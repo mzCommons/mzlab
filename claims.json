@@ -13,6 +13,7 @@
   },
   "DDA-DIA-BUGS": {
     "branch": "claude/project-thread-f2ngc9",
+    "checkout": "4fda93b02c1f44a78086220430042d64",
     "created": 1797931683,
     "expires": 1797960483,
     "lease": 28800,
