@@ -130,19 +130,6 @@
     ],
     "seen": 1797928000
   },
-  "DRAW-FOCUS-KEPT": {
-    "branch": "claude/draw-focus-kept",
-    "checkout": "302a39f9d0f74eab91938ecc7106abf7",
-    "created": 1797927650,
-    "expires": 1797938450,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/first-paint.js",
-      "tests_e2e/e2e_disegno_focus.py"
-    ],
-    "seen": 1797927650
-  },
   "DRAW-REACTIVITY": {
     "branch": "claude/fukui-browsers",
     "checkout": "7869e9658d234833a413d670286b823f",
