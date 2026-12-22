@@ -193,6 +193,12 @@ impl Wiff {
             .get(r.experiment)
             .cloned()
             .unwrap_or_default();
+        let intensity: Vec<f32> = p.intensity.iter().map(|&v| v as f32).collect();
+        // 64-bit only when 32 bits lose something, as the transport of the readers module gives them (`transport.rs`): the same mzML in site and app
+        let exact = intensity
+            .iter()
+            .zip(&p.intensity)
+            .all(|(&a, &b)| f64::from(a) == b);
         Spectrum {
             index: n,
             id: format!(
@@ -208,8 +214,8 @@ impl Wiff {
             filter: String::new(),
             precursor: self.precursor_of(r),
             mz: p.mz,
-            intensity: p.intensity.iter().map(|&v| v as f32).collect(),
-            wide: Some(p.intensity),
+            intensity,
+            wide: (!exact).then_some(p.intensity),
         }
     }
 

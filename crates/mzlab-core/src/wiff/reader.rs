@@ -224,8 +224,7 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
         let scan::Block::Scan(pts) = scan::read_block(&mut self.scan, self.scan_len, r, None)? else {
             return Err(Error::new("err.file.wiff").with("detail", "not a scan"));
         };
-        let fill = p.w.experiments.get(r.experiment).and_then(|e| e.fill?.of_scan(&pts.ranges));
-        let s = p.w.spectrum_of(k, r, pts);
+        let (fill, s) = (p.w.fill_of(r, &pts), p.w.spectrum_of(k, r, pts));
         self.note_fill(c, k, fill);
         Ok(s)
     }

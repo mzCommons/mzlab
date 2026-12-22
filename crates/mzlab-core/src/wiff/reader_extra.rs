@@ -28,6 +28,14 @@ fn header_tic(l: &WiffReader, s: &Spectrum) -> Option<f64> {
     (same && r.tic.is_finite() && r.tic > 0.0).then_some(r.tic)
 }
 
+impl super::Wiff {
+    /// The fill time (ms) of the trap for the scan `r` with points `p`.
+    pub(super) fn fill_of(&self, r: &super::Record, p: &super::scan::Points) -> Option<f64> {
+        let e = self.experiments.get(r.experiment)?;
+        e.fill?.of_scan(&p.ranges)
+    }
+}
+
 impl WiffReader {
     /// Keeps the fill time of scan `k` of injection `c`, read with its points, for the header of its spectrum.
     pub(super) fn note_fill(&mut self, c: usize, k: usize, fill: Option<f64>) {
