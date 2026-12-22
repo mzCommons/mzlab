@@ -196,6 +196,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--return", "SIRIUS or GNPS2 table"),
     ("--kind", "which file"),
     ("--tsv", "tabs"),
+    ("--annot", "annot.level output"),
+    ("--hits", "library hits"),
     ("--template", "one-step plan"),
     ("--replay", "recordings"),
     ("--against", "sources"),

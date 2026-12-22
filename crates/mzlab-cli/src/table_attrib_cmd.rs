@@ -14,7 +14,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a feature table (attrib/1) and the decisions on its rows.
 
-usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--return FILE...] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
+usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--annot FILE] [--hits FILE] [--return FILE...] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
 
 One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and no longer counts, with a notice, when the evidence of the row changes; it stays in the decisions file, set aside, and counts again when that evidence is back.
 
@@ -26,6 +26,8 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --clear ID        take away the decision of the row ID
   --decisions FILE  the attrib-decisions/1 document (default: TABLE.attrib.json beside the table; missing = none yet). It is rewritten after --decide or --clear, unless --dry-run
   --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step (default: TABLE.identities.json beside the table, when it is there); a row it does not name is Unknown
+  --annot FILE      the annot/1 of annot.level (level and name of each row; the query is the row id)
+  --hits FILE       a candidates/1 file: its other names are the alternatives of a row
   --return FILE     read back a result table of SIRIUS 6 (structure_identifications, canopus_structure_summary, spectral_matches) or GNPS2 (merged_results_with_gnps); repeat for each file. The answer is a candidates/1 (its `report` counts the ids that are not rows of TABLE), not an attrib/1; give it to a later run as `hits`
   --actor A         who decides: user (default), agent (an AI agent: say so) or auto; only the user changes or clears a decision of the user
   --samples F       a samples/1 document (default: proposed from the file names)
@@ -52,6 +54,8 @@ struct Job {
     date: String,
     decisions: Option<std::path::PathBuf>,
     identities: Option<std::path::PathBuf>,
+    annot: Option<std::path::PathBuf>,
+    hits: Option<std::path::PathBuf>,
     returns: Vec<std::path::PathBuf>,
     actor: String,
     samples: Option<std::path::PathBuf>,
@@ -76,6 +80,8 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--clear",
         "--decisions",
         "--identities",
+        "--annot",
+        "--hits",
         "--return",
         "--actor",
         "--samples",
@@ -106,6 +112,8 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         date: s("--date"),
         decisions: p.get("--decisions").map(Into::into),
         identities: p.get("--identities").map(Into::into),
+        annot: p.get("--annot").map(Into::into),
+        hits: p.get("--hits").map(Into::into),
         returns: p.all("--return").into_iter().map(Into::into).collect(),
         actor: p.get("--actor").unwrap_or("user").to_string(),
         samples: p.get("--samples").map(Into::into),
@@ -156,6 +164,11 @@ fn request(j: &Job, doc: &str) -> Result<String> {
         let v = parse(text_of(p, false)?.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
         req.raw(",\"identities\":");
         write_value(&mut req, &v);
+    }
+    for (key, path) in [("annot", &j.annot), ("hits", &j.hits)] {
+        if let Some(p) = path {
+            req.raw(",\"").raw(key).raw("\":").str(&text_of(p, false)?);
+        }
     }
     if let Some(id) = j.decide {
         req.raw(",\"op\":\"decide\",\"id\":")
