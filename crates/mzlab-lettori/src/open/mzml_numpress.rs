@@ -12,35 +12,23 @@ use mzlab_core::mzml::{self, ChromKind, Chromatogram, Item, Spectrum};
 use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO,
+    ChromatogramEntry, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry, Sample,
+    ScanEntry, CONTRATTO,
 };
 use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
+use mzlab_core::wiff::dad::DadData;
+#[cfg(not(target_family = "wasm"))]
+use mzlab_core::wiff::dad_uv;
 
 use super::mzml_extra::{by_id, extra_di, known_parents, param_list};
 use super::mzml_header::header_from;
 use super::np_rewrite::{self, closed, root_tag};
 
-/// The accessions that make an array numpress (the three codecs, alone and followed by zlib).
-const ACCESSION: [&str; 12] = [
-    "MS:1002312",
-    "MS:1002313",
-    "MS:1002314",
-    "MS:1002746",
-    "MS:1002747",
-    "MS:1002748",
-    // the zstd arrays (MS:1003780-85) travel the same road: `np_rewrite` unpacks them
-    "MS:1003780",
-    "MS:1003781",
-    "MS:1003782",
-    "MS:1003783",
-    "MS:1003784",
-    "MS:1003785",
-];
-/// The bytes of the start of the file that `riconosci` looks at first; it reads on (doubling) up to the end of the first spectrum, never past `TESTA_MAX`.
-const HEAD: usize = 64 << 10;
-const MAX_HEAD: usize = 16 << 20;
+#[path = "np_recognize.rs"]
+mod np_recognize;
+use np_recognize::recognize;
+
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzml-numpress",
     contratto: CONTRATTO,
@@ -81,6 +69,9 @@ pub struct NumpressReader {
     last: RefCell<Option<(usize, SpectrumExtra)>>,
     /// Where arrays that are not in the XML come from (mzMLb), put into each spectrum and chromatogram before it is read.
     external: Option<Box<dyn np_rewrite::Externals>>,
+    /// Where the optical spectra of the file are (`mzml_uv`): they are no scans.
+    pub(super) optical: Vec<(u64, u64)>,
+    pub(super) uv: super::mzml_uv::Held,
     format: &'static str,
 }
 
@@ -93,7 +84,17 @@ impl NumpressReader {
 
     /// The bytes of spectrum `k`, with the terms of its param groups in place.
     fn byte(&mut self, k: usize) -> Result<Vec<u8>> {
-        let xml = np_rewrite::expand(self.raw(k)?, &self.groups);
+        let r = self
+            .rows
+            .get(k)
+            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
+        let (a, b) = (r.start, r.end);
+        self.element(a, b)
+    }
+
+    /// The bytes `a..b` of the file, one spectrum, with the terms of its param groups and its external arrays in place.
+    pub(super) fn element(&mut self, a: u64, b: u64) -> Result<Vec<u8>> {
+        let xml = np_rewrite::expand(self.raw(a, b)?, &self.groups);
         self.filled(xml)
     }
 
@@ -104,12 +105,8 @@ impl NumpressReader {
         }
     }
 
-    fn raw(&mut self, k: usize) -> Result<Vec<u8>> {
-        let r = self
-            .rows
-            .get(k)
-            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        let n = r.end - r.start;
+    fn raw(&mut self, start: u64, end: u64) -> Result<Vec<u8>> {
+        let n = end.saturating_sub(start);
         if n > self.limits.byte {
             return Err(Error::fixed_limit("mzML spectrum", self.limits.byte));
         }
@@ -117,7 +114,7 @@ impl NumpressReader {
         b.try_reserve_exact(n as usize)
             .map_err(|_| Error::memory_budget())?;
         b.resize(n as usize, 0);
-        self.data.read_at(r.start, &mut b)?;
+        self.data.read_at(start, &mut b)?;
         Ok(b)
     }
 
@@ -168,7 +165,7 @@ impl NumpressReader {
     }
 
     /// The chromatogram `id`, read from its bytes with the numpress arrays plain.
-    fn trace(&mut self, id: &str) -> Result<Chromatogram> {
+    pub(super) fn trace(&mut self, id: &str) -> Result<Chromatogram> {
         let traces = self.chromatograms_of_the_file()?.to_vec();
         if id == "TIC" && self.tic_from_the_index(&traces) {
             return Ok(self.index_tic());
@@ -237,15 +234,19 @@ impl NumpressReader {
 }
 
 impl NumpressReader {
+    /// The spectrum `byte` with plain arrays, as the engine's parser reads it alone: a pre-1.0 draft says its byte order on the root tag, so the root is put back in front.
+    pub(super) fn whole(&self, byte: &[u8]) -> Result<Vec<u8>> {
+        let simple = np_rewrite::rewrite(byte, &self.limits)?;
+        let root = root_tag(&self.groups);
+        let end = if root.is_empty() { "" } else { "</mzML>" };
+        Ok([root.as_bytes(), &simple[..], end.as_bytes()].concat())
+    }
+
     /// Spectrum `k`: its bytes with the numpress arrays plain, read by the engine's parser; its extra is kept for the writer.
     fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
         let byte = self.byte(k)?;
-        let simple = np_rewrite::rewrite(&byte, &self.limits)?;
         let (mut spettro, mut arrays) = (None, Vec::new());
-        // a pre-1.0 draft says its byte order on the root tag, which a spectrum read alone lacks: the root is put back in front of it
-        let root = root_tag(&self.groups);
-        let end = if root.is_empty() { "" } else { "</mzML>" };
-        let whole = [root.as_bytes(), &simple[..], end.as_bytes()].concat();
+        let whole = self.whole(&byte)?;
         let losses = mzml::parse_one(&whole, |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
@@ -303,41 +304,6 @@ impl NumpressReader {
     }
 }
 
-/// Yes when a numpress accession shows up before the end of the first spectrum (the m/z array may be plain and hundreds of KB while only the intensities are numpress).
-fn recognize(fs: &mut FileSet) -> Fiducia {
-    let Some(i) = fs.find(".mzml") else {
-        return Fiducia::No;
-    };
-    let dim = fs.members.get(i).map_or(0, |m| m.dim);
-    let mut n = HEAD;
-    loop {
-        let head = fs.testa(i, n);
-        let text = String::from_utf8_lossy(&head);
-        if ha_numpress(&text) {
-            return if text.contains("<mzML") {
-                Fiducia::Si
-            } else {
-                Fiducia::No
-            };
-        }
-        if !text.contains("<mzML")
-            || text.contains("</spectrum>")
-            || (n as u64) >= dim
-            || n >= MAX_HEAD
-        {
-            return Fiducia::No;
-        }
-        n = (n * 2).min(MAX_HEAD);
-    }
-}
-
-/// Whether a cvParam of the text names one of the numpress codecs.
-fn ha_numpress(text: &str) -> bool {
-    ACCESSION
-        .iter()
-        .any(|a| text.contains(&format!("accession=\"{a}\"")))
-}
-
 impl Reader for NumpressReader {
     fn format(&self) -> Format {
         Format::Altro(self.format)
@@ -385,6 +351,35 @@ impl Reader for NumpressReader {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         self.trace(id)
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        self.uv_matrix()
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
+        self.one(c)?;
+        self.uv_view(|d| Some(d.to_map_json()))
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn dad_spectrum(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.one(c)?;
+        self.uv_view(|d| dad_uv::dad_spectrum_json(d, rt0, rt1))
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn dad_wavelength(&mut self, c: usize, nm0: f64, nm1: f64) -> Result<Option<String>> {
+        self.one(c)?;
+        self.uv_view(|d| dad_uv::dad_wavelength_json(d, nm0, nm1))
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.one(c)?;
+        self.uv_view(|d| dad_uv::dad_propose_json(d, rt0, rt1))
     }
 
     /// The `method/1` document the mzML carries (written by mzLab); an mzML of another program has none (`{}`: no section).
@@ -483,6 +478,8 @@ pub(crate) fn open_data(
         limits: *limits,
         groups,
         declared: table.declared,
+        optical: table.optical,
+        uv: Default::default(),
         cut,
         rows: table.rows,
         indice: index,

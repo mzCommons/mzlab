@@ -138,8 +138,8 @@ pub(crate) struct Rows {
     /// is not used), so the `.wasm` modules hold the code of one.
     pool: HashMap<Arc<str>, u8>,
     window: super::DeclaredWindow,
-    /// Optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
-    optical: usize,
+    /// Start and end of the optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
+    optical: Vec<(u64, u64)>,
     /// Rows whose header states a value that is no number (`spechead::Head::odd`), beside the ones `finished` finds by their NaN.
     pub(super) odd: usize,
 }
@@ -148,7 +148,7 @@ impl Rows {
     pub(super) fn with(head: Head) -> Rows {
         Rows {
             window: Default::default(),
-            optical: 0,
+            optical: Vec::new(),
             odd: 0,
             head,
             rows: Vec::new(),
@@ -279,20 +279,29 @@ impl Rows {
             chromatograms,
             window: window.span,
             // the list counts the optical spectra too: they are not scans, so a file that holds them all is not cut
-            declared: head.declared.saturating_sub(optical),
+            declared: head.declared.saturating_sub(optical.len()),
+            optical,
         }
     }
 }
 
 impl Rows {
     /// An optical spectrum of the list: not a scan, but part of its `count`.
-    pub(crate) fn optical_spectrum(&mut self) {
-        self.optical += 1;
+    pub(crate) fn optical_spectrum(&mut self, a: u64, b: u64) {
+        self.optical.push((a, b));
     }
 
     /// One spectrum: `a`, `b` are its bytes in the mzML, `h` its header text (read by `spechead`, the reader every mzML path shares).
     pub(crate) fn spectrum(&mut self, a: u64, b: u64, h: &str) {
         let sh = spechead::parse(h, &self.head.groups).unwrap_or_default();
+        // the term of an optical spectrum can stand in a param group (`push` sees the text of the header alone)
+        if h.contains("<referenceableParamGroupRef")
+            && ["MS:1000804", "MS:1000805", "MS:1000806"]
+                .iter()
+                .any(|t| sh.terms.has(t))
+        {
+            return self.optical_spectrum(a, b);
+        }
         self.parsed(a, b, &sh);
     }
 

@@ -139,6 +139,8 @@ pub struct Table {
     pub window: Option<(f64, f64)>,
     /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
+    /// Where the optical (DAD) spectra of the list start and end: they are not rows.
+    pub optical: Vec<(u64, u64)>,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -498,7 +500,7 @@ fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
         .iter()
         .any(|t| find(h, t).is_some())
     {
-        rows.optical_spectrum();
+        rows.optical_spectrum(a, b);
         return;
     }
     // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
