@@ -102,9 +102,9 @@ fn found(a: &Archive, h: &Hit, head: &str) -> Option<Found> {
     })
 }
 
-/// The compounds of one name, best first; the same name and formula in more lists is one entry (its first adduct stays), and so
-/// are two exact entries of one formula (`DBP` in the catalogue and in a list): they give the same ion. An entry whose whole name is the
-/// text wins over those that have it as a synonym or in brackets.
+/// The compounds of one name, best first; the same name and formula in more lists is one entry (its first adduct stays), and so are two entries of one
+/// formula that both answer to the text (`DBP` in the catalogue and in a list, also as a synonym or in brackets): they give the same ion, with the adduct
+/// of the list. An entry whose whole name is the text wins over those that have it as a synonym or in brackets.
 fn compounds(a: &Archive, names: &Names, head: &str) -> Vec<Found> {
     let mut hits = Vec::new();
     text_hits(names, head, &mut hits);
@@ -115,9 +115,11 @@ fn compounds(a: &Archive, names: &Names, head: &str) -> Vec<Found> {
     let whole = all.first().is_some_and(|f| f.score == 95);
     let mut out: Vec<Found> = Vec::new();
     for mut f in all {
+        let answers = |x: &Found| x.score >= 90;
         f.exact &= !whole || f.score == 95;
         let same = |o: &&mut Found| {
-            o.formula == f.formula && ((o.exact && f.exact) || fold(&o.name) == fold(&f.name))
+            o.formula == f.formula
+                && ((answers(o) && answers(&f)) || fold(&o.name) == fold(&f.name))
         };
         match out.iter_mut().find(same) {
             Some(o) => o.adduct = o.adduct.take().or(f.adduct),
