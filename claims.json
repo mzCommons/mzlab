@@ -74,6 +74,31 @@
     ],
     "seen": 1797966518
   },
+  "FIGURE-TIFF": {
+    "branch": "claude/figure-tiff-lzw",
+    "created": 1797973773,
+    "expires": 1797988173,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/figure.rs",
+      "crates/mzlab-core/src/figure_tiff.rs",
+      "crates/mzlab-core/src/figure_tiff/lzw.rs",
+      "docs/agenti/figure-formats.md",
+      "docs/agenti/figure-tiff-browser.md",
+      "docs/manual/cli/ref-file.md",
+      "docs/schemi/figure-export-1.json",
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/lang/contesto/figure-preview.json",
+      "mzlab/web/lang/en/figure-preview.js",
+      "tests/test_figure_tiff_probe.py",
+      "tests/test_figure_tiff_wasm.py",
+      "tests_e2e/e2e_figure_tiff.py",
+      "tools/figure_tiff_browser_probe.py"
+    ],
+    "seen": 1797973773
+  },
   "FLOW-AUTO-VALUE-SHOWN": {
     "branch": "claude/project-thread-sb8ydx",
     "checkout": "a1512ede8502409788aca319badd1f8d",
