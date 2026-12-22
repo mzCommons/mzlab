@@ -35,6 +35,7 @@ DEFAULT_ELEMENTS = {"C": (0, 100), "H": (0, 200), "N": (0, 10), "O": (0, 15), "S
 ADDUCT_ATOMS = {
     "[M+H]+": ({"H": 1}, 1), "[M+NH4]+": ({"N": 1, "H": 4}, 1), "[M+Na]+": ({"Na": 1}, 1), "[M+K]+": ({"K": 1}, 1),
     "[M-H]-": ({"H": -1}, -1), "[M+Cl]-": ({"Cl": 1}, -1), "[M+HCOO]-": ({"C": 1, "H": 1, "O": 2}, -1),
+    "[M+CH3COO]-": ({"C": 2, "H": 3, "O": 2}, -1), "[M+H-H2O]+": ({"H": -1, "O": -1}, 1),
     "M+.": ({}, 1), "M-.": ({}, -1), "[M]+": ({}, 1), "[M]-": ({}, -1),
 }
 # Kind & Fiehn 2007: limits of the element ratios to C (the "Seven Golden Rules"), H/C 0.2-3.1 included
@@ -178,8 +179,8 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
     db = {**DBEQ, **(dbeq or {})}
     els = {**{k: v for k, v in DEFAULT_ELEMENTS.items()}} if not elements else dict(elements)
     for sym, n in add_atoms.items():                               # the atoms of the adduct are in the ion (Na, K, Cl, ...: at least that many)
-        if n > 0:
-            lo, hi = els.get(sym, (0, 0)); els[sym] = (max(lo, n), max(hi, n))
+        if n > 0 or (sym != "H" and sym not in els):               # an atom the ion lost gets a range too, or the neutral would miss it
+            lo, hi = els.get(sym, (0, 0)); els[sym] = (max(lo, n, 0), max(hi, n, 0))
     par = parse_formula(parent) if isinstance(parent, str) and parent else (dict(parent) if parent else None)
     T = mz * abs(z) + z * ELECTRON                                 # mass of the atoms of the ion
     tol_da = (mz * tol * 1e-6 if unit == "ppm" else tol / 1000.0) * abs(z)

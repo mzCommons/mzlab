@@ -41,6 +41,50 @@ fn positive_and_negative_modes_agree() {
     }
 }
 
+/// The two ions of issue #7090: the neutral is M itself, with the acetate taken away and the lost water put back.
+#[test]
+fn acetate_and_water_loss_give_the_neutral_molecule() {
+    // the second set has no O: the ion C6H9N3 keeps none, the neutral has the one it lost
+    for (set, ion, mz, formula, neutral) in [
+        (
+            "C:0-10,H:0-20,O:0-9",
+            "[M+CH3COO]-",
+            239.077241,
+            "C8H15O8",
+            "C6H12O6",
+        ),
+        (
+            "C:0-10,H:0-20,O:0-9",
+            "[M+H-H2O]+",
+            163.060100,
+            "C6H11O5",
+            "C6H12O6",
+        ),
+        (
+            "C:0-10,H:0-20,N:0-4",
+            "[M+H-H2O]+",
+            124.086925,
+            "C6H10N3",
+            "C6H11N3O",
+        ),
+    ] {
+        let o = Opts {
+            elements: Some(parse_elements(set).unwrap()),
+            ion,
+            tol: 2.0,
+            ..Opts::default()
+        };
+        let j: Value = serde_json::from_str(&compose(mz, &o).unwrap()).unwrap();
+        let r = &j["results"][0];
+        assert_eq!(
+            (r["formula"].as_str(), r["neutral"].as_str()),
+            (Some(formula), Some(neutral)),
+            "{j}"
+        );
+        assert!(r["delta_ppm"].as_f64().unwrap().abs() < 0.05, "{j}");
+    }
+}
+
 #[test]
 fn the_electron_has_the_right_sign() {
     // an m/z with the electron on the wrong side of the ion is about 6 ppm off at m/z 181 and 179 (2 x 0.55 mDa)

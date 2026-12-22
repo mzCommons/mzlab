@@ -46,7 +46,7 @@
     const wired = (/** @type {string} */ port) => F.refs(inst, port).length > 0;
     const spectra = wired("spectra") ? await W.textOf(x, p, inst, "spectra") : null, formulas = wired("formulas") ? await W.textOf(x, p, inst, "formulas") : null;
     if (!files || !imp || !alKey || (wired("spectra") && !spectra) || (wired("formulas") && !formulas) || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + alKey + "\n" + (await Promise.all(files.map(f => J().sha(f.text)))).join(",") + "\n" + (await Promise.all(imp.map(f => J().sha(f.text)))).join(",") + "\n" + await J().sha(spectra ? spectra.text : "") + "\n" + await J().sha(formulas ? formulas.text : "")), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + alKey + "\n" + (await Promise.all(files.map(f => J().sha(f.text)))).join(",") + "\n" + (await Promise.all(imp.map(f => J().sha(f.text)))).join(",") + "\n" + await J().sha(spectra ? spectra.text : "") + "\n" + await J().sha(formulas ? formulas.text : "")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
@@ -69,7 +69,7 @@
   const regulatory = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), pkg = lists(x, inst, "lists"), imp = imported(x, inst), annot = await F.webIdent.textOf(x, p, inst, "annot");
     if (!pkg || pkg.length !== 1 || !imp || !annot) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha([spec.key, await J().sha(annot.text), await J().sha(pkg[0].text), ...await Promise.all(imp.map(f => J().sha(f.text)))].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, await J().sha(annot.text), await J().sha(pkg[0].text), ...await Promise.all(imp.map(f => J().sha(f.text)))].join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
@@ -89,7 +89,7 @@
   const hazard = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), snaps = lists(x, inst, "snapshots"), annot = await F.webIdent.textOf(x, p, inst, "annot");
     if (!snaps || !annot) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha([spec.key, await J().sha(annot.text), ...await Promise.all(snaps.map(async f => f.name + ":" + await J().sha(f.text)))].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, await J().sha(annot.text), ...await Promise.all(snaps.map(async f => f.name + ":" + await J().sha(f.text)))].join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();

@@ -46,7 +46,7 @@ ENCODE = """async ([raw, width, height, dpi], tablet) => {
         offset += part.length;
         parts.push(part);
     });
-    if (size !== offset || parts.length < 2) throw Error('Incomplete TIFF');
+    if (size !== offset || !size) throw Error('Incomplete TIFF');
     const after = memory.buffer.byteLength;
     const a = tablet?.save ?? document.createElement('a');
     a.href = URL.createObjectURL(new Blob(parts, {type:'image/tiff'}));
@@ -106,10 +106,10 @@ def verify(data, image):
         assert decoded.format == "TIFF" and decoded.mode == "RGBA" and decoded.size == (W, H)
         tags = decoded.tag_v2
         assert tags[282] == tags[283] == DPI and tags[296] == 2
-        assert tags[259] == 1 and tags[338] == (2,)
+        assert tags[259] == 5 and tags[338] == (2,)
         rows = tags[278]
         assert 0 < rows <= 64 and H % rows
-        assert tags[279] == tuple(4 * W * min(rows, H - y) for y in range(0, H, rows))
+        assert len(tags[279]) == -(-H // rows) and sum(tags[279]) < 4 * W * H
         assert decoded.tobytes() == image.tobytes()
 
 
@@ -168,8 +168,8 @@ def verify_max(path, dpi, expected):
         assert image.format == "TIFF" and image.mode == "RGBA" and image.size == (MAX_EDGE, MAX_EDGE)
         tags = image.tag_v2
         assert tags[282] == tags[283] == dpi and tags[296] == 2
-        assert tags[259] == 1 and tags[338] == (2,)
-        assert tags[278] == 16 and tags[279] == (262144,) * 256
+        assert tags[259] == 5 and tags[338] == (2,)
+        assert tags[278] == 16 and len(tags[279]) == 256 and sum(tags[279]) < 4 * MAX_EDGE * MAX_EDGE
         for y in range(MAX_EDGE):
             assert image.crop((0, y, MAX_EDGE, y + 1)).tobytes() == rgba_row(y), y
 

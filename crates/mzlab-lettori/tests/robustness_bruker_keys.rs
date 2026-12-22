@@ -161,7 +161,7 @@ fn baf_seed() -> Members {
             y.drain(..1980);
         }
     }
-    let ami = common_baf::tof10(common_baf::EASY, 0.0, None);
+    let ami = common_baf::ami(&common_baf::tof10(common_baf::EASY, 0.0, None));
     vec![
         ("x.d/analysis.baf".into(), run.bytes()),
         ("x.d/Calibrator.ami".into(), ami),
