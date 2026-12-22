@@ -36,6 +36,13 @@ fn the_text_is_read_as_the_search_box_reads_it() {
         ("18", Kind::Number),
         ("−18,01", Kind::Number),
         ("m/z 305.2", Kind::Jump),
+        ("xic 364", Kind::Jump),
+        ("XIC 317.1642", Kind::Jump),
+        ("extract ion 364", Kind::Jump),
+        ("M+H 363.07", Kind::Jump),
+        ("363 [M+Na]+", Kind::Jump),
+        ("xic", Kind::Word),
+        ("extract caffeine", Kind::Word),
         ("rt 1.5", Kind::Jump),
         ("t=2", Kind::Jump),
         ("1.5 min", Kind::Jump),
@@ -145,4 +152,63 @@ fn feature_ids_and_bad_requests() {
     assert!(route(r#"{"text":"18","tol_ppm":-1}"#).is_err());
     assert!(route(r#"{}"#).is_err());
     assert!(route("not json").is_err());
+}
+
+/// The rows of every group, in order.
+fn all_rows(v: &Value) -> Vec<&Value> {
+    let gs = v.get("groups").unwrap().arr().iter();
+    gs.flat_map(|g| g.get("rows").unwrap().arr()).collect()
+}
+
+#[test]
+fn a_command_word_before_the_number_extracts_that_ion_first() {
+    for (t, mz) in [
+        ("xic 364", 364.0),
+        ("xic 317.1642", 317.1642),
+        ("EIC: 317,1642", 317.1642),
+        ("xic m/z 364", 364.0),
+        ("extract 364", 364.0),
+        ("extract ion 364", 364.0),
+    ] {
+        let v = ask(&format!(r#"{{"text":"{t}","scans":true}}"#));
+        let first = all_rows(&v)[0];
+        assert_eq!(s(first, "label_key"), "pal.go.mz", "{t}");
+        let act = first.get("action").unwrap();
+        assert_eq!(s(act, "verb"), "xic", "{t}");
+        assert_eq!(f(act.get("args").unwrap(), "mz"), Some(mz), "{t}");
+        assert_eq!(f(&v, "mz"), Some(mz), "{t}");
+        // the light module of the page answers by itself, with the same bytes
+        let body = format!(r#"{{"text":"{t}","scans":true}}"#);
+        assert_eq!(route_light(&body).unwrap(), route(&body).unwrap(), "{t}");
+    }
+}
+
+#[test]
+fn an_adduct_with_a_neutral_mass_gives_its_ion_first() {
+    for (t, hr, ad, shown) in [
+        ("M+H 363.07", true, "[M+H]+", "364.0773"),
+        ("363.07 [M+Na]+", true, "[M+Na]+", "386.0592"),
+        ("[M-H]- 363.07", true, "[M-H]-", "362.0627"),
+        ("m+h 363", false, "[M+H]+", "364"),
+    ] {
+        let body = format!(r#"{{"text":"{t}","hr":{hr},"scans":true}}"#);
+        let v = ask(&body);
+        let rows = all_rows(&v);
+        let vals = rows[0].get("values").unwrap();
+        assert_eq!(s(rows[0], "kind"), "ion", "{t}");
+        assert_eq!((s(vals, "adduct"), s(vals, "mz")), (ad, shown), "{t}");
+        assert_eq!(kinds(&v), ["ion", "xic"], "{t}");
+        assert_eq!(
+            s(all_rows(&v)[1].get("values").unwrap(), "mz"),
+            shown,
+            "{t}"
+        );
+        // the light module answers itself or hands the text to the `ion` module, which gives the whole answer
+        let light = route_light(&body).unwrap();
+        assert!(
+            light == DELEGATE_ION || light == route(&body).unwrap(),
+            "{t}"
+        );
+    }
+    assert!(groups(&ask(r#"{"text":"[M-H]- 0.5","scans":true}"#)).is_empty());
 }

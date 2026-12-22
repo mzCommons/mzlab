@@ -85,6 +85,8 @@ I18N.add("en", {
   "pal.where.ms2first": "{n} MS2 scans fragment it · the first at {rt} min",
   "pal.where.ms2": "{n} MS2 scans fragment it · nearest the apex at {rt} min",
   "pal.res.xic": "Extract ion",
+  "pal.res.ion": "Ion",
+  "pal.ion.ofmass": "ion of neutral mass {mass}",
   "pal.go.mz": "Extract the ion m/z {mz}",
   "pal.go.xictol": "Extract the ion m/z {mz} \u00b1 {tol}",
   "pal.go.spec": "Spectrum at {rt} min",

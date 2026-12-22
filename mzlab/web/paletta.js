@@ -187,6 +187,7 @@ const PALETTE = (() => {
   function open() {
     if (typeof COMBO === "undefined") return loadScript("combobox.js").then(open);      // the field and its list are the page's combobox (lazy)
     loadScript("ricerca.js").catch(e => console.error(e));
+    loadScript("search-commands.js").then(() => { if (box && !box.hidden && input.value) render(input.value); }).catch(e => console.error(e));      // the commands only this box lists
     loadScript("m:eggs.js").then(() => { if (box && !box.hidden && input.value) render(input.value); }).catch(e => console.error(e));      // EGGS      // the results part: not in the start-up list, there before the first key is typed
     if (!box) build();
     loadScript("search-actions.js").then(() => { palMount(input, () => {}); if (box && !box.hidden && !input.value) render(""); }).catch(e => console.error(e));      // pins and row actions
