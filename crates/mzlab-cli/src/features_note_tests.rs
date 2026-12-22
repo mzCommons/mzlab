@@ -213,7 +213,10 @@ fn a_file_with_no_ms1_scan_has_no_notice() {
         notices: lr_note::notices_of(0, 0),
     };
     assert!(n.notices.is_empty());
-    assert_eq!(lines("q1.mzML", &n).len(), 1);
+    // no notice of the engine, but the reader is told why the file gives no row
+    let said = lines("q1.mzML", &n);
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[1].contains("q1.mzML: no MS1 scan"), "{said:?}");
 }
 
 #[test]

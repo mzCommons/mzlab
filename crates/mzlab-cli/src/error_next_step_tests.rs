@@ -158,3 +158,89 @@ fn a_layout_not_read_yet_points_to_the_file_offer_form() {
     assert!(h.contains("under CC0"), "{h}");
     assert!(!super::default_hint("err.cli.file").contains("file-offer"));
 }
+
+#[test]
+fn a_photo_is_not_asked_for_as_a_file_to_publish() {
+    let hint = |name: &str| {
+        let e = mzlab_core::Error::new("err.file.notAccepted").with("name", name);
+        crate::Outcome::fail_error(&e).error.unwrap().hint
+    };
+    assert_eq!(hint("photo.JPG"), "");
+    assert_eq!(hint("list.xlsx"), "");
+    assert!(hint("run.xyz").contains("file-offer"));
+    assert!(hint("noextension").contains("file-offer"));
+}
+
+#[test]
+fn an_output_that_cannot_be_written_keeps_path_and_cause_apart() {
+    let to = std::path::PathBuf::from("/no-such-folder-of-mzlab/x.json");
+    let o = crate::emit("x", &Some(to.clone()));
+    assert_eq!(o.code, 6);
+    let e = o.error.unwrap();
+    assert_eq!(e.params[0], ("path".to_string(), to.display().to_string()));
+    assert_eq!(e.params[1].0, "detail");
+    assert!(
+        o.stderr
+            .starts_with("error: The output /no-such-folder-of-mzlab/x.json cannot be written."),
+        "{}",
+        o.stderr
+    );
+}
+
+#[test]
+fn a_conversion_that_wrote_nothing_says_the_sentence_and_not_the_key() {
+    let d = std::env::temp_dir().join(format!("mzlab_convert_text_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join("photo.jpg");
+    std::fs::write(&f, b"not a run").unwrap();
+    for extra in [&[][..], &["--dry-run"][..]] {
+        let out = d.join("out");
+        let mut a = vec![
+            "file",
+            "convert",
+            f.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+        ];
+        a.extend(extra);
+        let o = run(&a);
+        assert_eq!(o.code, 1, "{}", o.stderr);
+        assert!(
+            o.stderr.contains("photo.jpg: File type not accepted"),
+            "{}",
+            o.stderr
+        );
+        assert!(!o.stderr.contains("name=photo.jpg"), "{}", o.stderr);
+        assert!(
+            !o.stderr.contains("the other files are written"),
+            "{}",
+            o.stderr
+        );
+    }
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// An MRM file of the examples: chromatograms only, nothing for the commands that need spectra.
+fn mrm() -> String {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../mzlab/web/esempi/");
+    format!("{root}MRM-Sample-0min.mzML")
+}
+
+#[test]
+fn a_file_without_spectra_is_said_and_not_left_as_an_empty_answer() {
+    let o = run(&["features", &mrm()]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(String::from_utf8(o.stdout).unwrap().lines().count(), 1);
+    assert!(o.stderr.contains("no feature was found"), "{}", o.stderr);
+
+    let o = run(&["estimate", &mrm()]);
+    assert_eq!(o.code, 1);
+    assert!(
+        o.stderr.starts_with("error: nothing could be measured"),
+        "{}",
+        o.stderr
+    );
+    let v = doc(&run(&["estimate", &mrm(), "--json"]));
+    let said = v.get("message").and_then(Value::str).unwrap();
+    assert!(said.starts_with("nothing could be measured"), "{said}");
+}

@@ -44,7 +44,9 @@ pub(crate) fn emit(t: impl Into<Vec<u8>>, out: &Option<PathBuf>) -> Outcome {
         Some(p) => write_whole(p, &t).map_or_else(
             |e| {
                 Outcome::fail_error(
-                    &Error::new("err.cli.out").with("path", format!("{}: {e}", p.display())),
+                    &Error::new("err.cli.out")
+                        .with("path", p.display())
+                        .with("detail", e),
                 )
             },
             |_| Outcome::ok(Vec::new()),

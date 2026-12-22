@@ -223,6 +223,9 @@ fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail(&e);
     }
     // the CSV first, then the report: a report that cannot be written (exit 6) leaves the CSV where `--out` or the standard output put it
+    if csv.lines().nth(1).is_none() {
+        said += "note: no feature was found: the table has a header and no rows\n";
+    }
     let mut done = match &a.out {
         None => Outcome::ok(csv.into_bytes()),
         Some(p) => {
@@ -257,7 +260,8 @@ fn run(args: Vec<String>) -> Outcome {
 fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
     Outcome::fail_error(
         &mzlab_core::error::Error::new("err.cli.out")
-            .with("path", format!("{}: {e}", to.display())),
+            .with("path", to.display())
+            .with("detail", e),
     )
 }
 

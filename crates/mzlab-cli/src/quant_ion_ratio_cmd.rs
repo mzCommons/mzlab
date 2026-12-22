@@ -24,7 +24,7 @@ usage: mzlab-cli quant ion-ratio FILE.mzML... --standards NAME[,NAME...] [--rt-t
 For each qualifier, `fixed` is the verdict with +-30 % and `eu` the verdict with the historic band of Decision 2002/657/EC for its relative intensity (above 50 % +-20 %, 20-50 % +-25 %,
 10-20 % +-30 %, 10 % or less +-50 %). It is not the +-40 % of Regulation (EU) 2021/808 and does not show compliance. `eu40` is a separate verdict with that +-40 % relative deviation from the reference (Annex I, point 1.2.4.1); it alone does not show compliance and is not a general threshold for environmental water. `n/a` means a ratio could not be judged (no peak or no reference). No concentration is computed.
 Output: CSV file,type,transition,ratio,reference,tolerance_eu,fixed,eu,eu40 (one row per file and qualifier).
-Exit codes: 0 ok; 2 usage; 3 no MRM transition in the files; 4 a file missing; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage; 3 no MRM transition in the files; 4 a file missing; 5 a --standards name is none of the files; 6 --out cannot be written.";
 
 fn usage(msg: &str) -> Outcome {
     Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
@@ -95,6 +95,16 @@ fn same_name(all: &[String], std_names: &[&str]) -> Option<String> {
     ))
 }
 
+/// A `--standards` name that is no input file: without this the file would pass for a sample and the check would have no reference.
+fn no_such_standard(all: &[String], std_names: &[&str]) -> Option<Outcome> {
+    let names: Vec<String> = all.iter().map(|p| shown(all, p)).collect();
+    let n = std_names.iter().find(|n| !names.iter().any(|x| x == **n))?;
+    let message = format!("--standards {n} is none of the files: {}", names.join(", "));
+    let mut o = Outcome::fail_error(&Error::new("err.cli.usage").with("message", message));
+    o.code = crate::exit::SELECTOR;
+    Some(o)
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let p = match crate::extract::parse(args, &["--standards", "--rt-tol", "--out"], &[]) {
@@ -122,6 +132,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         .collect();
     if let Some(e) = same_name(&p.pos, &std_names) {
         return usage(&e);
+    }
+    if let Some(o) = no_such_standard(&p.pos, &std_names) {
+        return o;
     }
     let mut files = Vec::new();
     for path in &p.pos {

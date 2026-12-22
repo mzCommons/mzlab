@@ -309,7 +309,9 @@ fn write_csv(args: &[String], to: &Path) -> std::result::Result<(), Stop> {
         return Err(Stop::Route(o));
     }
     let out = |e: std::io::Error| {
-        Error::new("err.cli.out").with("path", format!("{}: {e}", to.display()))
+        Error::new("err.cli.out")
+            .with("path", to.display())
+            .with("detail", e)
     };
     if let Some(d) = to.parent() {
         std::fs::create_dir_all(d).map_err(out)?;
@@ -332,7 +334,9 @@ pub fn run(args: Vec<String>) -> Outcome {
                     .and_then(|_| std::fs::write(out.join("render.json"), &t))
             {
                 return Outcome::fail_error(
-                    &Error::new("err.cli.out").with("path", format!("{}: {e}", out.display())),
+                    &Error::new("err.cli.out")
+                        .with("path", out.display())
+                        .with("detail", e),
                 );
             }
             let mut o = Outcome::ok(t.into_bytes());
