@@ -297,6 +297,7 @@
   },
   "SAMPLES-TSV-WRONG-FILE": {
     "branch": "codex/sample-file-identity",
+    "checkout": "6697dcbc9a4647ab9c02cc506f06ffb9",
     "created": 1797955697,
     "expires": 1797977297,
     "lease": 21600,
