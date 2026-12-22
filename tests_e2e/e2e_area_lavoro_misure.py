@@ -31,7 +31,7 @@ INSTR = """
       if (r && typeof r.then === 'function') return r.then(v => { end(); return v; }, e => { end(); throw e; });
       end(); return r;
     };
-    w.__m = 1; window[n] = w;
+    Object.assign(w, f); w.__m = 1; window[n] = w;      // with its own members: renderFileList.now paints the list a moment later
   }
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt.push({ s: e.startTime - window.__t0, d: e.duration }); }).observe({ entryTypes: ['longtask'] }); } catch (_) {}
   const v = document.querySelector('#dpanels');

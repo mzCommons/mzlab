@@ -271,6 +271,7 @@ I18N.add("en", {
   "bn.idn.entTip": "Spectral entropy similarity (Li 2021), 0–1: the order of the list",
   "bn.idn.cosTip": "Cosine similarity, 0–1, for comparison with other programs",
   "bn.idn.libs": "Libraries",
+  "bn.idn.getLibrary": "Get a library",
   "bn.idn.none": "No library loaded",
   "bn.idn.loadFile": "Open file…",
   "bn.idn.loadDir": "Open folder…",

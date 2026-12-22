@@ -63,6 +63,13 @@ def test_read_ahead_gives_the_same_bytes_with_fewer_reads(out):
     assert a["end"]["same"] is True
 
 
+def test_an_index_is_read_ahead_column_by_column(out):
+    x = out["index"]
+    assert x["ok"] and x["far"] and x["mixed"] and x["changed"], "the bytes of the plain reader, also after the file changed between two requests"
+    assert x["columns"] < 40, "900 short reads of three columns"
+    assert x["sparse"] == 10, "reads far apart stay as asked"
+
+
 def test_identify_all_sends_two_arrays_and_keeps_the_pairs_for_the_exports(out):
     p = out["packed"]
     assert p["queries"] == [{"key": 4, "prec": 200.5}, {"key": 5, "prec": 300.5}, {"key": 6, "prec": 400.5}], "no peaks in the small objects"

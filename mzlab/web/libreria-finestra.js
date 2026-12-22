@@ -398,7 +398,7 @@ async function noLibrary(/** @type {() => unknown} [again] */ again) {
 async function readQueries(/** @type {() => number} */ slot, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
   const dda = await J(`api/dda?k=${slot()}`), at = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, i])), /** @type {any[]} */ queries = [];
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
-    const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
+    const q = `k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`, b = typeof scBin === "function" && E.files[slot()].spectrum_mode === "centroid" ? await scBin(`api/scanbin?${q}`) : await J(`api/spectra?${q}`); n = b.n;      // no binary block for a file saved as profile
     slot(); // Reject a page returned after the file slots changed.
     for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
