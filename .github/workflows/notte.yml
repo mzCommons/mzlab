@@ -197,7 +197,7 @@ jobs:
           print("ok=" + str(all((pathlib.Path("target/mzml-official") / f["name"]).is_file() for f in m["files"])).lower())
           PY
       - name: Save the official samples (main only)
-        if: ${{ !cancelled() && steps.whole.outputs.ok == 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.whole.outputs.ok == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/mzml-official
