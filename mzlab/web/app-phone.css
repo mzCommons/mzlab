@@ -108,6 +108,9 @@ html:has(#flow-review[open]){overflow:hidden}
 }
 @media(max-width:460px){
   html:not(.phone) #nav button{padding-inline:3px}
+  /* Files, the four tabs and the tools still fit two header rows at 400 px */
+  html:not(.phone) header #nav{margin-inline-start:0;padding-inline:2px;gap:1px}
+  html:not(.phone) #nav [data-v="flow"]{min-width:28px}
   #flow-start svg{display:none}
 }
 #flow-review details:not([open])>label{display:none}
