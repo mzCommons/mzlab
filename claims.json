@@ -412,19 +412,6 @@
     ],
     "seen": 1797902290
   },
-  "TEST-WIFF-FIXTURE-RACE": {
-    "branch": "claude/wiff-fixture-once",
-    "checkout": "1c6eb0c83f7a455d87408f16fa54189f",
-    "created": 1797902174,
-    "expires": 1797916574,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/method_check_tests.rs",
-      "crates/mzlab-cli/src/method_tests.rs"
-    ],
-    "seen": 1797902174
-  },
   "UI-DIALOG-JUMP": {
     "branch": "claude/ui-dialog-jump",
     "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
