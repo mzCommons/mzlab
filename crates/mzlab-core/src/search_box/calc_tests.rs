@@ -360,6 +360,52 @@ fn the_molar_mass_is_the_average_mass() {
     assert!((convert::molar_mass_of("H2O") - 18.015).abs() < 0.01);
 }
 
+/// A metal has the average of its isotopes too: tin is not S + N, cobalt is not C + O (the full isotope table, as in the CLI and the site module).
+#[cfg(feature = "isotopi-tutti")]
+#[test]
+fn the_molar_mass_of_a_metal_is_the_average_mass() {
+    for (f, want) in [("C12H28Sn", 291.06), ("C63H88CoN14O14P", 1355.38)] {
+        let m = convert::molar_mass_of(f);
+        assert!((m - want).abs() < 0.03, "{f}: {m}");
+    }
+}
+
+/// A conversion typed with a metal compound uses its molar mass: 1 mM of `C12H28Sn` is 291 mg/L.
+#[cfg(feature = "isotopi-tutti")]
+#[test]
+fn a_metal_compound_is_converted() {
+    let v = ask("1 mM C12H28Sn in mg/L", r#","contam":[]"#);
+    let row = &all_rows(&v)[0];
+    let val = |k: &str| {
+        let x = row.get("values").and_then(|x| x.get(k));
+        x.and_then(Value::str).unwrap_or("").to_string()
+    };
+    assert_eq!(val("what"), "C12H28Sn");
+    assert_eq!(val("r"), "291");
+}
+
+/// No name of the catalogue, typed with a capital, is taken for a formula of metals.
+#[test]
+fn a_compound_name_is_not_read_as_a_metal_formula() {
+    let csv = include_str!("../../../../mzlab/web/molecules/catalogue.csv");
+    let mut wrong = Vec::new();
+    convert::catalogue_rows(csv, &mut |[name, synonyms, ..]| {
+        for n in std::iter::once(name).chain(synonyms.split('|')) {
+            let mut c = n.chars();
+            let typed: String = (c.next().into_iter().flat_map(char::to_uppercase))
+                .chain(c)
+                .collect();
+            if convert::typed_formula(&typed).is_some()
+                && crate::elements::parse_formula(&typed).is_err()
+            {
+                wrong.push(typed);
+            }
+        }
+        false
+    });
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
 #[test]
 fn xic_with_a_window_is_one_row_with_its_half_width() {
     let scans = r#","contam":[],"scans":true"#;

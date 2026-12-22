@@ -373,8 +373,8 @@ fn pi_and_epi_are_both_ms2_and_only_their_experiment_tells_them_apart() {
     }
 }
 
-/// A neutral-loss scan selects no precursor and has no isolation window; its loss (Da) is kept as a userParam. A precursor-ion scan keeps its
-/// `<precursorList>` (the m/z Q3 stays on) exactly as before.
+/// A neutral-loss scan selects no precursor and has no isolation window; its loss (Da) is kept as a userParam. A precursor-ion scan has
+/// no precursor either: the m/z Q3 stays on is its product window, and the energy of its method is a userParam.
 #[test]
 fn neutral_loss_has_no_precursor_no_window_and_keeps_its_loss() {
     let Some((dir, _)) = generate() else {
@@ -389,12 +389,14 @@ fn neutral_loss_has_no_precursor_no_window_and_keeps_its_loss() {
         mzlab_core::wiff::modes::LOSS_PARAM
     );
     assert!(nl.contains(&loss), "NL: loss kept");
-    // the PIS is unchanged: its Q3 mass is the selected ion
     let pis = mzml(&dir, "PREC", 0);
-    assert!(pis.contains("<precursorList count=\"1\">"), "PIS: list");
+    assert!(!pis.contains("<precursorList"), "PIS: precursorList");
+    assert!(pis.contains("<productList count=\"1\">"), "PIS: list");
     assert!(
-        pis.contains("name=\"selected ion m/z\" value=\"184\""),
-        "PIS: selected ion"
+        pis.contains("name=\"isolation window target m/z\" value=\"184\""),
+        "PIS: product"
     );
-    assert!(pis.contains("MS:1000422") && !pis.contains("MS:1000133"));
+    // the activation belongs to a precursor: a product-ion scan has it
+    let pi = mzml(&dir, "PI", 0);
+    assert!(pi.contains("MS:1000422") && !pi.contains("MS:1000133"));
 }

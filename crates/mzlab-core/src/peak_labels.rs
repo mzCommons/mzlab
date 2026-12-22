@@ -91,6 +91,27 @@ fn refine_apex(sm: &[f64], apex: usize, half: usize) -> usize {
     (a..=b).fold(apex, |best, i| if sm[i] > sm[best] { i } else { best })
 }
 
+/// The highest point of the drawn trace `y` around the apex `a` of the smoothed trace `sm`: at most `half` points away, and never past a real valley
+/// (`VALLEY_FRAC`) towards a neighbour. A wide smoothing moves the top of a tailing peak along its tail, away from the point the eye and the cursor find.
+fn drawn_apex(y: &[f64], sm: &[f64], a: usize, half: usize) -> usize {
+    let (mut top, rise) = (a, (1.0 - VALLEY_FRAC) * sm[a]);
+    let mut walk = |it: &mut dyn Iterator<Item = usize>| {
+        let mut low = sm[a];
+        for i in it.take(half) {
+            low = low.min(sm[i]);
+            if sm[i] - low > rise {
+                break;
+            }
+            if y[i] > y[top] {
+                top = i;
+            }
+        }
+    };
+    walk(&mut (0..a).rev());
+    walk(&mut (a + 1..sm.len()));
+    top
+}
+
 /// Height of the apex over the higher of the two lowest points met walking down each side until a point above the apex (or the trace end).
 fn prominence(sm: &[f64], a: usize) -> f64 {
     let side = |it: &mut dyn Iterator<Item = usize>| {
@@ -143,7 +164,7 @@ pub fn select(
     };
     // Apexes and valleys are judged on a trace smoothed with a window that follows the width of each peak (the detector's own 5-point smoothing leaves the
     // ripple of a finely sampled or noisy peak); the integration never sees it, it only decides which peaks are real and where their apex is.
-    // Rule of the merge: detector maxima of one peak (no valley deeper than `VALLEY_FRAC` or `snr_min` noises, closer than `MIN_SEP_FWHM` widths) are one label at the apex of the smoothed top.
+    // Rule of the merge: detector maxima of one peak (no valley deeper than `VALLEY_FRAC` or `snr_min` noises, closer than `MIN_SEP_FWHM` widths) are one label, written at the highest drawn point of that top (`drawn_apex`).
     let mut wide = Wide::new(&rt[..n], &y[..n]);
     // (peak, apex index, smoothing memo slot) of the kept candidates
     let mut cands: Vec<(&crate::peaks::Peak, usize, usize)> = Vec::new();
@@ -177,11 +198,15 @@ pub fn select(
         .iter()
         .filter(|(p, _, _)| p.snr >= snr_min && p.height >= rel_min * top)
         .take(max_n)
-        .map(|&(p, a, _)| Label {
-            apex_i: a,
-            rt: rt[a],
-            height: p.height,
-            snr: p.snr,
+        .map(|&(p, a, k)| {
+            let (half, sm) = &wide.memo[k];
+            let apex_i = drawn_apex(&y[..n], sm, a, *half);
+            Label {
+                apex_i,
+                rt: rt[apex_i],
+                height: p.height,
+                snr: p.snr,
+            }
         })
         .collect();
     crate::sortc::slice_by_key(&mut out, |l| l.apex_i);

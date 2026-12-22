@@ -108,6 +108,8 @@ I18N.add("en", {
   "pbar.g.output": "Output",
   "pbar.more": "Tools",
   "pbar.more.title": "Tools for this panel",
+  "pbar.end": "Show more tools",
+  "pbar.start": "Back to the first tools",
   "pbar.say": "Panel {n} selected, {name}",
   "pbar.dot.group": "Settings of this panel that are not the default",
   "pbar.dot.smoothon": "smoothed · 3 pts",

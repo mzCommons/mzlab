@@ -129,7 +129,7 @@ I18N.add("en", {
   "bn.idn.ei.riTip": "Optional: the retention index of this peak. Library spectra with an index far from it get a lower score",
   "bn.idn.ei.riWin": "± window",
   "bn.idn.ei.riWinTip": "Optional: leave out the library spectra whose index differs by more than this. Those without an index stay",
-  "bn.idn.ei.tolTip": "Fragments compared within ± 0.3 Da; an EI spectrum has no precursor",
+  "bn.idn.ei.tolTip": "Fragments compared within ± 0.5 Da; an EI spectrum has no precursor",
   "bn.idn.ei.noRes": "No EI spectrum of the libraries that are on shares peaks with this one.",
   "bn.idn.ei.needLib": "No library with EI spectra yet: download «mzLab · GC-EI» from Libraries ▾, or open your own file.",
   "bn.idn.search": "Search",

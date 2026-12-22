@@ -40,6 +40,20 @@ def test_a_file_that_is_not_open_leaves_the_step_to_the_computer():
     assert got["first"] == [["block", "platform.computer"]] and not got["asked"] and not got["written"]
 
 
+def test_a_vendor_file_is_read_as_its_mzml_and_the_copy_goes():
+    got = page("7,8,9", files="a.mzML,*bb.mzML")
+    (asked,) = got["asked"]
+    assert asked["manifest"] == [{"name": "a.mzML", "len": 6}, {"name": "bb.mzML", "len": 14}] and asked["blobs"] == [6, 14]
+    assert got["converted"] == ["bb.mzML"] and got["dropped"] == ["conv/bb.mzML"]
+    assert got["first"] == [["started", None], ["finished", None]] and got["calls"] == [["cached", None]]
+
+
+def test_a_vendor_file_that_cannot_be_written_stops_the_step_with_its_key():
+    got = page("7,8,9", files="*a.mzML,!bb.mzML")
+    assert got["held"] == {"key": "err.file.truncated", "params": {"file": "bb.mzML"}} and not got["asked"] and not got["written"]
+    assert got["dropped"] == ["conv/a.mzML"] * 2    # both runs of the script
+
+
 def test_an_error_of_the_engine_reaches_the_page_as_its_key():
     got = page("ERR" + json.dumps({"error_key": "err.flow.mrm.noTransitions", "params": {}}))
     assert got["held"] == {"key": "err.flow.mrm.noTransitions", "params": {}} and not got["written"]

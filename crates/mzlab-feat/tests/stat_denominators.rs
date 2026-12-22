@@ -27,10 +27,10 @@ fn given(p: f64) -> StatsOpts {
 
 #[test]
 fn a_missing_cell_moves_the_fold_change_but_not_the_detected_one() {
-    let nan = f64::NAN;
+    let none = 0.0;
     let m = vec![
-        vec![100.0, 100.0, nan, 100.0, 100.0, 100.0],
-        vec![nan, nan, nan, 50.0, 80.0, 60.0],
+        vec![100.0, 100.0, none, 100.0, 100.0, 100.0],
+        vec![none, none, none, 50.0, 80.0, 60.0],
     ];
     let out = compare(&m, &layout(&[3, 3]), &[(0, 1)], &given(1.0)).unwrap();
     let rows = &out.comparisons[0].rows;

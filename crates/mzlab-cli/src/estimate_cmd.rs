@@ -386,6 +386,9 @@ pub(crate) fn with_citation(answer: &str) -> String {
     }
 }
 
+/// Said when every value is empty: the files hold no spectra the parameters can be measured on (an MRM file, for example).
+const NOTHING_MEASURED: &str = "nothing could be measured: the files have no spectra to estimate these values from (an MRM file has none)";
+
 /// Puts the entries together (`mzlab_core::estimates::route`) and prints the form asked for; exit 1 when a file gave no estimate or nothing was measured.
 fn answer(
     p: &Parsed,
@@ -458,6 +461,10 @@ fn answer(
         o.stderr = notes;
         if bad || no_estimate > 0.0 || empty {
             o.code = crate::exit::DATA;
+        }
+        if empty {
+            // the first line of the error: without it only the notes were left, and one of them passed for the cause
+            o.stderr = format!("error: {NOTHING_MEASURED}\n{}", o.stderr);
         }
     }
     o

@@ -117,6 +117,8 @@ fn scan(r: &mut Case, plain: bool) -> (Spectrum, SpectrumExtra) {
     e.window = r.one_in(2).then(|| (r.number(), r.number()));
     e.ce = r.maybe();
     e.iso_half = r.maybe();
+    e.product = r.maybe();
+    e.product_half = r.maybe();
     e.no_window = r.one_in(5);
     e.beam = r.one_in(2);
     e.tic = r.maybe();

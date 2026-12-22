@@ -5,7 +5,7 @@
 use mzlab_core::error::Result;
 use mzlab_core::json::{Out, Value};
 
-use crate::aligned::{Aligned, CELL_DETECTED, CELL_TARGETED};
+use crate::aligned::{Aligned, CELL_DETECTED, CELL_NA, CELL_TARGETED};
 use crate::norm::{bad, measured};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,7 +18,7 @@ pub enum Quantity {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stat {
-    /// Mean over the blank files; a file without a peak counts as 0.
+    /// Mean over the blank files; a file without a peak counts as 0, one that did not measure the row is left out.
     Mean,
     /// Largest value over the blank files.
     Max,
@@ -107,7 +107,8 @@ pub fn blank_level(
     let mut v = Vec::with_capacity(blank.len());
     for &k in blank {
         // a blank file without a factor has no level in this quantity: it is left out, not counted as a clean 0
-        if unscaled(o, factors, k) {
+        // and so is a blank that did not measure the row (a run that ended before it)
+        if unscaled(o, factors, k) || t.state[row * t.n_files + k] == CELL_NA {
             continue;
         }
         let seen = !o.detected_only
