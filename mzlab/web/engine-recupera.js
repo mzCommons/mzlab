@@ -6,6 +6,7 @@ const FLAG = "mzlab.engineRecover";
 /** One recovery per session: the reset flow's "engine" mode (reset.js) drops the app caches and the worker, keeps the files, and reloads with a `ripn` nonce
  * (so the isolating reload that follows an unregister still happens once). @returns {Promise<"reloading" | "already">} */
 export async function recoverEngine({ log = console.warn, run = (/** @type {string} */ m) => /** @type {any} */ (window).QQRESET.run(m), storage = sessionStorage } = {}) {
+  if (/** @type {any} */ (globalThis).QQ_RESETTING) return "reloading";      // a reset stopped the engine on purpose and reloads by itself: a second reload would cut its wipe short and keep the files
   try { if (storage.getItem(FLAG)) return "already"; storage.setItem(FLAG, "1"); } catch (_) { return "already"; }     // no storage: no way to bound the retries
   log("[mzLab] engine did not start: dropping the stored copy of the site and reloading once");
   try { await run("engine"); } catch (_) { return "already"; }
