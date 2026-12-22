@@ -461,6 +461,7 @@
   },
   "TIGHT-HEADER-TITLE": {
     "branch": "claude/tight-header-title",
+    "checkout": "8b86ba31453e4d5496e9e134604a0f4b",
     "created": 1797899136,
     "expires": 1797927936,
     "lease": 28800,
