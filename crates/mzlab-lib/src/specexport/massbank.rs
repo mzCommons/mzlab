@@ -5,7 +5,7 @@ use super::text::{one, pick};
 use super::{adduct_shift, formula_mass, js_num, Note, Spec, Written};
 use mzlab_core::json::Value;
 use mzlab_core::sortc;
-use mzlab_core::specwrite::fixed;
+use mzlab_core::specwrite::{fixed, intensity_decimals};
 
 /// The licences MassBank accepts for contributed records.
 pub const LICENSES: [&str; 5] = ["CC BY", "CC0", "CC BY-SA", "CC BY-NC", "CC BY-NC-SA"];
@@ -143,9 +143,10 @@ fn acquisition(
     l.push(format!("MS$FOCUSED_ION: PRECURSOR_TYPE {prec_type}"));
     l.push(format!("PK$NUM_PEAK: {}", pk.len()));
     l.push("PK$PEAK: m/z int. rel.int.".into());
+    let d = intensity_decimals(pk.iter().map(|x| x.1));
     for (m, y) in pk {
         let rel = (999.0 * y / top + 0.5).floor().max(1.0);
-        l.push(format!("  {} {} {}", fixed(*m, 4), fixed(*y, 1), rel));
+        l.push(format!("  {} {} {}", fixed(*m, 4), fixed(*y, d), rel));
     }
     l.push("//".into());
 }

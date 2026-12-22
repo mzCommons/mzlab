@@ -192,7 +192,7 @@ fn same_bytes_every_time_and_negative_polarity() {
         r.mtd["ms_run[1]-scan_polarity[1]"],
         "[MS, MS:1000129, negative scan, ]"
     );
-    assert_eq!(r.smf[0]["charge"], "-1");
+    assert_eq!(r.smf[0]["charge"], "1", "positive in both polarities (mzTab-M 2.0)");
     assert!(r.sme.is_empty());
 }
 

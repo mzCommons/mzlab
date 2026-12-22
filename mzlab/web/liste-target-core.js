@@ -257,18 +257,20 @@ const LISTE_TARGET_CORE = (function() {
     return sortMatches(matches);
   }
 
+  /** a text cell: a leading ' when a spreadsheet would run it as a formula (csv_safe of the engine, #4920), quotes when it needs them */
+  const cell = (/** @type {unknown} */ v) => { const s = String(v ?? ""), t = /^[=+\-@\t\r]/.test(s) ? "'" + s : s; return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   function csvExport(/** @type {TgtMatch[]} */ matches) {
     const header = [
       "# mzLab Target screening export - " + new Date().toISOString().replace("T", " ").slice(0, 19),
       "id,name,neutral_formula,adduct,theoretical_mz,observed_mz,ppm_error,rt_apex,rt_start,rt_end,height,area,sn_ratio,isotope_score,ms2_matched,proposal,motif"
     ];
     const rows = matches.map(m => [
-      m.id, `"${m.name_en.replace(/"/g, '""')}"`, m.neutral_formula, m.adduct,
+      cell(m.id), cell(m.name_en), cell(m.neutral_formula), cell(m.adduct),
       m.target_mz.toFixed(5), m.observed_mz.toFixed(5), m.ppm_error.toFixed(2),
       m.rt_apex.toFixed(4), m.rt_start.toFixed(4), m.rt_end.toFixed(4),
       m.height.toFixed(1), m.area.toFixed(1), m.sn_ratio.toFixed(1),
       m.isotope_score != null ? m.isotope_score.toFixed(2) : "",
-      m.ms2_matched ? "true" : "false", m.proposal, `"${m.motif.replace(/"/g, '""')}"`
+      m.ms2_matched ? "true" : "false", cell(m.proposal), cell(m.motif)
     ].join(","));
     return header.concat(rows).join("\n");
   }
