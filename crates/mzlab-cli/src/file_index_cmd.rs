@@ -26,6 +26,7 @@ fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Re
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
+    crate::idx_wait::sweep();
     let e = extract::with_tmp("index", |tmp| {
         let idx = tmp.join("0.mzidx");
         crate::idx_cache::make(dir, file, &label, &idx, true, || {
@@ -34,7 +35,7 @@ fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Re
                 &label,
                 &idx,
                 mzlab_core::budget_auto::native_index_budget(),
-                &mut |_, _| {},
+                &mut crate::idx_wait::on_stderr(&name),
                 &None,
             )
             .map(|_| ())

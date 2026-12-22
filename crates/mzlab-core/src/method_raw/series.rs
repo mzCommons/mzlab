@@ -5,7 +5,7 @@
 use crate::method::{num, obj, text, V};
 use opentfraw::generic_data::{GenericDataHeader, GenericRecord, GenericValue};
 use opentfraw::status_log::{split_label, StatusLog};
-use opentfraw::{GenericType, MsPower, RawFileReader};
+use opentfraw::{GenericType, RawFileReader};
 use std::io::{Read, Seek};
 
 pub const STATUS: &str = "status:";
@@ -298,13 +298,9 @@ fn scansioni(raw: &RawFileReader) -> Vec<Scansione> {
         .enumerate()
         .map(|(k, e)| Scansione {
             t_min: e.start_time,
-            level: if raw.flat_peaks {
-                2
-            } else {
-                raw.scan_event(k)
-                    .and_then(|ev| ev.preamble.ms_power())
-                    .map_or(1, |p| if p == MsPower::Undefined { 1 } else { p as u8 })
-            },
+            level: opentfraw::scan_level(raw.flat_peaks, raw.srm_run(), raw.scan_event(k).as_ref())
+                .1
+                .map_or(1, |l| u8::try_from(l).unwrap_or(u8::MAX)),
         })
         .collect()
 }

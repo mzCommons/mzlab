@@ -66,7 +66,7 @@ fn not_gzip_and_over_the_cap_are_errors() {
     );
     let mut g = Gunzip::new(1000);
     let e = g.push(&gz(&text(1000))).unwrap_err();
-    assert_eq!(e.key, "err.memory.over4gb");
+    assert_eq!(e.key, "err.file.gzHuge");
 }
 
 fn app(file: &[u8]) -> std::io::Result<Vec<u8>> {

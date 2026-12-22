@@ -107,6 +107,14 @@ pub(crate) fn msn_complete(p: &Value) -> Result<Answer> {
     )?)
 }
 
+/// `rpc` op `fragatoms`: the `frag-atoms/1` of a request (which atoms explain each matched peak), the body of the `frag_atoms` export of the `msngrafo`
+/// `.wasm` and of `mzlab-cli mol frag-atoms`. `p` = `{request}`, the request as text.
+pub(crate) fn frag_atoms(p: &Value) -> Result<Answer> {
+    text(mzlab_feat::chem::peak_atoms::frag_atoms_json(
+        p["request"].as_str().unwrap_or(""),
+    )?)
+}
+
 /// `zip` / `unzip` of «Export my data» and «Import my data»: the packed entries in, the stored ZIP out, or back
 /// (`mzlab_core::zip`, the body of the engine's `zip` and `unzip` exports). The bytes travel as the body of the request and of the answer.
 /// A failure is the text the engine's export throws.
