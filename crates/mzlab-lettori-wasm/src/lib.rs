@@ -6,13 +6,14 @@ mod reading;
 pub use reading::*;
 #[cfg(all(feature = "lettura", feature = "thermo"))]
 mod early_tic;
-#[cfg(feature = "sciex")]
+// `sciex-cold` only writes the mzML of a sample: the listing of a pair and the views of its detector are in `sciex`
+#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
 mod open_part;
-#[cfg(feature = "sciex")]
+#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
 pub use open_part::{native_samples, open_part, sample_ranges};
-#[cfg(feature = "sciex")]
+#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
 mod wiff_method;
-#[cfg(feature = "sciex")]
+#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
 pub use wiff_method::wiff_needs2;
 #[cfg(any(feature = "wiffwrite", feature = "sciexmetodo"))]
 mod jsmember;

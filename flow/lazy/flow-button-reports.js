@@ -66,7 +66,7 @@
           if (!result?.nodes || !result.inputs) { finish(t("failed")); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
-          show(output, result, provenance, file);
+          show(output, result, provenance, file, data.prefix);
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
@@ -99,10 +99,10 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file */
-  function show(out, result, provenance, file) {
-    out.replaceChildren(button(t("json"), () => save("flow-reports.json", JSON.stringify(result))),
-      button(t("manifest"), () => save("run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file @param {string} prefix */
+  function show(out, result, provenance, file, prefix = "") {
+    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify(result))),
+      button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
     for (const report of result.nodes) {
       const block = node("section");
       const summary = report.summary, level = summary?.evidence;
@@ -134,11 +134,11 @@
       }
       out.append(block);
     }
-    rows(out, result);
+    rows(out, result, prefix);
   }
 
-  /** @param {HTMLElement} out @param {any} result */
-  function rows(out, result) {
+  /** @param {HTMLElement} out @param {any} result @param {string} prefix */
+  function rows(out, result, prefix) {
     const search = document.createElement("input"), list = node("div"), count = node("p");
     const back = button(t("previous"), () => { offset -= size; draw(); });
     const next = button(t("next"), () => { offset += size; draw(); });
@@ -155,7 +155,7 @@
       offset = 0;
       draw();
     };
-    const exportRows = button(t("export"), () => save("flow-evidence.json", JSON.stringify({
+    const exportRows = button(t("export"), () => save(prefix + "flow-evidence.json", JSON.stringify({
       schema: result.schema, scope: { filter: search.value, total: all.length, included: shown.length, reversed },
       provenance: result.inputs.provenance, files: result.inputs.files, rows: reversed ? shown.slice().reverse() : shown
     })));
