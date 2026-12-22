@@ -206,6 +206,19 @@
     ],
     "seen": 1797971514
   },
+  "GZIP-CUT-SIZE-WEB": {
+    "branch": "codex/gzip-cut-size-web",
+    "created": 1797972353,
+    "expires": 1797993953,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/rust-carica.js",
+      "tests/carica_worker_node.mjs",
+      "tests_e2e/e2e_gz_flusso.py"
+    ],
+    "seen": 1797972353
+  },
   "HUGE-OTHER-BROWSERS": {
     "branch": "claude/huge-other-browsers-1797956994",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
