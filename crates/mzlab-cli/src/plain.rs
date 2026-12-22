@@ -72,6 +72,8 @@ pub(crate) mod ref_list_builtin;
 pub(crate) mod ref_list_cmd;
 #[path = "search_cmd.rs"]
 pub(crate) mod search_cmd;
+#[path = "search_commands_cmd.rs"]
+pub(crate) mod search_commands_cmd;
 
 #[cfg(test)]
 #[path = "plain_tests.rs"]

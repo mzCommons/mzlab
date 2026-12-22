@@ -143,6 +143,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
+       mzlab-cli search commands TEXT --items FILE|- [--recent ID,...]   command search
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQUEST.json|-   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
@@ -333,6 +334,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
+       mzlab-cli search commands TEXT --items FILE|- [--recent ID,...]   command search
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQUEST.json|-   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
@@ -523,6 +525,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
+       mzlab-cli search commands TEXT --items FILE|- [--recent ID,...]   command search
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQUEST.json|-   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes

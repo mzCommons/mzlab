@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
 
+IDENT = "io.github.freeesta.mzlab"
 FILES = 4  # synthetic files opened together: the times below are for this set
 
 
@@ -106,6 +107,14 @@ def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeo
     return []
 
 
+def check_recent(data: Path, files: list[Path]) -> list[str]:
+    """The files given from outside the window are the first entry of the Recent list (`recent.json` of the app's data folder)."""
+    f = data / "recent.json"
+    first = json.loads(f.read_text(encoding="utf-8"))[:1] if f.exists() else []
+    got = sorted(Path(p).name for e in first for p in e["paths"])
+    return [] if got == sorted(p.name for p in files) else [f"the files opened from outside are not first in the Recent list: {got}"]
+
+
 def binary(app: Path) -> Path:
     if app.suffix == ".app":
         found = sorted((app / "Contents" / "MacOS").glob("*"))
@@ -169,6 +178,9 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             # only the gate of pages.yml runs an older binary, whose probe has neither check
             return [] if site else ["the report carries no links check"]
         fails = check_links(state, tmp / "open.log")
+        if not site:          # that gate runs the published binary, which may be older than the note
+            base = Path(os.environ["APPDATA"]) if sys.platform == "win32" else home / ("Library/Application Support" if sys.platform == "darwin" else "data")
+            fails += check_recent(base / IDENT, lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
             fails += check_window(app, lrs[0], env, home, report, timeout)
         return fails
