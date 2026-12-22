@@ -345,23 +345,6 @@
     ],
     "seen": 1797903001
   },
-  "RAW-INDEX-ZEROS": {
-    "branch": "claude/raw-index-zeros-179790283920308",
-    "checkout": "827c9759a06849189562917f6c4c2bae",
-    "created": 1797902859,
-    "expires": 1797917259,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/thermo_run_header.rs",
-      "docs/agenti/recovery-cases.md",
-      "tools/recovery_cases.py",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/robust.rs"
-    ],
-    "seen": 1797902859
-  },
   "SEL-ELEMENTS": {
     "branch": "claude/sel-elements-6354",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
