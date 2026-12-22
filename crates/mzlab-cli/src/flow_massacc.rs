@@ -92,7 +92,7 @@ fn mass_job(r: &FileRunner, job: &Job) -> Result<Made> {
     };
     let names: Vec<(String, String)> = raw
         .iter()
-        .map(|a| (r.source_name(a), String::new()))
+        .map(|a| (r.source_name(a), r.original_of(a).unwrap_or_default()))
         .collect();
     let mut open = |k: usize| match paths.get(k) {
         Some(path) => crate::flow_base::open(path),
