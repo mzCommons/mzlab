@@ -3,6 +3,7 @@
 
 mod config;
 mod log;
+mod paths;
 mod plan;
 mod rpc;
 mod schema;
@@ -11,6 +12,8 @@ mod tools;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_args;
 #[cfg(test)]
 mod tests_guard;
 #[cfg(test)]
@@ -129,11 +132,19 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             return Outcome::fail_error(&e);
         }
     };
+    // a file a plan or a value names without its folder is one of the root, not of wherever the client started this program
+    if let Err(e) = std::env::set_current_dir(&root) {
+        let e = Error::new("err.cli.out")
+            .with("path", root.display())
+            .with("detail", e);
+        return Outcome::fail_error(&e);
+    }
     let mut server = Server {
         log: log::McpLog::new(&root),
         root,
         share,
     };
+    crate::argv::keep_stdin_for_requests();
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
     serve(&mut server, stdin.lock(), &mut stdout.lock());
     Outcome::ok(Vec::new())

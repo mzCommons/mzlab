@@ -1,4 +1,4 @@
-//! Streaming readers of spectral libraries: MSP, MGF, MassBank records (`.txt`), JSON arrays (MoNA, GNPS) and JSON lines (mzMine).
+//! Streaming readers of spectral libraries: MSP (and AMDIS `.msl`), MGF, MassBank records (`.txt`), JSON arrays (MoNA, GNPS) and JSON lines (mzMine).
 //! `Parser::push` takes the file in any chunking (even in the middle of a character) and calls the callback for every usable record.
 //! A record without a precursor or without peaks is counted and dropped, never an error; text fields are cut at `MAX_FIELD_BYTES`.
 
@@ -37,7 +37,7 @@ pub fn detect(name: &str, head: &[u8]) -> Result<Format> {
     if ext_is(&[".lib", ".mzvault", ".sqlite", ".db", ".nist"]) {
         return Err(Error::new("lib.err.unsupported"));
     }
-    if ext_is(&[".msp"]) {
+    if ext_is(&[".msp", ".msl"]) {
         return Ok(Format::Msp);
     }
     if ext_is(&[".mgf"]) {
@@ -195,32 +195,10 @@ fn limit(s: &str) -> String {
     t[..e].to_string()
 }
 
-fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
-    let m = mode.trim();
-    if m.starts_with(['p', 'P']) {
-        return 1;
-    }
-    if m.starts_with(['n', 'N']) {
-        return -1;
-    }
-    // adduct ending in «]n+» / «]n-»
-    let a = adduct.trim_end();
-    if let Some(sign) = a.chars().last().filter(|c| *c == '+' || *c == '-') {
-        let body = &a[..a.len() - 1];
-        let body = body.trim_end_matches(|c: char| c.is_ascii_digit());
-        if body.ends_with(']') {
-            return if sign == '+' { 1 } else { -1 };
-        }
-    }
-    match charge.chars().find(|c| *c == '+' || *c == '-') {
-        Some('+') => 1,
-        Some(_) => -1,
-        None => 0,
-    }
-}
-
+mod pol;
 mod rec;
 mod text;
+use pol::pol_from;
 use rec::{finish, norm_key, Rec, K};
 
 // ---------------------------------------------------------------- the parser
@@ -345,7 +323,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
     fn emit(&mut self) {
         self.in_peaks = false;
         if let Some(mut c) = self.cur.take() {
-            let s = finish(&mut c, &mut self.stats);
+            let s = finish(&mut c, &mut self.stats, self.fmt == Format::Msp);
             c.reset();
             self.spare = Some(c);
             if let Some(s) = s {
@@ -589,7 +567,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         };
         let mut rec = self.new_rec();
         flatten(&v, &mut rec, 0);
-        let s = finish(&mut rec, &mut self.stats);
+        let s = finish(&mut rec, &mut self.stats, false);
         rec.reset();
         self.spare = Some(rec);
         if let Some(s) = s {

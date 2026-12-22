@@ -372,44 +372,35 @@ function fsInert(on, closing) {
   });
   if (!on && !closing) document.documentElement.classList.remove("fs-on"); else if (on) document.documentElement.classList.add("fs-on");
 }
-// copy of a plot on a white background (for PNG files and the report: a transparent PNG looks black in some viewers)
-function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, caption = "") {
-  const sc = cv.width / Math.max(cv.clientWidth, 1), top = caption ? Math.round(30 * sc) : 0;
+const imageStrip = async () => (await import("./panel-image.js")).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
+// copy of a plot on a white background (a transparent PNG looks black in some viewers), under the strip of panel-image.js
+function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: number, paint: (g: CanvasRenderingContext2D) => void }} */ strip) {
+  const sc = cv.width / Math.max(cv.clientWidth, 1), top = Math.round(strip.height * sc);
   const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height + top;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, top);
-  if (caption) { g.fillStyle = "#222"; g.font = `${Math.round(12 * sc)}px system-ui`; g.textBaseline = "middle"; g.fillText(caption, Math.round(14 * sc), top / 2); }
+  g.scale(sc, sc); strip.paint(g);
   return c;
 }
-// line written on the saved image of a mass spectrum: file, MS level, retention time and number of scans
-function specCaption(/** @type {Pannello} */ p) {
-  const parts = [...p.leg.children, ...(p.leg2 ? p.leg2.children : [])].map(x => x.textContent.trim()).filter(Boolean);
-  const fn = p._a && p._a.data ? [...new Set(p._a.data.map((/** @type {Bag} */ x) => x.f.label))].join(", ") : (E.files[/** @type {number} */ (p.k)]?.label || "");
-  return (p.all || !fn ? "" : fn + " · ") + parts.slice(0, 1).join("") + (parts.length > 1 ? " · " + parts.slice(1).join(", ") : "");
+/** Where a spectrum comes from: MS level, precursor, time and scan, each once. @param {Pannello} p @returns {string[]} */
+function specCaption(p) {
+  const d = p._a?.data || [], out = [I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) })];
+  if (p.level > 1 && p.prec != null && p.prec !== "") out.push(I18N.t("dda.kid.prec", { prec: p.prec }));
+  if (p.r0 != null && p.r1 != null) out.push(I18N.t("hov.rt", { v: p.r1 - p.r0 > 1.6 * scanStep() ? `${p.r0.toFixed(2)}–${p.r1.toFixed(2)}` : ((p.r0 + p.r1) / 2).toFixed(2) }));
+  return d.length > 1 ? out : [...out, p.leg.textContent.trim()];          // the scan number belongs to one file
 }
-function plotCaption(/** @type {Pannello} */ p) {
-  if (p.type === "spec") return specCaption(p);
-  const a = p._a || {};
-  const fs = plotFiles(p);
-  const fn = fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+/** One line that says what the plot shows: files, kind of plot, range, corrections. @param {Pannello} p */
+function plotCaption(p) {
+  const a = p._a || {}, fs = imageFiles(p), typed = p.title && p.title[0] !== "@" ? p.title : "";
   const pol = [...new Set(fs.map((/** @type {MzFile} */ f) => polLabel(f)).filter((/** @type {string} */ x) => x && x !== "ESI?"))].join(" ");
-  const parts = [];
-  if (fn) parts.push(fn + (pol ? ` (${pol})` : ""));
-  if (p.type === "chrom") {
-    parts.push(kindUp(p) || "TIC");
-  } else if (p.type === "xic") {
-    const trLab = (p.traces || []).map((/** @type {Traccia} */ t) => t.label || ("m/z " + t.mz.toFixed(mzd(p)))).join(", ");
-    parts.push("XIC" + (trLab ? ` · ${trLab}` : ""));
-  } else if (p.type === "mrm") {
-    const trs = (p.traces && p.traces.length) ? p.traces.map((/** @type {Traccia} */ t) => t.label || t.tr).join(", ") : (Array.isArray(p.tr) ? p.tr.join(", ") : (p.tr || ""));
-    parts.push((window.SIMUI && SIMUI.panelSim(p) ? "SIM" : "MRM") + (trs ? ` · ${trs}` : ""));
-  } else if (p.type === "map") {
-    parts.push("Mappa RT-m/z");
-    if (a.y0 != null && a.y1 != null) parts.push(`m/z ${a.y0.toFixed(0)}–${a.y1.toFixed(0)}`);
-  }
-  if (a.x0 != null && a.x1 != null) {
-    parts.push(`RT ${a.x0.toFixed(2)}–${a.x1.toFixed(2)} min`);
-  }
-  return parts.filter(Boolean).join(" · ");
+  const fn = p.type === "map" && a.ref ? `${a.f.label} − ${a.ref.label}` : fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+  const kind = ptitleP({ ...p, title: "" }), parts = [fn && fn + (pol ? ` (${pol})` : ""), typed];
+  if (p.uv) parts.push(kind, p.leg.querySelector(".uvrt")?.textContent.trim());
+  else if (p.type === "spec") parts.push(...specCaption(p));
+  else if (p.type === "xic") parts.push("XIC", (p.traces || []).map((/** @type {Traccia} */ t) => t.label || ("m/z " + t.mz.toFixed(mzd(p)))).join(", "));
+  else if (p.type === "map") parts.push(a.ref ? I18N.t("figure.cap.diff", { map: kind }) : kind, a.y0 != null ? `${a.pda ? "nm" : "m/z"} ${a.y0.toFixed(0)}–${a.y1.toFixed(0)}` : "");
+  else parts.push(kind);
+  if (p.type !== "spec" && a.x0 != null && a.x1 != null) parts.push(`RT ${a.x0.toFixed(2)}–${a.x1.toFixed(2)} min`);
+  return [...parts, ...a.map && a.ref ? [] : plotCorr(p)].filter(Boolean).join(" · ");
 }
 
 // bring a panel to the front (z-index is renumbered before it can reach the menus, which sit above 10000)
@@ -510,7 +501,7 @@ function afterDraw(/** @type {Pannello} */ p) {
   if (p.type !== "spec" && p.type !== "map" && p._rngOn != null && p._rngOn !== rngIsOn(p)) ctl(p);  // the «Range» button follows zooming too
   window.ZRESET?.sync(p, z);  // «Reset zoom» of the «Range» popover (zoom-reset.js)
   AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p
-  cursorLine(p);
+  cursorLine(p, E.panels.includes(p));  // a drawing that ends after its panel closed never moves the cursor of the others
   placeLeg(p);
   { const hd = p.el.querySelector(".hd"); if (hd && hdOver(hd, hd.querySelector(".ctl"))) fitHdSoon(p); }  // the header changed: fit it again
   if (window.TDATI_P) TDATI_P.update(p);  // table of the data and description for screen readers (tdati.js)
@@ -617,6 +608,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
     { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
       let cvs, name, metadata;
       const previous = p._a;
+      let strip; try { strip = await imageStrip(); } catch (error) { return info(error instanceof Error ? error.message : I18N.t("figure.error")); }
       p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
       try {
         // draw() also resolves on cancellation. Only a fresh, completed spectrum owns the pixels.
@@ -628,7 +620,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
               p._a.figureToken !== token || Object.keys(selection).some(k => selection[k] !== p[k]))
             return info(I18N.t("panel.dl.nodata"));
         }
-        cvs = whiteCanvas(p.cv, plotCaption(p));
+        cvs = whiteCanvas(p.cv, strip(p, p.cv.clientWidth));
         name = plotName(p) + ".png";
         metadata = plotMeta(p);
       } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
@@ -640,13 +632,16 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
     }},
     ...((p.type === "chrom" ? p._a?.chromFigure?.() : p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list") ? [{
       label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
-        const axes = p._a;
+        const axes = p._a, dark = isDark();          // drawn once more in the palette of the saved images: the ink of a dark page is lost on paper
         try {
-          if (p.type === "chrom") return (await import("./figure-chrom.js")).openChromFigure(p, axes, saveBlob);
-          const { openSpectrumFigure } = await import("./figure-preview.js");
-          if (p.type !== "spec" || !p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
-          openSpectrumFigure(p, saveBlob, scanStep());
+          const M = p.type === "chrom" ? await import("./figure-chrom.js") : await import("./figure-preview.js");
+          if (!p.el.isConnected || p._a !== axes) return info(I18N.t("panel.dl.nodata"));
+          if (dark) { EXPORTING = true; paintFiles(); await draw(p); }          // not p._exp: the vector layer declines it
+          if ("openChromFigure" in M) return M.openChromFigure(p, p._a, saveBlob);
+          if (p.type !== "spec" || !p._a?.data?.length) return info(I18N.t("panel.dl.nodata"));
+          M.openSpectrumFigure(p, saveBlob, scanStep());
         } catch (error) { info(error instanceof Error ? error.message : I18N.t("figure.error")); }
+        finally { if (dark) { EXPORTING = false; paintFiles(); draw(p); } }
       }
     }] : []),
     ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.excel"), icon: IC_DL, fn: () => {
@@ -660,8 +655,9 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
   ]);
 }
 function ctl(/** @type {Pannello} */ p) {
+  if (FRAME.held(p.el.querySelector(".ctl"), () => { if (p.el.isConnected) ctl(p); })) return;
   hdRestore(p);
-  const c = p.el.querySelector(".ctl"), t = p.el.querySelector(".ttl"), wl = p.type === "chrom" ? wlCtl(p) : "";
+  const c = p.el.querySelector(".ctl"), back = FRAME.focus(c), t = p.el.querySelector(".ttl"), wl = p.type === "chrom" ? wlCtl(p) : "";
   const full = ptitleP(p); t.textContent = full;  // titoli.js: the title says what the panel shows
   t.dataset.tip = t.dataset.tip || t.title; t.title = full ? full + "\n" + t.dataset.tip : t.dataset.tip;  // a title cut by its ellipsis stays readable whole in the tooltip
   if (window.SPECBAR && p.type === "spec") SPECBAR.title(p, t);
@@ -691,9 +687,9 @@ function ctl(/** @type {Pannello} */ p) {
   const precSel = precs.length && p.kind !== "pda" ? `<select data-o="prec" style="flex:none;min-width:7em" title="${I18N.t("ctl.prec.title")}"><option value="">${I18N.t("ctl.prec.all")}</option>${precs.map(v => `<option value="${v}" ${String(p.prec) === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select>` : "";
     const blanks = TF.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" || p.type === "mrm"), bkOn = p.bk !== "" && p.bk != null && E.files[+p.bk];
   const bkList = blanks.concat(bkOn && !blanks.includes(E.files[+p.bk]) ? [E.files[+p.bk]] : []);  // an old notebook may point to a file that is not marked as blank: keep it
-  const fo0 = p.fondo || { mode: "none", w: 1 }, fm = fo0.mode, fval = FONDOP.is(fo0) ? "flat" : fm === "poly" ? "poly" : fm === "tract" || p._pickIbk ? "tract" : fm === "auto" ? "snip" : "";
+  const fo0 = p.fondo || { mode: "none", w: 1 }, fm = fo0.mode, fval = FONDOP.is(fo0) ? "flat" : FONDOPOLY.has(fm) ? fm : fm === "tract" || p._pickIbk ? "tract" : fm === "auto" ? "snip" : "";
   const corr = corrWidget(p, { grp: [{ files: bkList, cur: bkOn ? "f" + p.bk : "", parts: ["blank"], head: I18N.t("corr.from.file"), dis: mrmP ? NOMRM : "" },
-    { files: [], cur: fval, snip: true, parts: ["tract", "flat", "poly", "snip"], head: I18N.t("corr.from.bg") }], title: I18N.t("corr.sub.title"), idle: "msub", dis: ms2c ? NOMS2 : "" })
+    { files: [], cur: fval, snip: true, parts: ["tract", "flat", "poly", "arpls", "snip"], head: I18N.t("corr.from.bg") }], title: I18N.t("corr.sub.title"), idle: "msub", dis: ms2c ? NOMS2 : "" })
     + corrInfo(p)
     + `${fm === "auto" ? `<label class="muted" title="${I18N.t("corr.snipw.title")}">&le;<input data-o="snipw" data-num="0.2:" value="${fo0.w}" style="width:50px"> min</label>` : ""}`;
   const fc = { n: TF.filter((/** @type {MzFile} */ f) => f.vis).length, tot: TF.length }, fsel = `<button data-o="fpop" class="fcount"${ONEF ? " disabled" : ""} title="${I18N.t("ctl.files.title")}" aria-label="${I18N.t("ctl.files.aria", fc)}">${I18N.t("ctl.files", fc)}</button>`;
@@ -704,7 +700,7 @@ function ctl(/** @type {Pannello} */ p) {
   const kindSel = ms2c && uvAny ? CANALI.html(p, { ...uvCx, ms2: true }) : ms2c ? `<select disabled title="${NOMS2}"><option>${I18N.t("ctl.ms2scans")}</option></select>` : null;
   const trSel = ms2c && (p._trs || []).length ? `<select data-o="tr" title="${I18N.t("ctl.ms2tr.title")}"><option value="" ${!p.tr ? "selected" : ""}>${I18N.t("ctl.ms2tr.none")}</option><option value="__all" ${p.tr === "__all" ? "selected" : ""}>${I18N.t("ctl.ms2tr.all")}</option>${ms2trOptions(p)}</select>${SIMUI.ms2Key(p, MS2TR_MAX)}` : "";
   const canBtn = p.type === "chrom" ? "" : window.CANALI?.html(p, mrmP && uvAny ? uvCx : undefined) ?? "";
-  if (p.type === "chrom") c.innerHTML = `${kindSel || `${CANALI.html(p, { hasScan, hasPda, an: anKinds, reg: !!(window.REGISTRO && REGISTRO.has(TF)), regTemps: window.REGISTRO && REGISTRO.has(TF) ? REGISTRO.temps(TF) : [] })}${p.kind === "reg" && window.REGISTRO ? REGISTRO.picker(p, TF) : ""}`}${trSel}${view}${corr}<span class="ibkslot"></span>${parBox(`${p.kind === "pda" ? wl : isAnalog(p.kind) ? "" : precSel + (hasScan ? mzbar : "")}${rtbar}${p.type === "chrom" && p.tab === "full" && E.files.some((/** @type {MzFile} */ x) => x.ms2_events) ? chk("ms2tri", I18N.t("ctl.ms2tri"), false, "", I18N.t("ctl.ms2tri.title")) : ""}`)}`;
+  if (p.type === "chrom") c.innerHTML = `${kindSel || `${CANALI.html(p, { hasScan, hasPda, an: anKinds, reg: !!(window.REGISTRO && REGISTRO.has(TF)), events: window.REGISTRO ? REGISTRO.eventCount(TF) : 0, regTemps: window.REGISTRO && REGISTRO.has(TF) ? REGISTRO.temps(TF) : [] })}${p.kind === "reg" && window.REGISTRO ? REGISTRO.picker(p, TF) : ""}`}${trSel}${view}${corr}<span class="ibkslot"></span>${parBox(`${p.kind === "pda" ? wl : isAnalog(p.kind) ? "" : precSel + (hasScan ? mzbar : "")}${rtbar}${p.type === "chrom" && p.tab === "full" && E.files.some((/** @type {MzFile} */ x) => x.ms2_events) ? chk("ms2tri", I18N.t("ctl.ms2tri"), false, "", I18N.t("ctl.ms2tri.title")) : ""}`)}`;
   if (p.type === "xic") {
     p._xt = Math.min(p._xt || 0, Math.max(0, p.traces.length - 1));
     const xt = p.traces[p._xt], xw1 = xt ? (xt.w ?? p.tol) : 0;
@@ -786,7 +782,7 @@ function ctl(/** @type {Pannello} */ p) {
   window.CANALI?.wire(p, c);
   if (window.REGISTRO && p.kind === "reg") REGISTRO.wire(p, c);  // registro-serie.js: the search box of the channels
   AZIONI.refresh({ view: p.type, p });
-  fitHdSoon(p);
+  back(); fitHdSoon(p);
 }
 function rngIsOn(/** @type {Pannello} */ p) {
   const ms2c = ms2Chrom(p);

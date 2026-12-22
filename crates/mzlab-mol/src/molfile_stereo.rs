@@ -90,7 +90,8 @@ pub(crate) fn tetra(d: &Draft, atoms: &[Atom]) -> Vec<Stereo> {
 }
 
 /// Parity of the neighbours in ascending order (implicit hydrogen or lone pair last) from the wedges: neighbours below the plane get a
-/// negative height, above a positive one. None when the drawing does not decide (flat arrangement).
+/// negative height, above a positive one; every bond counts as its direction alone, so bond lengths never weigh on the sign.
+/// None when the drawing does not decide (flat arrangement).
 pub(crate) fn parity(
     d: &Draft,
     c: usize,
@@ -103,10 +104,15 @@ pub(crate) fn parity(
         .iter()
         .map(|&n| {
             let mut r = sub(d.atoms[n].xyz, d.atoms[c].xyz);
+            // Direction only: a long and a short bond in the same drawing say the same thing, and a weighted sum of them can even
+            // turn the sign of the volume over (three substituents of one centre drawn at very different distances).
             let len = (r[0] * r[0] + r[1] * r[1]).sqrt();
+            if len > 0.0 {
+                (r[0], r[1]) = (r[0] / len, r[1] / len);
+            }
             r[2] = match wedges.iter().find(|&&(w, _)| w == n).map(|&(_, w)| w) {
-                Some(Wedge::Up) => len,
-                Some(Wedge::Down) => -len,
+                Some(Wedge::Up) => 1.0,
+                Some(Wedge::Down) => -1.0,
                 _ => 0.0,
             };
             r

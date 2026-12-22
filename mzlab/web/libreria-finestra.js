@@ -9,7 +9,7 @@ import { wireStrip, lossCands } from "./libreria-fascia.js";
 import { smilesSvg } from "./mol-svg.js";
 import { CSS } from "./libreria-finestra-css.js";
 import { whyBelow, noneAbove, tabLabel, rowWhy, detailNote } from "./libreria-sotto-soglia.js";
-import { phys, cleanName, UNNAMED, valOf, allRow, allHead, thSort, cmp, foldRows } from "./libreria-tutti-riga.js";
+import { phys, cleanName, UNNAMED, valOf, allRow, allHead, thSort, cmp, foldRows } from "./libreria-tutti-riga.js"; import { triage } from "./libreria-triage.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
 const EHt = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
@@ -396,11 +396,11 @@ async function noLibrary(/** @type {() => unknown} [again] */ again) {
 // one precursor (10 ppm) and one peak (RT within 0.2 min) are one row; a row opens «What is it?» of its best scan in the same window, «← All MS²» comes back
 /** The MS2 of the file as library queries, read in blocks of 60 (api/scanbin) with their DDA targets (api/dda). */
 async function readQueries(/** @type {() => number} */ slot, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
-  const dda = await J(`api/dda?k=${slot()}`), tgt = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, dda.tgt[i]])), /** @type {any[]} */ queries = [];
+  const dda = await J(`api/dda?k=${slot()}`), at = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, i])), /** @type {any[]} */ queries = [];
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
     const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
     slot(); // Reject a page returned after the file slots changed.
-    for (const s of b.scans) { const pr = tgt.get(s.sid); if (pr && s.mz.length) queries.push({ key: s.sid, rt: s.rt, prec: pr, pol, peaks: s.mz.map((/** @type {number} */ m, /** @type {number} */ j) => [m, s.y[j]]) }); }
+    for (const s of b.scans) { const i = at.get(s.sid), pr = dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
   }
   return queries;
@@ -416,7 +416,7 @@ async function identifyAll(/** @type {number} */ k) {
   const shell = () => {
     d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", { ppm: L.profOf(f).v })}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>${DK.dockBtn(DK.is(d))}`,
       `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><label style="justify-content:flex-start"><input type="checkbox" id="li-fold" checked> ${t("lw.fold.label")}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
-      `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
+      `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-xlsx-ok">${t("lw.tri.xlsxAccepted")}</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
     $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
     $("#li-dock").onclick = () => { DK.set(d, !DK.is(d)); shell(); if (show) show(); };
   };
@@ -428,37 +428,36 @@ async function identifyAll(/** @type {number} */ k) {
     const pint = DK.intensities(slot()), queries = await readQueries(slot, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, say);
     const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
-    const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01, contEnt: W_.LIVELLI?.thresholds?.().entropy_min, contPeaks: W_.LIVELLI?.thresholds?.().peaks_min_few }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
+    const r = await L.call("searchAll", { ...DK.pack(queries), tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01, contEnt: W_.LIVELLI?.thresholds?.().entropy_min, contPeaks: W_.LIVELLI?.thresholds?.().peaks_min_few }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
     const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return; slot();
     if (W_.LISTE) await W_.LISTE.ready(); if (!live()) return;
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
     let showHid = false, all = false, fold = true, sel = -1, /** @type {Set<string>} */ opened = new Set(), /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
-    const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows);
+    const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows), tri = triage(d, f, groups, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, { ppm: L.profOf(f).v, frag: 0.01 }, () => { if (show) show(); });
     // the MS1 intensity of a row: the highest of the precursor intensities of its scans
     const intOf = (/** @type {any} */ g) => g.rows.reduce((/** @type {number | null} */ a, /** @type {any} */ x) => { const v = PI.get(x.key); return v != null && (a == null || v > a) ? v : a; }, null);
     show = () => {
       const hidOf = (/** @type {any} */ g) => { const c = W_.LISTE ? W_.LISTE.compat(g.prec, f.polarity, UIP.hrPpm) : null; return !!(c && c.hid); };
-      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : ""), hid: hidOf(g), int: intOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
-      const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = (showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
+      const every = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : ""), hid: hidOf(g), int: intOf(g) })), base = every.filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
+      const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = tri.filter(showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
       rows.sort((a, b) => so.dir * cmp(valOf(a, so.key), valOf(b, so.key)));
       const cnt = nHid ? h`<div class="sm cont-cnt" role="status">${raw(t(showHid ? "cont.cnt.shown" : "cont.cnt", { n: nHid }))} · <button type="button" id="li-chid">${raw(t(showHid ? "cont.hide" : "cont.show"))}</button></div>` : "";
       const top = rows.reduce((m, x) => Math.max(m, x.int || 0), 0), dock = DK.is(d);
-      const vis = fold ? foldRows(rows, opened) : rows, trs = vis.map((x, i) => allRow(x, i, sel, top, hasK, dock));
+      const vis = fold ? foldRows(rows, opened) : rows, trs = vis.map((x, i) => allRow(x, i, sel, top, hasK, dock, tri.cell(x)));
       // hundreds of precursors: the rows arrive in chunks while scrolling (always up to the selected one)
       let n = Math.max(CHUNK, Math.ceil((sel + 1) / CHUNK) * CHUNK);
-      const body = trs.slice(0, n).join("") || h`<tr><td colspan="14" class="muted">${raw(t("lib.all.noMatch"))}</td></tr>`;
-      $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:52px"><col style="width:84px"><col style="width:74px"><col><col style="width:64px"><col style="width:64px"><col style="width:56px"><col style="width:66px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}</colgroup>
-        <thead><tr>${raw(allHead(so, hasK))}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
+      const body = trs.slice(0, n).join("") || h`<tr><td colspan="14" class="muted">${raw(t(tri.filtered() ? "lw.tri.noRow" : "lib.all.noMatch"))}</td></tr>`; tri.bar();
+      $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:60px"><col style="width:84px"><col style="width:74px"><col><col style="width:64px"><col style="width:64px"><col style="width:56px"><col style="width:66px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}<col class="lw-dec"></colgroup>
+        <thead><tr>${raw(allHead(so, hasK))}${raw(tri.head())}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
       $("#li-st").textContent = t("lib.all.summary", { q: queries.length, ms, g: groups.length, r: rows.length });
-      const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; if (show) show(); };
-      const fb = $("#li-fold"); fb.checked = fold; fb.onchange = () => { fold = fb.checked; if (show) show(); };
+      const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; if (show) show(); }; const fb = $("#li-fold"); fb.checked = fold; fb.onchange = () => { fold = fb.checked; if (show) show(); };
       const chid = $("#li-chid"); if (chid) chid.onclick = () => { showHid = !showHid; if (show) show(); };
       $("#li-mgf").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMgf(queries, f); };
       $("#li-msp").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMsp(queries, f); };
-      $("#li-xlsx").onclick = () => { $("#lw-dl").removeAttribute("open"); DK.xlsx(f, rows, groups.length, hasK); };
+      $("#li-xlsx").onclick = () => { $("#lw-dl").removeAttribute("open"); DK.xlsx(f, rows, groups.length, hasK, tri.word, t(tri.filtered() ? "lw.tri.xlsxSome" : "lw.tri.xlsxAll")); };
+      $("#li-xlsx-ok").onclick = () => { if ($("#li-xlsx-ok").getAttribute("aria-disabled") === "true") return; $("#lw-dl").removeAttribute("open"); DK.xlsx(f, every.filter((/** @type {any} */ x) => tri.statusOf(x.g) === "assigned"), groups.length, hasK, tri.word, t("lw.tri.xlsxOk")); };
       const box = $("#li-list");
-      sortBind(box, so, () => { if (show) show(); }); rowKeys(box);
-      if (lazy) lazy.stop();
+      sortBind(box, so, () => { if (show) show(); }); rowKeys(box); tri.bind(box, vis, () => DK.is(d)); if (lazy) lazy.stop();
       lazy = lazyThumbs(box);
       box.onscroll = () => { if (n < trs.length && box.scrollTop + box.clientHeight > box.scrollHeight - 200) { const tb = box.querySelector("tbody"), n0 = tb.rows.length; tb.insertAdjacentHTML("beforeend", h`${raw(trs.slice(n, n + CHUNK).join(""))}`); n += CHUNK; for (let j = n0; j < tb.rows.length; j++) lazy.watch(tb.rows[j]); } };
       const detail = (/** @type {HTMLElement} */ tr) => {

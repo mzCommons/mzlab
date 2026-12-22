@@ -8,6 +8,13 @@ Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2
 - **L2b**: probable structure supported by diagnostic fragments and in silico spectra (MetFrag, CFM-ID, SIRIUS/CSI:FingerID), or by unambiguous chemical-context evidence without a library standard. **The chemist assigns 2b; the program writes it by itself only with `[levels] auto_2b = true` (off by default, marked "auto-2b", counted separately, with a log)**: as a rule the program proposes the evidence and the chemist can always change what is written automatically; the level lives in "decided" (`LIVELLI.decide`: from 2a, 3a, 3b or 4; rejected on 5 and 0).
 - **L3a**: few positional/isomeric candidates among homologues (proposed by the program for a candidate that fails confirmation, provisional, conflicting names, indistinct isomers, RT isomer, expert review, CSI:FingerID). 
   A library entry with up to 6 peaks gets 3a `few_peaks` when ≥2 and half of its peaks are found, they hold ≥60 % of the query intensity (`explained_share`) and the precursor is within 5 ppm (`few_*` thresholds of `livelli-1.js`; `fewPeaks` in `livelli.js`, `few_peaks` in `flow_level/mod.rs`); never 2a.
+  A match under weak noise gets 3a `noisy` when entropy is the only source gate that fails and the entropy without the unmatched query peaks under 10 % of the base peak
+  is ≥ 0.75 (`noisy_entropy_min`; `noise_peak_max` states the share, equal to `NOISE_SHARE` of `mzlab-lib/src/prep.rs`; `noisyMatch` in `livelli.js`, `noisy` in Rust); never 2a.
+  The engine gives the number: `entropy_denoised` in `candidates/1`, `entDn` in the page. It never ranks. `spectra.match` still drops hits under `min_score` (0.6): lower it to see `noisy` in the Flow.
+- **Lead over another compound** (`distinct`): the spectra of one compound can fill a shortlist, and the rival is then missing and the lead looks infinite.
+  So the search says it apart: `rival` (`name`, `inchikey`, `score`) on the first hit of a query in `candidates/1` when `top_n` cut away every other compound (`flowmatch/rival.rs`),
+  and one more entry in `rivals` of `Lib::best` for "Identify all". It counts only for the lead; it is never a row. `match_query` adds up to 3 spectra of each compound its shortlist missed (`matchres/group.rs`).
+- **Same compound by name**: `mzlab-lib` `compound.rs`, `flow_level/names.rs`, `nameKey` of `livelli.js` and of `libreria-worker.js`; only a real adduct is cut from the end of a name («m-toluate» stays). All four read `tests/compound_names.json`.
   Below the gates the «What is it?» tab reads «Below the gates (n)» with the failing gates under each row (`libreria-sotto-soglia.js`).
 - **L3b**: generic classes with many plausible isomers (proposed for the analogue only; partial structures of the Drawing `parz/1`, `level: "3b"`).
 - **L4** unique formula; **L5** exact mass, **L0** detected without annotation.
@@ -49,10 +56,16 @@ Tabui emits `level` null even where the table says yes: the chemist chooses the 
 
 ## Flow: level 1 from standards and suspect fragments (`annot.level@1`)
 - The `annot.level` step gives L1 only with a user `standards` file (CSV: `name`, `inchikey`, `rt` in min, optional `mz` and `adduct`; `,`, `;` or tab): the best hit of `candidates/1` whose first InChIKey block is that of a standard counts, with the `standard` gates of `livelli-1.json` (RT, score, ppm), checked before the library as in `livelli.js`. The score is `ent` (entropy); a hit with cosine only uses the same threshold on `cos` and the gate is called `stdscore_cos`.
-- The query RT comes from the MGF of the optional `spectra` port (`SPECTRUMID`, `ACCESSION`, `FEATURE_ID` or `TITLE`; mean of the scans): without it, the row carries `standard.ran=false` and is never L1 (no silent pass).
+- The query RT comes from the MGF of the optional `spectra` port (`SPECTRUMID`, `ACCESSION`, `FEATURE_ID` or `TITLE`; mean of the scans): without it, the row carries `standard.ran=false` and is never L1 (no silent pass). A compound listed at several RTs is compared with the row nearest to the RT of the query; the order of the rows does not matter.
 - The Flow thresholds are parameters that take the place of the values of the `mzlab` profile (which does not change): `std_rt_max` 0.2 min, `std_score_min` 0.7, `std_ppm_max` 5, `suspect_fragments_min` 2.
 - The `candidates` port accepts several files: a `screen/1` from `screen.suspects` (recognised by `format`) enters here. The join is exact on the id: `query` of `candidates/1` (the `SPECTRUMID` of `spectra.ms2` with the wired table, or the `ACCESSION` of `table.match`) is the row id of the table, equal to `feature` of `screen/1`; with `spectra.ms2` without a table the ids are titles and never join (no approximate join).
 - Suspect fragments: without a library hit at 2a or a standard, a `screen/1` candidate with at least `suspect_fragments_min` fragments found gives `3a` (`why` `suspect_fragments`, with name and m/z); never above 3, never in profile `lr`; a mass-only hit does not change the level. Cases shared by page and Rust in `tests/livelli_casi.json` (field `thresholds`).
+
+## Flow: match, level and reason kept apart (`annot.level@1`, #6266)
+- A row with no library name carries `state` (`flow_level/state.rs`): `no_spectrum` (an MGF is wired and the id is not in it), `search_failed` or `no_library` (the `candidates/1` files say `status`: one `failed`, or all `no_library`; without any file also `no_library`), `unrated` (candidates exist, but none has the entropy score the profile reads or, for an analogue, reaches the threshold), else `no_candidate`. The state never changes a level; a named row has none. The match writers do not set `status` yet.
+- Parameter `resolution=unit` (nominal masses): profile `lr`; a match that would reach its cap gives level `0`, `why` `clue`, `state` `clue` and the hit named in the row. No HR threshold, no level. Default `hr`: output unchanged apart from `state`.
+- Rivals (`flow_level/rivals.rs`, #6266): a row with other compounds on the same query carries `rivals` (at most 3, best score first): name, entry, score, the source gates they fail (`failed`) and `why` (`gates`, or `lower_score` when they pass and only score below the best hit). Written for the table and the review; no rival is promoted and no level changes. Rows with one compound have no member.
+- Tests: `crates/mzlab-feat/tests/flow_level_states.rs` (isomers, decoy-like and mixed spectrum never 1, 2a or 2b; the states; the clue).
 
 ## Measurements of the MS2 gates (`crates/mzlab-cli/src/flow_level_ms2_tests.rs`)
 - MEASURE livelli_ms2_piccoli (50 compounds m/z < 200, 3 true fragments against a library entry with 3 strong peaks and 5 at 1-2 %, library of 300 entries, `spectral_entropy`, thresholds of the `mzlab` profile): median entropy 0.90; with 1 scan per feature all 50 stay at 3a (failing gates: `scans` 50, `shared` 50); with 3 files (3 scans) all 150 stay at 3a and only `shared` fails (3 shared peaks against `peaks_min` 6: `nlib` counts the 5 weak peaks, so the reduced threshold of 3 does not trigger).
@@ -61,3 +74,18 @@ Tabui emits `level` null even where the table says yes: the chemist chooses the 
 - `scans_min` counts scans with the same best hit. It was 2 when these measures were taken (one scan never reached 2a; with 1 the 1-scan rows are now: small 3a 50 failing `shared`, chimeric 2a 23 / 3a 27, pure 2a 50, `level_gates_measure`); since 11 Dec 2026 it is 1 in the `mzlab` and `lr` profiles: Schymanski et al. 2014 set no scan count, and in DDA the dynamic exclusion leaves one MS2 per peak (owner's review of the «Identify all» levels).
 - Every threshold of the profiles is mzLab's choice, not the paper's: the paper gives no numbers.
 - The JS cascade (`mzlab/web/livelli-1.js`) reads the same data and the same thresholds; parity stays in `tests/livelli_casi.json`.
+
+### Entropy gate under noise (`noisy`, issue #6190)
+Public MassBank LC-ESI-QFT spectra, positive mode: 6,261 queries, searched against the records of other laboratories only, precursor within 5 ppm. Noise: random peaks at 1-10 % of the base peak.
+Wrong compounds: the best hit of the same search is another compound, or the true compound was taken out of the library. Decoys: fragments replaced (`decoy.rs`).
+
+| Query | Right compound at L5, before → after | Wrong best hit at L5 | True compound absent at L5 | Decoy library at L5 |
+|---|---|---|---|---|
+| clean | 1,209 → 1,209 of 5,877 | 95 → 95 of 259 | 1,378 → 1,378 of 1,746 | 6,097 → 6,097 of 6,098 |
+| 10 noise peaks | 1,977 → 1,930 of 5,881 | 119 → 119 of 255 | 1,489 → 1,489 of 1,746 | 6,092 → 6,092 of 6,092 |
+| 30 noise peaks | 3,400 → 2,676 of 5,864 | 183 → 159 of 270 | 1,604 → 1,558 of 1,745 | 6,084 → 6,084 of 6,084 |
+| 60 noise peaks | 4,716 → 2,933 of 5,861 | 250 → 183 of 272 | 1,707 → 1,586 of 1,745 | 6,100 → 6,100 of 6,100 |
+| 30 noise peaks, 1-20 % | 4,614 → 4,614 of 5,862 | 249 → 249 of 272 | 1,700 → 1,700 of 1,744 | 6,101 → 6,101 of 6,101 |
+
+- 2a does not change in any row. Noise up to 20 % is mostly above the 10 % share, so the rule hardly helps there.
+- Rejected: dropping every weak peak on both sides (half of the right matches have two or fewer peaks above 10 %), and the reverse score (it also forgives strong foreign peaks).

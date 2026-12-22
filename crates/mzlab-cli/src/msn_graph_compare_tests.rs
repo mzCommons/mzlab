@@ -77,7 +77,7 @@ fn a_file_that_is_not_a_graph_is_a_keyed_error() {
             .err()
             .unwrap()
             .key,
-        "err.msnlib.bad"
+        "err.msngrafo.badGraph"
     );
 }
 

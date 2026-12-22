@@ -58,7 +58,7 @@ See also: `quant targets`, [`peak table`](#peak-table), `chrom.transitions`.
 
 ## `peak noise`
 
-One-ion noise floor, peak S/N.
+One-ion noise floor, S/N.
 
 ```
 mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]
@@ -83,7 +83,7 @@ See also: `trace xic`, `raw xic`, [`peak table`](#peak-table).
 
 ## `peak candidates`
 
-Peaks a real elution supports.
+Real-elution peaks.
 
 ```
 mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
@@ -120,7 +120,7 @@ mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=V
 | `--at` | number | RT, min |
 | `--noise` | mad\|rms\|manual | noise method |
 | `--set` | set | NAME=VALUE |
-| `--ref` | string | reference columns |
+| `--ref` | string | ref columns |
 | `--mrm` | bool | the trace is an MRM transition |
 
 Output: JSON.
@@ -146,7 +146,7 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 | `--from` | number | window start, min |
 | `--to` | number | window end, min |
 | `--baseline` | zero\|edges\|line | baseline mode |
-| `--blank` | string | blank columns or trace |
+| `--blank` | string | blank columns/trace |
 | `--set` | set | NAME=VALUE |
 
 Output: JSON.
@@ -169,10 +169,10 @@ mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--end` | string | the moving end, min |
-| `--other` | string | the fixed end, min |
+| `--end` | string | moving end, min |
+| `--other` | string | fixed end, min |
 | `--at` | number | RT, min |
-| `--step` | string | points to move by |
+| `--step` | string | points to move |
 | `--min` | string | left border, min |
 | `--max` | string | right border, min |
 
@@ -182,7 +182,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `peak split`
 
-One peak split at its valleys.
+Split a peak at valleys.
 
 ```
 mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]
@@ -224,9 +224,9 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | Flag | Type | Meaning |
 |---|---|---|
 | `--traces` | path | traces JSON |
-| `--auto` | bool | engine peaks, as JSON |
+| `--auto` | bool | engine peaks, JSON |
 | `--windows` | path | windows JSON |
-| `--with-table` | bool | with --auto: add table |
+| `--with-table` | bool | --auto: add table |
 | `--columns` | string | sn,fig,quality,state,auto |
 | `--max-shift` | number | max shift, min |
 | `--rt-ref` | string | RT ref: off, auto, id |

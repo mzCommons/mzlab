@@ -53,7 +53,7 @@ I18N.add("en", {
   "flow.facts.estimate": "Measured on the files ({from}): {value} {unit}, median over {files, plural, one {# file} other {# files}}, from {min} to {max}. Not applied.",
   "flow.card.biot.label": "BioTransformer",
   "flow.card.biot.input": "Download input file",
-  "flow.card.biot.inputTip": "Download BioTransformer input file (ID,SMILES) of parent",
+  "flow.card.biot.inputTip": "Download SMILES of parent as text, to paste in BioTransformer",
   "flow.card.biot.fail": "The input file could not be written: {message}",
   "flow.card.biot.title": "Imported compounds",
   "flow.card.biot.none": "No list yet.",

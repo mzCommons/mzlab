@@ -1,0 +1,13 @@
+[package]
+name = "mzlab-flowplan-wasm"
+description = "wasm-bindgen bridge of the Flow plan compiler (mzlab_core::flow::auto): a .wasm of its own, fetched in the background when the page is idle and used only when the hidden Flow button is pressed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mzlab-core = { path = "../mzlab-core", default-features = false }
+wasm-bindgen = "0.2"

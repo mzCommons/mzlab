@@ -72,6 +72,11 @@
     const delay = t.closest(".fl, #fl-hint") ? 700 : TIP_DELAY;
     timer = setTimeout(() => show(t), delay);
   });
+  document.addEventListener("qtip:arm", e => {   // the specimen under a resting pointer got its name (leaf-names.js): the same wait as for a pointer that arrives
+    const t = /** @type {HTMLElement} */ (/** @type {CustomEvent} */ (e).detail);
+    if (cur || !t.dataset.tip) return;
+    cur = t; timer = setTimeout(() => show(t), 700);
+  });
   document.addEventListener("qtip:hide", hide);   // the landing specimen leaves its place: a pending or visible name must go (leaf-names.js)
   document.addEventListener("mouseout", e => { if (cur && !(e.relatedTarget && cur.contains(e.relatedTarget))) hide(); });
   // Esc with a tooltip up puts away only the tooltip (WCAG 1.4.13: dismissible without moving focus), never the panel under it

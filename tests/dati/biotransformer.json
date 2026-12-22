@@ -11,7 +11,7 @@
     "parent": "CC(C)NCC(O)COc1ccccc1\n"
    }
   ],
-  "input": "ID,SMILES\nparent,CC(C)NCC(O)COc1ccccc1\n"
+  "input": "CC(C)NCC(O)COc1ccccc1\n"
  },
  "read": {
   "file": "tests/dati/biotransformer_output.csv",

@@ -56,7 +56,7 @@ const ricContaminants = () => ricContP || (ricContP = fetch("api/contaminants").
   .catch(() => { ricContP = null; return "[]"; }));
 /** @type {Promise<string> | null} */
 let ricCatP = null;
-/** The compound catalogue as one JSON string of its CSV text: only asked for by a conversion that names a compound. */
+/** The compound catalogue as one JSON string of its CSV text: asked for by a text that may name a compound. */
 const ricCatalogue = () => ricCatP || (ricCatP = fetch("static/molecules/catalogue.csv").then(r => r.text()).then(t => JSON.stringify(t)).catch(() => { ricCatP = null; return '""'; }));
 /** @type {{idx: any, text: string}} */
 let ricNames = { idx: null, text: "" };
@@ -245,7 +245,7 @@ function ricHtml(/** @type {any} */ r) {
     case "contaminant": return [EH(v.name) + ricD(`${ricAd(v.adduct)} m/z ${v.mz}`), det];
     case "feature": return [`${v.label ? EH(v.label) + " · " : ""}${EH(ricT(r.label_key, { id: v.id }))}${ricD(EH(ricT(r.detail_key, { mz: v.mz, rt: v.rt })))}`, ""];
     case "formula": return [ricF(v.formula) + ricD(EH(ricT(r.label_key, { m: v.mass }))), ""];
-    case "ion": return v.formula ? [`${v.name ? EH(v.name) + " · " : ""}${ricF(v.formula)}${ricD(ricAd(v.adduct))} · m/z <b>${v.mz}</b>`, ricT(r.detail_key, { adduct: v.adduct })] : [`${ricAd(v.adduct)} · m/z <b>${v.mz}</b>`, ""];
+    case "ion": return v.formula ? [`${v.name ? EH(v.name) + " · " : ""}${ricF(v.formula)}${ricD(ricAd(v.adduct))} · m/z <b>${v.mz}</b>`, ricT(r.detail_key, { adduct: v.adduct })] : [`${ricAd(v.adduct)} · m/z <b>${v.mz}</b>`, r.detail_key ? ricT(r.detail_key, v) : ""];
     case "pattern": return [`<span class="pal-iso" role="group" aria-label="${EH(ricT("pal.iso.label", { list: v.list }))}">${ricAd(v.adduct)}${ricD(`· m/z ${v.mz} · ${EH(ricT(r.label_key, { n: v.n }))}`)}${ricSticks(v)}</span>`, ""];
     case "xic": return [!r.label_key ? `${EH(v.name)}${ricD(ricF(v.formula))}` : v.f != null ? ricTH(r.label_key, { ...v, f: ricF(v.f), ad: String(v.ad || "").split(", ").map(ricAd).join(", ") }) : EH(ricT(r.label_key, v)), ""];
     case "link": return [ricTH(r.label_key, { f: ricF(v.f || "") }), ""];
@@ -325,12 +325,7 @@ async function ricRisultati(q) {
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }
-/** The ion a typed formula stands for, read as the search box reads it: null when no adduct is written after it.
- * @param {string} q  @returns {Promise<{formula: string, adduct: string} | null>} */
-async function ricIon(q) {
-  try { const r = await ricAsk(q.trim()); return r && r.ion ? r.ion : null; } catch (_) { return null; }
-}
 
-const RICERCA = { risultati: ricRisultati, ion: ricIon };
+const RICERCA = { risultati: ricRisultati };
 
 if (typeof window !== "undefined") window.RICERCA = RICERCA;

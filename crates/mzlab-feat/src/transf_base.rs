@@ -63,30 +63,42 @@ pub struct Row {
     pub max_repeat: Option<u32>,
 }
 
-/// `parse_delta` of mzFinder: '+O', '-H2', '-Cl+H', '+C2H4O' -> signed counts (what is not a sign followed by letters and digits is skipped).
+/// A minus as papers and word processors write it: hyphens, dashes and the minus sign.
+fn is_minus(c: char) -> bool {
+    matches!(
+        c,
+        '-' | '\u{2010}'..='\u{2014}' | '\u{2212}' | '\u{fe63}' | '\u{ff0d}'
+    )
+}
+
+/// `parse_delta` of mzFinder: '+O', '-H2', '-Cl+H', '+(CH2)2' -> signed counts. Every character counts: a part that is not a formula is an error, never
+/// skipped, because a skipped part is another mass.
 pub fn parse_delta(text: &str) -> Result<Delta, String> {
-    let mut c: Vec<char> = text.chars().filter(|&c| c != ' ').collect();
-    if c.first().is_some_and(|&x| x != '+' && x != '-') {
-        c.insert(0, '+');
-    }
+    let c: Vec<char> = text
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if is_minus(c) { '-' } else { c })
+        .collect();
+    let is_sign = |c: &char| matches!(c, '+' | '-');
     let mut out = Delta::new();
     let mut i = 0;
     while i < c.len() {
-        if (c[i] == '+' || c[i] == '-') && c.get(i + 1).is_some_and(char::is_ascii_alphanumeric) {
-            let end = (i + 1..c.len())
-                .find(|&j| !c[j].is_ascii_alphanumeric())
-                .unwrap_or(c.len());
-            let body: String = c[i + 1..end].iter().collect();
-            for (el, n) in parse_term(&body).map_err(|e| formula_text(&e))? {
-                let k = if c[i] == '+' { n as i64 } else { -(n as i64) };
-                match out.iter_mut().find(|(e, _)| *e == el) {
-                    Some((_, v)) => *v += k,
-                    None => out.push((el, k)),
-                }
-            }
-            i = end;
-        } else {
+        let gain = c[i] != '-';
+        if is_sign(&c[i]) {
             i += 1;
+        }
+        let end = (i..c.len()).find(|&j| is_sign(&c[j])).unwrap_or(c.len());
+        let body: String = c[i..end].iter().collect();
+        i = end;
+        if body.is_empty() {
+            continue;
+        }
+        for (el, n) in parse_term(&body).map_err(|e| formula_text(&e))? {
+            let k = if gain { n as i64 } else { -(n as i64) };
+            match out.iter_mut().find(|(e, _)| *e == el) {
+                Some((_, v)) => *v += k,
+                None => out.push((el, k)),
+            }
         }
     }
     out.retain(|(_, n)| *n != 0);

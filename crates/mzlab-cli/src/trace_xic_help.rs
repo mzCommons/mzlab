@@ -21,7 +21,7 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --rt-ref    an internal RT reference: the tallest peak of ion MZ within RT +- S min (default 0.6) gives the shift of the file (apex - RT) and every RT is
               written in its frame (rt - shift, --rt cuts that frame); a weak, clipped (edge) or ambiguous (second peak >= half) reference moves nothing;
               evidence.rt_shift_min and evidence.rt_ref (apex, S/N, runner_up, status) and stderr say what it found; the route is api/xic?..&rtref=
-  --background SPEC  the background of the Data view taken off each whole trace before --rt: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | mean:A-B | median:A-B | line:A-B,C-D; evidence.background and stderr say what it found; not with --ions
+  --background SPEC  the background of the Data view taken off each whole trace before --rt: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | arpls[:lam=L,ratio=R] | mean:A-B | median:A-B | line:A-B,C-D; evidence.background and stderr say what it found; not with --ions
   --sample ID the sample of a file with several (.wiff); default the first
   --format F  json (default) or csv: rt_min,intensity for one m/z, rt_min then one xic:<mz> column per ion for several (they share the scans)
   --out PATH  write there instead of the standard output

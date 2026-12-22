@@ -25,6 +25,7 @@ fn evidence(input: &Value) -> Evidence {
                 dprec: num(c, "dprec"),
                 nlib: num(c, "nlib"),
                 explained: num(c, "explained"),
+                ent_denoised: num(c, "entDn"),
             })
             .collect(),
         analogs: analogs
@@ -328,4 +329,69 @@ fn a_short_entry_found_in_the_strongest_peaks_is_3a_few_peaks() {
         assert!(hits.contains("\"explained_share\":"), "{hits}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+/// Weak random peaks (4-9 % of the base peak) push the plain entropy under every gate: the hit carries `entropy_denoised` and the level is 3a `noisy`. Unmatched peaks
+/// at 60 % are another compound, not noise, and stay L5. Same plan as the short entry, twelve library peaks.
+#[test]
+fn weak_noise_gives_3a_and_strong_foreign_peaks_do_not() {
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"q.mgf","type":"spectra"},{"name":"lib.msp","type":"library"},{"name":"f.json","type":"formulas"}],"steps":[
+        {"id":"m","step":"spectra.match@1","in":{"query":"file:q.mgf","library":"file:lib.msp"},"algorithm":"spectral_entropy","params":{"min_score":0,"min_shared":1}},
+        {"id":"l","step":"annot.level@1","in":{"candidates":"m.hits","formulas":"file:f.json"}}]}"#;
+    let peaks: Vec<(f64, u32)> = (0..12)
+        .map(|k| (70.05 + 20.0 * f64::from(k), 1000 / (k + 1)))
+        .collect();
+    let list = |v: &[(f64, u32)]| {
+        v.iter()
+            .map(|(m, i)| format!("{m:.4} {i}\n"))
+            .collect::<String>()
+    };
+    let lib = format!(
+        "Name: Long entry\nPrecursorMZ: 401.2000\nPrecursor_type: [M+H]+\nIon_mode: Positive\nFormula: C20H28N2O5\nInChIKey: AAAAAAAAAAAAAA-UHFFFAOYSA-N\nNum Peaks: 12\n{}",
+        list(&peaks)
+    );
+    let noise = |n: u32, lo: u32| -> Vec<(f64, u32)> {
+        (0..n)
+            .map(|k| (60.31 + 4.0 * f64::from(k), lo + 10 * (k % 6)))
+            .collect()
+    };
+    for (name, extra, want) in [
+        ("weak", noise(80, 40), ("3a", "noisy")),
+        ("strong", noise(80, 600), ("5", "none")),
+    ] {
+        let dir = fixture(&format!("noisy_{name}"));
+        let q = format!(
+            "BEGIN IONS\nTITLE=q\nPEPMASS=401.2000\nCHARGE=1+\nRTINSECONDS=60\n{}{}END IONS\n",
+            list(&peaks),
+            list(&extra)
+        );
+        std::fs::write(dir.join("q.mgf"), q).unwrap();
+        std::fs::write(dir.join("lib.msp"), &lib).unwrap();
+        std::fs::write(
+            dir.join("f.json"),
+            r#"{"format":"formulas/1","features":[]}"#,
+        )
+        .unwrap();
+        crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
+        let hits = std::fs::read_to_string(dir.join("work/m.json")).unwrap();
+        assert!(hits.contains("\"entropy_denoised\":"), "{hits}");
+        assert_eq!(
+            rows(&dir),
+            [("q0".into(), want.0.into(), want.1.into())],
+            "{hits}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// The peak share the engine calls noise is the one the levels data file states.
+#[test]
+fn the_noise_share_of_the_engine_is_the_one_of_the_data_file() {
+    let d = json::parse(include_bytes!("../../mzlab-feat/data/livelli-1.json")).unwrap();
+    let share = d
+        .get("profiles")
+        .and_then(|p| p.get("mzlab"))
+        .and_then(|p| p.get("noise_peak_max"))
+        .and_then(Value::f64);
+    assert_eq!(share, Some(mzlab_lib::prep::NOISE_SHARE));
 }

@@ -34,12 +34,28 @@ pub(crate) fn write_run(
     out: PathBuf,
     workers: usize,
     meter: Option<Meter>,
-    (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
+    opts: (bool, Option<f64>, Style, Option<Limit>),
 ) -> Outcome {
+    write_run_kept(plan, ready, found, out, workers, meter, opts).0
+}
+
+/// `write_run` that also hands back the `Run` (None when the folder could not be written or the plan could not start): `flow batch` reads from it which files failed.
+pub(crate) fn write_run_kept(
+    plan: &Plan,
+    ready: &Plan,
+    found: HashMap<String, PathBuf>,
+    out: PathBuf,
+    workers: usize,
+    meter: Option<Meter>,
+    (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
+) -> (Outcome, Option<Run>) {
     if let Err(e) = std::fs::create_dir_all(&out) {
         let err = Error::new("err.cli.out").with("path", out.display());
         let msg = format!("{}: {e}", out.display());
-        return fail(&err, &msg, "--out must be a folder that can be written");
+        return (
+            fail(&err, &msg, "--out must be a folder that can be written"),
+            None,
+        );
     }
     let _lock = match lock::RunLock::take(&out) {
         Ok((l, left)) => {
@@ -50,7 +66,7 @@ pub(crate) fn write_run(
         }
         Err(b) => {
             let (err, msg, hint) = lock::busy_error(&out, b);
-            return fail(&err, &msg, &hint);
+            return (fail(&err, &msg, &hint), None);
         }
     };
     let text = plan_json(plan);
@@ -75,27 +91,22 @@ pub(crate) fn write_run(
     let (run, prov) = match ran {
         Ok(r) => r,
         Err(e) => {
-            return fail(
-                &e,
-                &e.to_string(),
-                "fix the plan in the Flow page or with --set",
-            )
+            let hint = "fix the plan in the Flow page or with --set";
+            return (fail(&e, &e.to_string(), hint), None);
         }
     };
     if let Err(e) = whole(&out.join("prov.json"), prov.as_bytes()) {
         let err = Error::new("err.cli.out").with("path", out.join("prov.json").display());
-        return fail(
-            &err,
-            &format!("prov.json: {e}"),
-            "--out must be a folder that can be written",
-        );
+        let msg = format!("prov.json: {e}");
+        let hint = "--out must be a folder that can be written";
+        return (fail(&err, &msg, hint), Some(run));
     }
     let run_report = crate::flow_report::report(&out)
         .and_then(|c| whole(&out.join("report.json"), c.as_bytes()).map_err(crate::flow::io));
     if let Err(e) = run_report {
         let err = Error::new("err.cli.out").with("path", out.join("report.json").display());
         let hint = "prov.json and the files of the steps are written";
-        return fail(&err, &format!("report.json: {e}"), hint);
+        return (fail(&err, &format!("report.json: {e}"), hint), Some(run));
     }
     let blank = blank::of_run(&run, &out);
     let mut o = blank::announce(summary(&run, steps, &out), &blank);
@@ -103,7 +114,7 @@ pub(crate) fn write_run(
         let plan_sha = sha256_hex(text.as_bytes());
         o.stdout = crate::flow_json::run_json(o.code, &out, &plan_sha, &run, &blank).into_bytes();
     }
-    o
+    (o, Some(run))
 }
 
 /// The exit code and the last lines on stderr: every step done, or the ones that failed or did not run.

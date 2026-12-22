@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib add`
 
-Add infusion to MSn library.
+Add infusion to library.
 
 ```
 mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
@@ -144,7 +144,7 @@ mzlab-cli msn lib export LIB.json
 |---|---|---|
 | `--clean` | bool | explained only |
 | `--all` | bool | every MS level |
-| `--annotate` | bool | annotate the peaks |
+| `--annotate` | bool | annotate peaks |
 | `--format` | msp\|massbank | see usage line |
 | `--out` | path | output file |
 
@@ -154,7 +154,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Search the MSn tree library.
+Search the tree library.
 
 ```
 mzlab-cli msn lib search ...
@@ -170,7 +170,7 @@ mzlab-cli msn lib search ...
 | `--tol` | string | 10ppm or 0.2da |
 | `--min-evidence` | string | least evidence |
 | `--top` | string | bins kept by net, 0 all |
-| `--delta` | string | analogues up to N Da |
+| `--delta` | string | analogues to N Da |
 | `--out` | path | output file |
 
 Output: JSON, schema `msn-search/1`.

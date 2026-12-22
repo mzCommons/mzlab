@@ -10,9 +10,12 @@ use mzlab_core::readers::Limits;
 use crate::samples_check::{attach, completeness, consistency_warning, probe_json};
 use crate::Outcome;
 
+#[path = "samples_vars.rs"]
+mod samples_vars;
+
 pub const HELP: &str = "mzlab-cli sample: the samples of a set of files from their names (variables sample-vars/1, the sample table samples/1, roles, pairs, the design), as JSON.
 
-usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]]
+usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]] [--read]
        mzlab-cli sample group NAME...
        mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates] [--json]
@@ -27,6 +30,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
   --pos N         also the manual variable of the N-th token (1 = first, -1 = last), cut at --sep (default \"_-. \")
   --has a,b       also the manual variable of terms: a file goes to the first term equal to one of its tokens
   --substring     with --has: the term may be inside a token (O2 then catches H2O2)
+  --read          with vars: each NAME is a file; its instrument (from its header) and its folder are the variables `instrument` and `folder`
   preview         the fields (role, time, concentration, series, replicate) the parsers read from each NAME, with the span, the rule and a status; nothing is written
   roles           a blank, QC or wash suggested by a word of a file name in many languages, with the phrase, its place and `decision` (suggest, ambiguous, review, none); never written into the table; `--candidates` adds the phrases not validated yet
   group           the name of a group made of NAMEs: their common tokens in order, empty when none
@@ -49,67 +53,6 @@ pub(crate) fn list(names: &[String]) -> String {
     }
     o.raw("]");
     o.0
-}
-
-/// The body of `vars`: the names and, when asked, the manual variable.
-fn variables_args(args: Vec<String>) -> Result<String, String> {
-    let (mut src, mut pos, mut sep, mut has, mut substring) =
-        ("-".to_string(), None, None, None, false);
-    // the names as words (`sample vars NAME...`, as its usage says), else the lines of --names or stdin
-    let mut given: Vec<String> = Vec::new();
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--names" => src = it.next().ok_or("--names needs a file")?,
-            "--pos" => {
-                let p = it.next().ok_or("--pos needs a number")?;
-                pos = Some(p.parse::<i64>().map_err(|_| "--pos needs a number")?);
-            }
-            "--sep" => sep = Some(it.next().ok_or("--sep needs characters")?),
-            "--has" => has = Some(it.next().ok_or("--has needs terms")?),
-            "--substring" => substring = true,
-            "--json" => {} // the answer is JSON already
-            o if !o.starts_with('-') => given.push(o.to_string()),
-            o => return Err(format!("unknown option {o}")),
-        }
-    }
-    if pos.is_some() && has.is_some() {
-        return Err("--pos and --has are two manual variables: one at a time".into());
-    }
-    if (sep.is_some() && pos.is_none()) || (substring && has.is_none()) {
-        return Err("--sep needs --pos, --substring needs --has".into());
-    }
-    if !given.is_empty() && src != "-" {
-        return Err("--names and NAME words do not go together".into());
-    }
-    let given = if given.is_empty() {
-        crate::argv::names(&src)?
-    } else {
-        given
-    };
-    let files: Vec<String> = given
-        .iter()
-        .map(|n| {
-            let mut o = Out::default();
-            o.raw("{\"name\":").str(n).raw("}");
-            o.0
-        })
-        .collect();
-    let mut body = format!("{{\"files\":[{}]", files.join(","));
-    if let Some(p) = pos {
-        let mut o = Out::default();
-        o.str(sep.as_deref().unwrap_or("_-. "));
-        body += &format!(",\"manual\":{{\"pos\":{p},\"sep\":{}}}", o.0);
-    }
-    if let Some(h) = has {
-        let terms: Vec<String> = h.split(',').map(|t| t.trim().to_string()).collect();
-        body += &format!(
-            ",\"manual\":{{\"has\":{},\"substring\":{substring}}}",
-            list(&terms)
-        );
-    }
-    body.push('}');
-    Ok(body)
 }
 
 /// The body of `table`: the names, in the order given, as the files of `propose` (no file kind). The SHA-256 is empty for a name and the real one for a FILE path (hashed here, in the order given), which is what `flow record` matches a role by.
@@ -470,7 +413,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     let first = it.next();
     let sub = first.as_deref();
     let (op, body) = match sub {
-        Some("vars") => ("variables", variables_args(it.collect())),
+        Some("vars") => return samples_vars::run(it.collect()),
         Some("table") => return crate::samples_table::run(it.collect()),
         Some(w @ ("import" | "pair")) => return crate::samples_pair::route(w, it.collect()),
         Some("roles") => (

@@ -28,9 +28,7 @@ fn usage(msg: &str) -> Outcome {
 }
 
 fn read(path: &str) -> Result<Vec<u8>, Outcome> {
-    std::fs::read(path).map_err(|_| {
-        Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
-    })
+    std::fs::read(path).map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))
 }
 
 pub(crate) fn run(args: Vec<String>) -> Outcome {

@@ -132,6 +132,24 @@ pub(crate) fn filter(share: Share, body: &[u8]) -> String {
     filter_rows(share, body, HEAD_ROWS)
 }
 
+/// What an agent learns the tools from (`commands`, `schema`, a `--help`): mzLab's own text, no name and no number of the user's files, so every
+/// level gets it whole up to the summary cap, long strings included; a larger one is the digest of the level, with how to ask for a part.
+pub(crate) fn own(share: Share, body: &[u8]) -> String {
+    const PART: &str = "ask for a part: a name in args, or the flag find, id or compact";
+    if share == Share::Tables {
+        return filter(share, body);
+    }
+    if body.len() <= SUMMARY_CAP {
+        return String::from_utf8_lossy(body).trim_end().to_string();
+    }
+    let Ok(doc) = parse(body) else {
+        return filter(share, body);
+    };
+    let (sha, cap) = (sha256_hex(body), SUMMARY_CAP - 2 * PART.len());
+    let d = digest_within(&doc, share, body.len(), &sha, HEAD_ROWS, cap);
+    format!("{},\"part\":{}}}", &d[..d.len() - 1], write(&text(PART)))
+}
+
 pub(crate) fn filter_rows(share: Share, body: &[u8], rows: usize) -> String {
     let (bytes, sha) = (body.len(), sha256_hex(body));
     let shown = String::from_utf8_lossy(body);

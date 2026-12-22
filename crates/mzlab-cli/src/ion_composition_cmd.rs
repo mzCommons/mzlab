@@ -36,7 +36,7 @@ when a spectrum or a preparation setting is given; with minfit above 0 the answe
 
 fn read(path: &str) -> Result<String, Outcome> {
     let r = if path == "-" {
-        std::io::read_to_string(std::io::stdin())
+        std::io::read_to_string(crate::argv::stdin())
     } else {
         std::fs::read_to_string(path)
     };

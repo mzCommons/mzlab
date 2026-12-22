@@ -8,6 +8,8 @@ One step for the three manual jobs of a kinetic campaign: the areas of fixed RT 
 - **uv** (optional, `chrom.uv_peaks`): the UV peak of a reference, one per file. Factor of a file = its UV area / the median UV area; `uv_mode=normalise` divides the areas by it, `check` reports the factors and leaves the areas alone. No `uv` wired = no division.
 - **UV caveat**: the reference must not react. In a photolysis series the parent decays, so its UV peak is not an injection check; use an internal reference or the parent of a dark control (`uv_rt` picks the apex). A reference that itself trends (|Spearman rho| of its UV area against time >= 0.8, reported as `uv.time_spearman`) gives `warn.flow.kinetics.uvTrend`.
 
+- **Rate grid**: `kinetics::rate_grid` searches k from 0.001/span to 50/span, and on to 5/(shortest interval) when the times are uneven (minutes, then a day). The fit runs on times counted from the first one, `A` is given at time 0.
+
 ## Formation-decay of a product (opt-in)
 A product forms from the parent and then decays, so a first-order fit is the wrong model. With `products` empty (default) the document is byte-identical to before: no new keys, also none in `params`.
 - `products`: ids, `;`-separated. Fitted by `mzlab_core::kinetics::fit_consecutive` (`kinetics_formation.rs`): `y = s k1/(k2-k1) (e^{-k1 t} - e^{-k2 t})`, `k2` and `s` free.

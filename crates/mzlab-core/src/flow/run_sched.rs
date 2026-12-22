@@ -281,14 +281,14 @@ impl Ctx {
     }
 }
 
-/// A file-name root for every input of the plan: its name without extension; when two inputs share a root, both get a short hash of their full name.
+/// A file-name root for every input of the plan: its name without extension; when two inputs share a root (upper and lower case count as one, as on most Mac and Windows disks), both get a short hash of their full name.
 pub fn file_roots(plan: &Plan) -> Vec<String> {
     let roots: Vec<String> = plan.inputs.iter().map(|f| clean(&f.name)).collect();
     plan.inputs
         .iter()
         .zip(&roots)
         .map(|(f, r)| {
-            if roots.iter().filter(|x| *x == r).count() > 1 {
+            if roots.iter().filter(|x| x.eq_ignore_ascii_case(r)).count() > 1 {
                 format!("{r}-{}", &sha256_hex(f.name.as_bytes())[..8])
             } else {
                 r.clone()

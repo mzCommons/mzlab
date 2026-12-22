@@ -6,16 +6,10 @@
 // The scripts register their tools with window.QTOOLS.register(...). A tool registered with nav:true gets its own tab in the page header
 // and a full page; others get a button in the floating bar.
 // The tools are always on in the built site and the desktop app.
-// Flow is dormant: the code stays, the interface does not show it. One switch brings it back, the same as the other dormant features
-// (features.js): «?flow=1» in the address or localStorage «mzlab.dev.flow» = «1» (turned off again by «?flow=0»); window.MZLAB_FLOW says which. To make it show for everybody,
-// make flowOn() below return true. Hidden, the package is not downloaded and the tab is removed before the first paint; the CLI (`mzlab-cli flow`) is not touched.
+// The main navigation button is ready before the package. sito.js reads the opt-out before first paint.
 (() => {
   "use strict";
-  const flowOn = () => {
-    try { const q = new URLSearchParams(location.search).get("flow"); if (q === "1") return true; if (q === "0") return false; } catch (_) { /* no address */ }
-    try { return localStorage.getItem("mzlab.dev.flow") === "1"; } catch (_) { return false; }
-  };
-  /** @type {any} */ (window).MZLAB_FLOW = flowOn();
+  /** @type {any} */ (window).MZLAB_FLOW = !document.documentElement.classList.contains("sito-noflow");
   const dropTabs = () => document.querySelectorAll("#nav [data-late]").forEach(b => b.remove());      // the tabs written in index.html have nothing behind them when Flow is off
   if (!(/** @type {any} */ (window).MZLAB_FLOW)) dropTabs();
   const BASE = new URL(".", document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
@@ -202,6 +196,6 @@
   const start = () => {
     if ((window.MZLAB_BROWSER || window.MZLAB_DESKTOP) && /** @type {any} */ (window).MZLAB_FLOW) { if (!on) turnOn(); }
     else dropTabs();
-  };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), and only with the Flow switch on
+  };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), unless explicitly disabled
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

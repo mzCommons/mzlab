@@ -27,6 +27,7 @@
 .can-dn{color:var(--muted);flex:none}
 .can-gh{color:var(--muted);font-size:calc(11px*var(--tz,1));font-weight:600;padding:6px 4px 2px}
 .can-rd{border-radius:50%}
+.can-ev{width:14px;text-align:center;flex:none;color:var(--muted);line-height:1}   /* the row that opens a list: a list mark, not a radio */
 .can-row[aria-selected=true] .can-rd::after{left:50%;top:50%;width:6px;height:6px;border:0;border-radius:50%;background:var(--panel);transform:translate(-50%,-50%)}  /* dot centred in the ring whatever the border */
 .ibkc{display:inline-flex;align-items:center;gap:2px}.ibkc button{min-height:24px;min-width:24px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 4px}.ibkc button:focus-visible{outline:2px solid var(--accent)}
 .can-hit{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;margin:0 -5px;cursor:pointer}

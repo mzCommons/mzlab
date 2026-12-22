@@ -29,16 +29,17 @@ function listHtml(/** @type {any[]} */ L) {
 }
 
 /** Puts the «Download…» menu item (↓) and its list in `host`. */
-export function menu(/** @type {HTMLElement} */ host) {
+export function menu(/** @type {HTMLElement} */ host, /** @type {{ cat?: boolean }} */ st = {}) {
   if (!document.getElementById("cat-css")) { const st = document.createElement("style"); st.id = "cat-css"; st.textContent = css; document.head.appendChild(st); }
   host.innerHTML = h`<button type="button" role="menuitem" id="cat-b" aria-expanded="false" aria-controls="cat-box">${raw(DOWN)}<span>${I18N.t("bn.idn.get")}</span></button><div class="cat-box" id="cat-box" hidden></div>`;
   const btn = /** @type {HTMLButtonElement} */ (host.querySelector("#cat-b")), box = /** @type {HTMLElement} */ (host.querySelector("#cat-box"));
-  const set = (/** @type {boolean} */ open) => { box.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
-  btn.onclick = async () => {
-    if (!box.hidden) return set(false);
+  const set = (/** @type {boolean} */ open) => { st.cat = open; box.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  const fill = async () => {
     set(true); box.setAttribute("aria-busy", "true");
     try { box.innerHTML = listHtml(await items()); } catch (e) { loaded = null; box.textContent = I18N.t("bn.idn.catErr"); }
     box.removeAttribute("aria-busy");
   };
+  btn.onclick = () => (box.hidden ? fill() : set(false));
+  if (st.cat) fill();   // the panel redraws while the list is open (libraries load, results arrive): keep it open
   host.onkeydown = e => { if (e.key === "Escape" && !box.hidden) { set(false); btn.focus(); e.stopPropagation(); } };
 }

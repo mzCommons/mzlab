@@ -9,7 +9,7 @@ mzLab's command line, `mzlab-cli`, is one file. It needs no app, no installer an
 - **You already have the desktop app**: it contains the same program. Use `mzlab cli ...` instead of `mzlab-cli ...` (the program is `Contents/MacOS/mzlab` inside the app on a Mac, `mzlab.exe` on Windows, the AppImage on Linux).
 - From the source: `cargo build --profile cli -p mzlab-cli` (the file is in `target/cli/`).
 
-The MCP server (section 3) is in the builds made from the current `main` (version 1.0.2 and later); the 1.0.1 release does not have it. Check with `mzlab-cli mcp --list-tools --json`.
+The MCP server (section 3) needs version 1.0.2 or later. `mzlab-cli mcp --list-tools --json` prints its tools.
 
 ## 2. Claude Code, Cowork or any assistant with a shell
 Nothing to configure: the assistant runs the commands. Tell it where the files are and ask for what you need. It finds the right command with `mzlab-cli commands --find "WORDS" --json`, and every command takes `--json` (stable keys, distinct exit codes, data on stdout, progress on stderr). A first session:

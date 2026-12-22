@@ -46,6 +46,19 @@ impl Filters {
         })
     }
 
+    /// Whether the library spectrum can be a candidate of a query: the text filters and the RT window. Asked before the duplicates are grouped,
+    /// so the order of the libraries never decides which copy of a spectrum is left.
+    pub(crate) fn admits(&self, libs: &Libs, lib: u16, index: u32, q_rt: Option<f64>) -> bool {
+        let l = libs.lib(lib);
+        l.meta(index).is_ok_and(|m| self.passes(&m)) && self.in_window(l, index, q_rt)
+    }
+
+    fn in_window(&self, l: &super::Lib, index: u32, q_rt: Option<f64>) -> bool {
+        let lib_rt = l.rec(index).ok().and_then(|r| r.rt_min());
+        q_rt.zip(lib_rt)
+            .is_none_or(|(a, b)| !(self.rt_tol > 0.0 && (a - b).abs() > self.rt_tol))
+    }
+
     /// Drops the candidates the filters exclude and returns the RT difference (query minus library, minutes) of those where both are known.
     /// An entry or a query without a retention time cannot be excluded by it.
     pub(crate) fn apply(

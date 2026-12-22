@@ -5,7 +5,7 @@
 // tests, never from the interface: «?qaqc=1» in the address or localStorage «qqq.dev.qaqc» = «1». «?qaqc=0» turns it off again.
 //   lists: the reference-lists panel (button, palette, context action); always on.
 //   targetScreening: the HRMS Target Screening tab of the Known contaminants panel (liste.js, liste-target.js; hidden since the panel shows the lists directly): «?targetscreening=1» or «qqq.dev.targetscreening» = «1».
-//   flow: the Flow tab and what only it uses (the tools package, the assistant in the settings); the switch is read by tpmine-loader.js (window.MZLAB_FLOW): «?flow=1» or «mzlab.dev.flow» = «1».
+//   flow: visible by default. sito.js applies ?flow=0 before paint and tpmine-loader.js sets window.MZLAB_FLOW.
 //   qaqc: the QA/QC panel and everything that points to it (button, palette, normalising on an internal standard, section 4 of the report).
 // Read by barra.js (commands: `feature: "qaqc"`), profilo.js, rapporto.js. The roles (QC, dark) of SAMPLES and the workflow file keep working.
 const FEATURES = (() => {

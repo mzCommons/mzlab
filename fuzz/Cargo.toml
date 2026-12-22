@@ -2,21 +2,23 @@
 [package]
 name = "mzlab-fuzz"
 version = "0.0.0"
-edition = "2021"
+edition = "2024"
 publish = false
 
 [package.metadata]
 cargo-fuzz = true
 
-# the entry points live in ingressi.rs and ingressi_lettori.rs, pulled in by #[path]; machete does not follow them
+# the entry points live in ingressi*.rs, pulled in by #[path]; machete does not follow them
 [package.metadata.cargo-machete]
-ignored = ["mzlab-core", "mzlab-lib", "mzlab-lettori"]
+ignored = ["mzlab-core", "mzlab-lib", "mzlab-lettori", "mzlab-feat", "mzlab-mol"]
 
 [dependencies]
 libfuzzer-sys = "0.4"
 mzlab-core = { path = "../crates/mzlab-core" }
 mzlab-lib = { path = "../crates/mzlab-lib" }
 mzlab-lettori = { path = "../crates/mzlab-lettori", features = ["tutte"] }
+mzlab-feat = { path = "../crates/mzlab-feat", features = ["check"] }
+mzlab-mol = { path = "../crates/mzlab-mol" }
 
 [workspace]
 
@@ -129,6 +131,34 @@ bench = false
 [[bin]]
 name = "lettori_mzpeak"
 path = "fuzz_targets/lettori_mzpeak.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "archives"
+path = "fuzz_targets/archives.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "structures"
+path = "fuzz_targets/structures.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tables"
+path = "fuzz_targets/tables.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plans"
+path = "fuzz_targets/plans.rs"
 test = false
 doc = false
 bench = false

@@ -89,7 +89,7 @@ fn sparse_counts_give_one_row_per_transition() {
         );
     }
     for (k, f) in files.iter().enumerate().skip(6) {
-        fill_file(&mut t, k, f, &p);
+        fill_file(&mut t, k, f, &feats[k], &p);
     }
     for (s, a) in t.state.iter().zip(&t.area) {
         let ok = match *s {

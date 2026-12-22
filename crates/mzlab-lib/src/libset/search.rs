@@ -3,6 +3,9 @@
 use super::*;
 use mzlab_picchi::sortc::SortC;
 
+/// Which spectra may be a candidate (library, spectrum number): applied before the duplicates are grouped, so a group is represented by an admitted member.
+pub type Keep<'a> = &'a dyn Fn(u16, u32) -> bool;
+
 impl<S: Source> LibSet<S> {
     fn tag<T>(&self, lib: usize, hit: T, index: u32, mask: u16) -> SetHit<T> {
         let global = self.base[lib] as usize + index as usize;
@@ -52,7 +55,19 @@ impl<S: Source> LibSet<S> {
         frag: FragTol,
         mask: u16,
     ) -> Result<Vec<SetHit<Hit>>> {
-        self.identity_in(q, o, frag, mask, None)
+        self.identity_in(q, o, frag, mask, None, None)
+    }
+
+    /// `identity` over the spectra `keep` admits: the duplicate group is represented by its best admitted member.
+    pub fn identity_where(
+        &self,
+        q: &Query,
+        o: &IdentityOpts,
+        frag: FragTol,
+        mask: u16,
+        keep: Keep,
+    ) -> Result<Vec<SetHit<Hit>>> {
+        self.identity_in(q, o, frag, mask, None, Some(keep))
     }
 
     /// Runs `f` on library `k`; when `lenient`, a damaged library (`Error::is_corrupt`) is noted in `bad` and gives nothing; any other error stops the search.
@@ -84,7 +99,7 @@ impl<S: Source> LibSet<S> {
         mask: u16,
         damaged: &mut Vec<u16>,
     ) -> Result<Vec<SetHit<Hit>>> {
-        self.identity_in(q, o, frag, mask, Some(damaged))
+        self.identity_in(q, o, frag, mask, Some(damaged), None)
     }
 
     fn identity_in(
@@ -94,6 +109,7 @@ impl<S: Source> LibSet<S> {
         frag: FragTol,
         mask: u16,
         damaged: Option<&mut Vec<u16>>,
+        keep: Option<Keep>,
     ) -> Result<Vec<SetHit<Hit>>> {
         let lenient = damaged.is_some();
         let mut all = Vec::new();
@@ -103,7 +119,9 @@ impl<S: Source> LibSet<S> {
                 identity_with(l, q, o, frag)
             })? {
                 let i = h.index;
-                all.push(self.tag(k, h, i, mask));
+                if keep.is_none_or(|f| f(k as u16, i)) {
+                    all.push(self.tag(k, h, i, mask));
+                }
             }
         }
         self.all_damaged(&bad, first, mask)?;
@@ -127,7 +145,18 @@ impl<S: Source> LibSet<S> {
 
     /// Analogue search in the libraries of the mask (accumulators shared), best `o.top` by modified cosine.
     pub fn analogs(&self, q: &Query, o: &AnalogOpts, mask: u16) -> Result<Vec<SetHit<AnalogHit>>> {
-        self.analogs_in(q, o, mask, None)
+        self.analogs_in(q, o, mask, None, None)
+    }
+
+    /// `analogs` over the spectra `keep` admits (see `identity_where`).
+    pub fn analogs_where(
+        &self,
+        q: &Query,
+        o: &AnalogOpts,
+        mask: u16,
+        keep: Keep,
+    ) -> Result<Vec<SetHit<AnalogHit>>> {
+        self.analogs_in(q, o, mask, None, Some(keep))
     }
 
     /// `analogs` that drops a damaged library and lists it in `damaged` (see `identity_lenient`).
@@ -138,7 +167,7 @@ impl<S: Source> LibSet<S> {
         mask: u16,
         damaged: &mut Vec<u16>,
     ) -> Result<Vec<SetHit<AnalogHit>>> {
-        self.analogs_in(q, o, mask, Some(damaged))
+        self.analogs_in(q, o, mask, Some(damaged), None)
     }
 
     fn analogs_in(
@@ -147,6 +176,7 @@ impl<S: Source> LibSet<S> {
         o: &AnalogOpts,
         mask: u16,
         damaged: Option<&mut Vec<u16>>,
+        keep: Option<Keep>,
     ) -> Result<Vec<SetHit<AnalogHit>>> {
         let lenient = damaged.is_some();
         let mut all = Vec::new();
@@ -158,7 +188,9 @@ impl<S: Source> LibSet<S> {
             })?;
             for h in hits {
                 let i = h.index;
-                all.push(self.tag(k, h, i, mask));
+                if keep.is_none_or(|f| f(k as u16, i)) {
+                    all.push(self.tag(k, h, i, mask));
+                }
             }
         }
         self.all_damaged(&bad, first, mask)?;

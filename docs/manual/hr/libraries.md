@@ -1,6 +1,6 @@
 # Spectral libraries
 
-"Libraries" (in Search: "MS² search with the libraries") searches every MS² of the active file in the spectral libraries you loaded, and lists the candidates with their scores.
+"Libraries" (in Search: "Spectrum search with the libraries") searches every MS² of the active file in the spectral libraries you loaded, and lists the candidates with their scores.
 
 ## Loading a library
 
@@ -13,6 +13,10 @@ Each MS² gets its candidates with the score and the matched peaks. Analog searc
 To look at two spectra side by side, the spectrum comparison draws a mirror plot, one spectrum above and one below, with the matched ions joined.
 
 From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compare` give the scores as JSON.
+
+## GC-MS (EI) spectra
+
+An electron ionisation scan has no precursor. With a GC-MS file open, "Libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab · GC-EI" or open your own library.
 
 ## Where the mzLab libraries come from
 

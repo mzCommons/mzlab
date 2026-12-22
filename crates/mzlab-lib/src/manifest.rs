@@ -20,7 +20,7 @@ pub struct Item {
     pub fingerprint: String,
     pub spectra: usize,
     pub licenses: Vec<String>,
-    /// Spectra per polarity (not written in the list): what `flowmatch::installed::choose` reads.
+    /// Spectra per polarity (not written in the list): what `flowmatch::installed::choose_items` reads.
     pub pos: u32,
     pub neg: u32,
 }
@@ -158,6 +158,11 @@ fn write_diff(o: &mut Out, here: &[Item], there: &[Item]) {
 
 /// The `lib-manifest/1` document of the libraries; with `against` (a document of another machine) it also holds a `diff`.
 pub fn manifest_text(libs: &[Catalog], against: Option<&str>) -> Result<String> {
+    manifest_cut(libs, against, &[])
+}
+
+/// `manifest_text` that also names the libraries a limit left out (`left_out`, absent when there are none).
+fn manifest_cut(libs: &[Catalog], against: Option<&str>, left_out: &[&str]) -> Result<String> {
     let there = against.map(read_items).transpose()?;
     let mut o = Out::default();
     o.raw("{\"schema\":\"lib-manifest/1\",\"libraries\":[");
@@ -166,6 +171,7 @@ pub fn manifest_text(libs: &[Catalog], against: Option<&str>) -> Result<String> 
         write_item(&mut o, &c.item);
     }
     o.raw("]");
+    crate::flowmatch::installed::write_left_out(&mut o, left_out);
     if let Some(t) = &there {
         let here: Vec<Item> = libs.iter().map(|c| c.item.clone()).collect();
         write_diff(&mut o, &here, t);
@@ -183,8 +189,8 @@ pub fn manifest_named(libs: &[crate::flowmatch::Named], against: Option<&str>) -
     manifest_text(&cats, against)
 }
 
-/// `manifest_named` for the libraries a Flow match would search in `mode` (`flowmatch::installed::choose`: the same choice, the same order); a list with none is
-/// still a valid document with no library.
+/// `manifest_named` for the libraries a Flow match would search in `mode` (`flowmatch::installed::choose_items`: the same choice, the same order); a list with none is
+/// still a valid document with no library. Those over the limit of a set are named in `left_out`.
 pub fn manifest_named_for(
     libs: &[crate::flowmatch::Named],
     against: Option<&str>,
@@ -194,13 +200,16 @@ pub fn manifest_named_for(
         .iter()
         .map(|l| Catalog::from_named(*l))
         .collect::<Result<Vec<_>>>()?;
-    let picked = {
+    let k = {
         let items: Vec<&Item> = cats.iter().map(|c| &c.item).collect();
         crate::flowmatch::installed::choose_items(&items, mode)
     };
     let mut slots: Vec<Option<Catalog>> = cats.into_iter().map(Some).collect();
-    let chosen: Vec<Catalog> = picked.into_iter().filter_map(|i| slots[i].take()).collect();
-    manifest_text(&chosen, against)
+    let mut take =
+        |k: Vec<usize>| -> Vec<Catalog> { k.into_iter().filter_map(|i| slots[i].take()).collect() };
+    let (chosen, over) = (take(k.picked), take(k.left_out));
+    let names: Vec<&str> = over.iter().map(|c| c.item.name.as_str()).collect();
+    manifest_cut(&chosen, against, &names)
 }
 
 /// `manifest_text` for the browser: the error as the JSON of `error_json`; an empty `against` is no comparison.

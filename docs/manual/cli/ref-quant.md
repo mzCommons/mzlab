@@ -43,7 +43,7 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 
 ## `quant union`
 
-Series tables as one target list.
+Series tables as targets.
 
 ```
 mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]
@@ -59,7 +59,7 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--rt-tol` | string | RT window, min |
 | `--rt-warp` | off\|piecewise | RT map: off\|piecewise |
 | `--rt-gap` | string | max RT gap, min |
-| `--min-series` | string | targets in >=N series |
+| `--min-series` | string | in >=N series |
 | `--pad` | string | widen windows, min |
 | `--polarity` | string | + or - |
 | `--set` | set | NAME=VALUE |
@@ -95,7 +95,7 @@ mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json]
 
 Output: Text. With `--json`: JSON.
 
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 ## `quant semi`
 
@@ -112,7 +112,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 | Flag | Type | Meaning |
 |---|---|---|
 | `--standards` | path | CSV id,conc |
-| `--unit` | string | concentration label |
+| `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 

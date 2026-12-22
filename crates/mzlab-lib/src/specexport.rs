@@ -1,10 +1,11 @@
 //! `spectrum-export/1`: the files of the spectrum panel (MGF, MSP, MassBank record, SIRIUS `.ms`, AMDIS library) written from one or more spectra given as data. The site (`.wasm`),
 //! the app and `mzlab-cli spectrum export` call `export_json`, so the three write the same bytes. The adduct is the one the caller gives; when it gives none the
-//! polarity's `[M+H]+` / `[M-H]-` is used and the document says so (`warn.export.adductAssumed`), never silently.
+//! `[M+H]+` / `[M-H]-` of the polarity (`[M+2H]2+` ... for a higher charge) is used and the document says so (`warn.export.adductAssumed`), never silently.
 
-use mzlab_core::elements::parse_formula;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::formula_any::parse_formula_any;
 use mzlab_core::json::{parse, Out, Value};
+use mzlab_core::specwrite::proton_ion;
 
 #[path = "specexport/amdis.rs"]
 mod amdis;
@@ -157,7 +158,7 @@ pub(crate) fn formula_mass(f: &str) -> Option<f64> {
     if f.is_empty() {
         return None;
     }
-    let m = mzlab_core::elements::mass(&parse_formula(f).ok()?);
+    let m = mzlab_core::elements::mass(&parse_formula_any(f).ok()?);
     (m > 0.0).then_some(m)
 }
 
@@ -181,11 +182,11 @@ pub(crate) fn adduct_for(
     if let Some(a) = s.adduct.as_deref().or(default) {
         return (a.trim().to_string(), "user");
     }
-    let a = if s.polarity < 0 { "[M-H]-" } else { "[M+H]+" };
+    let a = proton_ion(s.polarity < 0, s.charge.unsigned_abs());
     warn.push(Note(
         "warn.export.adductAssumed",
         vec![
-            ("adduct", a.into()),
+            ("adduct", a.clone()),
             (
                 "polarity",
                 if s.polarity < 0 {
@@ -197,7 +198,7 @@ pub(crate) fn adduct_for(
             ),
         ],
     ));
-    (a.to_string(), "assumed")
+    (a, "assumed")
 }
 
 fn notes(o: &mut Out, key: &str, list: &[Note]) {

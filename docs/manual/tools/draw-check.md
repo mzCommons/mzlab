@@ -2,7 +2,7 @@
 
 ## Drawing check
 
-The card looks for mistakes in what is drawn: valence, charges, isotopes and wedges. It does not look at spectra. A wrong valence gives a wrong number of hydrogens, and so a wrong formula and mass.
+The card is in the Editor menu at the bottom of the panel. It looks for mistakes in what is drawn: valence, charges, isotopes and wedges. It does not look at spectra. A wrong valence gives a wrong number of hydrogens, and so a wrong formula and mass.
 
 ![The drawing check card with one valence mistake and its explanation.](../img/draw-check.png)
 

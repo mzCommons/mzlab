@@ -19,7 +19,7 @@ ROOT_FILES = {
     "CLAUDE.md": "imports AGENTS.md",
     "Cargo.lock": "Cargo workspace",
     "Cargo.toml": "Cargo workspace",
-    "DOWNLOAD.md": "download page; moves to docs/ with #6084",
+    "DOWNLOAD.md": "the one download page: files, checksum, first opening (#6084)",
     "LEGAL.md": "legal notice linked from the README",
     "LICENSE": "GitHub licence detection",
     "README.md": "GitHub front page",

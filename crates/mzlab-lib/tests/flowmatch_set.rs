@@ -123,6 +123,35 @@ fn the_first_file_names_the_candidate_and_the_order_decides_it() {
     assert_eq!(also(&h[0]), ["one.msp"]);
 }
 
+/// The same spectrum is marked Orbitrap in one file and QTOF in the other: the filter picks the copy that passes, whatever the order of the files.
+#[test]
+fn the_instrument_filter_does_not_depend_on_the_order_of_the_files() {
+    let mark = |t: &str, inst: &str| {
+        t.replacen("Ion_mode", &format!("Instrument_type: {inst}\nIon_mode"), 1)
+    };
+    let a = mark(&entry("alpha", KEY_A, 250.1, &PEAKS_A), "Orbitrap");
+    let b = mark(&entry("alpha", KEY_A, 250.1, &PEAKS_A), "QTOF");
+    let q = query("1", 250.1, &PEAKS_A);
+    let params = PARAMS.replace("\"top_n\"", "\"instrument_contains\":\"qtof\",\"top_n\"");
+    for libs in [
+        [("a.msp", a.as_str()), ("b.msp", b.as_str())],
+        [("b.msp", b.as_str()), ("a.msp", a.as_str())],
+    ] {
+        let out = run(&libs, &q, &params);
+        let h = hits(&out);
+        assert_eq!(h.len(), 1, "{libs:?} {out}");
+        assert_eq!(text_of(&h[0], "library_file"), "b.msp", "{out}");
+    }
+    let only = run(&[("b.msp", b.as_str())], &q, &params);
+    assert_eq!(hits(&only).len(), 1);
+    let none = run(
+        &[("a.msp", a.as_str()), ("b.msp", b.as_str())],
+        &q,
+        &params.replace("qtof", "ion trap"),
+    );
+    assert!(hits(&none).is_empty(), "{none}");
+}
+
 #[test]
 fn a_spectrum_in_one_file_has_no_other_file() {
     let (one, two) = files();

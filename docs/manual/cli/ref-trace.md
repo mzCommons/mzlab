@@ -92,7 +92,7 @@ mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
-| `--blank` | path | blank columns or trace |
+| `--blank` | path | blank columns/trace |
 | `--blank-sample` | string | blank's sample |
 | `--out` | path | output file |
 

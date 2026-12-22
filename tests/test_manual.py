@@ -64,10 +64,17 @@ def test_search_plain_text():
     assert e[1][:4] == ["a/b.html", "part-one", "T", "Part one"] and "x y" in e[1][4] and "# not a heading" in e[1][4]
 
 
+def test_search_leaves_out_what_every_command_repeats():
+    src = "# `x`\n\n## `x y`\n\nDraw a line.\n\n| Flag | Type | Meaning |\n|---|---|---|\n| `--deep` | bool | whole tree |\n| `--out` | path | output file |\n\nExit codes: 0 (ok), 1 (data error; partial output), 2 (usage).\n\nSee also: `x z`.\n"
+    assert manual_search.sections("cli/ref-x.md", src)[1][4] == "Draw a line. --deep bool whole tree See also: x z."
+    assert "Exit codes: 0 (ok)" in manual_search.sections("cli/index.md", src)[1][4]      # a written page keeps its text
+
+
 def test_forbidden_words_are_caught():
-    assert build_manual.check_words("x.md", "Open the Flow tab")
+    assert build_manual.check_words("x.md", "Open the mzFlow tab")
     assert build_manual.check_words("x.md", "it is better than the others")
     assert not build_manual.check_words("x.md", "a workflow with the flow rate of the pump")
+    assert not build_manual.check_words("x.md", "the Flow view runs a chain of steps")   # shown in the main menu since #6307
 
 
 def test_markdown_subset():

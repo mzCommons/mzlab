@@ -9,7 +9,7 @@ import os, shutil, socket, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib; from lib import wait_for_js  # noqa: F401  (patches wait_for_function for the CSP)
 import agilent_sintetico
 from formati_aperti import mzml_file, mzxml_file, cdf_file  # noqa: E402
 
@@ -185,8 +185,10 @@ try:
             pg.click("#opbtn")
             pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
-            assert li.count() == 1, pg.inner_text("#flist")
-            n = int(li.get_attribute("data-cvmiss")); assert 15 <= n <= 25, n
+            # the list is drawn again while the loading ends (the row can be absent for one frame): wait for the row and read its number in the same step
+            wait_for_js(pg, "() => document.querySelectorAll('#flist .cvsum li[data-cvmiss]').length === 1")
+            n = int(pg.get_attribute("#flist .cvsum li[data-cvmiss]", "data-cvmiss"))
+            assert 15 <= n <= 25, (n, pg.inner_text("#flist"))
             chip = pg.locator('#dfiles [data-partial]')
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
             assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()

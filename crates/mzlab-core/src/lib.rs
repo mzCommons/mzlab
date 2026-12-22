@@ -43,6 +43,7 @@ pub mod hrroutes;
 pub mod chromeleon;
 pub mod chrom_background;
 pub mod trace_fondo;
+pub mod trace_fondo_arpls;
 pub mod trace_fondo_poly;
 pub mod trace_fondo_spec;
 #[cfg(test)]

@@ -8,6 +8,7 @@
 - `python3 tools/external_reference.py --json WORK/reference.json` adds the comparison with the mzML of an independent converter (msconvert or the depositor) for the datasets of `tools/external_reference.json`.
 - `python3 tools/reader_coverage.py references` (`tools/reference_tree.py`, tests in `tests/test_reference_tree.py`) compares every `.wiff` and Thermo `.raw` input that has an msconvert mzML in `dati/riferimenti_msconvert/formati` of the data repository (a mirror of `dati/formati`; one mzML per sample of a SCIEX file, found by the sample name, and for Thermo a second file with the vendor centroids); it keeps one line per pair in `WORK/reference_tree.jsonl`, the checks that differ and nothing read from the data.
 - The references are written on the owner's computer with the ProteoWizard Docker image, no filter (the command is in the LEGGIMI.md of that folder); the vendor licences are his to accept, never an agent's.
+- `python3 tools/reader_coverage.py matrix --write` rebuilds the maker by experiment table of the page from its own rows, no data needed (`table --write` does it too; a test compares the two).
 - `python3 tools/reader_coverage.py table --write` joins them into `docs/reader-coverage.md`: accession, instrument name as the file states it, outcome, proof. No value read from the data, and the owner's own files (`privati/`) never appear.
 - The cloud containers cannot reach Zenodo, PRIDE, MetaboLights or Metabolomics Workbench (egress policy): new public files are added to the data repository from the owner's computer, then the sweep is run again.
 
@@ -15,6 +16,13 @@
 - Outcome: `reads`, `partial` (loss stated, exit 3), `refused` (keys of `UNSUPPORTED`: a format or instrument the program says it does not read), `input not whole` (keys of `NOT_WHOLE`: the deposit is cut, unfinished or lacks its data), `fails` (any other error), `crash` (panic or timeout: never seen).
 - Proof, strongest first: `reference (msconvert), N samples: equal | data equal, headers differ in <checks> | K differ in <checks>` (data = count, level, time, points, m/z, intensity, traces; headers = what a spectrum or trace says about itself), `reference: equal | differs in <checks>`, `second reader agrees | differs: <first difference>`, `none`. A run of chromatograms only (MRM) cannot be compared with the second reader, which writes spectra: its proof is `none` unless a reference exists.
 - «second reader differs» is a question, not a verdict. Triage of 2026-12-07: Shimadzu `.qgd`/`.lcd`, its m/z are twice ours and ours match the method range and the alkane fragments (its defect); Agilent Q-TOF, it writes the scans with no peaks and we omit them without a count (ours, open); Thermo FT, it writes the profile where we write the vendor centroids (a stated choice, RE-4); Bruker TDF, same summed intensities, points merged differently, m/z within a few ppm (its fallback calibration); SCIEX, it declares its own m/z unreliable.
+
+## State on 2026-12-22 (225 public inputs, whole sweep on `main` after 1.2.0)
+- 198 read with no error, 3 in part, 15 refused, 9 inputs not whole, 0 fails, 0 crashes. No input that was read before fails now. The 20 datasets of `external_reference.py`: all as the manifest expects.
+- The whole sweep runs in a cloud container that has the data repository and its LFS files: sweep with `--second` about 20 min, `references` about 10 min.
+- Two Shimadzu MRM files moved from `reads` to `partial`: the reader now states the few records it does not decode. Open: decode them.
+- Agilent Q-TOF: the second reader now agrees on the three runs that had another number of spectra.
+- SCIEX TOF: the second reader calls every spectrum MS2 and skips some, so its three `unsettled` runs (5600 IDA, 6600 and ZenoTOF SWATH) need an msconvert reference.
 
 ## State on 2026-12-07 (225 public inputs)
 - 192 read with no error, 2 in part, 20 refused, 9 inputs not whole, 1 fails, 0 crashes.
@@ -28,7 +36,8 @@
   1. Closed: SCIEX m/z on runs whose stored start mass is one float step under a round value (EMS, EPI, one public IDA run: 1,170 spectra) was 0.001 above msconvert. The start mass is now cut to 0.001 like the vendor library does, so the m/z equals msconvert's; `.mzML` files written before the change differ in those m/z (owner's decision, unit test `start_mass_is_cut_to_a_thousandth`).
   2. SCIEX headers (8 Dec 2026):
      - Fixed: the collision energy of a negative-mode product-ion experiment is written without the minus sign (`wiff::reader_extra::energy_magnitude`); the mzML of those runs changes by that sign.
-     - Open, no public file to verify a change on, so unchanged: dependent EPI scans of an IDA run carry no precursor; a precursor-ion scan writes its fixed mass as a precursor where msconvert writes a product; isolation half-width 0.5 against 0.35 and CID against beam-type CID on every MS2 (the reader writes its documented default).
+     - Open, no public file to verify a change on, so unchanged: dependent EPI scans of an IDA run carry no precursor; isolation half-width 0.5 against 0.35 (the reader writes its documented default).
+     - Fixed (21 Dec 2026, #6187): every MS2 says beam-type CID like msconvert; MRM transitions stay plain CID in both.
   3. Thermo SRM (TSQ): positive traces now carry ` polarity=positive` in their id like the negative ones (9 files; owner's decision); one Q3 differs in the third decimal. Also closed: precursors that share their highest product took the Q1 of the first one in the transition table (2 files, traces of different precursors merged), and products 0.001 apart were one trace (1 file). What still differs from msconvert there is its own: it lists a transition monitored by two events twice, and gives one of two products 0.001 apart the sum of both.
   4. Thermo headers, stated choices (checked 8 Dec 2026 on the public runs; no bytes changed):
      - GC-EI TSQ 9000 run: no readable scan events and no trailer (`meta.notDecoded` "Scan trailer: records not found"). When the instrument method names exactly one scan (`Scan #1`, `Ion polarity:`, `Start mass:`, `End mass:`), polarity and the filter (`+ c EI Full ms [50.000-500.000]`) come from it (`method_scan.rs`; 7,492 scans equal msconvert). A method with several scans, or none, leaves polarity unknown: it is not guessed from the ionization.
@@ -39,6 +48,18 @@
   6. Closed: Agilent scans without peaks are written as empty spectra like msconvert (same count and indexes; no `meta.noPeaks` for Agilent; owner's decision). Agilent triple quads all carry the same instrument name (`Devices.xml` holds the driver model, not the real one: not recoverable from the files, stated in `agilent-lcms.md`); their SRM chromatograms carry the polarity (AG-09 polarity closed; `chrom_q1q3` stays AG-09 on purpose: msconvert writes the stored Q3 minus 0.004, mzLab keeps the stored value, which is the one in the file; owner-confirmed, 9 Dec).
 - SCIEX rows regenerated 21 Dec 2026 (`sweep` and `references` with `--only wiff`, other formats unchanged): the TripleTOF and ZenoTOF `.wiff` that have a `.wiff.scan` are read now (rows and header checks that differ: `wiff-tof-check.md`); the lone SCIEX OS `.wiff` of ZenoTOF and X500 deposits are refused with `needs .wiff2`. `chrom_time` on MRM rows is the scheduled-MRM choice (`wiff-variants.md`, we keep the zeros outside the window); the check exists since #6060.
 - Missing from the corpus: SCIEX 3200 QTRAP (public), enhanced resolution, MS3, multiple periods; Waters small DDA; Shimadzu with a reference mzML. The owner's own 3200 QTRAP files (Q1 scan, MRM, product ion, EMS, EPI) are converted and compared with msconvert privately, never in the table: same spectra, times, intensities and precursors, with findings 1 and 2 above.
+
+## New msconvert references (2026-12-21)
+- msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF).
+- The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
+- Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
+- That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
+- Open: Waters and Shimadzu SRM traces do not say positive polarity (Thermo ones do).
+- Open: Agilent All Ions runs, AG-01 again (MTBLS599).
+- Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
+- Seen, not proved: Shimadzu triple quadrupole (MTBLS2376), the msconvert traces look smoothed next to the stored counts.
+- msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.
+- timsTOF references must be made with `--combineIonMobilitySpectra`, else msconvert writes one spectrum per mobility scan and the counts cannot be compared.
 
 ## Tolerance (files read only in part)
 - `python3 tools/tolerance_sweep.py run` (tests in `tests/test_tolerance_sweep.py`) copies library items, changes one thing per case (a version number, a schema type, junk bytes at a fraction of a file, an unknown mzML term), converts each copy and compares it item by item with the clean file; `table --write` regenerates `docs/reader-tolerance.md`. `silent` (data changed, exit 0, no warning) is the outcome to fix.

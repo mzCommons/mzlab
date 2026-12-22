@@ -11,12 +11,12 @@ use std::time::{Duration, SystemTime};
 use mzlab_core::error::Error;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::pack_read::FileSink;
-use mzlab_core::zipread;
+use mzlab_core::zipread::{self, Limit};
 
 use crate::engine::{Result, State};
 
 /// The most the kept files may inflate to (`err.zip.tooBig` beyond), as the command's default.
-const MAX_BYTES: u64 = 64 << 30;
+const MAX_BYTES: Limit = Limit::Usual(64 << 30);
 /// Folders of earlier runs older than this are removed at the first `.zip` of a run.
 const STALE: Duration = Duration::from_secs(24 * 3600);
 
@@ -73,6 +73,9 @@ impl FileSink for Files {
             let _ = fs::remove_file(&path);
         }
         flushed.map_err(out)
+    }
+    fn room(&mut self, need: u64) -> Result<()> {
+        mzlab_lettori::open::room(&self.root, need)
     }
 }
 

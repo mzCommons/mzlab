@@ -18,8 +18,8 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ref` | string | reference columns |
-| `--blank` | string | blank columns or trace |
+| `--ref` | string | ref columns |
+| `--blank` | string | blank columns/trace |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
@@ -28,7 +28,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--format` | json\|csv | see usage line |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
-| `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalised |
+| `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalized |
 
 Output: Text, schema `compare/1`.
 
@@ -63,7 +63,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-A feature's row, XICs, MS1, MS2.
+Row, XICs, MS1, MS2.
 
 ```
 mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
@@ -176,6 +176,36 @@ Output: JSON, schema `tags/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `table attrib`
+
+Attribution table.
+
+```
+mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--decide` | string | row id to decide |
+| `--level` | string | MS level |
+| `--clear` | string | row id to clear |
+| `--reason` | string | why |
+| `--date` | string | date to record |
+| `--decisions` | path | feature-decisions/1 |
+| `--identities` | path | identities JSON |
+| `--actor` | string | user, auto, agent |
+| `--samples` | path | samples/1 file |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: JSON, schema `attrib/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
 ## `table kinetics`
 
 A feature over time.
@@ -216,7 +246,7 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--pda` | path | run with DAD |
-| `--blank` | path | blank columns or trace |
+| `--blank` | path | blank columns/trace |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output file |

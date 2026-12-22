@@ -17,8 +17,9 @@ pub(crate) fn read_report(
             mzlab_core::readers::Losses::of(d, r, crate::partial_read::static_cause(&c))
         }
         None => mzlab_core::readers::Losses::complete(spectra),
-    }
-    .with_headers(heads);
+    };
+    let cause = lost.map_or("", |l| l.2.as_str());
+    let losses = crate::partial_read::with_heads(losses, heads, cause);
     let notes: Vec<_> = notes
         .iter()
         .map(|(k, d)| {

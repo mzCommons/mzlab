@@ -123,6 +123,9 @@ pub fn to_json(
         o.raw(",\"bg_da\":").num(round(h.da, 5));
         o.raw(",\"bg_level\":").str(h.level);
         o.raw(",\"bg_reason\":").str(&h.reason);
+        if h.ion.predicted {
+            o.raw(",\"bg_predicted\":true");
+        }
         if let Some(e) = &h.ms2 {
             e.write(&mut o);
         }

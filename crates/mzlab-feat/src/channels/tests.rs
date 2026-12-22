@@ -76,25 +76,47 @@ fn a_segment_is_48_bytes() {
     assert_eq!(std::mem::size_of::<Seg>(), 48);
 }
 
-/// The order of a slab as a stable counting sort by scan gives it: the reference for `by_scan_in`.
-fn by_scan_all(pos: &[u32]) -> Vec<u32> {
-    let mut out: Vec<u32> = (0..pos.len() as u32).collect();
-    out.sort_by_key(|&i| pos[i as usize]);
-    out
+/// Every scan of a block with the sums of its peaks, by a stable sort: the reference for `Cells`.
+fn by_sort(mz: &[f64], it: &[f64], pos: &[u32]) -> Vec<(u32, u64, u64)> {
+    let mut order: Vec<usize> = (0..pos.len()).collect();
+    order.sort_by_key(|&i| pos[i]);
+    order
+        .chunk_by(|&a, &b| pos[a] == pos[b])
+        .map(|g| {
+            let (mut ii, mut mw) = (0.0f64, 0.0f64);
+            for &i in g {
+                ii += it[i];
+                mw += it[i] * mz[i];
+            }
+            (pos[g[0]], ii.to_bits(), mw.to_bits())
+        })
+        .collect()
 }
 
-/// The invariant `segments` relies on: the peaks of a channel come by ascending scan, so `ps - last` never underflows, ties in table order, the
-/// order the whole slab sorted by scan gives the block.
 #[test]
-fn by_scan_in_visits_the_scans_of_a_channel_in_ascending_order() {
-    let pos: Vec<u32> = vec![5, 0, 3, 3, 9, 0, 1, 5, 2, 7, 7, 4];
-    let (mut keys, mut order) = (Vec::new(), Vec::new());
-    for block in [(0, pos.len()), (2, 9), (4, 4), (10, 12)] {
-        by_scan_in(&pos, block, &mut keys, &mut order).unwrap();
-        let want: Vec<u32> = by_scan_all(&pos)
-            .into_iter()
-            .filter(|&i| (block.0..block.1).contains(&(i as usize)))
-            .collect();
-        assert_eq!(order, want, "{block:?}");
+fn cells_give_the_sums_of_a_sort_by_scan_bit_for_bit() {
+    let mut seed = 7u64;
+    let mut r = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 33) as u32
+    };
+    // a short run, one that fills whole words, a long one with few peaks
+    for (n, nscan) in [(300, 40), (2000, 4097), (90, 70_000)] {
+        let pos: Vec<u32> = (0..n).map(|_| r() % nscan).collect();
+        let it: Vec<f64> = (0..n).map(|_| f64::from(r()) / 7.0).collect();
+        let mz: Vec<f64> = (0..n).map(|i| 200.0 + i as f64 / 3e4).collect();
+        let mut cells = Cells::new(&pos).unwrap();
+        // the same cells serve one channel after the other
+        for (s, e) in [(0, n / 3), (n / 3, n / 3 + 1), (n / 3 + 1, n)] {
+            let mut got = Vec::new();
+            cells.add(&mz[s..e], &it[s..e], &pos[s..e]);
+            cells
+                .drain(|p, ii, mw| {
+                    got.push((p, ii.to_bits(), mw.to_bits()));
+                    Ok(())
+                })
+                .unwrap();
+            assert_eq!(got, by_sort(&mz[s..e], &it[s..e], &pos[s..e]));
+        }
     }
 }

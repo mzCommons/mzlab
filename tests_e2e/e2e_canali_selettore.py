@@ -35,17 +35,18 @@ try:
             assert h == ["Channel", "Acquisition mode", "Scans", "Time (min)"], h
             rows = pg.locator(".can-pop:not([hidden]) [data-group]")
             assert rows.evaluate_all("rs => rs.slice(0,2).map(r=>[r.dataset.group,r.getAttribute('aria-level'),r.querySelector('.can-et').textContent])") == [
-                ["tic", "1", "TIC · all levels"], ["bpc", "1", "Base Peak · all levels"]]
-            assert rows.nth(2).locator(".can-et").text_content().startswith("TIC · MS¹")
+                ["tic", "1", "TIC"], ["bpc", "1", "Base Peak"]]
+            # this file has one level, the whole of TIC: its MS¹ row is not listed a second time
+            assert pg.evaluate("document.querySelectorAll('.can-pop:not([hidden]) [data-group^=\"ms|1\"]').length") == 0
             assert "scans" in rows.first.get_attribute("aria-description")
             src = pg.evaluate("E.files[0].analog.find(a=>a.kind==='pressure')")
             detail = pg.locator(".can-pop:not([hidden]) [data-kind=press] .can-detail").text_content()
             assert src["id"] in detail and src["unit"] in detail, detail
-            ms1 = pg.evaluate("(document.querySelector('.can-pop:not([hidden]) [data-group^=\"ms|1\"]') || {}).title || ''")
-            assert ms1 == "TIC of the MS¹ scans only", ms1          # lang/en/channels.js canali.tip.ms1
-        step("groups, column names and the hover text of MS¹", groups)
+            tic = pg.evaluate("document.querySelector('.can-pop:not([hidden]) [data-group=tic]').title")
+            assert tic == "Total ion current: every scan added, all MS levels together", tic          # lang/en/channels.js canali.tip.tic
+        step("groups, column names, one TIC row for a one-level file and its hover text", groups)
         def label():
-            pg.click(".can-pop:not([hidden]) [data-group^='ms|1']"); ready(pg)
+            pg.click(".can-pop:not([hidden]) [data-group=bpc]"); ready(pg)
             t = pg.evaluate(f"{CH}.el.querySelector('[data-o=kind] .can-bt').textContent"); assert t.endswith("+ 1"), t
         step("two channels: the label reads «… + 1»", label)
         def pressure():
@@ -119,12 +120,13 @@ try:
             cases = pg.evaluate("""() => {
               const p = E.panels.find(q=>q.type==='chrom'&&q.tab==='full');
               const data = CANALI.cached(E.files[0].k), saved = data.channels;
-              const render = (channels, cx = {}) => {
+              const render = (channels, cx = {}, saved_ch = undefined) => {
                 data.channels = channels;
                 const view = document.createElement('div');
-                view.innerHTML = CANALI.html({...p, _canOpen:true}, {hasScan:false, hasPda:false, an:[], reg:false, ...cx});
+                view.innerHTML = CANALI.html({...p, _canOpen:true, channels: saved_ch ?? p.channels, ...(saved_ch ? {kind:'tic'} : {})}, {hasScan:false, hasPda:false, an:[], reg:false, ...cx});
                 const all = q => [...view.querySelectorAll(q)];
                 return {heads:all('.can-hd span').map(x=>x.textContent), groups:all('.can-gh').map(x=>x.textContent),
+                        titles:all('.can-row').map(r=>r.title),
                         rows:all('.can-row').map(r=>[r.getAttribute('aria-level'), r.querySelector('.can-et').textContent,
                           r.querySelector('.can-n')?.textContent, r.getAttribute('aria-description')])};
               };
@@ -136,21 +138,27 @@ try:
                 return [render([tic,tr]), render([tic,ms,ms2,{...ms,id:'ms:ms1#-',group:'ms|1|-',polarity:-1}], {hasScan:true}),
                         render([], {hasPda:true}), render([], {an:[['an:CC_Temp',{id:'CC_Temp',unit:'°C'}]]}),
                         render([], {an:[['press',{id:'Pump A',unit:'bar'}]]}), render([]),
-                        render([tic,{...ms,n_points:3}], {hasScan:true})];
+                        render([tic,{...ms,n_points:3}], {hasScan:true}),
+                        render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}),
+                        render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}, ['ms|1'])];
               } finally { data.channels = saved; }
             }""")
-            mrm, mixed, uv, temp, pressure, empty, ms1only = cases
+            mrm, mixed, uv, temp, pressure, empty, ms1only, same, sameSaved = cases
             assert mrm["heads"] == ["Channel", "Points"] and mrm["rows"][0][2] == "", mrm
             assert mrm["rows"][1][1:] == ["123>55", "0", "0 points"], mrm
             assert mixed["heads"] == ["Channel", "Acquisition mode", "Scans"], mixed
-            assert [r[:2] for r in mixed["rows"][1:]] == [["1", "TIC · MS¹ (+)"], ["2", "TIC · MS² 125 (+)"], ["1", "TIC · MS¹ (−)"]], mixed
+            assert [r[:2] for r in mixed["rows"][1:]] == [["1", "TIC · MS¹ (+) only"], ["2", "TIC · MS² 125 (+) only"], ["1", "TIC · MS¹ (−) only"]], mixed
+            assert mixed["titles"][1:3] == ["TIC of the MS¹ scans only", "TIC of the MS² 125 scans only"], mixed["titles"]
             assert uv["groups"] == ["UV/Vis"] and not uv["heads"], uv
             assert temp["groups"] == ["Instrument"] and temp["rows"][0][3] == "CC_Temp · °C", temp
             assert pressure["groups"] == ["Instrument"] and pressure["rows"][0][3] == "Pump A · bar", pressure
             assert not any(empty.values()), empty
             # MS¹ only: the aggregate row and the MS¹ row stay apart (nothing proves them equal here), each with its own count; no mode, so no empty «Acquisition mode» column
             assert ms1only["heads"] == ["Channel", "Scans"] and ms1only["groups"] == ["Mass spectrometry"], ms1only
-            assert [r[1] for r in ms1only["rows"]] == ["TIC · all levels", "TIC · MS¹ (+)"] and ms1only["rows"][1][2] == "3", ms1only
+            assert [r[1] for r in ms1only["rows"]] == ["TIC · all scans", "TIC · MS¹ (+) only"] and ms1only["rows"][1][2] == "3", ms1only
+            # one level that is the whole of TIC (same points, same span): the TIC row stands alone, plain «TIC», and the row of that level is not listed twice; a saved choice of it keeps it listed
+            assert [r[1] for r in same["rows"]] == ["TIC"] and same["rows"][0][2] == "3", same
+            assert [r[1] for r in sameSaved["rows"]] == ["TIC", "TIC · MS¹ (+) only"], sameSaved
         def saved_choice():
             # a saved channel that the files shown do not have: the button never shows its engine id, and the saved list is kept
             v = pg.evaluate("""() => {

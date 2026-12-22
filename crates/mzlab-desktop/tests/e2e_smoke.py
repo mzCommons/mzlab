@@ -65,18 +65,22 @@ def check_links(state: dict, log: Path) -> list[str]:
     return fails
 
 
-def window_file(home: Path) -> Path | None:
-    """`window.json` of the first start: in the throwaway HOME on macOS, in the app's folder of the runner on Windows."""
+def window_file(app: Path, home: Path) -> Path | None:
+    """`window.json` of the first start: in the throwaway HOME on macOS; on Windows in `data/` beside a portable program
+    (src/portable.rs), else in the app's folder of the runner."""
     if sys.platform == "darwin":
         return next(iter(home.rglob("window.json")), None)
-    ident = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text(encoding="utf-8"))["identifier"]
-    f = Path(os.environ["APPDATA"]) / ident / "window.json"
+    if (app.parent / "portable").is_file():
+        f = app.parent / "data" / "window.json"
+    else:
+        ident = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text(encoding="utf-8"))["identifier"]
+        f = Path(os.environ["APPDATA"]) / ident / "window.json"
     return f if f.exists() else None
 
 
 def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
     """A second start with a smaller normal window written in `window.json`: the page has that size."""
-    f = window_file(home)
+    f = window_file(app, home)
     if not f:
         return ["the first start wrote no window.json"]
     saved = json.loads(f.read_text(encoding="utf-8"))

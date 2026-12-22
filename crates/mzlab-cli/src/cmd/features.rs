@@ -8,6 +8,8 @@ use std::path::PathBuf;
 #[path = "../table_card_cmd.rs"]
 mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
+#[path = "../table_attrib_cmd.rs"]
+mod table_attrib_cmd;
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
@@ -223,6 +225,9 @@ fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail(&e);
     }
     // the CSV first, then the report: a report that cannot be written (exit 6) leaves the CSV where `--out` or the standard output put it
+    if csv.lines().nth(1).is_none() {
+        said += "note: no feature was found: the table has a header and no rows\n";
+    }
     let mut done = match &a.out {
         None => Outcome::ok(csv.into_bytes()),
         Some(p) => {
@@ -257,7 +262,8 @@ fn run(args: Vec<String>) -> Outcome {
 fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
     Outcome::fail_error(
         &mzlab_core::error::Error::new("err.cli.out")
-            .with("path", format!("{}: {e}", to.display())),
+            .with("path", to.display())
+            .with("detail", e),
     )
 }
 
@@ -281,7 +287,7 @@ Entry::new(
 .exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "table row",
-    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   a feature's row, XICs, MS1, MS2",
+    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2",
     table_row_cmd::run,
 )
 .schema("row/2")
@@ -295,6 +301,7 @@ Entry::new(
 .exits(&[0, 2, 3, 4, 5, 6]),
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
+table_attrib_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",
@@ -322,7 +329,7 @@ Entry::new(
 .exits(&[0, 2, 4, 6]),
 Entry::new(
     "quant union",
-    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list",
+    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets",
     crate::quant_union_cmd::run,
 )
 .schema("union/1")

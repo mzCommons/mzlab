@@ -84,6 +84,7 @@ export function sync(p, spec) {
   const q = (/** @type {string} */ sel) => /** @type {any} */ (root.querySelector(sel));
   const go = /** @type {HTMLElement} */ (q(".eh-go"));
   go.addEventListener("click", () => { const t = target(p), a = /** @type {State} */ (p._eh).spec.act; if (a) a(t); else if (t) /** @type {HTMLElement} */ (t).click(); });
+  p._ac?.signal.addEventListener("abort", () => clear(p), { once: true });      // the panel closed: nothing of the page may keep it
   p.el.appendChild(root);
   const redo = () => { if (s) { FRAME.cancel(s.raf); s.raf = FRAME.next(() => layout(p)); } };
   const mo = new MutationObserver(redo);

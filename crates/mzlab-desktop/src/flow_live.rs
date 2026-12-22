@@ -8,7 +8,7 @@ use std::sync::Mutex;
 
 use mzlab_cli::flow::live::{default_workers, Lend, LiveRun};
 use mzlab_core::flow::sched::JobId;
-use mzlab_core::flow::{parse, Plan};
+use mzlab_core::flow::{parse, FileInput, Plan};
 use mzlab_core::step::DataType;
 use mzlab_core::{Error, Result};
 use serde_json::Value;
@@ -84,8 +84,8 @@ impl State {
         for d in [&inputs, &work] {
             std::fs::create_dir_all(d).map_err(|e| io_error(&e))?;
         }
-        let names: Vec<&str> = parsed.inputs.iter().map(|f| f.name.as_str()).collect();
-        self.stage(&names, p, &inputs)?;
+        let named: Vec<_> = parsed.inputs.iter().collect();
+        self.stage(&named, p, &inputs)?;
         let claim = self.claims(&parsed);
         let run = LiveRun::start(
             plan.as_bytes(),
@@ -126,12 +126,11 @@ impl State {
         let plan = plan_text(p)?;
         let parsed = parse(plan.as_bytes())?;
         // an input the run has not seen yet is staged; one that is staged stays as it is
-        let new: Vec<&str> = parsed
+        let new: Vec<&FileInput> = parsed
             .inputs
             .iter()
-            .map(|f| f.name.as_str())
-            .filter(|n| {
-                let name = crate::store::clean(n).unwrap_or(n);
+            .filter(|f| {
+                let name = crate::store::clean(&f.name).unwrap_or(&f.name);
                 p["files"][name].is_string() || live.inputs.join(name).symlink_metadata().is_err()
             })
             .collect();
@@ -141,10 +140,10 @@ impl State {
         text(cancels)
     }
 
-    fn stage(&self, names: &[&str], p: &Value, dir: &std::path::Path) -> Result<()> {
+    fn stage(&self, inputs: &[&FileInput], p: &Value, dir: &std::path::Path) -> Result<()> {
         // a maker's file is staged as its mzML: the one the queue has made, else the queue makes it (`held_input`)
         let held = |name: &str| self.held_input(name);
-        stage_inputs(names, &p["files"], &held, dir)
+        stage_inputs(inputs, &p["files"], &held, &self.libs, dir)
     }
 }
 

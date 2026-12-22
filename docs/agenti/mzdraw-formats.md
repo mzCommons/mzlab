@@ -1,10 +1,10 @@
 # mzDraw: formats, own document format, settings file (study)
 
-Report only: no code depends on this file yet. It is the full format conformity matrix of mzDraw and `mol draw` (`mzdraw.md` holds the short version and the build slices), the proposal of the document format `mzdraw/1`, of the settings file `mzdraw-settings/1` and of the per-structure annotation slot. Competitors: `mzdraw-competitors.md`; priorities, decisions and ready prompts: `mzdraw-plan.md`.
+Report only: no code depends on this file yet. It is the full format conformity matrix of mzDraw and `mol draw` (`mzdraw.md` holds the short version and the build slices), the proposal of the document format `mzdraw/1`, of the settings file `mzdraw-settings/1` and of the per-structure annotation slot. Studies: mzDraw plan, mzDraw competitors (private).
 Sources: the specifications linked in §1, the Ketcher and RDKit repositories (licence files read), the W3C Clipboard API draft. `*` = not confirmed on a primary source. Legal notes are a reading of the published terms, not legal advice.
 
 ## 1. Format conformity matrix
-R/W: P0-P3 = priority in `mzdraw-plan.md` §1; "-" = never. Everything is in `mzlab-mol` or `mzdraw` (Rust), the same code in the page `.wasm`, the app and `mzlab-cli`; "lost" is what an exact round trip cannot keep, and every reader lists it in the import report (§6).
+R/W: P0-P3 = priority (P0 needed for a usable editor, P1 to replace Ketcher, P2 competitive, P3 later); "-" = never. Everything is in `mzlab-mol` or `mzdraw` (Rust), the same code in the page `.wasm`, the app and `mzlab-cli`; "lost" is what an exact round trip cannot keep, and every reader lists it in the import report (§6).
 | format | R | W | lost on read (shown in the report) | lost on write | spec, owner, terms | public golden files (licence) |
 |---|---|---|---|---|---|---|
 | `mzdraw/1` | P0 | P0 | nothing | nothing | ours, this file; open | synthetic, `crates/mzdraw/tests/data/` |
@@ -23,14 +23,14 @@ R/W: P0-P3 = priority in `mzdraw-plan.md` §1; "-" = never. Everything is in `mz
 | CML | P2 | P3 | structure, 2D/3D coordinates; dialects differ (CML, Ketcher CML) | graphics, styles | xml-cml.org, schema `BlueObelisk/cml-schema` (Artistic-2.0) | Ketcher `CML` (47) |
 | XYZ | P3 | P3 | 3D projected to 2D, bonds perceived by distance, no charges or stereo (report says "bonds guessed") | bonds, charges, 2D layout | none (de facto 3-part layout) | generated from COD CIF files (CC0) or synthetic |
 | PDB (HETATM/ATOM + CONECT) | P3 | - | bond orders guessed (CONECT is connectivity only), small molecules only; polymers refused with a reason | - | wwPDB "Legacy PDB File Format Guide 3.30" | wwPDB archive (CC0 1.0) |
-| InChI, InChIKey | - (only through the molecule database, `mol.md`) | - (app/CLI later, decision 5 in `mzdraw-plan.md`) | - | - | IUPAC-InChI, MIT since 1.07 | `INCHI-1-TEST/` (MIT), for database tests only |
+| InChI, InChIKey | - (only through the molecule database, `mol.md`) | - (app/CLI later) | - | - | IUPAC-InChI, MIT since 1.07 | `INCHI-1-TEST/` (MIT), for database tests only |
 | HELM, FASTA, sequences | - | - | refused with a reason (out of scope, `mzdraw.md`) | - | Pistoia Alliance | - |
 | SVG | P0 (own SVG with the embedded document only) | P0 | only an SVG written by us re-opens (§2) | not editable by others as chemistry | W3C | ours |
 | PNG | P1 (own PNG with the embedded document only) | P1 | as SVG | raster | W3C PNG, `iTXt` chunks | ours |
-| PDF | - | P2 | - | vector, base-14 fonts or embedded subset (decision 4) | ISO 32000 | ours |
+| PDF | - | P2 | - | vector, base-14 fonts or embedded subset | ISO 32000 | ours |
 | EMF / OLE | - | - | Windows desktop only, outside the browser; not planned | - | - | - |
 
-The matrix is generated, not hand-kept, once the formats exist: `mzlab-cli mol formats --json` (catalog `formats/1`: per format `read`, `write`, `lost_on_read`, `lost_on_write`, `detect` rule, `mime`, `ext`), checked against the conformity tests (ready prompt P1 in `mzdraw-plan.md`); this table then points to it.
+The matrix is generated, not hand-kept, once the formats exist: `mzlab-cli mol formats --json` (catalog `formats/1`: per format `read`, `write`, `lost_on_read`, `lost_on_write`, `detect` rule, `mime`, `ext`), checked against the conformity tests; this table then points to it.
 
 ## 2. Images that carry their molecule, clipboard
 - **SVG**: `<metadata>` holds `<mzdraw:doc xmlns:mzdraw="https://freeesta.github.io/mzlab/ns/mzdraw/1">` with the `mzdraw/1` JSON in CDATA, plus `<mzdraw:molfile>` with the V3000 molfile of each molecule for other programs. Opening an SVG reads the document; an SVG without it is refused ("not a structure file"), never traced. Idea from RDKit (`<rdkit:mol>` in metadata) and Open Babel (`-e`, CML in the SVG).
@@ -45,7 +45,7 @@ The matrix is generated, not hand-kept, once the formats exist: `mzlab-cli mol f
 ## 3. Golden files: sources and rules
 - Allowed to copy, with a `SOURCE.md` (URL, commit, licence, file list) next to them in `crates/mzdraw/tests/data/third_party/<source>/`: Ketcher test data (Apache-2.0, keep the NOTICE text), RDKit test data (BSD-3, only files whose origin is RDKit's own or public domain; files taken from patents, ChEMBL or PubChem are left out), InChI tests (MIT), wwPDB and COD files (CC0), ChEBI structures (CC BY 4.0, attribution in `SOURCE.md`).
 - Never copied: CDK (LGPL-2.1), Open Babel (GPL-2.0), OpenSMILES examples (GNU FDL), BIOVIA spec examples (all rights reserved), Daylight manual examples, PubChem bulk files (depositor terms; NCBI says PubChem content "may be protected"). For those cases a synthetic file is written by hand or by `tools/dati_sintetici.py`.
-- No lab data ever (AGENTS.md); a public structure file is not lab data, but the third-party folder is capped (decision 3 in `mzdraw-plan.md`: recommendation ≤ 2 MB, ≤ 300 files, chosen to cover each "lost" row of the matrix).
+- No lab data ever (AGENTS.md); a public structure file is not lab data, but the third-party folder is capped (≤ 2 MB, ≤ 300 files, chosen to cover each "lost" row of the matrix).
 - Each golden file has an expected outcome in one JSON (`conformity.json`: file, format, expected `mol/1` core hash or `error` key, expected `lost` list); RDKit 2026.09 regenerates the chemistry expectations in `tools/` only (`mol.md` "Golden data from RDKit").
 
 ## 4. Settings file `mzdraw-settings/1`

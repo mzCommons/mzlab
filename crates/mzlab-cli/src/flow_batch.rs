@@ -1,0 +1,327 @@
+//! `mzlab-cli flow batch FILES [--preset P] [--lib F]... [--set I.N=V]... --out DIR`: the batch of the Flow button. It compiles the plans of `flow auto`, runs each
+//! group in `DIR/<group>/run` with the cache of `flow run`, and answers `flowbatch/1`. A file whose job fails is left out and named, the others go on to the table
+//! (the group is `partial`); the same command again redoes only the missing work and the alignment those files change. Nothing is decided without a record: every
+//! group, file and step has a state, and the document has no times, so the same files give the same bytes whatever the number of workers. Which files go on and what the
+//! document says is `mzlab_core::flow::batch`, the code the page runs too.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use mzlab_core::error::Error;
+use mzlab_core::flow::auto::{Facts, Group, Options, Skipped};
+use mzlab_core::flow::batch::{Batch, Lost, Pass};
+use mzlab_core::flow::{Plan, Room, Run};
+use mzlab_core::step::Step;
+
+use crate::flow_json::Style;
+use crate::flow_out::limit::{self, Limit};
+use crate::Outcome;
+#[path = "flow_batch_facts.rs"]
+mod facts;
+
+const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
+
+usage: mzlab-cli flow batch FILE... --out DIR [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--workers N] [--budget-mb N]
+                            [--max-runtime TIME] [--fresh] [--dry-run] [--json]
+
+  FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
+  --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
+  --preset P       auto (default), q1, mrm, hrms or dia
+  --lib FILE       a spectral library for the MS2 match (repeatable)
+  --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
+  --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
+  --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
+  --max-runtime T  stop starting jobs after T (90s, 20m, 2h) in the whole batch: the groups and files not reached are `not processed`; exit 9
+  --fresh          compute every step again
+  --dry-run        the plans, their check and the memory budget, no file written
+  --json           the flowbatch/1 document on stdout; without it, one line per group and one per file that failed
+
+A file whose job fails (an unreadable or corrupt file) is named with its step and the key of the error, and the group goes on without it: state `partial`, with
+the table of the other files. Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
+are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns. Cancel is --max-runtime or Ctrl-C: the jobs that
+run finish, no new one starts, the memory is freed and the next run resumes.
+exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 6 cannot write, 9 time limit";
+
+struct Args {
+    files: Vec<PathBuf>,
+    libs: Vec<PathBuf>,
+    opts: Options,
+    out: Option<PathBuf>,
+    workers: usize,
+    budget_mb: Option<f64>,
+    max_runtime: Option<f64>,
+    fresh: bool,
+    dry: bool,
+    json: bool,
+}
+
+fn args_of(args: Vec<String>) -> Result<Args, String> {
+    let mut a = Args {
+        files: vec![],
+        libs: vec![],
+        opts: Options {
+            preset: "auto".into(),
+            ..Options::default()
+        },
+        out: None,
+        workers: crate::flow::live::default_workers(),
+        budget_mb: None,
+        max_runtime: None,
+        fresh: false,
+        dry: false,
+        json: false,
+    };
+    let mut it = args.into_iter();
+    while let Some(x) = it.next() {
+        let mut value = |what: &str| it.next().ok_or(format!("{x} needs {what}"));
+        match x.as_str() {
+            "--json" => a.json = true,
+            "--dry-run" => a.dry = true,
+            "--fresh" => a.fresh = true,
+            "--preset" => a.opts.preset = value("a preset")?,
+            "--lib" => a.libs.push(PathBuf::from(value("a file")?)),
+            "--set" => a.opts.sets.push(value("INSTANCE.NAME=VALUE")?),
+            "--out" => a.out = Some(PathBuf::from(value("a folder")?)),
+            "--workers" => {
+                let n = value("a number")?;
+                a.workers = n
+                    .parse()
+                    .ok()
+                    .filter(|&n| n > 0)
+                    .ok_or(format!("--workers {n}: not a positive number"))?;
+            }
+            "--budget-mb" => {
+                let n = value("a number of MB")?;
+                a.budget_mb = Some(
+                    n.parse()
+                        .ok()
+                        .filter(|&n: &f64| n.is_finite() && n > 0.0)
+                        .ok_or(format!("--budget-mb {n}: not a positive number"))?,
+                );
+            }
+            "--max-runtime" => a.max_runtime = Some(limit::parse(&value("a time as 90s, 20m")?)?),
+            s if s.starts_with('-') => return Err(format!("unknown option {s}")),
+            _ => a.files.push(PathBuf::from(x)),
+        }
+    }
+    if a.files.is_empty() {
+        return Err("flow batch needs at least one file".into());
+    }
+    if a.out.is_none() && !a.dry {
+        return Err("--out DIR is needed (or --dry-run)".into());
+    }
+    Ok(a)
+}
+
+/// What the whole batch shares.
+struct Ctx<'a> {
+    a: &'a Args,
+    out: PathBuf,
+    facts: Vec<(PathBuf, Facts)>,
+    libs: Vec<(String, PathBuf)>,
+    start: f64,
+    clock: limit::Clock,
+}
+
+impl Ctx<'_> {
+    /// The limit for the next run: what is left of `--max-runtime`.
+    fn limit(&self) -> Option<Limit> {
+        let total = self.a.max_runtime?;
+        let left = total - ((self.clock)() - self.start);
+        Some(Limit::new(left.max(0.000_001), self.clock.clone()))
+    }
+
+    fn found(&self, dir: &Path, names: &[String]) -> HashMap<String, PathBuf> {
+        let mut m = HashMap::new();
+        for n in names {
+            if let Some((p, _)) = self.facts.iter().find(|(_, f)| f.name == *n) {
+                m.insert(n.clone(), p.clone());
+            }
+        }
+        m.insert("samples.json".into(), dir.join("samples.json"));
+        for (n, p) in &self.libs {
+            m.insert(n.clone(), p.clone());
+        }
+        m
+    }
+}
+
+/// The plan of `g` ready to run in `dir`: inputs found and hashed, checked; else the key of what is wrong.
+fn ready_plan(
+    ctx: &Ctx,
+    reg: &[Step],
+    g: &Group,
+    dir: &Path,
+) -> Result<(Plan, Plan, HashMap<String, PathBuf>), String> {
+    std::fs::create_dir_all(dir)
+        .and_then(|_| std::fs::write(dir.join("samples.json"), &g.samples_json))
+        .map_err(|_| "err.cli.out".to_string())?;
+    let found = ctx.found(dir, &g.files);
+    let mut plan = g.plan.clone();
+    crate::flow_run::fill_inputs(&mut plan, |n| found[n].clone()).map_err(|e| e.key.to_string())?;
+    match crate::flow_run::prepare(plan.clone(), reg) {
+        Ok(Ok(ready)) => Ok((plan, ready, found)),
+        Ok(Err(p)) => Err(p
+            .first()
+            .map_or("err.flow.check", |p| p.error_key)
+            .to_string()),
+        Err(e) => Err(e.key.to_string()),
+    }
+}
+
+/// What a run left: the inputs whose job failed, the first failure that is not about a file, the memory of the alignment.
+fn pass_of(g: &Group, run: &Run) -> Pass {
+    let mut p = Pass {
+        stopped: limit::stopped(run).is_some(),
+        align: run.activities.iter().find_map(|a| a.mem.clone()),
+        ..Pass::default()
+    };
+    for a in &run.activities {
+        let Some(e) = a.error.as_ref().filter(|e| e.error_key != limit::KEY) else {
+            continue;
+        };
+        // a step that reads the files of the group in one job (`features.mrm`) names the file it stopped at in its error
+        let named = e
+            .params
+            .iter()
+            .filter(|x| e.files.is_empty() && x.0 == "file");
+        let named = named.map(|x| (&x.1, &e.error_key));
+        let mine = e.files.iter().map(|(f, key)| (f, key)).chain(named);
+        let before = p.lost.len();
+        let mine = mine.filter(|(f, _)| g.files.contains(f));
+        p.lost.extend(mine.map(|(file, key)| Lost {
+            file: file.clone(),
+            step: a.instance.clone(),
+            error_key: key.clone(),
+        }));
+        if p.lost.len() == before {
+            p.whole
+                .get_or_insert((a.instance.clone(), e.error_key.clone()));
+        }
+    }
+    p
+}
+
+/// Runs group `k`: the full plan, then, while per-file jobs fail, the plan of the files that did not.
+fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
+    let mut fresh = ctx.a.fresh;
+    if !batch.begin(k) {
+        return;
+    }
+    while let Some(g) = batch.now(k).cloned() {
+        let dir = ctx.out.join(&g.id);
+        let (plan, ready, found) = match ready_plan(ctx, batch.registry(), &g, &dir) {
+            Ok(r) => r,
+            Err(key) => return batch.refuse(k, true, &key),
+        };
+        let workers = ctx.a.workers.min(g.files.len().max(1) * plan.steps.len());
+        let opts = (fresh, ctx.a.budget_mb, Style::default(), ctx.limit());
+        let out = dir.join("run");
+        let ran = crate::flow_out::write_run_kept(&plan, &ready, found, out, workers, None, opts).1;
+        fresh = false;
+        let Some(run) = ran else {
+            return batch.refuse(k, false, "err.cli.out");
+        };
+        if !batch.report(k, pass_of(&g, &run)) {
+            return;
+        }
+    }
+}
+
+pub(super) fn run(args: Vec<String>) -> Outcome {
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        return Outcome::ok(format!("{HELP}\n").into_bytes());
+    }
+    let a = match args_of(args) {
+        Ok(a) => a,
+        Err(m) => {
+            let err = Error::new("err.cli.usage").with("message", &m);
+            return Outcome::fail_error(&err);
+        }
+    };
+    let (mut facts, mut unreadable) = (Vec::new(), Vec::new());
+    for f in &a.files {
+        match facts::facts_of(f) {
+            Ok(x) => facts.push((f.clone(), x)),
+            Err(o) if facts.len() + unreadable.len() + 1 == a.files.len() && facts.is_empty() => {
+                return o;
+            }
+            Err(o) => unreadable.push(Skipped {
+                file: f
+                    .file_name()
+                    .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+                reason: "unreadable",
+                detail: o.stderr.lines().next().unwrap_or("").to_string(),
+            }),
+        }
+    }
+    run_with(a, facts, unreadable)
+}
+
+/// The batch for files whose facts are known (`unreadable`: the files `file info` could not read, left out with the reason).
+fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> Outcome {
+    let mut opts = a.opts.clone();
+    let mut libs = Vec::new();
+    for l in &a.libs {
+        match facts::library_of(l) {
+            Ok(x) => {
+                libs.push((x.name.clone(), l.clone()));
+                opts.libraries.push(x);
+            }
+            Err(o) => return o,
+        }
+    }
+    let names: Vec<Facts> = facts.iter().map(|(_, f)| f.clone()).collect();
+    let mut batch = match Batch::new(names, opts, crate::flow::steps(), unreadable) {
+        Ok(x) => x,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    let clock = limit::wall();
+    let start = clock();
+    let ctx = Ctx {
+        out: a.out.clone().unwrap_or_default(),
+        a: &a,
+        facts,
+        libs,
+        start,
+        clock,
+    };
+    let late = |c: &Ctx| c.a.max_runtime.is_some_and(|t| (c.clock)() - c.start >= t);
+    for k in 0..batch.auto.groups.len() {
+        match () {
+            () if a.dry => break,
+            () if late(&ctx) => batch.unreached(k),
+            () => run_group(&ctx, &mut batch, k),
+        }
+    }
+    answer(&ctx, &batch)
+}
+
+/// The document, the text form and the exit code; `batch.json` is written unless the run was a dry one.
+fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
+    let a = ctx.a;
+    let share =
+        || mzlab_core::budget_auto::share_mb(mzlab_core::budget_auto::native_auto_mb(), a.workers);
+    let room = Room {
+        budget_mb: a.budget_mb.unwrap_or_else(share),
+        workers: a.workers,
+    };
+    let doc = batch.json(room, &|p| ctx.out.join(p).exists());
+    if !a.dry
+        && let Err(e) = std::fs::create_dir_all(&ctx.out)
+            .and_then(|_| std::fs::write(ctx.out.join("batch.json"), &doc))
+    {
+        let err = Error::new("err.cli.out")
+            .with("path", ctx.out.display().to_string())
+            .with("message", e.to_string());
+        return Outcome::fail_error(&err);
+    }
+    let text = if a.json { doc } else { batch.text() };
+    let mut res = Outcome::ok(text.into_bytes());
+    res.code = batch.code();
+    res
+}
+
+#[cfg(test)]
+#[path = "flow_batch_tests.rs"]
+mod tests;

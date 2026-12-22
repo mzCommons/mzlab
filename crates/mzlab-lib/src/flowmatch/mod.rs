@@ -2,14 +2,17 @@
 //! the engine of this crate (`search::identity`, `search::analogs`, `scores`), as the Library tab does. The `candidates` file it writes is JSON. One implementation
 //! for `flow run` (`mzlab-cli`, which wraps it with files and a `Job`) and for the browser (`mzlab-lib-wasm`); behind the feature `flow` (it needs `mzlab-core`).
 
+mod analogue;
 mod evidence;
 mod filter;
 pub mod installed;
 mod json;
 mod lookup;
 mod resolution;
+mod rival;
 mod set;
 
+use self::analogue::analogues;
 use self::evidence::{self as ev, Pair};
 use self::filter::Filters;
 pub use self::json::{error_json, match_json, match_json_set, params_of_json};
@@ -22,16 +25,16 @@ use crate::decoy::{
     fdr_note, is_decoy, lib_fdr, with_decoys, Best, DecoyKind, LibFdr, DEFAULT_SEED,
 };
 use crate::frag_tol::FragTol;
+use crate::libset::Keep;
 use crate::matchres::delta;
 use crate::parse::{detect, parse_all};
 use crate::read::{Library, CACHE_BYTES};
 use crate::scores::modified_cosine;
-use crate::search::{AnalogOpts, IdentityOpts, Query, Tol};
+use crate::search::{IdentityOpts, Query, Tol};
 use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
 use mzlab_core::score_terms::ScoreTerms;
-use mzlab_picchi::sortc::SortC;
 
 pub(crate) type Lib = Library<Vec<u8>>;
 
@@ -159,10 +162,14 @@ pub(crate) struct Cand {
     pub(crate) delta_formula: Option<delta::DeltaHit>,
     pub(crate) explained: Vec<f64>,
     pub(crate) explained_share: Option<f64>,
+    /// `score` without the weak unmatched query peaks; only for the entropy algorithm
+    pub(crate) entropy_denoised: Option<f64>,
     /// the matched peaks on both sides, when the step is asked for them (`matched_peaks`)
     pub(crate) matched: Option<Vec<Pair>>,
     /// the score as a sum of terms, when the step is asked for it (`score_terms`)
     pub(crate) terms: Option<ScoreTerms>,
+    /// the best hit of another compound that `top_n` cut away (`rival.rs`)
+    pub(crate) rival: Option<rival::Rival>,
 }
 
 /// Pairs named one by one in the terms of a score.
@@ -179,11 +186,6 @@ fn mod_terms(m: &crate::scores::ModCosine) -> ScoreTerms {
     )
 }
 
-fn by_score(c: &mut Vec<Cand>, top: usize) {
-    c.sortc_by(|a, b| b.score.total_cmp(&a.score).then(a.index.cmp(&b.index)));
-    c.truncate(top);
-}
-
 /// The precursor window of the exact search: `exact_ppm` for the modified cosine (the analogues cover the rest), else `precursor_ppm`.
 fn exact_tol(job: &MatchJob, alg: &str) -> Tol {
     prec_tol(
@@ -196,7 +198,14 @@ fn exact_tol(job: &MatchJob, alg: &str) -> Tol {
     )
 }
 
-fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Result<Vec<Cand>> {
+fn exact(
+    set: &Libs,
+    q: &Query,
+    job: &MatchJob,
+    alg: &str,
+    terms: bool,
+    keep: Keep,
+) -> Result<Vec<Cand>> {
     let tol = exact_tol(job, alg);
     let o = IdentityOpts {
         prec_tol: tol,
@@ -205,14 +214,11 @@ fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Resul
         top: usize::MAX,
     };
     let frag = frag_tol(job);
-    let (peaks, min_score, min_shared) = (
-        want_peaks(job),
-        num(job, "min_score"),
-        num(job, "min_shared"),
-    );
+    let peaks = want_peaks(job);
+    let (min_score, min_shared) = (num(job, "min_score"), num(job, "min_shared"));
     let hits = set
         .set
-        .identity(q, &o, frag, set.set.all())
+        .identity_where(q, &o, frag, set.set.all(), keep)
         .map_err(|_| Error::new("err.flow.match.library"))?;
     let mut out = Vec::new();
     for sh in hits {
@@ -265,8 +271,10 @@ fn exact(set: &Libs, q: &Query, job: &MatchJob, alg: &str, terms: bool) -> Resul
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
             explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
+            entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
             matched,
             terms: t,
+            rival: None,
         });
     }
     Ok(out)
@@ -280,46 +288,6 @@ fn frag_tol(job: &MatchJob) -> FragTol {
 /// Whether the step lists the matched peaks of each candidate (`matched_peaks`).
 fn want_peaks(job: &MatchJob) -> bool {
     flag(job, "matched_peaks", |v| v.bool() == Some(true))
-}
-
-fn analogues(set: &Libs, q: &Query, job: &MatchJob, terms: bool) -> Result<Vec<Cand>> {
-    let o = AnalogOpts {
-        frag_da: num(job, "tol_da"),
-        frag_ppm: num(job, "tol_ppm"),
-        pol: q.pol,
-        max_delta: num(job, "analog_window_da"),
-        min_delta: num(job, "analog_min_shift_da"),
-        candidates: num(job, "analog_prefilter") as usize,
-        top: usize::MAX,
-        ..AnalogOpts::default()
-    };
-    let hits = set
-        .set
-        .analogs(q, &o, set.set.all())
-        .map_err(|_| Error::new("err.flow.match.library"))?;
-    Ok(hits
-        .into_iter()
-        .map(|sh| (sh.lib, sh.libs, sh.hit))
-        .map(|(lib, libs, h)| Cand {
-            lib,
-            libs,
-            index: h.index,
-            score: h.mc.cosine,
-            shared: h.mc.matched,
-            mass_ppm: (q.prec - h.prec) / h.prec * 1e6,
-            delta: h.mc.delta,
-            delta_formula: None,
-            explained: h
-                .mc
-                .pairs
-                .iter()
-                .filter_map(|&(i, _, _)| h.mc.a_top.mz.get(i).copied())
-                .collect(),
-            explained_share: None,
-            matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
-            terms: terms.then(|| mod_terms(&h.mc)),
-        })
-        .collect())
 }
 
 /// The target-decoy numbers of one query: its best target and decoy and the q-value of the best target within the batch.
@@ -455,9 +423,10 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
         let Some(q) = &queries[k] else {
             continue;
         };
-        let mut c = exact(&lib, q, job, &alg, terms)?;
+        let keep = |l, i| filters.admits(&lib, l, i, s.rt);
+        let mut c = exact(&lib, q, job, &alg, terms, &keep)?;
         if alg == "modified_cosine" {
-            c.extend(analogues(&lib, q, job, terms)?);
+            c.extend(analogues(&lib, q, job, terms, &keep)?);
         }
         let rt_delta = filters.apply(&lib, &mut c, s.rt);
         if decoys {
@@ -468,7 +437,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                     .is_ok_and(|m| !is_decoy(&m.accession))
             });
         }
-        by_score(&mut c, top);
+        rival::cut(&lib, &mut c, top)?;
         annotate_deltas(job, &alg, &mut c);
         for h in &c {
             if !first {

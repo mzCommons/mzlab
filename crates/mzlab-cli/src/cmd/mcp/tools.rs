@@ -1,15 +1,15 @@
 //! The tools: one per command of the table (named by its path, `flow_check`), generated, never listed by hand, minus `NOT_TOOLS`; the plan
 //! flow and `read_output` are in `plan.rs`. A call builds the command line, keeps every path inside `--root` and runs `crate::execute`.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
 use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
 
-use super::log::LOG_FILE;
+use super::paths::{inside, looks_like_path, names_list, plain};
 use super::{plan, share, Server};
-use crate::catalog::usage_of;
+use crate::catalog::{usage_of, Usage};
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
 /// Commands that are no generic tool. `mcp` itself; `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
@@ -34,6 +34,16 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "dad spectrum",
     "sample preview",
     "sample roles",
+];
+
+/// Commands that print a text of mzLab itself and read no file of the user (`share::own`).
+const OWN_DOCS: &[&str] = &[
+    "commands",
+    "schema",
+    "flow steps",
+    "flow defaults",
+    "flow recipe",
+    "llm tools",
 ];
 
 /// What a call answers: the text, whether it is a failure and the exit code of the command (0 when it ran as it should).
@@ -127,44 +137,6 @@ pub(crate) fn list() -> Value {
     Value::Arr(out)
 }
 
-/// `raw` as a path inside `root`: no `..`, no symlink out of the folder, a relative path read from `root`. The nearest existing parent decides.
-pub(crate) fn confine(root: &Path, raw: &str) -> Result<PathBuf, Error> {
-    let outside = || Error::new("err.mcp.path.outside").with("path", raw);
-    if raw.is_empty() || raw.contains('\0') || raw == "-" {
-        return Err(outside());
-    }
-    if raw.split(['/', '\\']).any(|c| c == "..") {
-        return Err(outside());
-    }
-    let p = Path::new(raw);
-    let full = if p.is_absolute() {
-        p.to_path_buf()
-    } else {
-        root.join(p)
-    };
-    if full.components().any(|c| matches!(c, Component::ParentDir)) {
-        return Err(outside());
-    }
-    let mut tail = Vec::new();
-    let mut base = full.as_path();
-    let real = loop {
-        match base.canonicalize() {
-            Ok(r) => break r,
-            Err(_) => match (base.parent(), base.file_name()) {
-                (Some(parent), Some(name)) => {
-                    tail.push(name.to_os_string());
-                    base = parent;
-                }
-                _ => return Err(outside()),
-            },
-        }
-    };
-    if !real.starts_with(root) {
-        return Err(outside());
-    }
-    Ok(tail.into_iter().rev().fold(real, |a, n| a.join(n)))
-}
-
 fn text_of(v: &Value) -> Option<String> {
     match v {
         Value::Str(s) => Some(s.clone()),
@@ -178,73 +150,30 @@ pub(crate) fn bad(what: &str) -> Error {
     Error::new("err.cli.usage").with("message", what)
 }
 
-/// A value that is no path: only a lone `-` is refused (it would read the stream the client talks on).
-fn plain(s: &str) -> Result<String, Error> {
-    if s == "-" {
-        return Err(bad(
-            "a lone - (standard input) is not available through MCP",
-        ));
-    }
-    Ok(s.to_string())
-}
-
-fn inside(root: &Path, s: &str) -> Result<String, Error> {
-    let p = confine(root, s)?;
-    // the log and the review records are the server's own: no command may read or overwrite them
-    if p == root.join(LOG_FILE) || p.starts_with(root.join("reviews")) {
-        return Err(Error::new("err.mcp.path.outside").with("path", s));
-    }
-    Ok(p.to_string_lossy().into_owned())
-}
-
-/// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
-fn names_list(path: &str) -> Result<(), Error> {
-    let kind = || Error::new("err.mcp.names.kind").with("path", path);
-    // a FIFO or a device with no writer would block the stdio loop at the open
-    if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
-        return Err(kind());
-    }
-    let mut f = std::fs::File::open(path).map_err(|_| kind())?;
-    let mut buf = vec![0u8; 64 * 1024];
-    let mut first = true;
-    let mut lead = true; // only white space seen so far: the first other byte decides the XML test
-    loop {
-        let n = std::io::Read::read(&mut f, &mut buf).map_err(|_| kind())?;
-        if n == 0 {
-            return Ok(());
-        }
-        let chunk = &buf[..n];
-        if chunk.contains(&0) {
-            return Err(kind());
-        }
-        if lead {
-            let body = if first {
-                chunk.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(chunk)
-            } else {
-                chunk
-            };
-            if let Some(c) = body.iter().find(|c| !c.is_ascii_whitespace()) {
-                if *c == b'<' {
-                    return Err(kind());
-                }
-                lead = false;
-            }
-        }
-        first = false;
+/// The keys of `args` are only those of `keys`: one that is not read is an error, never an option that was silently not applied.
+pub(crate) fn only_keys(args: &Value, keys: &[&str], hint: &str) -> Result<(), Error> {
+    match args
+        .entries()
+        .iter()
+        .find(|(k, _)| !keys.contains(&k.as_str()))
+    {
+        Some((k, _)) => Err(bad(&format!(
+            "unknown key {k}: this tool takes {}{hint}",
+            keys.join(", ")
+        ))),
+        None => Ok(()),
     }
 }
 
-/// A value of a flag the usage line does not declare is a path when it looks like one.
-fn looks_like_path(s: &str) -> bool {
-    s.contains(['/', '\\']) || s.starts_with(['~', '.'])
-}
-
-/// The command line of a call: path words, positional arguments, flags; the server's checks on every path.
-fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
-    let u = usage_of(e);
-    let mut v: Vec<String> = e.name.split(' ').map(String::from).collect();
-    let positional = args.get("args").map(|a| a.arr()).unwrap_or(&[]);
-    for (i, a) in positional.iter().enumerate() {
+/// The positional words `args` asks for, each checked.
+fn positional(root: &Path, e: &Entry, u: &Usage, args: &Value) -> Result<Vec<String>, Error> {
+    let words = match args.get("args") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Arr(a)) => a,
+        Some(_) => return Err(bad("args is a list of strings, as [\"run.mzML\"]")),
+    };
+    let mut v = Vec::new();
+    for (i, a) in words.iter().enumerate() {
         let s = text_of(a).ok_or_else(|| bad("args holds strings"))?;
         // an option written as a positional word would skip the checks of the flags
         if s.starts_with("--names") {
@@ -253,49 +182,99 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
         if s.starts_with("--") {
             return Err(bad("an option is not a positional argument; use `flags`"));
         }
-        let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
-        // the arguments of `commands` and `schema` are command and schema names
-        v.push(if k == "value" || matches!(e.name, "commands" | "schema") {
-            plain(&s)?
-        } else {
-            inside(root, &s)?
-        });
+        let declared = u.args.get(i).or(u.args.last());
+        // `SPEC|OUT.csv`: a text or a file, a file only when it is there
+        let either = declared.is_some_and(|a| a.name.contains('|')) && !root.join(&s).is_file();
+        // these take a name (a command, a schema, a recipe), never a file
+        let name = matches!(e.name, "commands" | "schema" | "flow recipe");
+        v.push(
+            if declared.is_none_or(|a| a.kind == "value") || either || name {
+                plain(root, &s)?
+            } else {
+                inside(root, &s)?
+            },
+        );
     }
-    for (name, val) in args.get("flags").map(|f| f.entries()).unwrap_or(&[]) {
+    Ok(v)
+}
+
+/// One flag of a call (`name` with its dashes) added to `v`: a value for each item of a list.
+fn push_flag(
+    root: &Path,
+    u: &Usage,
+    flag: &str,
+    val: &Value,
+    v: &mut Vec<String>,
+) -> Result<(), Error> {
+    let declared = u.flags.iter().find(|f| f.name == flag).map(|f| f.kind);
+    let items = match val {
+        Value::Arr(a) => &a[..],
+        other => std::slice::from_ref(other),
+    };
+    for item in items {
+        match item {
+            Value::Bool(false) | Value::Null => {}
+            Value::Bool(true) if declared.is_some_and(|k| k != "bool") => {
+                return Err(bad(&format!("{flag} needs a value, not true")));
+            }
+            Value::Bool(true) => v.push(flag.to_string()),
+            _ if declared == Some("bool") => {
+                return Err(bad(&format!("{flag} is a switch: true or false")));
+            }
+            other => {
+                let s = text_of(other).ok_or_else(|| bad("a flag value is a string"))?;
+                let path = match declared {
+                    // JSON given in place of its file
+                    Some(k) => k == "path" && !is_json(&s),
+                    None => matches!(flag, "--cache" | "--names") || looks_like_path(&s),
+                };
+                let value = if path {
+                    inside(root, &s)?
+                } else {
+                    plain(root, &s)?
+                };
+                if path && flag == "--names" {
+                    names_list(&value)?;
+                }
+                v.extend([flag.to_string(), value]);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Whether `s` is a JSON object or list.
+fn is_json(s: &str) -> bool {
+    s.starts_with(['{', '['])
+        && mzlab_core::json::parse(s.as_bytes())
+            .is_ok_and(|v| matches!(v, Value::Obj(_) | Value::Arr(_)))
+}
+
+/// The command line of a call: path words, positional arguments, flags; the server's checks on every path.
+fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
+    only_keys(args, &["args", "flags"], "; an option goes inside flags")?;
+    let u = usage_of(e);
+    let mut v: Vec<String> = e.name.split(' ').map(String::from).collect();
+    v.extend(positional(root, e, &u, args)?);
+    let flags = match args.get("flags") {
+        None | Some(Value::Null) => &[][..],
+        Some(f @ Value::Obj(_)) => f.entries(),
+        Some(_) => return Err(bad("flags is an object, as {\"rt\": \"1,2\"}")),
+    };
+    for (name, val) in flags {
         let flag = if name.starts_with('-') {
             name.clone()
         } else {
             format!("--{name}")
         };
+        // a value written in the name (`out=PATH`) would skip the checks of the values
+        if !flag.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err(bad(&format!("{flag} is not the name of a flag")));
+        }
         if matches!(flag.as_str(), "--events" | "--root" | "--share") {
             return Err(bad(&format!("{flag} is not allowed through MCP")));
         }
-        let declared = u.flags.iter().find(|f| f.name == flag).map(|f| f.kind);
-        let items: Vec<&Value> = match val {
-            Value::Arr(a) => a.iter().collect(),
-            other => vec![other],
-        };
-        for item in items {
-            match item {
-                Value::Bool(false) | Value::Null => {}
-                Value::Bool(true) => v.push(flag.clone()),
-                other => {
-                    let s = text_of(other).ok_or_else(|| bad("a flag value is a string"))?;
-                    let path = match declared {
-                        Some(k) => k == "path",
-                        None => {
-                            matches!(flag.as_str(), "--cache" | "--names") || looks_like_path(&s)
-                        }
-                    };
-                    v.push(flag.clone());
-                    let value = if path { inside(root, &s)? } else { plain(&s)? };
-                    if path && flag == "--names" {
-                        names_list(&value)?;
-                    }
-                    v.push(value);
-                }
-            }
-        }
+        push_flag(root, &u, &flag, val, &mut v)?;
     }
     if (reads_json(e.name) || json_by_default(e.name)) && !v.iter().any(|a| a == "--json") {
         v.push("--json".into());
@@ -305,14 +284,28 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
 
 /// Runs the command line `argv` and turns its outcome into a reply at the server's sharing level.
 pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
-    let o = crate::execute(argv);
+    let found = crate::cmd::find(argv);
+    let name = found.map_or("", |(e, _)| e.name);
+    let help = found.is_some_and(|(_, n)| crate::cmd::wants_help(&argv[n..]));
+    // the names inside a plan or a manifest stay in the root too
+    let _fence = crate::fence::enter(&server.root);
+    let mut o = crate::execute(argv);
+    if o.code != 0 && o.stdout.is_empty() {
+        // a command without a JSON form fails with text: the client gets the same `error/1` as from the others
+        o = crate::contract::as_error(name, o);
+    }
     let body = if o.stdout.is_empty() {
         o.stderr.trim_end().as_bytes().to_vec()
     } else {
         o.stdout
     };
+    let shown = if help || (o.code == 0 && OWN_DOCS.contains(&name)) {
+        share::own(server.share, &body)
+    } else {
+        share::filter(server.share, &body)
+    };
     Reply {
-        text: share::filter(server.share, &body),
+        text: shown,
         is_error: o.code != 0,
         exit: o.code,
         review_id: None,

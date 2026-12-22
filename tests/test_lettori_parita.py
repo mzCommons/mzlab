@@ -181,9 +181,9 @@ def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
 
 
-@pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak"])
+@pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak", "synth_grid.mzpeak"])
 def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
-    """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, a version this reader was not written for) give the
+    """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, the grid encoding, a version this reader was not written for) give the
     same mzML from the `mzpeak` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak" / name
     cli = da_cli(tools, f"mzpeak_{ds.stem}", ds)

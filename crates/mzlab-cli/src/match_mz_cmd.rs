@@ -105,7 +105,7 @@ fn related_members(o: &Opts) -> Result<String, String> {
         });
     };
     let text = if src == "-" {
-        std::io::read_to_string(std::io::stdin()).map_err(|e| format!("standard input: {e}"))?
+        std::io::read_to_string(crate::argv::stdin()).map_err(|e| format!("standard input: {e}"))?
     } else {
         std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"))?
     };

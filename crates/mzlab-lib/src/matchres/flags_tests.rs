@@ -32,7 +32,7 @@ fn a_sodium_ion_of_the_same_mass_co_elutes() {
         &[prec, neutral + ATOM_NA - ELECTRON, 500.0],
         &[1000.0, 400.0, 3.0],
     );
-    let a = adducts(&ms1, "[M+H]+", prec, 1, Tol::Ppm(10.0));
+    let a = adducts(&ms1, "[M+H]+", (prec, prec), 1, Tol::Ppm(10.0));
     assert_eq!(a.len(), 1);
     assert_eq!(a[0].label, "[M+Na]+");
     assert!((a[0].value.unwrap() - 0.4).abs() < 1e-9);

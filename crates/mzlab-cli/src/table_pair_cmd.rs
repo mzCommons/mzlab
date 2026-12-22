@@ -36,9 +36,8 @@ fn usage(msg: &str) -> Outcome {
 
 /// The CSV of one side: a `.mzfeat` (by its magic) is written as the CSV of `mzlab-cli features`, anything else is read as text.
 fn read(path: &str) -> Result<(String, String), Outcome> {
-    let bytes = std::fs::read(path).map_err(|_| {
-        Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
-    })?;
+    let bytes = std::fs::read(path)
+        .map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))?;
     let name = std::path::Path::new(path)
         .file_name()
         .map_or(path.to_string(), |n| n.to_string_lossy().into_owned());

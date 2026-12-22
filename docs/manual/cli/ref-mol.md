@@ -86,7 +86,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol fukui`
 
-Fukui indices of a 3D molfile.
+Fukui indices of a molfile.
 
 ```
 mzlab-cli mol fukui REQUEST.json|-

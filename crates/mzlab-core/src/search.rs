@@ -2,8 +2,9 @@
 //! as a shift of an adduct, or as the m/z of a known contaminant. The tables stay in the page (losses, adducts, contaminant list);
 //! this module owns the tolerance, the order and the numbers shown. Only compatibilities are returned, never verdicts.
 
-use crate::elements::{mass, parse_formula};
+use crate::elements::mass;
 use crate::error::{Error, Result};
+use crate::formula_any::parse_formula_any;
 use crate::json::{parse, Value};
 use crate::jsonb::{int, num, opt, text, write, Obj};
 use crate::sortc;
@@ -40,7 +41,7 @@ fn formula_mass(f: &str) -> Result<f64> {
     if f.is_empty() {
         return Ok(0.0);
     }
-    Ok(mass(&parse_formula(f)?))
+    Ok(mass(&parse_formula_any(f)?))
 }
 
 struct Req {

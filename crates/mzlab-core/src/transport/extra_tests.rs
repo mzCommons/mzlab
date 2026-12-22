@@ -7,6 +7,7 @@ fn full() -> SpectrumExtra {
         sim: true,
         observed: false,
         no_window: true,
+        beam: true,
         window: Some((50.0, 0.1 + 0.2)),
         ce: Some(35.5),
         iso_half: None,
@@ -16,6 +17,7 @@ fn full() -> SpectrumExtra {
         combination: Some(573),
         rt_end: Some(0.1 + 0.7),
         product: Some(147.25),
+        product_half: Some(0.35),
         params: vec![
             ("a \"q\"\né".into(), String::new()),
             ("b".into(), "1".into()),

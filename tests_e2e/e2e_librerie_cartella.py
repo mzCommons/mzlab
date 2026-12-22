@@ -1,4 +1,4 @@
-"""Loading a folder of spectral libraries (HR «MS² search with the libraries» → Load folder…): a synthetic folder with a big NIST MSP, small mixes, damaged files and
+"""Loading a folder of spectral libraries (HR «Spectrum search with the libraries» → Load folder…): a synthetic folder with a big NIST MSP, small mixes, damaged files and
 many other files. Every readable library is imported, the damaged ones are counted, and the page never blocks for more than 200 ms (the import runs in the worker)."""
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *

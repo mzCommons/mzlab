@@ -49,27 +49,63 @@ fn find_channels(lmz: &[f64], it: &[f64], shift: f64, keep_floor: f64) -> Result
     Ok(chans)
 }
 
-/// The peaks `s..e` of one channel in the order (scan, table position), into `order`: one sort of `(scan, position)` keys in `keys`, which stays in
-/// the cache, where scattering the whole slab by scan would not.
-pub(crate) fn by_scan_in(
-    pos: &[u32],
-    (s, e): (usize, usize),
-    keys: &mut Vec<u64>,
-    order: &mut Vec<u32>,
-) -> Result<()> {
-    keys.clear();
-    reserve(keys, e - s)?;
-    keys.extend((s..e).map(|i| (u64::from(pos[i]) << 32) | i as u64));
-    crate::sortc::ord(keys);
-    order.clear();
-    reserve(order, e - s)?;
-    order.extend(keys.iter().map(|&k| k as u32));
-    Ok(())
+/// What one channel holds in each scan (summed intensity, intensity x m/z), read back in scan order without a sort: a bit per scan that has peaks,
+/// and a bit per word of those bits, so a channel with few peaks in a long run costs only its peaks.
+struct Cells {
+    sums: Vec<(f64, f64)>,
+    scans: Vec<u64>,
+    words: Vec<u64>,
+}
+
+/// The positions of the bits of `w`, ascending.
+fn bits(mut w: u64) -> impl Iterator<Item = usize> {
+    std::iter::from_fn(move || {
+        let k = (w != 0).then(|| w.trailing_zeros() as usize)?;
+        w &= w - 1;
+        Some(k)
+    })
+}
+
+impl Cells {
+    fn new(pos: &[u32]) -> Result<Cells> {
+        let nscan = pos.iter().max().map_or(0, |&m| m as usize + 1);
+        let words = nscan.div_ceil(64);
+        Ok(Cells {
+            sums: filled(nscan, (0.0f64, 0.0f64))?,
+            scans: filled(words, 0u64)?,
+            words: filled(words.div_ceil(64), 0u64)?,
+        })
+    }
+
+    /// The peaks of a channel, added in table order.
+    fn add(&mut self, mz: &[f64], it: &[f64], pos: &[u32]) {
+        for ((&m, &y), &s) in mz.iter().zip(it).zip(pos) {
+            let s = s as usize;
+            let c = &mut self.sums[s];
+            c.0 += y;
+            c.1 += y * m;
+            self.scans[s / 64] |= 1 << (s % 64);
+            self.words[s / 4096] |= 1 << (s / 64 % 64);
+        }
+    }
+
+    /// `f(scan, intensity, intensity x m/z)` for the scans with peaks in ascending order; leaves the cells empty.
+    fn drain(&mut self, mut f: impl FnMut(u32, f64, f64) -> Result<()>) -> Result<()> {
+        for k in 0..self.words.len() {
+            for w in bits(std::mem::take(&mut self.words[k])).map(|w| k * 64 + w) {
+                for s in bits(std::mem::take(&mut self.scans[w])).map(|s| w * 64 + s) {
+                    let (ii, mw) = std::mem::take(&mut self.sums[s]);
+                    f(s as u32, ii, mw)?;
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Runs of consecutive scans in each channel of a slab (`_segments`). `mz` ascending; channels whose strongest peak is below
 /// `keep_floor` are dropped first. Only the runs with at least 2 points and a height of `min_height`. The peaks of a channel are a block of the
-/// table, walked by scan (`by_scan_in`), ties in table order.
+/// table, summed by scan (`Cells`), the peaks of a scan in table order.
 pub(crate) fn segments(
     lmz: &[f64],
     mz: &[f64],
@@ -80,25 +116,15 @@ pub(crate) fn segments(
     out: &mut Vec<Seg>,
 ) -> Result<()> {
     let chans = find_channels(lmz, it, shift, p.min_height / 4.0)?;
-    let (mut keys, mut order) = (Vec::new(), Vec::new());
+    let mut cells = Cells::new(pos)?;
     for &(s, e) in &chans {
         let (s, e) = (s as usize, e as usize);
         let b = libm::floor(lmz[s] + shift) as i32;
-        by_scan_in(pos, (s, e), &mut keys, &mut order)?;
-        let order = &order[..];
-        let mut k = 0;
+        cells.add(&mz[s..e], &it[s..e], &pos[s..e]);
         // current segment
         let mut cur: Option<OpenSeg> = None; // (a, last, tot, mzw, n, mx, apexI, apex)
-        while k < order.len() {
-            let ps = pos[order[k] as usize];
-            let (mut ii, mut mw) = (0.0f64, 0.0f64);
-            while k < order.len() && pos[order[k] as usize] == ps {
-                let i = order[k] as usize;
-                ii += it[i];
-                mw += it[i] * mz[i];
-                k += 1;
-            }
-            // `order` is sorted by scan (`by_scan_in`), so `ps >= c.1` and the subtraction cannot underflow.
+        cells.drain(|ps, ii, mw| {
+            // the scans ascend, so `ps >= c.1` and the subtraction cannot underflow
             match cur.as_mut() {
                 Some(c) if ps - c.1 <= p.max_gap + 1 => {
                     c.1 = ps;
@@ -111,13 +137,13 @@ pub(crate) fn segments(
                     }
                 }
                 _ => {
-                    if let Some(c) = cur.take() {
+                    if let Some(c) = cur.replace((ps, ps, ii, mw, 1, ii, ii, ps)) {
                         push_seg(out, b, c, p)?;
                     }
-                    cur = Some((ps, ps, ii, mw, 1, ii, ii, ps));
                 }
             }
-        }
+            Ok(())
+        })?;
         if let Some(c) = cur.take() {
             push_seg(out, b, c, p)?;
         }

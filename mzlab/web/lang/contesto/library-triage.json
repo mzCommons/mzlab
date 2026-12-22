@@ -1,0 +1,7 @@
+{
+  "lw.tri.accept.only": "Tooltip and accessible name of the counter button over the table of «Identify all the MS2». {n} = rows the analyst accepted; a click lists only them.",
+  "lw.tri.reject.only": "Same counter button for the rejected rows; {n} = their number.",
+  "lw.tri.review.only": "Same counter button for the rows marked to review; {n} = their number.",
+  "lw.tri.of": "Accessible name of the three decision buttons of a row. {name} = compound name of the row, or its precursor m/z.",
+  "lw.tri.shown": "Count beside the filters. {n} = spectra that pass, {total} = spectra without filters (a folded row holds several)."
+}

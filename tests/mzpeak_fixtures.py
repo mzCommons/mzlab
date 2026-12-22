@@ -3,6 +3,7 @@
 
 Run it again only when a fixture has to change: `python3 tests/mzpeak_fixtures.py`. It needs `pyarrow`. The files are small and committed; the tests never run this script.
 Files: synth_point.mzpeak (point layout, null marking), synth_chunked.mzpeak (chunk layout, delta and basic encodings), synth_future.mzpeak (a version this reader was not written for), synth_zstd.mzpeak (the chunk layout with zstd pages, the codec of the official examples),
+synth_grid.mzpeak (the chunk layout with the coordinate grid encoding, plain chunks beside it),
 synth_unpacked/ (the point archive as a folder). The Parquet encodings and codecs are in crates/mzlab-parquet/tests/data (the same script, `parquet` argument).
 """
 import json
@@ -159,6 +160,26 @@ def chunk_entries():
             entry("chunk.intensity", "MS:1000515", "intensity array", "MS:1000521", "MS:1000131", "chunk_secondary", "MS:1003901", None)]
 
 
+def grid_chunk_table():
+    """Spectrum 0 on a linear grid; the first chunk of spectrum 3 on the flight time grid of a timsTOF with its intensities on a linear grid, the second one plain."""
+    grid = pa.struct([pa.field("grid_type", pa.large_string(), False), pa.field("parameters", pa.large_list(pa.float64()), False), pa.field("indices", pa.large_list(pa.uint32()), False)])
+    st = pa.struct([("spectrum_index", pa.uint64()), ("mz_chunk_start", pa.float64()), ("mz_chunk_end", pa.float64()), ("mz_chunk_values", pa.large_list(pa.float64())),
+                    ("chunk_encoding", pa.string()), ("intensity", pa.large_list(pa.float32())), ("mz_grid", grid), ("intensity_grid", grid)])
+    b, a = 14.14, 1e-11  # a step so small that the indices need all of their 32 bits
+    k = [round((m**0.5 - b) / a) for m in MZ3[:3]]
+    rows = [(0, MZ0[0], MZ0[-1], None, "MS:1003826", IN0, {"grid_type": "MS:1003824", "parameters": [99.9, 0.1, 1.0], "indices": [0, 1, 1, 1, 1]}, None),
+            (3, MZ3[0], MZ3[2], None, "MS:1003826", None, {"grid_type": "MS:9999002", "parameters": [0.0, 1.0, 0.0, 0.0, 0.0, a, b], "indices": [k[0], k[1] - k[0], k[2] - k[1]]},
+             {"grid_type": "MS:1003824", "parameters": [0.0, 1.0], "indices": [1, 2, 3]}),
+            (3, MZ3[3], MZ3[4], MZ3[4:], "MS:1000576", IN3[3:], None, None)]
+    return pa.table({"chunk": pa.array([dict(zip(st.names, r)) for r in rows], st)})
+
+
+def grid_entries():
+    out = [{**e, "transform": None} for e in chunk_entries()]
+    return out + [entry("chunk.mz_grid", "MS:1000514", "m/z array", "MS:1000523", "MS:1000040", "chunk_transform", "MS:1003826", 1),
+                  entry("chunk.intensity_grid", "MS:1000515", "intensity array", "MS:1000521", "MS:1000131", "chunk_transform", "MS:1003826", None)]
+
+
 def delta(v):
     return [round(b - a, 9) for a, b in zip(v, v[1:])]
 
@@ -182,11 +203,13 @@ def index_json(version, chunked):
                          "instrument_configuration_list": [], "data_processing_method_list": [], "scan_settings_list": []}}
 
 
-def members(version, chunked, tmp):
+def members(version, chunked, tmp, grid=False):
     peaks = point_table("spectrum_index", peak_rows())
     peak_entries = spectra_signal(tmp, False)
     write(tmp / "spectra_peaks.parquet", peaks, footer("point", peak_entries, 2, 7))
-    if chunked:
+    if grid:
+        write(tmp / "spectra_data.parquet", grid_chunk_table(), footer("chunk", grid_entries(), 2, 10))
+    elif chunked:
         # spectrum 0: one delta chunk that starts on the first (null-marked) point; spectrum 3: two chunks, one delta and one basic
         chunks = [(0, MZ0[0], MZ0[-1], delta(MZ0), "MS:1003089", IN0),
                   (3, MZ3[0], MZ3[2], delta(MZ3[:3]), "MS:1003089", IN3[:3]),
@@ -206,13 +229,13 @@ def members(version, chunked, tmp):
     (tmp / "mzpeak_index.json").write_text(json.dumps(index_json(version, chunked), indent=1))
 
 
-def build_zip(name, version, chunked, codec="snappy"):
+def build_zip(name, version, chunked, codec="snappy", grid=False):
     import tempfile
     global CODEC
     CODEC = codec
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        members(version, chunked, tmp)
+        members(version, chunked, tmp, grid)
         with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_STORED) as z:
             for p in sorted(tmp.iterdir()):
                 z.write(p, p.name)
@@ -254,6 +277,7 @@ def main():
     build_zip("synth_chunked.mzpeak", "0.9.0", True)
     build_zip("synth_future.mzpeak", "7.3.0", False)
     build_zip("synth_zstd.mzpeak", "0.9.0", True, "zstd")
+    build_zip("synth_grid.mzpeak", "0.9.0", True, grid=True)
     build_dir("synth_unpacked")
     for p in sorted(OUT.rglob("*")):
         if p.is_file():

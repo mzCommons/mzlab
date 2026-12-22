@@ -182,9 +182,13 @@ fn build(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
         if !ion_is_valid(&ion) {
             return Err(Error::new("err.msnlib.badIon").with("ion", ion));
         }
+        let source = folder.join(file);
+        if source.exists() && !crate::fence::allowed(&source) {
+            return Err(Error::new("err.mcp.path.outside").with("path", file));
+        }
         if dry {
             // every file of the manifest must be there; no graph is made
-            std::fs::metadata(folder.join(file)).map_err(io)?;
+            std::fs::metadata(&source).map_err(io)?;
             continue;
         }
         let none = |s: &str| (!s.is_empty()).then(|| s.to_string());
@@ -194,7 +198,7 @@ fn build(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
             activation: none(column(&row, "activation")),
             ..Options::default()
         };
-        let (g, json) = crate::msn_graph::graph(&folder.join(file), &o, tmp)?;
+        let (g, json) = crate::msn_graph::graph(&source, &o, tmp)?;
         text = aggiungi(&text, id, &g, &json)?.0;
     }
     let names: Vec<&str> = ids.iter().map(String::as_str).collect();

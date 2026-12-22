@@ -14,7 +14,10 @@ pub use table::{parse, to_csv, Row, HEADER};
 pub use text::{
     channels_text, transitions_packed, transitions_text, transitions_text_of, Output, Settings,
 };
+pub(crate) use traces::channels_of;
 pub use traces::{channels, Channel};
 
+#[cfg(test)]
+mod segments_tests;
 #[cfg(test)]
 mod tests;

@@ -68,7 +68,7 @@ pub struct RawReader {
     /// Rows whose packet cannot be read: the ones the open found pointing past the end of the file, then any whose decoding fails. Each gives its row with
     /// no points and is counted in `losses` (`warn.raw.damaged`); one damaged scan never refuses the file.
     damaged: BTreeSet<usize>,
-    /// Rows whose trailer held a value no instrument writes (`extra::screen`): read with every point, counted in `losses` (`warn.raw.headerDamaged`).
+    /// Rows whose trailer held a value no instrument writes (`extra::screen`), or every row when no trailer could be read: read with every point, counted in `losses` (`warn.raw.headerDamaged`).
     headers: BTreeSet<usize>,
     /// Rows whose packet failed inside `scan_profile` (counted once by `readers_finite::Finished`).
     profile_err: BTreeSet<usize>,
@@ -114,6 +114,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         })
         .collect();
     let damaged = raw.damaged.iter().map(|&k| k as usize).collect();
+    let headers = if crate::raw::trailer_refused(&raw) {
+        (0..index.len()).collect()
+    } else {
+        BTreeSet::new()
+    };
     let stem = name
         .rsplit_once('.')
         .map_or(&name[..], |(s, _)| s)
@@ -137,7 +142,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         analogiche: None,
         notes,
         damaged,
-        headers: BTreeSet::new(),
+        headers,
         profile_err: BTreeSet::new(),
         kept: None,
         parent_points: None,
@@ -416,7 +421,8 @@ impl Reader for RawReader {
         } else {
             Losses::complete(n)
         }
-        .with_headers(self.headers.len()))
+        .with_headers(self.headers.len())
+        .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw)))
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;

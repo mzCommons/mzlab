@@ -156,8 +156,9 @@ function capturePlot(p, chrom) {
       primitives.push({Label:{at:[left*s, y*s], text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
     };
     const n = Math.max(chrom ? 8 : 10, Math.round((W - M.l - M.r) / ((chrom ? 75 : 48)*z)));
-    const ticks = nice(x0, x1, n).map((/** @type {number} */ x) => [a.X(x), +x.toFixed(2)]);
-    frame(g, W, H, ticks, yticks.map((/** @type {number} */ y) => [a.Y(y), fmt(y)]));
+    const ticks = nice(x0, x1, n).map((/** @type {number} */ x) => [a.X(x), x]);
+    const label = tickFmt(yticks);
+    frame(g, W, H, ticks, yticks.map((/** @type {number} */ y) => [a.Y(y), label(y)]));
     g.fillStyle = figurePaint.ink; g.textAlign = "center";
     g.fillText(chrom ? I18N.t("axis.rt") : "m/z", (M.l + W - M.r) / 2, H - 6*z);
     if (primitives.length + layer.primitives.length + 1 > MAX_PRIMITIVES ||

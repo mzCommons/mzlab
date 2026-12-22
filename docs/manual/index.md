@@ -27,8 +27,8 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Mass spectra](data/spectra.md): the spectrum of one scan or the average of a time range, MS1 and MS², overlay of files, background subtraction.
 - [Extracted ions (XIC)](data/xic.md): the chromatogram of one m/z or of a formula with its adduct, in a unit window or in ppm.
 - [MRM transitions](data/mrm.md): quantifier and qualifier traces of the MRM files.
-- [Peak integration](data/integration.md): automatic and manual integration, S/N, a table of areas exported to Excel (.xlsx).
-- [RT-m/z map](data/map.md): every ion over time as an image, in 2D or 3D, with file subtraction.
+- [Peak integration](data/integration.md): automatic and manual integration, S/N, calibration lines from the standards, tables exported to Excel (.xlsx).
+- [RT-m/z map](data/map.md): every ion over time as an image, in 2D or 3D, with file subtraction and a feature table of the open files.
 - [Method and file details](data/method.md): acquisition method, scan header, scan list, instrument.
 
 ### High resolution
@@ -44,10 +44,11 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Known contaminants](tools/contaminants.md): built-in lists and your own CSV suspect lists.
 - [Periodic table](tools/periodic-table.md): exact masses and isotopic abundances.
 - [Draw molecules](tools/draw.md): the Ketcher editor with formula and mass under each structure and Δm on each arrow.
+- [Flow](start/workspace.md): chains of steps on the open files, with ready-made templates. Still being validated.
 - [Draw side cards](tools/draw-check.md): [check and CIP](tools/draw-check.md), [substructure search](tools/draw-search.md), [cuts and mechanism](tools/draw-pieces.md).
 
 ### Files
-- [File formats](files/formats.md): mzML, mzXML, Thermo `.raw`, SCIEX `.wiff`, Agilent `.D`, Waters, Shimadzu and Bruker files.
+- [File formats](files/formats.md): mzML and other open formats, Thermo `.raw`, SCIEX `.wiff`, Agilent `.D`, Waters, Shimadzu and Bruker files.
 - [Convert to mzML](files/convert.md): instrument files to indexed mzML, and an mzML validator.
 
 ### Command line and agents

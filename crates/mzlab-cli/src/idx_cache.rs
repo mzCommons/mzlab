@@ -105,14 +105,18 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
     Ok(())
 }
 
-/// The global flags written before the command name (`--json`, `--cache DIR`) move to just after it, where every command reads them: the answer is
+/// The global flags written before the command name (`--json`, `--cache DIR`, `--max-runtime TIME`) move to just after it, where every command reads them: the answer is
 /// the one the same flags after the command give. Anything else is returned as it is.
 pub(crate) fn hoist(args: &[String]) -> Vec<String> {
     let (mut globals, mut i) = (Vec::new(), 0);
     while i < args.len() {
         match args[i].as_str() {
             "--json" => i += 1,
-            "--cache" if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) => i += 2,
+            "--cache" | "--max-runtime"
+                if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) =>
+            {
+                i += 2
+            }
             _ => break,
         }
         globals.extend(args[globals.len()..i].iter().cloned());

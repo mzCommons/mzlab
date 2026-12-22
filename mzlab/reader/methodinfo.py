@@ -112,7 +112,11 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
     for i in itertools.count():  # every experiment the method stores, sixteen or more
         key = f"{base}DeviceMethod0/Period0/Experiment{i}/MassRangeEx/MassRangeEx"
         if key not in ole.streams:
-            break
+            older = _older(ole, f"{base}DeviceMethod0/Period0/Experiment{i}/")
+            if older is None:
+                break
+            out.append({"index": i, **older})
+            continue
         d = ole.read(key)
         hits = [m for m in _MRM.finditer(d) if m.group(5) and len(m.group(5)) == m.group(4)[0]]
         ces = sorted({round(struct.unpack("<f", m.group(1))[0], 2) for m in _CE.finditer(d)})
@@ -132,8 +136,59 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
             b = struct.unpack_from("<f", d, 240 if len(d) == 432 else 44)[0] if len(d) in (432, 236) else None
             if b is not None and 10 <= a < b <= 3000:
                 rng = [round(a, 2), round(b, 2)]
+        exp = f"{base}DeviceMethod0/Period0/Experiment{i}/"
+        if _code(ole, exp) in (8, 9):
+            rng = _tof_range(ole, exp)
         out.append({"index": i, "kind": "scan", "range": rng, "ce": ces})
     return out
+
+
+def _code(ole: Ole, exp: str) -> int | None:
+    """Scan-type code of an experiment (`ExperimentHeader` +122)."""
+    d = ole.read(exp + "ExperimentHeader") if exp + "ExperimentHeader" in ole.streams else b""
+    return struct.unpack_from("<I", d, 122)[0] if len(d) >= 126 else None
+
+
+def _tof_range(ole: Ole, exp: str) -> list[float] | None:
+    """Scan range of a TOF experiment: two f64 at +66 and +74 of `ExperimentHeaderEx`."""
+    d = ole.read(exp + "ExperimentHeaderEx") if exp + "ExperimentHeaderEx" in ole.streams else b""
+    if len(d) < 82:
+        return None
+    a, b = struct.unpack_from("<2d", d, 66)
+    return [round(a, 2), round(b, 2)] if 0 < a < b <= 1e5 else None
+
+
+def _older(ole: Ole, exp: str) -> dict | None:
+    """An experiment of the older layout (Analyst QS, QSTAR): one table of parameters per `MassRange{k}`. No file shows its MRM table: no transitions."""
+    if exp + "MassRange0/MassRange" not in ole.streams:
+        return None
+    code = _code(ole, exp)
+    if code in (1, 3, 4):
+        return {"kind": "mrm", "transitions": []}
+    ces = set()
+    for k in itertools.count():
+        if f"{exp}MassRange{k}/MassRange" not in ole.streams:
+            break
+        ces |= {round(v, 2) for n, v in _table(ole, f"{exp}MassRange{k}/CompoundDepParams/") if n == "CE"}
+    return {"kind": "scan", "range": _tof_range(ole, exp) if code in (8, 9) else None, "ce": sorted(ces)}
+
+
+def _table(ole: Ole, folder: str) -> list[tuple[str, float]]:
+    """(id, start value) of the streams `Parameter{i}/ParameterData` of a folder."""
+    out = []
+    for i in range(24):
+        key = f"{folder}Parameter{i}/ParameterData"
+        if key not in ole.streams:
+            break
+        d = ole.read(key)
+        m = _SRC.search(d[16:])
+        if m and 16 + m.end() + 4 <= len(d):
+            out.append((m.group(1).decode("utf-16le"), struct.unpack_from("<f", d, 16 + m.end())[0]))
+    return out
+
+
+def _params(rows: list[tuple[str, float]]) -> list[dict]:
+    return [{"id": n, "label": NAMES[n][0], "value": _num(v), "unit": NAMES[n][1]} for n, v in rows if n in NAMES]
 
 
 def _method(ole: Ole, base: str) -> dict:
@@ -143,21 +198,7 @@ def _method(ole: Ole, base: str) -> dict:
     lc = _lc(ole, base)
     if lc:
         out["lc"] = lc
-    tab = base + "DeviceMethod0/Period0/Experiment0/IonSourceParamsTable/"
-    for i in range(24):
-        key = f"{tab}Parameter{i}/ParameterData"
-        if key not in ole.streams:
-            break
-        d = ole.read(key)
-        m = _SRC.search(d[16:])
-        if not m:
-            continue
-        name = m.group(1).decode("utf-16le")
-        end = 16 + m.end()
-        if end + 4 <= len(d) and name in NAMES:
-            v = struct.unpack_from("<f", d, end)[0]
-            lab, unit = NAMES[name]
-            out["source"].append({"id": name, "label": lab, "value": _num(v), "unit": unit})
+    out["source"] = _params(_table(ole, base + "DeviceMethod0/Period0/Experiment0/IonSourceParamsTable/"))
     key = base + "DeviceMethod0/Period0/Experiment0/MassRangeEx/MassRangeEx"
     if key in ole.streams:
         d = ole.read(key)
@@ -169,6 +210,8 @@ def _method(ole: Ole, base: str) -> dict:
                 v = struct.unpack_from("<f", d, m.end())[0]
                 lab, unit = NAMES[name]
                 out["compound"].append({"id": name, "label": lab, "value": _num(v), "unit": unit})
+    else:
+        out["compound"] = _params(_table(ole, base + "DeviceMethod0/Period0/Experiment0/MassRange0/CompoundDepParams/"))
     for fname in (base + "AcqMethodFileInfoStm", "FileRec_Str"):
         if fname in ole.streams:
             s = _strings(ole.read(fname))
@@ -236,6 +279,10 @@ def check_against(data: dict, lab: dict) -> list[dict]:
         m_tr = [t for e in exps for t in e["transitions"]]
         d_tr = list(data.get("transitions") or [])
         used = set()
+        if not m_tr and d_tr:
+            # the table of the method was not read (older layout, damaged stream): nothing to compare
+            add("MRM", message("chk.notDecodable"), message("chk.presentFile"), "na")
+            d_tr = []
         for t in m_tr:
             hit = next((i for i, x in enumerate(d_tr) if i not in used and x.get("q1") is not None and abs(x["q1"] - t["q1"]) <= 0.2 and abs(x["q3"] - t["q3"]) <= 0.2), None)
             mtxt = f"CE {fmt(t['ce'])} eV, dwell {fmt(t['dwell'])} ms" if t.get("ce") is not None else f"dwell {fmt(t['dwell'])} ms"

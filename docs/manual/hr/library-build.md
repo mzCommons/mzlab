@@ -1,10 +1,10 @@
 # How the mzLab libraries are built
 
-The window "Spectral libraries" offers three libraries made by mzLab: **mzLab · ESI+ · MS²**, **mzLab · ESI− · MS²** and **mzLab · GC-EI**. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which license, and how to build them again.
+The window "Spectral libraries" offers four libraries made by mzLab: **mzLab · ESI+ · MS²**, **mzLab · ESI− · MS²**, **mzLab · GC-EI** and **mzLab · MoNA LC-MS/MS**. The last two are optional. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which license, and how to build them again.
 
 ## Sources and licenses
 
-The numbers come from the packages of release 1.2.0 (the file `librerie/catalogo.json` of the site). A spectrum is counted once, after the repeats were removed (see below).
+The numbers come from the packages on the site on 21 December 2026 (the file `static/librerie/catalogo.json`). A release can hold an older set. A spectrum is counted once, after the repeats were removed (see below).
 
 | Library | Source | Spectra | License of the source |
 |---|---|---|---|
@@ -16,11 +16,11 @@ The numbers come from the packages of release 1.2.0 (the file `librerie/catalogo
 | ESI− | MassBank Europe, release 2026.03 | 14,703 | per record, as above |
 | ESI− | MSnLib v8 | 36,513 | CC BY 4.0 |
 | ESI− | GNPS | 2,077 | CC0 1.0 |
-| GC-EI | MassBank Europe, release 2026.03 | 392 | per record, free licenses only |
-| GC-EI | MS-DIAL public GC-MS library VS3 (Kovats RI) | 11,097 | CC BY-SA, per record |
-| GC-EI | MassBank of North America (MoNA), GC-MS | 234 | per record, free licenses only |
+| GC-EI | MassBank Europe, release 2026.03 | 1,504 | per record, free licenses only |
+| GC-EI | MS-DIAL public GC-MS library VS3 (Kovats RI) | 10,479 | CC BY-SA, per record |
+| MoNA LC-MS/MS | MassBank of North America (MoNA), both polarities | 17,242 | per record: CC0, CC BY, CC BY-SA |
 
-Totals: ESI+ 97,031 spectra (22.5 MB to download), ESI− 53,310 spectra (10.4 MB), GC-EI 11,723 spectra (2.9 MB).
+Totals: ESI+ 97,031 spectra (22.5 MB to download), ESI− 53,310 spectra (10.4 MB), GC-EI 11,983 spectra (3.0 MB), MoNA LC-MS/MS 17,242 spectra (2.5 MB). The GC-MS records of MoNA are read too, but none is left in GC-EI after the repeats are removed. Many MoNA LC-MS/MS spectra are also in ESI+ and ESI−.
 
 Sources and their release or version:
 
@@ -48,7 +48,7 @@ The same compound often appears in several sources. The builder leaves out:
 1. a spectrum that is identical to an earlier one (same compound, polarity, precursor and top peaks);
 2. a spectrum of the same compound ion and precursor whose entropy similarity to a kept spectrum is 0.9 or more (ESI packages).
 
-The source with more trust stays: lab standards first, then MassBank, MSnLib and GNPS. Repeats left out: 29,060 in ESI+, 10,276 in ESI−, 15,501 in GC-EI. Many are MassBank records of the same compound at several collision energies; mzLab keeps one of them, so the other energies are not in the package.
+The source with more trust stays: lab standards first, then MassBank, MSnLib and GNPS. Repeats left out: 29,060 in ESI+, 10,276 in ESI−, 16,638 in GC-EI, 21,718 in MoNA LC-MS/MS. Many are MassBank records of the same compound at several collision energies; mzLab keeps one of them, so the other energies are not in the package.
 
 A compound is identified by the first block of its InChIKey. If a record has only an InChI, mzLab computes this block from it. If a record has only a SMILES, it has no key and is matched by name.
 
@@ -60,9 +60,10 @@ Two checks protect the download. Each 4 MiB piece has a SHA-256 hash, and the fi
 
 | Library | Version | Download SHA-256 | Complete file |
 |---|---|---|---|
-| ESI+ | 2026.03+f15f755a | `cbb12f28…ea146e46814` | 64.5 MB |
-| ESI− | 2026.03+f86eeca2 | `49e4a16d…3a0c8ace` | 23.4 MB |
-| GC-EI | 2026.03+7dad1445 | `65176230…e20f99be` | 7.7 MB |
+| ESI+ | 2026.03+e9ec79d9 | `cbb12f28…ea146e46814` | 64.5 MB |
+| ESI− | 2026.03+18245060 | `49e4a16d…3a0c8ace` | 23.4 MB |
+| GC-EI | 2026.03+af11d7ff | `c2ff5916…56e6958d` | 8.0 MB |
+| MoNA LC-MS/MS | 2026.03+02f81141 | `a3f99dc3…b991d22bc` | 7.9 MB |
 
 Each package folder has a `LICENSE.txt` with the sources, the licenses and the note "converted and merged by mzLab". Each spectrum keeps its accession (MassBank `MSBNK-…`, GNPS `CCMSLIB…`) and its own license. The package as a whole is used under CC BY-SA 4.0, because it holds CC BY-SA records.
 
@@ -78,4 +79,4 @@ You need the mzLab source, Rust and Python.
 python tools/librerie_pacchetti.py --out OUT --extra CACHE
 ```
 
-The command downloads the pinned MassBank release (its SHA-256 is checked) and, into the folder CACHE, MSnLib, GNPS, MS-DIAL and MoNA, and filters them. Then it builds the three packages and writes `OUT/catalogo.json`. The CI of the site runs the same step at each release. `tools/library_build_audit.py` checks the license of every kept record. The version of each source is fixed in the tools, so a newer release of a source gives a new mzLab package only after a change in the repository.
+The command downloads the pinned MassBank release (its SHA-256 is checked) and, into the folder CACHE, MSnLib, GNPS, MS-DIAL and MoNA, and filters them. Then it builds the four packages and writes `OUT/catalogo.json`. The CI of the site runs the same step at each release. `tools/library_build_audit.py` checks the license of every kept record. The version of each source is fixed in the tools, so a newer release of a source gives a new mzLab package only after a change in the repository.

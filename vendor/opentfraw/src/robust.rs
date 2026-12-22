@@ -71,6 +71,9 @@ pub enum Warning {
     /// The Adler-32 of the head of the file (`head_checksum`) is not the one the header stores: the first 10 MiB were changed or cut after the file was written.
     /// The file is read as usual.
     HeaderChecksum { stored: u32, computed: u32 },
+    /// The run header does not fit the scan index, which is whole: the scan numbers, times and m/z range come from the index (`scans`), not from the
+    /// header (`declared` scans).
+    RunHeaderRebuilt { declared: u32, scans: u32 },
     /// A structure that is not needed to list and read the scans could not be read; the file opens without it.
     Skipped {
         stage: &'static str,
@@ -107,6 +110,9 @@ impl Warning {
             ),
             Self::HeaderChecksum { stored, computed } => format!(
                 "Header checksum: the file stores {stored:#010x}, its first 10 MiB give {computed:#010x}; the head of the file was changed or cut, the scans are read as usual"
+            ),
+            Self::RunHeaderRebuilt { declared, scans } => format!(
+                "Run header damaged: it declares {declared} scans and the scan index holds {scans}; the scan numbers, the times and the m/z range of the run come from the index"
             ),
             Self::Skipped {
                 stage,
@@ -227,6 +233,45 @@ pub fn ordered_prefix(index: &[ScanIndexEntry]) -> usize {
         last = e.start_time;
     }
     index.len()
+}
+
+/// The entries of the index that no run wrote: those with zero bytes over their m/z range or their offset while other scans have them (only the first record
+/// starts at 0), and the fewest whose removal leaves the times finite and never falling, so one time that is too high does not condemn the scans after it.
+/// A run may repeat a time.
+pub fn misplaced(index: &[ScanIndexEntry]) -> Vec<u32> {
+    let ranges = index.iter().any(|e| e.high_mz > 0.0);
+    let offsets = index.iter().any(|e| e.offset > 0);
+    let blank = |k: usize, e: &ScanIndexEntry| {
+        (ranges && e.high_mz == 0.0) || (offsets && k > 0 && e.offset == 0)
+    };
+    if ordered_prefix(index) == index.len() && !index.iter().enumerate().any(|(k, e)| blank(k, e)) {
+        return Vec::new();
+    }
+    // the longest run of times that never falls: `ends[n]` is the entry with the lowest time that closes a run of n + 1 entries
+    let mut ends: Vec<(f64, usize)> = Vec::new();
+    let mut before: Vec<Option<usize>> = vec![None; index.len()];
+    for (k, e) in index.iter().enumerate() {
+        // a time of zero after a scan with a time is a field of zero bytes, also when as many scans follow it as come before
+        let zeroed = e.start_time == 0.0 && ends.last().is_some_and(|&(t, _)| t > 0.0);
+        if blank(k, e) || zeroed || !(e.start_time.is_finite() && e.start_time >= 0.0) {
+            continue;
+        }
+        let n = ends.partition_point(|&(t, _)| t <= e.start_time);
+        before[k] = n.checked_sub(1).map(|p| ends[p].1);
+        match ends.get_mut(n) {
+            Some(end) => *end = (e.start_time, k),
+            None => ends.push((e.start_time, k)),
+        }
+    }
+    let mut sound = vec![false; index.len()];
+    let mut at = ends.last().map(|&(_, k)| k);
+    while let Some(k) = at {
+        sound[k] = true;
+        at = before[k];
+    }
+    (0..index.len() as u32)
+        .filter(|&k| !sound[k as usize])
+        .collect()
 }
 
 /// The checks that decide whether a guessed layout (`layout_for`) reads the scan index as the file wrote it: every time finite, not negative, rising and inside
@@ -373,6 +418,31 @@ mod tests {
         assert_eq!(ordered_prefix(&ix[..2]), 2);
         assert_eq!(ordered_prefix(&[entry(f64::NAN, 0, 1)]), 0);
         assert_eq!(ordered_prefix(&[]), 0);
+    }
+
+    #[test]
+    fn misplaced_names_the_blank_entries_and_the_fewest_that_break_the_order() {
+        let times = |t: &[f64]| -> Vec<ScanIndexEntry> {
+            t.iter()
+                .enumerate()
+                .map(|(k, &t)| entry(t, 10 * k as u64, 10))
+                .collect()
+        };
+        assert!(misplaced(&[]).is_empty());
+        // a repeated time and a first scan at time zero are sound
+        assert!(misplaced(&times(&[0.0, 0.1, 0.1, 0.2])).is_empty());
+        // zeros at the end, in the middle and one time that is too high
+        assert_eq!(misplaced(&times(&[0.1, 0.2, 0.0, 0.0])), vec![2, 3]);
+        assert_eq!(misplaced(&times(&[0.1, 0.2, 0.0, 0.3])), vec![2]);
+        assert_eq!(misplaced(&times(&[0.1, 9.0, 0.2, 0.3])), vec![1]);
+        assert_eq!(misplaced(&times(&[0.1, f64::NAN, -1.0, 0.3])), vec![1, 2]);
+        // zeros over the range or the offset leave the times in order, and no run wrote them
+        let mut ix = times(&[0.1, 0.2, 0.3, 0.4]);
+        ix.iter_mut().for_each(|e| e.high_mz = 500.0);
+        assert!(misplaced(&ix).is_empty());
+        ix[0].high_mz = 0.0;
+        ix[2].offset = 0;
+        assert_eq!(misplaced(&ix), vec![0, 2]);
     }
 
     #[test]

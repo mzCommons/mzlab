@@ -1,4 +1,4 @@
-//! BioTransformer by file exchange (`hypo::biot`): the input file written for the parent, the synthetic output file read as imported compounds with their
+//! BioTransformer by file exchange (`hypo::biot`): the SMILES line written for the parent, the synthetic output file read as imported compounds with their
 //! provenance, the rows left out logged with a reason, and `tp.generate` merging the list into the registry (same ion from two sources keeps both).
 
 use std::path::{Path, PathBuf};
@@ -15,15 +15,51 @@ fn output() -> Vec<u8> {
 }
 
 #[test]
-fn the_input_file_is_a_csv_with_the_smiles_of_the_parent() {
-    assert_eq!(export_input("", "CCO").unwrap(), "ID,SMILES\nparent,CCO\n");
-    assert_eq!(
-        export_input("a, \"b\"", "CCO").unwrap(),
-        "ID,SMILES\n\"a, \"\"b\"\"\",CCO\n"
-    );
-    for bad in ["", "  ", "C,C", "C\nC"] {
-        assert_eq!(export_input("p", bad).unwrap_err().key, "error.biot.smiles");
+fn the_input_is_the_smiles_of_the_parent_on_one_line() {
+    assert_eq!(export_input(" CCO ").unwrap(), "CCO\n");
+    for bad in ["", "  ", "C,C", "C\nC", "C C", "C\"C"] {
+        assert_eq!(export_input(bad).unwrap_err().key, "error.biot.smiles");
     }
+}
+
+/// The columns the tool writes (its public repository and a reader of its output), with invented compounds: no query row, no ID for an unnamed parent, one
+/// enzyme per line inside the quotes, a formula left empty.
+#[test]
+fn the_columns_of_the_tool_are_read_and_the_provenance_stays_on_one_line() {
+    let csv = std::fs::read(root().join("tests/dati/biotransformer_columns.csv")).unwrap();
+    let p = read_list(&csv).unwrap();
+    assert_eq!((p.rows, p.kept.len(), p.skipped.len()), (3, 3, 0));
+    let of = |k: usize| {
+        let c = &p.kept[k];
+        (
+            c.name.as_str(),
+            c.formula.as_str(),
+            c.mass,
+            c.provenance.as_str(),
+        )
+    };
+    assert_eq!(
+        of(0),
+        (
+            "BTM00001",
+            "C12H17ClN2O4S",
+            Some(320.0597),
+            "BioTransformer; reaction=Hydroxylation; enzyme=CYP3A4, CYP2C9, CYP2D6; biosystem=HUMAN"
+        )
+    );
+    assert_eq!(
+        of(1).3,
+        "BioTransformer; reaction=Dehydrogenation; enzyme=Unspecified enzyme; biosystem=ENVMICRO; precursor=BTM00001"
+    );
+    assert_eq!(
+        of(2),
+        (
+            "BTM00003",
+            "",
+            Some(127.0189),
+            "BioTransformer; reaction=Hydrolysis; biosystem=GUTMICRO"
+        )
+    );
 }
 
 #[test]

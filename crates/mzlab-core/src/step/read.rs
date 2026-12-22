@@ -1,5 +1,5 @@
 //! Reads `step/1` descriptors back from their JSON (the registry the Flow page already holds), keeping what the plan check, the canonical parameters and the
-//! scheduler use: ports, parameters, algorithms, presets, where a step runs. Texts for people (titles, docs, references) are left empty. Used by `flow::sched_route`.
+//! scheduler use: ports, parameters, algorithms, presets, where a step runs. Texts for people (titles, docs, references) are left empty, except a preset's evidence and a parameter's unit, which the plan compiler of `flow auto` writes into its decision log. Used by `flow::sched_route`.
 
 use super::{
     Algorithm, DataType, Facets, Kind, Param, Port, Preset, RunsIn, Status, Step, WrittenIf,
@@ -120,6 +120,7 @@ fn params(v: Option<&Value>) -> Vec<Param> {
             out.default = p.get("default").cloned();
             out.min = p.get("minimum").and_then(Value::f64);
             out.max = p.get("maximum").and_then(Value::f64);
+            out.unit = text(p, "x-unit");
             out.estimate = flag(p, "x-estimate");
             out.noresult = flag(p, "x-noresult");
             out.list = ["transformations", "adducts"]
@@ -156,7 +157,7 @@ fn preset((id, p): &(String, Value)) -> Preset {
             .iter()
             .map(|(k, v)| (leak(k), v.clone()))
             .collect(),
-        evidence: "",
+        evidence: text(p, "evidence").unwrap_or(""),
         algorithm: text(p, "algorithm"),
     }
 }

@@ -14,8 +14,8 @@ another version), `only_here`, `only_there`. Nothing is downloaded or changed: u
 usage: mzlab-cli lib manifest FILE... [--pol pos|neg] [--against LIST.json] [--out PATH]
 
   FILE...         .mzlib, .msp, .mgf or other library files (a text library has no source or version, only its fingerprint)
-  --pol MODE      only the libraries a Flow match searches in that ion mode (pos or neg; not GC-EI), in name order, at most 16: the list `spectra.match` and `table.match` use for
-                  the installed libraries. An empty list is the answer: no library; nothing is downloaded
+  --pol MODE      only the libraries a Flow match searches in that ion mode (pos or neg; not GC-EI), in the order of the file names, at most 16 (the others
+                  are named in `left_out`): the list `spectra.match` and `table.match` use for the installed libraries. An empty list is the answer: no library; nothing is downloaded
   --against FILE  a lib-manifest/1 document from another machine
 exit codes: 0 answered, 2 usage, 4 a file is missing, not readable or not a lib-manifest/1 document, 6 --out not writable";
 

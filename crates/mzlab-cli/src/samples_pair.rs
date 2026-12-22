@@ -32,13 +32,10 @@ fn series(files: &[String], table: Option<&str>) -> Result<Vec<String>, Outcome>
         };
         return Ok(files.iter().map(name).collect());
     };
-    let bytes = std::fs::read(t).map_err(|_| missing(t))?;
+    let bytes =
+        std::fs::read(t).map_err(|e| Outcome::fail_error(&crate::error_text::unread(t, &e)))?;
     mzlab_feat::store::table_names(&mut mzlab_feat::store::Slice(&bytes), bytes.len() as u64)
         .map_err(|e| Outcome::fail_error(&e))
-}
-
-fn missing(path: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
 }
 
 /// `sample import` and `sample pair`: the two routes that lay a table or a pairing over the samples (one arm of the dispatch of `samples_cmd`).
@@ -74,7 +71,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
             return crate::samples_import::engine(&Error::new("error.badSamples"))
         }
-        Err(_) => return missing(samples),
+        Err(e) => return Outcome::fail_error(&crate::error_text::unread(samples, &e)),
     };
     let names = match series(files, table) {
         Ok(n) => n,

@@ -21,10 +21,12 @@ The padlock in the spectrum locks the intensity axis while you scroll, so the sa
 | Option | What it does |
 |---|---|
 | Smoothing | changes the drawing only; areas are always computed on the raw signal |
-| Stacked | one row per file instead of overlaid traces |
+| Overlaid, stacked, cascaded | all traces on one baseline, one row per file, or each trace shifted from the one before |
 | Peaks | labels with the RT of each peak (where peaks are, not what they are) |
 | Log scale | shows weak signals next to strong ones |
-| Correction | none, subtract a blank file, or subtract the average of a stretch without peaks |
+| Correction | none, subtract a blank file, subtract the average of a stretch without peaks, automatic background, or a polynomial fitted under the peaks |
+
+"Amplify region…" in the right-click menu draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
 
 ## Zoom
 

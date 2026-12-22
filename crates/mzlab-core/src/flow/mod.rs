@@ -2,6 +2,13 @@
 //! instance to its canonical parameters (`canon`), order it (`order`), run it through a `Runner` and write the `prov/1` record (`run`, `prov`).
 //! Pure Rust with no I/O and no clock: the caller owns files and time (`crates/mzlab-cli/examples/flow.rs`), the same code runs in the engine and natively.
 
+pub mod auto;
+mod auto_facts;
+mod auto_json;
+mod auto_plan;
+pub mod auto_tp;
+pub mod batch;
+mod batch_json;
 mod canon;
 mod check;
 mod check_format;
@@ -25,6 +32,9 @@ mod sched_route;
 pub mod states;
 mod write;
 
+pub use auto_facts::facts_of_info;
+pub use auto_json::auto_json;
+pub use batch_json::Room;
 pub use canon::{cache_key, canonical, value_text, Resolved};
 pub use check::{check, conversion_path, Platform, Problem};
 pub use command::{command, route as command_route};

@@ -15,6 +15,7 @@
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
   const fail = (/** @type {string} */ key, /** @type {any} */ params = {}) => Object.assign(new Error(key), { key, params });
+  const hexOf = async (/** @type {BufferSource} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
   /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
   const asError = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return j && j.error_key ? fail(j.error_key, j.params || {}) : e; };
   /** the memory a step that reads whole mzML files works in, and the hold of a refusal of the read that fits in the high budget (flow-live-jobs.js) @param {any} x @param {any} spec */
@@ -48,7 +49,7 @@
   };
 
   /** a library file of a match step as bytes: a text kept in the plan (S.samplesJson), or an installed `.mzlib` the plan names as `installed:ID` (its bytes come from the library worker when the step runs,
-   * never into the plan); `key` identifies the content for the cache. Null when the browser does not have it @param {any} x @param {any} inst @param {number} k @returns {Promise<{ name: string, bytes: Uint8Array, key: string } | null>} */
+   * never into the plan, and must have the SHA-256 the plan states, as in `flow run`); `key` identifies the content for the cache. Null when the browser does not have it @param {any} x @param {any} inst @param {number} k @returns {Promise<{ name: string, bytes: Uint8Array, key: string } | null>} */
   const libOf = async (x, inst, k) => {
     const ref = String(F.refs(inst, "library")[k] || "");
     if (!ref.startsWith("file:")) { const t = await textOf(x, await kit().getPool(), inst, "library", k); return t ? { name: t.name, bytes: enc(t.text), key: await J().sha(t.text) } : null; }
@@ -56,7 +57,10 @@
     if (typeof v !== "string") return null;
     if (!v.startsWith("installed:")) return { name: n, bytes: enc(v), key: await J().sha(v) };
     const LIB = /** @type {any} */ (G).LIB; if (!LIB) return null;
-    try { const r = await LIB.call("flow", { what: "bytes", id: v.slice(10) }); return { name: n, bytes: new Uint8Array(r.bytes), key: (input && input.sha256) || v } } catch (_) { return null; }
+    let bytes; try { bytes = (await LIB.call("flow", { what: "bytes", id: v.slice(10) })).bytes; } catch (_) { throw fail("err.flow.library.missing", { input: n }); }
+    const sha = await hexOf(bytes);
+    if (input && input.sha256 && input.sha256 !== sha) throw fail("err.flow.library.changed", { input: n });
+    return { name: n, bytes: new Uint8Array(bytes), key: sha };
   };
   /** the libraries of a match step, all or none @param {any} x @param {any} inst */
   const libsOf = async (x, inst) => { const out = []; for (let k = 0; k < F.refs(inst, "library").length; k++) { const l = await libOf(x, inst, k); if (!l) return null; out.push(l); } return out.length ? out : null; };
@@ -145,7 +149,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
     return J().detached(x, spec, inst, async () => {
-      const table = await p.fs.read(J().DIR + alKey + ".mzfeat"), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
+      const table = await p.fs.read(J().DIR + alKey + ".mzfeat"), hex = await hexOf(table);
       let mgf, text;
       try {
         mgf = await p.ident("table", "table_match_rows", { table, samples, params, sha: hex, paths: up.map((/** @type {any} */ u) => u.path) });
@@ -232,16 +236,18 @@
   F.installedSet = async (S, inst, step, pol) => {
     const LIB = G.LIB, port = F.ports(step.in).find((/** @type {any} */ p) => p.name === "library"); if (!LIB || !port) return { none: true };
     const doc = JSON.parse((await LIB.call("flow", { what: "libs", pol })).text);
-    const old = F.refs(inst, "library").filter((/** @type {string} */ r) => r.startsWith("file:") && S.samplesJson && String(S.samplesJson[r.slice(5)] || "").startsWith("installed:"));
-    for (const r of old) { F.removeInput(S.plan, r.slice(5)); delete S.samplesJson[r.slice(5)]; }
-    if (doc.none) { F.setPort(inst, port, F.refs(inst, "library").filter((/** @type {string} */ r) => !old.includes(r))); return doc; }
-    S.samplesJson = S.samplesJson || {};
-    const refs = F.refs(inst, "library").filter((/** @type {string} */ r) => !old.includes(r));
+    const held = S.samplesJson = S.samplesJson || {}, own = (/** @type {string} */ r) => r.startsWith("file:") && String(held[r.slice(5)] || "").startsWith("installed:");
+    const was = F.refs(inst, "library"), refs = was.filter((/** @type {string} */ r) => !own(r));
+    // the earlier set leaves this step; an input goes with it only when no other step reads it
+    F.setPort(inst, port, refs);
+    for (const r of was.filter(own)) if (!S.plan.steps.some((/** @type {any} */ s) => Object.keys(s.in || {}).some(p => F.refs(s, p).includes(r)))) { F.removeInput(S.plan, r.slice(5)); delete held[r.slice(5)]; }
     for (const l of doc.libraries) {
-      const name = l.name.endsWith(".mzlib") ? l.name : l.name + ".mzlib";
-      let input = S.plan.inputs.find((/** @type {any} */ f) => f.name === name);
+      const at = (/** @type {string} */ n) => S.plan.inputs.find((/** @type {any} */ f) => f.name === n), mine = "installed:" + l.id;
+      // a file of the user, or another library, that has this name keeps it: the library takes the next free one
+      let name = l.name; for (let k = 2; at(name) && held[name] !== mine; k++) name = l.name.replace(/\.mzlib$/i, ` (${k}).mzlib`);
+      let input = at(name);
       if (!input) { input = { name, sha256: "", type: port.type }; S.plan.inputs.push(input); }
-      input.sha256 = l.sha256; S.samplesJson[name] = "installed:" + l.id; refs.push("file:" + name);
+      input.sha256 = l.sha256; held[name] = mine; refs.push("file:" + name);
     }
     F.setPort(inst, port, refs);
     return doc;
@@ -251,22 +257,31 @@
   F.extraResults.push((/** @type {any} */ S, /** @type {any} */ node) => {
     const insts = (node.ids || []).map((/** @type {string} */ id) => F.instanceOf(S.plan, id)).filter((/** @type {any} */ i) => i && ["spectra.match", "table.match"].includes(base(i)));
     if (!insts.length) return null;
-    const { el } = F, say = el("p", { class: "fl-note", role: "status" }), refs = insts.flatMap((/** @type {any} */ i) => F.refs(i, "library")).filter((/** @type {string} */ r) => r.startsWith("file:"));
+    // the panel is drawn again when the plan changes: the message and the focus go to its new copy (`tell`), and a later drawing of it still says what was chosen
+    const { el } = F, first = insts[0].id, say = el("p", { class: "fl-note", role: "status", "data-libsay": first, text: S.libSay && S.libSay.id === first ? S.libSay.text : "" }), refs = insts.flatMap((/** @type {any} */ i) => F.refs(i, "library")).filter((/** @type {string} */ r) => r.startsWith("file:"));
     const pick = /** @type {HTMLInputElement} */ (el("input", { type: "file", hidden: true, accept: ".msp,.mgf,.json,.txt", "aria-label": "Choose a spectral library file", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       const text = await f.text(), input = S.plan.inputs.find((/** @type {any} */ i) => "file:" + i.name === refs[0]);
       if (!input) return;
       S.samplesJson = S.samplesJson || {}; S.samplesJson[input.name] = text;
-      input.sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc(text)))].map(b => b.toString(16).padStart(2, "0")).join("");
-      say.textContent = `${f.name}: ${text.length} characters kept as ${input.name}.`;
+      input.sha256 = await hexOf(enc(text));
       if (S.redraw) S.redraw();
+      tell(`${f.name}: ${text.length} characters kept as ${input.name}.`);
     } }));
-    const installed = (/** @type {string} */ pol, /** @type {string} */ label) => F.btn("import", `Use installed libraries (${label})`, async () => {
+    const tell = (/** @type {string} */ text) => { S.libSay = { id: first, text }; (document.querySelector(`[data-libsay="${CSS.escape(first)}"]`) || say).textContent = text; };
+    const installed = (/** @type {string} */ pol, /** @type {string} */ label) => F.btn("import", `Use installed libraries (${label})`, async (/** @type {any} */ e) => {
+      const b = e.currentTarget, name = b.title; if (b.getAttribute("aria-busy")) return;
+      b.setAttribute("aria-busy", "true"); tell("Reading the installed libraries…");
       try {
-        const inst = insts[0], doc = await F.installedSet(S, inst, F.stepOf(S.reg, inst), pol);
-        say.textContent = doc.none ? "No library is installed for this ion mode. Open Libraries to download one: nothing is downloaded here." : `${doc.libraries.length} installed librar${doc.libraries.length === 1 ? "y" : "ies"} named in the plan, with version and SHA-256: ${doc.libraries.map((/** @type {any} */ l) => l.name + (l.version ? " " + l.version : "")).join(", ")}.`;
-        if (S.redraw) S.redraw();
-      } catch (e) { say.textContent = "The installed libraries could not be read: " + String((e && e.message) || e); }
+        const inst = insts[0], before = JSON.stringify(S.plan), doc = await F.installedSet(S, inst, F.stepOf(S.reg, inst), pol);
+        const text = doc.none ? "No library is installed for this ion mode. Open Libraries to download one: nothing is downloaded here." : `${doc.libraries.length} installed librar${doc.libraries.length === 1 ? "y" : "ies"} named in the plan, with version and SHA-256: ${doc.libraries.map((/** @type {any} */ l) => l.name + (l.version ? " " + l.version : "")).join(", ")}.${doc.left_out ? ` A match searches at most ${doc.libraries.length}, left out: ${doc.left_out.join(", ")}.` : ""}`;
+        if (JSON.stringify(S.plan) !== before) {      // the wiring changed: checked again and kept for Undo, not only drawn
+          const held = document.activeElement === b || document.activeElement === document.body; S.libSay = null; S.refresh(null);
+          const again = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".fl-results button")]).find(x => x.title === name);
+          if (held && again) again.focus({ preventScroll: true });
+        }
+        tell(text);
+      } catch (err) { const x = /** @type {any} */ (err); tell("The installed libraries could not be read: " + String((x && x.message) || x)); } finally { b.removeAttribute("aria-busy"); }
     }, `Installed libraries (${label})`);
     return el("div", { class: "fl-results" }, pick, refs.length ? F.btn("import", "Choose library file", () => pick.click(), "Library file…") : "", installed("pos", "ESI+"), installed("neg", "ESI−"), say);
   });

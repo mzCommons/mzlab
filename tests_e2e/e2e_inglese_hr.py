@@ -41,7 +41,7 @@ try:
         step("bench toolbar and cells", bench)
         def info_tabs():
             labs = pg.evaluate("[...document.querySelectorAll('#stbar button.tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.getAttribute('aria-label'))")
-            for w in ("Scan: Header of the scan", "Formulas: Elemental composition", "MS² search with the libraries"): assert w in labs, (w, labs)
+            for w in ("Scan: Header of the scan", "Formulas: Elemental composition", "Spectrum search with the libraries"): assert w in labs, (w, labs)
             for t in ("hdr", "lst", "cmp", "iso", "idn"):
                 pg.evaluate(f"BARRA.setTab('{t}')"); pg.wait_for_timeout(1000)
                 it = italian(pg); assert not it, (t, it)
