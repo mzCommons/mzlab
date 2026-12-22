@@ -20,7 +20,8 @@ fn mode_name(m: Mode) -> &'static str {
 }
 
 impl WatersReader {
-    /// The spectra: every scan with points of a scanning function (the lock mass included, marked in its filter), in the order of time.
+    /// The spectra: every scan of a scanning function (the lock mass included, marked in its filter), in the order of time. One written with no points
+    /// is an empty spectrum with its time and precursor, as msconvert writes it: without it the cycle would look shorter than it was.
     pub(super) fn build_index(&mut self) {
         let mut v: Vec<(f32, usize, usize)> = Vec::new();
         for (i, f) in self.funs.iter().enumerate() {
@@ -31,7 +32,7 @@ impl WatersReader {
                 f.righe
                     .iter()
                     .enumerate()
-                    .filter(|(_, r)| r.count > 0)
+                    .filter(|(_, r)| r.acquired())
                     .map(|(k, r)| (r.rt, i, k)),
             );
         }
