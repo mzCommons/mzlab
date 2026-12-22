@@ -789,6 +789,7 @@
   },
   "SWEEP-NO-PUSH-RUNS": {
     "branch": "claude/sweep-dispatch",
+    "checkout": "0cd9f0cea0024b73babae55b51531d0c",
     "created": 1797951097,
     "expires": 1797961897,
     "lease": 10800,
