@@ -127,7 +127,7 @@ mod tests {
         };
         let mut all = vec![Experiment::default(); 2];
         activation(&mut all, &Some(method));
-        assert_eq!(all[0].range, Some([110.0, 640.5]));
-        assert_eq!(all[1].range, None);
+        let ranges: Vec<_> = all.iter().map(|e| e.range).collect();
+        assert_eq!(ranges, [Some([110.0, 640.5]), None]);
     }
 }
