@@ -31,10 +31,10 @@ export function snapshotPanel({ cv, anns, _a }, fields = {}) {
   const { details, legend, annotation, file, sample } = fields;
   const g = surface(cv.width, cv.height);
   g.drawImage(cv, 0, 0);
-  const css = getComputedStyle(document.documentElement);
+  const css = getComputedStyle(document.documentElement), color = (/** @type {string} */ name) => typeof ecss === "function" ? ecss(name) : css.getPropertyValue(name);          // ecss: the light palette while a panel is drawn for a file
   const captions = Object.freeze({ details, legend, annotation, file, sample });
   return Object.freeze({
-    fields: captions, keys: fields.keys?.map(key => Object.freeze({...key})), ink: css.getPropertyValue("--ink"), paper: css.getPropertyValue("--panel"),
+    fields: captions, keys: fields.keys?.map(key => Object.freeze({...key})), ink: color("--ink"), paper: color("--panel"),
     ratio: Math.max(1, cv.width / (cv.clientWidth || cv.width)),
     width: cv.width, height: cv.height,
     paint(/** @type {CanvasRenderingContext2D} */ target, /** @type {number} */ y) { target.drawImage(g.canvas, 0, y); },
