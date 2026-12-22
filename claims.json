@@ -77,6 +77,24 @@
     ],
     "seen": 1797966518
   },
+  "COPY-NO-HASH-WAIT": {
+    "branch": "claude/project-thread-bjasx3",
+    "created": 1797968598,
+    "expires": 1797982998,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/measurements-speed-site.md",
+      "docs/agenti/native-reading.md",
+      "docs/agenti/optimizations-tried.md",
+      "mzlab/web/impronta.js",
+      "mzlab/web/rust-nativo.js",
+      "mzlab/web/rust-worker.js",
+      "tests/hash_beside_node.mjs",
+      "tests/test_carica_worker.py"
+    ],
+    "seen": 1797968598
+  },
   "DIA-LIB-PRECURSOR": {
     "branch": "codex/dia-lib-precursor",
     "checkout": "6c7dfabcdd8742f981659e4bea08fafb",
