@@ -31,11 +31,13 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             one = pg.evaluate("[...document.querySelectorAll('#uipset .opts')].map(g => new Set([...g.children].map(c => c.offsetLeft)).size)")
             assert one[:4] == [3, 3, 3, 4], ("columns with the default font", one)
-            for v in ("dyslexic", "xl"): pg.evaluate("v => document.querySelector(`#uipset input[value=${v}]`).click()", v)
-            pg.evaluate("document.fonts.ready"); frames(pg, 6)
-            out = pg.evaluate("(() => { const R = document.querySelector('#uipset').getBoundingClientRect().right; return [...document.querySelectorAll('#uipset .opt')].filter(o => o.getBoundingClientRect().right > R).map(o => o.textContent.trim()); })()")
-            assert not out, ("cut off", out)
-        step("settings: no choice is cut off with OpenDyslexic and Extra large", settings)
+            cut = """(() => { const R = document.querySelector('#uipset').getBoundingClientRect().right; return [...document.querySelectorAll('#uipset .opts')].flatMap(g => [...g.children]).filter(o => { const b = o.getBoundingClientRect(); return b.right > R || [...o.children].some(k => k.tagName !== 'INPUT' && k.getBoundingClientRect().right > b.right); }).map(o => o.textContent.trim()); })()"""
+            pick = "([n, v]) => [...document.querySelectorAll(`#uipset input[name=${n}]`)].find(i => i.value === v).click()"
+            for f in ("", "atkinson", "dyslexic"):
+                for s in ("sm", "", "lg", "xl"):
+                    pg.evaluate(pick, ["uip-font", f]); pg.evaluate(pick, ["uip-size", s]); pg.evaluate("document.fonts.ready.then(() => 0)"); frames(pg, 6)
+                    out = pg.evaluate(cut); assert not out, ("cut off", f, s, out)
+        step("settings: no choice is cut off, whatever the font and the text size", settings)
         step("no page error", lambda: (_ for _ in ()).throw(AssertionError(r.errs[:3])) if [e for e in r.errs if e[0] == "pageerror"] else None)
 finally: r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " - " + s))
