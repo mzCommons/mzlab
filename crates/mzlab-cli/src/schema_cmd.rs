@@ -79,6 +79,7 @@ embed!(
     "flowlive-1.json",
     "flowrun-1.json",
     "folder-1.json",
+    "frag-atoms-1.json",
     "fragrules-1.json",
     "grafico-1.json",
     "groups-1.json",
