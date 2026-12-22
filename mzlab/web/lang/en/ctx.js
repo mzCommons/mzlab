@@ -137,6 +137,7 @@ I18N.add("en", {
   "ctx.spec.noCont.aria": "Remove peaks compatible with contaminant list from view",
   "ctx.chrom.grad": "Show gradient (%B)",
   "ctx.chrom.grad.aria": "Show or hide gradient (%B) over chromatogram, axis on right",
+  "ctx.chrom.channel": "Channel on right axis",
   "ctx.chrom.press": "Show pressure",
   "ctx.chrom.press.aria": "Show or hide pump pressure over chromatogram, axis on right",
   "ctx.mrm.twc": "TWC",
