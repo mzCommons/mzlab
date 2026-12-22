@@ -3,7 +3,7 @@
 use crate::input::{facts_list, options, registry};
 use crate::js_err;
 use mzlab_core::error::Result;
-use mzlab_core::flow::auto::{Group, Skipped};
+use mzlab_core::flow::auto::Skipped;
 use mzlab_core::flow::batch::{Batch, Lost, Pass, Problem};
 use mzlab_core::flow::{plan_json, Mem, Room};
 use mzlab_core::json::{parse, Out, Value};
@@ -23,7 +23,7 @@ fn unread(json: &str) -> Result<Vec<Skipped>> {
 }
 
 /// `{"errors":[{"instance","file"|null,"error_key","params"?}],"undone":[{"instance","error_key"}],"stopped","align":{"mb","via"}|null}`, the errors in the order of the plan.
-fn pass_of(g: &Group, json: &str) -> Result<Pass> {
+fn pass_of(b: &Batch, k: usize, json: &str) -> Result<Pass> {
     let v = parse(json.as_bytes())?;
     let mut p = Pass {
         stopped: v.get("stopped").and_then(Value::bool).unwrap_or(false),
@@ -42,7 +42,7 @@ fn pass_of(g: &Group, json: &str) -> Result<Pass> {
                 error_key,
                 params: params.iter().map(|(n, v)| (n.clone(), value(v))).collect(),
             };
-            p.failed(g, problem);
+            p.failed(b.extra(k, &problem.instance), problem);
         } else {
             p.lost.push(Lost {
                 file,
@@ -121,6 +121,17 @@ impl FlowBatch {
         o.0
     }
 
+    /// Group `k` runs the plan of the user (`mzflow/2`) as it is, with their sample list (`samples/1`) or, without one, the list of the group: `flow batch --plan`.
+    pub fn use_plan(
+        &mut self,
+        k: usize,
+        plan_json: &str,
+        samples: Option<String>,
+    ) -> std::result::Result<(), JsValue> {
+        let plan = mzlab_core::flow::parse(plan_json.as_bytes()).map_err(js_err)?;
+        self.b.use_plan(k, plan, samples).map_err(js_err)
+    }
+
     /// Starts group `k`: false when its plan fails the check (nothing to run).
     pub fn begin(&mut self, k: usize) -> bool {
         k < self.groups() && self.b.begin(k)
@@ -135,10 +146,10 @@ impl FlowBatch {
 
     /// What a run of group `k` left (`pass_of`). True: the files that are left have to run again.
     pub fn report(&mut self, k: usize, pass_json: &str) -> std::result::Result<bool, JsValue> {
-        let Some(g) = self.b.now(k) else {
+        if k >= self.groups() {
             return Ok(false);
-        };
-        let pass = pass_of(g, pass_json).map_err(js_err)?;
+        }
+        let pass = pass_of(&self.b, k, pass_json).map_err(js_err)?;
         Ok(self.b.report(k, pass))
     }
 

@@ -5,6 +5,9 @@ use super::batch::{Batch, Walk};
 use super::{canonical, Instance};
 use crate::json::Out;
 
+/// The steps that write the table of a group, the last one of the plan.
+pub(super) const TABLE: [&str; 3] = ["features.gapfill", "features.align", "features.mrm"];
+
 /// The memory a run works in: the budget of one job in MB and how many run at once.
 #[derive(Debug, Clone, Copy)]
 pub struct Room {
@@ -111,6 +114,9 @@ impl Batch {
         if let Some(t) = &g.tp {
             group_tp(o, t);
         }
+        if w.own.is_some() {
+            o.raw(",\"own_plan\":true");
+        }
         o.raw(",\"state\":").str(w.state).raw(",\"files\":[");
         for (i, f) in rows.iter().enumerate() {
             sep(o, i);
@@ -142,10 +148,7 @@ impl Batch {
 
     fn table_json(&self, o: &mut Out, k: usize, rows: &[FileRow], exists: &dyn Fn(&str) -> bool) {
         let there = |steps: &[&str], ext| self.path_of(k, steps, ext).filter(|p| exists(p));
-        let table = there(
-            &["features.gapfill", "features.align", "features.mrm"],
-            "mzfeat",
-        );
+        let table = there(&TABLE, "mzfeat");
         o.raw(",\"table\":");
         let Some(t) = table.filter(|_| table_done(&self.walks[k])) else {
             o.raw("null");
