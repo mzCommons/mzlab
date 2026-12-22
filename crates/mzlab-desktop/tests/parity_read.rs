@@ -82,6 +82,14 @@ fn bodies() -> Vec<(&'static str, String)> {
         .chain(GRAMMAR_TEXTS.iter())
         .map(|t| ("lr_read", json!({"text": t, "hr": true}).to_string()))
         .collect();
+    v.extend(contexts());
+    v.extend(filters());
+    v
+}
+
+/// Texts whose reading depends on the context of the request.
+fn contexts() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
     for (t, extra) in [
         ("305.12", json!({"want": ["mz"]})),
         ("C6H12O6", json!({"want": ["mz"]})),
@@ -97,7 +105,6 @@ fn bodies() -> Vec<(&'static str, String)> {
             .extend(extra.as_object().unwrap().clone());
         v.push(("lr_read", r.to_string()));
     }
-    v.extend(filters());
     v
 }
 
