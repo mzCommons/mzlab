@@ -420,7 +420,11 @@ pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
 }
 
 /// The choices of the spectrum from the keys `ms2_spectrum` (`best`, `consensus`) and `ms2_background` of the view spec, and the files with the role blank.
-pub(super) fn ms2_options(spec: &str, kind: &str, samples: &[Sample]) -> (ms2spec::SpecOpts, Vec<usize>) {
+pub(super) fn ms2_options(
+    spec: &str,
+    kind: &str,
+    samples: &[Sample],
+) -> (ms2spec::SpecOpts, Vec<usize>) {
     let v = mzlab_core::json::parse(spec.as_bytes()).ok();
     let get = |k: &str| v.as_ref().and_then(|v| v.get(k));
     let opts = ms2spec::SpecOpts {
