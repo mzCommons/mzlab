@@ -43,7 +43,7 @@ function areaOf(/** @type {any} */ f, /** @type {ReturnType<typeof question>} */
 const W = 132, H = 26, PAD = 5;
 /** The curve: a disc for a sample, an open square for a blank, a cross where there is no value; the line stops at a missing value. */
 export function sparkSvg(/** @type {Point[]} */ pts, /** @type {string} */ label) {
-  const top = Math.max(0, ...pts.map(p => p.area || 0)) || 1, w = Math.min(320, Math.max(W, pts.length * 9)), step = pts.length > 1 ? (w - 2 * PAD) / (pts.length - 1) : 0;
+  const top = pts.reduce((m, p) => Math.max(m, p.area || 0), 0) || 1, w = Math.min(320, Math.max(W, pts.length * 9)), step = pts.length > 1 ? (w - 2 * PAD) / (pts.length - 1) : 0;
   const X = (/** @type {number} */ i) => (PAD + i * step).toFixed(1), Y = (/** @type {number} */ v) => (H - PAD - v / top * (H - 2 * PAD)).toFixed(1);
   let path = "", pen = false;
   pts.forEach((p, i) => { if (p.area == null) { pen = false; return; } path += `${pen ? "L" : "M"}${X(i)} ${Y(p.area)}`; pen = true; });
