@@ -326,28 +326,6 @@
     ],
     "seen": 1797964126
   },
-  "OPFS-OVERWRITE-SAFE": {
-    "branch": "claude/opfs-overwrite-safe",
-    "checkout": "c02c6bb1836c47f191d78bda49700b07",
-    "created": 1797963989,
-    "expires": 1797974789,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/compat-safari.md",
-      "docs/agenti/data-loading.md",
-      "mzlab/web/archivio.js",
-      "mzlab/web/history.js",
-      "mzlab/web/libreria-cartella.js",
-      "mzlab/web/rust-pack.js",
-      "tests/history_node.js",
-      "tests/pack_opfs_node.mjs",
-      "tests/test_archivio.py",
-      "tests/test_libreria_cartella.py",
-      "tests/test_parita_pack.py"
-    ],
-    "seen": 1797963989
-  },
   "QUANT-RATIO-VERDICT": {
     "branch": "codex/quant-ratio-verdict",
     "checkout": "5331b5c8801f47b7864f3e7920e55906",
