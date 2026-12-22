@@ -5,6 +5,7 @@
 //! `error` and `not processed` are in `STATES` for the run record that will carry them; the table itself never holds them.
 
 pub mod decide;
+mod from_annot;
 pub mod keys;
 mod route;
 
@@ -93,6 +94,27 @@ pub(crate) fn evidence_of(t: &Aligned, r: usize, who: &Ident) -> String {
     sha256_hex(text.as_bytes())[..20].to_string()
 }
 
+/// The adduct of a row and its polarity: the identification step says the polarity; without it the charge of the adduct does.
+fn adduct_and_polarity<'a>(
+    t: &Aligned,
+    r: usize,
+    who: &'a Ident,
+) -> (Option<&'static str>, &'a str) {
+    let adduct = t
+        .ident
+        .ion
+        .get(r)
+        .copied()
+        .filter(|&i| i > 0)
+        .map(|i| adduct_names()[usize::from(i) - 1]);
+    let pol = match (who.polarity.as_str(), adduct) {
+        ("", Some(a)) if a.ends_with('+') => "positive",
+        ("", Some(a)) if a.ends_with('-') => "negative",
+        (p, _) => p,
+    };
+    (adduct, pol)
+}
+
 /// The best MS2 of a row: its file and purity, or `null`.
 fn ms2_of(t: &Aligned, r: usize, o: &mut Out) {
     match t
@@ -135,7 +157,7 @@ impl Views<'_> {
 
     /// The Overview: one entry per row.
     fn overview(&self, o: &mut Out) {
-        let (t, names) = (self.t, adduct_names());
+        let t = self.t;
         for r in 0..t.len() {
             let who = self.ident_of(r);
             let (d, ta, fi) = t.state_counts(r);
@@ -170,15 +192,16 @@ impl Views<'_> {
             if let Some(q3) = t.q3.get(r) {
                 o.raw(",\"q3\":").num(*q3);
             }
+            let (adduct, pol) = adduct_and_polarity(t, r, &who);
             o.raw(",\"rt\":").num(t.rt[r]).raw(",\"polarity\":");
-            if who.polarity.is_empty() {
+            if pol.is_empty() {
                 o.raw("null")
             } else {
-                o.str(&who.polarity)
+                o.str(pol)
             };
             o.raw(",\"adduct\":");
-            match t.ident.ion.get(r).copied().filter(|&i| i > 0) {
-                Some(i) => o.str(names[usize::from(i) - 1]),
+            match adduct {
+                Some(a) => o.str(a),
                 None => o.raw("null"),
             };
             o.raw(",\"area\":");
