@@ -372,44 +372,35 @@ function fsInert(on, closing) {
   });
   if (!on && !closing) document.documentElement.classList.remove("fs-on"); else if (on) document.documentElement.classList.add("fs-on");
 }
-// copy of a plot on a white background (for PNG files and the report: a transparent PNG looks black in some viewers)
-function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, caption = "") {
-  const sc = cv.width / Math.max(cv.clientWidth, 1), top = caption ? Math.round(30 * sc) : 0;
+const imageStrip = async () => (await import("./panel-image.js")).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
+// copy of a plot on a white background (a transparent PNG looks black in some viewers), under the strip of panel-image.js
+function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: number, paint: (g: CanvasRenderingContext2D) => void }} */ strip) {
+  const sc = cv.width / Math.max(cv.clientWidth, 1), top = Math.round(strip.height * sc);
   const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height + top;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, top);
-  if (caption) { g.fillStyle = "#222"; g.font = `${Math.round(12 * sc)}px system-ui`; g.textBaseline = "middle"; g.fillText(caption, Math.round(14 * sc), top / 2); }
+  g.scale(sc, sc); strip.paint(g);
   return c;
 }
-// line written on the saved image of a mass spectrum: file, MS level, retention time and number of scans
-function specCaption(/** @type {Pannello} */ p) {
-  const parts = [...p.leg.children, ...(p.leg2 ? p.leg2.children : [])].map(x => x.textContent.trim()).filter(Boolean);
-  const fn = p._a && p._a.data ? [...new Set(p._a.data.map((/** @type {Bag} */ x) => x.f.label))].join(", ") : (E.files[/** @type {number} */ (p.k)]?.label || "");
-  return (p.all || !fn ? "" : fn + " · ") + parts.slice(0, 1).join("") + (parts.length > 1 ? " · " + parts.slice(1).join(", ") : "");
+/** Where a spectrum comes from: MS level, precursor, time and scan, each once. @param {Pannello} p @returns {string[]} */
+function specCaption(p) {
+  const d = p._a?.data || [], out = [I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) })];
+  if (p.level > 1 && p.prec != null && p.prec !== "") out.push(I18N.t("dda.kid.prec", { prec: p.prec }));
+  if (p.r0 != null && p.r1 != null) out.push(I18N.t("hov.rt", { v: p.r1 - p.r0 > 1.6 * scanStep() ? `${p.r0.toFixed(2)}–${p.r1.toFixed(2)}` : ((p.r0 + p.r1) / 2).toFixed(2) }));
+  return d.length > 1 ? out : [...out, p.leg.textContent.trim()];          // the scan number belongs to one file
 }
-function plotCaption(/** @type {Pannello} */ p) {
-  if (p.type === "spec") return specCaption(p);
-  const a = p._a || {};
-  const fs = plotFiles(p);
-  const fn = fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+/** One line that says what the plot shows: files, kind of plot, range, corrections. @param {Pannello} p */
+function plotCaption(p) {
+  const a = p._a || {}, fs = imageFiles(p), typed = p.title && p.title[0] !== "@" ? p.title : "";
   const pol = [...new Set(fs.map((/** @type {MzFile} */ f) => polLabel(f)).filter((/** @type {string} */ x) => x && x !== "ESI?"))].join(" ");
-  const parts = [];
-  if (fn) parts.push(fn + (pol ? ` (${pol})` : ""));
-  if (p.type === "chrom") {
-    parts.push(kindUp(p) || "TIC");
-  } else if (p.type === "xic") {
-    const trLab = (p.traces || []).map((/** @type {Traccia} */ t) => t.label || ("m/z " + t.mz.toFixed(mzd(p)))).join(", ");
-    parts.push("XIC" + (trLab ? ` · ${trLab}` : ""));
-  } else if (p.type === "mrm") {
-    const trs = (p.traces && p.traces.length) ? p.traces.map((/** @type {Traccia} */ t) => t.label || t.tr).join(", ") : (Array.isArray(p.tr) ? p.tr.join(", ") : (p.tr || ""));
-    parts.push((window.SIMUI && SIMUI.panelSim(p) ? "SIM" : "MRM") + (trs ? ` · ${trs}` : ""));
-  } else if (p.type === "map") {
-    parts.push("Mappa RT-m/z");
-    if (a.y0 != null && a.y1 != null) parts.push(`m/z ${a.y0.toFixed(0)}–${a.y1.toFixed(0)}`);
-  }
-  if (a.x0 != null && a.x1 != null) {
-    parts.push(`RT ${a.x0.toFixed(2)}–${a.x1.toFixed(2)} min`);
-  }
-  return parts.filter(Boolean).join(" · ");
+  const fn = p.type === "map" && a.ref ? `${a.f.label} − ${a.ref.label}` : fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+  const kind = ptitleP({ ...p, title: "" }), parts = [fn && fn + (pol ? ` (${pol})` : ""), typed];
+  if (p.uv) parts.push(kind, p.leg.querySelector(".uvrt")?.textContent.trim());
+  else if (p.type === "spec") parts.push(...specCaption(p));
+  else if (p.type === "xic") parts.push("XIC", (p.traces || []).map((/** @type {Traccia} */ t) => t.label || ("m/z " + t.mz.toFixed(mzd(p)))).join(", "));
+  else if (p.type === "map") parts.push(a.ref ? I18N.t("figure.cap.diff", { map: kind }) : kind, a.y0 != null ? `${a.pda ? "nm" : "m/z"} ${a.y0.toFixed(0)}–${a.y1.toFixed(0)}` : "");
+  else parts.push(kind);
+  if (p.type !== "spec" && a.x0 != null && a.x1 != null) parts.push(`RT ${a.x0.toFixed(2)}–${a.x1.toFixed(2)} min`);
+  return [...parts, ...a.map && a.ref ? [] : plotCorr(p)].filter(Boolean).join(" · ");
 }
 
 // bring a panel to the front (z-index is renumbered before it can reach the menus, which sit above 10000)
@@ -617,6 +608,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
     { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
       let cvs, name, metadata;
       const previous = p._a;
+      let strip; try { strip = await imageStrip(); } catch (error) { return info(error instanceof Error ? error.message : I18N.t("figure.error")); }
       p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
       try {
         // draw() also resolves on cancellation. Only a fresh, completed spectrum owns the pixels.
@@ -628,7 +620,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
               p._a.figureToken !== token || Object.keys(selection).some(k => selection[k] !== p[k]))
             return info(I18N.t("panel.dl.nodata"));
         }
-        cvs = whiteCanvas(p.cv, plotCaption(p));
+        cvs = whiteCanvas(p.cv, strip(p, p.cv.clientWidth));
         name = plotName(p) + ".png";
         metadata = plotMeta(p);
       } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }

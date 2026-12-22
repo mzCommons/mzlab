@@ -10,8 +10,13 @@ function plotFiles(p) {
   (a && a.sr ? a.sr.map((/** @type {Bag} */ s) => E.files[s.k]) : a && a.data ? a.data.map((/** @type {Bag} */ x) => x.f) : a && a.f ? [a.f] : []).forEach((/** @type {MzFile} */ f) => { if (f) seen.set(f.k, f); });
   return [...seen.values()];
 }
+/** The files an image names: also the reference of a difference map and the spectra under the first UV one. @param {Pannello} p @returns {MzFile[]} */
+function imageFiles(p) {
+  const a = p._a || {};
+  return [...new Set(a.uvd ? a.uvd.ser.map((/** @type {Bag} */ s) => E.files[s.k]) : a.map && a.ref ? [a.f, a.ref] : plotFiles(p))].filter(Boolean);
+}
 function plotName(/** @type {Pannello} */ p) {
-  const fs = plotFiles(p), a = p._a;
+  const fs = imageFiles(p), a = p._a;
   const ft = fs.length === 1 ? (fs[0].type === "sample" && fs[0].time != null ? "t" + fs[0].time : fname(fs[0].label).slice(0, 18)) : fs.length ? I18N.t("export.file.files", { n: fs.length }) : "";
   const mzs = a && a.sr ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.mz).filter((/** @type {number} */ v) => v != null))] : [];
   const trs = a && a.sr && p.type === "mrm" ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.ion))] : [];
@@ -27,16 +32,22 @@ function plotName(/** @type {Pannello} */ p) {
   if (p.title && p.title[0] !== "@") parts = [p.title, ft];  // a title typed by the student names the file; the default titles are codes
   return fname(parts.filter(Boolean).join("_")).slice(0, 60) || I18N.t("export.file.chart");
 }
-function plotMeta(/** @type {Pannello} */ p) {
-  const a = p._a || {}, fs = plotFiles(p), d = [];
-  d.push({ chrom: I18N.t("export.desc.chrom", { kind: kindUp(p) }), xic: "XIC (" + p.traces.map((/** @type {Traccia} */ t) => t.w == null ? t.mz + " +-" + p.tol : (t.mz - t.w).toFixed(mzd(p)) + "-" + (t.mz + t.w).toFixed(mzd(p))).join("; ") + ")", mrm: I18N.t("export.desc.mrm"), spec: I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) }), map: I18N.t("export.desc.map") }[p.type] || p.type);
-  const mzs = a.sr ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.mz).filter((/** @type {number} */ v) => v != null))] : [];
-  if (mzs.length) d.push("m/z " + mzs.map(v => v.toFixed(mzd(p))).join(", "));
-  if (p.type === "spec" && p.r0 != null) d.push(`RT ${p.r0.toFixed(2)}-${/** @type {number} */ (p.r1).toFixed(2)} min`);
+/** What was done to the measured signal, for the caption and the metadata of an image. @param {Pannello} p @returns {string[]} */
+function plotCorr(p) {
+  const d = [];
   if (ibOf(p)) d.push(I18N.t("export.desc.ibk", { text: ibkText(ibOf(p)) }));
   else if (p.fondo && (p.fondo.mode === "auto" || FONDOPOLY.is(p.fondo))) d.push(I18N.t("export.desc.fondoAuto", { text: fondoText(p) }));
   if (window.SUBREF && SUBREF.text(p)) d.push(SUBREF.text(p));
   if (window.AMPLI && AMPLI.text(p)) d.push(AMPLI.text(p));         // amplified stretches: the image says it, the data stay as measured
+  return d;
+}
+function plotMeta(/** @type {Pannello} */ p) {
+  const a = p._a || {}, fs = imageFiles(p), d = [];
+  d.push({ chrom: I18N.t("export.desc.chrom", { kind: kindUp(p) }), xic: "XIC (" + p.traces.map((/** @type {Traccia} */ t) => t.w == null ? t.mz + " +-" + p.tol : (t.mz - t.w).toFixed(mzd(p)) + "-" + (t.mz + t.w).toFixed(mzd(p))).join("; ") + ")", mrm: I18N.t("export.desc.mrm"), spec: I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) }), map: I18N.t("export.desc.map") }[p.type] || p.type);
+  const mzs = a.sr ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.mz).filter((/** @type {number} */ v) => v != null))] : [];
+  if (mzs.length) d.push("m/z " + mzs.map(v => v.toFixed(mzd(p))).join(", "));
+  if (p.type === "spec" && p.r0 != null) d.push(`RT ${p.r0.toFixed(2)}-${/** @type {number} */ (p.r1).toFixed(2)} min`);
+  d.push(...plotCorr(p));
   if (a.x0 != null) d.push(I18N.t("export.desc.axis", { a: a.x0.toFixed(p.type === "spec" ? 1 : 2), b: a.x1.toFixed(p.type === "spec" ? 1 : 2) }));
   return [["Title", ptitleP(p) || I18N.t("export.meta.chart")], ["Description", d.join("; ")], ["Plot type", p.type + (p.kind ? " " + p.kind : "")], ["Source", fs.map(f => f.label).join(", ")]];
 }
