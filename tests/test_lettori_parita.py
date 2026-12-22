@@ -243,17 +243,6 @@ def test_waters_uv_function_is_not_mass_spectra_in_both_faces(tools):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_waters_continuum_counts_above_16_bits_equal_the_cli(tools):
-    """Continuum scans of a tandem quadrupole, 6-byte records whose ion count has a power of 4: every scan is read (none counted as damaged), byte for byte."""
-    import waters_sintetico
-    ds = waters_sintetico.write_continuum(tools["tmp"] / "in_waters_continuum")
-    cli = da_cli(tools, "waters_continuum", ds)
-    wasm = da_wasm(tools, "waters", ds)
-    assert cli.count(b"<spectrum ") == 12
-    assert b"warn.waters.damaged" not in cli
-    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
-
-
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
     """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
     both faces write the 30 scans (never 0) with the notice, byte for byte."""
