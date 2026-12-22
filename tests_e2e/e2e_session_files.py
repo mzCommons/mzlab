@@ -84,9 +84,9 @@ def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
     pg.evaluate("reorderFilesRaw(2, 0, true)"); pg.evaluate("HISTORY.undo(e => e.kind === 'int')"); same(pg, before)
-def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them
+def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them; the worker of the page left may hold them for a moment
     url = pg.url.split("#")[0]; pg.goto(url + "static/version.js")
-    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) await d.removeEntry(n); } }; await go(await navigator.storage.getDirectory()); }""", name)
+    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) for (let i = 0; ; i++) try { await d.removeEntry(n); break; } catch (e) { if (e.name !== 'NoModificationAllowedError' || i > 100) throw e; await new Promise(r => setTimeout(r, 100)); } } }; await go(await navigator.storage.getDirectory()); }""", name)
     pg.goto(url); ready_page(pg)
 def missing(pg):
     show(pg, FULL); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom') && E.panels.some(p => p.type === 'spec')")
