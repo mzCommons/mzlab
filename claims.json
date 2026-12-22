@@ -333,6 +333,23 @@
     ],
     "seen": 1797932182
   },
+  "PFAS-EVIDENCE-FORMULA": {
+    "branch": "claude/pfas-formula-179793194719948",
+    "created": 1797932286,
+    "expires": 1797946686,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_pfas.rs",
+      "crates/mzlab-feat/src/pfas.rs",
+      "crates/mzlab-feat/src/pfas_tests.rs",
+      "docs/agenti/high-resolution-statistics.md",
+      "docs/manual/hr/series.md",
+      "docs/schemi/pfas-1.json",
+      "mzlab/web/lang/en/more-lv-defaults.js"
+    ],
+    "seen": 1797932286
+  },
   "REF-LIB-POINTER": {
     "branch": "claude/reference-library-pointer",
     "checkout": "8e90a74572ba46cf8bf903241cf447de",
