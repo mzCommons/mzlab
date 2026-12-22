@@ -1,4 +1,19 @@
 {
+  "APP-SAVE-SAME-FILE": {
+    "branch": "claude/never-run-numbers",
+    "created": 1797926062,
+    "expires": 1797947662,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/run_report_reg.rs",
+      "crates/mzlab-core/src/flow/run_report_reg_tests.rs",
+      "crates/mzlab-desktop/src/conv_save.rs",
+      "crates/mzlab-desktop/src/conv_save_tests.rs",
+      "crates/mzlab-desktop/src/engine.rs"
+    ],
+    "seen": 1797926062
+  },
   "BUG-HUNT-REST-CLI-FEAT": {
     "branch": "claude/project-thread-bkluc7",
     "checkout": "e00ef6e97586454282094f7ad57542a8",
