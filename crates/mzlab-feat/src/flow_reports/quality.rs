@@ -269,7 +269,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
     let rows = inputs.get("rows").ok_or_else(bad)?.arr();
     let mut result = Vec::new();
     for files in groups.values_mut() {
-        files.sort_unstable_by(|a, b| order(a).total_cmp(&order(b)));
+        mzlab_core::sortc::slice_by(files, |a, b| order(a).total_cmp(&order(b)));
         if files.windows(2).any(|w| order(w[0]) == order(w[1])) {
             excluded.extend(files.iter().map(|f| link(f)));
             continue;
@@ -279,7 +279,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
             .filter(|f| control(f))
             .map(|f| kind(f))
             .collect();
-        kinds.sort_unstable();
+        mzlab_core::sortc::slice_ord(&mut kinds);
         kinds.dedup();
         if kinds.is_empty() {
             kinds.push("");
