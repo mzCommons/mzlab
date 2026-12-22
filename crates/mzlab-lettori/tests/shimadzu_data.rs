@@ -104,6 +104,25 @@ fn qqq_mrm_gives_srm_chromatograms() {
     }
 }
 
+/// The product-ion scans among the MRM events: the file is read whole, and the TIC the instrument wrote is the sum of the samples from the start of the
+/// method range on (1 m/z after the first sample), which proves the counts and the m/z axis.
+#[test]
+fn qqq_product_ion_scans_add_up_to_the_tic() {
+    let Some(mut l) = open("lcms8040_fia_MTBLS2376/MTBLS2376_53003918.lcd") else {
+        return;
+    };
+    assert_eq!(l.losses(0).unwrap().cause, "");
+    let ix = l.index(0).unwrap().to_vec();
+    assert!(!ix.is_empty());
+    for (k, v) in ix.iter().enumerate() {
+        let s = l.scan(0, k).unwrap();
+        assert!(s.profile && s.level == 2 && s.precursor.is_some());
+        let start = l.extra_mzml(&s).window.unwrap().0 + 1.0;
+        let inside = s.mz.iter().zip(&s.intensity).filter(|p| *p.0 >= start);
+        assert_eq!(inside.map(|p| f64::from(*p.1)).sum::<f64>(), v.tic, "{k}");
+    }
+}
+
 /// The method of every file names Shimadzu, and the document inside the mzML header holds no operator.
 #[test]
 fn the_method_names_the_maker_and_the_mzml_header_has_no_operator() {

@@ -1,11 +1,12 @@
 //! The family `shimadzu`: LabSolutions / GCMSsolution files, OLE2 containers read with `mzlab_core::ole`. `.qgd` (GC/MS, `GCMS Raw Data`) and `.lcd` of a single quadrupole (`Mass Raw Data`:
-//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms). The Q-TOF `.lcd` (`QTFL RawData`) is recognised and refused with `err.file.shimadzu`.
+//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms, product-ion scans as MS2 spectra). The Q-TOF `.lcd` (`QTFL RawData`) is recognised and refused with `err.file.shimadzu`.
 //! Written from the files themselves (stream layout in docs/agenti/shimadzu.md); the Apache-2.0 crate `openszraw` was read to learn where the streams are, not copied.
 
 mod dir;
 mod load;
 mod meta;
 mod mrm;
+mod product;
 mod prop;
 mod reader;
 mod rec;

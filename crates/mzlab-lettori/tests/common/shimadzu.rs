@@ -214,6 +214,56 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     ])
 }
 
+/// The decompressed body `r` as a record of `TLM Raw Data`.
+fn tlm_packed(r: &[u8]) -> Vec<u8> {
+    let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    e.write_all(r).unwrap();
+    let z = e.finish().unwrap();
+    let mut out = u32s(&[0xffff_ffff, r.len() as u32, z.len() as u32]);
+    out.extend(z);
+    out
+}
+
+/// A triple-quadrupole `.lcd` of `n` cycles, each an MRM record and a scan record of type `kind` (14: product ions of m/z 300.5, Q3 from 49.0 to 50.0, 10 samples).
+pub fn lcd_tlm_product(n: usize, kind: u16) -> Vec<u8> {
+    let (mut raw, mut idx) = (Vec::new(), Vec::new());
+    for i in 0..2 * n as u32 {
+        idx.extend(u32s(&[0, i + 1, raw.len() as u32, 0, 0, 0]));
+        if i % 2 == 0 {
+            raw.extend(tlm_record(false, &[(17610, 15910, 50 + i)]));
+            continue;
+        }
+        let mut r = u32s(&[
+            0,
+            0,
+            2,
+            i / 2 + 1,
+            i,
+            0x1_0000 | u32::from(kind),
+            0,
+            0,
+            0,
+            1,
+        ]);
+        r.extend(u32s(&[10, 30050, 30050, 4900, 5000]));
+        r.extend(u32s(&[0, 0, 3, 40 + i, 3, 0, 0, 0, 0, 0]));
+        raw.extend(tlm_packed(&r));
+    }
+    let n = 2 * n as u32;
+    ole(&[
+        ("TLM Raw Data/MS Raw Data", raw),
+        ("TLM Raw Data/Spectrum Index", idx),
+        (
+            "TLM Raw Data/Retention Time",
+            u32s(&(0..n).map(|i| 600 * i).collect::<Vec<_>>()),
+        ),
+        (
+            "TLM Raw Data/TIC Data",
+            u64s(&(0..n).map(|i| u64::from(46 + i)).collect::<Vec<_>>()),
+        ),
+    ])
+}
+
 /// A triple-quadrupole `.lcd` of `n` index entries: entry 0 has a record of its own after the shared one, every other entry names the same record at offset 0.
 pub fn lcd_tlm_shared(n: usize) -> Vec<u8> {
     let mut raw = tlm_record(false, &[(17610, 15910, 7)]);

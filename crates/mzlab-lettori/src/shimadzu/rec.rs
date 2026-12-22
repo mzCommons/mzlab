@@ -6,7 +6,7 @@
 const W_MAX: usize = 8;
 
 /// How one record is laid out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) struct Shape {
     /// Bytes of the header.
     pub head: usize,
