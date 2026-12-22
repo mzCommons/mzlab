@@ -30,6 +30,7 @@
         return T("panel.title.pda", { nm: b ? `${a}–${b}` : a });
       }
       const K = kind === "bpc" ? T("ctl.kind.bpc") : kind === "tic" ? "TIC" : null;
+      if (/^an:/.test(kind)) return /^an:cc_temp$/i.test(kind) ? T("ctl.an.cc_temp") : kind.slice(3);      // a detector channel: its name in the file
       if (!K) return T(`ctl.kind.${kind}`) === `ctl.kind.${kind}` ? String(kind).toUpperCase() : T(`ctl.kind.${kind}`);
       if (p.tab === MS2) {
         const ms = "MS" + SUP[Math.min(ctx.lv ?? 2, 3)];
