@@ -1,18 +1,4 @@
 {
-  "CLI-MCP-CATALOG-WHOLE": {
-    "branch": "claude/project-thread-a1jg9y",
-    "checkout": "24fdd8b408df4c18b2f695150219ffb0",
-    "created": 1797918548,
-    "expires": 1797925748,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/share.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_args.rs",
-      "docs/agenti/mcp.md"
-    ],
-    "seen": 1797918548
-  },
   "COVERAGE-MAP": {
     "branch": "claude/project-thread-c72p9k",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
