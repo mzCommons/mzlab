@@ -501,18 +501,6 @@
     ],
     "seen": 1797935950
   },
-  "WASI-TEMP-SWEEP": {
-    "branch": "claude/wasi-temp-sweep-6791",
-    "checkout": "52791aba05e14d20b095d709b8c8ab99",
-    "created": 1797936575,
-    "expires": 1797947375,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/idx_wait.rs"
-    ],
-    "seen": 1797936575
-  },
   "WATERS-DOUBLE-CAL": {
     "branch": "claude/waters-calibrated-bit",
     "checkout": "f571c55d066b47f38b03c8e8f03ea1d6",
