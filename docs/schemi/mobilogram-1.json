@@ -51,6 +51,19 @@
       "type": "number",
       "description": "half the m/z window, in Da"
     },
+    "z": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "the charge of the request"
+    },
+    "gas": {
+      "type": "number",
+      "description": "mass of the gas in Da, with z"
+    },
+    "temp": {
+      "type": "number",
+      "description": "temperature in K, with z"
+    },
     "apex": {
       "anyOf": [
         {
@@ -61,7 +74,8 @@
           "additionalProperties": false,
           "required": [
             "mob",
-            "y"
+            "y",
+            "width"
           ],
           "properties": {
             "mob": {
@@ -69,6 +83,17 @@
             },
             "y": {
               "type": "number"
+            },
+            "width": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "full width at half height; null when the intensity does not go under the half on both sides"
+            },
+            "ccs": {
+              "type": "number",
+              "description": "CCS in square angstrom of the apex: only with z and unit k0"
             }
           }
         }

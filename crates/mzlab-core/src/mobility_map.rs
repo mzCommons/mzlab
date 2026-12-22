@@ -1,6 +1,7 @@
 //! The ion mobility of a file (`docs/agenti/mobility-map.md`): the map of m/z against mobility over a time window (`mobility-map/1`) and the
 //! mobilogram of one ion (`mobilogram/1`). Site (`mzlab-mobility-wasm`), app and `mzlab-cli trace mobility` run `route`, so the bytes are the same.
 
+use crate::ccs::Gas;
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
 use crate::json::{round, Out};
@@ -27,7 +28,7 @@ struct Found {
 }
 
 /// `/api/mobility`: with `mz` the mobilogram of that ion (`tol` in Da or `ppm`), else the map (`mz0`, `mz1`, `nmz`, `nmob`). `rt0`..`rt1` in minutes
-/// (default the whole run; a window between two scans takes the nearest), `level` (default 1).
+/// (default the whole run; a window between two scans takes the nearest), `level` (default 1). With `z` (and `gas`, `temp`) the apex has its CCS.
 pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     r: &mut Routes<R>,
     q: &Query,
@@ -73,24 +74,32 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
     let f = sweep(r, src, ask, 1, usize::MAX, |m| {
         ((m - mz).abs() <= tol).then_some(0)
     })?;
-    let (at, top) =
-        f.axis.sums.iter().enumerate().fold(
-            (None, 0.0),
-            |b, (i, y)| if *y > b.1 { (Some(i), *y) } else { b },
-        );
+    let gas = Gas::of(q)?;
+    let z = crate::ccs::charge(q)?;
     let mut o = head("mobilogram/1", ask, &f);
     o.raw(",\"mz\":")
         .num(mz)
         .raw(",\"tol\":")
         .num(round(tol, 6));
+    if let Some(z) = z {
+        o.raw(",\"z\":").int(i64::from(z));
+        gas.write(&mut o);
+    }
     o.raw(",\"apex\":");
-    match at.and_then(|i| f.axis.mob.get(i)) {
-        Some(m) => o
-            .raw("{\"mob\":")
-            .num(round(*m, 6))
-            .raw(",\"y\":")
-            .num(round(top, 1))
-            .raw("}"),
+    match crate::mobility_axis::apex(&f.axis.mob, &f.axis.sums) {
+        Some(p) => {
+            o.raw("{\"mob\":").num(round(p.mob, 6));
+            o.raw(",\"y\":").num(round(p.y, 1)).raw(",\"width\":");
+            match p.width {
+                Some(w) => o.num(round(w, 6)),
+                None => o.raw("null"),
+            };
+            // a drift time in ms has no CCS without the calibration of the instrument
+            if let (Some(z), "k0") = (z, f.unit) {
+                o.raw(",\"ccs\":").num(round(gas.ccs(p.mob, mz, z), 3));
+            }
+            o.raw("}")
+        }
         None => o.raw("null"),
     };
     o.raw(",\"mob\":")

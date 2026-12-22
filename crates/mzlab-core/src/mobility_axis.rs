@@ -168,6 +168,43 @@ impl Rows {
     }
 }
 
+/// The highest step of a mobilogram. `width` is its full width at half height, `None` when the intensity does not go under the half on both sides.
+pub struct Apex {
+    pub mob: f64,
+    pub y: f64,
+    pub width: Option<f64>,
+}
+
+pub fn apex(mob: &[f64], y: &[f64]) -> Option<Apex> {
+    let (mut at, mut top) = (None, 0.0);
+    for (i, v) in y.iter().enumerate() {
+        if *v > top {
+            (at, top) = (Some(i), *v);
+        }
+    }
+    let at = at?;
+    let half = top / 2.0;
+    // from the apex outwards: the first step under the half, and the straight line between it and the one before
+    let edge = |steps: &mut dyn Iterator<Item = (f64, f64)>| {
+        let mut last = steps.next()?;
+        for p in steps {
+            if p.1 < half {
+                return Some(p.0 + (last.0 - p.0) * (half - p.1) / (last.1 - p.1));
+            }
+            last = p;
+        }
+        None
+    };
+    let all = || mob.iter().copied().zip(y.iter().copied());
+    let low = edge(&mut all().take(at + 1).rev());
+    let high = edge(&mut all().skip(at));
+    Some(Apex {
+        mob: *mob.get(at)?,
+        y: top,
+        width: low.zip(high).map(|(a, b)| b - a),
+    })
+}
+
 /// The median distance between the mobilities of a scan, 0 for a scan with fewer than two.
 fn step(mob: &mut [f64]) -> f64 {
     crate::sortc::slice_by(mob, f64::total_cmp);
@@ -190,6 +227,20 @@ mod tests {
             scan,
             (0..100).map(|i| (Some(0), 0.6 + 0.01 * f64::from(i) + shift, 1.0)),
         );
+    }
+
+    #[test]
+    fn the_width_is_read_at_half_height() {
+        let mob = [1.0, 1.1, 1.2, 1.3, 1.4];
+        let a = apex(&mob, &[0.0, 2.0, 8.0, 4.0, 0.0]).unwrap();
+        assert_eq!((a.mob, a.y), (1.2, 8.0));
+        // left: from 2 at 1.1 to 8 at 1.2, the half (4) is a third of the way; right: 4 is at 1.3 itself
+        assert!((a.width.unwrap() - (1.3 - (1.1 + 0.1 / 3.0))).abs() < 1e-12);
+        assert!(apex(&mob, &[8.0, 2.0, 0.0, 0.0, 0.0])
+            .unwrap()
+            .width
+            .is_none());
+        assert!(apex(&mob, &[0.0; 5]).is_none());
     }
 
     #[test]

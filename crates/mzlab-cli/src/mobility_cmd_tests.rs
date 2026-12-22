@@ -54,7 +54,7 @@ fn the_mobilogram_and_its_csv() {
         "{t}"
     );
     assert!(
-        t.contains("\"apex\":{\"mob\":1.125,\"y\":40},\"mob\":[0.75,1,1.125],\"y\":[20,0,40]"),
+        t.contains("\"apex\":{\"mob\":1.125,\"y\":40,\"width\":null},\"mob\":[0.75,1,1.125],\"y\":[20,0,40]"),
         "{t}"
     );
     let c = text(&run(&[&f, "--mz", "150.5", "--rt", "1", "--format", "csv"]));
@@ -103,4 +103,21 @@ fn a_file_without_mobility_is_a_data_error_and_wrong_options_are_usage() {
     }
     assert_eq!(run(&["/no/such.mzML"]).code, 4);
     assert_eq!(run(&["--help"]).code, 0);
+}
+
+#[test]
+fn with_the_charge_the_apex_has_its_ccs() {
+    let f = write("ccs.mzML", false);
+    let ask = [f.as_str(), "--mz", "150.5", "--rt", "1", "--set"];
+    let o = text(&run(&[&ask[..], &["z=2,gas=He,temp=300"]].concat()));
+    let v = mzlab_core::json::parse(o.as_bytes()).unwrap();
+    let apex = v.get("apex").unwrap();
+    let k0 = apex.get("mob").unwrap().f64().unwrap().to_string();
+    let set = format!("z=2,gas=He,temp=300,k0={k0}");
+    let alone = crate::execute(&["ion", "ccs", "150.5", "--set", &set].map(String::from));
+    let alone = mzlab_core::json::parse(text(&alone).as_bytes()).unwrap();
+    let ccs = |v: &mzlab_core::json::Value| v.get("ccs").unwrap().f64();
+    assert_eq!(ccs(apex), ccs(&alone));
+    assert_eq!(run(&[&ask[..], &["nmz=3"]].concat()).code, 2);
+    assert_eq!(run(&[&f, "--set", "z=2"]).code, 2);
 }

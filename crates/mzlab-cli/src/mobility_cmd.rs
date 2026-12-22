@@ -18,11 +18,12 @@ usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [-
   --mz-range LO,HI  the m/z range of the map; default that of the level
   --set NAME=VALUE  the cells of the map: nmz, columns of m/z (default 600, at most 2000), and nmob, the most rows of mobility (default 300, at most
                 1000). A row is a whole number of steps of the ramp (`steps`)
+  --set z=N     with --mz: the charge of the ion, so that the apex has its CCS in square angstrom; gas=G and temp=T as in `ion ccs`
   --ms-level N  default 1
   --format F    json (default) or csv: mz,mobility,intensity of the cells that are not empty, or mobility,intensity for a mobilogram
   --out PATH    write there instead of the standard output
   output        mobility-map/1 {unit,rt0,rt1,scans,mz0,mz1,nmz,nmob,steps,sum,mob:[...],data} (data: nmob rows of nmz float32, little-endian, base64)
-                or mobilogram/1 {unit,rt0,rt1,scans,mz,tol,apex:{mob,y},mob:[...],y:[...]}; unit k0 is 1/K0 in V s/cm2, ms a drift time
+                or mobilogram/1 {unit,rt0,rt1,scans,mz,tol,apex:{mob,y,width,ccs},mob:[...],y:[...]}; unit k0 is 1/K0 in V s/cm2, ms a drift time
 exit codes: 0 ok, 1 the file has no ion mobility or no scans of the level, 2 usage, 4 a file missing or unreadable, 5 a sample id the file does not have";
 
 struct Ask {
@@ -53,6 +54,7 @@ fn read(p: &Parsed) -> Result<Ask, String> {
         [] => return Err("trace mobility needs a file".into()),
         _ => return Err("trace mobility takes one file".into()),
     };
+    let ion = p.get("--mz").is_some();
     let mut q = vec![("level".to_string(), p.level()?.to_string())];
     let mut put = |k: &str, v: String| q.push((k.to_string(), v));
     if let Some((a, b)) = p.window()? {
@@ -70,15 +72,16 @@ fn read(p: &Parsed) -> Result<Ask, String> {
     }
     for one in p.all("--set").iter().flat_map(|v| v.split(',')) {
         match one.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
-            Some((k @ ("nmz" | "nmob"), v)) if v.parse::<u32>().is_ok_and(|n| n > 0) => {
+            Some((k @ ("nmz" | "nmob"), v)) if !ion && v.parse::<u32>().is_ok_and(|n| n > 0) => {
                 put(k, v.into());
             }
+            Some((k @ ("z" | "gas" | "temp"), v)) if ion => put(k, v.into()),
+            _ if ion => return Err(format!("--set takes z, gas or temp with --mz, not {one}")),
             _ => return Err(format!("--set takes nmz=N or nmob=N, not {one}")),
         }
     }
-    let ion = p.get("--mz").is_some();
-    if ion && (p.get("--mz-range").is_some() || p.get("--set").is_some()) {
-        return Err("--mz-range and --set are for the map, not with --mz".into());
+    if ion && p.get("--mz-range").is_some() {
+        return Err("--mz-range is for the map, not with --mz".into());
     }
     if !ion && (p.get("--da").is_some() || p.get("--ppm").is_some()) {
         return Err("--da and --ppm need --mz".into());
