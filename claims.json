@@ -204,6 +204,7 @@
   },
   "MZPEAK-DAMAGED": {
     "branch": "claude/mzpeak-damaged",
+    "checkout": "9215d116ed5843aba8fd5feb81ada42d",
     "created": 1797974905,
     "expires": 1797996505,
     "lease": 21600,
