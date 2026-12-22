@@ -25,7 +25,7 @@ mod early;
 pub mod job_signal;
 #[cfg(test)]
 mod job_signal_tests;
-pub use early::test_index_pause;
+pub use early::test_index_gate;
 pub mod engine;
 pub mod export_saved;
 mod feat;

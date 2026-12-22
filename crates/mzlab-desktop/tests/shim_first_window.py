@@ -1,5 +1,5 @@
 """Step of e2e_shim.py: the first window on a maker's file. While the index of a picked sample (a synthetic full-scan .wiff pair) is still being built (an engine of its own, whose index
-build waits after the provisional TIC: MZLAB_SERVE_INDEX_PAUSE_MS), the page shows under the provisional TIC the scan at its apex, read straight from
+build waits after the provisional TIC until the test creates the file MZLAB_SERVE_INDEX_GATE), the page shows under the provisional TIC the scan at its apex, read straight from
 the file (`natscan`, early.rs), and a click on the TIC shows the scan there; when the index arrives the linked spectrum is at the time clicked and the
 early box is gone. The browser reaches the engine directly (no route handler: one would answer a request at a time and hold `natscan` behind `lr_index`)."""
 import json, math, os, subprocess, tempfile
@@ -11,7 +11,7 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
     d = Path(tempfile.mkdtemp(prefix="mzlab-first-wiff-")); w = wr.Writer()
     w.sample(1, [("scan", [(100 + k, 50 + k)], 1000.0 * k + 5000.0 * math.exp(-((k - 25) / 4) ** 2), 50.0 + k) for k in range(40)], {"Experiment0/ExperimentHeader": wr.header(15, 30.0)}); w.save(d, "fs")
     serve = root / "target" / "debug" / "examples" / "serve"
-    env = {**os.environ, "MZLAB_APP_DIR": tempfile.mkdtemp(prefix="mzlab-first-"), "MZLAB_SERVE_INDEX_PAUSE_MS": "6000"}
+    env = {**os.environ, "MZLAB_APP_DIR": tempfile.mkdtemp(prefix="mzlab-first-"), "MZLAB_SERVE_INDEX_GATE": str(d / "index-may-start")}
     eng = subprocess.Popen([str(serve), str(port), str(d / "fs.wiff"), str(d / "fs.wiff.scan")], stdout=subprocess.PIPE, text=True, env=env)
     pick = []
     for line in eng.stdout:
@@ -43,6 +43,7 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
         assert not second["sess"], f"the click was answered only after the index: {second}"
         near = min(first["x"], key=lambda t: abs(t - second["cur"]))
         assert second["h"]["rt"] == near, f"the scan shown is not the nearest to the cursor: {second} {near}"
+        (d / "index-may-start").touch()      # only now: a fixed wait let the index win on a slow machine
         q.wait_for_function("!!S.sess && E.panels.some(p => p.type === 'spec' && p._a) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=180000)
         # the first layout then moves from the point clicked to the scan that was shown, once the index has found it (`resolveSurvey`)
         q.wait_for_function("(() => { const c = E.panels.find(p => p.type === 'chrom'); return E.panels.some(p => p.type === 'spec' && p.link === c.id && p.si != null); })()", timeout=30000)

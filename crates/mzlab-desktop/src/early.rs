@@ -16,19 +16,20 @@ use crate::engine::State;
 use crate::rpc::Answer;
 use crate::store::Nat;
 
-/// Test aid (`examples/serve`, `tests/e2e_shim.py`): the index build of a maker's sample waits this long once its provisional TIC is out, so that a
-/// test can ask scans while the index does not exist yet. 0 in the app.
-static PAUSE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Test aid (`examples/serve`, `tests/e2e_shim.py`): the index build of a maker's sample waits, once its provisional TIC is out, until this file
+/// exists, so that a test can ask scans while the index does not exist yet however slow the machine is. Unset in the app.
+static GATE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
 #[doc(hidden)]
-pub fn test_index_pause(ms: u64) {
-    PAUSE_MS.store(ms, std::sync::atomic::Ordering::Relaxed);
+pub fn test_index_gate(file: PathBuf) {
+    let _ = GATE.set(file);
 }
 
-pub(crate) fn pause() {
-    let ms = PAUSE_MS.load(std::sync::atomic::Ordering::Relaxed);
-    if ms > 0 {
-        std::thread::sleep(std::time::Duration::from_millis(ms));
+pub(crate) fn wait_gate() {
+    if let Some(file) = GATE.get() {
+        while !file.exists() {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
     }
 }
 

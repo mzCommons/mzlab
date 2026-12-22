@@ -26,12 +26,9 @@ fn main() {
         let (id, p) = state.pick(f.into()).expect("file");
         println!("FILE {id} {} {}", p.name, p.size);
     }
-    // `MZLAB_SERVE_INDEX_PAUSE_MS`: the index of a maker's sample waits after its provisional TIC (the first-window step of `e2e_shim.py`)
-    if let Some(ms) = std::env::var("MZLAB_SERVE_INDEX_PAUSE_MS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-    {
-        mzlab_desktop::test_index_pause(ms);
+    // `MZLAB_SERVE_INDEX_GATE`: after its provisional TIC the index of a maker's sample waits until this file exists (the first-window step of `e2e_shim.py`)
+    if let Some(file) = std::env::var_os("MZLAB_SERVE_INDEX_GATE") {
+        mzlab_desktop::test_index_gate(file.into());
     }
     let listener = TcpListener::bind(("127.0.0.1", port)).expect("port");
     println!("READY");

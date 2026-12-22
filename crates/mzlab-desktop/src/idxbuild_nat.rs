@@ -24,12 +24,12 @@ impl IdxBuilder {
                     open: &opener,
                     decoders: mzidx_par::decoders(),
                 });
-            // test aid: a wait at the first step of the scans (`early::test_index_pause`, none in the app)
+            // test aid: a wait at the first step of the scans (`early::test_index_gate`, none in the app)
             let mut waited = false;
             let mut step = |d: usize, t: usize| {
                 p.set(SCANS, d as u64, t as u64);
                 if !std::mem::replace(&mut waited, true) {
-                    crate::early::pause();
+                    crate::early::wait_gate();
                 }
             };
             let mut pace = mzlab_core::pace::Pace::new(&mut step);
