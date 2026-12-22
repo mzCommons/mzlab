@@ -23,6 +23,10 @@ enum Shape {
     Few,
     /// A zero-suppressed time-of-flight scan: 5 fragment peaks of 8 bins every 0.004 Da among `n` isolated single-bin hits.
     Hits(usize),
+    /// A triple quad scan every 0.06 Da with its zeros left out: most bins with a count stand alone, some pairs are neighbours, no run of four.
+    Thin,
+    /// Centroids of an ion list rounded to a tenth of a Da: a grid of values, but no neighbours.
+    Rounded,
     /// One isolated count.
     One,
     /// No points.
@@ -95,6 +99,22 @@ fn points(shape: Shape, k: usize) -> Vec<f64> {
             mzlab_core::sortc::slice_by(&mut v, |a, b| a.total_cmp(b));
             v
         }
+        Shape::Thin => {
+            let bins = (0..60).flat_map(|p| {
+                let first = p * 83 + (p * p + k) % 11;
+                [
+                    Some(first),
+                    (p % 3 == 0).then_some(first + 1),
+                    Some(first + 17),
+                ]
+            });
+            bins.flatten().map(|b| 100.02 + b as f64 * 0.06).collect()
+        }
+        Shape::Rounded => (0..120)
+            .map(|i| {
+                ((100.0 + f64::from(i) * 3.13 + (f64::from(i) * 1.7).sin()) * 10.0).round() / 10.0
+            })
+            .collect(),
         Shape::One => vec![300.0 + k as f64],
         Shape::Empty => Vec::new(),
     }
@@ -262,6 +282,24 @@ fn real_peaks_among_many_isolated_hits_keep_the_level_profile() {
 fn isolated_single_points_are_counts_not_a_profile() {
     let c = auto(vec![(Shape::One, 2); 6]);
     assert_eq!((c.basis, c.sparse), (Basis::Sparse, 1 << 2));
+}
+
+#[test]
+fn a_fixed_step_scan_without_its_zeros_stays_profile() {
+    let c = auto(vec![(Shape::Thin, 1); 6]);
+    assert_eq!((c.basis, c.sparse), (Basis::Grid, 0), "{}", c.text());
+    assert!(c.share.unwrap() < 0.1 && !c.recorded());
+    let (doc, back) = convert(&mut fake_of(Shape::Thin, true), SpectrumType::Auto);
+    assert!(doc.contains("MS:1000128") && all_profile(&back, true));
+    // one level on a grid does not free another of isolated counts
+    let c = auto([(Shape::Thin, 1), (Shape::Counts, 2)].repeat(4));
+    assert_eq!((c.basis, c.sparse), (Basis::Sparse, 1 << 2));
+}
+
+#[test]
+fn a_centroid_list_rounded_to_tenths_is_no_grid() {
+    let c = auto(vec![(Shape::Rounded, 1); 6]);
+    assert_eq!((c.basis, c.sparse), (Basis::Sparse, 1 << 1), "{}", c.text());
 }
 
 #[test]
