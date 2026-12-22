@@ -275,7 +275,7 @@ DESKTOP = """async () => {
     url.searchParams.delete('figurepdf');
     history.replaceState(history.state, '', url);
     const {featModule} = await import('/static/feat-manifesto.js');
-    const encoder = await featModule(new URL('/static/wasm-feat/', location.href), 'rotte');
+    const encoder = await featModule(new URL('/static/wasm-feat/', location.href), 'figure');
     const fetchWeb = window.fetch;
     window.MZLAB_DESKTOP = true;
     window.nativeCalls = [];
