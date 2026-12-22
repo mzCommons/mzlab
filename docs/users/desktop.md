@@ -13,7 +13,7 @@ From the [Releases](https://github.com/mzCommons/mzlab/releases) page of the rep
 ## Updating
 In the settings (gear icon) there is **"Check for updates"**; the app also checks when it starts.
 - A change to the page only downloads the files that changed, from the official site `https://mzcommons.github.io/mzlab/`, and checks their SHA-256 hash.
-- When a new version of the app itself is out, a notice offers **"Install and relaunch"**: mzLab has already downloaded and checked it in the background (the box shows a progress bar, then "Ready to install"), so the click only closes and opens the app again. You can turn the background download off in Settings; the click then downloads it first. If the new version does not start, the previous one is put back and your data are untouched. If the notice has only a download link, install the new version from the Releases page by hand. During lessons the [version freeze](teachers.md#version-freeze-during-lessons) applies.
+- When a new version of the app itself is out, a notice offers **"Install and relaunch"**: mzLab has already downloaded and checked it in the background (the box shows a progress bar, then "Ready to install"), so the click only closes and opens the app again. If the new version does not start, the previous one is put back and your data are untouched. If the notice has only a download link, install the new version from the Releases page by hand. During lessons the [version freeze](teachers.md#version-freeze-during-lessons) applies.
 
 ## Problems
 If the app does not start, try the site in a browser and report the problem with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose) (operating system and version, no laboratory data). Best-effort support.
