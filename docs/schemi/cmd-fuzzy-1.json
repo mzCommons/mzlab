@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cmd-fuzzy/1",
+  "title": "cmd-fuzzy/1: the commands a typed text finds",
+  "description": "The answer of `mzlab-cli search commands` and of the command part of the search box (`api/cmd_fuzzy`): the commands of the request that every typed word finds, best first. Code: crates/mzlab-core/src/cmdfuzzy.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "q",
+    "n",
+    "hits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cmd-fuzzy/1"
+    },
+    "q": {
+      "type": "string",
+      "description": "the text as given"
+    },
+    "n": {
+      "type": "integer",
+      "description": "commands in the request"
+    },
+    "hits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "class",
+          "rank",
+          "score"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "class": {
+            "enum": [
+              "exact",
+              "fuzzy",
+              "typo"
+            ],
+            "description": "a piece of a field, its letters in order, or one with a typo"
+          },
+          "rank": {
+            "type": "integer",
+            "description": "sum over the words of the field that holds each: 0 name at a word start, 1 inside the name, 2 label, 3 keywords"
+          },
+          "score": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

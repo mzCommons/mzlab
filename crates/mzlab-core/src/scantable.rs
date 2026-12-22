@@ -760,7 +760,7 @@ mod tests_header;
 #[cfg(test)]
 mod tests_listed;
 #[cfg(test)]
-mod tests_undeclared;
+pub(crate) mod tests_undeclared;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]

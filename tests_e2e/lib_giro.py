@@ -89,7 +89,8 @@ def walk(pg, where):
 
 
 def view(pg, v):
-    pg.click(f'#nav [data-v="{v}"]'); wait_for_js(pg, f"S.view === '{v}'"); frames(pg, 3); ready(pg, settle=200)
+    # Flow: its page, which keeps the header; the canvas hides it
+    pg.click("#flow-start" if v == "flow" else f'#nav [data-v="{v}"]'); wait_for_js(pg, f"S.view === '{v}'"); frames(pg, 3); ready(pg, settle=200)
 
 
 def round_trip(pg, views):

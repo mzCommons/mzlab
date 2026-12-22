@@ -2,7 +2,7 @@
 //! explains the loss of an arc, the even-electron check, the trap cut-off, composite and stepped losses, `after` chains. Evidence with its reason and source, never a verdict.
 //! Used by `graph_json` (so by the `.wasm` module and the command line) when the option `rules` is on.
 
-use super::candidates::{Elementi, ATOMS};
+use super::candidates::{atom, Elementi};
 use super::formulas::addotto;
 use super::rules::{table, Activation, Globali, Rule, Table, Tipo};
 use super::{Graph, Options};
@@ -196,10 +196,7 @@ pub(super) fn radicale(formula: &str) -> bool {
     let Ok(f) = parse_formula(formula) else {
         return false;
     };
-    let z: u64 = f
-        .iter()
-        .map(|(e, n)| ATOMS.iter().find(|a| a.0 == e).map_or(0, |a| a.1 as u64) * n)
-        .sum();
+    let z: u64 = f.iter().map(|(e, n)| u64::from(atom(e).0) * n).sum();
     z % 2 == 1
 }
 

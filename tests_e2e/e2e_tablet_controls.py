@@ -74,7 +74,7 @@ try:
                 assert max(map(abs, off)) <= 1, f"hand, eraser and text icons off the centre of their button: {off}"
             step(f"{name}: the buttons of the Drawing cards are 40 px tall", draw)
             def flow(pg=pg):
-                pg.tap('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form select, .fl-insp .fl-form input').length >= 3", 60000)
+                pg.tap('#nav button[data-v="flow"]'); pg.tap("#flow-advanced"); wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form select, .fl-insp .fl-form input').length >= 3", 60000)
                 bad = pg.evaluate(SMALL)
                 assert not bad, f"fields under 16 px in Flow: {bad}"
             step(f"{name}: the fields of the Flow step form are 16 px", flow)
