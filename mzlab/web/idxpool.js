@@ -11,6 +11,8 @@
 // part of the work and only waits from then on says { op: "side" }: it runs beside the pool, as a `side` job, until its job ends.
 //  - helpers: with cross-origin isolation a builder gets the places of the pool no other file uses, as helper workers that decode its arrays (idx-aiuti.js).
 // A job's result: { ok: true, stats, parts } or { ok: false, reason: "unavailable" | "cancelled" | "crash" | "memory" | "error", text }.
+import { SHARES_MODULE } from "./rust-supervisor.js";
+
 export function poolSize(small, cores) {
   const n = Math.max(1, Math.min((cores || 2) - 1, 4));
   return small ? Math.min(n, 2) : n;
@@ -49,11 +51,11 @@ export function errorKind(text) {
 
 // isolated: workers can share memory (crossOriginIsolated); aiuti: a fixed number of helpers per builder in place of the free places (tests).
 // moduleUrl: the .wasm of the builder, compiled ONCE here (compileStreaming) and handed to every worker as a WebAssembly.Module, so that a worker that lives for one file
-// does not compile it again (without it the worker compiles by itself, as the test workers do).
+// does not compile it again (without it the worker compiles by itself, as the test workers do; the same on WebKit, SHARES_MODULE).
 // module: the WebAssembly.Module the engine already compiled (used as is); gate: the shared limit of workers (makeGate).
 export function createPool({ workerUrl, size, budget = 64, isolated = false, aiuti = /** @type {number | null} */ (null), notify = /** @type {(key?: string, params?: object) => void} */ (() => {}), WorkerClass = Worker, moduleUrl = /** @type {any} */ (null), module = /** @type {any} */ (null), gate = /** @type {any} */ (null), offMs = 5000 }) {
   let limit = size, active = 0, off = false, offAt = 0, compiled = module ? Promise.resolve(module) : null;
-  const getModule = () => compiled || (compiled = (async () => {
+  const getModule = () => !SHARES_MODULE ? Promise.resolve(null) : compiled || (compiled = (async () => {
     try { return await WebAssembly.compileStreaming(fetch(moduleUrl)); }
     catch (_) { try { return await WebAssembly.compile(await (await fetch(moduleUrl)).arrayBuffer()); } catch (e) { compiled = null; return null; } }
   })());
