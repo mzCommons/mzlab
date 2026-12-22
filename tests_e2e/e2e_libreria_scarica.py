@@ -8,7 +8,7 @@ import base64, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT
-from lib import copy_file as lib_copy_file, write_file as lib_write_file
+from lib import frames, copy_file as lib_copy_file, write_file as lib_write_file
 
 sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp
@@ -196,7 +196,9 @@ try:
         def cancel():
             pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
             plan["prova-pos/001.bin"] = lambda n: "hold"
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']")
+            # the list is drawn again while the button is held down: the click must not be lost
+            pg.hover("#libdlg [data-one='prova-pos']"); pg.mouse.down(); pg.evaluate("document.querySelector('#lib-fscan').onclick()"); frames(pg, 60); pg.mouse.up()
             pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
             # in a window lower than the list, at the top and at the end of it, the progress and Cancel stay in view
             for w, h in ((1440, 420), (820, 420)):

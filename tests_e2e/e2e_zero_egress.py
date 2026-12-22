@@ -124,7 +124,7 @@ try:
             mark = len(cap.records)
             pg.fill("#llm-msg", "hello"); pg.click("#llm-send"); sent_done()
             seen = provider_calls(mark)
-            assert seen, "with the consent given a Send reached no provider: the canary cannot see the assistant route"
+            assert seen, "with the consent given a Send reached no provider: the canary cannot see the assistant route; the page says: " + pg.inner_text("#llm-out")[:200]
             assert not [x for x in seen if lc.leaks(x)], "the assistant request carries a marker: " + str([lc.redact(x) for x in seen])
             pg.evaluate("localStorage.removeItem('mzlab.llm.consensus')")      # revoked elsewhere while this section stays open
             mark = len(cap.records)

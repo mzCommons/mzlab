@@ -8,6 +8,10 @@ pub struct Waters {
     /// One scan of function 2 every this many survey scans (0 = none), over the whole range.
     pub every: usize,
     pub step: f64,
+    /// Collision energy of function 2 (eV); none when it is not written.
+    pub energy: Option<f64>,
+    /// The tallest peak of function 2 is the same ion in every scan (a reference compound); else it changes with the sample.
+    pub reference: bool,
     /// Declares a time-of-flight analyzer.
     pub declared: bool,
 }
@@ -48,12 +52,20 @@ impl Waters {
             })
             .collect();
         let y: Vec<f64> = (0..mz.len())
-            .map(|i| 1000.0 + (i * 37 % 500) as f64)
+            .map(|i| {
+                let top = if function == 2 && !self.reference {
+                    7 * scan % 60
+                } else {
+                    40
+                };
+                1000.0 + (i * 37 % 500) as f64 + if i == 3 * top { 9000.0 } else { 0.0 }
+            })
             .collect();
         let (level, extra) = if function == 1 {
             (1, String::new())
         } else {
-            (2, "<precursorList count=\"1\"><precursor><isolationWindow><cvParam cvRef=\"MS\" accession=\"MS:1000827\" name=\"isolation window target m/z\" value=\"400\"/><cvParam cvRef=\"MS\" accession=\"MS:1000828\" name=\"isolation window lower offset\" value=\"350\"/><cvParam cvRef=\"MS\" accession=\"MS:1000829\" name=\"isolation window upper offset\" value=\"350\"/></isolationWindow><activation><cvParam cvRef=\"MS\" accession=\"MS:1000045\" name=\"collision energy\" value=\"6\"/></activation></precursor></precursorList>".to_string())
+            let energy = self.energy.map_or(String::new(), |e| format!("<cvParam cvRef=\"MS\" accession=\"MS:1000045\" name=\"collision energy\" value=\"{e}\"/>"));
+            (2, format!("<precursorList count=\"1\"><precursor><isolationWindow><cvParam cvRef=\"MS\" accession=\"MS:1000827\" name=\"isolation window target m/z\" value=\"400\"/><cvParam cvRef=\"MS\" accession=\"MS:1000828\" name=\"isolation window lower offset\" value=\"350\"/><cvParam cvRef=\"MS\" accession=\"MS:1000829\" name=\"isolation window upper offset\" value=\"350\"/></isolationWindow><activation>{energy}</activation></precursor></precursorList>"))
         };
         format!("<spectrum index=\"{index}\" id=\"function={function} process=0 scan={scan}\" defaultArrayLength=\"{n}\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"{level}\"/><cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000127\" name=\"centroid spectrum\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000285\" name=\"total ion current\" value=\"100000\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{minutes}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/><scanWindowList count=\"1\"><scanWindow><cvParam cvRef=\"MS\" accession=\"MS:1000501\" name=\"scan window lower limit\" value=\"50\"/><cvParam cvRef=\"MS\" accession=\"MS:1000500\" name=\"scan window upper limit\" value=\"750\"/></scanWindow></scanWindowList></scan></scanList>{extra}<binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></spectrum>\n",
             array(&mz, "MS:1000514", "m/z array"), array(&y, "MS:1000515", "intensity array"), n = mz.len())

@@ -109,15 +109,7 @@ pub(crate) fn run(p: &Parsed, file: PathBuf, at: At, level: Option<u8>) -> Outco
     let r = extract::with_tmp("spectrum", |tmp| -> Result<(String, String)> {
         let mut s = extract::open_sample(&file, sample, tmp)?;
         let a = asked(&mut s, &at, level, None)?;
-        // as the site and the app: `mzml_route` first (a high-resolution level is read from the file), then the index alone
-        let q = query(&a.pairs);
-        let text = match s.routes.mzml_route("/api/spectrum", &q, &mut s.mzml.r)? {
-            Some(t) => t,
-            None => s
-                .routes
-                .handle("/api/spectrum", &q)?
-                .ok_or_else(|| Error::new("err.scan.none"))?,
-        };
+        let text = super::answer(&mut s, &query(&a.pairs), a.level)?;
         let scans = &s.routes.idx.scans;
         let hr = mzlab_core::iteminfo::hr_profile(scans, a.level == 1, true).on;
         // the polarity of the scans read (the level's scans in the window), not of the whole file

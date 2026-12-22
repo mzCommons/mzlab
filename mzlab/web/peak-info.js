@@ -123,17 +123,21 @@
   /** @param {any} p @param {KeyboardEvent} e */
   function onKey(p, e) {
     const a = p._a; if (e.ctrlKey || e.metaKey || e.altKey || e.target !== p.cv || !a || !a.tipOf || !a.data[0].d.mz.length) return;
+    const ruler = p.rul || (p.meas && p.meas.ref != null);
     if (e.key === "Escape") { if (p._pk) { p._pk = null; hideHover(p); if (p._pklive) p._pklive.textContent = ""; } return; }
     if (e.key === "Enter" || e.key === " ") {
-      if (!p._pk) return; e.preventDefault();
-      if (p.rul || (p.meas && p.meas.ref != null)) measClick(p, p._pk.m);                     // the ruler is on: the key is the click on that peak
+      if (!p._pk) return; e.preventDefault(); if (e.key === " ") e.stopPropagation();       // Space would also start the scan walk (scroll.js)
+      if (ruler) measClick(p, p._pk.m);                     // the ruler is on: the key is the click on that peak
       else toggle(p, p._pk.m);
       return;
     }
     if (e.key === "p" && !e.shiftKey && p.level > 1 && p.prec != null) { e.preventDefault(); measSet(p, p.prec); return; }          // P: the ruler starts from the precursor
     const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
     if (!dir) return;
-    e.preventDefault(); if (p.rul || (p.meas && p.meas.ref != null)) e.stopPropagation();      // with the ruler on the arrow does not change the scan too (scroll.js): that would cancel the measure
+    // one press, one thing: after a click ← → stay with the scans (scroll.js), until ↑ or ↓ takes a peak; reached with Tab, or with the ruler on, they walk the peaks
+    const side = e.key === "ArrowRight" || e.key === "ArrowLeft";
+    if (side && p.cv.dataset.ptr && !p._pk && !ruler) return;
+    e.preventDefault(); if (side) e.stopPropagation();
     const d = a.data[0].d; let j = -1;
     if (e.shiftKey) {                                                             // by intensity: right / up = the next taller peak, left / down = the next shorter one
       const r = ranked(a), at = p._pk ? r.findIndex((/** @type {number} */ q) => Math.abs(d.mz[q] - p._pk.m) < EPS) : -1;
@@ -148,7 +152,7 @@
     cv.setAttribute("aria-description", T("pk.keys"));
     const live = p._pklive = document.createElement("div"); live.className = "sr-only"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); p.el.appendChild(live);
     cv.addEventListener("keydown", e => onKey(p, e));
-    cv.addEventListener("blur", () => { if (p._pk) { p._pk = null; hideHover(p); live.textContent = ""; } });
+    for (const t of ["blur", "pointerdown"]) cv.addEventListener(t, () => { if (p._pk) { p._pk = null; hideHover(p); live.textContent = ""; } });
   }
 
   /** @type {any} */ (window).PEAKINFO = { hover, pinned, tol, top, dmz, nl, relOf, extra, stick, toggle, click, attach, stepMz };

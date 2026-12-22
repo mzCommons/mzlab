@@ -9,6 +9,8 @@ const FILE: Waters = Waters {
     surveys: 60,
     every: 20,
     step: 0.013,
+    energy: Some(6.0),
+    reference: true,
     declared: false,
 };
 
@@ -59,4 +61,27 @@ fn a_low_resolution_file_and_a_real_mse_file_keep_their_plan() {
         "auto",
     );
     assert!(mse.contains("\"acquisition\":\"dia\""), "{mse}");
+}
+
+/// MSe scans thinned to 6 for 60 survey scans are DIA, not a lock mass; the user who wants the survey scans alone names the preset.
+#[test]
+fn a_thinned_mse_file_is_dia_and_the_user_can_choose_the_survey_scans() {
+    let mse = Waters {
+        every: 10,
+        energy: Some(30.0),
+        reference: false,
+        ..FILE
+    };
+    let (code, out) = auto("thin", mse, "auto");
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains("\"acquisition\":\"dia\"") && out.contains("\"preset\":\"dia\""),
+        "{out}"
+    );
+    let (code, out) = auto("thin-hrms", mse, "hrms");
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains("\"preset\":\"hrms\"") && out.contains("MS1 only"),
+        "{out}"
+    );
 }

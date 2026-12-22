@@ -707,7 +707,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
     let odd = rows.odd;
     let (mut table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
-    undeclared::mark_lock_mass(&mut table.rows, table.window);
+    undeclared::mark_lock_mass(&mut src, &mut table);
     undeclared::resolution_from_data(&mut src, &mut table);
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {

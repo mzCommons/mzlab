@@ -31,7 +31,7 @@
 - msconvert, Thermo (24 files): level, time, points, m/z and intensity equal in all 23,798 spectra (vendor centroids against vendor centroids); 1,597 SRM and SIM traces once the ones msconvert lists twice are dropped: 5 not paired, 4 where it sums two products (finding 3) and one SIM run it writes as a chromatogram.
 - Found by the sweeps and fixed: Bruker TSF block length (`bruker.md`); Shimadzu scans stored out of m/z order (`shimadzu/reader.rs` `ascending`); `tools/external_reference.py` read old report keys and an `INPUT@ID` form the CLI no longer takes; SCIEX MRM and SIM cycles counted as damaged on files of newer acquisition software (`wiff/losses.rs` `cycles`: the index field read as a point count holds the highest value of the cycle there; the values were always read whole).
 - Found by GNPS-RAW-CHECK and fixed (11 Dec 2026): a public Orbitrap Astral DDA run stores, in 16 of 82,673 scans, two centroids a few mDa apart in falling order; the Thermo reader now gives every centroid list in ascending m/z (`vendor/opentfraw` `scan_data.rs` `ascending_order`), as the Shimadzu one does.
-- Stated choices, not defects: sparse SCIEX scans are written `centroid` where msconvert says `profile`; Thermo FT scans carry the vendor centroids (RE-4); SRM and SIM scans are written as spectra too, msconvert writes chromatograms only; a neutral-loss scan carries the loss in a `userParam`, msconvert writes it as a selected ion; msconvert prints Q1 and Q3 with 7 digits and leaves the start time out of a scan at time zero; two of its Thermo SRM files list one transition twice.
+- Stated choices, not defects: SCIEX scans of isolated counts (no neighbours on the step) are written `centroid` where msconvert says `profile`; Thermo FT scans carry the vendor centroids (RE-4); SRM and SIM scans are written as spectra too, msconvert writes chromatograms only; a neutral-loss scan carries the loss in a `userParam`, msconvert writes it as a selected ion; msconvert prints Q1 and Q3 with 7 digits and leaves the start time out of a scan at time zero; two of its Thermo SRM files list one transition twice.
 - Open, each a task of its own:
   1. Closed: SCIEX m/z on runs whose stored start mass is one float step under a round value (EMS, EPI, one public IDA run: 1,170 spectra) was 0.001 above msconvert. The start mass is now cut to 0.001 like the vendor library does, so the m/z equals msconvert's; `.mzML` files written before the change differ in those m/z (owner's decision, unit test `start_mass_is_cut_to_a_thousandth`).
   2. SCIEX headers (8 Dec 2026):
@@ -54,10 +54,10 @@
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
 - That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
-- Open: Waters and Shimadzu SRM traces do not say positive polarity (Thermo ones do).
+- Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
 - Open: Agilent All Ions runs, AG-01 again (MTBLS599).
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
-- Seen, not proved: Shimadzu triple quadrupole (MTBLS2376), the msconvert traces look smoothed next to the stored counts.
+- Shimadzu triple quadrupole: msconvert smooths the traces (nearly the same sum, same times); mzLab gives the stored counts.
 - msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.
 - timsTOF references must be made with `--combineIonMobilitySpectra`, else msconvert writes one spectrum per mobility scan and the counts cannot be compared.
 

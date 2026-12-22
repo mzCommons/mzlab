@@ -11,6 +11,8 @@ const FILE: Waters = Waters {
     surveys: 60,
     every: 20,
     step: 0.013,
+    energy: Some(6.0),
+    reference: true,
     declared: false,
 };
 
@@ -51,6 +53,29 @@ fn an_mse_function_that_alternates_with_the_survey_is_not_a_lock_mass() {
             "one in {every}"
         );
     }
+}
+
+/// MSe scans thinned after the run (6 for 60 survey scans, spread over it): as sparse as a lock mass, but at a high energy and with the ions of the sample.
+#[test]
+fn a_thinned_mse_function_stays_ms2_and_each_proof_is_needed() {
+    let mse = Waters {
+        every: 10,
+        energy: Some(30.0),
+        reference: false,
+        ..FILE
+    };
+    assert_eq!(locked(&table(mse)), 0);
+    // one proof alone is a doubt: high energy, no energy written, or ions that change
+    for (energy, reference) in [(Some(30.0), true), (None, true), (Some(6.0), false)] {
+        let w = Waters {
+            energy,
+            reference,
+            ..mse
+        };
+        assert_eq!(locked(&table(w)), 0, "{energy:?} {reference}");
+    }
+    // both proofs at the same density: the lock mass
+    assert_eq!(locked(&table(Waters { every: 10, ..FILE })), 6);
 }
 
 #[test]

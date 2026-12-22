@@ -279,7 +279,7 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
         for (j, &t) in ar.rt.iter().enumerate() {
             let p = scans
                 .get(ar.scan_ids[j] as usize)
-                .map_or(f64::NAN, |s| s.prec(f64::NAN));
+                .map_or(f64::NAN, |s| s.ion(f64::NAN));
             g.n_no_precursor += usize::from(!p.is_finite());
             if ask.rt.is_none_or(|(a, b)| t >= a && t <= b) {
                 lut[j] = pos.len() as u32;
@@ -310,7 +310,7 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
             .map(|j| scans.get(ar.scan_ids[j] as usize))
             .map(|s| {
                 (
-                    s.map_or(f64::NAN, |s| s.prec(f64::NAN)),
+                    s.map_or(f64::NAN, |s| s.ion(f64::NAN)),
                     s.and_then(|s| s.iso),
                 )
             })

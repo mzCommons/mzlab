@@ -75,7 +75,7 @@ pub(crate) fn write_reader(
     let mut pace = mzlab_core::pace::Pace::new(step);
     let lost = reader.losses(sample)?;
     if let Some(t) = lost.report(path) {
-        eprintln!("{t}");
+        crate::said::say(&t);
     }
     let mut conv = Conversion {
         peaks,
@@ -121,7 +121,7 @@ pub(crate) fn write_reader(
             std::fs::rename(out, target).map_err(io)?;
             let after = reader.losses(sample)?;
             match after.report(path) {
-                Some(t) if after != lost => eprintln!("{t}"),
+                Some(t) if after != lost => crate::said::say(&t),
                 _ => {}
             }
             Ok((profile, bytes, sha256, after, flagged, note))

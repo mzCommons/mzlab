@@ -89,15 +89,19 @@ pub fn early_warm(names: js_sys::Array, sizes: &[f64], read: Function, on_tic: J
 
 /// The bytes of `early_scan/1` of scan `k` of the kept `.raw` (`k` < 0: the scan nearest to `rt`, or with `rt` not a number the one at the apex of
 /// the TIC), as `early_first` gives them; empty when that scan is left to the reader or nothing is kept.
-/// With a physical parent, return only its first verified dependent MS2, ignoring k and rt.
+/// With a physical parent, verify the requested MS2 row (-1 for the first child), ignoring rt.
 #[wasm_bindgen]
 pub fn early_warm_scan(k: i32, rt: f64, parent: Option<u32>) -> Vec<u8> {
     if let Some(parent) = parent {
         return WARM
             .with(|s| {
-                s.borrow_mut()
-                    .as_mut()
-                    .and_then(|w| w.child(parent as usize))
+                let mut slot = s.borrow_mut();
+                let w = slot.as_mut()?;
+                if k == -1 {
+                    w.child(parent as usize)
+                } else {
+                    w.child_at(parent as usize, usize::try_from(k).ok()?)
+                }
             })
             .unwrap_or_default();
     }
