@@ -31,6 +31,7 @@ Tests: `rawms2_find_tests.rs`, `raw_ms2_cmd_tests.rs`, `tests/test_raw_ms2_wasm.
 - Not done: "in this spectrum" (the m/z in the open spectrum panel with its ppm and % of base peak) is the row SEARCH-MZ-IN-SPECTRUM.
 - **Kind of the plain MS2 scans** (`acquisition.rs`; `acq` and `acq_why: {mode, reason}` of `file info`/`items`):
   - DIA: windows cycling (>= 3 scans per centre), >= 5 m/z wide (`wide_windows_cycling`) or >= 8 centres no further apart than 1.5 widths (`tiled_windows_cycling`). In an excerpt of fewer cycles, wide windows that tile the range or are >= 50 m/z wide (MSe) are DIA too.
+  - DIA without windows: a file with survey scans whose MS2 scans are all of a Waters MSe function (filter `function N MSe`), `mse_whole_range`. Any other file without windows stays `AIF`.
   - PRM: an MS2-only precursor list cycling over the run (>= 2 centres, >= 5 scans each, each over half the run: `precursor_list_cycling`), also when tied to survey scans.
   - DDA: every scan tied to a survey (`tied_to_survey`); `dda` is false for DIA and PRM.
   - Lock mass (`LOCK`, `scantable/undeclared.rs`): a Waters function (native id `function=N`) of MS2 scans that has all of these: one window over >= 80 % of the survey range; at most one scan for 10 survey scans, over at least half the run; one declared collision energy up to 10 eV; the same tallest ion (0.05) in 12 scans spread over it.
