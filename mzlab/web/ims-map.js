@@ -56,7 +56,7 @@ export async function sync(p) {
     if (p._ims !== s || n !== s.seq) return;
     const v = b64F32(j.data, j.nmz * j.nmob), t = new Float32Array(v.length);      // the painter wants the horizontal axis first
     for (let r = 0; r < j.nmob; r++) for (let c = 0; c < j.nmz; c++) t[c * j.nmob + r] = v[r * j.nmz + c];
-    const ref = MAPREND.ref(t), ix = MAPREND.index(t, x => Math.sqrt(Math.min(1, Math.max(0, x) / ref)), false), sums = new Float64Array(j.nmob);
+    const ref = MAPREND.ref(t), ix = MAPREND.index(t, (/** @type {number} */ x) => Math.sqrt(Math.min(1, Math.max(0, x) / ref)), false), sums = new Float64Array(j.nmob);
     for (let r = 0; r < j.nmob; r++) for (let c = 0; c < j.nmz; c++) sums[r] += v[r * j.nmz + c];
     s.map = { ...j, sums }; s.pic = { q: ix, off: MAPREND.image(ix, j.nmz, j.nmob, lutSeq(mapPal())) };
     say(p, summary(j)); paint(p); await ion(p);
