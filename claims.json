@@ -90,6 +90,19 @@
     ],
     "seen": 1797927011
   },
+  "DRAW-SIDEBAR-MOCKS": {
+    "branch": "codex/draw-sidebar-info",
+    "created": 1797939129,
+    "expires": 1797953529,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "strategia/barra-draw/LEGGIMI-codex.md",
+      "strategia/barra-draw/codex-A2-1440.png",
+      "strategia/barra-draw/codex-A2-820.png"
+    ],
+    "seen": 1797939129
+  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
