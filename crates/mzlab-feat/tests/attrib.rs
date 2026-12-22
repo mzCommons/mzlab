@@ -249,7 +249,7 @@ fn an_old_table_without_summaries_still_opens() {
 #[test]
 fn the_names_come_from_the_annotation_and_the_hits_and_a_given_identity_wins() {
     let t = two_rows();
-    let annot = r#"{"format":"annot/1","rows":[{"id":"1","level":"L2a","name":"Alpha"},{"id":"2","level":"L5"}]}"#;
+    let annot = r#"{"format":"annot/1","rows":[{"id":"1","level":"L2a","name":"Alpha","rivals":[{"name":"Beta","score":0.4,"failed":["mass"],"why":"gates"}]},{"id":"2","level":"L5"}]}"#;
     let hits = r#"{"hits":[{"query":"1","name":"Alpha"},{"query":"1","name":"Beta"}]}"#;
     let req = request_with(annot, hits, "");
     let d = doc(&t, &FILES, &req);
@@ -258,6 +258,13 @@ fn the_names_come_from_the_annotation_and_the_hits_and_a_given_identity_wins() {
     assert_eq!(r[0].get("level").unwrap().str(), Some("L2a"));
     assert_eq!(r[0].get("alternatives").unwrap().arr().len(), 1);
     assert_eq!(r[1].get("name").unwrap().str(), Some("Unknown"));
+    // why the rival lost is in the Evidence view
+    let rv = &d.get("evidence").unwrap().arr()[0]
+        .get("rivals")
+        .unwrap()
+        .arr()[0];
+    assert_eq!(rv.get("name").unwrap().str(), Some("Beta"));
+    assert_eq!(rv.get("why").unwrap().str(), Some("gates"));
     // an identity of the request replaces the annotation for its row
     let given = r#"{"id":1,"level":"L1","name":"Gamma"}"#;
     let d = doc(&t, &FILES, &request_with(annot, hits, given));

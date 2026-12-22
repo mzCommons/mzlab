@@ -145,14 +145,16 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
         .scans
         .iter()
         .enumerate()
-        .filter(|(_, s)| s.level == 2 && s.prec(0.0) > 0.0)
-        .map(|(i, s)| Ms2 {
-            number: s.number(i),
-            rt: s.rt,
-            prec: s.prec(0.0),
-            ce: s.collision_energy,
-            polarity: s.polarity,
-            tic: s.tic,
+        .filter(|(_, s)| s.level == 2)
+        .filter_map(|(i, s)| {
+            Some(Ms2 {
+                number: s.number(i),
+                rt: s.rt,
+                prec: s.isolated_ion()?,
+                ce: s.collision_energy,
+                polarity: s.polarity,
+                tic: s.tic,
+            })
         })
         .collect();
     Ok(File {
