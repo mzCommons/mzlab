@@ -1,4 +1,16 @@
 {
+  "BENCH-EVICT-WINDOWS": {
+    "branch": "claude/bench-evict-windows",
+    "created": 1797949207,
+    "expires": 1797963607,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_bench_cold.py",
+      "tools/bench_cold.py"
+    ],
+    "seen": 1797949207
+  },
   "DRAW-PALETTE-BUTTONS": {
     "branch": "codex/draw-palette-buttons",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
