@@ -478,6 +478,7 @@
   },
   "WIFF-SMRM-REAL-TIMES": {
     "branch": "claude/project-thread-aictla",
+    "checkout": "bc68ced520d34792a0e2065b66fb4d96",
     "created": 1797941602,
     "expires": 1797970402,
     "lease": 28800,
