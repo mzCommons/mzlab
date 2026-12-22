@@ -274,6 +274,18 @@
     ],
     "seen": 1797950748
   },
+  "OPFS-SAFE-REPLACE": {
+    "branch": "codex/opfs-safe-replace",
+    "created": 1797954040,
+    "expires": 1797982840,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/esporta-dati-worker.js",
+      "tests_e2e/e2e_work_copy.py"
+    ],
+    "seen": 1797954040
+  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/shimadzu-profile-count",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
