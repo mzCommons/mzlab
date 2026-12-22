@@ -162,7 +162,7 @@ function cbKey(/** @type {CbState} */ s, /** @type {KeyboardEvent} */ e) {
     if (!open) { cbRun(s); return; }
     cbMark(s, s.at < 0 ? (e.key === "ArrowDown" ? 0 : s.rows.length - 1) : s.at + (e.key === "ArrowDown" ? 1 : -1));
   } else if (e.key === "Enter") {
-    if (!open || (s.at < 0 && !s.busy)) return;
+    if (!open && !(s.busy && o.autoMark) || (s.at < 0 && !s.busy)) return;      // autoMark: the first rows may still be on their way (the search box just opened)
     eat();
     if (s.busy) s.last.then(() => cbPick(s, s.at)); else cbPick(s, s.at);      // a fast typist: the rows of the last key first
   } else if (e.key === "Escape") {
