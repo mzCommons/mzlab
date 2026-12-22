@@ -369,28 +369,6 @@
     ],
     "seen": 1797912463
   },
-  "SPECTRUM-TYPE-SPARSE-PROFILE": {
-    "branch": "claude/spectrum-type-sparse-1797909249",
-    "checkout": "08576fa5de2b4154a492b862d9552518",
-    "created": 1797912269,
-    "expires": 1797941069,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_centroid_tests.rs",
-      "crates/mzlab-cli/src/flow_centroid_zeros_tests.rs",
-      "crates/mzlab-core/src/rawinfo.rs",
-      "crates/mzlab-core/src/spectrum_grid.rs",
-      "crates/mzlab-core/src/spectrum_type.rs",
-      "crates/mzlab-core/tests/spectrum_type.rs",
-      "docs/agenti/cli-convert.md",
-      "docs/agenti/mzfeat-lr.md",
-      "docs/agenti/raw-access.md",
-      "docs/agenti/reader-coverage.md",
-      "docs/schemi/raw-info-1.json"
-    ],
-    "seen": 1797912269
-  },
   "SW-CACHE-TEST-FLAKY": {
     "branch": "claude/sw-cache-test",
     "checkout": "9c5f4bf2d3a64dd0af0e16ace8b0b3f3",
