@@ -193,6 +193,7 @@
   },
   "MS2-CHARGE-DECLARED": {
     "branch": "claude/dda-dia-hunt-4",
+    "checkout": "8676f02a46d440ca9c0b83d7b89959f6",
     "created": 1797978078,
     "expires": 1797992478,
     "lease": 14400,
