@@ -71,23 +71,5 @@
       "docs/agenti/qc-mass.md"
     ],
     "seen": 1797931171
-  },
-  "MZML-OUT-READER-GAPS": {
-    "branch": "claude/mzml-out-reader-gaps",
-    "created": 1797934126,
-    "expires": 1797962926,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/conv.rs",
-      "crates/mzlab-lettori/tests/robustness_thermo_openings.rs",
-      "crates/mzlab-rawsynth/src/tsq.rs",
-      "docs/agenti/reader-coverage.md",
-      "docs/agenti/readers-module.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/robust.rs"
-    ],
-    "seen": 1797934126
   }
 }
