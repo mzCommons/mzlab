@@ -140,7 +140,7 @@ fn a_window_is_exported_as_one_spectrum() {
     let o = get(&["--rt", "0.9,1.035"]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     let text = String::from_utf8(o.stdout).unwrap();
-    assert!(text.contains("TITLE=scan=11-14 rt=1.015 "), "{text}");
+    assert!(text.contains("TITLE=scan=11-14 rt=1.0150 "), "{text}");
     assert!(text.contains("PEPMASS=400.2\n"), "{text}");
     assert!(text.contains(" 2150"), "{text}");
     let o = get(&["--rt", "0.9,2"]);

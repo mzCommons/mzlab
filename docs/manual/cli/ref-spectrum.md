@@ -33,9 +33,9 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
 | `--out` | path | output file |
+| `--precursor` | string | m/z |
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
-| `--precursor` | string | m/z |
 | `--profile` | bool | one scan: add `profile` {mz, intensity}, the profile points a Thermo .raw keeps beside its centroids (null if none) |
 
 Output: JSON, schema `spectrum/1`.
@@ -132,6 +132,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--scan` | string | scan number |
 | `--lib` | path | .mzlib or folder |
 | `--set` | set | NAME=VALUE |
+| `--precursor` | string | m/z |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
@@ -160,6 +161,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 |---|---|---|
 | `--format` | mgf\|msp\|massbank\|sirius | format |
 | `--rt` | string | min: A,B or A |
+| `--precursor` | string | m/z |
 | `--scan` | string | scan number |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
