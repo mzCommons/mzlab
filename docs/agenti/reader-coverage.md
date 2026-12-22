@@ -75,11 +75,11 @@ Every Thermo and SCIEX run of the reference library and of `dati/formati` that h
 - An ISQ scan with two neighbours in falling m/z order was lost as damaged: `read_scan_footer_v66` puts the peaks in ascending order.
 - The model comes from the InstID strings (the instrument's own name) before the words of the file head (`DeviceFamily::choose`): an LTQ FT was "LTQ". Added: Orbitrap IQ-X and ID-X, Astral Zoom, ISQ, ISQ LT, ISQ 7000, TSQ Quantis, TSQ 8000, TSQ Quantum Access MAX.
 - `peak intensity` (MS:1000042) of a precursor with no signal in its parent scan was "-0": now left out. The source fragmentation voltage (`sid=`) is written as MS:1001879.
-- SCIEX: the scan window (MS:1000501 and MS:1000500) of every scan experiment comes from the method.
+- SCIEX: the scan window (MS:1000501 and MS:1000500) of every scan experiment comes from the method, precursor ion and neutral loss scans included (three public runs).
 - An LCQ Deca XP (Thermo version 63) opened with no spectra: its scan index says packet type 15, the fixed-point peak list of the version 50 LCQ. The packet type and the bytes per peak decide now, not the version (`opentfraw` `scan_legacy::is_peak_list`).
 - A `.wiff` stores a method again when it is edited and saved under the same name. A sample without a method of its own number takes the nearest one of its name stored before it (`wiff/method_name.rs` `by_name`), as msconvert does. Before, it took the first, so the collision energy could be that of an older revision.
 
-Differences that stay: of equal base peaks mzLab names the last, msconvert the first; an ISQ keeps the last stored point when it lies above the scan range, msconvert drops it; msconvert's `ms level` array in the TIC and its trailer userParams are its own.
+Differences that stay: the SRM traces of a TSQ carry no isolation offsets: msconvert writes half the stored product range (about 0.001), which is not the width of the quadrupole, and the real Q1 and Q3 resolution is in the method (`not_carried` of `conversion/1` says so); of equal base peaks mzLab names the last, msconvert the first; an ISQ keeps the last stored point when it lies above the scan range, msconvert drops it; msconvert's `ms level` array in the TIC and its trailer userParams are its own.
 
 MSn chains of version 66 or later: each step has the width of its own reaction record. It is equal to the instrument method, and to msconvert's where it writes one (on some runs it leaves out the last step's).
 The trailer's `MS2 Isolation Width` is the first step's. Its charge is the final step's: it differs from the charge of the parent MS2. msconvert writes no charge, or the same one on every step. SPS notches have no width (the record says -1).
