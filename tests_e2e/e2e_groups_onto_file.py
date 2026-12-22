@@ -65,7 +65,11 @@ def esc_rename(pg, expect):
     """The new group's name opens in rename mode with the proposed name; Esc keeps it."""
     wait_for_js(pg, "document.getElementById('askdlg').open", 10000)
     got = pg.evaluate("document.getElementById('askin').value"); assert got == expect, (expect, got)
-    pg.keyboard.press("Escape"); wait_for_js(pg, "!document.getElementById('askdlg').open", 5000)
+    pg.keyboard.press("Escape")
+    if BROWSER == "webkit":      # WebKit keeps an Escape pressed within about 0.1 s of the drop for its own drag (no keydown reaches the page): a person is never that fast, the test is
+        try: wait_for_js(pg, "!document.getElementById('askdlg').open", 1000)
+        except TimeoutError: pg.keyboard.press("Escape")
+    wait_for_js(pg, "!document.getElementById('askdlg').open", 5000)
 RUN = """(sel) => axe.run(document.querySelector(sel) || document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
   .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))"""
 r = Run(port=8965, wd="/tmp/wd_gruppi_su_file")

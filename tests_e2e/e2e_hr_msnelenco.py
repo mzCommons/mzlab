@@ -51,7 +51,7 @@ try:
             m = pg.evaluate("[...document.querySelectorAll('#mt-pexp .msnl-g')].map(r=>+r.children[3].textContent)")
             assert len(m) > 1 and all(m[i] >= m[i + 1] for i in range(len(m) - 1)), m
             assert pg.get_attribute("#mt-pexp [data-c=prec]", "aria-sort") == "descending"
-            pg.fill("#mt-pexp [data-f=mz0]", str(PREC - 0.01)); pg.fill("#mt-pexp [data-f=mz1]", str(PREC + 0.01))
+            pg.fill("#mt-pexp [data-f=q]", f"mz {PREC - 0.01}-{PREC + 0.01}")
             wait_for_js(pg, "document.querySelectorAll('#mt-pexp .msnl-g').length === 1")
             if not pg.is_checked("#mt-pexp [data-f=all]"): pg.check("#mt-pexp [data-f=all]")
             wait_for_js(pg, "document.querySelectorAll('#mt-pexp .msnl-r:not(.msnl-g):not(.msnl-h)').length > 0")
@@ -97,7 +97,7 @@ try:
         step("TIC of the precursor: an MS2-tab chromatogram with the file's window (only that precursor's scans), a click opens a spectrum", tic)
         def xic():
             open_list()
-            pg.fill("#mt-pexp [data-f=mz0]", str(PREC - 0.01)); pg.fill("#mt-pexp [data-f=mz1]", str(PREC + 0.01))
+            pg.fill("#mt-pexp [data-f=q]", f"mz {PREC - 0.01}-{PREC + 0.01}")
             wait_for_js(pg, "document.querySelectorAll('#mt-pexp .msnl-g').length === 1")
             pg.click("#mt-pexp .msnl-g [data-a=xic]")
             wait_for_js(pg, "E.tab==='full' && (()=>{const x=E.panels.find(p=>p.type==='xic'&&p.traces.some(t=>Math.abs(t.mz-" + str(PREC) + ")<0.01));return !!(x && x._a)})()", 30000)

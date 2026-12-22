@@ -118,13 +118,14 @@ fn summary(rows: &[Option<Row>], roles: &[String], expected: f64) -> Obj {
         .put("mass_accuracy", accuracy)
 }
 
-/// `sample_blank_ratios`: for every file that is not a blank, area / mean area of the blanks (the area of a file without the ion is 0).
+/// `sample_blank_ratios`: for every file that is not a blank, area / mean area of the blanks (the area of a file without the ion is 0). No row for a
+/// file without the ion when the blanks have none either: 0 over 0 is no ratio.
 fn ratios(rows: &[Option<Row>], roles: &[String], threshold: f64) -> Value {
     let area = |r: &Option<Row>| r.as_ref().map_or(0.0, |r| r.area);
     let bl: Vec<f64> = rows.iter().zip(roles).filter(|(_, ro)| *ro == "blank").map(|(r, _)| area(r)).collect();
     let reference = if bl.is_empty() { None } else { Some(psum(&bl) / bl.len() as f64) };
     let out = rows.iter().zip(roles).map(|(r, ro)| match reference {
-        Some(b) if ro != "blank" => {
+        Some(b) if ro != "blank" && (b != 0.0 || area(r) != 0.0) => {
             let ratio = if b == 0.0 { f64::INFINITY } else { area(r) / b };
             Obj::new().put("ratio", num(ratio)).b("absent_in_blank", ratio.is_infinite()).b("at_least", ratio >= threshold).done()
         }

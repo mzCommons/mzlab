@@ -419,7 +419,10 @@ pub fn run_series<R: ReadAt>(
     let mut t = to_aligned(&rows, files);
     if let Some((ip, dp)) = &p.iso {
         let groups = group(&t, ip);
-        let named = ident(&t, &groups, p.polarity.unwrap_or(1), dp);
+        let pol = ixs
+            .first()
+            .map_or(1, |ix| crate::facts::polarity_of(ix, p.polarity));
+        let named = ident(&t, &groups, pol, dp);
         let (id, charge) = groups.per_row(t.len());
         t.iso = crate::table::IsoBlock {
             group: id,

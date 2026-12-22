@@ -179,5 +179,6 @@ fn choices(b: &Built) -> Vec<Value> {
     };
     v.push(choice("level", text(lv), "fixed rule"));
     v.push(choice("priority", text("w_trend x trend + w_intensity x intensity + w_level x level; rank 1 = highest, ties in table order; nothing is removed"), "fixed rule"));
+    v.extend(b.l.left_out());
     v
 }

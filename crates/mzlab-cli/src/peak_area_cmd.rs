@@ -16,6 +16,7 @@ usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edge
   --from/--to  the boundaries (each taken to the nearest point of the trace)
   --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
                held at or above 0) or line
+               a window dragged on the page starts from edges: give --baseline edges to get its area
   --blank      a procedural blank, repeated: the same bounds and baseline (zero or line), the ratio to each, no subtraction:
                {\"schema\":\"blank-ratio/1\",\"sample\",\"blanks\":[{\"name\",\"area\",\"ratio\"|\"reason\"}]}; a missing or zero blank has no ratio
   --set        numbers of a line: base_y0 (counts), base_t0, base_y1, base_t1 (min, counts;

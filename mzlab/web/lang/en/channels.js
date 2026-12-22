@@ -97,7 +97,7 @@ I18N.add("en", {
   "canali.manint.h.snr": "S/N",
   "canali.manint.h.snz": "S/N (noise zone)",
   "canali.manint.h.w50": "w½ (min)",
-  "canali.manint.h.area.tip": "Trapezoidal rule; a manual window runs down to zero, an automatic one to its line.",
+  "canali.manint.h.area.tip": "Trapezoidal rule above the baseline of the row, by default the line between the edges.",
   "canali.manint.h.below.tip": "Part of the area under the baseline; the area is signed (above minus below).",
   "canali.manint.h.gauss.tip": "Correlation with a Gaussian of the same apex and width at half height; 1 = a perfect bell",
   "canali.manint.h.asym.tip": "Right over left width at 10 % of the height; 1 = symmetric, above 1 = tail on the right",

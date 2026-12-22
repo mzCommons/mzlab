@@ -235,9 +235,21 @@ function drawWindow(p, g, X, d0, f, H) {
   }
 }
 
+// The spectrum of one of the files drawn. The window of the panel is the one of the file clicked, for a single high-resolution scan thinner than the time between two scans: the other files of an overlay
+// have no scan in it, so each gives its nearest one, if its run covers that time. An average chosen by the user keeps its interval.
+async function specOfFile(p, q, several, bg) {
+  const { r0, r1, level, averageWindow: w } = p, pr = prk(q.prec, p.filt), t = (r0 + r1) / 2, f = q.f;
+  const flt = (q.prec != null && q.prec !== "" ? `&precursor=${q.prec}` : "") + (p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "");
+  const d = await getSpec(f.k, r0, r1, level, pr, bg);
+  if (!several || d.scans !== 0 || w?.[0] === r0 && w?.[1] === r1 || t < f.rt_min - NEAR || t > f.rt_max + NEAR) return d;
+  const n = await J(`api/nearest_scan?k=${f.k}&rt=${t}&level=${level || 1}${flt}`).catch(() => null);
+  return n?.rt == null ? d : getSpec(f.k, n.rt - NEAR, n.rt + NEAR, level, pr, bg);
+}
+
 // ---------------------------------------------------------------- one line under the spectrum: which scan it is
 function scanLine(p, data, d0) {
   // only what the title does not say: which scan(s), and for MSn the collision energy (the title already names the precursor)
+  if (d0.scans === 0) d0 = (data.find(x => x.d.scans) || data[0]).d;          // overlaid files: the first one can have no scan at this time
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
   parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce })); }
@@ -358,7 +370,7 @@ function ms2Subcommand(item, lab) {
       rows: (/** @type {CtxSpec} */ c) => ms2Annotations?.commands(c, id) || [] });
   }
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has, tip: /** @param {any} c */ c => c.has ? "" : T("ctx.spec.nopeak"),
-    name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).catch(() => { /* clipboard unavailable */ }); } });
+    name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).then(() => nearMsg(T("int.copy.done")), () => nearMsg(T("mapnav.copyFail"))); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan
   reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp, needs: "ms2lr", available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
     run: /** @param {any} c */ c => { const e2 = ms2OfPeak(c.p, c.m); if (e2) extractMs2(c.p, e2); } });

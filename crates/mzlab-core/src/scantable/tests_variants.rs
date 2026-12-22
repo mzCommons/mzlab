@@ -147,6 +147,35 @@ fn a_product_window_is_not_the_precursor() {
     assert_eq!(table(&[only_product]).rows[0].precursor(), None);
 }
 
+/// The m/z Q3 stays on in a precursor-ion scan is the mass of its row, wherever the file keeps it: a product window (ProteoWizard, mzLab) or the
+/// precursor (mzLab up to 1.2), with the same window and energy.
+#[test]
+fn a_precursor_ion_scan_keeps_its_fixed_product() {
+    let window = r#"<isolationWindow><cvParam accession="MS:1000827" value="600"/><cvParam accession="MS:1000828" value="0.35"/><cvParam accession="MS:1000829" value="0.35"/></isolationWindow>"#;
+    let body = |user: &str, list: &str| {
+        format!(
+            r#"<cvParam accession="MS:1000511" value="2"/><cvParam accession="MS:1000341" value=""/>{user}{}{list}"#,
+            rt("2", MIN)
+        )
+    };
+    let now = body(
+        r#"<userParam name="collision energy (eV)" value="32"/>"#,
+        &format!(r#"<productList count="1"><product>{window}</product></productList>"#),
+    );
+    let before = body(
+        "",
+        &format!(
+            r#"<precursorList count="1"><precursor>{window}<activation><cvParam accession="MS:1000045" value="32"/></activation></precursor></precursorList>"#
+        ),
+    );
+    let t = table(&[now, before]);
+    for r in &t.rows {
+        assert_eq!(r.kind, Some("PREC"));
+        assert_eq!(r.precursor(), Some(600.0));
+        assert_eq!((r.d().iso, r.d().ce), (Some((599.65, 600.35)), Some(32.0)));
+    }
+}
+
 #[test]
 fn the_immediate_precursor_is_the_stage_just_before() {
     let ms1 = format!(

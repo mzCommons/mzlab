@@ -43,7 +43,7 @@ pub fn decode_text(np: Np, zlib: bool, text: &str, expected: usize) -> Result<Ve
     use base64::Engine;
     use std::io::Read;
     let clean: Vec<u8> = text.bytes().filter(|c| !c.is_ascii_whitespace()).collect();
-    let raw = base64::engine::general_purpose::STANDARD
+    let raw = crate::numarray::BASE64
         .decode(&clean)
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
     if raw.is_empty() {

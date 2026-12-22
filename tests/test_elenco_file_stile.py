@@ -14,6 +14,12 @@ def test_only_first_group_open_by_default():
     assert re.search(r"E\._grpOpen\[t\] !== undefined \? E\._grpOpen\[t\]", s), "a manual choice must win"
 
 
+def test_short_name_keeps_the_raised_digit():
+    # .nm is a flex box: a bare <sup> of EH («MS2») would become a flex item and be clipped away, so a short name has its span too
+    s = (WEB / "explore.js").read_text(encoding="utf-8")
+    assert 'if (s.length <= 16) return `<span class="nm-a">${EH(s)}</span>`;' in s
+
+
 def test_name_gets_room_and_meta_is_compact():
     css = app_css(WEB)
     assert ".fl .nm{flex:1 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex}" in css

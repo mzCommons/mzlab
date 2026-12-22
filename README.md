@@ -10,7 +10,7 @@ What was tried for each file format, and what was compared with an independent c
 
 ## Use
 
-Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first visit downloads about 50 MB in all, most of it in the background while you work; after that it also works without internet. The reader modules for Waters, Shimadzu and Bruker files are downloaded the first time you open such a file, then kept for offline use. The site can be installed as an app (Chrome/Edge: "Install" in the address bar; Safari: Add to Dock or to the Home screen).
+Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first visit downloads about 18 MB in all, most of it in the background while you work; after that it also works without internet. The reader modules for Waters, Shimadzu and Bruker files are downloaded the first time you open such a file, then kept for offline use. The site can be installed as an app (Chrome/Edge: "Install" in the address bar; Safari: Add to Dock or to the Home screen).
 
 - For a first installation, choose the [latest stable release](https://github.com/mzCommons/mzlab/releases/latest). [Find the desktop app or CLI for your computer](DOWNLOAD.md), then [verify the file and open the app](DOWNLOAD.md#check-the-download-optional).
 - Testing changes from `main`? The [preview builds](DOWNLOAD.md#preview-builds) use a separate download page and change between releases.
