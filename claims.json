@@ -295,6 +295,7 @@
   },
   "GUARDIE-MEMORIA-PROOFS": {
     "branch": "claude/proofs-memory-6738",
+    "checkout": "52791aba05e14d20b095d709b8c8ab99",
     "created": 1797929179,
     "expires": 1797939979,
     "lease": 10800,
