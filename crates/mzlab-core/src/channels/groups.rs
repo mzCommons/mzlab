@@ -155,7 +155,9 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
         sigla.unwrap_or(""),
         pol_label(s.polarity)
     ) + &cv.map(|v| format!("|cv{v}")).unwrap_or_default()
-        + &function.map(|n| format!("|function {n}")).unwrap_or_default();
+        + &function
+            .map(|n| format!("|function {n}"))
+            .unwrap_or_default();
     Group {
         id,
         level: s.level,
