@@ -53,6 +53,33 @@
     label.append(libs);
     return { preset, pick, inputs, checks, label, libs };
   }
+  // Keep the choices with this dialog only. The table never waits for a report.
+  const choices = new WeakMap();
+  /** @param {HTMLElement} host @param {any} [data] */
+  U.reportPicker = (host, data) => {
+    const dialog = host.closest("dialog");
+    if (!dialog) return;
+    if (!choices.has(dialog)) choices.set(dialog, new Set());
+    const selected = data ? new Set(choices.get(dialog)) : choices.get(dialog);
+    const panel = document.createElement("details");
+    const title = node("summary", I18N.t("flow.report.title"));
+    const area = node("div");
+    panel.append(title, area);
+    host.append(panel);
+    panel.oninput = e => e.stopPropagation();
+    let loaded = false;
+    panel.ontoggle = async () => {
+      if (!panel.open || loaded) return;
+      loaded = true;
+      area.textContent = I18N.t("flow.report.loading");
+      try {
+        await /** @type {any} */ (window).TPLAZY.load("flow-button-reports.js");
+        if (panel.isConnected && dialog.open) U.mountReports(area, selected, data);
+      } catch (_) { loaded = false; area.textContent = I18N.t("flow.report.failed"); }
+    };
+    if (data && selected.size) panel.open = true;
+    return () => { selected.clear(); for (const c of area.querySelectorAll("input")) c.checked = false; };
+  };
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, close, F, lists, q) {
@@ -70,12 +97,14 @@
       const start = button(I18N.t("flow.start.start"), () => {});
       start.className = "primary";
       const reset = button(I18N.t("flow.start.reset"), () => {
+        resetReports?.();
         settings.value = libs.value = "";
         preset.value = "auto";
         for (const c of checks) c.checked = true;
         update();
       });
       body.replaceChildren(pick, inputs, label, tpOption(), advanced, status);
+      const resetReports = U.reportPicker(body);
       dialog.append(reset, start);
       const steps = JSON.stringify(F.registry(lists).steps);
       async function update() {

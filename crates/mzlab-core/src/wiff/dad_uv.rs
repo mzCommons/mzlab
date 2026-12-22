@@ -66,6 +66,8 @@ pub fn dad_wavelength_json(dad: &DadData, nm0: f64, nm1: f64) -> Option<String> 
 const PROPOSE_BW: f64 = 4.0;
 /// The lowest wavelengths skipped by the λmax search (nm): end absorption of solvent and buffer, not a band of the compound.
 const END_ABSORPTION_NM: f64 = 10.0;
+/// The least height of a band, as a share of the highest point of the spectrum: under it a local maximum is a ripple of the noise.
+const BAND_SHARE: f64 = 0.02;
 
 /// `/api/uvpropose`: the band of an XWC proposed from the data, `{nm, bw, rt, n}`. Without a window (`rt0`/`rt1` not finite) the spectrum is the one at the
 /// apex of the strongest TWC peak (above the straight line between the run ends); with a window, the mean spectrum of that window. The baseline spectrum
@@ -100,7 +102,8 @@ pub fn dad_propose_json(dad: &DadData, rt0: f64, rt1: f64) -> Option<String> {
         + END_ABSORPTION_NM;
     // above the skipped range only a band counts (a local maximum), not the tail of the end absorption
     let at = |j: usize| d.get(j).copied().unwrap_or(f64::NEG_INFINITY);
-    let band = |j: usize| (j == 0 || at(j) >= at(j - 1)) && at(j) >= at(j + 1);
+    let floor = BAND_SHARE * d.iter().copied().fold(0.0, f64::max);
+    let band = |j: usize| at(j) >= floor && (j == 0 || at(j) >= at(j - 1)) && at(j) >= at(j + 1);
     let best = |skip: bool| {
         dad.wavelengths_nm
             .iter()

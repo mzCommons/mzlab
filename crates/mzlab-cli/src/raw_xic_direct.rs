@@ -25,7 +25,12 @@ fn sha_of(f: &Path, sample: u32) -> Result<String> {
 /// What sample `sample` of `f` answers to `a` from its scans, or `None` when the index must answer.
 pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(Opened, XicOut)>> {
     let plain = matches!(a.ask.offset, None | Some(Spec::Zero | Spec::Fixed(_)));
-    if extract::is_mzml(f) || crate::idx_cache::dir().is_some() || a.ask.ions.is_some() || !plain {
+    if extract::is_mzml(f)
+        || crate::idx_cache::dir().is_some()
+        || crate::functions_opt::current().is_some()
+        || a.ask.ions.is_some()
+        || !plain
+    {
         return Ok(None);
     }
     let name = f
