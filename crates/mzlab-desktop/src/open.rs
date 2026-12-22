@@ -131,7 +131,7 @@ pub fn assoc_get(app: AppHandle, start: Option<bool>) -> serde_json::Value {
         .map(|d| libraries::read_config(d))
         .unwrap_or_default();
     let first = start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed);
-    if first && c.risposta.as_deref() == Some("si") {
+    if first && c.risposta == Some(NoticeAnswer::Yes) {
         assoc_os::follow();
     }
     let standing = standing(&app);
