@@ -76,8 +76,10 @@ def totals(out):
 
 
 def names(exe):
-    """The tests of a binary. Asked with `--list`: in the output of the run a message of another test can stand on the same line."""
-    return TEST.findall(subprocess.run([exe, "--list"], stdout=subprocess.PIPE, text=True, check=True).stdout)
+    """The tests a run of the binary executes: `--list` without the `#[ignore]` ones, which it lists too. Asked apart: in the output of the run a message of
+    another test can stand on the same line."""
+    every, ignored = (TEST.findall(subprocess.run([exe, *a], stdout=subprocess.PIPE, text=True, check=True).stdout) for a in (["--list"], ["--list", "--ignored"]))
+    return [n for n in every if n not in set(ignored)]
 
 
 def record(path, cargo_args, items):

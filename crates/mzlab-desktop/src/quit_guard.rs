@@ -3,7 +3,7 @@
 //! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
 //! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as
 //! `quit-jobs`; «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
-use mzlab_desktop::quit_hold::{must_hold, Hold};
+use mzlab_desktop::busy::quit_hold::{must_hold, Hold};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};

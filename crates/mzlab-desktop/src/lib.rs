@@ -75,7 +75,6 @@ pub mod opening;
 pub mod panic_exit;
 pub mod portable;
 pub mod protocol;
-pub mod quit_hold;
 mod ram;
 pub mod recent;
 #[cfg(test)]
