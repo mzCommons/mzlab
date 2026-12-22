@@ -1,6 +1,7 @@
 {
   "WASM-NEAR-CAP": {
     "branch": "claude/wasm-near-cap",
+    "checkout": "5e5b82f2cae04a94b54b1c54dc40cdbe",
     "created": 1797963483,
     "expires": 1797974283,
     "lease": 10800,
