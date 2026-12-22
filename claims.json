@@ -59,6 +59,20 @@
     ],
     "seen": 1797902222
   },
+  "EZ-TPSA": {
+    "branch": "claude/ez-tpsa-6351",
+    "created": 1797902700,
+    "expires": 1797917100,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-mol/src/descr.rs",
+      "crates/mzlab-mol/src/molfile_write.rs",
+      "crates/mzlab-mol/tests/descr.rs",
+      "crates/mzlab-mol/tests/molfile_write.rs"
+    ],
+    "seen": 1797902700
+  },
   "FLOW-EXCHANGE": {
     "branch": "claude/flow-exchange-6268",
     "checkout": "6595202fe55e4b66b876892654765a53",
