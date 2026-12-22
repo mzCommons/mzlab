@@ -301,18 +301,6 @@
     ],
     "seen": 1797910270
   },
-  "SHIM-FIRST-WINDOW": {
-    "branch": "claude/project-thread-a1jg9y",
-    "checkout": "24fdd8b408df4c18b2f695150219ffb0",
-    "created": 1797913663,
-    "expires": 1797920863,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/shim_first_window.py"
-    ],
-    "seen": 1797913663
-  },
   "SW-CACHE-TEST-FLAKY": {
     "branch": "claude/sw-cache-test",
     "checkout": "9c5f4bf2d3a64dd0af0e16ace8b0b3f3",
