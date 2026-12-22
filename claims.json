@@ -239,6 +239,7 @@
   },
   "PFAS-EVIDENCE": {
     "branch": "claude/project-thread-xcu3h9",
+    "checkout": "90cf7d20ff114120b892a0534713981e",
     "created": 1797930696,
     "expires": 1797945096,
     "lease": 14400,
