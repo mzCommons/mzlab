@@ -202,6 +202,17 @@
     ],
     "seen": 1797959855
   },
+  "ION-DOT-REST": {
+    "branch": "claude/project-thread-s382rx",
+    "created": 1797966286,
+    "expires": 1797980686,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/card/section.rs"
+    ],
+    "seen": 1797966286
+  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "created": 1797959782,
