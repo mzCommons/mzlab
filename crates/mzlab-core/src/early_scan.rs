@@ -97,6 +97,7 @@ pub(crate) struct Product {
 }
 
 /// The scan payload stays byte-identical. Only a response to a product request includes the extra fields in the JSON head.
+#[inline(never)] // two copies in the .raw module otherwise: +4 kB
 pub(crate) fn packet(
     e: &ScanEntry,
     k: usize,
