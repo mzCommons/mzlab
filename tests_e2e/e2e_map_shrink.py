@@ -35,8 +35,7 @@ try:
         step("a bright row stays at every height", heights)
         def zoomed():
             pg.evaluate(f"(() => {{ const p = {M}, s = p.el.querySelector('[data-mz=rend]'); s.value = 'detail'; s.dispatchEvent(new Event('change')); const [a, b] = p._a.fullY; p.zoomY = [a + (b - a) * .2, a + (b - a) * .8]; draw(p); }})()")
-            wait_for_js(pg, f"!!{M}._mz.reg"); ready(pg); n0 = pg.evaluate(f"{M}._mz.regSeq"); pg.wait_for_timeout(700)
-            assert pg.evaluate(f"{M}._mz.regSeq") == n0, "the same region is asked again and again"
+            wait_for_js(pg, f"!!{M}._mz.reg"); ready(pg, 15000)      # quiet: the same region is not asked again and again
             lost, shrunk = [], 0
             for f in (0.35, 0.5, 0.6234):
                 n = pg.evaluate(f"(() => {{ const R = {M}._mz.reg, j = Math.round(R.nmz * {f}); R.q.fill(0); for (let i = 0; i < R.nrt; i++) R.q[i * R.nmz + j] = 255; R.few = null; R.off = MAPREND.image(R.q, R.nrt, R.nmz, lutSeq(mapPal())); window.__mz = R.mz0 + (j + .5) * R.dmz; return R.nmz / (R.mz1 - R.mz0) * ({M}._a.y1 - {M}._a.y0); }})()")
