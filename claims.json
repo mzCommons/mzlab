@@ -482,5 +482,24 @@
       "crates/mzlab-lettori/tests/waters_damaged.rs"
     ],
     "seen": 1797975091
+  },
+  "WIFF-READ-FAST": {
+    "branch": "claude/wiff-read-fast-1797973700",
+    "created": 1797975380,
+    "expires": 1798004180,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/bpc.rs",
+      "crates/mzlab-core/src/wiff/dad.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/points.rs",
+      "crates/mzlab-core/src/wiff/points_tests.rs",
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-core/src/wiff/tof.rs",
+      "docs/agenti/measurements-speed-raw.md",
+      "docs/agenti/wiff.md"
+    ],
+    "seen": 1797975380
   }
 }
