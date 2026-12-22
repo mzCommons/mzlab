@@ -398,7 +398,7 @@ impl<R: ReadAt> Mzml<R> {
                         &mut name,
                     );
                     if let Some(n) = params::unregistered(t, &cv[..head_end]) {
-                        name[0] = n;
+                        name.insert(0, n);
                     }
                     soft.push((v[..e2].to_string(), name.swap_remove(0)));
                 }

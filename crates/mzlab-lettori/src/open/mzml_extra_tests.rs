@@ -157,7 +157,7 @@ fn every_term_passes_the_check_of_a_conversion_and_reads_back() {
     mzlab_core::mzml_validate::check_written(&file[..]).unwrap();
     let text = String::from_utf8(file).unwrap();
     let at = text.find("<spectrum index=\"1\"").unwrap();
-    let mut again = extra_di(text[at..].as_bytes());
+    let mut again = extra_di(&text.as_bytes()[at..]);
     again.params.retain(|p| !p.0.contains("no combination"));
     assert_eq!(again.precursors, e.precursors);
     assert_eq!(
