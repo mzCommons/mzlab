@@ -379,6 +379,10 @@ def scheduled(out: Path):
     w = Writer()
     w.sample(1, blocks, method)
     w.save(out, "programmati_finestre")
+    # and with the times (ms) each transition was really acquired: the second one had less time than its window
+    adw = "SampleSubtree/Sample1/SampleDAM/sMRMPro_adw2/sMRMPro_adw_"
+    w.streams |= {adw + "Info": bytes(36) + struct.pack("<I", 3), adw + "Times": bytes(32) + struct.pack("<6I", 12000, 175000, 58000, 118000, 121000, 180000)}
+    w.save(out, "programmati_prolungati")
     return {"targets": [t[2] for t in sched], "window_s": 60}
 
 
