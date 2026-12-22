@@ -86,6 +86,22 @@ pub fn nativo(code: Option<u32>) -> bool {
     )
 }
 
+/// True for the scan types whose ions break in the collision cell between Q1 and the last analyser: the mzML says beam-type CID, as msconvert does on
+/// product-ion, EPI, neutral-loss and TOF MS/MS scans (it gives a precursor-ion scan no activation, but the cell is the same). Not an MS3, whose last ion
+/// breaks in the linear trap; nor the MRM transitions, which msconvert writes as plain CID (`mzmlwrite::srm_windows`).
+pub fn beam_type(code: Option<u32>) -> bool {
+    matches!(
+        code,
+        Some(
+            CODE_PRECURSOR_ION
+                | CODE_PRODUCT_ION
+                | CODE_NEUTRAL_LOSS
+                | CODE_TOF_MSMS
+                | CODE_PRODUCT
+        )
+    )
+}
+
 /// True for the scan types of the TOF instruments.
 pub fn is_tof(code: u32) -> bool {
     matches!(code, CODE_TOF_MS | CODE_TOF_MSMS)

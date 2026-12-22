@@ -187,7 +187,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | max rows (50) |
-| `--full` | path | every part + SHA-256 |
+| `--full` | path | all parts + SHA-256 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 

@@ -393,7 +393,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     match: async m => (await import("./libreria-match.js")).runMatch(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin
-    find: async m => (await import("./libreria-find.js")).runFind(m, { selection, wasm, needWasm, wlib }), flow: m => import("./libreria-flow.js").then(f => f.run(m, { wasm, needWasm, everyLibrary, isW, mzlibBlob })),   // lib-find/1 (mzlab_lib::find), no JavaScript twin
+    find: async m => (await import("./libreria-find.js")).runFind(m, { selection, wasm, needWasm, wlib }), flow: m => import("./libreria-flow.js").then(f => f.run(m, { wasm, needWasm, everyLibrary, isW, mzlibBlob, wlib, sha256Of: CARTELLA.sha256Of })),   // lib-find/1 (mzlab_lib::find), no JavaScript twin
     pick: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.lib_pick(m.catalog, m.counts) }; },   // lib-default/1 (mzlab_lib::pick), no JavaScript twin
     isofit: async m => ({ text: (await isoMod()).iso_fit(m.request) }),   // iso-fit/1 (mzlab_core::isofit) of the `isofit` module, no JavaScript twin
     isofitBytes: async m => ({ bytes: (await isoMod()).iso_fit_bytes(m.request) }),   // the same request as bytes: the .xlsx workbook (mzlab_core::isofit_json::fit_bytes)

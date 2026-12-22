@@ -80,6 +80,9 @@ fn the_collision_energy_of_each_experiment_is_read_and_written() {
     )
     .unwrap();
     assert_eq!(mzml.matches("<activation>").count(), 6);
+    // the collision cell of a QTRAP: beam-type CID on every one of them, as msconvert writes
+    assert_eq!(mzml.matches("accession=\"MS:1000422\"").count(), 6);
+    assert!(!mzml.contains("MS:1000133"));
     assert_eq!(
         mzml.matches("accession=\"MS:1000045\" name=\"collision energy\" value=\"25\"")
             .count(),
@@ -109,7 +112,7 @@ fn the_collision_energy_of_each_experiment_is_read_and_written() {
     for (k, r) in rows.iter().enumerate() {
         assert_eq!(r[7].as_f64(), ces[k % 4], "row {k}");
         if k % 4 != 0 {
-            assert_eq!(r[12].as_str(), Some("CID"), "row {k}");
+            assert_eq!(r[12].as_str(), Some("HCD"), "row {k}");
             let (lo, hi) = (r[11][0].as_f64().unwrap(), r[11][1].as_f64().unwrap());
             assert!((hi - lo - 0.7).abs() < 1e-9, "row {k}: {lo} {hi}");
         }

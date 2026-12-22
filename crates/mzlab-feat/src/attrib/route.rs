@@ -1,0 +1,97 @@
+//! The route of the three halves of `attrib/1` (site, app, CLI): reads the request, applies one decision and answers the document.
+
+use mzlab_core::actor::Actor;
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{parse, Value};
+
+use super::decide::{Decision, Decisions};
+use super::{document, evidence_of, keys, Ident};
+use crate::aligned::Aligned;
+use crate::samples::Sample;
+
+fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
+    let bad = || Error::new("err.attrib.read");
+    let mut out = Vec::new();
+    for e in v.get("identities").map_or(&[][..], Value::arr) {
+        let id = e
+            .get("id")
+            .and_then(Value::f64)
+            .filter(|x| *x >= 1.0 && x.fract() == 0.0)
+            .ok_or_else(bad)? as u32;
+        let s = |k: &str| e.get(k).and_then(Value::str).unwrap_or("").to_string();
+        let alternatives = e
+            .get("alternatives")
+            .map_or(&[][..], Value::arr)
+            .iter()
+            .filter_map(|a| a.str().map(String::from))
+            .collect();
+        out.push((
+            id,
+            Ident {
+                level: s("level"),
+                name: s("name"),
+                alternatives,
+                polarity: s("polarity"),
+            },
+        ));
+    }
+    Ok(out)
+}
+
+/// The route of the three halves. `req`: `{"op": "build"|"decide"|"clear", "decisions": <attrib-decisions/1 text, "" for none>, "identities": [{id, level,
+/// name, alternatives, polarity}], "active": file index, and for `decide`/`clear`: "id", and for `decide`: "level", "reason", "date", "actor"}`. The answer is
+/// `attrib/1`, whose `decisions` is the text to keep in the run file. An `id` the table has not is `error.rowNotFound`.
+pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
+    let bad = || Error::new("err.attrib.read");
+    let v = parse(req.as_bytes()).map_err(|_| bad())?;
+    let who = identities(&v)?;
+    let mut dec = Decisions::parse(v.get("decisions").and_then(Value::str).unwrap_or(""))?;
+    let active = v
+        .get("active")
+        .and_then(Value::f64)
+        .filter(|x| *x >= 0.0)
+        .map_or(0, |x| x as usize);
+    let op = v.get("op").and_then(Value::str).unwrap_or("build");
+    if matches!(op, "decide" | "clear") {
+        let id = v
+            .get("id")
+            .and_then(Value::f64)
+            .filter(|x| *x >= 0.0 && x.fract() == 0.0 && *x <= f64::from(u32::MAX))
+            .ok_or_else(bad)? as u32;
+        let r = t
+            .row_of_id(id)
+            .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
+        let uids: Vec<String> = samples.iter().map(keys::file_uid).collect();
+        let uid = keys::row_uids(t, &uids).0.swap_remove(r);
+        if op == "clear" {
+            dec.clear(&uid);
+        } else {
+            let me = who
+                .iter()
+                .find(|(i, _)| *i == id)
+                .map(|(_, x)| x.clone())
+                .unwrap_or_default();
+            let s = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
+            let by = match v.get("actor") {
+                None => Actor::User,
+                Some(a) => a.str().and_then(Actor::parse).ok_or_else(|| {
+                    Error::new("err.oplog.actor").with("actor", a.str().unwrap_or("?"))
+                })?,
+            };
+            let before = dec.of(&uid).map_or(me.level.clone(), |d| d.level.clone());
+            dec.set(Decision {
+                row_uid: uid,
+                evidence: evidence_of(t, r, &me),
+                proposed: me.level,
+                level: s("level"),
+                before,
+                reason: s("reason"),
+                date: s("date"),
+                actor: by,
+            })?;
+        }
+    } else if op != "build" {
+        return Err(bad());
+    }
+    Ok(document(t, samples, &who, &mut dec, active))
+}
