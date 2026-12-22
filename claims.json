@@ -1,6 +1,7 @@
 {
   "CI-AREE-CACHE-LEAK": {
     "branch": "claude/ci-aree-cache-leak",
+    "checkout": "723b46ff8ea94e2e9c802d63e59db7d3",
     "created": 1797944534,
     "expires": 1797958934,
     "lease": 14400,
