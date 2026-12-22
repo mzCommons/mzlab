@@ -1147,5 +1147,96 @@
         }
       ]
     }
+  },
+  {
+    "expect": [
+      "A||err.flow.instance.output|first=a,second=A,name=A.json"
+    ],
+    "name": "names that differ only in case are one file, but not with another ending",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "t.mzfeat",
+          "type": "table"
+        },
+        {
+          "name": "s.csv",
+          "type": "samples"
+        }
+      ],
+      "steps": [
+        {
+          "id": "a",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "A",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "a2",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "table.pca@1"
+        },
+        {
+          "id": "A2",
+          "in": {
+            "samples": "file:s.csv",
+            "table": "file:t.mzfeat"
+          },
+          "step": "export.table_csv@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [],
+    "name": "two inputs that differ only in case have a longer name in the files of a step",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "x.raw",
+          "type": "raw"
+        },
+        {
+          "name": "X.raw",
+          "type": "raw"
+        }
+      ],
+      "steps": [
+        {
+          "id": "ix",
+          "in": {
+            "source": [
+              "file:x.raw",
+              "file:X.raw"
+            ]
+          },
+          "step": "index.mzidx@1"
+        },
+        {
+          "id": "IX-x",
+          "in": {
+            "source": [
+              "file:x.raw"
+            ]
+          },
+          "step": "index.mzidx@1"
+        }
+      ]
+    }
   }
 ]

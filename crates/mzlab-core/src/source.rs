@@ -54,7 +54,7 @@ impl<M: ReadAt> Scansioni for M {
         }
         let buf = read_line(self, sc)?;
         let mut found = None;
-        crate::mzml::parse(&buf[..], |it| {
+        crate::mzml::parse_one(&buf, |it| {
             if let crate::mzml::Item::Mobility(m) = it {
                 found.get_or_insert(m);
             }
@@ -70,7 +70,7 @@ impl<M: ReadAt> Scansioni for M {
         }
         let buf = read_line(self, sc)?;
         let mut out = Vec::new();
-        crate::mzml::parse(&buf[..], |it| {
+        crate::mzml::parse_one(&buf, |it| {
             if let crate::mzml::Item::Extra(e) = it {
                 out.push(e);
             }
@@ -106,7 +106,7 @@ fn read_line<M: ReadAt + ?Sized>(m: &mut M, sc: &Scan) -> Result<Vec<u8>> {
 /// The peaks and the ion mobility of the first spectrum in `buf`, from one parse.
 fn spectrum_and_mobility(buf: &[u8]) -> Result<(Peaks, Option<crate::mzml::Mobility>)> {
     let (mut found, mut mob) = (None, None);
-    crate::mzml::parse(buf, |it| match it {
+    crate::mzml::parse_one(buf, |it| match it {
         crate::mzml::Item::Spectrum(s) => {
             found.get_or_insert(s);
         }
