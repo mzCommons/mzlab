@@ -195,7 +195,7 @@ impl<R: ReadAt> Routes<R> {
                 let Some(s) = scans.get(ar.scan_ids[j] as usize) else {
                     continue;
                 };
-                let p = s.prec(f64::NAN);
+                let p = s.ion(f64::NAN);
                 if !p.is_finite() || (p - prec).abs() > half {
                     continue;
                 }

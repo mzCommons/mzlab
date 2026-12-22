@@ -147,7 +147,7 @@ impl Reader for ShimadzuReader {
             .iter()
             .find(|h| h.id == id)
             .cloned()
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

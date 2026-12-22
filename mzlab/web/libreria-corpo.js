@@ -324,12 +324,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
     const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
     const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || e.description || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
-        box.innerHTML = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
-      + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
+    const html = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
+      + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "");
+    // the list is drawn again two or three times while the window opens: with the same rows its buttons stay, or a press on «Download» loses its click
+    if (box._html !== html || !box.firstElementChild || box.firstElementChild !== box._first) { box.innerHTML = html; box._html = html; box._first = box.firstElementChild; }
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
       if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
-      else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
+      else b.textContent = I18N.t(active.has(id) ? "lib.avail.active" : "lib.avail.go");
       b.onclick = () => downloadTicked([id || ""]);
     });
     import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, busy: () => busy })).catch(() => {});
