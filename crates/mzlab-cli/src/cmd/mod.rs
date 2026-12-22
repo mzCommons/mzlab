@@ -31,6 +31,7 @@ use crate::Outcome;
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
     "mcp",
+    "serve",
     "licenses",
     "report",
     "spectrum export",
@@ -135,6 +136,7 @@ const JSON_DEFAULT: &[&str] = &[
     "raw cache",
     "raw masscal",
     "raw log",
+    "raw events",
     "raw xic",
     "raw scan",
     "raw ms2",
@@ -390,7 +392,7 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --report PATH      features-report/1: per file the profile share, the centroiding, the m/z shift and the rows, the merged duplicate rows and every
                      automatic choice with its reason; the CSV is the same with or without it
   --dry-run          print features-plan/1 (members, unit/profile/centroid decision of each, recipe) and write nothing
-  --out PATH         a .csv file, or a folder (then features.csv is written in it); default: standard output
+  --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {\"polarity\", \"mode\", \"floor\", \"min_height\", \"min_points\", \"ppm\", \"rt_tol\", \"fill\", \"dedup_overlap\", \"preset\"}
   --help             this text
@@ -406,8 +408,6 @@ merge of the two grids; the --report names the profile it ran with and its numbe
 pub(crate) fn top_level(args: &[String]) -> Option<Outcome> {
     match args.first().map(String::as_str) {
         None | Some("--help" | "-h") => Some(help()),
-        // not a table row: a row costs catalog bytes and the compact catalog is at its guard (docs/agenti/serve.md)
-        Some("serve") => Some(serve::run(args[1..].to_vec())),
         // `--version` among flags only, in any position (`--json --version`); after a command name it is that command's own argument
         _ if args.iter().all(|a| a.starts_with('-'))
             && args.iter().any(|a| a == "--version" || a == "-V") =>

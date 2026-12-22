@@ -70,6 +70,12 @@ pub(crate) fn fate(args: &[String]) -> Option<(&'static str, Fate)> {
 pub(crate) fn unknown_command(args: &[String]) -> crate::Outcome {
     match fate(args) {
         Some((old, fate)) => failure(old, &fate),
+        None if args.first().is_some_and(|a| a.starts_with('-')) => {
+            let e = mzlab_core::Error::new("err.cli.usage")
+                .with("message", format!("no command before {}", args[0]));
+            crate::Outcome::fail_error(&e)
+                .with_hint("mzlab-cli COMMAND [OPTIONS]; `mzlab-cli commands` lists the commands")
+        }
         None => crate::Outcome::fail_error(&mzlab_core::Error::new("err.cli.usage").with(
             "message",
             format!(
@@ -78,6 +84,26 @@ pub(crate) fn unknown_command(args: &[String]) -> crate::Outcome {
             ),
         )),
     }
+}
+
+/// The failure of `word` after the group `path` (`trace --json`, `flow nosuch`): an option there means that the subcommand is missing.
+pub(crate) fn unknown_subcommand(
+    path: &str,
+    word: &str,
+    inside: &[&crate::cmd::Entry],
+) -> crate::Outcome {
+    let message = if word.starts_with('-') {
+        format!("{path} needs a subcommand before {word}")
+    } else {
+        format!("unknown subcommand {word} of {path}")
+    };
+    let names: Vec<&str> = inside
+        .iter()
+        .map(|e| e.name)
+        .filter(|n| !n.is_empty())
+        .collect();
+    crate::Outcome::fail_error(&mzlab_core::Error::new("err.cli.usage").with("message", message))
+        .with_hint(&format!("one of: {}", names.join(", ")))
 }
 
 /// The failure of a typed old name: exit 2, the new path in the message and the hint (`err.cli.command.renamed`, `err.cli.command.removed`).

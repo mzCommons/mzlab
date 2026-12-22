@@ -73,6 +73,19 @@ const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type 
 function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
   try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
 }
+/** What the reads lost, kept with the session's files: after a reload the file list still says it. */
+const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes) => ({
+  async load() {
+    try {
+      const v = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "partial" })).info).value || "{}");
+      for (const [n, [miss, cause]] of Object.entries(v)) { missing.set(n, miss); causes.set(n, cause); }
+    } catch (_) { /* no record: the files open as they are */ }
+  },
+  async save() {
+    const v = JSON.stringify(Object.fromEntries([...missing].filter(([, miss]) => miss).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
+    try { await rpc({ op: "lr_kv_set", key: "partial", value: v }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
+  },
+});
 export function createLr({ rb, notify = () => {} }) {
   const files = new Map();               // name -> row of App.files() (as an object)
   let items = null;                      // Item.info() of every item (objects), null = no session
@@ -87,7 +100,7 @@ export function createLr({ rb, notify = () => {} }) {
     if (r.dead || r.error) throw Object.assign(new Error(r.error || "engine lost"), { raw: r.error, dead: !!r.dead, lost: !!r.dead && !r.error });
     return r;
   };
-  const json = (obj, status = 200) => ({ status, text: JSON.stringify(obj) });
+  const losses = lossStore(m => rpc(m), missing, causes), json = (/** @type {any} */ obj, status = 200) => ({ status, text: JSON.stringify(obj) });
   const fail = (key, params = {}, text = key, status = 400) => json({ error: text, error_key: key, params }, status);
   const sorted = () => [...files.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const state = () => ({ error: null, phase: "start", app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION });
@@ -101,12 +114,12 @@ export function createLr({ rb, notify = () => {} }) {
   };
   const num = v => (v === null || v === undefined || v === "" ? null : Number(v));
 
-  api.reset = async (scope = "all") => { await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store
+  api.reset = async (scope = "all") => { await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store
 
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));
     const list = JSON.parse(r.info);
-    for (const [name, file] of r.files || []) rb.noteUpload(name, file);
+    for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) await losses.load();
     for (const f of list) {
       if (/\.dam$/i.test(f.name)) continue;                                           // a method: read on demand
       if (!/\.mzml$/i.test(f.name)) continue;
@@ -136,7 +149,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (nat && rb.markNative) rb.markNative(n);
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
       if (/\.dam$/i.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
-      else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const ix = hit ? { missing: hit.missing, cause: hit.cause } : JSON.parse((await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p))).info || "{}"); fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); }
+      else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const ix = hit ? { missing: hit.missing, cause: hit.cause } : JSON.parse((await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p))).info || "{}"); fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (had || missing.get(n)) await losses.save(); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)

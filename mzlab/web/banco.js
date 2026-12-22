@@ -255,7 +255,7 @@ const BANCO = (() => {
       const sb = document.createElement("button"); sb.type = "button"; sb.className = "bt"; sb.dataset.bf = "scan"; sb.textContent = I18N.t("bn.scan.btn");
       sb.title = I18N.t("bn.scan.title"); sb.setAttribute("aria-haspopup", "dialog"); sb.onclick = e => { e.stopPropagation(); scanPicker(p, sb); }; wrap.appendChild(sb);
     } else if (eligible(p)) {
-      const sel = document.createElement("select"); sel.dataset.bf = "filt"; sel.title = I18N.t("bn.filt.title");
+      const sel = document.createElement("select"); sel.dataset.bf = "filt"; sel.title = I18N.t("bn.filt.title"); sel.setAttribute("aria-label", sel.title);
       sel.innerHTML = `<option value="">${I18N.t("bn.filt.all")}</option>`; wrap.appendChild(sel);
       const f = fileOf(p);
       if (f) groupsOf(f.k).then(gs => {
@@ -279,14 +279,14 @@ const BANCO = (() => {
       if (p.ranges && p.ranges.length) {
         const ks = c.querySelector('[data-o="kind"]'); if (ks) { const t = document.createElement("b"); t.className = "ttl"; t.textContent = I18N.t("bn.stack"); t.title = I18N.t("bn.stack.title"); (ks.closest(".can") || ks).replaceWith(t); }
         const n = document.createElement("label"); n.className = "muted"; n.title = I18N.t("bn.norm.title");
-        n.innerHTML = `<input type="checkbox" data-bf="norm"${p.norm100 ? " checked" : ""}> 0-100`; n.querySelector("input").onchange = e => { p.norm100 = e.target.checked; draw(p); uiSave(); }; wrap.appendChild(n);
+        n.innerHTML = `<input type="checkbox" data-bf="norm"${p.norm100 ? " checked" : ""}> 0-100`; n.querySelector("input").onchange = e => { COMMANDS.run("spec.display", p, () => { p.norm100 = e.target.checked; }); draw(p); uiSave(); }; wrap.appendChild(n);
         p.ranges.forEach(r => { const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.dataset.bf = "drop"; b.dataset.id = r.id; b.textContent = "\u00d7 " + (rangeLabel(r).length > 18 ? rangeLabel(r).slice(0, 17) + "…" : rangeLabel(r)); b.title = I18N.t("bn.drop", { name: rangeLabel(r) }); b.onclick = e => { e.stopPropagation(); dropRange(p, r.id); }; wrap.appendChild(b); });
       }
     }
     const ds = document.createElement("button"); ds.type = "button"; ds.className = "bt"; ds.dataset.bf = "disp"; ds.innerHTML = svg('<path d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6"/><circle cx="10" cy="5" r="1.5"/><circle cx="6" cy="11" r="1.5"/>');
     ds.title = I18N.t("cmd.disp.name"); ds.setAttribute("aria-label", ds.title); ds.onclick = e => { e.stopPropagation(); if (window.DISP) DISP.open(p); }; wrap.appendChild(ds);
     const pin = document.createElement("button"); pin.type = "button"; pin.className = "bt pin" + (p.pin ? " on" : ""); pin.dataset.bf = "pin"; pin.innerHTML = IC_PIN;
-    pin.title = I18N.t(p.pin ? "bn.pin.on" : "bn.pin.off");
+    pin.title = I18N.t(p.pin ? "bn.pin.on" : "bn.pin.off"); pin.setAttribute("aria-label", pin.title);
     pin.onclick = e => { e.stopPropagation(); setPin(p, !p.pin); };
     wrap.appendChild(pin); c.appendChild(wrap);
   }
@@ -302,8 +302,9 @@ const BANCO = (() => {
   async function copyPng(p) {
     // handed to the clipboard before the image is drawn: Safari takes it only while the click runs
     const png = (async () => {
+      const strip = await imageStrip();
       let cvs; p._exp = true; EXPORTING = true; paintFiles();
-      try { await draw(p); cvs = whiteCanvas(p.cv, p.type === "spec" ? specCaption(p) : ""); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
+      try { await draw(p); cvs = whiteCanvas(p.cv, strip(p, p.cv.clientWidth)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
       return /** @type {Promise<Blob>} */ (new Promise(r => cvs.toBlob(r)));
     })();
     try { await clipboardCopy({ "image/png": png }); nearMsg(I18N.t("bn.copied.img")); }
@@ -425,7 +426,8 @@ const BANCO = (() => {
   // the one form of the isotope pattern (iso-form.js), the same the right-click menu opens as a small window
   const tIso = async (b, p, tok) => { await loadScript("iso-form.js"); if (tok === ist.tok) ISOFORM.render(b, specOf(p) || null, undefined, "hri-"); };
   // TODO mzFlow: identificazione su feature table — the «identify all the MS2 of the file» button left this tab (LIB.identifyAll stays for the Flow work)
-  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const sp = specOf(p); return IDP.render(b, sp || null, () => tok !== ist.tok); };
+  // on the TIC or the Full Scan of a DDA file the search takes the MS2 spectrum open below them
+  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), sp = (s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => tok !== ist.tok); };
   // the tabs «File and instrument», «Scans» and «Precursor tree» of the bar for file k in a container of the caller (Flow's Explore): the same functions on a stand-in cell that moves no panel
   const FILE_TABS = { fil: tFil, lst: tLst, alb: (b, p, tok) => INF.render(b, p, tok) };
   async function fileView(host, k, tab) {

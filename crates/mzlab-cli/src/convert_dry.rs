@@ -19,6 +19,34 @@ pub(crate) fn refuse_mzml(inputs: &[PathBuf]) -> Option<Outcome> {
     )
 }
 
+/// `err.file.notAccepted` (exit 4, the hint names `file unzip`) for the first input that is a `.zip`.
+pub(crate) fn refuse_zip(inputs: &[PathBuf]) -> Option<Outcome> {
+    let zip =
+        |p: &&PathBuf| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"));
+    let p = inputs.iter().find(zip)?;
+    let e = mzlab_core::Error::new("err.file.notAccepted").with("name", p.display());
+    Some(Outcome::fail_error(&e))
+}
+
+/// The usage failure of an `--out` that names an mzML file: it would become a folder of that name with the mzML inside. A folder that is there stays usable.
+pub(crate) fn refuse_file_out(out: &Path) -> Option<Outcome> {
+    let mzml = out
+        .extension()
+        .is_some_and(|x| x.eq_ignore_ascii_case("mzml"));
+    if !mzml || out.is_dir() {
+        return None;
+    }
+    let parent = match out.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.display().to_string(),
+        _ => ".".to_string(),
+    };
+    Some(crate::convert_report::fail(
+        2,
+        &format!("--out is a folder, and {} names a file", out.display()),
+        &format!("--out {parent} writes the mzML there, called after its input"),
+    ))
+}
+
 /// What every item says of its sample, and (second) the error that opening the dataset gives: the real run fails the same file with the same cause.
 pub(crate) fn infos(list: &[Entry]) -> Vec<(Info, Option<String>)> {
     let mut seen: HashMap<PathBuf, (Option<&'static str>, u64, Option<String>)> = HashMap::new();
@@ -92,7 +120,7 @@ pub(crate) fn outcome(list: &[Entry], left: &[PathBuf], out: &Path, json: bool) 
     let mut stderr = String::new();
     for i in &items {
         if let Item::Failed { input, cause, .. } = i {
-            stderr += &format!("error: {input}: {cause}\n");
+            stderr += &format!("error: {input}: {}\n", crate::error_text::human(cause));
         }
     }
     let to = out.display();
@@ -139,7 +167,9 @@ fn dry_text(items: &[Item]) -> String {
                 info.reader.unwrap_or("no reader"),
                 info.input_bytes
             ),
-            Item::Failed { input, cause, .. } => format!("{input} -> fails ({cause})\n"),
+            Item::Failed { input, cause, .. } => {
+                format!("{input} -> fails ({})\n", crate::error_text::human(cause))
+            }
             Item::Left { input, reason } => format!("{input} -> left aside ({reason})\n"),
             Item::Done { .. } => String::new(),
         })

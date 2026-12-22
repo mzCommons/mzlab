@@ -424,6 +424,7 @@ fn network_of(product: &[(f64, f32)], o: &SpecOpts) -> Option<f64> {
         rules_version: 1,
         polarity: 1,
         suspects_cut: 0,
+        impossible: 0,
         filter: None,
         generations: None,
     };

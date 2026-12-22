@@ -2,14 +2,27 @@
 
 use super::*;
 
+/// A cell expected at `centre` that may take an apex in the first `n` scans.
+fn cell(centre: f64, n: usize) -> Todo {
+    Todo {
+        row: 0,
+        mz: 200.0,
+        centre,
+        i0: 0,
+        i1: n,
+    }
+}
+
 /// A filled cell with `xic` is the trapezoid on the real times: scans twice as far apart at the apex count twice, the median does not.
 #[test]
 fn the_xic_fill_integrates_on_the_real_times() {
     let y = [0.0, 3e4, 6e4, 1e5, 6e4, 3e4, 0.0];
     let rt = [0.0, 0.01, 0.02, 0.04, 0.06, 0.07, 0.08];
     let p = FillParams::default();
-    let (sum, h) = trace_area_in(&y, (0, None), 0, 7, 0.6, &p, &mut Vec::new()).unwrap();
-    let (xic, _) = trace_area_in(&y, (0, Some(&rt)), 0, 7, 0.6, &p, &mut Vec::new()).unwrap();
+    let t = cell(0.04, 7);
+    let (sum, h) = trace_area_in(&y, (0, &rt), &t, &[], 0.6, &p, &mut Vec::new()).unwrap();
+    let on_times = FillParams { xic: true, ..p };
+    let (xic, _) = trace_area_in(&y, (0, &rt), &t, &[], 0.6, &on_times, &mut Vec::new()).unwrap();
     assert_eq!(h, 1e5);
     assert!((sum - 2.8e5 * 0.6).abs() < 1e-6, "{sum}");
     let want = 60.0 * (0.5 * 9e4 * 0.01 + 0.5 * 1.6e5 * 0.02 * 2.0 + 0.5 * 9e4 * 0.01);
@@ -31,7 +44,9 @@ fn a_filled_blank_cell_carries_its_height_into_the_blank_rule() {
         floor: 0.1 * h,
         ..FillParams::default()
     };
-    let (area, height) = trace_area_in(&y, (0, None), 0, 7, 0.6, &p, &mut Vec::new()).unwrap();
+    let rt: Vec<f64> = (0..7).map(|i| f64::from(i) * 0.01).collect();
+    let (area, height) =
+        trace_area_in(&y, (0, &rt), &cell(0.03, 7), &[], 0.6, &p, &mut Vec::new()).unwrap();
     assert_eq!(height, h);
     let names: Vec<(String, String)> = (0..2)
         .map(|k| (format!("f{k}.mzML"), "00".repeat(32)))

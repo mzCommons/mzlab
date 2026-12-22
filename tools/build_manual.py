@@ -123,7 +123,7 @@ def page_html(page: str, title: str, body: str, heads, sections, order: list[tup
 <main id="main">
 {body}
 <nav class="pn" aria-label="Previous and next page">{pn}</nav>
-<footer><a href="{REPO}/blob/main/docs/manual/{page}" rel="noopener">Edit this page</a> · mzLab is free software under the MIT licence.</footer>
+<footer><a href="{REPO}/blob/main/docs/manual/{page}" rel="noopener">Edit this page</a> · mzLab is free software under the MIT license.</footer>
 </main>
 {toc(heads)}
 </div>

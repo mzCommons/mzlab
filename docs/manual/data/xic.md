@@ -6,8 +6,9 @@ An XIC is the chromatogram of one m/z: it shows when that ion leaves the column.
 
 ## Extract an ion
 
-- From a spectrum: right click on a peak, then "Extract XIC".
-- From the toolbar: "XIC", then type an m/z window (from … to …) or a neutral formula with its adduct. From a formula mzLab computes the m/z of the adduct and puts the window around it; you can edit it in "Range".
+- From a spectrum: right click on a peak, then "Extract XIC of m/z …". The "XIC" button of the panel bar asks for an m/z and a tolerance.
+- From a chromatogram: "XIC" in the panel bar opens "Extract ion (XIC)…". Type an m/z, a range (`250.8-251.5`), or a neutral formula or compound name with its adduct, and choose the files. From a formula mzLab computes the m/z of the adduct and puts the window around it.
+- "Range" in the header of the XIC panel changes the two ends of the window.
 - From the map, the calculator or Drawing: the window is the same wherever you open it from.
 
 ## The window

@@ -66,6 +66,15 @@ pub fn file_facts<R: ReadAt>(index: &Index<R>) -> FileFacts {
     }
 }
 
+/// The polarity to read a file with: the one asked for, else (`None` or 0, all the scans) the one of its MS1 scans, positive when unknown.
+pub fn polarity_of<R: ReadAt>(index: &Index<R>, asked: Option<i8>) -> i8 {
+    match asked {
+        Some(p) if p != 0 => p,
+        _ if file_facts(index).polarity < 0 => -1,
+        _ => 1,
+    }
+}
+
 impl FileFacts {
     /// The object of the meta `columns`, in a fixed order.
     pub fn write(&self, j: &mut Out) {

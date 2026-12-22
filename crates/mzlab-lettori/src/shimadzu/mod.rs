@@ -1,11 +1,12 @@
 //! The family `shimadzu`: LabSolutions / GCMSsolution files, OLE2 containers read with `mzlab_core::ole`. `.qgd` (GC/MS, `GCMS Raw Data`) and `.lcd` of a single quadrupole (`Mass Raw Data`:
-//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms). The Q-TOF `.lcd` (`QTFL RawData`) is recognised and refused with `err.file.shimadzu`.
+//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms, product-ion scans as MS2 spectra). The Q-TOF `.lcd` (`QTFL RawData`) is recognised and refused with `err.file.shimadzu`.
 //! Written from the files themselves (stream layout in docs/agenti/shimadzu.md); the Apache-2.0 crate `openszraw` was read to learn where the streams are, not copied.
 
 mod dir;
 mod load;
 mod meta;
 mod mrm;
+mod product;
 mod prop;
 mod reader;
 mod rec;
@@ -180,10 +181,17 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     }
     let d = load::load(&ole, fam, limits)?;
     let mut meta = meta::collect(&ole, fam);
-    if d.unreadable > 0 {
+    if d.profiles > 0 {
+        meta.warnings.push(format!(
+            "{} profile scans not read: their records do not hold the m/z of the samples",
+            d.profiles
+        ));
+    }
+    if d.unreadable > d.profiles {
         meta.warnings.push(format!(
             "{} of {} records not decoded",
-            d.unreadable, d.records
+            d.unreadable - d.profiles,
+            d.records
         ));
     }
     // the file name without its folder, as the other readers keep it

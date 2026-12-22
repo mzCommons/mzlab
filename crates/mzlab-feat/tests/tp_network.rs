@@ -157,6 +157,7 @@ fn the_next_round_starts_from_the_accepted_products_and_stops_at_the_third_step(
         rules_version: 1,
         polarity: 1,
         suspects_cut: 0,
+        impossible: 0,
         filter: None,
         generations: None,
     };

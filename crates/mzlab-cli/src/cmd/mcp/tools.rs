@@ -12,11 +12,12 @@ use super::{plan, share, Server};
 use crate::catalog::{usage_of, Usage};
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
-/// Commands that are no generic tool. `mcp` itself; `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
+/// Commands that are no generic tool. `mcp` itself; `serve` (it runs until Ctrl+C, so a call would never answer); `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
 /// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client); `sample roles` until the names file
 /// has a file-kind rule (#5154: `--names FILE` would return the lines of any readable text file).
 pub(crate) const NOT_TOOLS: &[&str] = &[
     "mcp",
+    "serve",
     "flow run",
     "help-md",
     "completions bash",
@@ -53,6 +54,8 @@ pub(crate) struct Reply {
     pub exit: u8,
     /// `review_id` of a plan review, for the result's metadata.
     pub review_id: Option<String>,
+    /// The warnings, notes and hints the command wrote beside its answer, at the sharing level.
+    pub notes: Option<String>,
 }
 
 impl Reply {
@@ -62,6 +65,7 @@ impl Reply {
             is_error: false,
             exit: 0,
             review_id: None,
+            notes: None,
         }
     }
 
@@ -73,6 +77,7 @@ impl Reply {
             is_error: true,
             exit: code,
             review_id: None,
+            notes: None,
         }
     }
 }
@@ -289,14 +294,25 @@ pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
     let help = found.is_some_and(|(_, n)| crate::cmd::wants_help(&argv[n..]));
     // the names inside a plan or a manifest stay in the root too
     let _fence = crate::fence::enter(&server.root);
-    let mut o = crate::execute(argv);
+    let (mut o, mut notes) = crate::said::listen(|| crate::execute(argv));
     if o.code != 0 && o.stdout.is_empty() {
         // a command without a JSON form fails with text: the client gets the same `error/1` as from the others
         o = crate::contract::as_error(name, o);
     }
     let body = if o.stdout.is_empty() {
+        // the text of the answer is the stderr itself
+        notes.clear();
         o.stderr.trim_end().as_bytes().to_vec()
+    } else if o.stdout.starts_with(b"{\"schema\":\"error/1\"") {
+        // a failure carries its own hint
+        notes.clear();
+        o.stdout
     } else {
+        for l in crate::said::notable(&o.stderr) {
+            if !notes.contains(&l) {
+                notes.push(l);
+            }
+        }
         o.stdout
     };
     let shown = if help || (o.code == 0 && OWN_DOCS.contains(&name)) {
@@ -309,6 +325,7 @@ pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
         is_error: o.code != 0,
         exit: o.code,
         review_id: None,
+        notes: super::notes::shown(server.share, &notes),
     }
 }
 

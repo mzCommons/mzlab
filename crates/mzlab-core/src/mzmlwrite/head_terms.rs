@@ -2,7 +2,7 @@
 //! read: the same terms in the same order, each value the text the writer would write. The scan table of a vendor file is built from it
 //! (`mzidx_reader`), one header per scan.
 
-use super::head::totals;
+use super::head::{names_its_type, totals};
 use super::*;
 use crate::spechead::{Head, Stage, Term};
 
@@ -70,7 +70,9 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         }
         l => {
             t.push(term("MS:1000511", "ms level", l, None));
-            t.push(term("MS:1000580", "MSn spectrum", "", None));
+            if !names_its_type(extra) {
+                t.push(term("MS:1000580", "MSn spectrum", "", None));
+            }
         }
     }
     match sp.polarity {
@@ -98,10 +100,15 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     }
     #[cfg(feature = "precursori")]
     t.extend(extra.cv_params.iter().map(given));
+    #[cfg(feature = "sciex")]
     for (k, v) in &extra.params {
-        #[cfg(feature = "sciex")]
         if let Some(acc) = k.strip_prefix("cv:") {
             t.push(term(acc, v, "", None));
+        }
+    }
+    for (k, v) in &extra.params {
+        #[cfg(feature = "sciex")]
+        if k.starts_with("cv:") {
             continue;
         }
         t.push(term("", k, v, None));
@@ -230,6 +237,14 @@ pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra)
         terms: crate::spechead::Terms(item_terms(sp, extra)),
         scans: 1 + usize::from(extra.rt_end.is_some() && extra.combination.is_some()),
         precursors,
+        products: extra
+            .product
+            .map(|q3| {
+                let w = window(Some(q3), extra.product_half, extra.product_half);
+                Stage::built(None, w, Vec::new(), Vec::new())
+            })
+            .into_iter()
+            .collect(),
         ..Head::default()
     })
 }

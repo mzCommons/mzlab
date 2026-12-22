@@ -11,7 +11,8 @@ DROP = """([b64, name]) => { const d = document.querySelector('#kframe').content
   d.body.dispatchEvent(new w.DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt})) }"""
 PASTE = """(text) => { const d = document.querySelector('#kframe').contentDocument, w = d.defaultView;
   const dt = new w.DataTransfer(); dt.setData('text/plain', text);
-  d.body.dispatchEvent(new w.ClipboardEvent('paste', {bubbles: true, cancelable: true, clipboardData: dt})) }"""
+  const e = new w.Event('paste', {bubbles: true, cancelable: true}); Object.defineProperty(e, 'clipboardData', {value: dt});   // Firefox hides the data of a ClipboardEvent made by a script
+  d.body.dispatchEvent(e) }"""
 READ = """async () => { const k = document.querySelector('#kframe').contentWindow.ketcher, s = k.editor.struct(), RAD = {0: 0, 1: 2, 2: 1, 3: 2};
   let charge = 0, iso = 0, rad = 0; s.atoms.forEach(a => { charge += a.charge || 0; if (a.isotope || /^[DT]$/.test(a.label)) iso++; rad += RAD[a.radical || 0]; });
   const ket = JSON.parse(await k.getKet());

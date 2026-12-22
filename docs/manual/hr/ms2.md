@@ -2,11 +2,11 @@
 
 ## MS2 scans of one precursor
 
-In a data-dependent file the MS2 scans of the same precursor can be browsed from the spectrum: the buttons "Previous MS² of this precursor" and "Next MS² of this precursor" show the position (i/n) and move along the scans of that precursor. Shift+click moves to the previous or next scan in time, like the arrow keys. The triangles on the spectrum mark the MS2 scans (command "Scan markers on spectrum"), and "Open MS² scan of peak" opens the scan of a peak chosen with the right button.
+In a data-dependent file the MS2 scans of the same precursor can be browsed from the MS² panel: the buttons ‹ and ›, "Previous MS² of this precursor" and "Next MS² of this precursor", show the position (i/n) and move along the scans of that precursor. Shift+click moves to the previous or next scan in time, like the arrow keys. The triangles on the spectrum mark the MS2 scans (command "Scan markers on spectrum"), and a click on a marked peak opens its MS² scan (command "Open MS² scan of peak").
 
 ## Compare two MS2 spectra
 
-Right-click a spectrum and choose "Compare with another MS2 spectrum…". Each side, A and B, has a file, a precursor m/z and a retention time (a single time or a range from and to). Two options adjust the comparison:
+This works on the MS² spectra of unit-resolution files. Right-click the spectrum and choose "Compare with another MS2 spectrum…". Each side, A and B, has a file, a precursor m/z and a retention time (a single time or a range from and to). Two options adjust the comparison:
 
 ![Two windows of the same MS2 ion compared: the cosine, a mirror plot and the table of matched ions.](../img/ms2-compare.png)
 

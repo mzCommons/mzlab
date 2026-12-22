@@ -28,25 +28,38 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
         q.evaluate("document.getElementById('drop').click()")
         q.wait_for_function("!!(window.TICPROV && TICPROV.scan() && TICPROV.panel() && TICPROV.panel()._a && TICPROV.panel()._a.sr)", timeout=60000)      # the scan can arrive before the panel is first drawn
         first = q.evaluate("""(() => { const p = TICPROV.panel(), s = p._a.sr[0], h = TICPROV.scan(); let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
-          const r = p.cv.getBoundingClientRect(); return { sess: !!S.sess, h, apex: s.x[b], cur: p.cur, box: !!document.getElementById('scanprov'), title: document.getElementById('scanprov-h').textContent,
-            x: [...s.x], at: [r.left, r.top, r.width, r.height], x0: p._a.X(s.x[0]), x1: p._a.X(s.x[s.x.length - 1]) }; })()""")
+          return { sess: !!S.sess, h, apex: s.x[b], cur: p.cur, box: !!document.getElementById('scanprov'), title: document.getElementById('scanprov-h').textContent,
+            x: [...s.x] }; })()""")
         assert not first["sess"] and first["box"] and first["title"], f"the scan must be shown before the index: {first}"
         assert first["h"]["schema"] == "early_scan/1" and first["h"]["rt"] == first["apex"] == first["cur"], f"the first scan is the one at the apex of the provisional TIC: {first}"
-        # a click on the TIC at a third of the trace: the scan nearest to the cursor (the panel takes its final place a few frames after it appears)
-        # and a click that lands while it settles is not taken: the click is given again until the cursor has moved (the asserts below still hold before the index)
-        at = first["at"]
+        # a click on the TIC at one third of the trace. The survey changes the panel geometry
+        # as it opens, so read both the live canvas bounds and its current axis before each try.
         for _ in range(8):
-            q.wait_for_timeout(400); q.mouse.click(at[0] + first["x0"] + (first["x1"] - first["x0"]) / 3, at[1] + at[3] / 2)
-            if q.evaluate(f"TICPROV.panel() && TICPROV.panel().cur !== {first['cur']!r}"): break
+            q.wait_for_timeout(400)
+            at = q.evaluate("""() => {
+              const p = TICPROV.panel(), a = p?._a, x = a?.sr?.[0]?.x;
+              if (!x?.length) return null;
+              const r = p.cv.getBoundingClientRect(), left = a.X(x[0]), right = a.X(x[x.length - 1]);
+              return [r.left + left + (right - left) / 3, r.top + r.height / 2];
+            }""")
+            if not at:
+                continue
+            q.mouse.click(*at)
+            if q.evaluate(f"TICPROV.panel() && TICPROV.panel().cur !== {first['cur']!r}"):
+                break
+        else:
+            raise AssertionError("The provisional WIFF TIC cursor never moved before indexing finished")
         q.wait_for_function(f"TICPROV.scan() && TICPROV.scan().k !== {first['h']['k']}", timeout=30000)
         second = q.evaluate("({ sess: !!S.sess, h: TICPROV.scan(), cur: TICPROV.panel().cur })")
         assert not second["sess"], f"the click was answered only after the index: {second}"
         near = min(first["x"], key=lambda t: abs(t - second["cur"]))
         assert second["h"]["rt"] == near, f"the scan shown is not the nearest to the cursor: {second} {near}"
         q.wait_for_function("!!S.sess && E.panels.some(p => p.type === 'spec' && p._a) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=180000)
+        # the first layout then moves from the point clicked to the scan that was shown, once the index has found it (`resolveSurvey`)
+        q.wait_for_function("(() => { const c = E.panels.find(p => p.type === 'chrom'); return E.panels.some(p => p.type === 'spec' && p.link === c.id && p.si != null); })()", timeout=30000)
         got = q.evaluate("""(() => { const c = E.panels.find(p => p.type === 'chrom'), sp = E.panels.find(p => p.type === 'spec' && p.link === c.id);
           return { cur: c.cur, r0: sp && sp.r0, r1: sp && sp.r1, box: !!document.getElementById('scanprov'), minh: document.getElementById('dpanels').style.minHeight, early: !!TICPROV.scan() }; })()""")
-        assert got["cur"] == second["cur"] and got["r0"] < second["cur"] < got["r1"], f"the spectrum of the first layout is not at the time clicked: {got} {second}"
+        assert abs(got["cur"] - second["h"]["rt"]) <= 1e-4 and got["r0"] < got["cur"] < got["r1"], f"the spectrum of the first layout is not the scan shown before the index: {got} {second}"
         assert not got["box"] and not got["minh"] and not got["early"], f"the early scan stayed after the index: {got}"
         assert not errs, errs
     finally:
