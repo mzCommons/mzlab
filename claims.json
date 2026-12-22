@@ -43,20 +43,6 @@
     ],
     "seen": 1797950284
   },
-  "FLOW-RPT-PARITY": {
-    "branch": "codex/flow-rpt-parity",
-    "checkout": "07865b35de474682b2f7330cdabb08ce",
-    "created": 1797954049,
-    "expires": 1797982849,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/tests/parity_flow_reports.rs",
-      "tests/test_flow_reports_parity.py"
-    ],
-    "seen": 1797954049
-  },
   "HIDE-GROUP-INTEGRATIONS": {
     "branch": "claude/hide-group-keeps",
     "checkout": "f8073f9bb64e4b67886c4b81fbe3ae7c",
