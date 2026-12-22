@@ -76,18 +76,6 @@
     ],
     "seen": 1797912984
   },
-  "FEAT-FILL-COUNT": {
-    "branch": "claude/fill-count-179791313510069",
-    "checkout": "468bad8633f94b5395f1ccf2ed138f74",
-    "created": 1797914129,
-    "expires": 1797928529,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_feat_wasm.py"
-    ],
-    "seen": 1797914129
-  },
   "FIREFOX-LIBRARY-PERSIST": {
     "branch": "claude/firefox-library-persist",
     "checkout": "5ebe0431542e4c4aa5b6375654521573",
