@@ -46,7 +46,7 @@ fn layers(name: &str) -> (usize, &str) {
 
 /// Whether the name is `x.mzml` plus wrappers that `mzml_gz` does not take alone (a lone `.gz` is its business).
 fn wrapped_name(name: &str) -> bool {
-    let low = name.to_lowercase();
+    let low = name.to_ascii_lowercase();
     let (n, base) = layers(&low);
     base.ends_with(".mzml") && n > 0 && !(n == 1 && low.ends_with(".gz"))
 }
@@ -113,7 +113,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
         let m = &mut fs.members[i];
         return match single_entry(m) {
             Some(e) => {
-                let n = e.name.to_lowercase();
+                let n = e.name.to_ascii_lowercase();
                 if layers(&n).1.ends_with(".mzml") {
                     Fiducia::Si
                 } else {
@@ -198,7 +198,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = index(&fs).ok_or_else(|| fs.not_accepted())?;
     let mut m = fs.members.swap_remove(i);
     let name = {
-        let low = m.name.to_lowercase();
+        let low = m.name.to_ascii_lowercase();
         let (_, base) = layers(&low);
         m.name[..base.len()].to_string()
     };

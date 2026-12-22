@@ -157,7 +157,7 @@ pub fn read<R: Read>(reader: R) -> Result<Run> {
     let losses = parse_counted(reader, |item| match item {
         Item::Spectrum(s) => run.spectra.push(s),
         Item::Chromatogram(c) => run.chromatograms.push(c),
-        Item::Analyzer(n) => run.analyzers.push(n.to_lowercase()),
+        Item::Analyzer(n) => run.analyzers.push(n.to_ascii_lowercase()),
         Item::Mobility(_) | Item::Extra(_) | Item::Damaged { .. } | Item::Rewidth => {}
     })?;
     run.losses = losses;
@@ -212,7 +212,7 @@ fn get<'a>(a: &'a [(&str, Cow<str>)], name: &str) -> Option<&'a str> {
     a.iter().find(|(k, _)| *k == name).map(|(_, v)| v.as_ref())
 }
 
-fn xml_error(e: impl std::fmt::Display) -> Error {
+fn xml_error(e: &dyn std::fmt::Display) -> Error {
     Error::new("err.file.xml").with("detail", e.to_string())
 }
 

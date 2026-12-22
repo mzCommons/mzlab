@@ -86,7 +86,7 @@ impl Items<'_> {
         if self.chromatogram() == Some(false) && chromatogram {
             (self.inside, self.broken) = (None, None);
             self.outside
-                .get_or_insert_with(|| xml_error("spectrum without end"));
+                .get_or_insert_with(|| xml_error(&"spectrum without end"));
             self.rd.take();
         }
         self.close()?;
@@ -138,7 +138,7 @@ impl Items<'_> {
         let item = matches!(name, "spectrum" | "chromatogram");
         match name {
             TORN => {
-                self.torn(xml_error("broken tag"));
+                self.torn(xml_error(&"broken tag"));
                 return Ok(false);
             }
             "mzML" => self.opened = true,
@@ -170,7 +170,7 @@ impl Items<'_> {
         }
         // a tag whose attributes do not read is broken as a cut one is
         if bad {
-            self.torn(xml_error("broken attribute"));
+            self.torn(xml_error(&"broken attribute"));
         }
         Ok(true)
     }
@@ -238,14 +238,14 @@ pub(super) fn parse_loop<R: Read>(
             // every syntax error of the reader is input that ends inside a markup: a cut file, read up to its last whole item
             Err(quick_xml::Error::Syntax(_)) => break,
             // the source itself failed (a disk, a cancelled build): never a damage of the file
-            Err(e @ quick_xml::Error::Io(_)) => return Err(xml_error(e)),
+            Err(e @ quick_xml::Error::Io(_)) => return Err(xml_error(&e)),
             Err(e) if xml.buffer_position() > at => {
-                it.torn(xml_error(e));
+                it.torn(xml_error(&e));
                 unmatched(&mut xml);
                 buf.clear();
                 continue;
             }
-            ev => ev.map_err(xml_error)?,
+            ev => ev.map_err(|e| xml_error(&e))?,
         };
         match ev {
             Event::Eof => break,

@@ -341,7 +341,7 @@ fn immediate<'a>(
 fn analyzer_from_components(names: &[String]) -> &'static str {
     let low = names
         .iter()
-        .map(|n| n.to_lowercase())
+        .map(|n| n.to_ascii_lowercase())
         .collect::<Vec<_>>()
         .join(" ");
     let n_q = low.matches("quadrupole").count();

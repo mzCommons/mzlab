@@ -44,44 +44,40 @@ const SECTIONS: [(&str, &str); 2] = [("<!--", "-->"), ("<![CDATA[", "]]>")];
 
 /// Whether `t`, the text of a tag, is one: a name and `name="value"` pairs, closed before the next tag, with no control character or character lost in decoding.
 fn sound(t: Tag) -> bool {
-    if t.contains(|c: char| {
-        c == char::REPLACEMENT_CHARACTER || (c < ' ' && !c.is_ascii_whitespace())
-    }) || t.ends_with('<')
-    {
+    if t.contains(char::REPLACEMENT_CHARACTER) {
         return false;
     }
-    let (n, mut r) = t
-        .trim_end_matches('/')
-        .split_once(char::is_whitespace)
-        .unwrap_or((t, ""));
-    if n.contains(['"', '\'', '=']) {
-        return false;
-    }
-    loop {
-        r = r.trim_start();
-        if r.is_empty() {
-            return true;
-        }
-        let Some((k, rest)) = r.split_once('=') else {
+    // where the text stands: a quote is the value it opened
+    const NAME: u8 = 0;
+    const GAP: u8 = 1;
+    const KEY: u8 = 2;
+    const KEY_END: u8 = 3;
+    const EQUALS: u8 = 4;
+    let mut at = NAME;
+    for &c in t.trim_end_matches('/').as_bytes() {
+        let space = c.is_ascii_whitespace();
+        if c < b' ' && !space {
             return false;
-        };
-        let rest = rest.trim_start();
-        let value = rest
-            .chars()
-            .next()
-            .filter(|c| matches!(c, '"' | '\''))
-            .and_then(|q| rest[1..].split_once(q));
-        match value {
-            Some((_, after))
-                if !k
-                    .trim_end()
-                    .contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\'')) =>
-            {
-                r = after
-            }
-            _ => return false,
         }
+        at = match (at, c) {
+            (b'"' | b'\'', _) => {
+                if c == at {
+                    GAP
+                } else {
+                    at
+                }
+            }
+            (EQUALS, b'"' | b'\'') => c,
+            (_, b'"' | b'\'') | (NAME | EQUALS, b'=') => return false,
+            (_, b'=') => EQUALS,
+            (NAME, _) if space => GAP,
+            (KEY, _) if space => KEY_END,
+            (GAP, _) if !space => KEY,
+            (KEY_END | EQUALS, _) if !space => return false,
+            _ => at,
+        };
     }
+    matches!(at, NAME | GAP) && !t.ends_with('<')
 }
 
 /// The tags of `s` in order, as `(text, position after it)`; declarations and comments are skipped. `f` returns `false` to stop.
