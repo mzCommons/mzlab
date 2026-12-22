@@ -57,6 +57,7 @@ enum Term {
 }
 
 /// Lower case without accents: the Latin letters with a mark become the plain letter, combining marks are dropped.
+#[inline(never)]
 fn fold(s: &str) -> String {
     const PLAIN: [(&str, &str); 24] = [
         ("àáâãäåāăą", "a"),
@@ -99,6 +100,7 @@ fn fold(s: &str) -> String {
 }
 
 /// A signed number and half a unit of its last typed digit.
+#[inline(never)]
 fn number(c: &mut Cur) -> Option<(f64, f64)> {
     let start = c.i;
     let neg = c.eat("-");
@@ -116,11 +118,13 @@ fn number(c: &mut Cur) -> Option<(f64, f64)> {
 }
 
 /// The term ends here: a space or the end of the text.
+#[inline(never)]
 fn at_edge(c: &Cur) -> bool {
     c.c.get(c.i).is_none_or(|x| x.is_whitespace())
 }
 
 /// Eats the unit `min` when it is a word of its own.
+#[inline(never)]
 fn minutes(c: &mut Cur) {
     let i = c.i;
     c.ws();
@@ -130,6 +134,7 @@ fn minutes(c: &mut Cur) {
 }
 
 /// The column named at the cursor, or `None` (cursor unmoved): a name is followed by a digit, a sign of comparison, a space or the end.
+#[inline(never)]
 fn column(c: &mut Cur, cols: &[String]) -> Option<usize> {
     let i = c.i;
     let named = |c: &mut Cur, w: &str| {
@@ -145,6 +150,7 @@ fn column(c: &mut Cur, cols: &[String]) -> Option<usize> {
 }
 
 /// The comparison at the cursor: (keeps larger values, the end itself is left out).
+#[inline(never)]
 fn comparison(c: &mut Cur) -> Option<(bool, bool)> {
     for (w, larger, open) in [
         (">=", true, false),
@@ -162,6 +168,7 @@ fn comparison(c: &mut Cur) -> Option<(bool, bool)> {
 }
 
 /// After a first number: the second end of a range, or a tolerance. `None` leaves the cursor after the first number.
+#[inline(never)]
 fn second(c: &mut Cur, v: f64) -> Option<Span> {
     let i = c.i;
     c.ws();
@@ -291,6 +298,7 @@ fn terms(typed: &str, cols: &[String]) -> (Vec<Term>, Option<Fail>) {
     }
 }
 
+#[inline(never)]
 fn term_json(t: &Term, cols: &[String]) -> Value {
     let span = |o: Obj, k: usize, s: &Span| {
         let end = |v: f64| match v.is_finite() {
@@ -320,6 +328,7 @@ struct Table {
     n: usize,
 }
 
+#[inline(never)]
 fn table(r: &Value) -> Result<Table> {
     let bad = |f: &str| Error::new("err.search.request").with("field", f);
     let Some(Value::Arr(rows)) = r.get("rows") else {

@@ -26,26 +26,31 @@ pub(super) struct Cur<'a> {
     pub i: usize,
 }
 
+// `#[inline(never)]` here and in `rowfilter.rs`: one copy of each step, or the `.wasm` goes over its cap (`tools/moduli/textread.toml`)
 impl Cur<'_> {
+    #[inline(never)]
     pub fn ws(&mut self) {
         while self.c.get(self.i).is_some_and(|c| c.is_whitespace()) {
             self.i += 1;
         }
     }
+    #[inline(never)]
     pub fn eat(&mut self, w: &str) -> bool {
-        let n = w.chars().count();
-        let hit = self.c.len() >= self.i + n
-            && self.c[self.i..self.i + n]
-                .iter()
-                .collect::<String>()
-                .eq_ignore_ascii_case(w);
-        self.i += if hit { n } else { 0 };
-        hit
+        let mut i = self.i;
+        for x in w.chars() {
+            if !self.c.get(i).is_some_and(|y| y.eq_ignore_ascii_case(&x)) {
+                return false;
+            }
+            i += 1;
+        }
+        self.i = i;
+        true
     }
     pub fn at_end(&self) -> bool {
         self.i >= self.c.len()
     }
     /// An unsigned number (`.` or `,` decimal, also `.5`, and `305.` at the end of a text still being typed); `None` leaves the cursor.
+    #[inline(never)]
     pub fn number(&mut self) -> Option<f64> {
         let a = self.i;
         self.digits();
@@ -73,6 +78,7 @@ impl Cur<'_> {
             self.i += 1;
         }
     }
+    #[inline(never)]
     pub fn unit(&mut self) -> Option<&'static str> {
         self.ws();
         if self.eat("ppm") {
