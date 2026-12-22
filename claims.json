@@ -250,6 +250,17 @@
     ],
     "seen": 1797881591
   },
+  "MODULE-LOAD-TEST": {
+    "branch": "claude/load-message-test",
+    "created": 1797907676,
+    "expires": 1797914876,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_errori.py"
+    ],
+    "seen": 1797907676
+  },
   "NIGHT-STABLE": {
     "branch": "claude/night-follow-up",
     "checkout": "213399f4d0804cd187269c9a0046fa50",
