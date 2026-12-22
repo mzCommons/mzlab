@@ -3,6 +3,12 @@
 // A .wiff dropped without its .scan is only read for its method: its SHA-1 is looked for among the source files the open mzML files name (ProteoWizard writes it), and the document of the matching
 // sample is kept for those files until the page is closed.
 import { loadModulo } from "./carica-modulo.js";
+import { load } from "./rust-msngrafo.js";
+
+/** An Agilent method folder `*.m`: the .wasm `agilentm` (crates/mzlab-agilentm-wasm), fetched at the first folder. A module that cannot be fetched fails this request only, not the engine. */
+async function agilentM() {
+  try { return await load("agilentm"); } catch { throw JSON.stringify({ error_key: "errori.load", params: {} }); }
+}
 
 export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
   const wiffDocs = new Map();               // mzML name -> method/1 JSON of the sample it was made from
@@ -32,9 +38,9 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
     switch (m.op) {
       case "lr_metodo_wiff": return register(m);
       // a *.m method folder: its files come in one buffer
-      case "lr_metodo_m": return { info: engine().agilent_m_metodo(m.name, m.names, m.lens, m.data) };
+      case "lr_metodo_m": return { info: (await agilentM()).agilent_m_metodo(m.name, m.names, m.lens, m.data) };
       // the rows of that folder against the method/1 of the open run (names and ions: agilent/quant_check.rs)
-      case "lr_metodo_m_check": return { info: engine().agilent_m_check(m.name, m.m_doc, m.run_doc) };
+      case "lr_metodo_m_check": return { info: (await agilentM()).agilent_m_check(m.name, m.m_doc, m.run_doc) };
       case "lr_metodo": {                    // { source: "mzml" | "wiff" | "dam" | "none", method: {...} }
         await sync();
         const o = await open(m), e = engine();

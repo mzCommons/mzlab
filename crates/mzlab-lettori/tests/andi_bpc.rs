@@ -196,3 +196,35 @@ fn a_nan_intensity_gives_in_the_bpc_what_it_gave_before() {
         assert_eq!(bpc[5], 2.0);
     }
 }
+
+#[test]
+fn an_interleaved_click_reads_each_point_once_even_across_windows() {
+    fn run(k: usize) -> Vec<(f64, f64)> {
+        let n = if k == 1 { 32771 } else { 17 };
+        (0..n)
+            .map(|i| (50. + i as f64 / 128., (i % 41 + k) as f64))
+            .collect()
+    }
+    for declared in [true, false] {
+        let (mut reader, bytes) = counted(run, 3, declared);
+        bytes.set(0);
+        let trace = reader.index(0).unwrap().to_vec();
+        let cold = bytes.replace(0);
+        assert_eq!(trace, reader.index(0).unwrap());
+        assert_eq!(bytes.get(), 0);
+        let mut clicks = 0;
+        for k in [2, 1, 0, 1] {
+            let spectrum = reader.scan(0, k).unwrap();
+            let expected = run(k);
+            assert_eq!(trace[k].tic, expected.iter().map(|p| p.1).sum::<f64>());
+            assert_eq!(spectrum.mz.len(), expected.len());
+            for (i, (x, y)) in expected.iter().enumerate() {
+                assert_eq!((spectrum.mz[i], spectrum.intensity_f64(i)), (*x, *y));
+            }
+            clicks += bytes.replace(0);
+        }
+        eprintln!("declared={declared} cold={cold} clicks={clicks}");
+        assert_eq!(clicks, 8 * (2 * 32771 + 2 * 17));
+        assert_eq!(cold, if declared { 0 } else { 8 * (32771 + 2 * 17) });
+    }
+}
