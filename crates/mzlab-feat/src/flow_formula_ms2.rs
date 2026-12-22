@@ -6,7 +6,7 @@ use mzlab_core::error::Result;
 use mzlab_core::json::{self, round, Out, Value};
 use mzlab_lib::flowmatch::{query_id, read_spectra, Named};
 
-use crate::attributio::ms2_engine::rearrange::attribute;
+use crate::attributio::ms2_engine::rearrange::{attribute, PENALTY};
 use crate::attributio::review::explain::{
     explain, fmt_formula, match_adduct, parse_formula, prep_ms2, too_many_subformulas,
     without_metal, Formula,
@@ -14,28 +14,17 @@ use crate::attributio::review::explain::{
 use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
 
+mod rank;
+use rank::{fit, scores, Evidence};
+
 /// The warning of a candidate whose ion has more sub-formulas than `max_subformulas`: kept, with no fragment explained.
 pub const WARN_SUB: &str = "warn.flow.formula.subformulas";
-
-/// Weight of the share explained by chance and of the MS1 score beside the share explained: chosen on MSnLib, then checked on MassBank (#7019).
-const DECOY_WEIGHT: f64 = 0.05;
-const MS1_WEIGHT: f64 = 0.5;
 
 /// One candidate formula of a `formulas/1` file with the feature it belongs to and its score there (mass error and isotope pattern), when the file has one.
 struct Cand {
     feature: String,
     formula: String,
     ms1: Option<f64>,
-}
-
-/// The score that ranks the candidates of a spectrum, 0 to 1: the share the algorithm gives, less a little of what the shifted peaks explain, with the
-/// MS1 score. The share alone puts first the formulas with the most elements, which explain any peak.
-fn combined(share: f64, decoy: Option<f64>, ms1: Option<f64>) -> f64 {
-    let ms2 = (share - DECOY_WEIGHT * decoy.unwrap_or(0.0)).max(0.0);
-    match ms1 {
-        Some(m) => (ms2 + MS1_WEIGHT * m) / (1.0 + MS1_WEIGHT),
-        None => ms2,
-    }
 }
 
 fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
@@ -74,6 +63,7 @@ struct Explained {
     ppm: f64,
     frac: f64,
     decoy: Option<f64>,
+    fit: f64,
     score: f64,
     too_many: bool,
     // m/z and intensity of the peak, formula, theoretical m/z, ppm, loss, hydrogens moved
@@ -97,6 +87,7 @@ fn over_the_limit(fd: &Formula, prec: f64, pol: &str, s: &ReviewSettings) -> Opt
         ppm: am.ppm,
         frac: 0.0,
         decoy: None,
+        fit: 0.0,
         score: 0.0,
         too_many: true,
         frags: vec![],
@@ -141,8 +132,10 @@ fn run_candidate(
             ion: a.ion_formula,
             ppm,
             frac: a.frac_explained,
-            decoy: None,
-            score: a.score,
+            // the shifted peaks are assigned without moving hydrogens
+            decoy: Some(explain(Some(&fd), prec, pol, peaks, s).decoy_frac),
+            fit: 0.0,
+            score: 0.0,
             too_many: false,
             frags,
             no_metal: vec![],
@@ -177,11 +170,34 @@ fn run_candidate(
         ppm: e.ion_ppm,
         frac: e.frac_expl,
         decoy: Some(e.decoy_frac),
-        score: e.frac_expl,
+        fit: 0.0,
+        score: 0.0,
         too_many: e.too_many,
         frags,
         no_metal: vec![],
     })
+}
+
+/// `rank::fit` of the peaks a candidate explains; a hydrogen moved costs as in `rearrange`.
+fn fit_of(x: &Explained, peaks: (&[f64], &[f64]), ppm_frag: f64) -> f64 {
+    let hits: Vec<_> = peaks
+        .0
+        .iter()
+        .zip(peaks.1)
+        .map(|(m, y)| {
+            let f = x.frags.iter().find(|f| f.0 == *m);
+            (*y, f.map(|f| (f.4, 1.0 - PENALTY * f64::from(f.6.abs()))))
+        })
+        .collect();
+    fit(&hits, ppm_frag)
+}
+
+fn evidence_of(c: &Cand, x: &Explained) -> Evidence {
+    Evidence {
+        fit: x.fit,
+        decoy: x.decoy.unwrap_or(0.0),
+        ms1: c.ms1,
+    }
 }
 
 fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
@@ -201,6 +217,8 @@ fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
         .num(round(x.frac, 4));
     o.raw(",\"decoy_frac\":")
         .opt(x.decoy.map(|d| round(d, 4)))
+        .raw(",\"fit\":")
+        .num(round(x.fit, 4))
         .raw(",\"ms1_score\":")
         .opt(c.ms1.map(|m| round(m, 4)))
         .raw(",\"score\":")
@@ -299,7 +317,7 @@ pub fn ms2_text(
             .filter(|_| !m.is_empty())
             .filter_map(|c| {
                 let mut x = run_candidate(alg, c, sp.prec, pol, (&m, &y), &s)?;
-                x.score = combined(x.score, x.decoy, c.ms1);
+                x.fit = fit_of(&x, (&m, &y), s.ppm_frag);
                 add_no_metal(
                     &mut x,
                     &parse_formula(&c.formula),
@@ -311,6 +329,10 @@ pub fn ms2_text(
                 Some((c, x))
             })
             .collect();
+        let evidence: Vec<Evidence> = found.iter().map(|(c, x)| evidence_of(c, x)).collect();
+        for ((_, x), score) in found.iter_mut().zip(scores(&evidence, m.len())) {
+            x.score = score;
+        }
         found.sortc_by(|a, b| {
             b.1.score
                 .total_cmp(&a.1.score)
@@ -332,21 +354,4 @@ pub fn ms2_text(
     }
     out.raw("]}");
     Ok(out.0)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::combined;
-
-    #[test]
-    fn the_ms1_score_and_the_share_by_chance_rank_formulas_that_explain_the_same() {
-        // a formula rich in elements explains as much, more of it by chance, and fits the isotopes less
-        assert!(combined(0.90, Some(0.1), Some(0.8)) > combined(0.92, Some(0.7), Some(0.5)));
-        // without an MS1 score the share by chance settles near ties only
-        assert!(combined(0.90, Some(0.1), None) > combined(0.92, Some(0.7), None));
-        assert!(combined(0.90, Some(0.7), None) > combined(0.60, Some(0.0), None));
-        assert_eq!(combined(1.0, Some(0.0), Some(1.0)), 1.0);
-        assert_eq!(combined(0.0, Some(0.9), None), 0.0);
-        assert_eq!(combined(0.5, None, None), 0.5);
-    }
 }
