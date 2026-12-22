@@ -126,6 +126,7 @@
   },
   "KIN-FIT-GRID": {
     "branch": "claude/project-thread-t3d3cb",
+    "checkout": "6192365c7f94435d91722c1f6c54d5bb",
     "created": 1797902596,
     "expires": 1797931396,
     "lease": 28800,
