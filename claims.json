@@ -317,28 +317,5 @@
       "tools/package_indexes.py"
     ],
     "seen": 1797926392
-  },
-  "SPECTRUM-BG-PROFILE-STEP": {
-    "branch": "claude/project-thread-oad1wx",
-    "checkout": "aef031add002492f93ee7fbad0a85360",
-    "created": 1797925764,
-    "expires": 1797954564,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/dad_ms.rs",
-      "crates/mzlab-cli/src/spectrum_minus.rs",
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/pdapeaks.rs",
-      "crates/mzlab-core/src/profile_unasked_tests.rs",
-      "crates/mzlab-core/src/specpeak.rs",
-      "crates/mzlab-desktop/tests/parity_spec_bg_profile.rs",
-      "docs/agenti/parity.md",
-      "mzlab/web/rust-scans.js",
-      "tests/scans_steps_node.mjs",
-      "tests/test_bridge_node.py",
-      "tests/test_parita_rotte_app.py"
-    ],
-    "seen": 1797925764
   }
 }
