@@ -31,6 +31,7 @@ def exercise(pg):
     pg.goto("http://localhost/")
     pg.evaluate("window.I18N = {add(_, m){this.labels=m}, t(k, p = {}){return (this.labels[k] || k).replace(/\\{(\\w+)\\}/g, (_, n) => p[n])}}")
     pg.add_script_tag(content=(WEB / "lang/en/libraries.js").read_text())
+    pg.add_script_tag(content=(WEB / "lang/en/library-candidate.js").read_text())
     pg.add_script_tag(type="module", content=(WEB / "libreria-trova.js").read_text() + "\nwindow.bindFind = mount;")
     pg.wait_for_function("!!window.bindFind")
     pg.evaluate("""([doc, man]) => {
