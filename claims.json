@@ -132,6 +132,7 @@
   },
   "FLOW-INTERFACE-STUDY": {
     "branch": "codex/flow-interfaccia-codex",
+    "checkout": "95548ee21d184b03986cfcc992b3c53b",
     "created": 1797935711,
     "expires": 1797950111,
     "lease": 14400,
