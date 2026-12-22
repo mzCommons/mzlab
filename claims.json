@@ -15,6 +15,7 @@
   },
   "FLOW-RPT-CANCEL": {
     "branch": "codex/flow-rpt-cancel",
+    "checkout": "d7807c95c73c42b4a91920e7078e304e",
     "created": 1797954049,
     "expires": 1797982849,
     "lease": 28800,
