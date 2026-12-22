@@ -36,6 +36,44 @@ fn array(acc: &str, v: &[f64]) -> String {
     )
 }
 
+fn head(scans: usize) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="{scans}">"#
+    )
+}
+
+/// The MS1 scan `k`.
+fn spectrum(k: usize, positive: bool, mz: &[f64], y: &[f64]) -> String {
+    let (acc, name) = if positive {
+        ("MS:1000130", "positive scan")
+    } else {
+        ("MS:1000129", "negative scan")
+    };
+    format!(
+        r#"<spectrum index="{k}" id="scan={}" defaultArrayLength="{}"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum"/><cvParam cvRef="MS" accession="{acc}" name="{name}"/><scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/></scan></scanList><binaryDataArrayList count="2">{}{}</binaryDataArrayList></spectrum>"#,
+        k + 1,
+        mz.len(),
+        k as f64 * DT_S / 60.0,
+        array("MS:1000514", mz),
+        array("MS:1000515", y)
+    )
+}
+
+/// The `.mzidx` bytes of a run of 200 scans with the given peaks: m/z (ascending), centre scan and height, 4 scans of sigma.
+pub fn peaks_index(peaks: &[(f64, f64, f64)], positive: bool) -> Vec<u8> {
+    let mut x = head(200);
+    for k in 0..200 {
+        let (mz, y): (Vec<f64>, Vec<f64>) = peaks
+            .iter()
+            .map(|&(mz, c, h)| (mz, h * libm::exp(-0.5 * ((k as f64 - c) / 4.0).powi(2))))
+            .filter(|p| p.1 >= 1e3)
+            .unzip();
+        x += &spectrum(k, positive, &mz, &y);
+    }
+    x += "</spectrumList></run></mzML>";
+    index_of(x.into_bytes())
+}
+
 struct Lcg(u64);
 impl Lcg {
     fn unit(&mut self) -> f64 {
@@ -65,9 +103,7 @@ pub fn mzml(scans: usize, ions: usize) -> Vec<u8> {
             )
         })
         .collect();
-    let mut x = format!(
-        r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="{scans}">"#
-    );
+    let mut x = head(scans);
     for k in 0..scans {
         let t = k as f64 / scans as f64;
         // the gradient shared by the persistent traces
@@ -83,14 +119,7 @@ pub fn mzml(scans: usize, ions: usize) -> Vec<u8> {
                 y.push(v * (0.97 + 0.06 * ((k * 31 + i * 17) % 11) as f64 / 10.0));
             }
         }
-        x += &format!(
-            r#"<spectrum index="{k}" id="scan={}" defaultArrayLength="{}"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum"/><cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/><scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/></scan></scanList><binaryDataArrayList count="2">{}{}</binaryDataArrayList></spectrum>"#,
-            k + 1,
-            mz.len(),
-            k as f64 * DT_S / 60.0,
-            array("MS:1000514", &mz),
-            array("MS:1000515", &y)
-        );
+        x += &spectrum(k, true, &mz, &y);
     }
     x += "</spectrumList></run></mzML>";
     x.into_bytes()
@@ -98,7 +127,10 @@ pub fn mzml(scans: usize, ions: usize) -> Vec<u8> {
 
 /// The `.mzidx` bytes of [`mzml`].
 pub fn index_bytes(scans: usize, ions: usize) -> Vec<u8> {
-    let text = mzml(scans, ions);
+    index_of(mzml(scans, ions))
+}
+
+fn index_of(text: Vec<u8>) -> Vec<u8> {
     let mut src = text.clone();
     let p = prepare(&mut src, text.len() as u64, "x.mzML").unwrap();
     build_mzml_to_vec(&p.table, &text, 64 << 20).unwrap().0

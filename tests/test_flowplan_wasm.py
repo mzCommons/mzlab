@@ -1,5 +1,5 @@
 """Flow plan compiler: the flowplan .wasm (`flow_facts`, `flow_auto`, through Node) gives the bytes of `mzlab-cli flow auto --json` on the anonymous example files, for
-several presets, a file order, an edit (`--set`) and a library. Skipped without cargo, wasm-bindgen or node."""
+several presets, a file order, an edit (`--set`) and a library. `FlowBatch` gives the bytes of `mzlab-cli flow batch --json`, before the start and after a run. Skipped without cargo, wasm-bindgen or node."""
 import hashlib
 import json
 import subprocess
@@ -59,3 +59,51 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout
     assert got == want
     assert want.startswith('{"schema":"flowauto/1"')
+
+
+ROOM = {"budget_mb": 256, "workers": 2}
+
+
+def batch(pkg, tmp_path, names, **job):
+    """The answer of `FlowBatch` for the files: `steps` are the passes the page would report, in order."""
+    f = tmp_path / "batch.json"
+    f.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json"), "batch": {**ROOM, **job}}), encoding="utf-8")
+    return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(f)).stdout
+
+
+def cli_batch(names, *extra):
+    args = ["flow", "batch", "--json", "--budget-mb", str(ROOM["budget_mb"]), "--workers", str(ROOM["workers"]), *extra, *[str(EX / n) for n in names]]
+    return cli(*args, runner=lenient).stdout
+
+
+FULL = ["FullScan-0min.mzML", "FullScan-5min.mzML", "FullScan-10min.mzML"]
+
+
+def test_the_preflight_of_the_page_is_the_dry_run_of_the_cli(pkg, tmp_path):
+    names = [*FULL, "HRMS-0min.mzML", "GC-EI.mzML"]
+    want = cli_batch(names, "--dry-run")
+    assert batch(pkg, tmp_path, names, passes=None) == want
+    groups = json.loads(want)["groups"]
+    assert len(groups) > 1 and all(g["preflight"]["budget_mb"] == ROOM["budget_mb"] for g in groups)
+
+
+def test_a_finished_batch_has_the_bytes_of_the_cli(pkg, tmp_path):
+    out = tmp_path / "out"
+    want = cli_batch(FULL, "--out", str(out))
+    doc = json.loads(want)
+    (group,) = doc["groups"]
+    assert group["state"] == "complete", group
+    written = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name != "batch.json")
+    # the alignment of the CLI is what the page reports of its own run (tests_e2e/e2e_flow_web_batch.py runs it)
+    got = batch(pkg, tmp_path, FULL, passes=[{"errors": [], "undone": [], "stopped": False, "align": group["preflight"]["align"]}], written=written)
+    assert got == want
+
+
+def test_a_lost_file_runs_the_others_again_and_a_step_left_to_a_computer_keeps_the_table(pkg, tmp_path):
+    lost = {"instance": "det", "file": FULL[1], "error_key": "err.mzidx"}
+    undone = {"instance": "gap", "error_key": "err.flow.unavailable"}
+    doc = json.loads(batch(pkg, tmp_path, FULL, passes=[{"errors": [lost, {**lost, "instance": "est"}]}, {"errors": [], "undone": [undone]}]))
+    (group,) = doc["groups"]
+    states = {f["file"]: f["state"] for f in group["files"]}
+    assert group["state"] == "partial" and states.pop(FULL[1]) == "error" and set(states.values()) == {"done"}, group
+    assert group["problem"]["error_key"] == "err.flow.unavailable", group

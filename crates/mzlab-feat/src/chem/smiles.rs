@@ -11,12 +11,11 @@ pub(super) fn bad(smiles: &str) -> Error {
 
 pub(super) fn normal_valence(el: &str) -> Option<u32> {
     Some(match el {
+        "H" => 1,
         "B" => 3,
-        "C" => 4,
-        "N" => 3,
-        "O" => 2,
-        "P" => 3,
-        "S" => 2,
+        "C" | "Si" => 4,
+        "N" | "P" | "As" => 3,
+        "O" | "S" | "Se" => 2,
         "F" | "Cl" | "Br" | "I" => 1,
         _ => return None,
     })

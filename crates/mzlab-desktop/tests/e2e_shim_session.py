@@ -2,7 +2,7 @@
 names of missing files; the button sits above the Recent list, a click registers the files again (`session_reopen`) and hands them to the page, files that are gone are named in
 one notice, no last session means no button. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_session.py"""
-import json, re, sys
+import json, re, subprocess, sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -71,4 +71,6 @@ finally:
     page.shutdown()
 for n, s in steps: print("  ", (n, s))
 fails = [n for n, s in steps if s != "ok"]
+# the same button against the real engine: integrations, notes and choices come back
+if subprocess.run([sys.executable, str(Path(__file__).with_name("e2e_shim_reopen.py"))], cwd=ROOT).returncode: fails.append("e2e_shim_reopen")
 print("PASS" if not fails else "FAIL: " + ", ".join(fails)); sys.exit(1 if fails else 0)

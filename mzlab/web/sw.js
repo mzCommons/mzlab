@@ -58,7 +58,11 @@ let fijo;
 const fijoDe = async () => fijo ?? (fijo = await navCache() && !!(await (await abrirApp()).match(MARK)));
 // Cross-origin isolation (SharedArrayBuffer) without server headers: every same-origin response gets COOP/COEP/CORP, also from the cache.
 // Everything of the site is same-origin; cross-origin fetches of the page are CORS requests, which require-corp does not block.
-const ISO = [["Cross-Origin-Embedder-Policy", "require-corp"], ["Cross-Origin-Opener-Policy", "same-origin"], ["Cross-Origin-Resource-Policy", "same-origin"],
+// Not in WebKit (NOMI.ISOLATES): there null takes COEP off a copy stored by an older worker. COOP stays: it alone isolates nothing, and without it a load
+// that a deploy interrupts left its failed files in the memory of the page's process, so the next reloads missed them too.
+const ISOLA = typeof NOMI === "undefined" || NOMI.ISOLATES;
+/** @type {[string, string | null][]} */
+const ISO = [["Cross-Origin-Embedder-Policy", ISOLA ? "require-corp" : null], ["Cross-Origin-Opener-Policy", "same-origin"], ["Cross-Origin-Resource-Policy", "same-origin"],
   // the worker is the cache: without this the browser's memory cache (max-age=600 of the origin) would hand a file of the previous version to the next page without asking us
   ["Cache-Control", "no-cache"]];
 // The copies are stored with these headers (`guardar`) and a copy that has them is answered as the cache gave it: a new Response per hit pipes each of
@@ -68,7 +72,7 @@ const ISO = [["Cross-Origin-Embedder-Policy", "require-corp"], ["Cross-Origin-Op
 const isolata = res => {
   if (res.status === 0 || res.type === "opaqueredirect" || ISO.every(([k, v]) => res.headers.get(k) === v)) return res;
   const h = new Headers(res.headers);
-  for (const [k, v] of ISO) h.set(k, v);
+  for (const [k, v] of ISO) if (v === null) h.delete(k); else h.set(k, v);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
 /** SHA-256 (hex) of the body of a response, which stays readable. */

@@ -213,7 +213,10 @@ fn a_file_with_no_ms1_scan_has_no_notice() {
         notices: lr_note::notices_of(0, 0),
     };
     assert!(n.notices.is_empty());
-    assert_eq!(lines("q1.mzML", &n).len(), 1);
+    // no notice of the engine, but the reader is told why the file gives no row
+    let said = lines("q1.mzML", &n);
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[1].contains("q1.mzML: no MS1 scan"), "{said:?}");
 }
 
 #[test]
@@ -438,4 +441,36 @@ fn no_blank_or_only_blanks_gets_no_hint() {
     assert!(blank_hint(&v(&["blank1.mzML", "blank2.mzML"])).is_none());
     // a folder called blank does not make its files blanks
     assert!(blank_hint(&v(&["blank_runs/s1.mzML", "blank_runs/s2.mzML"])).is_none());
+}
+
+fn run(args: &[&str]) -> crate::Outcome {
+    crate::execute(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+}
+
+/// An MRM file of the examples: chromatograms only, nothing for the commands that need spectra.
+fn mrm() -> String {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../mzlab/web/esempi/");
+    format!("{root}MRM-Sample-0min.mzML")
+}
+
+#[test]
+fn a_file_without_spectra_is_said_and_not_left_as_an_empty_answer() {
+    let o = run(&["features", &mrm()]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(String::from_utf8(o.stdout).unwrap().lines().count(), 1);
+    assert!(o.stderr.contains("no feature was found"), "{}", o.stderr);
+
+    let o = run(&["estimate", &mrm()]);
+    assert_eq!(o.code, 1);
+    assert!(
+        o.stderr.starts_with("error: nothing could be measured"),
+        "{}",
+        o.stderr
+    );
+    let v = mzlab_core::json::parse(&run(&["estimate", &mrm(), "--json"]).stdout).unwrap();
+    let said = v
+        .get("message")
+        .and_then(mzlab_core::json::Value::str)
+        .unwrap();
+    assert!(said.starts_with("nothing could be measured"), "{said}");
 }

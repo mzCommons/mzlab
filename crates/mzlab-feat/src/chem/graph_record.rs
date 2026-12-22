@@ -5,7 +5,6 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 
 use super::graph::{Atom, Bond, Mol, MAX_ATOMS};
-use super::smiles::normal_valence;
 
 impl Mol {
     /// The graph of a record, atoms in the record's order and bonds sorted by atom pair. With `aromatic` the bonds and atoms of the aromatic rings
@@ -16,7 +15,7 @@ impl Mol {
             return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
         }
         for a in &rec.atoms {
-            if elements::mass_of(&a.el).is_none() || normal_valence(&a.el).is_none() {
+            if elements::nuclide(&a.el, None).is_none() {
                 return Err(Error::new("error.grafo.element").with("element", &a.el));
             }
         }

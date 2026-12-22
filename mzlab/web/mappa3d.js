@@ -296,7 +296,7 @@ export function open(p, opener) {
     const nrt = Math.min(N, Math.max(2, sc ? scansIn(sc, rt0, rt1) : Math.ceil((rt1 - rt0) / Math.max(scanStep(), 1e-4))));
     const q = `api/map?k=${V.k}&level=${V.lv}&rt0=${rt0}&rt1=${rt1}&mz0=${mz0}&mz1=${mz1}&nrt=${nrt}&nmz=${hr ? N : Math.min(N, Math.max(2, Math.ceil(mz1 - mz0)))}&mzscale=${hr ? "log" : "lin"}${prefs.bg ? "&bg=1" : ""}` +
       (V.ref != null ? `&ref=${V.ref}&norm=${V.norm}&rttol=${MAPPA.diffOpt().rttol}` : "&agg=max");
-    let j; try { j = V.pda ? await (await import("./mappa-dad.js")).grid(V, p) : decode(await J(q)); } catch (e_) { const e = /** @type {Lanciato} */ (e_); msg(e && e.message ? e.message : T("m3d.err.load")); return; }
+    let j; try { j = V.pda ? await (await import("./mappa-dad.js")).grid(V, p) : decode(await J(q)); } catch (e_) { const e = /** @type {Lanciato} */ (e_); msg(e && e.message ? I18N.why(e) : T("m3d.err.load")); return; }
     if (gen !== V.gen) return;
     if (j.nrt < 2 || j.nmz < 2) { msg(T("m3d.err.small")); return; }
     V.g = j; V.raw = j.m; V.signed = V.ref != null; V.pts = null; V.held = sc ? holdScans(j.m, j.nrt, j.nmz, sc, rt0, rt1) : 0;
