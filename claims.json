@@ -19,6 +19,34 @@
     ],
     "seen": 1797958325
   },
+  "CLI-OUT-SAFE": {
+    "branch": "codex/cli-out-safe",
+    "created": 1797959187,
+    "expires": 1797980787,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/convert.rs",
+      "crates/mzlab-cli/src/convert_names.rs",
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-cli/src/emit.rs",
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_export.rs",
+      "crates/mzlab-cli/src/flow_mzrun.rs",
+      "crates/mzlab-cli/src/msn_lib.rs",
+      "crates/mzlab-cli/src/msn_outputs.rs",
+      "crates/mzlab-cli/src/msn_rules/sum.rs",
+      "crates/mzlab-cli/src/normative/build.rs",
+      "crates/mzlab-cli/src/normative/build_out.rs",
+      "crates/mzlab-cli/src/normative/import_official.rs",
+      "crates/mzlab-cli/src/normative/pack.rs",
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-cli/src/raw_iso_fig_cmd.rs",
+      "crates/mzlab-cli/src/raw_profile_cmd.rs",
+      "tests/test_cli_output_safety.py"
+    ],
+    "seen": 1797959187
+  },
   "DRAW-SIDEBAR-INFO": {
     "branch": "codex/draw-sidebar-info",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
