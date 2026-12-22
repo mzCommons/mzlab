@@ -1,4 +1,35 @@
 {
+  "CLI-ERROR-ANSWERS": {
+    "branch": "claude/cli-error-answers",
+    "created": 1797906889,
+    "expires": 1797928489,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/campaign_decide_cmd.rs",
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/cmd/quant.rs",
+      "crates/mzlab-cli/src/convert_isolation_tests.rs",
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-cli/src/convert_tests.rs",
+      "crates/mzlab-cli/src/design_cmd.rs",
+      "crates/mzlab-cli/src/emit.rs",
+      "crates/mzlab-cli/src/estimate_cmd.rs",
+      "crates/mzlab-cli/src/features_note.rs",
+      "crates/mzlab-cli/src/features_note_tests.rs",
+      "crates/mzlab-cli/src/layout_render.rs",
+      "crates/mzlab-cli/src/msn_rules/sum.rs",
+      "crates/mzlab-cli/src/quant_ion_ratio_cmd.rs",
+      "crates/mzlab-cli/src/quant_ion_ratio_cmd_tests.rs",
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-cli/src/raw_iso_fig_cmd.rs",
+      "crates/mzlab-cli/src/raw_profile_cmd.rs",
+      "crates/mzlab-cli/src/raw_scan_cmd.rs",
+      "crates/mzlab-cli/src/samples_import.rs",
+      "docs/manual/cli/ref-quant.md"
+    ],
+    "seen": 1797906889
+  },
   "EI-FRAG-WINDOW": {
     "branch": "claude/ei-frag-window",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
