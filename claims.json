@@ -325,20 +325,6 @@
     ],
     "seen": 1797933842
   },
-  "OPEN-READERS-ANDI": {
-    "branch": "codex/open-andi",
-    "checkout": "5bfbcb3aeae04a93948e4edf1b16d963",
-    "created": 1797933650,
-    "expires": 1797948050,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/andi/ms.rs",
-      "crates/mzlab-lettori/src/andi/netcdf/pieces.rs",
-      "crates/mzlab-lettori/tests/andi_bpc.rs"
-    ],
-    "seen": 1797933650
-  },
   "PFAS-EVIDENCE-FORMULA": {
     "branch": "claude/pfas-formula-179793194719948",
     "checkout": "90cf7d20ff114120b892a0534713981e",
