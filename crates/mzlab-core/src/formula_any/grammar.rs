@@ -119,10 +119,30 @@ pub(crate) fn isotope_at(c: &[char], i: &mut usize) -> Option<(String, u64)> {
     Some((format!("{a}{el}"), n))
 }
 
-/// A term of an adduct: `count? formula` (`2H`, `H2O`, `ACN` is not read: the catalogue names hold it).
+/// The names adduct tables write for solvents and acids. Read letter by letter some give another ion with no error (`OAc` = O + actinium, `IsoProp` = I, S,
+/// O, praseodymium, O, P).
+const SOLVENTS: [(&str, &str); 13] = [
+    ("ACN", "C2H3N"),
+    ("MeCN", "C2H3N"),
+    ("MeOH", "CH4O"),
+    ("EtOH", "C2H6O"),
+    ("IsoProp", "C3H8O"),
+    ("DMSO", "C2H6OS"),
+    ("FA", "CH2O2"),
+    ("TFA", "C2HF3O2"),
+    ("HAc", "C2H4O2"),
+    ("Hac", "C2H4O2"),
+    ("HOAc", "C2H4O2"),
+    ("AcOH", "C2H4O2"),
+    ("OAc", "C2H3O2"),
+];
+
+/// A term of an adduct: `count? formula` (`2H`, `H2O`) or a name of `SOLVENTS` (`2ACN`). `Ac` anywhere else is refused: acetyl, acetate or actinium.
 fn term_mass(t: &str) -> Option<f64> {
     let (k, rest) = digits(t).unwrap_or((1, t));
-    Some(k as f64 * mass(&parse_formula_any(rest).ok()?))
+    let f = SOLVENTS.iter().find(|s| s.0 == rest).map_or(rest, |s| s.1);
+    let f = parse_formula_any(f).ok()?;
+    (!f.iter().any(|(e, _)| e == "Ac")).then(|| k as f64 * mass(&f))
 }
 
 /// The charge written after an adduct: `+`, `2+`, `-`, `3-`: the signed charge.
