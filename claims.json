@@ -51,6 +51,7 @@
   },
   "FLOW-ATTRIB": {
     "branch": "claude/attrib-names-cli-17979559968680",
+    "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
     "created": 1797967303,
     "expires": 1797978103,
     "lease": 10800,
