@@ -1,4 +1,17 @@
 {
+  "DATA-ADD-SCROLL": {
+    "branch": "claude/data-heights-race",
+    "created": 1797945982,
+    "expires": 1797960382,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_dati_stati_altezze.py"
+    ],
+    "seen": 1797945982
+  },
   "FLOW-MATCH-FAMILY": {
     "branch": "claude/flow-match-family",
     "checkout": "3bdc70ef04274f62bcc6abbd2d6b7ed1",
