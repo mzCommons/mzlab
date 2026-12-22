@@ -310,6 +310,9 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
     };
+    if let Err(answer) = own::apply(&mut batch, &a.plans) {
+        return answer;
+    }
     let ctx = Ctx {
         out: a.out.clone().unwrap_or_default(),
         a: &a,
