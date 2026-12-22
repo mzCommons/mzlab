@@ -156,6 +156,15 @@ try:
             wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 6 && document.getElementById('ex-smi').value === ''", timeout=15000)
         step("a text entered while a draw runs is drawn next, not lost", pick_while_drawing)
 
+        def side_by_side():
+            clear()                 # five structures as typed or laid out by the engine, one as InChI (Ketcher's own layout): the third one used to cover the second
+            for n, smiles in enumerate(["c1ccccc1O", "CCCCCCO", "CC(=O)Nc1ccc(O)cc1", "InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3", "CCN"], 1):
+                pg.fill("#ex-smi", smiles); pg.click("#ex-load")
+                wait_for_js(pg, f"document.getElementById('ex-smi').value === '' && {KJ}.editor.struct().frags.size === {n}", timeout=15000)
+            boxes = pg.evaluate(f"""(() => {{ const by = new Map(); {KJ}.editor.struct().atoms.forEach(a => {{ const b = by.get(a.fragment) || [1e9, -1e9]; by.set(a.fragment, [Math.min(b[0], a.pp.x), Math.max(b[1], a.pp.x)]); }}); return [...by.values()].sort((a, b) => a[0] - b[0]); }})()""")
+            assert len(boxes) == 5 and all(b[0] - a[1] > 1 for a, b in zip(boxes, boxes[1:])), boxes
+        step("structures added one after the other stand side by side", side_by_side)
+
         def silent_editor():
             clear()
             pg.evaluate(f"""(() => {{ const k = {KJ}; window.__add = k.addFragment; k.addFragment = () => new Promise(() => {{}});

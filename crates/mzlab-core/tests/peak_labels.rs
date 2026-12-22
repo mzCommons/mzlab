@@ -310,3 +310,33 @@ fn a_broad_small_peak_beside_a_tall_narrow_one_gets_one_label_at_its_apex() {
         }
     }
 }
+
+#[test]
+fn the_label_of_a_tailing_peak_is_at_its_highest_drawn_point() {
+    // a sharp front and a long rippled tail: the smoothed top falls later than the real one, and the label then named another time than the cursor
+    let rt: Vec<f64> = (0..3571).map(|i| i as f64 * 0.0042).collect();
+    let y: Vec<f64> = rt
+        .iter()
+        .enumerate()
+        .map(|(i, &t)| {
+            let (w, ripple) = if t < 6.3 { (0.015, 0.0) } else { (0.12, 0.06) };
+            1e6 + gauss(t, 6.3, w, 5e7) * (1.0 - ripple * noise(i).abs())
+        })
+        .collect();
+    let top = (0..y.len()).fold(0, |b, i| if y[i] > y[b] { i } else { b });
+    let l = select(&rt, &y, 12, 0.05, 5.0, true);
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert_eq!(l[0].apex_i, top, "{} vs {}", l[0].rt, rt[top]);
+}
+
+#[test]
+fn a_label_does_not_climb_a_taller_neighbour() {
+    let rt: Vec<f64> = (0..3571).map(|i| i as f64 * 0.0042).collect();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|&t| 1e6 + gauss(t, 6.0, 0.03, 9e7) + gauss(t, 6.2, 0.03, 2e7))
+        .collect();
+    let l = select(&rt, &y, 12, 0.05, 5.0, true);
+    assert_eq!(l.len(), 2, "{l:?}");
+    assert!((l[1].rt - 6.2).abs() < 0.01, "{}", l[1].rt);
+}
