@@ -1,5 +1,5 @@
 """Parity of the readers: the mzML that a readers module (.wasm, `to_mzml`, what the site writes in OPFS) gives for a dataset is byte for byte the one `mzlab-cli file convert` writes
-(what the desktop app writes). One synthetic dataset per family (no laboratory data): Python generators for aperti, agilent, waters, shimadzu, sciex; the Rust example `synthetic`
+(what the desktop app writes). One synthetic dataset per family (no laboratory data): Python generators for mzxml, agilent, waters, shimadzu, sciex; the Rust example `synthetic`
 (crates/mzlab-lettori/examples, the writers of the reader tests) for thermo, bruker, andi. The modules run in Node (wasm-bindgen --target nodejs). Needs the wasm32 target and wasm-bindgen-cli (the version of Cargo.lock); without them the test is skipped,
 with MZLAB_GOLDEN_STRICT=1 it fails."""
 import base64
@@ -129,7 +129,7 @@ def mzxml(path: Path, n=40):
 
 def create(fam: str, d: Path) -> Path:
     d.mkdir(parents=True, exist_ok=True)
-    if fam == "aperti":
+    if fam == "mzxml":
         return mzxml(d / "campione.mzXML")
     if fam == "agilent":
         import agilent_sintetico
@@ -162,7 +162,7 @@ def synthetic(base: Path):
         assert r.returncode == 0, r.stderr[-2000:]
 
 
-@pytest.mark.parametrize("fam", ["aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
+@pytest.mark.parametrize("fam", ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
 def test_module_mzml_equals_the_cli_one(tools, fam):
     ds = create(fam, tools["tmp"] / f"in_{fam}")
     cli = da_cli(tools, fam, ds)

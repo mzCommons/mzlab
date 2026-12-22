@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
 aperti = ["lettura", "mzlab-lettori/aperti"]
+mzxml = ["lettura", "mzlab-lettori/mzxml"]
 andi = ["lettura", "mzlab-lettori/andi"]
 hdf5 = ["lettura", "mzlab-lettori/hdf5"]
 mzpeak = ["lettura", "mzlab-lettori/mzpeak"]
