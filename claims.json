@@ -1,18 +1,4 @@
 {
-  "CLAIM-SLOTS-36": {
-    "branch": "claude/claim-slots-36",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797950284,
-    "expires": 1797961084,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/pr-queue.md",
-      "tests/test_cloud_claims.py",
-      "tools/cloud_claims.py"
-    ],
-    "seen": 1797950284
-  },
   "FLOW-WEB-RECORD": {
     "branch": "claude/flow-web-record-1797950618",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
