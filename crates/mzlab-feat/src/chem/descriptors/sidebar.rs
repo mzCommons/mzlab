@@ -76,7 +76,11 @@ pub(super) fn write(out: &mut Out, m: &Mol, nominal: u64) {
     }
     out.raw(",\"neutral\":{\"hydrogenDelta\":")
         .int(i64::from(delta));
-    out.raw(",\"logp\":").num(round(mol.descriptors().logp, 4));
+    let d = mol.descriptors();
+    out.raw(",\"logp\":").num(round(d.logp, 4));
+    out.raw(",\"tpsa\":").num(round(d.tpsa, 4));
+    out.raw(",\"hbd\":").int(i64::from(d.hbd));
+    out.raw(",\"hba\":").int(i64::from(d.hba));
     // Draw uses the same neutral graph for its OpenChemLib logS estimate.
     if delta != 0 {
         out.raw(",\"molfile\":").str(&mol.to_molfile("neutral"));

@@ -18,7 +18,11 @@ fn parity_uses_the_neutral_parent() {
         assert_eq!(v["dbe"], dbe);
         assert_eq!(v["nitrogenRule"], true);
         assert_eq!(v["neutral"]["hydrogenDelta"], delta);
-        assert_eq!(v["neutral"]["logp"], result(neutral)["neutral"]["logp"]);
+        let expected = result(neutral);
+        for key in ["logp", "tpsa", "hbd", "hba"] {
+            assert!(v["neutral"][key].is_number());
+            assert_eq!(v["neutral"][key], expected["neutral"][key]);
+        }
         if delta != 0 {
             let parent = Mol::from_molfile(v["neutral"]["molfile"].as_str().unwrap()).unwrap();
             assert!(parent.atoms.iter().all(|a| a.chg == 0));

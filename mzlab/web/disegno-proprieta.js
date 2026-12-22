@@ -84,8 +84,7 @@ export function renderProperties(host, pieces, logS, digits = 4) {
 function details(host, piece, logS) {
   const d = piece.result, s = d.analysis.structure, b = d.sidebar;
   host.append(row("draw.info.charge", number(s.charge, 0)), row("draw.info.unpaired", number(s.unpaired, 0)),
-    row("draw.side.average", number(d.mw, 3)), row("draw.side.tpsa", number(d.tpsa, 1)),
-    row("draw.props.da.title", [number(d.hbd, 0), number(d.hba, 0)].join(" / ")));
+    row("draw.side.average", number(d.mw, 3)));
   if (!b) return;
   const why = t(reasons.get(b.reason) || "draw.info.notAvailable");
   const rule = b.nitrogenRule == null ? why : t(b.nitrogenRule ? "draw.side.pass" : "draw.side.fail");
@@ -97,5 +96,7 @@ function details(host, piece, logS) {
   const label = s.charge ? (s.charge > 0 ? "draw.side.minus" : "draw.side.plus") : "draw.side.estimates";
   let estimate = null;
   try { estimate = logS(graph); } catch { /* Unsupported graph: no estimate. */ }
-  host.append(element("strong", t(label)), row("draw.side.logp", number(parent.logp, 2)), row("draw.side.logs", number(estimate, 2)));
+  host.append(element("strong", t(label)), row("draw.side.tpsa", number(parent.tpsa, 1)),
+    row("draw.props.da.title", [number(parent.hbd, 0), number(parent.hba, 0)].join(" / ")),
+    row("draw.side.logp", number(parent.logp, 2)), row("draw.side.logs", number(estimate, 2)));
 }
