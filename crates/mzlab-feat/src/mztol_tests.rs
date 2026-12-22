@@ -3,7 +3,6 @@
 use super::*;
 use crate::recipe::Recipe;
 use crate::store::{write_file, Origin};
-use crate::table::FileFeatures;
 
 fn stored(f: &FileFeatures) -> Vec<u8> {
     write_file(f, &Recipe::default(), &Origin::default())

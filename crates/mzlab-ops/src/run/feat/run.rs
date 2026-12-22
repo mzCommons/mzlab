@@ -201,6 +201,7 @@ pub fn align<R: ReadAt>(
         facts: facts_of(feats.len(), &mut open)?,
         ..origin.clone()
     };
+    let r = &mzlab_feat::mztol::resolved_tables(feats, r)?;
     let (table, _) = align_and_fill(feats, r, open)?;
     Ok(write_table_with_evid(&table, r, &origin, &[]))
 }

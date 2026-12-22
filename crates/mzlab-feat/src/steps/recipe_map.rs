@@ -281,9 +281,10 @@ fn set_ppm(r: &mut Recipe, step: &str, k: &str, x: f64) {
     (*at, *auto) = (x, false);
 }
 
-/// A level the plan writes is the user's: no measured basis. At high resolution the gap filling reads the floor written for the detection.
+/// A level or an m/z tolerance the plan writes is the user's: no measured basis. At high resolution the gap filling reads the floor written for the detection.
 #[rustfmt::skip]
 fn set_level(r: &mut Recipe, k: &str, v: f64) {
+    if k == "mz_tol" { r.set_mz_tol(v); r.mz_tol_basis = None; return; }
     if k == "floor" && !r.detect.axis.is_da() { r.fill.floor = v; }
     if k == "floor" { (r.detect.floor, r.floor_basis) = (v, None) } else { (r.detect.min_height, r.min_height_basis) = (v, None) }
 }
@@ -299,11 +300,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
                 p => Some(p as i8),
             }
         }
-        ("features.detect", "mz_tol") => {
-            r.set_mz_tol(num()?);
-            r.mz_tol_basis = None;
-        }
-        ("features.detect", "floor" | "min_height") => set_level(r, k, num()?),
+        ("features.detect", "floor" | "min_height" | "mz_tol") => set_level(r, k, num()?),
         ("features.detect", "axis") => set_axis(r, step, k, v)?,
         // the defect only exists on the unit axis
         ("features.detect", "mass_defect") => {

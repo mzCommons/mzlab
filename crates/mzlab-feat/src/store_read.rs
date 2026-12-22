@@ -260,36 +260,9 @@ pub(crate) fn read_file_dyn(
     Ok((f, o.meta))
 }
 
-/// The columns `mztol` measures the m/z of a series on.
-pub(crate) struct AnchorCols {
-    pub mz: Vec<f64>,
-    pub rt: Vec<f32>,
-    pub height: Vec<f32>,
-    pub npts: Vec<u16>,
-}
-
-impl AnchorCols {
-    /// The rows `ix`, in that order.
-    pub fn pick(&self, ix: &[usize]) -> AnchorCols {
-        AnchorCols {
-            mz: ix.iter().map(|&i| self.mz[i]).collect(),
-            rt: ix.iter().map(|&i| self.rt[i]).collect(),
-            height: ix.iter().map(|&i| self.height[i]).collect(),
-            npts: ix.iter().map(|&i| self.npts[i]).collect(),
-        }
-    }
-}
-
-/// `AnchorCols` of a `.mzfeatf`, by offsets.
-pub(crate) fn read_anchor_cols(r: &mut dyn ReadAt, size: u64) -> Result<AnchorCols> {
-    let o = open(r, size, "file")?;
-    Ok(AnchorCols {
-        mz: o.col(r, size, "mz", "f64", None, f64::from_le_bytes)?,
-        rt: o.col(r, size, "rt", "f32", None, f32::from_le_bytes)?,
-        height: o.col(r, size, "height", "f32", None, f32::from_le_bytes)?,
-        npts: o.col(r, size, "npts", "u16", None, u16::from_le_bytes)?,
-    })
-}
+#[path = "store_read_anchor.rs"]
+mod anchor;
+pub(crate) use anchor::{read_anchor_cols, AnchorCols};
 
 /// The meta of a `.mzfeatf` (name and SHA-256 of the inputs, recipe) and its m/z column, without anything else.
 pub fn read_meta_mz(bytes: &[u8]) -> Result<(Value, Vec<f64>)> {

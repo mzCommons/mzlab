@@ -10,6 +10,7 @@ use crate::recipe::Recipe;
 use crate::slab_route::with_reader;
 use crate::slabs::Stored;
 use crate::store_read::{read_anchor_cols, AnchorCols};
+use crate::table::FileFeatures;
 
 /// Features looked at in each file: the strongest ones.
 const STRONG: usize = 2000;
@@ -182,6 +183,18 @@ pub fn resolved(src: &mut dyn Stored, mut r: Recipe) -> Result<Recipe> {
     set(auto.fill, &mut r.fill.ppm, fill, PPM_MAX);
     r.mz_basis = Some(m);
     Ok(r)
+}
+
+/// `resolved` for files already in memory: the same tables stored, so the same values.
+pub fn resolved_tables(feats: &[FileFeatures], r: &Recipe) -> Result<Recipe> {
+    if r.mz_auto == Auto::default() || r.detect.axis.is_da() {
+        return resolved(&mut Vec::<Vec<u8>>::new(), r.clone());
+    }
+    let mut files: Vec<Vec<u8>> = feats
+        .iter()
+        .map(|f| crate::store::write_file(f, r, &crate::store::Origin::default()))
+        .collect();
+    resolved(&mut files, r.clone())
 }
 
 #[cfg(test)]

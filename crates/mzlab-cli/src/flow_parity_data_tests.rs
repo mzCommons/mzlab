@@ -132,7 +132,8 @@ fn page_chain(names: &[String], idxs: &[Vec<u8>]) -> Vec<u8> {
             run::detect(&mut open(k).unwrap(), n, &r).unwrap()
         })
         .collect();
-    let r = run::recipe_of_layers(&mut open(0).unwrap(), &layers).unwrap();
+    let mut r = run::recipe_of_layers(&mut open(0).unwrap(), &layers).unwrap();
+    run::with_file_floors(&mut r, idxs.len(), open, &layers).unwrap();
     let (tables, origin) = run::read_files(&det).unwrap();
     run::align(&tables, &origin, &r, open).unwrap()
 }

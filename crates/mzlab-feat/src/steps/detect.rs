@@ -92,9 +92,9 @@ const DETECT_ERRORS: [&str; 4] = [
     "err.flow.detect.polarity",
 ];
 
-pub(super) fn detect() -> Step {
-    let mut params = vec![
-        polarity(),
+/// The levels and the m/z tolerance: left empty, each file gives its own.
+fn levels() -> Vec<Param> {
+    vec![
         Param::number("floor", "Noise floor")
             .min(0.0)
             .default_num(20_000.0)
@@ -114,6 +114,13 @@ pub(super) fn detect() -> Step {
             .unit("ppm")
             .estimate()
             .doc("High resolution: half window the trace of an ion is read with; left empty, 6 ppm or more when the centroids of the file scatter more"),
+    ]
+}
+
+pub(super) fn detect() -> Step {
+    let mut params = vec![polarity()];
+    params.extend(levels());
+    params.extend([
         axis(),
         Param::pair("rt_range", "RT range", 0.0)
             .unit("min")
@@ -151,7 +158,7 @@ pub(super) fn detect() -> Step {
             .unit("bytes")
             .noresult()
             .advanced(),
-    ];
+    ]);
     params.extend(trace_choices());
     params.extend(noise_gates());
     params.push(centroid_param());
