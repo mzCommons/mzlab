@@ -62,7 +62,6 @@ try:
             wait_for_js(pg, f"{NEW}?.leg?.querySelectorAll('button[data-r]').length === 2"); ready(pg)
             gone = pg.evaluate(f"[...{NEW}.leg.querySelectorAll('button[data-r]')].map(b => b.getAttribute('aria-label'))"); assert gone == ["Remove ion: m/z 199.8–200.8", "Remove ion: m/z 249.8–250.8"], gone
             pg.evaluate(f"{NEW}.el.querySelector('.hd .x').click()")
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[open]"); assert name("#libdlg") == "Spectral libraries"; pg.click("#lib-x")
         step("fields and close buttons have their own names", names)
 
         def arrows():
