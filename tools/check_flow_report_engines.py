@@ -1,0 +1,245 @@
+"""Independent synthetic reference checks for Flow report payloads.
+
+Run with --cli PATH. Only use --allow-pending for a partial engine build.
+No expected value is calculated from a Flow result.
+"""
+import argparse
+import hashlib
+import json
+import math
+import random
+from pathlib import Path
+from statistics import mean, median, stdev
+import subprocess
+import tempfile
+
+IDS = "blank quality occurrence paired coverage emerging mixtures fingerprint campaigns follow_up libraries agreement".split()
+
+
+def archive(name, scores):
+    hits = [dict(key=k, spectrum=k, rank=i, score=v) for i, (k, v) in enumerate(scores.items(), 1)]
+    profile = dict(identity="locked", preprocessing="raw", parameters="fixed")
+    row = dict(row_uid="x", source_spectrum="spec", evidence="proof", level="L1", candidates=hits)
+    return dict(fingerprint=name, profile=profile, rows=[row])
+
+
+def settings(files):
+    targets = {k: dict(row_uid=k, unit="ng/L") for k in "xy"}
+    samples = {f["id"]: dict(site="one", period="year") for f in files}
+    shared = dict(targets=targets, samples=samples)
+    methods = {f["uid"]: f["method"] for f in files}
+    rule = dict(version="rev", unit="ng/L", value=10, rule=dict(kind="absolute", uncertainty=1))
+    return dict(blank={}, quality={}, occurrence=shared, mixtures=shared,
+                campaigns=dict(shared, sources=dict(history="test")),
+                coverage=dict(sources=dict(threshold="test"), thresholds=dict(x=dict(a=dict(water=rule)))),
+                agreement=dict(first="a", second="b", file_methods=methods, sources=dict(methods="v"),
+                               targets=dict(x=dict(unit="ng/L", rows=dict(a="x", b="x")))),
+                libraries=dict(sources=dict(library_before="old", library_after="new"),
+                               before=archive("old", {"u": 0.8, "v": 0.6}),
+                               after=archive("new", {"u": 0.8, "v": 0.8})))
+
+
+def fixture(blank, zero, shuffle):
+    files = []
+
+    def add(role, name, x, y, method="a", repeat=False):
+        i = len(files) + 1
+        filename = f"run-{i}"
+        uid = hashlib.sha256(f"file_uid/1\0{filename}\0{name}".encode()).hexdigest()[:20]
+        campaign = "old" if name in ("p", "q") else "new"
+        sample = dict(file=filename, sha256="", injection_order=i, kind=role, time_unit="min",
+                      time_confirmed=False, series="", replicate=1, istd=False, note="", compound="",
+                      sample_id=name, matrix="water", batch="batch", reinjection=repeat,
+                      extra=dict(method=method, instrument="test", aliquot=name, campaign=campaign))
+        if role == "blank":
+            sample["blank_kind"] = "solvent"
+        files.append(dict(uid=uid, id=name, role=role, x=x, y=y, sample=sample, method=method, repeat=repeat))
+
+    for name, x, y in [("p", 6, 7), ("q", 3, None), ("r", None, 5), ("s", 8, 9)]:
+        add("sample", name, x, y)
+    add("sample", "p", 99, 99, repeat=True)
+    add("sample", "p", 5, 6, method="b")
+    add("sample", "s", 7, 8, method="b")
+    add("qc", "one", 0 if zero else 2, 4)
+    add("qc", "two", 0 if zero else 4, 6)
+    if blank is not None:
+        add("blank", "background", blank, 1)
+    if shuffle:
+        random.Random(23).shuffle(files)
+    return files
+
+
+def quantity(f, k, excluded):
+    value = f[k]
+    factor = 1000 if f["method"] == "b" else 1
+    limit = 2 if f["id"] in ("p", "q") else 5
+    q = dict(unit="ug/L" if factor > 1 else "ng/L", method_version=f["method"], limit_source="test",
+             kind="calibrated", approved=not excluded, validity="valid", dilution=1, lod=1 / factor,
+             loq=limit / factor, cal_min=limit / factor, cal_max=200 / factor,
+             censor="none" if value is not None else "below_detection")
+    if value is not None:
+        q["value"] = value / factor
+    return q
+
+
+def request(files, excluded):
+    table = dict(schema="attrib/1", files=[dict(file=f["sample"]["file"], file_uid=f["uid"]) for f in files],
+                 rows=[], measures=[])
+    quantities = {}
+    for i, k in enumerate("xy", 1):
+        table["rows"].append(dict(id=i, row_uid=k, level="L1", evidence="proof"))
+        cells = [dict(state="absent" if f[k] is None else "detected", area=f[k]) for f in files]
+        table["measures"].append(dict(id=i, cells=cells))
+        quantities[k] = {f["uid"]: quantity(f, k, excluded) for f in files if f["role"] == "sample"}
+    return dict(schema="flow-report-input/1", reports=settings(files), quantities=quantities, attrib=table,
+                provenance=dict(schema="prov/1", plan_sha256="synthetic"),
+                samples=dict(schema="samples/1", samples=[f["sample"] for f in reversed(files)]))
+
+
+def new_tie(archives):
+    def tied(archive):
+        scores = [hit["score"] for hit in archive["rows"][0]["candidates"]]
+        return bool(scores) and scores.count(max(scores)) > 1
+    return tied(archives["after"]) and not tied(archives["before"])
+
+
+def paired(before, after):
+    """A censored member does not contribute a point difference or ratio."""
+    ids = sorted(before.keys() & after.keys())
+    complete = [(before[k], after[k]) for k in ids if None not in (before[k], after[k])]
+    differences = [y - x for x, y in complete]
+    return dict(n=len(complete), unpaired=len(before.keys() ^ after.keys()),
+                mean_difference=mean(differences) if differences else None,
+                ratios=[y / x if x else None for x, y in complete])
+
+
+def fingerprint(left, right):
+    """Unscaled Euclidean reference on a complete, fixed feature set."""
+    if left.keys() != right.keys() or any(None in (left[k], right[k]) for k in left):
+        return None
+    return math.dist([left[k] for k in sorted(left)], [right[k] for k in sorted(left)])
+
+
+def emerging(history):
+    """Only acquired, comparable visits can establish absence."""
+    hits = [i for i, observed in enumerate(history) if observed is True]
+    first = min(hits, default=None)
+    return dict(first=first, recurrence=max(0, len(hits) - 1),
+                new=bool(first and all(x is False for x in history[:first])))
+
+
+def follow_up(actions, resolved):
+    """Count distinct open questions per feasible action, before cost weighting."""
+    return {name: len(set(ids) - resolved) for name, ids, feasible in actions if feasible}
+
+
+def reference_examples():
+    # The four references below have no transport adapter yet.
+    return dict(paired=paired({"a": 0, "b": 4, "c": None, "d": 3}, {"c": 5, "b": 2, "a": 2}),
+                fingerprint=fingerprint({"x": 2, "y": 4}, {"y": 8, "x": 5}),
+                emerging=emerging([None, False, True, True]),
+                follow_up=follow_up([("blank", ["a", "a", "b"], True), ("repeat", ["c"], False)], {"b"}))
+
+
+def reference(files, excluded):
+    primary = [f for f in files if f["role"] == "sample" and not f["repeat"] and f["method"] == "a"]
+    values = [f["x"] for f in primary if f["x"] is not None]
+    eligible = [] if excluded else primary
+    qc = [f["x"] for f in files if f["role"] == "qc"]
+    den = next((f["x"] for f in files if f["role"] == "blank"), None)
+    out = {"blank": median(values) / den if den else None,
+           "quality": 100 * stdev(qc) / mean(qc) if mean(qc) else None,
+           "occurrence": [len(eligible), 0 if excluded else len(values), None if excluded else median(values)],
+           "coverage": "inconclusive" if excluded or max(values) + 1 >= 10 else "below",
+           "libraries": new_tie(settings(files)["libraries"])}
+    a, b = ({f["id"] for f in eligible if f[k] is not None} for k in "xy")
+    out["mixtures"] = [len(eligible), len(a & b), len(a) * len(b) / len(eligible) if eligible else None]
+    other = {f["id"]: f["x"] for f in files if f["method"] == "b"}
+    diffs = [f["x"] - other[f["id"]] for f in eligible if f["id"] in other]
+    out["agreement"] = [len(diffs), mean(diffs) if diffs else None]
+    common = max((2 if f["id"] in ("p", "q") else 5 for f in eligible), default=None)
+    out["campaigns"] = [common]
+    for name in ("old", "new"):
+        cohort = [f for f in eligible if f["sample"]["extra"]["campaign"] == name]
+        out["campaigns"].extend([len(cohort), sum(f["x"] is not None and f["x"] >= common for f in cohort)])
+    return out
+
+
+def observed(name, p, files):
+    if name == "blank":
+        groups = next(r["groups"] for r in p["rows"] if r["row_uid"] == "x")
+        return next(g for g in groups if g["method"] == "a")["blanks"]["solvent"]["sample_to_blank"]
+    if name == "quality":
+        return next(g for g in p["series"] if g["row_uid"] == "x" and g["method"] == "a")["cv_pct"]
+    if name == "occurrence":
+        counts = p["targets"][0]["counts"]
+        return [counts["detection_eligible"], counts["detected"], counts["median"]]
+    if name == "coverage":
+        uid = next(f["uid"] for f in files if f["id"] == "s" and f["method"] == "a")
+        return next(r["decision"] for r in p["grid"] if r["row_uid"] == "x" and r["file_uid"] == uid)
+    if name == "libraries":
+        return p["rows"][0]["comparison"]["newly_ambiguous"]
+    if name == "mixtures":
+        pair = p["pairs"][0]
+        g = next(iter(pair["strata"]), {})
+        return [pair["eligible"], g.get("joint", 0), g.get("expected")]
+    if name == "agreement":
+        g = p["targets"]["x"]["strata"][0]
+        return [g["quantitative_n"], g["bias"]]
+    if name == "campaigns":
+        g = next(s for s in p["targets"][0]["strata"] if s["method_version"] == "a")
+        rates = {r["campaign"]: r["harmonized"] for r in g["rates"]}
+        return [g["threshold"]] + [rates[c][k] for c in ("old", "new") for k in ("eligible", "positive")]
+    raise KeyError(name)
+
+
+def run(cli, data):
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "input.json").write_text(json.dumps(data), encoding="utf-8")
+        subprocess.run([cli, "flow", "report", "--inputs", "input.json", "--out", "out.json"],
+                       cwd=root, check=True, timeout=60)
+        return {n["id"]: n for n in json.loads((root / "out.json").read_bytes())["nodes"]}
+
+
+def same(a, b):
+    if isinstance(a, list):
+        return isinstance(b, list) and len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if isinstance(a, float):
+        return type(b) in (float, int) and math.isclose(a, b, rel_tol=1e-10, abs_tol=1e-12)
+    return a == b
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cli", type=Path, required=True)
+    parser.add_argument("--allow-pending", action="store_true")
+    args = parser.parse_args()
+    print("Reference only, pending adapters:", reference_examples())
+    pending = set(IDS)
+    errors = checks = 0
+    missing = set()
+    for blank, zero, shuffled in [(2, False, False), (2, False, True), (None, False, True), (0, True, True)]:
+        files = fixture(blank, zero, shuffled)
+        nodes = run(args.cli.resolve(), request(files, zero))
+        for k, expected in reference(files, zero).items():
+            node = nodes[k]
+            if "payload" not in node and node["status"] != "failed":
+                missing.add(k)
+                continue
+            pending.discard(k)
+            checks += 1
+            try:
+                value = observed(k, node["payload"], files)
+            except (KeyError, StopIteration, IndexError, TypeError) as exc:
+                value = f"invalid payload: {exc!r}"
+            if not same(expected, value):
+                errors += 1
+                print(k, dict(blank=blank, zero=zero, shuffled=shuffled), "expected", expected, "got", value)
+    pending.update(missing)
+    print(checks, "checks,", errors, "differences. Pending:", sorted(pending))
+    return int(bool(errors or (pending and not args.allow_pending)))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
