@@ -11,7 +11,7 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 /// Prefix of `Mol::can`; changes when the algorithm changes, so stored `props` can be told apart and remapped.
-pub const CAN_VERSION: &str = "mol1";
+pub const CAN_VERSION: &str = "mol2";
 /// Leaves of the search tree visited at most; past it the best leaf so far is used (only molecules with huge symmetry get there).
 const LEAF_LIMIT: usize = 20_000;
 /// Largest whole search (in leaves, counted without labels) kept for records with tied units of different stereo; past it the units
@@ -30,8 +30,24 @@ impl Mol {
             .unwrap_or_else(|w| ((0..self.atoms.len() as u32).collect(), w))
     }
 
-    /// The canonical order, or the work done when the search passed `limit` work units (the search stops there).
+    /// The canonical order, or the work done when the search passed `limit` work units (the search stops there). With an aromatic ring
+    /// the order is searched twice: first on the record whose aromatic bonds all carry one label, which no Kekule form can tell apart but
+    /// which ties the labellings a Kekule form would separate, then on the record that first order kekulizes again, which has no tie left.
     fn order_within(&self, limit: u64) -> Result<(Vec<u32>, u64), u64> {
+        let flat = crate::canon_kekule::flat(self);
+        if flat.bonds == self.bonds {
+            return self.search_within(limit);
+        }
+        let (first, w1) = flat.search_within(limit)?;
+        let mut once = self.renumbered(&first).unwrap_or_else(|_| self.clone());
+        crate::canon_kekule::normalize(&mut once);
+        let (then, w2) = once.search_within(limit.saturating_sub(w1))?;
+        let order = first.iter().map(|&a| then[a as usize]).collect();
+        Ok((order, w1 + w2))
+    }
+
+    /// The canonical order of the record as it is written, from one search.
+    fn search_within(&self, limit: u64) -> Result<(Vec<u32>, u64), u64> {
         let mut s = Search::new(self);
         s.limit = limit;
         let start = s.refine(s.initial());
@@ -71,10 +87,15 @@ impl Mol {
     /// `canonical_counted`, or the work done when the search passed `limit` work units.
     pub(crate) fn canonical_within(&self, limit: u64) -> Result<(Mol, u64), u64> {
         let (order, work) = self.order_within(limit)?;
-        Ok((
-            self.renumbered(&order).unwrap_or_else(|_| self.clone()),
-            work,
-        ))
+        Ok((self.in_order(&order), work))
+    }
+
+    /// The record in the given order with its aromatic rings kekulized again from that order: what `canonical` gives, and what a user of
+    /// `canonical_order` must hash, since the Kekule form of the writing is not part of the molecule.
+    pub(crate) fn in_order(&self, order: &[u32]) -> Mol {
+        let mut out = self.renumbered(order).unwrap_or_else(|_| self.clone());
+        crate::canon_kekule::normalize(&mut out);
+        out
     }
 
     /// Identity string of the molecule: the version and the core hash of the canonical record; stereo (and its status) is part of it.
