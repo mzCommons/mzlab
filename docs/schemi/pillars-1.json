@@ -367,6 +367,7 @@
                   "rises_as_parent_decays",
                   "does_not_rise",
                   "parent_not_decaying",
+                  "missing_measurements",
                   "no_time_course"
                 ]
               },
