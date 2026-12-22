@@ -3,6 +3,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxrows::nativo;
+use crate::idxsample::seen;
 use crate::idxscan::{key_prefix, strip_range};
 use crate::json::{self, Value};
 use crate::readers::Position;
@@ -215,6 +216,8 @@ pub struct Section {
     pub n_peaks: u64,
     pub n_fence: usize,
     pub(crate) off: [u64; 10],
+    /// Of a view (`idxsample`), the place of each scan of the file in it.
+    pub(crate) view: Option<std::sync::Arc<Vec<u32>>>,
 }
 
 pub(crate) const NAMES: [&str; 10] = [
@@ -245,6 +248,8 @@ pub struct Index<R: ReadAt> {
     pub(crate) arrays: Vec<Option<ScanArrays>>,
     pub(crate) arrays_tick: Vec<u64>, // tick of the last use of each section's arrays (see idxcache.rs)
     pub(crate) fences: Vec<Option<Vec<f64>>>, // per section, the first m/z of each block (the `fence` array), read at the first search
+    /// Each MS1 section asked for with `survey_of`, and what it gave.
+    pub(crate) surveys: Vec<(usize, Option<usize>)>,
     pub(crate) crcs: Vec<f64>, // the `crc32` of the 10 arrays of each section in turn (NaN when the section has none)
     /// The chromatogram list and facts of the mzML, read once for all the open routes (`entry`, `items`, `canali`): see `layout.rs`.
     pub layout: crate::layout::Layout,
@@ -372,6 +377,7 @@ impl<R: ReadAt> Index<R> {
                 n_peaks: n("n_peaks")? as u64,
                 n_fence: n("n_fence")? as usize,
                 off: o,
+                view: None,
             });
             crate::idxcheck::crcs(s, &mut crcs)?;
         }
@@ -400,6 +406,7 @@ impl<R: ReadAt> Index<R> {
             arrays: vec![None; n],
             arrays_tick: vec![0; n],
             fences: vec![None; n],
+            surveys: Vec::new(),
             crcs,
             layout,
             label: None,
@@ -422,6 +429,7 @@ impl<R: ReadAt> Index<R> {
             arrays: vec![None; n],
             arrays_tick: vec![0; n],
             fences: vec![None; n],
+            surveys: self.surveys.clone(),
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,
@@ -452,7 +460,7 @@ impl<R: ReadAt> Index<R> {
 
     /// The 8-byte elements of array `k` of section `si`, as bytes, checked against the sum of the section.
     fn read_bytes(&mut self, si: usize, k: usize) -> Result<Vec<u8>> {
-        let (off, n) = (self.sections[si].off[k], self.sections[si].n_scans);
+        let (off, n) = (self.sections[si].off[k], self.sections[si].stored());
         let len = n
             .checked_mul(8)
             .ok_or_else(|| Error::new("error.badIndex"))?;
@@ -493,12 +501,14 @@ impl<R: ReadAt> Index<R> {
             let sumint = self.read_f64(si, 3)?;
             let bp_mz = self.read_f64(si, 4)?;
             let bp_inten = self.read_f64(si, 5)?;
+            let view = self.sections[si].view.clone();
+            let view = view.as_deref().map(Vec::as_slice);
             self.arrays[si] = Some(ScanArrays {
-                rt,
-                scan_ids,
-                sumint,
-                bp_mz,
-                bp_inten,
+                rt: seen(view, rt),
+                scan_ids: seen(view, scan_ids),
+                sumint: seen(view, sumint),
+                bp_mz: seen(view, bp_mz),
+                bp_inten: seen(view, bp_inten),
             });
         }
         Ok(self.touch_arrays(si))
