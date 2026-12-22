@@ -193,10 +193,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
     if !matches!(targets, Value::Obj(_)) {
         return Err(bad());
     }
-    let rows = array(inputs, "rows")?
-        .iter()
-        .map(|r| Ok((key(r, "row_uid")?, r)))
-        .collect::<Result<BTreeMap<_, _>>>()?;
+    let rows = super::input::rows_by_uid(inputs)?;
     let mut seen = BTreeSet::new();
     let mut out = BTreeMap::new();
     for (id, t) in targets.entries() {
