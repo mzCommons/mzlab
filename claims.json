@@ -33,6 +33,7 @@
   },
   "FLOW-WATERS-REFUSED": {
     "branch": "claude/flow-waters-refused",
+    "checkout": "ac78dca851d744efb7b24eb565833e67",
     "created": 1797932405,
     "expires": 1797943205,
     "lease": 10800,
