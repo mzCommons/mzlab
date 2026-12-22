@@ -38,25 +38,6 @@
     ],
     "seen": 1797955492
   },
-  "LIB-OVER-16": {
-    "branch": "claude/lib-over-16-179795558213145",
-    "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
-    "created": 1797955740,
-    "expires": 1797970140,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/error.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/libset.rs",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-match.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_ident_contaminant.py"
-    ],
-    "seen": 1797955740
-  },
   "OUT-FLAG-INPUT-GUARD": {
     "branch": "claude/bug-hunt-uncovered-3",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
