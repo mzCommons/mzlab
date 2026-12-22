@@ -223,6 +223,7 @@
   },
   "LIB-ALL-FAST": {
     "branch": "claude/project-thread-bxxecx",
+    "checkout": "25182fdf15fc4e82b3c0feb18edb2b1a",
     "created": 1797907492,
     "expires": 1797914692,
     "lease": 7200,
