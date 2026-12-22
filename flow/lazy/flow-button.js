@@ -27,22 +27,26 @@
   }
   T.guided = { node, button, save };
 
-  /** @param {HTMLElement} trigger @param {string[]} names @param {() => Promise<void>} ensure */
-  T.guidedFlow = async (trigger, names, ensure) => {
+  /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
+   * The box is a dialog that is never modal: the settings and the results read its `open`, `close()` and "close" event.
+   * @param {any} guide the page (tpmine-loader.js) @param {string[]} names */
+  T.guidedFlow = async (guide, names) => {
     const d = document.createElement("dialog");
     d.id = "flow-review";
+    d.dataset.keep = d.dataset.page = "1"; // Part of the page: no corner X, no Escape or click outside that closes it (dialog-comune.js, closable.js).
     d.setAttribute("aria-labelledby", "flow-review-title");
-    const title = node("h2", "Flow");
+    const title = node("h2", I18N.t("flow.page.settings"));
     title.id = "flow-review-title";
+    title.tabIndex = -1;
     const body = node("div", I18N.t("flow.start.reading.the.selected.files"));
-    const close = button(I18N.t("flow.start.cancel"), () => d.close());
-    d.append(title, body, close);
-    document.body.append(d);
+    const again = button(I18N.t("flow.page.again"), () => d.close());
+    d.append(title, body);
+    guide.host.replaceChildren(d);
     const closed = new Promise(resolve => d.onclose = resolve);
-    let started = false;
-    d.showModal();
+    guide.cancel = () => d.close();
+    d.open = true; // Not show(): the page must not take the focus from the menu.
     try {
-      await ensure();
+      await guide.ensure();
       if (!d.open) return;
       const { F, lists } = await T.flowBoot(T.ctx);
       F.goLate();
@@ -50,51 +54,77 @@
       if (!d.open) return;
       const q = await F.batch.fromData(names);
       if (!d.open) return;
-      const choice = await Promise.race([T.guided.configure(d, body, close, F, lists, q), closed.then(() => null)]);
+      const choice = await Promise.race([T.guided.configure(d, body, { focus() {} }, F, lists, q), closed.then(() => null)]);
       if (!choice) return;
-      started = true;
       d.close();
       await closed; // Drain this close event before reusing the dialog for a cached result.
       body.oninput = null;
-      const bar = node("aside");
-      bar.id = "flow-running";
-      const progress = document.createElement("progress");
-      progress.setAttribute("aria-label", "Flow");
-      const live = node("span", I18N.t("flow.start.starting.flow"));
-      live.setAttribute("aria-live", "polite");
-      const stop = button(I18N.t("flow.start.cancel"), () => {
-        stop.disabled = true;
-        live.textContent = I18N.t("flow.start.stopping.flow");
-        F.batch.cancel();
-      });
-      bar.append(progress, live, stop);
-      document.body.append(bar);
-      stop.focus();
-      try {
-        const result = await F.batch.start(choice.request, {
-          /** @param {any} ev */
-          onEvent(ev) {
-            if (stop.disabled) return;
-            const plan = choice.plans.find((/** @type {any} */ p) => p.id === ev.group);
-            const step = plan?.plan.steps.find((/** @type {any} */ s) => s.id === ev.passo);
-            live.textContent = [ev.group, step?.step || ev.passo, ev.stato].join(" · ");
-          }
-        });
-        title.textContent = I18N.t("flow.start.flow.results");
-        close.textContent = I18N.t("flow.start.close");
-        body.replaceChildren();
-        d.showModal();
-        await T.guided.results(body, result, F, choice.plans);
-      } finally { bar.remove(); }
+      await run(guide, d, title, body, again, F, choice);
     } catch (error) {
-      if (!d.open && !started) return;
       body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + String(error)));
-      close.textContent = I18N.t("flow.start.close");
-      if (!d.open) d.showModal();
-    } finally {
-      if (d.open) await new Promise(resolve => d.onclose = resolve);
-      d.remove();
-      trigger.removeAttribute("aria-busy");
+      d.append(again);
+      d.open = true;
+      guide.phase("results");
     }
+    if (d.open) await new Promise(resolve => d.onclose = resolve);
   };
+
+  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
+  async function run(guide, d, title, body, again, F, choice) {
+    guide.phase("run");
+    const wait = node("p", I18N.t("flow.page.running"));
+    guide.host.append(wait);
+    const bar = node("aside");
+    bar.id = "flow-running";
+    const progress = document.createElement("progress");
+    progress.setAttribute("aria-label", "Flow");
+    const live = node("span", I18N.t("flow.start.starting.flow"));
+    live.setAttribute("aria-live", "polite");
+    const stop = button(I18N.t("flow.start.cancel"), () => {
+      stop.disabled = true;
+      live.textContent = I18N.t("flow.start.stopping.flow");
+      F.batch.cancel();
+    });
+    bar.append(progress, live, stop);
+    document.body.append(bar);
+    stop.focus();
+    let done = "flow.page.failed.run";
+    try {
+      const result = await F.batch.start(choice.request, {
+        /** @param {any} ev */
+        onEvent(ev) {
+          if (stop.disabled) return;
+          const plan = choice.plans.find((/** @type {any} */ p) => p.id === ev.group);
+          const step = plan?.plan.steps.find((/** @type {any} */ s) => s.id === ev.passo);
+          live.textContent = [ev.group, step?.step || ev.passo, ev.stato].join(" · ");
+        }
+      });
+      title.textContent = I18N.t("flow.start.flow.results");
+      body.replaceChildren();
+      d.append(again);
+      d.open = true;
+      guide.phase("results");
+      await T.guided.results(body, result, F, choice.plans);
+      done = "flow.page.done";
+    } finally {
+      wait.remove();
+      tell(guide, bar, title, I18N.t(done));
+    }
+  }
+
+  /** The end of a run: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
+   * @param {any} guide @param {HTMLElement} bar @param {HTMLElement} title @param {string} text */
+  function tell(guide, bar, title, text) {
+    const inView = guide.visible();
+    if (inView) { bar.remove(); title.focus(); return; }
+    const live = node("span", text);
+    live.setAttribute("role", "status");
+    const show = () => {
+      if (!guide.visible()) return;
+      bar.remove();
+      document.removeEventListener("tpview", show);
+    };
+    document.addEventListener("tpview", show);
+    bar.replaceChildren(live, button(I18N.t("flow.page.show"), () => { guide.show(); show(); title.focus(); }));
+  }
 })();
