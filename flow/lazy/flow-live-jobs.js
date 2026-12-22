@@ -341,11 +341,16 @@
     return { key: view ? alKey + "\n" + await sha(view) : alKey, read, name: view ? "view-" + (await sha(view)).slice(0, 16) + ".mzfeat" : up0.id + ".mzfeat" };
   };
 
+  /** the kind the `table` .wasm writes for the parameters of export.table_csv: `na_state`, `blank_fold` and `qc_rsd` are the suffixes `csv_job` of flow_export.rs adds to the two full tables @param {any} v @returns {string} */
+  const csvKind = v => { const k = v.kind || "full"; return k === "full" || k === "full_mzmine" ? k + (v.na_state === true ? "_na" : "") + (v.blank_fold === true ? "_fold" : "") + (v.qc_rsd === true ? "_qc" : "") : k; };
+
   /** export.table_csv, export.mztab: the table file of the alignment (the table of a gap filling is the alignment's) with the polarity its recipe and its files give and the roles of the samples, from the `table` .wasm
    * (`export_table_auto`, the Rust `flow run` calls); kept like the MSn results under the key of the job. A table that is not this plan's alignment (or its filter view) or without samples stays with the computer
    * @param {any} x @param {any} spec @param {any} inst */
   const tableExport = async (x, spec, inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key);
+    const par = { ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }, csv = base(inst) === "export.table_csv", kind = csv ? csvKind(par) : par.cell_state === true ? "mztab_state" : "mztab";
+    // the kind joins the key of a table with opt-in columns: the files kept before they were written do not come back
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key + (csv && kind !== (par.kind || "full") ? "\n" + kind : "")), hit = await recall(p, key);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     let up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), view = "";
     // a `table.filter` view: the rows it keeps are exported (its text names the rules and the table it was made from)
@@ -355,7 +360,7 @@
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!alKey || !samples || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
-    const t0 = performance.now(), csv = base(inst) === "export.table_csv", kind = csv ? ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).kind || "full" : (({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).cell_state === true ? "mztab_state" : "mztab");
+    const t0 = performance.now();
     return detached(x, spec, inst, async () => {
       const [table] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
       const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path) })).text() };

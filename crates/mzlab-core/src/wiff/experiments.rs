@@ -40,6 +40,7 @@ pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
             iso_half: None,
             range: None,
             window_s: None,
+            acquired: Vec::new(),
             polarity: d
                 .get(HEADER_POLARITY..HEADER_POLARITY + 4)
                 .and_then(|b| <[u8; 4]>::try_from(b).ok())

@@ -255,6 +255,24 @@ def read_methods(path) -> list[dict]:
         ole.close()
 
 
+# words an instrument name of a maker carries (the same table as crates/mzlab-core/src/methodcheck.rs)
+MAKERS = {
+    "SCIEX": ("sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"),
+    "Thermo": ("thermo", "orbitrap", "exploris", "exactive", "astral", "tsq", "ltq", "lcq", "velos", "fusion", "altis", "quantiva", "endura", "vantage"),
+    "Waters": ("waters", "micromass", "xevo", "synapt", "quattro", "acquity", "vion", "tqd", "tq-s", "tq-xs", "zspray", "select series", "lct premier", "q-tof micro", "q-tof premier", "q-tof ultima"),
+}
+
+
+def _same_q3(a, b) -> bool:
+    """Two product masses agree; a SIM ion has none on either side."""
+    return a is b if a is None or b is None else abs(a - b) <= 0.2
+
+
+def _label(t: dict) -> dict:
+    """The label of a transition; of a SIM ion its m/z alone."""
+    return message("chk.ion", q1=f"{t['q1']:g}") if t.get("q3") is None else message("chk.transition", q1=f"{t['q1']:g}", q3=f"{t['q3']:g}")
+
+
 def check_against(data: dict, lab: dict) -> list[dict]:
     """Compare a method (.dam, from read_methods) with what an mzML says about its own acquisition (Item.method()).
 
@@ -270,13 +288,15 @@ def check_against(data: dict, lab: dict) -> list[dict]:
     def add(what, method, got, status):
         rows.append({"what": what, "method": method, "data": got, "status": status})
     kind = data.get("kind")
-    m_mrm = all(e["kind"] == "mrm" for e in exps)
+    # a method that mixes transitions and scans is compared with the part of it this item is made of
+    m_mrm = (any if kind == "mrm" else all)(e["kind"] == "mrm" for e in exps)
+    scans = [e for e in exps if e["kind"] != "mrm"]
     m_name = "MRM" if m_mrm else message("chk.type.scan")
     d_name = {"full": message("chk.type.full"), "ms2": message("chk.type.ms2"), "mrm": "MRM"}.get(kind) or message("chk.type.unknown")
     add(message("chk.type"), m_name, d_name, "ok" if (kind == "mrm") == m_mrm and kind in ("full", "ms2", "mrm") else "diff")
     fmt = lambda v: f"{v:g}"  # noqa: E731
     if kind == "mrm" and m_mrm:
-        m_tr = [t for e in exps for t in e["transitions"]]
+        m_tr = [t for e in exps if e["kind"] == "mrm" for t in e["transitions"]]
         d_tr = list(data.get("transitions") or [])
         used = set()
         if not m_tr and d_tr:
@@ -284,22 +304,22 @@ def check_against(data: dict, lab: dict) -> list[dict]:
             add("MRM", message("chk.notDecodable"), message("chk.presentFile"), "na")
             d_tr = []
         for t in m_tr:
-            hit = next((i for i, x in enumerate(d_tr) if i not in used and x.get("q1") is not None and abs(x["q1"] - t["q1"]) <= 0.2 and abs(x["q3"] - t["q3"]) <= 0.2), None)
+            hit = next((i for i, x in enumerate(d_tr) if i not in used and x.get("q1") is not None and abs(x["q1"] - t["q1"]) <= 0.2 and _same_q3(x.get("q3"), t.get("q3"))), None)
             mtxt = f"CE {fmt(t['ce'])} eV, dwell {fmt(t['dwell'])} ms" if t.get("ce") is not None else f"dwell {fmt(t['dwell'])} ms"
             if hit is None:
-                add(message("chk.transition", q1=fmt(t["q1"]), q3=fmt(t["q3"])), mtxt, message("chk.absentFile"), "diff")
+                add(_label(t), mtxt, message("chk.absentFile"), "diff")
                 continue
             used.add(hit)
             x = d_tr[hit]
             dw = x["dwell"] * 1000 if x.get("dwell") is not None and x["dwell"] < 5 else x.get("dwell")
             # the method of a negative-mode run stores the energy with its sign, the data its magnitude
             ok = (x.get("ce") is None or t.get("ce") is None or abs(abs(x["ce"]) - abs(t["ce"])) < 0.5) and (dw is None or abs(dw - t["dwell"]) < 1)
-            add(message("chk.transition", q1=fmt(t["q1"]), q3=fmt(t["q3"])), mtxt, f"CE {fmt(x['ce'])} eV, dwell {fmt(dw)} ms" if x.get("ce") is not None and dw is not None else message("chk.present"), "ok" if ok else "diff")
+            add(_label(t), mtxt, f"CE {fmt(x['ce'])} eV, dwell {fmt(dw)} ms" if x.get("ce") is not None and dw is not None else f"dwell {fmt(dw)} ms" if t.get("q3") is None and dw is not None and x.get("ce") is None else message("chk.present"), "ok" if ok else "diff")
         for i, x in enumerate(d_tr):
             if i not in used and x.get("q1") is not None:
-                add(message("chk.transition", q1=fmt(x["q1"]), q3=fmt(x["q3"])), message("chk.absentMethod"), message("chk.presentFile"), "diff")
+                add(_label(x), message("chk.absentMethod"), message("chk.presentFile"), "diff")
     elif kind in ("full", "ms2") and not m_mrm:
-        rngs = [e.get("range") for e in exps]
+        rngs = [e.get("range") for e in scans]
         win = data.get("scan_window")
         if win and all(rngs):
             lo, hi = min(r[0] for r in rngs), max(r[1] for r in rngs)
@@ -307,18 +327,19 @@ def check_against(data: dict, lab: dict) -> list[dict]:
         elif win:
             add(message("chk.massRange"), message("chk.notDecodable"), f"{fmt(win[0])}-{fmt(win[1])}", "na")
         if kind == "ms2":
-            ces = sorted({c for e in exps for c in e.get("ce", [])})
+            ces = sorted({c for e in scans for c in e.get("ce", [])})
             dce = sorted(data.get("ce") or [])
             if ces and dce:
                 add(message("chk.ce"), ", ".join(map(fmt, ces)), ", ".join(map(fmt, dce)), "ok" if len(ces) == len(dce) and all(abs(a - b) < 0.5 for a, b in zip(ces, dce)) else "diff")
             prec = data.get("precursors") or []
             if prec:
-                add(message("chk.experiments"), str(len(exps)), message("chk.precursorsN", n=len(prec), list=", ".join(fmt(p) for p in prec)), "ok" if len(prec) == len(exps) else "diff")
+                add(message("chk.experiments"), str(len(scans)), message("chk.precursorsN", n=len(prec), list=", ".join(fmt(p) for p in prec)), "ok" if len(prec) == len(scans) else "diff")
     rt = (lab.get("lc") or {}).get("run_time")
     if rt and data.get("rt_max"):
         add(message("chk.runTime"), fmt(rt), message("chk.reachesTo", t=f"{data['rt_max']:.1f}"), "ok" if data["rt_max"] <= rt + 0.1 else "diff")
-    pda = (lab.get("lc") or {}).get("pda")
-    if pda:
+    maker = lab.get("maker") or "SCIEX"
+    pda = (lab.get("lc") or {}).get("pda") or {}
+    if pda and (maker == "SCIEX" or pda.get("start") is not None):  # only a .dam describes the LC stack
         add(message("chk.pda"), message("chk.pdaOn"), message("chk.pdaSignal") if data.get("pda") else message("chk.pdaNone"), "ok" if data.get("pda") else "diff")
     declared = sorted(set(lab.get("polarity") or []))  # a .dam holds none: no row
     if declared and data.get("polarity") in ("positive", "negative", "mixed"):
@@ -328,8 +349,8 @@ def check_against(data: dict, lab: dict) -> list[dict]:
         add(message("chk.polarity"), word(mp), word(data["polarity"]), "ok" if mp == data["polarity"] else "diff")
     inst = data.get("instrument") if isinstance(data.get("instrument"), str) else ""
     if inst.strip():
-        sciex = ("sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar")
-        add(message("chk.instrument"), "SCIEX", inst.strip(), "ok" if any(w in inst.lower() for w in sciex) else "diff")
+        low = inst.lower()
+        add(message("chk.instrument"), maker, inst.strip(), "ok" if any(w in low for w in MAKERS.get(maker, ())) else "diff")
     return rows
 
 

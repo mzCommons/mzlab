@@ -72,6 +72,7 @@ mod natives_slots;
 mod natives_tests;
 pub mod normative;
 pub mod opening;
+pub mod panic_exit;
 pub mod portable;
 pub mod protocol;
 mod ram;

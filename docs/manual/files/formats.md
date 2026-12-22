@@ -22,7 +22,7 @@ Reading a file is not yet proof that every number is right. The project keeps a 
 
 ## Methods
 
-The SCIEX `.dam` method can be loaded next to the data: its settings are shown and compared with what the file holds. See [Method and file details](../data/method.md).
+The SCIEX `.dam` and Waters MassLynx `.EXP` methods can be loaded next to the data: their settings are shown and compared with what the file holds. See [Method and file details](../data/method.md).
 
 Thermo `.meth` methods and `.sld` sequences open too. An Agilent `.m` method folder loads with "Load a .m folder" in the Method window; from the command line, `mzlab-cli method check METHOD.m FILE` compares it with a data file.
 
