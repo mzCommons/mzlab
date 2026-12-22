@@ -48,31 +48,6 @@
     ],
     "seen": 1797939457
   },
-  "HUGE-FILES": {
-    "branch": "claude/project-thread-dhzqp7",
-    "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
-    "created": 1797939914,
-    "expires": 1797968714,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/profspec.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/scan_window.rs",
-      "crates/mzlab-core/src/scan_window_tests.rs",
-      "crates/mzlab-core/src/spectrum.rs",
-      "crates/mzlab-desktop/src/kept.rs",
-      "crates/mzlab-lettori/src/open/mzml_gz_spill.rs",
-      "crates/mzlab-lettori/src/open/mzml_gz_spill_tests.rs",
-      "docs/agenti/fast-viewer.md",
-      "docs/agenti/rust-desktop.md",
-      "mzlab/web/rust-bridge.js",
-      "mzlab/web/rust-scans.js"
-    ],
-    "seen": 1797939914
-  },
   "PFAS-LABELLED-STANDARD": {
     "branch": "claude/labelled-standard-6803",
     "checkout": "3e1acd74101b48cc94492db85b1feff3",
