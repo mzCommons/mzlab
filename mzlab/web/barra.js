@@ -37,7 +37,7 @@ const BARRA = (() => {
   let _forced = false;              // opened explicitly on the landing or in a narrow workspace
   let _side = "left", _w = 260;
   // false = the width follows the longest file name (never wider than the default); true = set by hand
-  let _wUser = false, _appliedW = 0, _namesW = 0, /** @type {{ tab: string, w: number } | null} */ _hold = null;      // _hold: the width under the first file of a loading: its name never moves the plots already on screen
+  let _wUser = false, _appliedW = 0, _namesW = 0, /** @type {{ tab: string, w: number, vw: number } | null} */ _hold = null;      // _hold: the width under the first file of a loading: its name never moves the plots already on screen; until the window changes width or «+» asks for more files
   // The empty landing can dock Files from 820 px. After import the chart workspace needs 900 px.
   let _seen = false, /** @type {boolean | undefined} */ _landOpen;
   let /** @type {Record<string, string>} */ _last = { scan: "hdr", form: "cmp" };
@@ -72,10 +72,10 @@ const BARRA = (() => {
   const narrower = (/** @type {number} */ w) => matchMedia(`(max-width: ${w - 0.02}px)`).matches, sheet = () => narrower(sheetWidth());      // not innerWidth: while a tablet turns, the old layout overflows and innerWidth gives the width of that content
   const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? hold(early())
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
-  const hold = (/** @type {boolean} */ on) => { _hold = on ? { tab: _tab, w: Math.max(_appliedW, defaultW()) } : null; return on; }, landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
+  const hold = (/** @type {boolean} */ on) => { _hold = on ? { tab: _tab, w: Math.max(_appliedW, defaultW()), vw: innerWidth } : null; return on; }, landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)
   const maxW = () => Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth / 2)));
-  const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() && _hold?.tab === _tab ? _hold.w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
+  const effW = () => { if (_hold && (_hold.vw !== innerWidth || S.adding)) _hold = null; return Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() && _hold?.tab === _tab ? _hold.w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW())); };
   const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles() || id === "idn" && eiFiles())) ;
 
   // ---------------------------------------------------------------- icons
