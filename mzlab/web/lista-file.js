@@ -27,15 +27,32 @@ COMMANDS.handler("files.view", {
   },
 });
 /** @param {() => void} fn */
-const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { const had = E.files.filter(f => f.vis); fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); });   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
+const fileViewNow = fn => { const had = E.files.filter(f => f.vis); fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); };
+/** @param {() => void} fn */
+const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => fileViewNow(fn));   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
   fileViewDo(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
   renderFileList(); renderNav(); redrawAll(); uiSave();
 };
+// "show only this file" also goes to the tab of the file, opens its panels and frees the zoom: all of it is one step
+COMMANDS.handler("files.solo", {
+  read: () => JSON.stringify([COMMANDS.handlerOf("files.view").read(COMMANDS.GLOBAL), E.tab, E.files[E.cur]?.file ?? null]),
+  apply: (_p, snap) => {
+    const [view, tab, cur] = JSON.parse(snap), then = new Map(JSON.parse(view).p.map((/** @type {any[]} */ [id, rec]) => [id, rec]));
+    COMMANDS.restore("files.view", COMMANDS.GLOBAL, view); if (tab !== E.tab) setTab(tab, false, "undo");
+    const k = E.files.findIndex((/** @type {any} */ f) => f.file === cur && !f.gone); if (k >= 0) STATO.file(k, "file");
+    const kept = new Map([...then].map(([id, rec]) => [HISTORY ? HISTORY.idNow(id) : id, rec]));
+    E.panels.slice().forEach((/** @type {any} */ q) => { const rec = kept.get(q.id); if (!rec) closePanel(q); else { q.zoom = rec.zoom ?? null; q.zoomY = rec.zoomY ?? null; } });
+    relayout(); fitHost(); renderFileList(); renderNav(); redrawAll();
+  },
+});
 function soloFile(/** @type {any} */ f0) {
   if (!f0) return;
-  fileViewDo(() => { E.files.forEach(f => { f.vis = false; }); sibsOf(f0).forEach(f => { f.vis = true; }); });
+  COMMANDS.run("files.solo", COMMANDS.GLOBAL, () => soloNow(f0));
+}
+function soloNow(/** @type {any} */ f0) {
+  fileViewNow(() => { E.files.forEach(f => { f.vis = false; }); sibsOf(f0).forEach(f => { f.vis = true; }); });
   // the panels area shows before the layout is built, so the panels take its real width (not the estimate of hostWidth)
   syncWork();
   STATO.file(f0.k, "file"); if (f0.kind !== E.tab) setTab(f0.kind, false, "file");
