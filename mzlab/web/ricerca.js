@@ -245,8 +245,8 @@ function ricHtml(/** @type {any} */ r) {
     case "contaminant": return [EH(v.name) + ricD(`${ricAd(v.adduct)} m/z ${v.mz}`), det];
     case "feature": return [`${v.label ? EH(v.label) + " · " : ""}${EH(ricT(r.label_key, { id: v.id }))}${ricD(EH(ricT(r.detail_key, { mz: v.mz, rt: v.rt })))}`, ""];
     case "formula": return [ricF(v.formula) + ricD(EH(ricT(r.label_key, { m: v.mass }))), ""];
-    case "ion": return v.formula ? [`${v.name ? EH(v.name) + " · " : ""}${ricF(v.formula)}${ricD(ricAd(v.adduct))} · m/z <b>${v.mz}</b>`, ricT(r.detail_key, { adduct: v.adduct })] : [`${ricAd(v.adduct)} · m/z <b>${v.mz}</b>`, r.detail_key ? ricT(r.detail_key, v) : ""];
-    case "pattern": return [`<span class="pal-iso" role="group" aria-label="${EH(ricT("pal.iso.label", { list: v.list }))}">${ricAd(v.adduct)}${ricD(`· m/z ${v.mz} · ${EH(ricT(r.label_key, { n: v.n }))}`)}${ricSticks(v)}</span>`, ""];
+    case "ion": return v.formula ? [`${v.name ? EH(v.name) + ", " : ""}${ricF(v.formula)}${ricD(ricAd(v.adduct))}, m/z <b>${v.mz}</b>`, ricT(r.detail_key, { adduct: v.adduct })] : [`${ricAd(v.adduct)}, m/z <b>${v.mz}</b>`, r.detail_key ? ricT(r.detail_key, v) : ""];
+    case "pattern": return [`<span class="pal-iso" role="group" aria-label="${EH(ricT("pal.iso.label", { list: v.list }))}">${ricAd(v.adduct)}${ricD(`m/z ${v.mz}, ${EH(ricT(r.label_key, { n: v.n }))}`)}${ricSticks(v)}</span>`, ""];
     case "xic": return [!r.label_key ? `${EH(v.name)}${ricD(ricF(v.formula))}` : v.f != null ? ricTH(r.label_key, { ...v, f: ricF(v.f), ad: String(v.ad || "").split(", ").map(ricAd).join(", ") }) : EH(ricT(r.label_key, v)), ""];
     case "link": return [ricTH(r.label_key, { f: ricF(v.f || "") }), ""];
     default: return [EH(ricT(r.label_key, v)), det];

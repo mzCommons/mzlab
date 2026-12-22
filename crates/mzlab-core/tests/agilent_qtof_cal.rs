@@ -2,7 +2,6 @@
 //! `MSMassCal.bin`; a scan whose `MassCalOffset` says it has one and finds none (file missing, empty, cut, record emptied), or whose `CalibrationID`
 //! names no default, is `err.file.agilentCalibration`, never computed with other coefficients.
 //! Every fragmentation spectrum carries the collision energy of its record in the activation of its precursor.
-#![cfg(feature = "estesi")]
 
 mod agilent_synth;
 

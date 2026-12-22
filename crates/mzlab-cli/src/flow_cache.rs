@@ -1,4 +1,4 @@
-//! The cache of a run folder: what each job made, under its `flow::cache_key` (inputs by SHA-256, step, algorithm, canonical parameters) plus the
+//! The cache of a run folder: what each job made, under its `flow::cache_key` (inputs by SHA-256 and label, step, algorithm, canonical parameters) plus the
 //! instance and the version of the program (the file of an item is in its inputs). A job whose key is in `cache/index.json` and whose files are still there with the same SHA-256 is
 //! not run again: its outcome says `cached`. Used by the `FileRunner` of `flow.rs` (`flow run`, the route `flow/run` of the desktop app).
 
@@ -152,12 +152,14 @@ impl Cache {
         (cache, note)
     }
 
-    /// The key of `job`.
+    /// The key of `job`. An input counts with its label too: the samples of one `.wiff` (`NAME@ID`) share the SHA-256 of the file, and the name of what a
+    /// job makes comes from that label.
     pub fn key(job: &Job) -> String {
-        let inputs: Vec<String> = job
-            .inputs
-            .iter()
-            .flat_map(|(port, v)| v.iter().map(move |a| format!("{port}={}", a.sha256)))
+        let one = |port: &str, a: &Artifact| {
+            format!("{port}={} {}", a.sha256, a.label.as_deref().unwrap_or(""))
+        };
+        let inputs: Vec<String> = (job.inputs.iter())
+            .flat_map(|(port, v)| v.iter().map(move |a| one(port, a)))
             .collect();
         let who = format!(
             "{} {} {} {}",

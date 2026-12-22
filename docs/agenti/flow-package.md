@@ -12,6 +12,7 @@ A Flow result saved as one file and opened again with nothing lost (FLOW-EXCHANG
 | `prov` (needed) | `prov.json` | `prov/1`: parameters, versions, fingerprints |
 | `table` (one or more) | `tables/NAME.mzfeat` | kept byte for byte |
 | `attrib` | `attrib/NAME.json` | `attrib/1` of the table with the same stem: key map, evidence, decisions; every decision has its row |
+| `tags` | `tags/NAME.json` | `tags/1`: the user's tags on the rows of the table with the same stem |
 | `samples`, `report` | `samples.json`, `report.json` | `samples/1`, `run-report/2` |
 | `tp`, `output` | `tp/NAME`, `outputs/NAME` | kept, not read |
 
@@ -29,8 +30,8 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 ## Commands
 `crates/mzlab-cli/src/flow_package_cmd.rs`, `table_long_cmd.rs`; MCP has them from the catalog.
 - `flow save RUNDIR --out FILE.flowpkg [--samples F] [--dry-run] [--force] [--json]`: takes what `prov.json` names in the run folder, never a scan file, an index or the peaks of one file. A file whose SHA-256 is not the one of the record is `err.pack.flowChanged` (exit 3).
-- It builds the `attrib/1` of the final table (`final_table` of the plan, else the last one made) and of every table that has `TABLE.attrib.json` (decisions, from `table attrib`) or `TABLE.identities.json` (the list of `--identities`) beside it.
-- `flow open FILE [--out DIR] [--in PATH...] [--force] [--json]`: checks the package and answers `flowpkg-info/1`; `--in` links the raw files by SHA-256. `--out` writes a run folder: the attribution comes back as its decisions and its identities, so `table attrib`, `flow tables` and `flow report` work there, and `flow save` gives the same bytes again.
+- It builds the `attrib/1` of the final table (`final_table` of the plan, else the last `.mzfeat` made, the one with the products when a molecule was given) and of every table that has `TABLE.attrib.json` (decisions, from `table attrib`) or `TABLE.identities.json` (the list of `--identities`) beside it. `TABLE.tags.json` (from `table tag`) goes in with its table. A decision made on another evidence of its row stays out, with a note.
+- `flow open FILE [--out DIR] [--in PATH...] [--force] [--json]`: checks the package and answers `flowpkg-info/1`; `--in` links the raw files by SHA-256. `--out` writes a run folder: the attribution comes back as its decisions and its identities, the tags as `TABLE.tags.json`, so `table attrib`, `flow tables` and `flow report` work there, and `flow save` gives the same bytes again.
 - `table long FILE --kind K [--table NAME] [--tsv] [--out PATH]`: the CSV of an `attrib/1` or of a package.
 - The site writes the attribution table it shows; one with another active file has other areas in its Overview, so `flow save` of the opened folder then differs from it there.
 

@@ -1,6 +1,6 @@
 """Smoke test of the REAL app window on Linux: the built binary under xvfb, driven through tauri-driver and WebKitWebDriver (WebKitGTK, not Chromium).
 e2e_shim.py drives the page in Chromium, so an engine that never starts in the webview (WebKitGTK ships the storage features off) went unseen.
-Asserts: the page's engine starts (no load failure such as "this browser is too old"), one synthetic LR mzML opens and its TIC is drawn, and the
+Asserts: the page's engine starts (no load failure such as "this browser is too old"), one synthetic LR mzML opens and its TIC is drawn, dropped folders open as their runs, and the
 Draw editor (Ketcher in its frame) starts, the
 window buttons drawn by the page (no system title bar on Linux and Windows) are there, minimise / maximise answer (needs a window manager), and Close really closes the window.
 
@@ -9,6 +9,7 @@ window buttons drawn by the page (no system title bar on Linux and Windows) are 
 Needs Linux, the app built with `--features app`, `tauri-driver`, WebKitWebDriver (package webkit2gtk-driver), xvfb-run and, for the maximise check, a
 window manager (package openbox; started here under xvfb, without one the maximise state cannot change and that one check is skipped with a note). Exit 0 ok, 1 failed, 2 missing tool."""
 import argparse
+import json
 import os
 import shutil
 import signal
@@ -160,14 +161,69 @@ def check_close(d) -> list[str]:
     return ["the Close button did not close the window"]
 
 
+# what the shim hears when the system drops something on the window
+DROP = """const cb = arguments[arguments.length - 1];
+__TAURI__.event.emit('tauri://drag-drop', {paths: arguments[0], position: {x: 300, y: 300}}).then(() => cb('ok'), e => cb(String(e)))"""
+NAMES = "return ST.files.map(f => f.name)"
+
+
+def write_folders(tmp: Path) -> list[Path]:
+    """What check_folders drops: an Agilent .D, a folder with two files of one name in two places, a path that is not there."""
+    import agilent_sintetico
+    agilent_sintetico.write(tmp, "run1.D")
+    plain = tmp / "campaign"
+    for sub in ("a", "b"):
+        (plain / sub).mkdir(parents=True)
+        write_lr(plain / sub / "same.mzML")
+    return [tmp / "run1.D", plain, tmp / "not there.mzML"]
+
+
+def check_folders(d, paths: list[Path], timeout: float) -> list[str]:
+    """A dropped folder opens as its runs, not as its single files, and a path that cannot be read is named."""
+    if (r := d.js_async(DROP, [str(p) for p in paths], timeout=timeout)) != "ok":
+        return [f"the drop event was refused: {r!r}"]
+    want = ["run1.mzML", "same.mzML", "same (b).mzML"]
+    try:
+        d.wait(f"UPBUSY === 0 && {want!r}.every(n => ST.files.some(f => f.name === n && f.size > 0))", timeout)
+        d.wait("document.body.innerText.includes('not there.mzML')", 10)
+    except TimeoutError:
+        return [f"dropped folders: rows {d.js(NAMES)}, wanted {want} and a notice for the missing file"]
+    return []
+
+
+def write_pointed(tmp: Path, home: Path) -> None:
+    """The remembered folder («Open folder») of this run, as the app keeps it: a .D one level down."""
+    import agilent_sintetico
+    agilent_sintetico.write(tmp / "pointed" / "series", "run2.D")
+    settings = home / "data" / "io.github.freeesta.mzlab"
+    settings.mkdir(parents=True)
+    (settings / "config.json").write_text(json.dumps({"dati": str(tmp / "pointed")}), encoding="utf-8")
+
+
+def check_pointed(d, timeout: float) -> list[str]:
+    """A .D of the remembered folder opens as one run, not as one of its members."""
+    row = "[...document.querySelectorAll('#cartbody .cprow')].find(e => e.textContent.includes('run2.D'))"
+    try:
+        d.js("STATO.aggiunta(true, 'test'); applyView()")
+        d.wait(row, 20)
+        d.js(row + ".click()")
+        d.wait("UPBUSY === 0 && ST.files.some(f => f.name === 'run2.mzML' && f.size > 0)", timeout)
+    except TimeoutError:
+        seen = d.js("return [document.getElementById('cartbody')?.innerText, document.getElementById('cartinfo')?.innerText, document.getElementById('unopen')?.innerText]")
+        return [f"a .D of the remembered folder did not open: rows {d.js(NAMES)}, list {seen}"]
+    return []
+
+
 def run(app: str, driver: str, timeout: float) -> list[str]:
     """The failures, empty when the window passed."""
     with tempfile.TemporaryDirectory(prefix="mzlab-window-") as tmp:
         tmp = Path(tmp)
         lr = tmp / "FullScan-smoke.mzML"
         write_lr(lr)
+        folders = write_folders(tmp)
         home = tmp / "home"
-        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"), MZLAB_OPEN_LOG=str(tmp / "opened.log"), MZLAB_TEST_DROPPED=str(lr))
+        write_pointed(tmp, home)
+        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"), MZLAB_OPEN_LOG=str(tmp / "opened.log"), MZLAB_TEST_DROPPED=os.pathsep.join(map(str, [lr, *folders])))
         log = open(tmp / "driver.log", "w+b")
         drv = subprocess.Popen([driver, "--port", str(DRIVER_PORT)], env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         d, fails, t0 = Driver(DRIVER_PORT), [], time.monotonic()
@@ -193,6 +249,10 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
                 print(f"file open and TIC drawn in {time.monotonic() - t0:.1f} s", file=sys.stderr)
             except TimeoutError:
                 fails.append(f"the LR file did not open with its TIC in {timeout:.0f} s: {d.js(STATE)}")
+            if not fails:
+                fails += check_folders(d, folders, min(timeout, 60))
+            if not fails:
+                fails += check_pointed(d, min(timeout, 60))
             if not fails:
                 fails += check_draw(d, timeout)
             if not fails:

@@ -5,7 +5,7 @@ const path = require("path");
 module.exports = (root, flowtab, interp, flowstat) => {
   const src = fs.readFileSync(path.join(root, "TP_Mine/files/feat-worker.js"), "utf8");
   const cut = (re, what) => { const m = re.exec(src); if (!m) throw new Error("feat-worker.js: " + what + " not found"); return m[1]; };
-  const identSrc = cut(/ident: (\(mod, op, m, full\) => submit\([\s\S]*?return full \? r : r\.text; \}\)),/, "ident");
+  const identSrc = cut(/ident: (\(mod, op, m, full\) => submit\([\s\S]*?return full \? r : r\.text; \}, undefined, m\.paths \|\| m\.path\)),/, "ident");
   const opSeries = cut(/OPS\.flow_series_csv = (async m => \(\{[^\n]*?\}\));/, "OPS.flow_series_csv");
   const opPol = cut(/OPS\.flow_table_polarity = (async m => \(\{[^\n]*?\}\));/, "OPS.flow_table_polarity");
   const opLog = cut(/OPS\.flow_union_log = (async m => \(\{[^\n]*?\}\));/, "OPS.flow_union_log");

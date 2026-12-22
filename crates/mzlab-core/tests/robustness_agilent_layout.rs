@@ -36,6 +36,10 @@ fn a_layout_of_20000_fields_reads_its_records_in_linear_time() {
     let mut bin = vec![0u8; 160];
     bin[88..92].copy_from_slice(&160i32.to_le_bytes());
     bin.resize(160 + RECORDS * layout.record_len, 0);
+    // each record has its `ScanID`: a record of zeros is a lost scan
+    for (k, r) in bin[160..].chunks_exact_mut(layout.record_len).enumerate() {
+        r[..4].copy_from_slice(&(k as i32 + 1).to_le_bytes());
+    }
     let (recs, _, _) = parse(&bin, &layout, |_| 0, None).expect("records");
     assert_eq!(recs.len(), RECORDS);
     assert!(recs.iter().all(|r| r.extra.len() == FIELDS));
