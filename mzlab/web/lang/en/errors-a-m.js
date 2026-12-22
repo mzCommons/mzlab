@@ -60,6 +60,8 @@ I18N.add("en", {
   "err.formula.element": "Unknown element {element} in {formula}.",
   "err.formula.parens": "Unbalanced parentheses in {formula}.",
   "err.adduct.unknown": "Unknown adduct: {adduct}",
+  "err.attrib.read": "This is not an attribution request or an attrib-decisions/1 document.",
+  "err.attrib.level": "The level {level} does not exist: it is L1 to L5 or rejected.",
   "err.iso.element": "No isotope data for the element {symbol}.",
   "err.iso.adductTooMany": "The adduct removes more atoms than there are.",
   "err.iso.mass": "The total mass {mass} is not a number above zero.",

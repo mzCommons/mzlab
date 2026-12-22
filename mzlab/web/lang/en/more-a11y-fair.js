@@ -61,6 +61,7 @@ I18N.add("en", {
   "diag.cause.engine": "The calculation engine stopped unexpectedly while reading the file: it does not depend on the free memory of the computer. Open «Details», copy the diagnosis and report it.",
   "diag.cause.unknown": "Cause not recognized: open «Details» and copy the diagnosis.",
   "errori.msg": "Something went wrong.",
+  "errori.load": "A part of the program did not download. Check the connection and try again. If this message comes back, reload the page.",
   "errori.copy": "Copy details",
   "errori.copied": "Copied",
   "errori.close": "Close",
