@@ -16,12 +16,14 @@ KEEP = """window.__keep = {}; window.__shots = () => E.panels.filter(p => p.el &
     ({ n: p.num + '/' + i, w: c.width, h: c.height, d: c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data })));
   window.__diff = (name) => { const a = __keep[name], b = __shots(); if (a.length !== b.length) return `${a.length} plots, now ${b.length}`;
     for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (x.n !== y.n || x.w !== y.w || x.h !== y.h) return `plot ${x.n} ${x.w}x${x.h}, now ${y.n} ${y.w}x${y.h}`;
-      let k = 0; for (let j = 0; j < x.d.length; j += 4) if (Math.abs(x.d[j] - y.d[j]) + Math.abs(x.d[j + 1] - y.d[j + 1]) + Math.abs(x.d[j + 2] - y.d[j + 2]) + Math.abs(x.d[j + 3] - y.d[j + 3]) > 48) k++;
-      if (k > x.w * x.h * 0.002) return `plot ${x.n}: ${(400 * k / x.d.length).toFixed(2)} % of the pixels changed`; }
+      let k = 0; const at = Array.from({ length: 12 }, () => Array(72).fill('.'));
+      for (let j = 0; j < x.d.length; j += 4) if (Math.abs(x.d[j] - y.d[j]) + Math.abs(x.d[j + 1] - y.d[j + 1]) + Math.abs(x.d[j + 2] - y.d[j + 2]) + Math.abs(x.d[j + 3] - y.d[j + 3]) > 48) { k++; const q = j / 4; at[Math.floor(12 * Math.floor(q / x.w) / x.h)][Math.floor(72 * (q % x.w) / x.w)] = '#'; }
+      if (k > x.w * x.h * 0.002) return `plot ${x.n}: ${(400 * k / x.d.length).toFixed(2)} % of the pixels changed, ${x.w}x${x.h}, here:\\n` + at.map(l => l.join('')).join('\\n'); }
     return ''; }; 0"""
 def keep(pg, name):
     """Keeps the plots once nothing changes any more: two looks half a second apart are the same."""
-    pg.evaluate("n => { __keep[n] = __shots(); }", name)
+    pg.mouse.move(2, 2)      # no plot under the pointer: what it lights up is not in a print, and the layout of the fonts decides what is there
+    pg.evaluate("async n => { await Promise.all(E.panels.filter(p => p.el && p.el.offsetWidth).map(p => draw(p))); __keep[n] = __shots(); }", name)      # drawn again as after a print: whatever arrived late is in it
     for _ in range(40):
         pg.evaluate("new Promise(f => setTimeout(f, 500))")
         if not pg.evaluate("n => __diff(n)", name): return
