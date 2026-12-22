@@ -219,7 +219,7 @@ export function clearFilesIn(db) {
       const g = kv.get("notebook");
       g.onsuccess = () => {
         if (typeof g.result !== "string") return;
-        try { const j = JSON.parse(g.result); RESET_FILES.notebook.forEach(k => { delete j[k]; }); j._t = Date.now(); kv.put(JSON.stringify(j), "notebook"); } catch (_) { ok = false; }
+        try { const j = JSON.parse(g.result); RESET_FILES.notebook.forEach(k => { delete j[k]; }); j._t = Date.now(); delete j._f; kv.put(JSON.stringify(j), "notebook"); } catch (_) { ok = false; }
       };
     }
     tx.oncomplete = () => resolve(ok);

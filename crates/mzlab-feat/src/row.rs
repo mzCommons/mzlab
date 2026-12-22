@@ -371,7 +371,7 @@ fn ms2_of<R: ReadAt>(
     pol: i8,
 ) -> Result<Option<Peaks>> {
     let mut by_rt: Vec<u32> = (0..index.scans.len() as u32)
-        .filter(|&g| index.scans[g as usize].level == 2)
+        .filter(|&g| index.scans[g as usize].level == 2 && !index.scans[g as usize].is_lock())
         .collect();
     by_rt.sortc_by(|&a, &b| {
         index.scans[a as usize]
