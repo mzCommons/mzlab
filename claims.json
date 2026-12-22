@@ -104,17 +104,5 @@
       "tools/verifica.py"
     ],
     "seen": 1797950114
-  },
-  "TEST-IONRATIO-TEMP": {
-    "branch": "claude/ionratio-test-folder",
-    "checkout": "3bdc70ef04274f62bcc6abbd2d6b7ed1",
-    "created": 1797950442,
-    "expires": 1797954042,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/manual_table_ionratio_tests.rs"
-    ],
-    "seen": 1797950442
   }
 }
