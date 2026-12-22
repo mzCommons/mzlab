@@ -59,15 +59,18 @@ def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
     pg.evaluate("reorderFilesRaw(2, 0, true)"); pg.evaluate("HISTORY.undo(e => e.kind === 'int')"); same(pg, before)
+def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them
+    url = pg.url.split("#")[0]; pg.goto(url + "static/version.js")
+    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) await d.removeEntry(n); } }; await go(await navigator.storage.getDirectory()); }""", name)
+    pg.goto(url); ready_page(pg)
 def missing(pg):
     show(pg, FULL); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom') && E.panels.some(p => p.type === 'spec')")
     pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), s = E.panels.find(p => p.type === 'spec'); c.note = 'kept note'; c.anns = [{ x: 3, y: 100, text: 'mark' }];
       c.ints = [0, 1].map(k => ({ id: 900 + k, k, key: `c|${k}|tic`, a: 1, b: 2, ion: 'tic', file: E.files[k].label, area: 5 + k }));
       const q = addPanel('spec', { k: 1, r0: 1, r1: 1.2, tab: 'full', title: 'second spectrum' }); q.link = c.id; q.anns = [{ x: 100, y: 1, text: 'peak' }]; E.files[1].label = 'renamed'; E.files[1].color = '#123456'; E.files[1].colorSet = true; uiSave(true); }""")
     wait_for_js(pg, "nbLast === JSON.stringify(NB)")
-    url = pg.url.split("#")[0]; pg.goto(url + "static/version.js")
-    pg.evaluate("""async () => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith('FullScan-15min')) await d.removeEntry(n); } }; await go(await navigator.storage.getDirectory()); }""")
-    pg.goto(url); ready_page(pg); wait_for_js(pg, "E.files.length === 1 && E.panels.length > 0", 60000)
+    drop_file(pg, "FullScan-15min")
+    wait_for_js(pg, "E.files.length === 1 && E.panels.length > 0", 60000)
     pg.wait_for_selector("#session-away"); assert "FullScan-15min.mzML" in pg.inner_text("#session-away")
     now = pg.evaluate("[E.panels.map(p => p.title), E.panels.find(p => p.type === 'chrom').note, E.panels.find(p => p.type === 'chrom').ints.map(i => i.id)]")
     assert "second spectrum" not in now[0] and now[1:] == ["kept note", [900]], now
@@ -78,6 +81,11 @@ def missing(pg):
     got = pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), q = E.panels.find(p => p.title === 'second spectrum'), f = E.files[1];
       return [c.ints.map(i => [i.id, i.k, i.key]), q && [q.k, q.anns.length, q.link === c.id], f.label, f.color, f.vis]; }""")
     assert got == [[[900, 0, "c|0|tic"], [901, 1, "c|1|tic"]], [1, 1, True], "renamed", "#123456", True], got
+def other_work(pg):
+    show(pg, FULL[:1]); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom')"); pg.evaluate("() => { E.panels.find(p => p.type === 'chrom').note = 'old work'; uiSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    drop_file(pg, "FullScan-0min"); pg.set_input_files("#pick", [str(EX / FULL[1])])
+    wait_for_js(pg, "E.files.length === 1 && OPENNOW.busy() === 0 && E.panels.length === 2", 60000); assert not pg.evaluate("E.panels.some(p => p.note)"), "the panels of the missing file do not open on another one"
+    pg.wait_for_selector("#session-away"); pg.set_input_files("#pick", [str(EX / FULL[0])]); wait_for_js(pg, "E.files.length === 2 && E.panels.some(p => p.note === 'old work')", 60000)
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -95,6 +103,7 @@ step("a file removed from the list: the integrations of the others stay on their
 step("the list in another order, undone and done again: traces and integrations follow their files", lambda: session(8882, reordered))
 step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
+step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]

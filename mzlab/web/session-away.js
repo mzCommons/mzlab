@@ -3,20 +3,23 @@
 // the rest waits aside in the notebook (NB.ui.away) with a notice, and comes back when the files are opened again. The integrations drawn on a panel that stays
 // open wait on that panel (file-index.js). Page only: no engine route, no CLI command. Loaded by explore.js the first time a file is missing.
 /** @typedef {Record<string, any>} Bag */
-/** @typedef {{ files: Bag[], panels: Bag[], session: Bag[] }} Away  panels: the records of explore.js panelRec, their links are the objects themselves (`to`) */
+/** @typedef {{ files: Bag[], panels: Bag[], session: Bag[], idle: boolean }} Away  panels: the records of explore.js panelRec, their links are the objects themselves (`to`); idle: none of its files is here, so no panel opens on the files of another work */
 const W = /** @type {any} */ (window), REL = ["link", "src", "dda", "dock", "duo"];
 let away = /** @type {Away | null} */ (null), box = /** @type {HTMLElement | null} */ (null);
 const isHere = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && !f.gone);
 /** The panel can open: its file is here, and so is a file of its tab. @param {Bag} sp */
 const canOpen = sp => (!sp.k || isHere(sp.k)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
 
+const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHere(f.file));
+
 /** Splits NB.ui before it is restored. The links of the records are places in the list `panels` followed by `away.panels`, before and after. */
 export function part() {
   const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), session = [...(NB.session || []), ...(old.session || [])];
-  const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), open = all.filter(canOpen), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
+  const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(old.files || []), idle = !anyHere(u.files),
+    open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
   const stay = files.filter(f => f.gone || isHere(f.file)), missing = files.filter(f => !stay.includes(f));
-  away = missing.length || wait.length ? { files: missing, panels: wait, session: session.filter(s => missing.some(f => f.file === s.file)) } : null;
+  away = missing.length || wait.length ? { files: missing, panels: wait, session: session.filter(s => missing.some(f => f.file === s.file)), idle: idle || oldIdle } : null;
   W.SAMPLES.restore(session.filter(s => isHere(s.file)));
   const cur = stay.findIndex(f => f.file === names[u.cur || 0]);
   NB.ui = { ...u, files: stay, cur: Math.max(0, cur), panels: open, away: away || undefined };
@@ -37,8 +40,8 @@ export function save() {
 /** Files were added to the list: the part that waited for them opens. */
 export function back() {
   const a = away; if (!a) return;
-  const here = a.files.filter(f => isHere(f.file)), ready = a.panels.filter(canOpen); if (!here.length && !ready.length) return;
-  W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
+  const here = a.files.filter(f => isHere(f.file)), ready = a.idle && !here.length ? [] : a.panels.filter(canOpen); if (!here.length && !ready.length) return;
+  a.idle = false; W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
   for (const sf of here) {
     const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);
     Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
