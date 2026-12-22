@@ -30,9 +30,8 @@ fn usage(msg: &str) -> Outcome {
 }
 
 fn read(path: &str) -> Result<String, Outcome> {
-    std::fs::read_to_string(path).map_err(|_| {
-        Outcome::fail_error(&Error::new("err.session.fileNotFound").with("name", path))
-    })
+    std::fs::read_to_string(path)
+        .map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))
 }
 
 /// The engine refusals: a samples file or a table that cannot be used is exit 3, a parameter out of range exit 2.

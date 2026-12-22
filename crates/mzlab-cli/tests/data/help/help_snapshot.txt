@@ -163,11 +163,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol mech REQUEST.json|-   arrow check
        mzlab-cli mol find QUERY [--db FILE]   compound by name, formula, mass
        mzlab-cli mol search --sub QUERY TARGET...   substructure search
-       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native)
-       mzlab-cli db normative pack ...   pack regulatory lists (native)
-       mzlab-cli db normative listings ...   regulatory lists (native)
-       mzlab-cli db normative import-official ...   import official lists (native)
-       mzlab-cli db insilico pack CSV OUT   in-silico candidates (native)
+       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists
+       mzlab-cli db normative pack ...   pack regulatory lists
+       mzlab-cli db normative listings ...   regulatory lists
+       mzlab-cli db normative import-official ...   import official lists
+       mzlab-cli db insilico pack CSV OUT   in-silico candidates
        mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV as reflist/1
        mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (tools/1)
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
@@ -351,11 +351,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol mech REQUEST.json|-   arrow check
        mzlab-cli mol find QUERY [--db FILE]   compound by name, formula, mass
        mzlab-cli mol search --sub QUERY TARGET...   substructure search
-       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native)
-       mzlab-cli db normative pack ...   pack regulatory lists (native)
-       mzlab-cli db normative listings ...   regulatory lists (native)
-       mzlab-cli db normative import-official ...   import official lists (native)
-       mzlab-cli db insilico pack CSV OUT   in-silico candidates (native)
+       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists
+       mzlab-cli db normative pack ...   pack regulatory lists
+       mzlab-cli db normative listings ...   regulatory lists
+       mzlab-cli db normative import-official ...   import official lists
+       mzlab-cli db insilico pack CSV OUT   in-silico candidates
        mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV as reflist/1
        mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (tools/1)
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
@@ -539,11 +539,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol mech REQUEST.json|-   arrow check
        mzlab-cli mol find QUERY [--db FILE]   compound by name, formula, mass
        mzlab-cli mol search --sub QUERY TARGET...   substructure search
-       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native)
-       mzlab-cli db normative pack ...   pack regulatory lists (native)
-       mzlab-cli db normative listings ...   regulatory lists (native)
-       mzlab-cli db normative import-official ...   import official lists (native)
-       mzlab-cli db insilico pack CSV OUT   in-silico candidates (native)
+       mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists
+       mzlab-cli db normative pack ...   pack regulatory lists
+       mzlab-cli db normative listings ...   regulatory lists
+       mzlab-cli db normative import-official ...   import official lists
+       mzlab-cli db insilico pack CSV OUT   in-silico candidates
        mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV as reflist/1
        mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools (tools/1)
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
@@ -1353,10 +1353,10 @@ several files each line starts with `FILE: `. The summary of every file goes to 
 === mzlab-cli db normative --help
 exit 0
 --- stdout
-usage: mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists (native)
-       mzlab-cli db normative pack ...   pack regulatory lists (native)
-       mzlab-cli db normative listings ...   regulatory lists (native)
-       mzlab-cli db normative import-official ...   import official lists (native)
+usage: mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists
+       mzlab-cli db normative pack ...   pack regulatory lists
+       mzlab-cli db normative listings ...   regulatory lists
+       mzlab-cli db normative import-official ...   import official lists
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1364,7 +1364,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli db insilico --help
 exit 0
 --- stdout
-usage: mzlab-cli db insilico pack CSV OUT   in-silico candidates (native)
+usage: mzlab-cli db insilico pack CSV OUT   in-silico candidates
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1596,7 +1596,7 @@ exit: 0 done; 1 a list kept its last good file (stale); 2 usage; 3 sources.json 
 === mzlab-cli db insilico pack --help
 exit 0
 --- stdout
-usage: mzlab-cli db insilico pack CSV OUT   in-silico candidates (native)
+usage: mzlab-cli db insilico pack CSV OUT   in-silico candidates
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr

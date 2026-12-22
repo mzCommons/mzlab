@@ -32,7 +32,7 @@ pub(crate) fn text_in(src: &str) -> Result<String, String> {
         return std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"));
     }
     let mut t = String::new();
-    std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map_err(|e| e.to_string())?;
+    std::io::Read::read_to_string(&mut crate::argv::stdin(), &mut t).map_err(|e| e.to_string())?;
     Ok(t)
 }
 

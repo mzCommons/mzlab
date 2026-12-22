@@ -37,8 +37,10 @@ STATE = "E.files.filter(f => !f.gone).map(f => (f.vis ? '+' : '-') + f.file + (f
 MOD = "Control"
 
 def open_groups(pg):
-    """Every group of the list open (the view choice of a student, not a state of the files); the groups are the acquisition modes of the engine, besides the kind: the rows can be clicked."""
-    pg.evaluate("(() => { E._grpOpen = E._grpOpen || {}; E.files.forEach(f => { for (const g of [f.kind, f.mode, f.infusion && 'infusion']) if (g) E._grpOpen[g] = true; if (f.ugrp) E._grpOpen['u:' + f.ugrp] = true; f._prOpen = true; }); renderFileList(); })()")
+    """Every group of the list open (the view choice of a student, not a state of the files): the groups are the acquisition modes of the engine (`modeOf`), besides the user groups, so
+    the headers on screen say which ones are folded; the rows can then be clicked."""
+    pg.evaluate("""(() => { E._grpOpen = E._grpOpen || {}; E.files.forEach(f => { if (f.ugrp) E._grpOpen['u:' + f.ugrp] = true; f._prOpen = true; });
+      for (let i = 0; i < 12; i++) { renderFileList(); const shut = [...document.querySelectorAll('#flst .fgh[data-gt] .chv[aria-expanded=false]')]; if (!shut.length) break; shut.forEach(c => { E._grpOpen[c.closest('.fgh').dataset.gt] = true; }); } })()""")
 
 def rows(pg):
     return pg.evaluate("E.files.filter(f => !f.gone).map(f => f.k)")

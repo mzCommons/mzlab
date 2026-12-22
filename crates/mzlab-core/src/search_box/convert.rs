@@ -120,31 +120,33 @@ fn molar_mass(f: &Formula) -> f64 {
         .sum()
 }
 
-/// The formula of a name of the catalogue CSV (`;` separated, columns `name`, `synonyms` joined by `|`, `molecular_formula`): name or synonym,
-/// accents and case ignored. A small reader of its own: the full molecule reader would grow the module of the search box.
-fn catalogue_formula(csv: &str, key: &str) -> Option<String> {
+/// The rows of the catalogue CSV (`;` separated) as `[name, synonyms joined by |, molecular_formula, adducts joined by |]`, until `each` answers
+/// true. A small reader of its own: the full molecule reader would grow the module of the search box.
+pub(super) fn catalogue_rows<'a>(csv: &'a str, each: &mut dyn FnMut([&'a str; 4]) -> bool) {
     let mut lines = csv.lines();
-    let head: Vec<&str> = lines
-        .next()?
-        .trim_start_matches('\u{feff}')
-        .split(';')
-        .collect();
-    let col = |n: &str| head.iter().position(|h| h.trim() == n);
-    let (n, sy, fm) = (col("name")?, col("synonyms"), col("molecular_formula")?);
+    let head = lines.next().unwrap_or("").trim_start_matches('\u{feff}');
+    let at = ["name", "synonyms", "molecular_formula", "adducts"]
+        .map(|n| head.split(';').position(|h| h.trim() == n));
     for l in lines {
         let c: Vec<&str> = l.split(';').collect();
-        let hit = c.get(n).is_some_and(|x| crate::molecules::fold(x) == key)
-            || sy
-                .and_then(|i| c.get(i))
-                .is_some_and(|x| x.split('|').any(|y| crate::molecules::fold(y) == key));
-        if hit {
-            return c
-                .get(fm)
-                .map(|x| x.trim().to_string())
-                .filter(|x| !x.is_empty());
+        if each(at.map(|i| i.and_then(|i| c.get(i)).map_or("", |x| x.trim()))) {
+            return;
         }
     }
-    None
+}
+
+/// The formula of a name of the catalogue: name or synonym, accents and case ignored.
+fn catalogue_formula(csv: &str, key: &str) -> Option<String> {
+    let mut found = None;
+    catalogue_rows(csv, &mut |[name, synonyms, formula, _]| {
+        let is = |x: &str| crate::molecules::fold(x) == key;
+        let hit = is(name) || synonyms.split('|').any(is);
+        if hit && !formula.is_empty() {
+            found = Some(formula.to_string());
+        }
+        hit
+    });
+    found
 }
 
 /// The compound of the text: a formula, or a name of the catalogue. `None` = not found.

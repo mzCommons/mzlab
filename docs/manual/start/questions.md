@@ -23,8 +23,10 @@ Yes. An Agilent ChemStation GC/MS `.D` folder opens through its `DATA.MS` file, 
 Load the files and use "Save converted mzML", or from the command line:
 
 ```
-mzlab-cli file convert run.raw --out run.mzML
+mzlab-cli file convert run.raw --out converted
 ```
+
+`--out` is the folder that receives the mzML files.
 
 The site, the app and the command line write the same bytes, and every mzML is indexed. See [Convert to mzML](../files/convert.md).
 
@@ -34,7 +36,7 @@ mzLab integrates MRM peaks, builds calibration curves and writes a reproducible 
 
 ## How do I search MS² spectra in a spectral library?
 
-Open "Spectral libraries" in Search. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. The results are candidates by spectral similarity, with their scores and matched peaks. See [Spectral libraries](../hr/libraries.md).
+Open "Libraries ▸ Spectral libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. The results are candidates by spectral similarity, with their scores and matched peaks. See [Spectral libraries](../hr/libraries.md).
 
 ## Can an AI assistant use mzLab?
 
@@ -42,7 +44,7 @@ Yes. `mzlab-cli mcp` serves the mzLab commands as MCP tools for Claude Desktop a
 
 ## Can I view LC-MS data in a web browser without uploading it?
 
-Yes. The calculation runs inside the browser, the page sends your files to no server, and it collects no visitor data. GitHub, which hosts the site, keeps its own request logs. Details: [Privacy](../about/privacy.md). The first visit downloads about 10-15 MB; after that it also works offline.
+Yes. The calculation runs inside the browser, the page sends your files to no server, and it collects no visitor data. GitHub, which hosts the site, keeps its own request logs. Details: [Privacy](../about/privacy.md). The first visit downloads about 50 MB in all, most of it in the background; after that it also works offline.
 
 ## Which other programs do something similar?
 

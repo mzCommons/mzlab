@@ -15,6 +15,7 @@ fn the_command_answers_the_bytes_of_the_core_route() {
         "rt 1.5",
         "feature 2",
         "phthalate",
+        "geosmin M+H",
     ] {
         let args: Vec<String> = [q, "--set", "scans=1", "--set", "rt=0,30"]
             .iter()
@@ -47,6 +48,18 @@ fn the_lists_are_built_in_and_nothing_is_asked_back() {
         .arr()
         .iter()
         .any(|g| g.get("id").unwrap().str() == Some("compat")));
+}
+
+#[test]
+fn a_compound_that_only_the_catalogue_has_is_found() {
+    let o = out(&["geosmin", "--set", "scans=1"]);
+    let v = parse(&o.stdout).unwrap();
+    let g = &v.get("groups").unwrap().arr()[0];
+    let row = &g.get("rows").unwrap().arr()[0];
+    let values = row.get("values").unwrap();
+    assert_eq!(g.get("id").unwrap().str(), Some("xicname"));
+    assert_eq!(values.get("name").unwrap().str(), Some("geosmin"));
+    assert_eq!(values.get("formula").unwrap().str(), Some("C12H22O"));
 }
 
 #[test]

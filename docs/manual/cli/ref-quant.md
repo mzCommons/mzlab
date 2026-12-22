@@ -59,7 +59,7 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--rt-tol` | string | RT window, min |
 | `--rt-warp` | off\|piecewise | RT map: off\|piecewise |
 | `--rt-gap` | string | max RT gap, min |
-| `--min-series` | string | targets in >=N series |
+| `--min-series` | string | in >=N series |
 | `--pad` | string | widen windows, min |
 | `--polarity` | string | + or - |
 | `--set` | set | NAME=VALUE |
@@ -112,7 +112,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 | Flag | Type | Meaning |
 |---|---|---|
 | `--standards` | path | CSV id,conc |
-| `--unit` | string | concentration label |
+| `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 

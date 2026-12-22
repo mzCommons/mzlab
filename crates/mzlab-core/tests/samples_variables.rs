@@ -378,3 +378,55 @@ fn ten_thousand_names_stay_linear() {
     let bound = if cfg!(debug_assertions) { 10_000 } else { 500 };
     assert!(ms < bound, "{ms} ms");
 }
+
+fn facts(files: &[(&str, &str, &str)]) -> Value {
+    let f: Vec<String> = files
+        .iter()
+        .map(|(n, d, i)| format!("{{\"name\":{n:?},\"folder\":{d:?},\"instrument\":{i:?}}}"))
+        .collect();
+    let body = format!("{{\"files\":[{}]}}", f.join(","));
+    serde_json::from_str(&route("variables", &body).unwrap()).unwrap()
+}
+
+#[test]
+fn the_instrument_and_the_folder_of_the_files_are_variables() {
+    let r = facts(&[
+        ("a.mzML", "/data/one/pos", "Model A"),
+        ("b.mzML", "/data/one/pos/", "model a"),
+        ("c.mzML", "C:\\data\\two\\pos", "Model B"),
+        ("d.mzML", "/data/two/neg", ""),
+        ("e.D", "/data/two/neg/e.D/AcqData", "Model B"),
+        ("f.mzML", "", "Model A"),
+    ]);
+    // the last name of the folder, with the parent only where two folders share it; a folder dataset is in the folder that holds it
+    assert_eq!(
+        counts(&r, "folder"),
+        c(&[("neg", 2), ("one/pos", 2), ("two/pos", 1)])
+    );
+    assert_eq!(
+        counts(&r, "instrument"),
+        c(&[("Model A", 3), ("Model B", 2)])
+    );
+    assert_eq!(&ids(&r)[ids(&r).len() - 2..], ["instrument", "folder"]);
+    // read, not guessed: one value for every file is still a group, one file each is not an identifier to hide
+    let one = facts(&[("a", "x", "M"), ("b", "x", "M"), ("c", "x", "M")]);
+    assert_eq!(counts(&one, "folder"), c(&[("x", 3)]));
+    let each = facts(&[("a", "x", ""), ("b", "y", ""), ("c", "z", "")]);
+    assert_eq!(counts(&each, "folder"), c(&[("x", 1), ("y", 1), ("z", 1)]));
+    assert!(!ids(&each).contains(&"instrument".to_string()));
+}
+
+#[test]
+fn long_folder_names_keep_their_end_and_stay_apart() {
+    let long = "x".repeat(60);
+    let (a, b) = (format!("/p/a{long}"), format!("/p/b{long}"));
+    let r = facts(&[("a", &a, ""), ("b", &b, "")]);
+    let got = counts(&r, "folder");
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert!(got.iter().all(|(l, _)| l.chars().count() <= 40), "{got:?}");
+    // a folder that is told replaces the one written in the name; one that is not text is refused
+    let body = r#"{"files":[{"name":"p/a","folder":"q"},{"name":"r/b","folder":"q"}]}"#;
+    let v: Value = serde_json::from_str(&route("variables", body).unwrap()).unwrap();
+    assert_eq!(counts(&v, "folder"), c(&[("q", 2)]));
+    assert!(route("variables", r#"{"files":[{"name":"a","folder":1}]}"#).is_err());
+}

@@ -56,7 +56,7 @@ const ricContaminants = () => ricContP || (ricContP = fetch("api/contaminants").
   .catch(() => { ricContP = null; return "[]"; }));
 /** @type {Promise<string> | null} */
 let ricCatP = null;
-/** The compound catalogue as one JSON string of its CSV text: only asked for by a conversion that names a compound. */
+/** The compound catalogue as one JSON string of its CSV text: asked for by a text that may name a compound. */
 const ricCatalogue = () => ricCatP || (ricCatP = fetch("static/molecules/catalogue.csv").then(r => r.text()).then(t => JSON.stringify(t)).catch(() => { ricCatP = null; return '""'; }));
 /** @type {{idx: any, text: string}} */
 let ricNames = { idx: null, text: "" };
@@ -325,12 +325,7 @@ async function ricRisultati(q) {
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }
-/** The ion a typed formula stands for, read as the search box reads it: null when no adduct is written after it.
- * @param {string} q  @returns {Promise<{formula: string, adduct: string} | null>} */
-async function ricIon(q) {
-  try { const r = await ricAsk(q.trim()); return r && r.ion ? r.ion : null; } catch (_) { return null; }
-}
 
-const RICERCA = { risultati: ricRisultati, ion: ricIon };
+const RICERCA = { risultati: ricRisultati };
 
 if (typeof window !== "undefined") window.RICERCA = RICERCA;

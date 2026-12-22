@@ -95,9 +95,9 @@ impl Settings {
 }
 
 /// The channel of `row` in a sample: Q1 (and Q3, or none for a SIM row) within `tol` and the same polarity (a channel that writes none matches); the
-/// nearest when several do, the first of the file on a tie.
+/// nearest when several do; on a tie the one recorded at the RT of the row (a method with time segments repeats a transition), then the first of the file.
 fn channel_of<'a>(row: &Row, ch: &'a [Channel], tol: f64) -> Option<&'a Channel> {
-    let off = |c: &Channel| -> Option<f64> {
+    let off = |c: &Channel| -> Option<(f64, bool)> {
         let d1 = (c.q1 - row.q1).abs();
         let d3 = match (row.q3, c.q3) {
             (None, None) => 0.0,
@@ -105,9 +105,12 @@ fn channel_of<'a>(row: &Row, ch: &'a [Channel], tol: f64) -> Option<&'a Channel>
             _ => return None,
         };
         let pol = c.polarity.is_none_or(|p| p == row.polarity);
-        (pol && d1 <= tol && d3 <= tol).then_some(d1 + d3)
+        let misses = row.rt.is_some_and(
+            |rt| !matches!((c.t.first(), c.t.last()), (Some(a), Some(b)) if *a <= rt && rt <= *b),
+        );
+        (pol && d1 <= tol && d3 <= tol).then_some((d1 + d3, misses))
     };
-    let mut best: Option<(f64, &Channel)> = None;
+    let mut best: Option<((f64, bool), &Channel)> = None;
     for c in ch {
         if let Some(d) = off(c).filter(|d| best.is_none_or(|(b, _)| *d < b)) {
             best = Some((d, c));
