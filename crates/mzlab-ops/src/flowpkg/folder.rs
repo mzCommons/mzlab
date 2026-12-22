@@ -249,12 +249,14 @@ pub fn unfold(got: &Package) -> Result<Vec<(String, Vec<u8>)>> {
             continue;
         }
         let doc = parse(&p.bytes).map_err(|_| Error::new("err.attrib.read"))?;
-        if let Some(d) = doc.get("decisions") {
-            if d.get("decisions").is_some_and(|l| !l.arr().is_empty()) {
-                let mut o = Out::default();
-                write_value(&mut o, d);
-                out.push((format!("{stem}.attrib.json"), (o.0 + "\n").into_bytes()));
-            }
+        let made = |d: &&Value| {
+            d.get("decisions")
+                .is_some_and(|list| !list.arr().is_empty())
+        };
+        if let Some(d) = doc.get("decisions").filter(made) {
+            let mut o = Out::default();
+            write_value(&mut o, d);
+            out.push((format!("{stem}.attrib.json"), (o.0 + "\n").into_bytes()));
         }
         if let Some(list) = identities(&doc) {
             out.push((format!("{stem}.identities.json"), list.into_bytes()));
