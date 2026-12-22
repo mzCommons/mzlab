@@ -371,5 +371,22 @@
       "mzlab/web/schemi/method-1.json"
     ],
     "seen": 1797961621
+  },
+  "WORKER-ERROR-END": {
+    "branch": "claude/worker-error-end",
+    "created": 1797962547,
+    "expires": 1797973347,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/export-pezzi.js",
+      "mzlab/web/lettori-modulo.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/qualita.js",
+      "mzlab/web/reactivity.js",
+      "tests/test_bridge_node.py",
+      "tests/worker_error_end_node.mjs"
+    ],
+    "seen": 1797962547
   }
 }
