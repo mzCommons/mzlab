@@ -30,10 +30,10 @@ Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIE
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. |
 | mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. |
-| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
+| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. |
-| mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. |
-| mzdata | aperti | N | R | .mzData or .xml with an mzData root. |
+| mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. |
+| mzdata | mzxml | N | R | .mzData or .xml with an mzData root. |
 | mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. |
 | mz5 | hdf5 | N | R | .mz5 HDF5 tables. |
 | mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. |
