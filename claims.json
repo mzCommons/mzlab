@@ -148,6 +148,7 @@
   },
   "FLOW-RPT-04": {
     "branch": "codex/report-paired",
+    "checkout": "788b3c9c2fde4b958f6d604ae35ef99d",
     "created": 1797934032,
     "expires": 1797948432,
     "lease": 14400,
