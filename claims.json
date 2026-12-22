@@ -1,4 +1,26 @@
 {
+  "APP-FOLDER-LIST-RUN": {
+    "branch": "claude/project-thread-ufbprc",
+    "created": 1797968095,
+    "expires": 1797978895,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/data_cmd.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/selfupdate_swap.rs",
+      "crates/mzlab-desktop/src/selfupdate_swap_tests.rs",
+      "crates/mzlab-desktop/tests/e2e_window.py",
+      "docs/agenti/data-folder.md",
+      "docs/agenti/rust-desktop-selfupdate.md",
+      "docs/agenti/rust-desktop.md",
+      "mzlab/web/cartella-puntata-desktop.js",
+      "mzlab/web/cartella-puntata.js",
+      "tests/test_cartella_puntata.py"
+    ],
+    "seen": 1797968095
+  },
   "COMPAT-WRITE-SAFE": {
     "branch": "claude/compat-write-safe",
     "checkout": "9e8393812dde42c3ac6531b37dca45b0",
