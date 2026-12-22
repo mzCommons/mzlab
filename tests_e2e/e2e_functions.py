@@ -2,6 +2,7 @@
 the one the engine writes (tests/test_functions_wasm.py), survives a reload, the automatic reading stays marked, and a file without such a function has no entry."""
 import sys, os, shutil, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_saved import saved
 import pathlib
 D = pathlib.Path(__file__).resolve().parent / "shots" / "functions_tmp"; shutil.rmtree(D, ignore_errors=True); D.mkdir(parents=True)
 for name, flags in (("lock.mzML", ["--reference"]), ("mse.mzML", [])): subprocess.run([sys.executable, str(ROOT / "tools" / "waters_mzml.py"), str(D / name), *flags], check=True)
@@ -18,7 +19,9 @@ HASH = "async n => { const d = await (await (await navigator.storage.getDirector
 def shot(pg, name):
     if SHOTS: pg.screenshot(path=f"{SHOTS}/{name}.png")
 def loaded(pg):
-    ready(pg, timeout=180000); drawer(pg); pg.wait_for_selector("#flst .fl .nm", timeout=60000); pg.wait_for_function("window.qqReady === true", timeout=60000); wait_still(pg, "#flst")
+    ready(pg, timeout=180000); drawer(pg); pg.wait_for_function("window.qqReady === true", timeout=60000); pg.wait_for_selector("#flst .fl .nm", state="attached", timeout=60000); wait_still(pg, "#flst")
+    for c in pg.locator("#flst .fgh .chv[aria-expanded=false]").all()[::-1]: c.click()      # a session taken up again keeps its groups folded
+    pg.wait_for_selector("#flst .fl .nm", timeout=20000); wait_still(pg, "#flst")
 def open_menu(pg, file):
     k = pg.evaluate("n => E.files.findIndex(f => f.file.split('#')[0] === n && !f.gone)", file)
     pg.evaluate("k => { const f = E.files[k], r = document.querySelector('#flst .fl .nm').getBoundingClientRect(); return fileCtx(new MouseEvent('contextmenu', { clientX: r.left + 20, clientY: r.top + 8, bubbles: true, cancelable: true }), f); }", k)
@@ -52,7 +55,7 @@ try:
             assert any(len(t.get("y", [])) for t in (y.get("traces") or [y])), str(y)[:200]
         step("The corrected part has its chromatogram", draws)
         def reload():
-            pg.wait_for_timeout(1500); pg.reload(); loaded(pg); wait_for_js(pg, f"{PARTS}.length === 4", 60000)
+            saved(pg); pg.reload(); loaded(pg); wait_for_js(pg, f"{PARTS}.length === 4", 60000)
             assert "lock.mzML#MS2" in pg.evaluate(PARTS), pg.evaluate(PARTS)
         step("The choice survives a reload", reload)
         def back():
@@ -71,6 +74,7 @@ try:
                 assert pg.evaluate("document.activeElement.getAttribute('role')") == "menuitemcheckbox"
                 b = pg.evaluate("(r => [r.left, r.right, r.top, r.bottom])([...document.querySelectorAll('#ctx .ctxsub')].find(x => !x.hidden).getBoundingClientRect())")
                 assert b[0] >= 0 and b[1] <= w and b[2] >= 0 and b[3] <= h, (w, h, b)
+                assert pg.evaluate("[...document.querySelectorAll('#ctx .ctxsub [role=menuitemcheckbox]')].every(x => x.getBoundingClientRect().height < 36)"), f"a row of the submenu wraps at {w} px"
                 shot(pg, f"menu-{w}"); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
         step("Keyboard, tablet in both orientations: the submenu stays in the window", keyboard)
     r.close()
