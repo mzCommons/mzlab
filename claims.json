@@ -122,8 +122,8 @@
   "DRAW-SIDEBAR-INFO": {
     "branch": "codex/draw-sidebar-info",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797959606,
-    "expires": 1797988406,
+    "created": 1797960152,
+    "expires": 1797988952,
     "lease": 28800,
     "owner": "Codex",
     "paths": [
@@ -177,9 +177,10 @@
       "tests_e2e/e2e_meccanismo.py",
       "tests_e2e/e2e_radicali_ms.py",
       "tests_e2e/e2e_strumenti_ketcher.py",
-      "tests_e2e/lib.py"
+      "tests_e2e/lib.py",
+      "tools/tipi/moduli.json"
     ],
-    "seen": 1797959606
+    "seen": 1797960152
   },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
