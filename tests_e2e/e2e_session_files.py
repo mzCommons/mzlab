@@ -103,7 +103,7 @@ def two_tabs():
             ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
             one = ctx.new_page(); one.goto(f"http://127.0.0.1:{r.port}/"); ready_page(one); show(one, FULL); wait_for_js(one, chrom + " != null"); one.evaluate("uiSave(true)"); wait_for_js(one, clean)
             two = ctx.new_page(); two.goto(one.url); ready_page(two); wait_for_js(two, f"E.files.length === 2 && {chrom} != null", 60000)
-            one.evaluate(f"() => {{ {chrom}.w -= 40; uiSave(true); }}"); wait_for_js(one, clean); two.wait_for_timeout(700); assert not two.evaluate("!!" + shown) and not one.evaluate("!!" + shown), "another layout is no conflict"
+            one.evaluate(f"() => {{ {chrom}.w -= 40; uiSave(true); }}"); wait_for_js(one, clean); wait_for_js(two, f"nbRemote._t === {one.evaluate('nbRemote._t')}"); assert not two.evaluate("!!" + shown) and not one.evaluate("!!" + shown), "another layout is no conflict"
             one.evaluate(f"() => {{ {chrom}.ints.push({{ id: 901, k: 0, key: 'c|0|tic', a: 1, b: 2, ion: 'tic', file: E.files[0].label }}); uiSave(true); }}"); two.wait_for_selector("#nb-tabs")
             two.evaluate(f"() => {{ {chrom}.note = 'second tab'; NB.drawIon = 'x'; uiSave(true); }}"); wait_for_js(two, clean)
             assert saved() == [[None, 1]] and one.evaluate(SAVED)["drawIon"] == "x", ("the work of the first tab stays, the rest is saved", saved())
