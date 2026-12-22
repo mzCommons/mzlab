@@ -129,23 +129,36 @@ pub(super) fn settle_dwell(ole: &Ole, base: &str, i: usize, rows: &mut [Transiti
     }
 }
 
+/// An experiment whose table cannot be read: no transition, or a scan with no value.
+pub(super) fn no_table(is_mrm: bool) -> Kind {
+    if is_mrm {
+        return Kind::Mrm(Vec::new());
+    }
+    Kind::Scan {
+        range: None,
+        ce: Vec::new(),
+        ces: Vec::new(),
+        dp: Vec::new(),
+        precursor: None,
+        code: None,
+    }
+}
+
+/// Whether experiment `i`, which has no table, is a gap of the method: its header is there, and an experiment after it (their headers follow each other) has a table.
+pub(super) fn table_after(ole: &Ole, base: &str, i: usize) -> bool {
+    let at = |k: usize, name: &str| {
+        ole.has(&format!("{base}DeviceMethod0/Period0/Experiment{k}/{name}"))
+    };
+    (i..)
+        .take_while(|&k| at(k, "ExperimentHeader"))
+        .any(|k| at(k, "MassRangeEx/MassRangeEx"))
+}
+
 /// The experiment read by the counted grammar, and whether its stream is damaged (it does not hold the announced entries): a damaged stream keeps no
 /// table (the `.wiff` reader refuses the sample) and the method document reports it as `damaged`.
 pub(super) fn counted(d: &[u8], n: u32, is_mrm: bool) -> (Kind, bool) {
     let Ok(entries) = parse(d, n) else {
-        let kind = if is_mrm {
-            Kind::Mrm(Vec::new())
-        } else {
-            Kind::Scan {
-                range: None,
-                ce: Vec::new(),
-                ces: Vec::new(),
-                dp: Vec::new(),
-                precursor: None,
-                code: None,
-            }
-        };
-        return (kind, true);
+        return (no_table(is_mrm), true);
     };
     let value = |e: &Entry, id: &str| {
         e.params

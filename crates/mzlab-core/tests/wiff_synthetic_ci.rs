@@ -298,3 +298,35 @@ fn a_damaged_method_is_found_again_or_its_transitions_are_told_unnamed() {
         assert_eq!((lost.cause, lost.headers), (cause, all));
     }
 }
+
+/// A method whose first experiment has no mass table (`fsmrm`): the experiment stays, said damaged and with no value, and the transitions of the one after it
+/// are read. With no table after the gap (`solofs`) the method has no experiment, as before.
+#[test]
+fn an_experiment_without_its_mass_table_does_not_hide_the_ones_after_it() {
+    use mzlab_core::methodinfo::{method_of_sample, Kind, DAMAGED_RANGE};
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_ci_gap_{}", std::process::id()));
+    let made = std::process::Command::new("python3")
+        .arg(root().join("tools/wiff_cromatogrammi.py"))
+        .arg(&out)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let method = |name: &str| {
+        let ole = container(std::fs::read(out.join(name)).unwrap(), name).unwrap();
+        method_of_sample(&ole, 1).map_or(Vec::new(), |m| m.experiments)
+    };
+    let (gap, alone) = (method("fsmrm.wiff"), method("solofs.wiff"));
+    let _ = std::fs::remove_dir_all(&out);
+    assert_eq!(gap.len(), 2);
+    assert_eq!(gap[0].damaged, [DAMAGED_RANGE]);
+    assert!(matches!(&gap[0].kind, Kind::Scan { range: None, ce, .. } if ce.is_empty()));
+    assert!(gap[1].damaged.is_empty());
+    let Kind::Mrm(rows) = &gap[1].kind else {
+        panic!("the second experiment is an MRM");
+    };
+    assert_eq!(
+        rows.iter().map(|t| (t.q1, t.q3)).collect::<Vec<_>>(),
+        [(364.5, 176.0), (364.5, 159.0), (250.25, 100.5)]
+    );
+    assert!(alone.is_empty());
+}
