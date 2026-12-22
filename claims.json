@@ -286,5 +286,17 @@
       "vendor/opentfraw/src/scan_data.rs"
     ],
     "seen": 1797966713
+  },
+  "SEMI-UNIT-LENGTH": {
+    "branch": "codex/semi-unit-length",
+    "created": 1797973631,
+    "expires": 1798002431,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_semi.rs",
+      "crates/mzlab-feat/src/flow_semi_tests.rs"
+    ],
+    "seen": 1797973631
   }
 }
