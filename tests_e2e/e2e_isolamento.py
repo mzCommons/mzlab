@@ -1,9 +1,10 @@
 """Cross-origin isolation from the service worker (sw.js + browser.js isolateOnce): a server WITHOUT COOP/COEP, one reload on the first visit, then
-crossOriginIsolated and SharedArrayBuffer; a file opens, Ketcher opens, no COEP error, MZLAB_LR_MISS empty; ?cap-off=isolamento never reloads. Build first: python tools/build_site.py"""
+crossOriginIsolated and SharedArrayBuffer; a file opens, Ketcher opens, no COEP error, MZLAB_LR_MISS empty; ?cap-off=isolamento never reloads.
+WebKit is never isolated (NOMI.ISOLATES) and never reloads by itself: there a load of many files must open them all, with no worker refused. Build first: python tools/build_site.py"""
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, ready, wait_for_js
+from lib import BROWSER, ROOT, free_port, ready, stage, wait_for_js
 
 
 def calm(pg, ms):
@@ -28,17 +29,29 @@ try:
         pg.add_init_script("try{if(window!==top)throw 0;const k='iso.log';sessionStorage.setItem(k,(sessionStorage.getItem(k)||'')+(crossOriginIsolated?'I':'n'));}catch(_){}")   # one letter per page load
         pg.on("console", lambda m: msgs.append(m.text) if m.type in ("error", "warning") else None)
         navs = []; pg.on("framenavigated", lambda f: navs.append(1) if f == pg.main_frame else None)
+        def webkit_first():
+            pg.goto(URL); calm(pg, 3000)
+            log = pg.evaluate("sessionStorage.getItem('iso.log')"); assert log == "n", "loads (n = not isolated, I = isolated): " + log
+            assert "ripn" not in pg.url, pg.url
+            pg.reload(); calm(pg, 1000)          # answered by the service worker now: still no isolation
+            assert not pg.evaluate("crossOriginIsolated")
+        def webkit_many():
+            files = sorted((ROOT / "mzlab" / "web" / "esempi").glob("FullScan*.mzML")) + sorted((ROOT / "mzlab" / "web" / "esempi").glob("MRM*.mzML"))
+            stage(pg, files); wait_for_js(pg, f"() => E.files.length === {len(files)} && !S.opening", timeout=60000)
         def first():
             t0 = time.time(); pg.goto(URL)
             pg.wait_for_function("crossOriginIsolated === true", timeout=30000)
             print("   reload to isolated ms:", round((time.time() - t0) * 1000))
             log = pg.evaluate("sessionStorage.getItem('iso.log')"); assert log == "nI", "loads (n = not isolated, I = isolated): " + log
             assert pg.evaluate("typeof SharedArrayBuffer === 'function' && new WebAssembly.Memory({initial:1,maximum:1,shared:true}).buffer instanceof SharedArrayBuffer")
-        step("first visit: one reload, then isolated", first)
+        if BROWSER == "webkit":
+            step("WebKit: no isolation and no reload, first and second visit", webkit_first)
+            step("WebKit: many files at once all open", webkit_many)
+        else: step("first visit: one reload, then isolated", first)
         def once():
             ready(pg); n = len(navs); calm(pg, 2000); assert len(navs) == n, "reloaded again"
             assert pg.evaluate("window.CAPACITA && CAPACITA.snapshot().isolamento === true")
-        step("no second reload; capacita.isolamento", once)
+        if BROWSER != "webkit": step("no second reload; capacita.isolamento", once)
         def data_view():
             pg.evaluate("location.hash = '#/data'"); pg.wait_for_selector("#demobtn", timeout=30000)
             if not pg.is_visible("#demochoice"): pg.click("#demobtn")
@@ -47,7 +60,7 @@ try:
             pg.click("text=Load data"); ready(pg)
             assert pg.evaluate("tabFiles('full').length") == 5
             assert not pg.evaluate("(window.MZLAB_LR_MISS || []).length")
-        step("engine idle, MZLAB_LR_MISS empty", data_view)
+        if BROWSER != "webkit": step("engine idle, MZLAB_LR_MISS empty", data_view)
         def ketcher():
             fr = pg.evaluate("""() => { const f = document.getElementById('kframe'); return !!f; }""")
             assert fr
