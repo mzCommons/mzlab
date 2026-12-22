@@ -41,6 +41,24 @@ pub fn clean(name: &str) -> String {
         .collect()
 }
 
+/// `name` without the ` (FILE #ID)` that `labels` adds to samples of one name (` (FILE _ID)` in the mzML the site makes), its extension kept: the words and
+/// numbers of the container's name say nothing about the sample.
+pub fn without_tie(name: &str) -> String {
+    let cut = |at: usize| {
+        let (head, rest) = name.split_at(at);
+        let end = rest.rfind(')')?;
+        let (_, id) = rest[2..end].rsplit_once([' '])?;
+        let id = id.strip_prefix(['#', '_'])?;
+        let digits = !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit());
+        let ext = &rest[end + 1..];
+        (digits && !head.is_empty() && (ext.is_empty() || ext.starts_with('.')))
+            .then(|| format!("{head}{ext}"))
+    };
+    name.rfind(" (")
+        .and_then(cut)
+        .unwrap_or_else(|| name.into())
+}
+
 /// How a label came about: the sample name as it is, the tie-break `NAME (FILE #ID)` (two samples have the name), or a ` [N]` number (the same file name twice).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -134,6 +152,22 @@ pub fn labels_json(input: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tie_is_cut_and_nothing_else() {
+        for (name, want) in [
+            ("MQ (Run 5ppm #7).wiff", "MQ.wiff"),
+            ("MQ (Run 5ppm _7).mzML", "MQ.mzML"),
+            ("T30 (a _2)", "T30"),
+            ("MQ (2).mzML", "MQ (2).mzML"),
+            ("MQ (day 2).mzML", "MQ (day 2).mzML"),
+            ("MQ (a _7) b.mzML", "MQ (a _7) b.mzML"),
+            ("(a _7).mzML", "(a _7).mzML"),
+            ("é (à _7).mzML", "é.mzML"),
+        ] {
+            assert_eq!(without_tie(name), want);
+        }
+    }
 
     #[test]
     fn the_route_gives_the_labels_and_how_they_came_about() {
