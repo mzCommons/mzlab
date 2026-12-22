@@ -73,6 +73,40 @@ try:
             row = [l for l in tx.split("\n") if l.startswith("Alpha.mzML")][0]
             assert "2026-03-03T10:00:00Z" in row, row
         step("the TSV carries the date of the file", tsv)
+        def replaced():
+            """Another file with the name of one that left: the cell shows the date of the new one, and the request that fails first is made again."""
+            other = tmp / "other"; other.mkdir(exist_ok=True); p = other / "Alpha.mzML"; synth.write_full(p, 0, seed=9)
+            p.write_text(p.read_text().replace('<run id="Alpha"', '<run id="Alpha" startTimeStamp="2026-04-04T12:30:00Z"', 1))
+            c = "#flist input[data-xk=acq][data-xf='Alpha.mzML']"; assert "2026-03-03" in pg.input_value(c), pg.input_value(c)
+            pg.evaluate("(async () => { const r = fileRemoval(E.files.find(f => f.file === 'Alpha.mzML')); r.take(); await r.free(); await reindexAfterFree(); })()")
+            pg.wait_for_function("!E.files.some(f => f.file === 'Alpha.mzML')", timeout=30000)
+            pg.evaluate("""() => { const f = window.fetch; window.failed = 0;
+              window.fetch = (u, ...o) => /api.metodo/.test(String(u)) && !window.failed ? (window.failed++, Promise.reject(new TypeError('cut'))) : f(u, ...o); }""")
+            pg.set_input_files("#pick", [str(p)])
+            pg.wait_for_function("E.files.some(f => f.file === 'Alpha.mzML' && !f.gone) && window.failed === 1", timeout=60000)
+            lib.show_table(pg); pg.evaluate("renderFiles()")
+            pg.wait_for_function("c => /2026-04-04 12:30/.test(document.querySelector(c)?.value)", arg=c, timeout=30000)
+            assert "2026-04-04T12:30:00Z" in pg.evaluate("COLS.tsv(SAMPLES.toTsv(SAMPLES.rows(), 'min'))"), "the table export carries the new date"
+        step("a file that takes the name of another shows its own date, also after a failed read", replaced)
+        def late():
+            """The answer for a file that left comes after the one for the file that took its name: it changes nothing."""
+            pg.evaluate("""() => { const f = window.fetch; window.held = null;
+              window.fetch = async (u, ...o) => { const r = await f(u, ...o); if (/api.metodo/.test(String(u)) && !window.held && new URL(u, location.href).searchParams.get('k') === String(E.files.find(x => x.file === 'Late.mzML')?.k)) await new Promise(go => { window.held = go; }); return r; }; }""")
+            c = "#flist input[data-xk=acq][data-xf='Late.mzML']"
+            for k, stamp in enumerate(("2026-05-05T08:00:00Z", "2026-06-06T09:00:00Z")):
+                d = tmp / f"late{k}"; d.mkdir(exist_ok=True); p = d / "Late.mzML"; synth.write_full(p, 0, seed=20 + k)
+                p.write_text(p.read_text().replace('<run id="Late"', f'<run id="Late" startTimeStamp="{stamp}"', 1))
+                pg.set_input_files("#pick", [str(p)])
+                pg.wait_for_function("E.files.some(f => f.file === 'Late.mzML' && !f.gone)", timeout=60000)
+                lib.show_table(pg); pg.evaluate("renderFiles()")
+                if k == 0:
+                    pg.wait_for_function("!!window.held", timeout=30000)
+                    pg.evaluate("(async () => { const r = fileRemoval(E.files.find(f => f.file === 'Late.mzML')); r.take(); await r.free(); await reindexAfterFree(); })()")
+                    pg.wait_for_function("!E.files.some(f => f.file === 'Late.mzML')", timeout=30000)
+            pg.wait_for_function("c => /2026-06-06 09:00/.test(document.querySelector(c)?.value)", arg=c, timeout=30000)
+            pg.evaluate("window.held()"); frames(pg, 5); pg.evaluate("renderFiles()"); frames(pg, 5)
+            assert "2026-06-06 09:00" in pg.input_value(c), pg.input_value(c)
+        step("a late answer for the file that left does not change the date of the new one", late)
         for name, w, h in (("desktop 1280", 1280, 800), ("desktop 1440", 1440, 900), ("tablet landscape", 1024, 768), ("tablet portrait", 768, 1024)):
             def view(w=w, h=h):
                 pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"() => innerWidth === {w}"); frames(pg, 2)
