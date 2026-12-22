@@ -8,7 +8,7 @@ pub use json::{digest, from_json, read, to_json};
 pub use problems::{problems, Problem};
 
 use crate::error::{Error, Result};
-use crate::samples::{Sample, Warning};
+use crate::samples::{injections, Injection, Sample, Warning};
 
 pub const SCHEMA: &str = "design/1";
 /// The batch given to every file when the user says nothing.
@@ -71,15 +71,30 @@ impl Design {
     }
 }
 
-/// The sample files of a condition.
-fn samples<'a>(cs: &'a [Sample], name: &'a str) -> impl Iterator<Item = &'a Sample> {
-    cs.iter()
-        .filter(move |c| c.role() == "sample" && c.series == name && !c.reinjection)
+/// The sample files of a condition, one per sample (`samples::injections`).
+fn samples<'a>(cs: &'a [Sample], name: &str) -> Vec<&'a Sample> {
+    let of: Vec<&Sample> = cs
+        .iter()
+        .filter(|c| c.role() == "sample" && c.series == name)
+        .collect();
+    let keys: Vec<_> = of
+        .iter()
+        .map(|c| {
+            let id = c.sample_id.as_str();
+            (c.reinjection, Some(id).filter(|k| !k.is_empty()))
+        })
+        .collect();
+    let own = injections(&keys);
+    of.into_iter()
+        .zip(own)
+        .filter(|(_, i)| *i == Injection::Own)
+        .map(|(c, _)| c)
+        .collect()
 }
 
 /// The fewest samples over the time points of a condition (a re-injection is not a replicate; an unknown time is a point of its own).
 fn replicates(cs: &[Sample], name: &str) -> u32 {
-    let times: Vec<Option<f64>> = samples(cs, name).map(|c| c.time_min).collect();
+    let times: Vec<Option<f64>> = samples(cs, name).iter().map(|c| c.time_min).collect();
     times
         .iter()
         .map(|t| times.iter().filter(|u| *u == t).count() as u32)
@@ -237,7 +252,7 @@ pub fn validate(d: &Design, cs: &[Sample]) -> Vec<Warning> {
             push(&mut out, "batchNoQc", "warning", b);
         }
     }
-    let empty = |name: &str| samples(cs, name).next().is_none();
+    let empty = |name: &str| samples(cs, name).is_empty();
     for cmp in &d.comparisons {
         match cmp {
             DesignComparison::Pair(a, b) => {
