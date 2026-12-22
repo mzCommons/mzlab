@@ -96,11 +96,11 @@ impl<M: ReadAt> Scansioni for M {
 
 type Peaks = (Vec<f64>, Vec<f64>);
 
-/// The bytes `start..end` of the `<spectrum>` of a row.
+/// The bytes `start..end` of the `<spectrum>` of a row, after what the start of the file says of them.
 fn read_line<M: ReadAt + ?Sized>(m: &mut M, sc: &Scan) -> Result<Vec<u8>> {
     let mut buf = vec![0u8; sc.end.saturating_sub(sc.start) as usize];
     m.read_at(sc.start, &mut buf)?;
-    Ok(buf)
+    crate::mzml::with_start(buf, sc.start, |head| m.read_at(0, head))
 }
 
 /// The peaks and the ion mobility of the first spectrum in `buf`, from one parse.
@@ -298,7 +298,7 @@ impl Traces for ReaderSource<'_> {
 
     /// The header `readers_mzml::write` writes for the sample.
     fn file_header(&mut self) -> Result<String> {
-        let h = crate::readers_mzml::file_header(&mut *self.l, self.c)?;
+        let h = crate::readers_mzml::shown_header(&mut *self.l, self.c)?;
         let mut doc = MzmlWriter::new(Vec::new(), &h)?.finish()?;
         let tail = b"</run>\n</mzML>\n".len();
         doc.truncate(doc.len().saturating_sub(tail));

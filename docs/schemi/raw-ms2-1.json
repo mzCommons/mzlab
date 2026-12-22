@@ -189,6 +189,22 @@
                     "thresholds": {
                       "type": "object"
                     },
+                    "ion": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "xic: the ion of the MS1 trace behind r_to_precursor: --ion, else the precursor; null for a DIA window (>= 5 m/z wide), whose centre is no ion"
+                    },
+                    "points": {
+                      "type": "object",
+                      "required": [
+                        "rt",
+                        "y",
+                        "ms1"
+                      ],
+                      "description": "xic with --points: the times (min) of the precursor's scans inside the window, one intensity list per product, the MS1 trace"
+                    },
                     "frag": {
                       "type": "array",
                       "items": {
@@ -373,7 +389,11 @@
             "description": "% of the base peak"
           },
           "loss_da": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null for a DIA window (>= 5 m/z wide): its centre is no ion"
           },
           "loss_name": {
             "type": [

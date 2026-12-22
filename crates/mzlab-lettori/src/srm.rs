@@ -12,6 +12,8 @@ use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Samp
 pub const Q3_TOLERANCE: f64 = 0.005;
 /// A row of the method table closer than this (m/z) to the Q1 of a transition describes it.
 pub const Q1_TOLERANCE: f64 = 0.005;
+/// Rows of the method table this close (m/z) to the nearest one are the same transition listed again.
+const SAME_ROW: f64 = 2e-4;
 const UNITS: &str = "number of detector counts";
 
 fn srm_filter(f: &str) -> bool {
@@ -144,7 +146,7 @@ fn transitions_from_the_scans(
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
     for (k, r) in rows.iter().enumerate().filter(|(_, r)| scan_srm(r)) {
-        let q1 = r.precursore.unwrap_or(0.0);
+        let q1 = as_written(r.precursore.unwrap_or(0.0));
         let s = inner.scan(c, k)?;
         let ce = ce_of_the_filter(&r.filtro);
         for (i, &q3) in s.mz.iter().enumerate() {
@@ -190,22 +192,51 @@ fn chromatogram_of((index, t): (usize, Transition)) -> Chromatogram {
     }
 }
 
-/// The collision energy and the polarity of the transitions that the scans do not give, from the table of the method. Transitions that the
-/// table has under two polarities (or none) keep what the scans say.
+/// The collision energy and the polarity of the transitions that the scans do not give, from the rows of the method table nearest to each: two transitions
+/// 0.001 apart take their own row, and a transition the table lists several times takes what all its rows say. Where they differ the scans' own values stay.
 fn complete_from_method(m: &str, tr: &mut [Transition]) {
     let table = transitions_of_the_method(m);
     for t in tr.iter_mut() {
-        let mut rows = table.iter().filter(|(q1, q3, _, _)| {
-            (q1 - t.q1).abs() <= Q1_TOLERANCE && (q3 - t.q3).abs() <= Q3_TOLERANCE
-        });
-        let (Some(&(_, _, ce, pol)), None) = (rows.next(), rows.next()) else {
-            continue;
+        let gap = |r: &FromMethod| {
+            let (a, b) = ((r.0 - t.q1).abs(), (r.1 - t.q3).abs());
+            (a <= Q1_TOLERANCE && b <= Q3_TOLERANCE).then_some(a + b)
         };
+        let best = table.iter().filter_map(gap).fold(f64::INFINITY, f64::min);
+        let mut found: Option<(Option<f64>, i8)> = None;
+        for r in &table {
+            if gap(r).is_some_and(|g| g <= best + SAME_ROW) {
+                found = Some(match found {
+                    None => (r.2, r.3),
+                    Some((ce, pol)) => (
+                        ce.filter(|v| r.2 == Some(*v)),
+                        if r.3 == pol { pol } else { 0 },
+                    ),
+                });
+            }
+        }
+        let Some((ce, pol)) = found else { continue };
         t.ce = t.ce.or(ce);
         if pol != 0 {
             t.polarity = pol;
         }
     }
+}
+
+/// `v` with the fewest decimals that give its single-precision value back: 89.113, not 89.11299896240234 (the older TSQ events hold Q1 so).
+fn as_written(v: f64) -> f64 {
+    let single = v as f32;
+    if f64::from(single) != v {
+        return v;
+    }
+    let mut unit = 1.0;
+    for _ in 0..8 {
+        let short = (v * unit).round() / unit;
+        if short as f32 == single {
+            return short;
+        }
+        unit *= 10.0;
+    }
+    v
 }
 
 /// `SRM SIC Q1=… Q3=…`, then ` ce=…` and ` polarity=positive` or ` polarity=negative` when they are known (msconvert writes both).
@@ -301,7 +332,14 @@ impl Reader for SrmFromScans {
     fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
         self.inner.dad_propose(c, rt0, rt1)
     }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+    #[cfg(any(
+        not(target_family = "wasm"),
+        feature = "sciex",
+        feature = "waters",
+        feature = "aperti",
+        feature = "hdf5",
+        feature = "mzpeak"
+    ))]
     fn dad_data(&mut self, c: usize) -> Result<Option<mzlab_core::wiff::dad::DadData>> {
         self.inner.dad_data(c)
     }

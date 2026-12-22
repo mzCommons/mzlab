@@ -57,7 +57,7 @@ fn purity_flag() -> Algorithm {
         ..algorithm(
         "purity_flag",
         "Purity flag",
-        "Share of the MS1 signal in the isolation window that belongs to the precursor (within 5 ppm, PURITY_PPM), taken in the MS1 scans before and after the MS2 scan; the spectrum is kept and flagged (fill_purity in crates/mzlab-feat/src/interp/ms2link.rs).",
+        "Share of the MS1 signal in the isolation window that belongs to the precursor (within 5 ppm, PURITY_PPM) and its isotope peaks, taken in the MS1 scans before and after the MS2 scan; the spectrum is kept and flagged (fill_purity in crates/mzlab-feat/src/interp/ms2link.rs).",
         Status::Available,
         )
     }
@@ -463,7 +463,7 @@ pub fn table_match() -> Step {
         errors: vec!["error.memoryBudget", "err.flow.tablematch.files", "err.flow.match.libraries"],
         ..Step::core(
             "table.match",
-            "Compare the MS2 of the table rows",
+            "Compare MS2 of the table rows",
             "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against one or several spectral libraries like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. With several libraries a spectrum found in more than one of them is one candidate that names its file and the others (`library_file`, `also_in`). A candidate is never an identity: the level is decided by annot.level.",
         )
     }

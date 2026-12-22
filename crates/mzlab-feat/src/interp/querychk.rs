@@ -1,12 +1,13 @@
 //! Checks of one library query: how pure the isolation of the precursor was and how well the MS1 isotope pattern fits each candidate formula.
 //! Pure function over MS1 peaks already read around the precursor (no file access), so the CLI, the .wasm and the panel give the same bytes.
-//! Purity uses the same ppm window as `ms2link`; the isotope score is `mzlab_core::isoscore` and is only meaningful for high-resolution data.
+//! Purity uses the same rule as `ms2link` (the precursor and its isotope peaks); the isotope score is `mzlab_core::isoscore` and is only meaningful for high-resolution data.
 
 use super::ms2link::{PURITY_MIN, PURITY_PPM};
 use crate::axis::half;
 use mzlab_core::composition::Counts;
 use mzlab_core::formula_any::parse_formula_lenient;
 use mzlab_core::isoscore::{isotope_score, IsoOpts};
+use mzlab_core::rawms2_checks::is_own;
 
 pub const SCHEMA: &str = "querychecks/1";
 /// Tolerance of the isotope peaks, in ppm (high resolution).
@@ -46,10 +47,11 @@ pub struct Checks {
 pub fn run(q: &Query) -> Checks {
     let (lo, hi) = q.window.unwrap_or((q.precursor - 0.5, q.precursor + 0.5));
     let tol = half(q.precursor, PURITY_PPM);
+    let z = q.charge.unsigned_abs().max(1);
     let (mut own, mut total) = (0.0, 0.0);
     for &(m, i) in q.ms1.iter().filter(|p| p.0 >= lo && p.0 <= hi) {
         total += i;
-        if (m - q.precursor).abs() <= tol {
+        if is_own(m - q.precursor, tol, z, q.hr) {
             own += i;
         }
     }

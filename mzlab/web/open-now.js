@@ -15,7 +15,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   let busy = 0, last = 0, late = false, autoShown = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0
   /** @type {(() => void)[]} */ let calm = [];
   const src = (/** @type {string} */ n) => String(n).split("#")[0];
-  const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && src(x.file) === name);
+  const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && !x._pre && src(x.file) === name);
   const isOpen = (/** @type {string} */ name) => openOf(name).length > 0;
   /** the file is queued or being opened right now: not open yet, but not set aside either */
   const coming = (/** @type {string} */ name) => q.includes(name) || cur === name;
@@ -96,6 +96,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     if (w !== null && !!f.hr !== w) { f.use = false; const b = /** @type {HTMLElement | null} */ (document.querySelector("#hrmix button:not([hidden])")); if (b) b.focus(); return; }
     f.use = true;
     const gone = E.files.filter((/** @type {FileAperto} */ g) => g.gone && src(g.file) === f.name);
+    if (gone.some((/** @type {any} */ g) => g.freeing)) { f.use = false; return; }      // its copy is going away now, and the row with it
     if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); return; }
     add(f.name);
   }

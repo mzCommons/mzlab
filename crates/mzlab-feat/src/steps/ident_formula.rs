@@ -132,7 +132,7 @@ pub(super) fn ms2() -> Step {
         ..attributio_step(
             "formula.ms2",
             "Formula from MS2",
-            "Assigns to each cleaned peak the closest sub-formula of the ion of the candidate formula and gives the neutral losses. A sub-formula supports the FORMULA, never the structure: isomers share it.",
+            "Assigns to each cleaned peak the closest sub-formula of the ion of the candidate formula and gives the neutral losses. The score joins what the formula explains above chance, with the mass errors of the fragments, and the MS1 score of the candidate; a spectrum of few or unexplained peaks counts less. A sub-formula supports the FORMULA, never the structure: isomers share it.",
         )
     }
 }

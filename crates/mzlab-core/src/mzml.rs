@@ -24,7 +24,7 @@ mod tests_width;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
-pub use mend::in_value;
+pub use mend::{in_utf8, in_value, windows_1252};
 use std::borrow::Cow;
 use std::io::Read;
 
@@ -80,7 +80,7 @@ pub enum ChromKind {
     /// Pump pressure (MS:1003019, or an id that starts with "Pump Pressure").
     Pressure,
     Srm,
-    /// Selected ion current of one SIM ion (MS:1000627); the id is "SIC <m/z>" (or "SIM SIC Q1=<m/z> ..." from msconvert, whose m/z is `q1`).
+    /// Trace of one SIM ion (MS:1001472); the id is "SIC <m/z>" (or "SIM SIC Q1=<m/z> ..." from msconvert, whose m/z is `q1`).
     Sic,
     /// Any other detector or device trace: it carries no mass-spectrometer term.
     Analog,
@@ -287,6 +287,31 @@ pub fn parse_counted<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Los
 /// `parse_counted` of one `<spectrum>` already in memory, decoded on the calling thread: starting the helper threads costs more than one spectrum's arrays.
 pub fn parse_one(spectrum: &[u8], mut f: impl FnMut(Item)) -> Result<Losses> {
     help::parse_with(spectrum, &mut f, &mut help::Plain(Inflate::new()))
+}
+
+/// The bytes of one spectrum for `parse_one`, with what only the start of the file says of them: the text in UTF-8 (`in_utf8`) and, for a draft
+/// before 1.0 (`<spectrumDescription>`: its arrays are big-endian), inside the root of the file. The start is read with `head` (the first bytes
+/// of the file, all before `start`). Any other spectrum is given back as it is, with no read.
+pub(crate) fn with_start(
+    spectrum: Vec<u8>,
+    start: u64,
+    head: impl FnOnce(&mut [u8]) -> Result<()>,
+) -> Result<Vec<u8>> {
+    const HEAD: usize = 4096;
+    let find = |b: &[u8], what: &[u8]| b.windows(what.len()).position(|w| w == what);
+    let near = spectrum.get(..HEAD).unwrap_or(&spectrum);
+    let draft = find(near, b"<spectrumDescription").is_some();
+    if !draft && std::str::from_utf8(&spectrum).is_ok() {
+        return Ok(spectrum);
+    }
+    let mut first = vec![0; usize::try_from(start).map_or(HEAD, |s| s.min(HEAD))];
+    head(&mut first)?;
+    let spectrum = in_utf8(spectrum, &first);
+    let root = find(&first, b"<mzML ").and_then(|a| first.get(a..));
+    match root.and_then(|r| r.get(..=find(r, b">")?)) {
+        Some(root) if draft => Ok([root, &spectrum, b"</mzML>"].concat()),
+        _ => Ok(spectrum),
+    }
 }
 
 /// `parse` with the arrays decoded by another instance through `c` (the browser's helper workers, `help::corriere`): the same items in the same order.

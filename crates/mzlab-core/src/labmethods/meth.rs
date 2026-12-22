@@ -30,6 +30,7 @@ fn transition(t: &Value) -> Option<Transition> {
         ep: n("ep_V"),
         cep: n("cep_V"),
         cxp: n("cxp_V"),
+        window_s: None,
     })
 }
 
@@ -99,6 +100,7 @@ pub fn from_doc(name: &str, doc: &Value) -> Result<Method> {
             index: experiments.len(),
             kind,
             damaged: vec![],
+            fill: None,
         });
     }
     let polarity = polarities(periods);

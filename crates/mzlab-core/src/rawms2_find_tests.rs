@@ -276,3 +276,62 @@ fn no_hits_gives_an_empty_list_and_no_mixed() {
     assert_eq!(s.get("n_matches").unwrap().f64(), Some(0.0));
     assert!(s.get("matched_rt").unwrap().arr().is_empty());
 }
+
+/// A DIA window (here 200 to 300 m/z) has a centre, not a precursor: no loss is counted from it, and it fragmented every ion it holds.
+#[test]
+fn a_dia_window_gives_no_neutral_loss_and_holds_every_ion_in_it() {
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(2).unwrap();
+    for (i, half) in [50.0, 0.5].into_iter().enumerate() {
+        w.spectrum_with(
+            &Spectrum {
+                index: i,
+                id: format!("scan={}", i + 1),
+                level: 2,
+                rt: 1.0 + i as f64,
+                polarity: 1,
+                precursor: Some(250.0),
+                mz: vec![100.0, 250.0 - CO2],
+                intensity: vec![500.0, 1000.0],
+                ..Default::default()
+            },
+            &crate::mzmlwrite::SpectrumExtra {
+                iso_half: Some(half),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    let b = w.finish().unwrap();
+    let mut src = b.clone();
+    let p = crate::upload::prepare(&mut src, b.len() as u64, "r.mzML").unwrap();
+    let idx = crate::mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20)
+        .unwrap()
+        .0;
+    let v = route_on(idx.clone(), &format!("op=find&loss={CO2}&ppm=10")).unwrap();
+    assert_eq!(scan_ids(&v), vec![1], "{v:?}");
+    let v = route_on(idx.clone(), "op=find&frag=100&ppm=10").unwrap();
+    assert_eq!(scan_ids(&v).len(), 2);
+    let loss = |rt: &str| {
+        let q = format!("op=spectrum&precursor=250&rt={rt}");
+        let v = route_on(idx.clone(), &q).unwrap();
+        let r = &v.get("rows").unwrap().arr()[0];
+        (
+            r.get("loss_da").unwrap().f64(),
+            r.get("loss_name").unwrap().str().map(String::from),
+        )
+    };
+    assert_eq!(loss("0.9,1.1"), (None, None));
+    assert_eq!(loss("1.9,2.1"), (Some(44.0), Some("CO2".into())));
+    // the centre of a wide window is no ion: no MS1 trace stands beside its fragments
+    let q = "op=xic&precursor=250&product=100&points=1&rt=0.9,1.1";
+    let v = route_on(idx.clone(), q).unwrap();
+    assert_eq!(v.get("ion").unwrap().f64(), None, "{v:?}");
+    let v = route_on(idx.clone(), "op=where&mz=270").unwrap();
+    let n = |v: &Value| {
+        let r = v.get("rows").map_or(v, |r| &r.arr()[0]);
+        r.get("ms2_count").and_then(Value::f64)
+    };
+    assert_eq!(n(&v), Some(1.0), "{v:?}");
+}

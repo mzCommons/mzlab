@@ -29,7 +29,7 @@ keys! {
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
     KovatsRetentionIndex = "kovatsretentionindex",
-    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype",
+    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype", MsLevel = "mslevel",
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
@@ -63,6 +63,9 @@ impl Default for Rec {
             mz: Vec::new(),
             it: Vec::new(),
             extra_peaks: false,
+            stated: 0,
+            pairs: 0,
+            beside: Vec::new(),
         }
     }
 }
@@ -74,6 +77,11 @@ pub(super) struct Rec {
     pub(super) mz: Vec<f64>,
     pub(super) it: Vec<f64>,
     pub(super) extra_peaks: bool,
+    /// `Num Peaks` of the record, and the pairs read as the first two numbers of a line.
+    pub(super) stated: usize,
+    pairs: usize,
+    /// The other pairs of the lines made of numbers only, `41 120  42 30`: peaks when the stated count says so (`take_beside`), else further columns.
+    beside: Vec<(f64, f64)>,
 }
 
 impl Rec {
@@ -83,6 +91,17 @@ impl Rec {
         self.mz.clear();
         self.it.clear();
         self.extra_peaks = false;
+        (self.stated, self.pairs) = (0, 0);
+        self.beside.clear();
+    }
+
+    /// Adds the pairs written beside the first one of their line when they make up exactly the stated number of peaks.
+    fn take_beside(&mut self) {
+        if !self.beside.is_empty() && self.pairs + self.beside.len() == self.stated {
+            for (m, i) in std::mem::take(&mut self.beside) {
+                self.peak(m, i);
+            }
+        }
     }
 
     pub(super) fn field(&mut self, k: K, v: &str) {
@@ -120,13 +139,29 @@ impl Rec {
 
     /// Peak text: segments split by «;», the first two numbers of each (JS `LibParser.peak`).
     /// A line that starts with «(» is the AMDIS `.msl` layout, `(41 120) (42 30)`: there each pair is a segment.
+    /// Text in quotes is an annotation: its numbers and «;» are not peaks. `70:12 71:5` holds one pair per word.
     pub(super) fn peaks_text(&mut self, line: &str) {
+        let line = &unquoted(line);
         let sep = if line.trim_start().starts_with('(') {
             '('
         } else {
             ';'
         };
         for seg in line.split(sep) {
+            if seg.contains(':')
+                && seg
+                    .split_whitespace()
+                    .nth(1)
+                    .is_some_and(|w| w.contains(':'))
+            {
+                let pairs = seg.split_whitespace().map_while(|w| {
+                    let (m, i) = w.split_once(':')?;
+                    m.parse().ok().zip(i.parse().ok())
+                });
+                pairs.for_each(|(m, i)| self.peak(m, i));
+                continue;
+            }
+            self.further_pairs(seg);
             let b = seg.as_bytes();
             let mut pos = 0;
             // «100,5 10,2»: decimals with a comma, when the two values are told apart by a space
@@ -135,7 +170,22 @@ impl Rec {
                 find_number_c(b, &mut pos, comma),
                 find_number_c(b, &mut pos, comma),
             ) {
+                self.pairs += 1;
                 self.peak(m, i);
+            }
+        }
+    }
+
+    /// Keeps the pairs after the first one of a line of four or more numbers, in even count, for `take_beside`.
+    fn further_pairs(&mut self, seg: &str) {
+        let n = seg.split_whitespace().count();
+        if self.stated == 0 || n < 4 || n % 2 == 1 || self.beside.len() >= MAX_RAW_PEAKS {
+            return;
+        }
+        let v: Option<Vec<f64>> = seg.split_whitespace().map(|w| w.parse().ok()).collect();
+        for p in v.unwrap_or_default().chunks_exact(2).skip(1) {
+            if let [m, i] = *p {
+                self.beside.push((m, i));
             }
         }
     }
@@ -146,6 +196,27 @@ impl Rec {
             .and_then(|k| self.vals.get(*k as usize))
             .map(|s| s.as_str())
     }
+}
+
+/// The line without what stands between quotes (an open quote ends the line).
+fn unquoted(line: &str) -> std::borrow::Cow<'_, str> {
+    if !line.contains('"') {
+        return line.into();
+    }
+    line.split('"')
+        .step_by(2)
+        .collect::<Vec<_>>()
+        .join(" ")
+        .into()
+}
+
+/// The first positive precursor of the record: some sources write 0 in one field and the value in another.
+fn precursor_of(c: &Rec) -> Option<f64> {
+    [K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass]
+        .iter()
+        .filter_map(|k| c.get(&[*k]))
+        .map(parse_float)
+        .find(|p| p.is_finite() && *p > 0.0)
 }
 
 /// The retention time of a record in minutes: minute keys as they are (a trailing «s»/«sec» unit means seconds), «rtinseconds» (MGF) divided by 60.
@@ -196,7 +267,7 @@ pub(super) fn ri_of(c: &Rec) -> Option<f64> {
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
 }
 
-/// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «electron ionization»).
+/// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «EI+», «GC-EI», «electron ionization»): the word EI by itself.
 pub(super) fn is_ei(c: &Rec) -> bool {
     c.get(&[
         K::Ionization,
@@ -205,8 +276,10 @@ pub(super) fn is_ei(c: &Rec) -> bool {
         K::SpectrumType,
     ])
     .is_some_and(|v| {
-        let v = v.trim().to_ascii_lowercase();
-        v == "ei" || v.starts_with("ei-") || v.starts_with("ei ") || v.contains("electron")
+        let v = v.to_ascii_lowercase();
+        v.contains("electron")
+            || v.split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|w| w == "ei")
     })
 }
 
@@ -241,10 +314,7 @@ fn is_plain_ei(c: &Rec) -> bool {
             K::IonizationType,
             K::Ionisation,
         ])
-        && (c
-            .get(&[K::SpectrumType])
-            .is_none_or(|v| v.trim().is_empty())
-            || is_ms1(c))
+        && full_scan(c).unwrap_or(!said(&[K::SpectrumType]))
         && !["LC", "ESI", "APCI", "APPI", "MALDI"]
             .iter()
             .any(|w| instrument.contains(w))
@@ -252,11 +322,26 @@ fn is_plain_ei(c: &Rec) -> bool {
         && adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
 }
 
-/// The record says it is a full scan (`Spectrum_type: MS1`), not the fragments of a chosen ion.
-fn is_ms1(c: &Rec) -> bool {
-    c.get(&[K::SpectrumType])
-        .map(str::trim)
-        .is_some_and(|v| v.eq_ignore_ascii_case("ms") || v.eq_ignore_ascii_case("ms1"))
+/// Whether the record says it is a full scan (`Spectrum_type: MS1`, `MSLEVEL: 1`) or the fragments of a chosen ion (`MS2`, `MSLEVEL: 2`); `None` when it
+/// states no MS level (`Spectrum_type: Centroid`).
+fn full_scan(c: &Rec) -> Option<bool> {
+    let text = |k| c.get(&[k]).unwrap_or("").trim().to_ascii_lowercase();
+    let kind = text(K::SpectrumType);
+    if kind.contains("ms") {
+        return Some(kind == "ms" || kind == "ms1");
+    }
+    let level = text(K::MsLevel);
+    let level = level.strip_prefix("ms").unwrap_or(&level);
+    (!is_placeholder(level)).then_some(level == "1")
+}
+
+/// The record states its molecular ion as the precursor (`[M]+`, `[M]+.`, `M+`): with no MS level it is a full EI scan.
+fn is_molecular_ion(c: &Rec) -> bool {
+    c.get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+        .is_some_and(|a| {
+            let core: String = a.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+            core == "M" && a.contains('+')
+        })
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
@@ -322,18 +407,16 @@ pub(super) fn adduct_in_name(name: &str) -> &str {
 
 /// Turns a record into a spectrum or counts why not; `msp` = the record comes from the MSP family, where an EI record may not name its ionisation.
 pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectrum> {
-    let prec = parse_float(
-        c.get(&[K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass])
-            .unwrap_or(""),
-    );
+    c.take_beside();
+    let stated = precursor_of(c);
     let (ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
-    let prec = if ei && is_ms1(c) {
+    let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
-    } else if prec.is_finite() && prec > 0.0 {
-        prec
+    } else if let Some(p) = stated {
+        p
     } else if none_ok {
         0.0
     } else {

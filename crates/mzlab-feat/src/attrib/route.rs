@@ -32,6 +32,7 @@ fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
                 name: s("name"),
                 alternatives,
                 polarity: s("polarity"),
+                rivals: Vec::new(),
             },
         ));
     }
@@ -39,7 +40,7 @@ fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
 }
 
 /// The route of the three halves. `req`: `{"op": "build"|"decide"|"clear", "decisions": <attrib-decisions/1 text, "" for none>, "identities": [{id, level,
-/// name, alternatives, polarity}], "active": file index, and for `decide`/`clear`: "id", and for `decide`: "level", "reason", "date", "actor"}`. The answer is
+/// name, alternatives, polarity}], "active": file index, and for `decide`/`clear`: "id", "actor", and for `decide`: "level", "reason", "date"}`. The answer is
 /// `attrib/1`, whose `decisions` is the text to keep in the run file. An `id` the table has not is `error.rowNotFound`.
 pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
     let bad = || Error::new("err.attrib.read");
@@ -70,8 +71,14 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
             .ok_or_else(|| Error::new("error.rowNotFound").with("id", id))?;
         let uids: Vec<String> = samples.iter().map(keys::file_uid).collect();
         let uid = keys::row_uids(t, &uids).0.swap_remove(r);
+        let by = match v.get("actor") {
+            None => Actor::User,
+            Some(a) => a.str().and_then(Actor::parse).ok_or_else(|| {
+                Error::new("err.oplog.actor").with("actor", a.str().unwrap_or("?"))
+            })?,
+        };
         if op == "clear" {
-            dec.clear(&uid);
+            dec.clear(&uid, by)?;
         } else {
             let me = who
                 .iter()
@@ -79,12 +86,6 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
                 .map(|(_, x)| x.clone())
                 .unwrap_or_default();
             let s = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
-            let by = match v.get("actor") {
-                None => Actor::User,
-                Some(a) => a.str().and_then(Actor::parse).ok_or_else(|| {
-                    Error::new("err.oplog.actor").with("actor", a.str().unwrap_or("?"))
-                })?,
-            };
             let before = dec.of(&uid).map_or(me.level.clone(), |d| d.level.clone());
             dec.set(Decision {
                 row_uid: uid,

@@ -14,7 +14,7 @@ const NAMES: [(&str, &str); 5] = [
 ];
 
 /// Atomic number (electrons of the neutral atom) and valence of the elements of `elements::MASS`.
-pub(super) const ATOMS: [(&str, u32, u32); 14] = [
+const ATOMS: [(&str, u32, u32); 16] = [
     ("H", 1, 1),
     ("C", 6, 4),
     ("N", 7, 3),
@@ -29,7 +29,21 @@ pub(super) const ATOMS: [(&str, u32, u32); 14] = [
     ("K", 19, 1),
     ("Si", 14, 4),
     ("Se", 34, 2),
+    ("Zn", 30, 2),
+    ("Mn", 25, 2),
 ];
+
+/// (electrons, valence) of an element or of an isotope of it (`13C`, `D`), which has those of its element.
+pub(super) fn atom(e: &str) -> (u32, u32) {
+    let e = match e.trim_start_matches(|c: char| c.is_ascii_digit()) {
+        "D" => "H",
+        e => e,
+    };
+    ATOMS
+        .iter()
+        .find(|a| a.0 == e)
+        .map_or((0, 0), |a| (a.1, a.2))
+}
 
 /// The enumeration stops here: a window of a few ppm never holds so many sub-formulas of one ion.
 const MAX_CANDIDATES: usize = 4096;
@@ -174,11 +188,7 @@ pub(super) fn elementi(f: &Formula, pol: i8) -> Elementi {
         .iter()
         .filter(|(_, n)| *n > 0)
         .map(|(e, n)| {
-            let (_, z, val) = ATOMS
-                .iter()
-                .find(|a| a.0 == e)
-                .copied()
-                .unwrap_or(("", 0, 0));
+            let (z, val) = atom(e);
             (e.clone(), mass_of(e).unwrap_or(0.0), z, val, *n as u32)
         })
         .collect();

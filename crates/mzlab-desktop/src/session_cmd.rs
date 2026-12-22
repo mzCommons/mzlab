@@ -9,8 +9,9 @@ use mzlab_desktop::session_last::{Last, View};
 use mzlab_desktop::session_work::{has_drawing, has_work};
 use mzlab_desktop::State;
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
+use crate::blocking::blocking;
 use crate::pick::{register, PickedFile};
 
 fn load(app: &AppHandle) -> Last {
@@ -30,14 +31,17 @@ pub(crate) struct Seen {
 
 /// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).
 #[tauri::command]
-pub(crate) fn session_last(app: AppHandle) -> Seen {
-    let kept =
-        |has: fn(&Path) -> bool| crate::data_dir(&app).is_ok_and(|d| has(&d.join("sessione")));
-    Seen {
-        view: load(&app).view(&|p: &Path| p.exists()),
-        work: kept(has_work),
-        drawing: kept(has_drawing),
-    }
+pub(crate) async fn session_last(app: AppHandle) -> Result<Seen, String> {
+    blocking(move || {
+        let kept =
+            |has: fn(&Path) -> bool| crate::data_dir(&app).is_ok_and(|d| has(&d.join("sessione")));
+        Seen {
+            view: load(&app).view(&|p: &Path| p.exists()),
+            work: kept(has_work),
+            drawing: kept(has_drawing),
+        }
+    })
+    .await
 }
 
 #[derive(Serialize)]
@@ -48,13 +52,16 @@ pub(crate) struct Reopened {
 
 /// Registers the files of the last session again, in their order, like a file of the dialog; the missing ones come back by name.
 #[tauri::command]
-pub(crate) fn session_reopen(app: AppHandle, state: tauri::State<'_, Arc<State>>) -> Reopened {
-    let last = load(&app);
-    let exists = |p: &Path| p.exists();
-    let paths = last.present(&exists);
-    crate::recent_cmd::note(&app, &paths, Kind::File);
-    Reopened {
-        files: register(&state, paths),
-        missing: last.view(&exists).missing,
-    }
+pub(crate) async fn session_reopen(app: AppHandle) -> Result<Reopened, String> {
+    blocking(move || {
+        let last = load(&app);
+        let exists = |p: &Path| p.exists();
+        let paths = last.present(&exists);
+        crate::recent_cmd::note(&app, &paths, Kind::File);
+        Reopened {
+            files: register(&app.state::<Arc<State>>(), paths),
+            missing: last.view(&exists).missing,
+        }
+    })
+    .await
 }

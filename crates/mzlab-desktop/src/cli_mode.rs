@@ -47,6 +47,25 @@ fn config_answer(exe: &Path, rest: &[OsString]) -> Result<String, String> {
     Ok(mcp_config(exe, &root, &share))
 }
 
+/// Prints the answer of `--mcp-config` and gives the exit code. Through the CLI writer: a reader that stops early (`| grep -q`) closes the
+/// pipe, and `println!` would then abort the program.
+pub fn print_config(exe: &Path, rest: &[OsString], out: &mut impl std::io::Write) -> u8 {
+    let (code, stdout) = match config_answer(exe, rest) {
+        Ok(t) => (0, format!("{t}\n").into_bytes()),
+        Err(e) => {
+            mzlab_cli::stderr::put(format_args!("error: {e}\n"));
+            (2, Vec::new())
+        }
+    };
+    let answer = mzlab_cli::Outcome {
+        code,
+        stdout,
+        stderr: String::new(),
+        error: None,
+    };
+    mzlab_cli::error_text::write_stdout(&answer, out)
+}
+
 /// The program an assistant must start: inside an AppImage the running binary sits in a temporary mount that vanishes
 /// at exit, so the AppImage file itself (`$APPIMAGE`) is the path to keep.
 fn program_path() -> PathBuf {
@@ -61,17 +80,11 @@ pub fn dispatch(args: &[OsString]) -> Option<u8> {
     let rest = cli_args(args)?;
     attach_console();
     if rest.first().is_some_and(|a| a == "--mcp-config") {
-        let exe = program_path();
-        return Some(match config_answer(&exe, rest) {
-            Ok(t) => {
-                println!("{t}");
-                0
-            }
-            Err(e) => {
-                eprintln!("error: {e}");
-                2
-            }
-        });
+        return Some(print_config(
+            &program_path(),
+            rest,
+            &mut std::io::stdout().lock(),
+        ));
     }
     mzlab_cli::entry::via_app();
     Some(mzlab_cli::entry::run_os(rest.to_vec()))

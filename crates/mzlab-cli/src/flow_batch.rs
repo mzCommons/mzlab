@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{Facts, Group, Options, Skipped};
-use mzlab_core::flow::batch::{Batch, Lost, Pass};
+use mzlab_core::flow::batch::{Batch, Lost, Pass, Problem};
 use mzlab_core::flow::{Plan, Room, Run};
 use mzlab_core::step::Step;
 
@@ -39,7 +39,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --json           the flowbatch/1 document on stdout; without it, one line per group and one per file that failed
 
 A file whose job fails (an unreadable or corrupt file) is named with its step and the key of the error, and the group goes on without it: state `partial`, with
-the table of the other files. Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
+the table of the other files. It is `partial` too, with its table, when only the search of --tp fails (a molecule absent from the files). Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
 are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns. Cancel is --max-runtime or Ctrl-C: the jobs that
 run finish, no new one starts, the memory is freed and the next run resumes.
 exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 5 --tp molecule not usable, 6 cannot write, 9 time limit";
@@ -217,8 +217,12 @@ fn pass_of(g: &Group, run: &Run) -> Pass {
             error_key: key.clone(),
         }));
         if p.lost.len() == before {
-            p.whole
-                .get_or_insert((a.instance.clone(), e.error_key.clone()));
+            let problem = Problem {
+                instance: a.instance.clone(),
+                error_key: e.error_key.clone(),
+                params: e.params.clone(),
+            };
+            p.failed(g, problem);
         }
     }
     p
@@ -333,6 +337,9 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     let text = if a.json { doc } else { batch.text() };
     let mut res = Outcome::ok(text.into_bytes());
     res.code = batch.code();
+    if batch.auto.groups.is_empty() {
+        res.stderr = super::flow_auto::none_planned(&batch.auto);
+    }
     res
 }
 

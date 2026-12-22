@@ -52,6 +52,14 @@ function numberPanels() {
   E.panels.forEach((/** @type {Pannello} */ q) => { const n = q.el && q.el.querySelector(".pnum"); if (n) n.hidden = true; });
   st.forEach((/** @type {Pannello} */ q, /** @type {number} */ i) => { const n = q.el.querySelector(".pnum"); q.num = i + 1; n.textContent = I18N.t("panel.num.label", { n: i + 1 }); n.hidden = false; n.setAttribute("role", "img"); n.setAttribute("aria-label", I18N.t("panel.num.aria", { n: i + 1 })); n.title = I18N.t("panel.num.title", { n: i + 1 }); });
   markPairs(st); }
+// hover or focus on a panel of a pair lights its mate. A function of its own: a listener written inside markPairs would keep the whole list of that moment, so every spectrum closed since
+function pairHover(/** @type {Pannello} */ a) {
+  const el = /** @type {Bag} */ (a.el); if (el._pairBound) return;
+  el._pairBound = true;
+  const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
+  let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
+  a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
+}
 // a spectrum following a chromatogram: both share a coloured side bar and a link-glyph + n title tag (not colour alone); hover or focus on one lights the other. The spectrum's tag (a broken chain: follows nothing) is the button of the follow menu; the MS2 tab follows by precursor
 function markPairs(/** @type {Pannello[]} */ st) {
   let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
@@ -59,7 +67,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
     if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) panelGo(target); followMenu(a, e); }; } else if (target) t.onclick = () => panelGo(target);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
-  E.panels.forEach((/** @type {Pannello} */ q) => { if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
+  E.panels.forEach((/** @type {Pannello} */ q) => { q._mate = null; if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
   st.forEach((/** @type {Pannello} */ sp) => {
     const src = sp.type === "spec" && sp.link ? st.find((/** @type {Pannello} */ q) => q.id === sp.link) : null;
     if (!src) { const s1 = sp.dda != null ? st.find((/** @type {Pannello} */ q) => q.id === sp.dda) : null; /* the MS2 panel of a DDA trio follows its Full Scan: same colour, its link chip */ if (s1) { sp.el.dataset.pair = s1.el.dataset.pair ||= "1"; tag(sp, "link", s1.num, I18N.t("dda.link.aria", { n: s1.num }), s1); sp._mate = s1; } else if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "unlink", null, I18N.t("spec.follow.none.title"), null); return; }
@@ -68,12 +76,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
     /** @type {[Pannello, string, Pannello, string][]} */ ([[src, "link", sp, "panel.pair.to"], [sp, "link", src, "spec.follow.aria"]]).forEach(([a, arrow, b, key]) => {
       a.el.dataset.pair = String(c);
       tag(a, arrow, b.num, I18N.t(sp.uv ? (a === sp ? "spec.follow.uv.aria" : "panel.pair.to.uv") : key, { n: b.num }), b);
-      if (!(/** @type {Bag} */ (a.el))._pairBound) {
-        /** @type {Bag} */ (a.el)._pairBound = true;
-        const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
-        a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
-      }
+      pairHover(a);
       a._mate = b;
     });
     if (sp.uv && src.cur != null) cursorLine(src, false);  // Refresh the link label without broadcasting a stale RT while a different trace redraws.
@@ -150,7 +153,9 @@ function closePanel(/** @type {Pannello} */ p) {
   if (p._ac) p._ac.abort(0);  // every listener it put on document/window goes too
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
-  if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
+  if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); p.el.remove(); }
+  // nor may a closed panel lead to the ones closed before it (its chips, its mate, the last active panel of a tab): a long session would keep them all in a chain
+  p._mate = null; for (const t in E.activeBy) if (E.activeBy[t] === p) E.activeBy[t] = null;
   STATO.rimuovi(p, "close");
   if (E.active === p) setActive(null); // after the removal (PBAR.sync)
 }
@@ -170,7 +175,7 @@ function placesBack(l) {
   const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
   l.forEach(([id, y, riga, quota, rel]) => {
     const q = /** @type {any} */ (live(id)); if (!q) return;
-    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { if (!live(q[k])) q[k] = live(rel[i])?.id ?? null; });
+    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { q[k] = (live(q[k]) ?? live(rel[i]))?.id ?? null; });
   });
 }
 /** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
@@ -233,6 +238,7 @@ function cleanupOrphanPanels() {
   for (let iter = 0; iter < 5; iter++) {
     const /** @type {Pannello[]} */ toClose = [];
     for (const p of E.panels) {
+      if (p._pre) continue;      // the panels of a file being indexed wait for its first layout (tic-provvisorio.js)
       if (p.type === "spec") {
         const f = E.files[p.k];
         const linked = p.link ? E.panels.find((/** @type {Pannello} */ q) => q.id === p.link) : null;
@@ -256,7 +262,7 @@ function cleanupOrphanPanels() {
         if (!f || !f.vis || f.gone) {
           toClose.push(p);
         }
-      } else if ((p.type === "chrom" || p.type === "mrm" || p.type === "xic") && !p._pre) {      // _pre: the provisional TIC waits for its file's first layout (tic-provvisorio.js)
+      } else if ((p.type === "chrom" || p.type === "mrm" || p.type === "xic")) {
         const tab = p.tab || E.tab;
         const fs = ms2PairFiles(p) || (tab && tab !== E.tab ? tabFiles(tab) : shownFor(p)).filter((/** @type {MzFile} */ f) => f.vis && !f.gone);
         if (fs.length === 0 && !ms2Rehome(p)) {
@@ -293,7 +299,7 @@ function addPanel(type, o, after) {
   if (type === "chrom") Object.assign(p, { prec: o.prec ?? null, ks: o.ks ?? null, ptol: o.ptol ?? null, kind: o.kind || "tic", sel: null, cur: null, smooth: o.smooth ?? false, zoom: o.zoom || null, title: ptNorm(o.title) || PT.chrom });
   if (type === "spec") Object.assign(p, { k: o.k ?? 0, all: !!o.all, r0: o.r0 ?? null, r1: o.r1 ?? null, level: o.level ?? lv0, prec: o.prec ?? null, zoom: o.zoom || null, title: ptNorm(o.title) || PT.spec });
   if (type === "xic") Object.assign(p, { traces: o.traces || [], tol: o.tol ?? TOL0, smooth: o.smooth ?? false, sel: null, cur: null, zoom: o.zoom || null, title: ptNorm(o.title) || PT.xic });
-  if (type === "mrm") Object.assign(p, { tr: o.tr ?? "", smooth: false, sel: null, cur: null, zoom: o.zoom || null, title: ptNorm(o.title) || (window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm), area: o.area ?? true, _trs: [] });
+  if (type === "mrm") Object.assign(p, { tr: o.tr ?? "", smooth: o.smooth ?? false, sel: null, cur: null, zoom: o.zoom || null, title: ptNorm(o.title) || (window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm), area: o.area ?? true, _trs: [] });
   if (type === "map") Object.assign(p, { k: o.k ?? 0, scale: o.scale || "lin", gamma: o.gamma, ref: o.ref ?? "", norm: o.norm || "abs", corr: o.corr, bgr: o.bgr || null, zoom: o.zoom || null, zoomY: o.zoomY || null, sel: null, cur: null, title: ptNorm(o.title) || PT.map });
   if (type !== "map") p.zoomY = Array.isArray(o.zoomY) && o.zoomY.length === 2 ? o.zoomY : null;   // y zoom of the plot (an old notebook's "yz" is simply ignored)
   if (type !== "spec" && type !== "map") Object.assign(p, { mode: o.mode || "ovl", log: !!o.log, hid: o.hid || {} });
@@ -315,7 +321,6 @@ function addPanel(type, o, after) {
   const el = document.createElement("div");
   el.className = "card pnl " + type;
   el.innerHTML = `<div class="hd"><span class="pnum pn" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" tabindex="-1" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
-  if (type === "spec" && o.cv instanceof HTMLCanvasElement) el.querySelector("canvas")?.replaceWith(o.cv);
   p._ac = new AbortController();
   p.el = el; p.vl = el.querySelector(".vl"); p.cl = el.querySelector(".cl"); p.ch = el.querySelector(".clh"); p.tip = el.querySelector(".tip"); p.cv = el.querySelector("canvas"); p.rd = el.querySelector(".rd"); p.leg = el.querySelector(".leg"); p.leg2 = el.querySelector(".leg2"); p.corrbar = el.querySelector(".corrbar");
   AZIONI.bar({ view: type, p }, /** @type {HTMLElement} */ (el.querySelector(".tbs")));
@@ -343,7 +348,7 @@ function addPanel(type, o, after) {
     if (skip > 0) { skip--; return; }
     if (!el.classList.contains("max") && el.offsetWidth > 60) { p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) { if (p._hw != null && Math.abs(Q("#dpanels").clientWidth - p._hw) > 1) fitWidth(); else p.full = false; } if (p.full) relayout(); fitHost(); uiSave(); }
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => drawSized(p));
-    if (p._fitW !== el.offsetWidth) { p._fitW = el.offsetWidth; fitHdNow(p); }  // both observers fire: one fit per width
+    if (p._fitW !== el.offsetWidth) { p._fitW = el.offsetWidth; hideHover(p); fitHdNow(p); }  // both observers fire: one fit per width; the hover line and box stand at a place of the old width
   };
   const offA = FRAME.ro(el, onSize), offB = FRAME.ro(p.cv, onSize); p._ro = () => { offA(); offB(); };   // the canvas too: it shrinks when the legend or the controls wrap
   // full screen of THIS panel (any panel, also the ones added later): the button, Esc, and the graph is redrawn at the new size on the way in and out
@@ -521,7 +526,7 @@ function afterDraw(/** @type {Pannello} */ p) {
   const zb = zoomBar(p);
   if (!(p._a && (p.zoom || p.zoomY)) || p._exp) { zb.hidden = true; return; }
   const a = p._a, g = p.cv.getContext("2d"), bw = 90, x = a.W - M.r - bw, y = 3, f0 = a.full[0], f1 = a.full[1], u = p.type === "spec" ? "m/z" : "RT";
-  const txt = `${u} ${a.x0.toFixed(p.type === "spec" ? 1 : 2)}-${a.x1.toFixed(p.type === "spec" ? 1 : 2)}` + (p.type === "spec" ? "" : " min") + (a.map && p.zoomY ? ` · m/z ${a.y0.toFixed(0)}-${a.y1.toFixed(0)}` : "");
+  const txt = `${u} ${a.x0.toFixed(p.type === "spec" ? 1 : 2)}-${a.x1.toFixed(p.type === "spec" ? 1 : 2)}` + (p.type === "spec" ? "" : " min") + (a.map && p.zoomY ? ` · ${a.pda ? "λ" : "m/z"} ${a.y0.toFixed(0)}-${a.y1.toFixed(0)}${a.pda ? " nm" : ""}` : "");
   // the range in words is for screen readers and hover only: on screen the x axis already says it
   const lbl = I18N.t("ctl.zoomed", { range: txt });
   zb.hidden = false; zb.title = lbl; zb.setAttribute("aria-label", lbl);
@@ -606,12 +611,11 @@ function corrInfoWire(/** @type {Pannello} */ p, /** @type {HTMLElement} */ b) {
     m.style.top = Math.round(br.bottom - pr.top + 4) + "px"; m.style.left = hm ? "8px" : Math.max(8, Math.min(Math.round(br.left - pr.left), pr.width - m.offsetWidth - 8)) + "px";
     (m.querySelector("button,input,select") || m).focus();
   };
-  if (p._cinfoOff) p._cinfoOff();
-  const ac = new AbortController(); p._cinfoOff = () => ac.abort(0);  // no stack: an abort() DOMException kept old headers
-  const sig = { signal: AbortSignal.any([ac.signal, p._ac.signal]) };
+  if (p._cinfoMo) return;      // once for each panel: the button is new at each redraw of the header, the box is not. Not a signal joined from two: WebKit then keeps the closed panel for good (compat-safari.md)
+  const sig = { signal: p._ac.signal };
   document.addEventListener("pointerdown", e => { const t = /** @type {HTMLElement} */ (e.target); if (!m.hidden && p.el.isConnected && !t.closest(".corrbar,#subpop,#ctx") && !t.closest('[data-o="cinfo"]')) shut(false); }, { capture: true, ...sig });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden && p.el.isConnected && !document.querySelector("#subpop:not([hidden])")) { e.stopPropagation(); shut(true); } }, { capture: true, ...sig });
-  if (!p._cinfoMo) { p._cinfoMo = new MutationObserver(() => corrInfoSync(p)); p._cinfoMo.observe(m, { childList: true, subtree: true }); }
+  p._cinfoMo = new MutationObserver(() => corrInfoSync(p)); p._cinfoMo.observe(m, { childList: true, subtree: true });
 }
 /** MS2 scans of file x whose precursor is v (the 0.6 Da window of the unit-resolution experiments). */
 const ms2Scans = (/** @type {MzFile} */ x, /** @type {number} */ v) => (x.ms2_exps || []).filter((/** @type {Bag} */ e) => e.prec != null && Math.abs(e.prec - v) < 0.6).reduce((/** @type {number} */ t, /** @type {Bag} */ e) => t + e.n, 0);
@@ -689,7 +693,7 @@ function ctl(/** @type {Pannello} */ p) {
   const num = (/** @type {number | string} */ k, /** @type {number | string} */ v, /** @type {number | string} */ lo, /** @type {number | string} */ hi, /** @type {number | string} */ st, vu = false) => `<input data-o="${k}" class="mzf" data-num="${lo}:${hi}${vu ? " v" : ""}" value="${v ?? ""}" style="width:5em">`;
   const lrExtra = window.BANCO && BANCO.on() ? "" :
     (p.overlay === "grad" ? `<label class="muted" title="${I18N.t("disp.gdelay.title")}">${I18N.t("disp.gdelay", { input: num("gdelay", p.gdelay || 0, 0, 10, 0.1) })}</label>` : "") +
-    (p.kind === "pda" && window.DISP && DISP.pdaHere(p) ? `<label class="muted" title="${I18N.t("disp.pdaDelay.title")}">${I18N.t("disp.pdaDelay", { input: num("pdadelay", DISP.pdaDelayValue(p), -2, 2, 0.01, true) })}</label>${chk("pdaAlign", I18N.t("disp.pdaAlign"), false, "", I18N.t("disp.pdaAlign.title"))}` : "");
+    (window.DISP && DISP.pdaHere(p) ? `<label class="muted" title="${I18N.t("disp.pdaDelay.title")}">${I18N.t("disp.pdaDelay", { input: num("pdadelay", DISP.pdaDelayValue(p), -2, 2, 0.01, true) })}</label>${chk("pdaAlign", I18N.t("disp.pdaAlign"), false, "", I18N.t("disp.pdaAlign.title"))}` : "");
   const T = p.tab || E.tab, TF = tabFiles(T), sfl = scanFiles(TF), mlo = minOf(sfl.map((/** @type {MzFile} */ x) => x.mz_min ?? Infinity)), mhi = maxOf(sfl.map((/** @type {MzFile} */ x) => x.mz_max ?? -Infinity));
   const mzbar = `<label class="muted" title="${I18N.t("ctl.mz.title")}"><i>m/z</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz0 != null ? fmz(p.mz0) : ""}" placeholder="${isFinite(mlo) ? mlo.toFixed(mzd(p)) : ""}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz1 != null ? fmz(p.mz1) : ""}" placeholder="${isFinite(mhi) ? mhi.toFixed(mzd(p)) : ""}"></label>`;
   const rtbar = p.type === "map" ? "" : `<label class="muted" title="${I18N.t("ctl.rt.title")}"><i>RT</i> ${I18N.t("ctl.range.from")} <input data-o="rt0" class="mzf" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[0]) : ""}" placeholder="${I18N.t("ctl.rt.min")}"> ${I18N.t("ctl.range.to")} <input data-o="rt1" class="mzf" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[1]) : ""}" placeholder="${I18N.t("ctl.rt.max")}"> min</label>`;
@@ -713,7 +717,7 @@ function ctl(/** @type {Pannello} */ p) {
   const kindSel = ms2c && uvAny ? CANALI.html(p, { ...uvCx, ms2: true }) : ms2c ? `<select disabled title="${NOMS2}"><option>${I18N.t("ctl.ms2scans")}</option></select>` : null;
   const trSel = ms2c && (p._trs || []).length ? `<select data-o="tr" title="${I18N.t("ctl.ms2tr.title")}" aria-label="${I18N.t("ctl.ms2tr.title")}"><option value="" ${!p.tr ? "selected" : ""}>${I18N.t("ctl.ms2tr.none")}</option><option value="__all" ${p.tr === "__all" ? "selected" : ""}>${I18N.t("ctl.ms2tr.all")}</option>${ms2trOptions(p)}</select>${SIMUI.ms2Key(p, MS2TR_MAX)}` : "";
   const canBtn = p.type === "chrom" ? "" : window.CANALI?.html(p, mrmP && uvAny ? uvCx : undefined) ?? "";
-  if (p.type === "chrom") c.innerHTML = `${kindSel || `${CANALI.html(p, { hasScan, hasPda, an: anKinds, reg: !!(window.REGISTRO && REGISTRO.has(TF)), events: window.REGISTRO ? REGISTRO.eventCount(TF) : 0, regTemps: window.REGISTRO && REGISTRO.has(TF) ? REGISTRO.temps(TF) : [] })}${p.kind === "reg" && window.REGISTRO ? REGISTRO.picker(p, TF) : ""}`}${trSel}${view}${corr}<span class="ibkslot"></span>${parBox(`${p.kind === "pda" ? wl : isAnalog(p.kind) ? "" : precSel + (hasScan ? mzbar : "")}${rtbar}${p.type === "chrom" && p.tab === "full" && E.files.some((/** @type {MzFile} */ x) => x.ms2_events) ? chk("ms2tri", I18N.t("ctl.ms2tri"), false, "", I18N.t("ctl.ms2tri.title")) : ""}`)}`;
+  if (p.type === "chrom") c.innerHTML = `${kindSel || `${CANALI.html(p, { hasScan, hasPda, an: anKinds, reg: !!(window.REGISTRO && REGISTRO.has(TF)), events: window.REGISTRO ? REGISTRO.eventCount(TF) : 0, regTemps: window.REGISTRO && REGISTRO.has(TF) ? REGISTRO.temps(TF) : [] })}${p.kind === "reg" && window.REGISTRO ? REGISTRO.picker(p, TF) : ""}`}${trSel}${view}${corr}<span class="ibkslot"></span>${parBox(`${p.kind === "pda" ? wl : isAnalog(p.kind) ? "" : precSel + (hasScan ? mzbar : "")}${rtbar}${p.type === "chrom" && p.tab === "full" && E.files.some((/** @type {MzFile} */ x) => x.ms2_events) ? chk("ms2tri", I18N.t("ctl.ms2tri"), false, "", I18N.t("ctl.ms2tri.title")) : ""}${lrExtra}`)}`;
   if (p.type === "xic") {
     p._xt = Math.min(p._xt || 0, Math.max(0, p.traces.length - 1));
     const xt = p.traces[p._xt], xw1 = xt ? (xt.w ?? p.tol) : 0;
@@ -836,11 +840,15 @@ const xicTraceFor = (/** @type {number} */ mz, /** @type {Pannello | null | unde
 // over: a trace already made by the caller (button «XIC» of the spectrum, xic-spettro.js), else the default one
 /** @param {number} mz @param {Pannello | null} [after] @param {Pannello | null} [panel] @param {Bag} [over] */
 function xicDirect(mz, after, panel, over) {
+  if (!over && after && after.type === "spec" && after.level > 1 && window.XICBTN) {      // a fragment: its trace is in the scans of its precursor
+    if (!panel && XICBTN.fragPeak(after, mz)) return null;
+    if (panel) over = XICBTN.fragOne(after, mz) || undefined;
+  }
   XIC_LAST = { mz };
   const tr = over || xicTraceFor(mz, panel);
   if (!(panel && E.panels.includes(panel))) window.XICBTN?.prefetch(tr);
-  if (panel && E.panels.includes(panel)) { COMMANDS.run("xic.traces", panel, () => panel.traces.push(tr)); ctl(panel); draw(panel); reveal(panel); return panel; }
-  const np = openWithUndo(addPanel("xic", { traces: [tr] }));
+  if (panel && E.panels.includes(panel)) { COMMANDS.run("xic.traces", panel, () => panel.traces.push(...[].concat(tr))); ctl(panel); draw(panel); reveal(panel); return panel; }
+  const np = openWithUndo(addPanel("xic", { traces: [].concat(tr) }));
   if (after && E.panels.includes(after)) {
     np.el.classList.add("drag"); np.y = after.y + after.h; np.el.style.top = np.y + "px"; void np.el.offsetHeight; np.el.classList.remove("drag");
     stackAfter(np, after); relayout(); fitHost();

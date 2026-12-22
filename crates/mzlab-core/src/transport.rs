@@ -9,13 +9,13 @@
 //! Scan: `u8 level, i8 polarity, u8 flags (1 profile, 2 intensities are f64, 4 has a precursor), u8 0, u32 points, f64 rt, f64 precursor`, then `f64 mz[points]` and
 //! the intensities (`f32[points]`, or `f64[points]` with flag 2: the file holds 64-bit ones). The id and the filter are not sent: the engine has them in the index.
 //!
-//! Extras of a scan (`extra.rs`, since version 3; the product window joined it in 4, the combination of scans in 5): what the mzML says of it besides its points, asked apart (`scan_extra`).
+//! Extras of a scan (`extra.rs`, since version 3; the product window joined it in 4, the combination of scans in 5, the fill time of a trap in 6): what the mzML says of it besides its points, asked apart (`scan_extra`).
 use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
 use crate::readers::{Position, ScanEntry};
 
 /// Version of this format; the module answers it (`protocollo()`) and the first word of an index repeats it.
-pub const PROTOCOLLO: u32 = 5;
+pub const PROTOCOLLO: u32 = 6;
 
 mod extra;
 pub use extra::{decode_extra, encode_extra};
@@ -50,14 +50,14 @@ fn column(o: &mut Vec<u8>, v: impl Iterator<Item = f64>) {
 /// The index of a sample as a block of bytes.
 pub fn encode_index(v: &[ScanEntry]) -> Vec<u8> {
     let mut filters: Vec<&str> = Vec::new();
-    let mut of_filter: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
+    let mut of_filter: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     let mut which: Vec<u32> = Vec::with_capacity(v.len());
     for r in v {
         let k = *of_filter.entry(r.filtro.as_str()).or_insert_with(|| {
             filters.push(r.filtro.as_str());
-            u32_di(filters.len() - 1)
+            filters.len() - 1
         });
-        which.push(k);
+        which.push(u32_di(k));
     }
     let filter_bytes: usize = filters.iter().map(|f| f.len()).sum();
     let id_bytes: usize = v.iter().map(|r| r.id.len()).sum();

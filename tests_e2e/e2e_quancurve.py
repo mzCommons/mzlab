@@ -24,7 +24,7 @@ for route in ("rotte", "flowcal"):
     if route not in routes or not all((modules.parent / routes[route][k]).is_file() for k in ("js", "wasm")):
         print("  ", ("site", f"FAIL missing {route} module: run python tools/prepara_sito.py")); sys.exit(1)
 D = HERE / "shots" / "quancurve_tmp"; D.mkdir(parents=True, exist_ok=True)      # synthetic full scans (no laboratory data in this repository)
-NAMES = ["cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
+NAMES = ["-cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
 for i, n in enumerate(NAMES):
     ds.full_scan(D / n, 40 * i, np.random.default_rng(60 + i))
 SHOT = os.environ.get("MZLAB_SHOT_DIR", "")
@@ -75,12 +75,41 @@ try:
                 responses: MANTR.csv(), standards: JSON.stringify(SAMPLES_DOC.doc(E.files))})}); const j = JSON.parse(await r.text());
                 const rows = j.concentrations.trim().split('\\n').map(l => l.split(',')), h = rows[0];
                 const u = rows.find(x => x[h.indexOf('sample')] === 'unknown_1'); return { conc: +u[h.indexOf('concentration')], r2: JSON.parse(j.calibration).curves[0].r2 }; })()"""))
+            # the engine's CSV guards a name that starts like a formula with a `'`: the page shows the name of the file
+            names = pg.locator("#qcal-dlg .qcal-tab .qcal-go").all_inner_texts()
+            assert "-cal_a" in names and "'-cal_a" not in names, names
+            roles = pg.evaluate("MANINT.rows(MANTR.csv()).slice(1).map(r => r.join())")
+            assert any("-cal_a" in r for r in roles) and not any("'-cal_a" in r for r in roles), roles
             got = float(row[4])
             assert abs(got - want["conc"]) <= abs(want["conc"]) * 1e-3 + 1e-9, (row, want)
             assert "R²" in pg.locator("#qcal-dlg .qcal-cap").first.inner_text()
             if SHOT:
                 pg.screenshot(path=os.path.join(SHOT, "quancurve.png"), full_page=False)
         step("the dialog shows the line and the sample's amount of the engine", dialog)
+        def excel():
+            sheets = pg.evaluate("""() => { const save = window.dlx; let out; window.dlx = (_name, sheets) => { out = sheets; };
+                try { document.querySelector('#qcal-dlg [data-qcal-xlsx]').click(); } finally { window.dlx = save; } return out; }""")
+            results, curves = sheets[0], sheets[1]
+            assert "-cal_a" in [row[results["head"].index("sample")] for row in results["rows"]], results["rows"]
+            line = dict(zip(curves["head"], curves["rows"][0]))
+            assert len(curves["head"]) == len(curves["rows"][0]) and (line["model"], line["weight"], line["through_zero"]) == ("linear", "1/x", "false"), line
+            # ICH: 3.3 and 10 times s(y/x) over the slope
+            for k, f in (("lod_ich", 3.3), ("loq_ich", 10.0)):
+                assert abs(line[k] - f * line["s_yx"] / abs(line["b"])) <= 1e-9 * line[k], (k, line)
+        step("the Excel file has the names of the files and the limits of the line", excel)
+        def dilution():
+            pg.keyboard.press("Escape")
+            pg.wait_for_function("!document.querySelector('#qcal-dlg[open]')")
+            # the «Dilution factor» column of the sample table (columns-samples.js) keeps its values here, under the name of the file
+            pg.evaluate("(NB.sampleEx = NB.sampleEx || {})['unknown_1.mzML'] = { dil: 4 }")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+            cell = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="unknown_1").first.locator("td").nth(4).inner_text()
+            assert "×4" in cell, cell
+            assert abs(float(cell.split()[0]) - 4 * want["conc"]) <= 4 * abs(want["conc"]) * 1e-3 + 1e-9, (cell, want)
+            others = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="cal_b").first.locator("td").nth(4).inner_text()
+            assert "×" not in others, others
+        step("the dilution factor of the sample table multiplies the amount and is shown", dilution)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
@@ -90,6 +119,30 @@ try:
                 const b = p.getBoundingClientRect(); return b.width >= 24 && b.height >= 24;
             })""")
         step("a quadratic model retains focus and the points have accessible targets", model)
+        def kept():
+            def shown():
+                pg.locator("#manint [data-qcal]").click(timeout=60000)
+                pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+                return pg.evaluate("""() => { const d = document.querySelector('#qcal-dlg'), v = k => d.querySelector(`[data-k=${k}]`);
+                    return [v('model').value, v('weight').value, v('signal').value, d.querySelector('[data-use="cal_b"]').checked, v('istd').selectedOptions[0].textContent]; }""")
+            def ask(sel, value):
+                pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+                pg.select_option(sel, value); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            ask("#qcal-dlg [data-k=model]", "linear"); ask("#qcal-dlg [data-k=weight]", "1"); ask("#qcal-dlg [data-k=signal]", "height")
+            pg.fill("#qcal-dlg [data-k=why]", "bad vial"); pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+            pg.locator("#qcal-dlg [data-use='cal_b']").click(); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            pg.keyboard.press("Escape"); before = pg.evaluate("MANTR.csv()")
+            pg.evaluate(f"(() => {{ const p = {XP}; pushIh(p); p.ints[3].b += 0.1; draw(p); uiSave(); }})()")
+            pg.wait_for_function("old => MANTR.csv() && MANTR.csv() !== old", arg=before, timeout=60000)
+            want = ["linear", "1", "height", False, "None"]
+            now = shown(); assert now == want, ("a corrected peak keeps the choices", now)
+            pg.keyboard.press("Escape")
+            # an internal standard with no peak now: named as not used, never replaced by "None" in silence
+            pg.evaluate("NB.qcal = { ...NB.qcal, istd: 'gone' }; uiSave(true); nbSave(true)"); pg.evaluate("nbFlight"); pg.reload()
+            pg.wait_for_function("window.MANTR && MANTR.csv() && document.querySelector('#manint [data-qcal]:not([disabled])')", timeout=120000)
+            now = shown(); assert now[:4] == want[:4] and now[4].startswith("gone (not in the table"), ("a reload keeps the choices", now)
+            ask("#qcal-dlg [data-k=istd]", ""); assert pg.evaluate("NB.qcal.istd") == ""
+        step("model, weight, signal and exclusions outlive a corrected peak and a reload", kept)
         def go():
             pg.locator("#qcal-dlg .qcal-go", has_text="unknown_1").first.click()
             pg.wait_for_function("!document.querySelector('#qcal-dlg[open]') && E.files[E.cur] && E.files[E.cur].file === 'unknown_1.mzML'", timeout=30000)

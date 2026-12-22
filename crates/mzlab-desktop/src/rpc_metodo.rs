@@ -24,6 +24,13 @@ fn base(name: &str) -> &str {
     name.split('#').next().unwrap_or(name)
 }
 
+/// The method of a `.wiff` kept for an mzML made from it: shown only while that file still names this `.wiff` and sample, since another file can take its name.
+pub(crate) struct WiffDoc {
+    sha: String,
+    sample: u32,
+    doc: String,
+}
+
 impl State {
     pub(crate) fn op_metodo(&self, eng: &mut Eng, op: &str, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -74,8 +81,9 @@ impl State {
         let mut source = if emb.is_empty() { "none" } else { "mzml" };
         if doc.is_empty()
             && let Some(w) = eng.wiff_docs.get(file)
+            && self.made_from(file, &w.sha) == Some(w.sample)
         {
-            doc = w.clone();
+            doc = w.doc.clone();
             source = "wiff";
         }
         if doc.is_empty() {
@@ -100,27 +108,12 @@ impl State {
         ))
     }
 
-    /// `method/1` of the `.dam` preselected for the item (`""` when no method is loaded).
+    /// `method/1` of the loaded method preselected for the item (`""` when no method is loaded).
     fn dam_metodo(&self, eng: &mut Eng, slot: u32, file: &str, item: &str) -> Result<String> {
         let (rd, size) = self.src_named(&mut eng.nat, slot, file)?;
         let mut m = Mzml::new(rd, size);
         let data = mzlab_core::itemroutes::item_method(&eng.idx[&slot].idx, &mut m, item)?;
-        let labs = Self::labs_of(eng);
-        let Some(i) = labmethods::pick(&data, &labs, item)? else {
-            return Ok(String::new());
-        };
-        let Some(Ok(lab)) = labs.get(i).map(|l| &l.res) else {
-            return Ok(String::new());
-        };
-        let src = Source {
-            format: "sciex-dam",
-            files: vec![SrcFile {
-                name: labs[i].name.clone(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        Ok(method::from_dam(lab, &src))
+        labmethods::document(&data, &Self::labs_of(eng), item)
     }
 
     /// True when the samples of the `.wiff` picked as `fid` carry `Wiff2SampleInfo`: its spectra are in the encrypted `.wiff2`.
@@ -130,6 +123,18 @@ impl State {
         mzlab_core::idxread::ReadAt::read_at(&mut w, 0, &mut b)?;
         Ok(Ole::open(b, name, &Limits::held())
             .is_ok_and(|ole| mzlab_core::wiff::listing::spectra_in_wiff2(&ole)))
+    }
+
+    /// The sample of the `.wiff` with SHA-1 `sha` that the mzML `name` says it was made from (`None`: it names another file, or no sample).
+    fn made_from(&self, name: &str, sha: &str) -> Option<u32> {
+        let (mut r, size) = self.mzml_named(name).ok()?;
+        let mut head = vec![0u8; (size as usize).min(HEAD)];
+        mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).ok()?;
+        let t = String::from_utf8_lossy(&head);
+        if !method::source_sha1s(&t).iter().any(|(_, h)| h == sha) {
+            return None;
+        }
+        method::sample_of_id(&t[t.find("sample=")?..])
     }
 
     /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}], needs2}`; `needs2` (read only when nothing matched) is true when the spectra are in the `.wiff2`.
@@ -155,23 +160,9 @@ impl State {
             .map(|x| x.0)
             .filter(|n| n.to_ascii_lowercase().ends_with(".mzml") && !n.ends_with(".part"))
             .collect();
-        let mut docs: HashMap<String, String> = HashMap::new();
+        let mut docs: HashMap<String, WiffDoc> = HashMap::new();
         for name in files {
-            let Ok((mut r, size)) = self.mzml_named(&name) else {
-                continue;
-            };
-            let mut head = vec![0u8; (size as usize).min(HEAD)];
-            if mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).is_err() {
-                continue;
-            }
-            let t = String::from_utf8_lossy(&head);
-            if !method::source_sha1s(&t).iter().any(|(_, h)| *h == sha) {
-                continue;
-            }
-            let Some(sample) = t
-                .find("sample=")
-                .and_then(|q| method::sample_of_id(&t[q..]))
-            else {
+            let Some(sample) = self.made_from(&name, &sha) else {
                 continue;
             };
             if data.is_none() {
@@ -196,7 +187,11 @@ impl State {
             };
             docs.insert(
                 name.clone(),
-                mzlab_core::method_wiff::from_wiff(&ole, sample, &src),
+                WiffDoc {
+                    sha: sha.clone(),
+                    sample,
+                    doc: mzlab_core::method_wiff::from_wiff(&ole, sample, &src),
+                },
             );
             found.push((name, sample));
         }

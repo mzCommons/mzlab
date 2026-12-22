@@ -147,6 +147,13 @@ impl Scan {
         (self.shift > 0.0).then(|| (f64::from(self.shift) * 1e4).round() / 1e4)
     }
 
+    /// The isolation window when it is a DIA one (at least `acquisition::DIA_WIDTH` wide: SWATH, SONAR, MSe): every ion in it was fragmented, and its
+    /// centre, which such a file gives as the precursor, is no ion. No neutral loss is counted from it.
+    pub fn wide_window(&self) -> Option<(f64, f64)> {
+        self.iso
+            .filter(|(a, b)| crate::acquisition::dia_wide(b - a))
+    }
+
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.
     pub fn number(&self, index: usize) -> i64 {
         scan_number(&self.native, index)
@@ -260,9 +267,9 @@ fn read_span<R: ReadAt>(r: &mut R, off: u64, len: u64) -> Result<Vec<u8>> {
 /// the scan table again (`Index::over`).
 #[derive(PartialEq, Eq)]
 pub struct Head {
-    h: [u8; HEADER],
+    pub(crate) h: [u8; HEADER],
     size: u64,
-    meta: Vec<u8>,
+    pub(crate) meta: Vec<u8>,
     pub(crate) rows: Option<Vec<u8>>,
 }
 

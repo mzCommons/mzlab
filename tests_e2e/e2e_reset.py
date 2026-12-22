@@ -17,7 +17,7 @@ SEED = """async () => {
   const root = await navigator.storage.getDirectory();
   for (const n of ['mzlab', 'invented-by-another-part', 'librerie']) { const d = await root.getDirectoryHandle(n, { create: true }); const f = await d.getFileHandle('x.bin', { create: true }); const w = await f.createWritable(); await w.write(new Uint8Array([1, 2, 3])); await w.close(); }
   for (const n of ['mzlab-libs', 'mzlab-libdir', 'invented-db']) await new Promise(res => { const q = indexedDB.open(n, 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => { q.result.close(); res(); }; q.onerror = res; });
-  for (const n of ['mzlab-big-x', 'mzlab-app-x', 'other-cache']) await (await caches.open(n)).put('/a', new Response('1'));
+  for (const n of ['mzlab-big-x', 'mzlab-app-x', 'mzlab-opz', 'other-cache']) await (await caches.open(n)).put('/a', new Response('1'));
   localStorage.setItem('mzlab.map', '{"pal":"cividis"}'); localStorage.setItem('mzlab.invented', '1');
 }"""
 STATE = """async () => ({
@@ -95,8 +95,10 @@ try:
             assert s["files"] == 0 and not s["sess"], s
             assert [n for n in s["opfs"] if n != "mzlab"] == [] and s["mzlab"] == [], (s["opfs"], s["mzlab"])       # the engine may create its folder again, empty, at start
             assert set(s["idb"]) <= {"mzlab_lab", "qqq_lab"}, s["idb"]
-            # the fresh page may fill its own caches again (the app, and the idle prefetch of OpenChemLib in the big cache): the seeded ones are gone
-            assert all(c.startswith("mzlab-app") or c.startswith("mzlab-big-") and c != "mzlab-big-x" for c in s["caches"]), s["caches"]
+            # the fresh page may fill its own caches again (the app, its optional files, and the idle prefetch of OpenChemLib in the big cache): the seeded ones are gone
+            assert all(c.startswith("mzlab-app") or c == "mzlab-opz" or c.startswith("mzlab-big-") and c != "mzlab-big-x" for c in s["caches"]), s["caches"]
+            # the cache of the optional files keeps its name, so what tells the old one from the new one is the seeded entry (a slow machine has filled it again by now)
+            assert not pg.evaluate("caches.has('mzlab-opz').then(h => h && caches.open('mzlab-opz').then(c => c.match('/a')).then(m => !!m))"), "the optional cache was not emptied"
             assert "mzlab.invented" not in s["ls"] and "mzlab.map" not in s["ls"], s["ls"]
         step("Header «New session» → Full reset: dialog, then nothing left (OPFS, IndexedDB, caches, preferences)", full_cmd)
         def isolated_after():
@@ -151,6 +153,9 @@ try:
             assert pg.evaluate("document.activeElement && document.activeElement.id") == "newrun", "focus returns to the opener"
             pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
             s = pg.evaluate(STATE); assert s["files"] >= 2 and not pg.locator("#resetdlg").count(), "Esc = close"
+            # Safari gives no focus to a clicked button: the same here, in every browser
+            pg.evaluate("() => { document.querySelector('#newrun').addEventListener('mousedown', e => e.preventDefault()); const o = [...document.querySelectorAll('header button')].find(b => b.id !== 'newrun' && b.offsetWidth); o.focus(); o.blur(); const hid = document.createElement('div'); hid.hidden = true; hid.id = 'hid'; hid.innerHTML = '<dialog open></dialog>'; document.body.append(hid); }")      # a dialog left open in a hidden section does not count
+            pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.keyboard.press("Escape"); wait_for_js(pg, "document.activeElement && document.activeElement.id === 'newrun'"); pg.evaluate("document.querySelector('#hid').remove()")
         step("Cancel changes nothing", cancel)
         def remove_one():
             load_files(); pg.evaluate("redrawAll()"); pg.wait_for_timeout(1500)

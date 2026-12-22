@@ -72,6 +72,7 @@ mod natives_slots;
 mod natives_tests;
 pub mod normative;
 pub mod opening;
+pub mod panic_exit;
 pub mod portable;
 pub mod protocol;
 mod ram;
@@ -80,6 +81,7 @@ pub mod recent;
 mod recent_tests;
 pub mod release;
 pub mod rpc;
+mod rpc_functions;
 #[cfg(test)]
 mod rpc_idx_tests;
 mod rpc_lr;

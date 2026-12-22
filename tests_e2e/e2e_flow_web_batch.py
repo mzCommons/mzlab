@@ -41,12 +41,13 @@ def same(got, want):
     at = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
     assert got == want, ("first difference at", at, len(got), len(want), got[max(0, at - 120):at + 120], want[max(0, at - 120):at + 120])
 
-# what a batch answers, with the events of its steps
+# what a batch answers, with the events of its steps; `how` is `retry`, a molecule of the TP option or nothing
 START = """async ([names, how]) => {
   const B = FLOW.batch, ev = [];
   try {
     const o = { onEvent: e => ev.push([e.group, e.passo, e.stato, e.parte, e.modo]) };
-    const r = how === 'retry' ? await B.retry(o) : await B.start(await B.fromData(names), o);
+    const tp = how && how !== 'retry' ? { tp: { query: how, candidates: [], adduct: '', max: 0, confirmed: false } } : {};
+    const r = how === 'retry' ? await B.retry(o) : await B.start({ ...await B.fromData(names), ...tp }, o);
     return { json: r.json, doc: r.doc, ev, files: Object.fromEntries(r.groups.flatMap(g => g.files.map(f => [f.name, f.text]))), running: B.running() };
   } catch (e) { return { err: { key: e.key, params: e.params, msg: String(e && e.stack || e) }, ev }; }
 }"""
@@ -149,6 +150,34 @@ try:
             (g,) = r["doc"]["groups"]; assert g["preset"] == "hrms" and g["state"] == "complete", g
             same(r["json"], native("hr", q.evaluate(ROOM), HR)); same(r["files"]["csv.csv"], next((tmp / "hr").glob("*/run/csv.csv")).read_text())
         step("high-resolution files get the high-resolution preset and the bytes of the native batch", resolution)
+
+        def products():
+            """The molecule is a formula that fits a row of the table: found here, so no identity of an example file is written in the repository."""
+            q = opened(HR); room = q.evaluate(ROOM)
+            formula = q.evaluate("""async names => {
+              const a = await import(new URL('molecules-archive.js', QTOOLS.ctx.base).href), r = await FLOW.batch.start(await FLOW.batch.fromData(names));
+              const [head, ...rows] = r.groups[0].files.find(f => f.name === 'csv.csv').text.trim().split('\\n').map(l => l.split(',')), at = head.findIndex(h => /^"?mz"?$/.test(h.trim()));
+              for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
+              return null; }""", HR)
+            assert formula, "a row of the table that a formula fits"
+            r = q.evaluate("""async ([names, query]) => { const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(names), tp: { query, candidates: [] } });
+              const path = 'mzlab/flow/batch/' + r.doc.groups[0].run + '/tpl.mzfeat', p = await FLOW.runners.web.kit.getPool();
+              return { json: r.json, doc: r.doc, table: await p.fs.exists(path) ? Array.from(await p.fs.read(path)) : null }; }""", [HR, formula])
+            (g,) = r["doc"]["groups"]; assert g["state"] == "complete" and g["tp"]["status"] == "planned" and r["table"], (g, bool(r["table"]))
+            same(r["json"], native("tp", room, HR, "--tp", formula))
+            (tmp / "page.mzfeat").write_bytes(bytes(r["table"]))
+            rows = [subprocess.run([*cli_command(), "table", "attrib", str(f), "--json"], cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout for f in (tmp / "page.mzfeat", tmp / "tp" / g["run"] / "tpl.mzfeat")]
+            same(*[json.dumps([[x["row_uid"], x["tp"]] for x in json.loads(t)["rows"]]) for t in rows])
+            assert '"parent"' in rows[0]
+        step("with a molecule the batch keeps the table of tp.link: the rows and the roles of the native batch", products)
+
+        def absent():
+            q = opened(HR); r = q.evaluate(START, [HR, "C10H12N2O2"]); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
+            (g,) = r["doc"]["groups"]; p = g.get("problem") or {}
+            assert g["state"] == "partial" and p.get("error_key") == "err.flow.link.parent" and (p.get("params") or {}).get("mz"), g
+            same(r["json"], native("absent", q.evaluate(ROOM), HR, "--tp", "C10H12N2O2", low=True))
+            same(r["files"]["csv.csv"], next((tmp / "absent").glob("*/run/csv.csv")).read_text())
+        step("a molecule absent from the files: the group is partial with its table, the bytes of the native batch", absent)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

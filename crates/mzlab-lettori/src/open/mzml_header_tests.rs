@@ -121,60 +121,70 @@ fn source_refs_are_rewritten_whatever_their_spelling() {
 }
 
 #[test]
-fn the_product_window_is_its_own_field_not_a_user_param() {
-    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="2"/><precursorList count="1"><precursor><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="301.25"/></isolationWindow></precursor></precursorList><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="123.5"/><cvParam cvRef="MS" accession="MS:1000828" name="isolation window lower offset" value="0.4"/></isolationWindow></product></productList><binaryDataArrayList count="0"/></spectrum>"#;
-    let e = super::extra_di(spectrum);
-    assert_eq!(e.product, Some(123.5));
-    assert!(e.params.iter().all(|(_, v)| v != "123.5"));
-    // the other terms of the product window are kept as userParams
-    assert!(e.params.iter().any(|(_, v)| v == "0.4"));
-    assert_eq!(super::extra_di(b"<spectrum/>").product, None);
+fn an_old_name_and_an_unregistered_program_get_the_term_of_today() {
+    let head = HEAD
+        .replace(
+            r#"<source order="1"><cvParam cvRef="MS" accession="MS:1000073" name="electrospray ionization" value=""/></source>"#,
+            r#"<analyzer order="2"><cvParam cvRef="MS" accession="MS:1000079" name="fourier transform ion cyclotron resonance mass spectrometer" value=""/></analyzer>"#,
+        )
+        .replace(
+            "<instrumentConfigurationList",
+            r#"<softwareList count="1"><software id="s" version="2.0"><cvParam cvRef="MS" accession="MS:1000799" name="custom unreleased software tool" value="Peak &amp; Co"/></software></softwareList><instrumentConfigurationList"#,
+        );
+    let h = header_from(&head, "a.mzML", &Limits::sito()).unwrap();
+    assert_eq!(
+        h.components[0].2,
+        "fourier transform ion cyclotron resonance"
+    );
+    let acq = ("MS:1000799".into(), "Peak & Co".into(), "2.0".into());
+    assert_eq!(h.extra_software, [acq]);
+    let w = mzlab_core::mzmlwrite::MzmlWriter::new(Vec::new(), &h).unwrap();
+    let text = String::from_utf8(w.finish().unwrap()).unwrap();
+    assert!(text.contains(r#"name="custom unreleased software tool" value="Peak &amp; Co"/>"#));
 }
 
+/// The official PSI example with a PDA has the names of 2009 in its source files and in its contact.
 #[test]
-fn a_padded_product_target_is_still_read() {
-    let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value=" 147.25 "/></isolationWindow></product></productList></spectrum>"#;
-    assert_eq!(super::extra_di(spectrum).product, Some(147.25));
+fn a_source_and_a_contact_with_old_names_are_written_valid() {
+    let head = r#"<mzML><fileDescription><fileContent><cvParam cvRef="MS" accession="MS:1000579" name="MS1 spectrum" value=""/></fileContent>
+<sourceFileList count="1"><sourceFile id="S" name="a.u2" location="file:///x"><cvParam cvRef="MS" accession="MS:1000816" name="Bruker U2 file" value=""/></sourceFile></sourceFileList>
+<contact><cvParam cvRef="MS" accession="MS:1000590" value="contact organization" name = 'contact organization'/></contact></fileDescription>
+<run id="r1">"#;
+    let h = header_from(head, "a.mzML", &Limits::sito()).unwrap();
+    let w = mzlab_core::mzmlwrite::MzmlWriter::new(Vec::new(), &h).unwrap();
+    let written = w.finish().unwrap();
+    let text = String::from_utf8_lossy(&written);
+    assert!(text.contains(r#"name="Bruker U2 format""#));
+    assert!(text.contains("value=\"contact organization\" name = 'contact affiliation'/>"));
+    let r = mzlab_core::mzml_validate::validate(written.as_slice()).unwrap();
+    assert!(r.problems.iter().all(|p| p.code != "name"));
 }
 
+/// OpenMS writes the attributes of a component (accuracy, inlet, reflectron) before its type; with no type the last attribute stays.
 #[test]
-fn a_product_target_that_is_not_finite_is_not_kept() {
-    let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="1e999"/></isolationWindow></product></productList></spectrum>"#;
-    assert_eq!(super::extra_di(spectrum).product, None);
-}
-
-#[test]
-fn a_summed_spectrum_keeps_its_combination_and_its_time_range() {
-    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><scanList count="2"><cvParam cvRef="MS" accession="MS:1000571" name="sum of spectra"/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="60" unitName="second"/></scan><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="1.5" unitName="minute"/></scan></scanList><binaryDataArrayList count="0"/></spectrum>"#;
-    let e = super::extra_di(spectrum);
-    assert_eq!((e.combination, e.rt_end), (Some(571), Some(1.5)));
-    assert!(e.params.is_empty(), "{:?}", e.params);
-    // one scan, or no combination term: nothing to keep
-    let one = br#"<spectrum><scanList count="1"><cvParam cvRef="MS" accession="MS:1000795" name="no combination"/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="1" unitName="minute"/></scan></scanList></spectrum>"#;
-    let e = super::extra_di(one);
-    assert_eq!((e.combination, e.rt_end), (None, None));
-}
-
-#[test]
-fn the_end_of_a_combined_spectrum_is_the_last_scans_own_time() {
-    let scan = |t: &str| {
+fn a_component_is_its_type_wherever_it_stands() {
+    let cv = |acc: &str, name: &str, value: &str| {
+        format!(r#"<cvParam cvRef="MS" accession="{acc}" name="{name}" value="{value}"/>"#)
+    };
+    let head = |analyzer: &str| {
         format!(
-            r#"<scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{t}" unitCvRef="UO" unitAccession="UO:0000010" unitName=""/></scan>"#
+            r#"<mzML><instrumentConfigurationList count="1"><instrumentConfiguration id="IC1"><componentList count="3"><source order="1">{}{}</source><analyzer order="2">{analyzer}</analyzer><detector order="3">{}{}</detector></componentList></instrumentConfiguration></instrumentConfigurationList><run id="r">"#,
+            cv("MS:1000485", "nanospray inlet", ""),
+            cv("MS:1000398", "nanoelectrospray", ""),
+            cv("MS:1000028", "detector resolution", "0"),
+            cv("MS:1000624", "inductive detector", ""),
         )
     };
-    let wrap = |body: String| {
-        format!(
-            r#"<spectrum id="s"><scanList count="9"><cvParam cvRef="MS" accession="MS:1000575" name="mean of spectra"/>{body}</scanList></spectrum>"#
-        )
+    let accuracy = cv("MS:1000014", "accuracy", "0");
+    let of = |analyzer: &str| -> Vec<String> {
+        let h = header_from(&head(analyzer), "a.mzML", &Limits::sito()).unwrap();
+        h.components.into_iter().map(|c| c.1).collect()
     };
-    // the unit by its accession alone: seconds
-    let e = super::extra_di(wrap(scan("60") + &scan("120")).as_bytes());
-    assert_eq!((e.combination, e.rt_end), (Some(575), Some(2.0)));
-    // more scans than the parameter list keeps: still the last one
-    let many: String = (1..=80).map(|k| scan(&(k * 60).to_string())).collect();
-    assert_eq!(super::extra_di(wrap(many).as_bytes()).rt_end, Some(80.0));
-    // a last scan without a time gives no end, never an earlier scan's time
-    let open = r#"<scan><cvParam cvRef="MS" accession="MS:1000512" name="filter string" value="x"/></scan>"#;
-    let e = super::extra_di(wrap(scan("60") + &scan("120") + open).as_bytes());
-    assert_eq!(e.rt_end, None);
+    let full = format!(
+        "{accuracy}{}{}",
+        cv("MS:1000105", "reflectron off", ""),
+        cv("MS:1000484", "orbitrap", "")
+    );
+    assert_eq!(of(&full), ["MS:1000398", "MS:1000484", "MS:1000624"]);
+    assert_eq!(of(&accuracy), ["MS:1000398", "MS:1000014", "MS:1000624"]);
 }

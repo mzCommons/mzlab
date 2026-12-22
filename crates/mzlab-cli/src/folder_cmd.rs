@@ -21,7 +21,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
   --out PATH     write there instead of the standard output
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
-items in the order of their paths. kind: data (.mzML .raw .wiff and the folders below), method (.dam), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
+items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
 scan (a .wiff.scan, listed beside its .wiff). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
 loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT; members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
@@ -68,14 +68,28 @@ impl Item {
     }
 }
 
+// Use the reader registry mirrored by lettori-famiglie.js. A folder, a method
+// and a scan companion are not standalone runs. Wrapped mzML is native only.
+fn run_extensions() -> &'static [&'static str] {
+    static RUNS: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
+    RUNS.get_or_init(|| {
+        mzlab_lettori::registry()
+            .into_iter()
+            .filter(|r| r.id != "mzml-wrapped")
+            .flat_map(|r| r.estensioni.iter().copied())
+            .filter(|e| !matches!(*e, ".d" | ".meth" | ".wiff.scan"))
+            .collect()
+    })
+}
+
 pub fn kind_of(name: &str) -> Option<&'static str> {
     let n = name.to_lowercase();
     let ends = |s: &[&str]| s.iter().any(|e| n.ends_with(e));
     if n.ends_with(".wiff.scan") {
         Some("scan")
-    } else if ends(&[".mzml", ".raw", ".wiff"]) {
+    } else if ends(run_extensions()) {
         Some("data")
-    } else if ends(&[".dam"]) {
+    } else if ends(&[".dam", ".exp", ".lcm"]) {
         Some("method")
     } else if ends(&[".msp", ".msl", ".mgf", ".mzlib", ".jsonl", ".ndjson"]) {
         Some("library")

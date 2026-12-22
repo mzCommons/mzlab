@@ -1,11 +1,13 @@
-//! The scanner of tags and the readers of the header and of the parameters of an mzML for `mzml_numpress.rs` (the header of the original file, the cvParams of a spectrum).
+//! The scanner of tags and the reader of the header of the original mzML for `mzml_numpress.rs` (the parameters of a spectrum: `mzml_extra.rs`).
 
 use mzlab_core::error::Result;
-use mzlab_core::mzmlwrite::{generic_term, generic_user_name, Header, SpectrumExtra};
+use mzlab_core::mzmlwrite::{generic_term, generic_user_name, Header};
 use mzlab_core::readers::Limits;
 
-/// The most cvParams of a spectrum kept as header fields.
-const FIELDS_MAX: usize = 64;
+use super::mzml_terms::current_name;
+
+/// `custom unreleased software tool`.
+const UNREGISTERED: &str = "MS:1000799";
 
 // ---- a tiny scanner of tags: the header of an mzML is cut before `<run` (and so not a document), and the module may not take a new XML crate ----
 
@@ -96,128 +98,6 @@ pub(super) fn tag_di(s: &str) -> Vec<Tag> {
     out
 }
 
-/// The cvParams of a spectrum header (everything before `<binaryDataArrayList`) and what the writer cannot say with its own fields.
-pub(super) struct Parameter {
-    pub(super) acc: String,
-    pub(super) name: String,
-    pub(super) value: String,
-    pub(super) units: Option<String>,
-}
-
-/// The cvParams that `mzmlwrite` writes itself, from the fields of the `Spectrum`.
-const WRITTEN: [&str; 20] = [
-    "MS:1000511",
-    "MS:1000579",
-    "MS:1000580",
-    "MS:1000130",
-    "MS:1000129",
-    "MS:1000128",
-    "MS:1000127",
-    "MS:1000504",
-    "MS:1000505",
-    "MS:1000285",
-    "MS:1000582",
-    "MS:1000528",
-    "MS:1000527",
-    "MS:1000512",
-    "MS:1000016",
-    "MS:1000795",
-    "MS:1000501",
-    "MS:1000500",
-    "MS:1000827",
-    "MS:1000744",
-];
-
-pub(super) fn param_list(spectrum: &[u8]) -> Vec<Parameter> {
-    let t = String::from_utf8_lossy(spectrum);
-    let fine = t.find("<binaryDataArrayList").unwrap_or(t.len());
-    tag_di(&t[..fine])
-        .into_iter()
-        .filter(|g| !g.closing && g.name == "cvParam")
-        .take(FIELDS_MAX)
-        .map(|g| Parameter {
-            acc: g.get("accession").to_string(),
-            name: g.get("name").to_string(),
-            value: g.get("value").to_string(),
-            units: Some(g.get("unitName").to_string()).filter(|u| !u.is_empty()),
-        })
-        .collect()
-}
-
-/// The target m/z of the first product isolation window of a spectrum, if it has one.
-fn product_target(t: &str) -> Option<f64> {
-    let a = t.find("<productList")?;
-    let b = t[a..].find("</productList>").map_or(t.len(), |b| a + b);
-    tag_di(&t[a..b])
-        .into_iter()
-        .find(|g| !g.closing && g.name == "cvParam" && g.get("accession") == "MS:1000827")
-        .and_then(|g| g.get("value").trim().parse::<f64>().ok())
-        .filter(|v| v.is_finite())
-}
-
-/// The combination term of a spectrum (571 sum, 573 median, 575 mean of spectra) and, when it has several scans, the start time (minutes) of the
-/// last one. `None` for the time unless every scan has a usable time: the end is the last scan's own, never an earlier one's. Not capped like `param_list`.
-fn combined(spectrum: &[u8]) -> (Option<u16>, Option<f64>) {
-    let t = String::from_utf8_lossy(spectrum);
-    let fine = t.find("<binaryDataArrayList").unwrap_or(t.len());
-    let mut combination = None;
-    let mut scans: Vec<Option<f64>> = Vec::new();
-    for g in tag_di(&t[..fine]).into_iter().filter(|g| !g.closing) {
-        match (g.name.as_str(), g.get("accession")) {
-            ("scan", _) => scans.push(None),
-            ("cvParam", a @ ("MS:1000571" | "MS:1000573" | "MS:1000575")) => {
-                combination = a.strip_prefix("MS:1000").and_then(|n| n.parse().ok());
-            }
-            ("cvParam", "MS:1000016") => {
-                let per_unit = match (g.get("unitAccession"), g.get("unitName")) {
-                    ("UO:0000010", _) | (_, "second") => 1.0 / 60.0,
-                    ("UO:0000028", _) | (_, "millisecond") => 1.0 / 60_000.0,
-                    ("UO:0000032", _) | (_, "hour") => 60.0,
-                    _ => 1.0,
-                };
-                let v = g
-                    .get("value")
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|v| v.is_finite());
-                if let Some(last) = scans.last_mut() {
-                    last.get_or_insert_with(|| v.map_or(f64::NAN, |v| v * per_unit));
-                }
-            }
-            _ => {}
-        }
-    }
-    let end = scans
-        .last()
-        .copied()
-        .flatten()
-        .filter(|v| !v.is_nan() && combination.is_some() && scans.len() > 1);
-    (combination, end)
-}
-
-/// What goes into the converted spectrum besides the fields of `Spectrum`: the scan window and, as userParams, every other cvParam with a value (collision energy, isolation width, injection time…).
-pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
-    let mut e = SpectrumExtra::default();
-    let (mut lo, mut hi) = (None, None);
-    for p in param_list(spectrum) {
-        let number = p.value.parse::<f64>().ok();
-        match p.acc.as_str() {
-            // the combination and the scan times are read over the whole header (`combined`), not the capped list
-            "MS:1000016" | "MS:1000571" | "MS:1000573" | "MS:1000575" => {}
-            "MS:1000501" => lo = number,
-            "MS:1000500" => hi = number,
-            a if WRITTEN.contains(&a) => {}
-            _ if p.value.is_empty() => {}
-            a => e.params.push((format!("{a} {}", p.name), p.value)),
-        }
-    }
-    e.window = lo.zip(hi);
-    (e.combination, e.rt_end) = combined(spectrum);
-    e.product = product_target(&String::from_utf8_lossy(spectrum));
-    e
-}
-
 // ---- the header of the original mzML ----
 
 /// A `referenceableParamGroup` or a component of the instrument: its id and its (accession, name, value) triples.
@@ -229,13 +109,16 @@ struct State {
     gruppi: Vec<Group>,
     ic_seen: usize,
     component_with_cv: bool,
+    /// The last component is an attribute (a value, an inlet), not a type.
+    attribute: bool,
     /// The `software` being read: its version and its first term.
     soft: Option<(String, Option<(String, String)>)>,
 }
 
 /// A `cvParam` of the header, by the element that holds it.
 fn cv_param(h: &mut Header, st: &mut State, parent: &str, g: &Tag) {
-    let (a, n, v) = (g.get("accession"), g.get("name"), g.get("value"));
+    let (a, v) = (g.get("accession"), g.get("value"));
+    let n = current_name(a, g.get("name"));
     match parent {
         "fileContent" if a != "MS:1000579" => h.content.push((a.into(), n.into())),
         "sourceFile" if a == "MS:1000569" => h.source_sha1.push(v.into()),
@@ -251,12 +134,23 @@ fn cv_param(h: &mut Header, st: &mut State, parent: &str, g: &Tag) {
         }
         "instrumentConfiguration" if st.ic_seen == 1 => model(h, a, n, v),
         "source" | "analyzer" | "detector" if st.ic_seen == 1 && !st.component_with_cv => {
-            st.component_with_cv = true;
+            // OpenMS writes the attributes of a component before its type: one is kept only until the type comes
+            let kind = v.is_empty() && !n.ends_with(" inlet") && !n.starts_with("reflectron");
+            if st.attribute {
+                h.components.pop();
+            }
+            (st.component_with_cv, st.attribute) = (kind, !kind);
             h.components.push((parent.to_string(), a.into(), n.into()));
         }
         "software" => {
             if let Some((_, c @ None)) = st.soft.as_mut() {
-                *c = Some((a.into(), n.into()));
+                // an unregistered program: its name is the value of the term
+                let text = if a == UNREGISTERED && !v.is_empty() {
+                    v
+                } else {
+                    n
+                };
+                *c = Some((a.into(), text.into()));
             }
         }
         _ => {}
@@ -334,7 +228,9 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
                 h.run = g.get("id").to_string();
                 h.acquired = Some(g.get("startTimeStamp").to_string()).filter(|t| !t.is_empty());
             }
-            "source" | "analyzer" | "detector" if st.ic_seen == 1 => st.component_with_cv = false,
+            "source" | "analyzer" | "detector" if st.ic_seen == 1 => {
+                (st.component_with_cv, st.attribute) = (false, false)
+            }
             "referenceableParamGroupRef"
                 if st.ic_seen == 1 && parent == "instrumentConfiguration" =>
             {

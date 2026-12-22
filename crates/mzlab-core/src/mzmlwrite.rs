@@ -96,9 +96,9 @@ impl<W: Write> MzmlWriter<W> {
         res.and(w)
     }
 
-    /// Every trace of a reader: the mass-spectrometer kinds with their term, the other ones (pressure, detector, device) as `chromatogram type` with the unit in a userParam.
+    /// Every trace of a reader: the mass-spectrometer kinds with their term, the other ones (pressure, detector, device) as `chromatogram type` (a temperature or a flow rate as such) with the unit in a userParam.
     pub fn chromatogram(&mut self, c: &Chromatogram) -> Result<()> {
-        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), chromatogram_kind(c));
+        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
         if matches!(c.kind, ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda) && !c.unit.is_empty() {
             s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
@@ -238,11 +238,12 @@ pub struct SpectrumExtra {
     /// `MS:1000285` total ion current as the maker reports it (a `.wiff` takes the header of the block, in every build); `None`: summed from the points.
     pub tic: Option<f64>,
     /// `MS:1000504` / `MS:1000505` base peak (m/z, intensity) as the maker reports it; `None`: found in the points.
-    #[cfg(feature = "precursori")]
     pub base_peak: Option<(f64, f64)>,
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
+    pub fill_ms: Option<f64>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
@@ -348,19 +349,6 @@ fn sim_window(c: &Chromatogram, q1: f64) -> String {
     format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>", mz_cv("MS:1000827", "isolation window target m/z", q1))
 }
 
-/// The kind element of a chromatogram: the PSI-MS term of its kind, `chromatogram type` for a trace without a more precise one.
-pub(crate) fn chromatogram_kind(c: &Chromatogram) -> String {
-    match c.kind {
-        ChromKind::Tic => cv("MS:1000235", "total ion current chromatogram", ""),
-        ChromKind::Bpc => cv("MS:1000628", "basepeak chromatogram", ""),
-        ChromKind::Srm => cv("MS:1001473", "selected reaction monitoring chromatogram", ""),
-        ChromKind::Sic => cv("MS:1000627", "selected ion current chromatogram", ""),
-        ChromKind::Pda => cv("MS:1000812", "absorption chromatogram", ""),
-        ChromKind::Pressure => cv("MS:1003019", "pressure chromatogram", ""),
-        ChromKind::Analog | ChromKind::Other => cv("MS:1000626", "chromatogram type", ""),
-    }
-}
-
 /// The `sourceFileList` of the header; the schema wants at least one child, so no source means no list.
 fn source_list(h: &Header) -> String {
     if h.sources.is_empty() {
@@ -381,6 +369,8 @@ fn source_list(h: &Header) -> String {
     s + "</sourceFileList>"
 }
 
+mod content;
+pub(crate) use content::file_content;
 mod cvparam;
 use cvparam::{cv, cv_into, mz_cv, mz_cv_into, unit_cv_into, window_into};
 #[cfg(feature = "precursori")]
@@ -391,7 +381,7 @@ mod source_terms;
 mod compression;
 pub use compression::compression_options;
 mod matrix;
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 mod uv;
 mod thread;
 pub use thread::default_threads;
@@ -426,6 +416,10 @@ fn scan_into(s: &mut String, extra: &SpectrumExtra) {
     if let Some(v) = extra.declustering {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
+    }
+    if let Some(v) = extra.fill_ms {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000927\" name=\"ion injection time\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\" unitName=\"millisecond\"/>");
     }
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);

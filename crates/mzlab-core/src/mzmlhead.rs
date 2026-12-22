@@ -397,6 +397,9 @@ impl<R: ReadAt> Mzml<R> {
                         &tail[..tail.find("</software>").unwrap_or(tail.len())],
                         &mut name,
                     );
+                    if let Some(n) = params::unregistered(t, &cv[..head_end]) {
+                        name.insert(0, n);
+                    }
                     soft.push((v[..e2].to_string(), name.swap_remove(0)));
                 }
             }
@@ -488,6 +491,8 @@ pub fn analyzer_from_components(names: &[String]) -> String {
         "FTMS".into()
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS".into()
+    } else if low.contains(crate::scantable::IMAGE_CURRENT) {
+        "FTMS".into()
     } else if n_q >= 2 {
         "TQMS".into()
     } else if low.contains("ion trap") {

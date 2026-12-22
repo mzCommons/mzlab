@@ -1,6 +1,8 @@
 //! `raw ms2` (`/api/rawms2`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, what is the mean product spectrum of one, and does a product
-//! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` and `op=xic` (`rawms2_spec.rs`) read only the
+//! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` (`rawms2_spec.rs`) and `op=xic` (`rawms2/xic.rs`) read only the
 //! scans of one group. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawms2`) answer through here, so the bytes are one.
+
+mod xic;
 
 use crate::channels::Famiglia;
 use crate::error::{Error, Result};
@@ -73,12 +75,14 @@ pub struct Ask {
     /// `None`: chosen from the analyzer of the scans (`tolerance.source`).
     pub tol: Option<Tol>,
     pub precursor: Option<f64>,
-    /// The m/z of `op=where`.
+    /// The m/z of `op=where`, or the ion of `op=xic` whose MS1 trace the products are compared with (`ion=`; else the precursor).
     pub mz: Option<f64>,
     pub ce: Option<f64>,
     pub top: usize,
     pub bin: crate::rawscan::Bin,
     pub xic: Option<crate::rawxic::Ask>,
+    /// `op=xic`: the points of the traces too.
+    pub points: bool,
     /// `op=find`: the fragments and losses looked for.
     pub find: Option<crate::rawms2_find::Find>,
     /// `op=checks`: the ion formulas and their charge.
@@ -98,7 +102,7 @@ fn pair(k: &str, v: &str) -> Result<(f64, f64)> {
 }
 
 impl Ask {
-    /// `op=list|spectrum|xic|find[&rt=A,B][&tol=DA|&ppm=P][&precursor=P][&ce=E][&top=N][&bin=nominal|0.1][&product=LIST&da=D&min_sn=..]`.
+    /// `op=list|spectrum|xic|find[&rt=A,B][&tol=DA|&ppm=P][&precursor=P][&ce=E][&top=N][&bin=nominal|0.1][&product=LIST&da=D&min_sn=..][&ion=M][&points=1]`.
     pub fn of(q: &Query) -> Result<Ask> {
         let num = |k: &str, lo: f64, hi: f64| -> Result<Option<f64>> {
             match q.some(k) {
@@ -128,7 +132,7 @@ impl Ask {
             (None, None) => None,
         };
         let precursor = num("precursor", 1e-6, 1e6)?;
-        let mz = num("mz", 1e-6, 1e6)?;
+        let mz = num(if op == Op::Xic { "ion" } else { "mz" }, 1e-6, 1e6)?;
         if op == Op::Where && mz.is_none() {
             return Err(bad("mz", ""));
         }
@@ -173,6 +177,7 @@ impl Ask {
             top,
             bin,
             xic,
+            points: q.some("points") == Some("1"),
             find,
             checks,
         })
@@ -220,7 +225,23 @@ impl TolUsed {
     }
 }
 
-/// The product-ion scans of the sample grouped by precursor: sorted by m/z, a new group where the next precursor is more than the tolerance away.
+/// The end of the group that starts at `ps[a]` in the sorted precursors `ps[a..b]`, a run without a gap wider than the tolerance. A dense run chains ions
+/// that are far apart (each within the tolerance of the next), so a run wider than twice the tolerance is cut at its widest gap until each part is not.
+fn cut(ps: &[(f64, usize)], a: usize, mut b: usize, tol: Tol) -> usize {
+    while ps[b - 1].0 - ps[a].0 > 2.0 * tol.at(ps[a].0) {
+        let mut at = a + 1;
+        for i in a + 1..b {
+            if ps[i].0 - ps[i - 1].0 > ps[at].0 - ps[at - 1].0 {
+                at = i;
+            }
+        }
+        b = at;
+    }
+    b
+}
+
+/// The product-ion scans of the sample grouped by precursor: sorted by m/z, a new group where the next precursor is more than the tolerance away (`cut`: or
+/// where a chain of close precursors is widest).
 pub(crate) struct Groups {
     pub si: Option<usize>,
     pub n_level: usize,
@@ -298,17 +319,20 @@ impl<R: ReadAt> Routes<R> {
             if i < ps.len() && ps[i].0 - ps[i - 1].0 <= tol.at(ps[i - 1].0) {
                 continue;
             }
-            let part = &ps[start..i];
-            let mut mz: Vec<f64> = part.iter().map(|x| x.0).collect();
-            let mut pos: Vec<usize> = part.iter().map(|x| x.1).collect();
-            crate::sortc::slice_ord(&mut pos);
-            g.v.push(Group {
-                mz: crate::rawinfo::median(&mut mz).unwrap_or(f64::NAN),
-                lo: part[0].0,
-                hi: part[part.len() - 1].0,
-                pos,
-            });
-            start = i;
+            while start < i {
+                let end = cut(&ps, start, i, tol);
+                let part = &ps[start..end];
+                let mut mz: Vec<f64> = part.iter().map(|x| x.0).collect();
+                let mut pos: Vec<usize> = part.iter().map(|x| x.1).collect();
+                crate::sortc::slice_ord(&mut pos);
+                g.v.push(Group {
+                    mz: crate::rawinfo::median(&mut mz).unwrap_or(f64::NAN),
+                    lo: part[0].0,
+                    hi: part[part.len() - 1].0,
+                    pos,
+                });
+                start = end;
+            }
         }
         Ok(g)
     }

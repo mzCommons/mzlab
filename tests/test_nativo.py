@@ -80,6 +80,17 @@ def test_a_dataset_the_module_wrote_is_found_again_by_its_members():
     assert r == [True, [["add", "x.mzML", "open"], ["finish", "x.mzML", "done", True]], False, False, False, False, 0]
 
 
+def test_the_desktop_asks_for_many_files_together_and_keeps_the_order_of_the_list():
+    """With many files the questions to the native side go out several at a time, never more than eight; the rows stay in the order of the list whatever answers first."""
+    r = run("""(async()=>{
+      const files=Array.from({length:30},(_,i)=>new File(['zz'],`f${i}.mzXML`)); let now=0, most=0;
+      const samplesOf=async m=>{most=Math.max(most,++now);await new Promise(r=>setTimeout(r,(7*parseInt(m[0].name.slice(1)))%11));now--;return {samples:[{id:0,name:'s'}]}};
+      const out=await n.desktop(files,['.mzxml'],async()=>true,samplesOf,x=>x.replace('.mzXML','.mzML'));
+      return {names:out.map(f=>f.name),most};
+    })()""")
+    assert r["names"] == [f"f{i}.mzML" for i in range(30)] and r["most"] == 8
+
+
 def test_the_desktop_turns_the_module_types_into_the_samples_its_native_side_lists():
     """desktop: an extension only a module reads, or an mzML `maybe` lets through that the native side lists (Numpress), becomes its samples; a plain mzML the native side
     refuses, a file of another type, an mzML `maybe` stops and a sample already made go on as they are; the samples share one key and the stub as member."""
@@ -95,4 +106,4 @@ def test_the_desktop_turns_the_module_types_into_the_samples_its_native_side_lis
     assert r["rows"][:-1] == [["np.mzML", [0, 0, 2, "np.mzML"]], ["plain.mzML", None], ["page.mzML", None], ["x.mzML", [0, 0, 2, "x.mzXML"]], ["t.txt", None],
                               ["A.mzML", [0, 3, 7, "two.lcd"]], ["B.mzML", [1, 4, 9, "two.lcd"]]]
     assert len(set(r["keys"])) == 1 and r["flagged"]
-    assert r["asked"] == ["np.mzML", "plain.mzML", "x.mzXML", "two.lcd"]
+    assert sorted(r["asked"]) == ["np.mzML", "plain.mzML", "two.lcd", "x.mzXML"]   # the questions go out together: once each, in any order

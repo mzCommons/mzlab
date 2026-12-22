@@ -1,116 +1,144 @@
 // @ts-check
-// Experimental Fukui view of Draw (docs/agenti/reactivity.md): the user gives one 3D molfile, reactivity.js runs the gate and the three single points, and the answer
-// (`fukui-fixed/1`) is shown as it came: f+, f0 and f- of every atom, hydrogens included, with the sign kept, the method and its limits, and an explicit CSV export.
-// Nothing is computed at load, nothing is recomputed to switch columns, and the structure never leaves the computer.
-import { fukuiFixed, cancelFukui } from "./reactivity.js";
-import { parseMol, mapSvg, mapColor } from "./disegno-fukui-map.js";
+// Reactivity tab of Draw (docs/agenti/reactivity.md): the Fukui indices of the drawn molecule, computed on this computer when the tab is open. reactivity.js asks the
+// engine (`fukui-view/1`), disegno-fukui-map.js draws the picture. A new molecule, a change of solvent or leaving the tab stops the run in progress; to switch index or view
+// nothing is computed again. The user's own 3D file can take the place of the shape that mzLab builds.
+import { fukuiView, cancelFukui, closeFukui } from "./reactivity.js";
+import { INDICES, pictureSvg, scaleOf, scaleCss, highest, covered, signed } from "./disegno-fukui-map.js";
+import { shownPiece } from "./disegno-riepilogo.js";
+import { copyNow } from "./compat.js";
 
-/** @typedef {{ i: number, el: string, q: number[], f_plus: number, f_zero: number, f_minus: number }} Atom */
-/** @typedef {{ schema: string, engine: string, method: string, solvent: string, atoms: Atom[], energy_eh: number[] }} Answer */
+/** @typedef {import("./disegno-fukui-map.js").View} View */
+/** @typedef {import("./disegno-fukui-map.js").Index} Index */
+/** @typedef {import("./disegno-fukui-map.js").Mode} Mode */
 
-const COLS = /** @type {const} */ (["f_plus", "f_zero", "f_minus"]);
-const num = (/** @type {number} */ v) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(3);   // the sign is always written, never only coloured
+const t = (/** @type {string} */ k, /** @type {Record<string, string | number>} */ p = {}) => I18N.t(k, p);
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] || c);
+const TIP = { f_minus: "draw.fukui.minusTip", f_plus: "draw.fukui.plusTip", f_zero: "draw.fukui.zeroTip" };
+const SITES = { f_minus: "draw.fukui.sitesMinus", f_plus: "draw.fukui.sitesPlus", f_zero: "draw.fukui.sitesZero" };
+const SIGN = { f_minus: "f\u207B", f_plus: "f\u207A", f_zero: "f\u2070" };
+/** Above this many heavy atoms a run takes tens of seconds: it waits for a click. */
+const LARGE = 45;
 
-/** The rows of the atom table, 1-based as in the molfile. @param {Answer} a */
-export function fukuiRows(a) {
-  return a.atoms.map(x => ({ n: x.i + 1, el: x.el, f_plus: x.f_plus, f_zero: x.f_zero, f_minus: x.f_minus }));
+const S = { index: /** @type {Index} */ ("f_minus"), mode: /** @type {Mode} */ ("density"), water: false, open: false,
+  own: /** @type {{ name: string, text: string } | null} */ (null), answer: /** @type {View | null} */ (null), key: "" };
+let box = /** @type {HTMLElement | null} */ (null), timer = 0;
+
+/** The export: how it was computed, then one line per atom, hydrogens included; plain numbers, the sign kept. @param {View} v */
+export function fukuiCsv(v) {
+  const shape = v.geometry === "file" ? "3D file of the user" : `3D shape made by mzLab (lowest GFN2-xTB energy of ${v.conformers} conformers)`;
+  const head = `# mzLab ${v.schema}; ${v.method}; ${v.engine}; ${v.solvent === "water" ? "implicit water" : "gas phase"}; ${shape}; vertical N, N+1, N-1${unbound(v) ? "; the ion with one more electron is not stable" : ""}`;
+  return [head, "atom,element,f_minus,f_plus,f_zero,charge,x_angstrom,y_angstrom,z_angstrom",
+    ...v.atoms.map(a => [a.i + 1, a.el, a.f_minus, a.f_plus, a.f_zero, a.q, a.x, a.y, a.z].join(","))].join("\n") + "\n";
 }
 
-/** The export: header with method and phase, then one line per atom; plain numbers (point as separator, sign kept). @param {Answer} a */
-export function fukuiCsv(a) {
-  const head = `# mzLab ${a.schema}; ${a.method}; ${a.engine}; ${a.solvent === "water" ? "implicit water" : "gas phase"}; vertical N, N+1, N-1 at the given geometry`;
-  const lines = fukuiRows(a).map(r => [r.n, r.el, r.f_plus, r.f_zero, r.f_minus].join(","));
-  return [head, "atom,element,f_plus,f_zero,f_minus", ...lines].join("\n") + "\n";
+const heavyAtoms = (/** @type {string} */ molfile) => { const n = parseInt((molfile.split("\n")[3] || "").slice(0, 3), 10); return n || Number(/V30 COUNTS (\d+)/.exec(molfile)?.[1]) || 0; };
+const phase = (/** @type {View} */ v) => t(v.solvent === "water" ? "draw.fukui.inWater" : "draw.fukui.inGas", { method: v.method });
+const shapeText = (/** @type {View} */ v) => (v.geometry === "file" ? t("draw.fukui.shapeFile", { name: S.own?.name || "" }) : t("draw.fukui.shapeMade", { n: v.conformers }));
+/** the three energies are of N, N-1 and N+1 electrons */
+const unbound = (/** @type {View} */ v) => v.energy_eh[2] > v.energy_eh[0];
+const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (box).querySelector(s));
+
+function segment(/** @type {string} */ name, /** @type {string} */ label, /** @type {[string, string, string][]} */ items, /** @type {string} */ on) {
+  return `<fieldset class="fk-seg"><legend class="sr-only">${esc(label)}</legend>${items.map(([v, text, title]) =>
+    `<label${title ? ` title="${esc(title)}"` : ""}><input type="radio" name="${name}" value="${v}"${v === on ? " checked" : ""}><span>${text}</span></label>`).join("")}</fieldset>`;
 }
 
-/** The width of the bar of a value on the common signed scale of the table (0 to 100 %). @param {number} v @param {number} max */
-export const barPct = (v, max) => (max > 0 ? Math.min(100, Math.round(Math.abs(v) / max * 100)) : 0);
-
-/** @param {Answer} a */
-function tableHtml(a) {
-  const rows = fukuiRows(a);
-  let max = 1e-12;
-  for (const r of rows) for (const c of COLS) max = Math.max(max, Math.abs(r[c]));
-  const cell = (/** @type {number} */ v) => `<td class="fk-v ${v < 0 ? "fk-neg" : "fk-pos"}"><span class="fk-bar" style="width:${barPct(v, max)}%"></span><span class="fk-t">${num(v)}</span></td>`;
-  return `<table class="fk-table"><caption class="sr-only">${esc(I18N.t("draw.fukui.table"))}</caption><thead><tr>`
-    + `<th scope="col">${esc(I18N.t("draw.fukui.atom"))}</th><th scope="col" title="${esc(I18N.t("draw.fukui.plus.title"))}">f\u207A</th>`
-    + `<th scope="col" title="${esc(I18N.t("draw.fukui.zero.title"))}">f\u2070</th><th scope="col" title="${esc(I18N.t("draw.fukui.minus.title"))}">f\u207B</th></tr></thead><tbody>`
-    + rows.map(r => `<tr><th scope="row">${esc(r.el)}${r.n}</th>${cell(r.f_plus)}${cell(r.f_zero)}${cell(r.f_minus)}</tr>`).join("") + "</tbody></table>";
-}
-
-/** The map of the structure with the choice of the column (no recomputation: the numbers are the ones of the answer). @param {HTMLElement} box @param {NonNullable<ReturnType<typeof parseMol>>} mol @param {Answer} a */
-function drawMap(box, mol, a) {
-  const show = (/** @type {typeof COLS[number]} */ c) => {
-    const v = a.atoms.map(x => x[c]), m = mapSvg(mol, v, (i, x) => `${a.atoms[i].el}${i + 1}: ${num(x)}`);
-    const sw = [-1, -0.5, 0, 0.5, 1].map(t => `<span class="fk-sw" style="background:${mapColor(t * m.max, m.max)}"></span>`).join("");
-    box.querySelector(".fk-mapbody")?.remove();
-    const body = document.createElement("div"); body.className = "fk-mapbody";
-    const inner = m.svg + `<p class="fk-legend sm">\u2212${m.max.toFixed(3)} ${sw} +${m.max.toFixed(3)} <span class="muted">${esc(I18N.t("draw.fukui.legend"))}</span></p>`;
-    body.innerHTML = inner;
-    box.appendChild(body);
+function build(/** @type {HTMLElement} */ host) {
+  box = host;
+  const html = segment("fk-index", t("draw.fukui.index"), INDICES.map(k => [k, SIGN[k], t(TIP[k])]), S.index)
+    + `<div id="fk-name" class="fk-name"></div><div id="fk-state" class="sm" role="status" aria-live="polite"></div>`
+    + `<div class="fk-row"><button type="button" id="fk-run" hidden>${esc(t("draw.fukui.run"))}</button><button type="button" id="fk-cancel" hidden>${esc(t("draw.fukui.cancel"))}</button></div>`
+    + `<div id="fk-out" hidden><div id="fk-pic"></div><div class="fk-scale" aria-hidden="true"><i id="fk-ramp"></i><span id="fk-low"></span><span id="fk-zero">0</span><span id="fk-top"></span></div>`
+    + segment("fk-mode", t("draw.fukui.view"), [["density", esc(t("draw.fukui.density")), t("draw.fukui.densityTip")], ["atoms", esc(t("draw.fukui.atoms")), t("draw.fukui.atomsTip")]], S.mode)
+    + `<table class="fk-high"><caption>${esc(t("draw.fukui.highest"))}</caption><tbody id="fk-high"></tbody></table>`
+    + `<div class="fk-row"><button type="button" id="fk-copy">${esc(t("draw.fukui.copy"))}</button><button type="button" data-fk="png">PNG</button><button type="button" data-fk="svg">SVG</button><button type="button" data-fk="csv">CSV</button></div></div>`
+    + `<p class="fk-note"><span id="fk-meta"></span> <span class="fk-act"><button type="button" class="lnk" id="fk-water"></button> · <button type="button" class="lnk" id="fk-own"></button></span><input type="file" id="fk-file" hidden accept=".sdf,.mol,.sd,chemical/x-mdl-sdfile,chemical/x-mdl-molfile" aria-label="${esc(t("draw.fukui.useFile"))}"></p>`;
+  host.innerHTML = html;
+  host.addEventListener("change", e => {
+    const i = /** @type {HTMLInputElement} */ (e.target);
+    if (i.name === "fk-index") { S.index = /** @type {Index} */ (i.value); paint(); }
+    if (i.name === "fk-mode") { S.mode = /** @type {Mode} */ (i.value); paint(); }
+  });
+  $("#fk-run").onclick = () => run(true);
+  $("#fk-cancel").onclick = () => { stop(); say(t("draw.fukui.cancelled")); $("#fk-run").hidden = false; };
+  $("#fk-water").onclick = () => { S.water = !S.water; run(true); };
+  const file = /** @type {HTMLInputElement} */ ($("#fk-file"));
+  $("#fk-own").onclick = () => { if (S.own) { S.own = null; run(); } else file.click(); };
+  file.onchange = async () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    S.own = { name: f.name, text: await f.text() }; file.value = "";
+    run(true);
   };
-  const pick = `<fieldset class="fk-pick"><legend class="sr-only">${esc(I18N.t("draw.fukui.mapOf"))}</legend>`
-    + COLS.map((c, i) => `<label><input type="radio" name="fk-col" value="${c}"${i ? "" : " checked"}> ${["f\u207A", "f\u2070", "f\u207B"][i]}</label>`).join(" ") + "</fieldset>";
-  box.innerHTML = pick;
-  box.querySelectorAll("input[name=fk-col]").forEach(r => r.addEventListener("change", () => show(/** @type {typeof COLS[number]} */ (/** @type {HTMLInputElement} */ (r).value))));
-  show("f_plus");
+  host.querySelectorAll("[data-fk]").forEach(b => b.addEventListener("click", () => save(/** @type {string} */ (b.getAttribute("data-fk")))));
+  $("#fk-copy").onclick = () => { copyNow(window, { "image/png": picture("png") }).then(() => toast(t("draw.fukui.copied"))).catch(() => toast(t("draw.fukui.notCopied"))); };
+  document.addEventListener("mzlab-piece", () => { S.own = null; if (S.open) later(); });
 }
 
-/** @type {HTMLDialogElement | null} */ let dlg = null;
-/** @type {Answer | null} */ let last = null;
+const say = (/** @type {string} */ text, bad = false) => { const s = $("#fk-state"); s.textContent = text; s.classList.toggle("bad", bad); };
+function stop() { clearTimeout(timer); cancelFukui(); $("#fk-cancel").hidden = true; }
+/** a drawing in progress changes at every stroke: the run starts when it rests */
+function later() { stop(); clearTimeout(timer); timer = window.setTimeout(() => run(), 500); }
 
-function build() {
-  const d = document.createElement("dialog");
-  d.id = "fkdlg"; d.setAttribute("aria-labelledby", "fk-h");
-  const html = `<h3 id="fk-h">${esc(I18N.t("draw.fukui.heading"))}</h3>`
-    + `<p class="muted sm">${esc(I18N.t("draw.fukui.intro"))}</p>`
-    + `<p class="fk-row"><label>${esc(I18N.t("draw.fukui.file"))} <input type="file" id="fk-file" accept=".sdf,.mol,.sd,chemical/x-mdl-sdfile,chemical/x-mdl-molfile"></label>`
-    + ` <label><input type="checkbox" id="fk-water"> ${esc(I18N.t("draw.fukui.water"))}</label></p>`
-    + `<p class="fk-row"><button type="button" id="fk-run" disabled>${esc(I18N.t("draw.fukui.run"))}</button> <button type="button" id="fk-cancel" hidden>${esc(I18N.t("draw.fukui.cancel"))}</button></p>`
-    + `<p id="fk-status" class="sm" role="status" aria-live="polite"></p><div id="fk-map"></div><div id="fk-out" class="fk-scroll"></div>`
-    + `<p id="fk-meta" class="muted sm"></p><p class="muted sm">${esc(I18N.t("draw.fukui.limits"))}</p>`
-    + `<p class="fk-row"><button type="button" id="fk-csv" hidden>${esc(I18N.t("draw.fukui.csv"))}</button> <button type="button" id="fk-close">${esc(I18N.t("draw.fukui.close"))}</button></p>`;
-  d.innerHTML = html;
-  document.body.appendChild(d);
-  const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (d.querySelector(s));
-  const status = (/** @type {string} */ t) => { $("#fk-status").textContent = t; };
-  const file = /** @type {HTMLInputElement} */ ($("#fk-file")), run = /** @type {HTMLButtonElement} */ ($("#fk-run"));
-  /** @type {string} */ let text = "";
-  const clear = () => { last = null; $("#fk-map").replaceChildren(); $("#fk-out").replaceChildren(); $("#fk-meta").textContent = ""; $("#fk-csv").hidden = true; };
-  file.onchange = async () => {                 // a new record (or a changed phase) makes the shown numbers stale: they go away
-    clear(); status(""); const f = file.files && file.files[0];
-    text = f ? await f.text() : ""; run.disabled = !text;
-  };
-  /** @type {HTMLInputElement} */ ($("#fk-water")).onchange = () => { clear(); status(""); };
-  run.onclick = async () => {
-    clear(); run.disabled = true; $("#fk-cancel").hidden = false; status(I18N.t("draw.fukui.running"));
-    const o = await fukuiFixed(text, { water: /** @type {HTMLInputElement} */ ($("#fk-water")).checked });
-    $("#fk-cancel").hidden = true; run.disabled = !text;
-    if ("stale" in o) { status(I18N.t("draw.fukui.cancelled")); return; }
-    if (o.ok !== true) { status(I18N.t(o.key, o.params)); return; }
-    const a = /** @type {Answer} */ (JSON.parse(o.text)); last = a;
-    status(I18N.t("draw.fukui.done", { n: a.atoms.length }));
-    $("#fk-out").innerHTML = tableHtml(a);
-    const mol = parseMol(text);
-    if (mol && mol.atoms.length === a.atoms.length) drawMap($("#fk-map"), mol, a);
-    $("#fk-meta").textContent = I18N.t(a.solvent === "water" ? "draw.fukui.metaWater" : "draw.fukui.metaGas", { method: a.method, engine: a.engine });
-    $("#fk-csv").hidden = false;
-  };
-  $("#fk-cancel").onclick = () => cancelFukui();
-  $("#fk-csv").onclick = () => {
-    if (!last) return;
-    const u = URL.createObjectURL(new Blob([fukuiCsv(last)], { type: "text/csv" }));
-    const l = document.createElement("a"); l.href = u; l.download = "fukui-indices.csv"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
-  };
-  const close = () => { cancelFukui(); d.close(); };
-  $("#fk-close").onclick = close;
-  d.addEventListener("cancel", () => cancelFukui());
-  return d;
+function paint() {
+  const v = S.answer;
+  $("#fk-name").textContent = t(SITES[S.index]);
+  $("#fk-out").hidden = !v;
+  $("#fk-water").textContent = t(S.water ? "draw.fukui.useGas" : "draw.fukui.useWater");
+  $("#fk-own").textContent = t(S.own ? "draw.fukui.useDrawing" : "draw.fukui.useFile");
+  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", covered(v) ? t("draw.fukui.covered") : "", S.index !== "f_minus" && unbound(v) ? t("draw.fukui.unbound") : ""].filter(Boolean).join(" ") : "";
+  if (!v) return;
+  const top = highest(v, S.index), scale = scaleOf(v, S.mode), css = scaleCss(scale);
+  const atoms = top.map(a => `${a.el}${a.i + 1} ${signed(a[S.index], 3)}`).join(", ");
+  $("#fk-pic").innerHTML = pictureSvg(v, S.index, S.mode, { label: t("draw.fukui.picture", { index: SIGN[S.index], atoms }) });
+  $("#fk-ramp").style.background = css.css;
+  $("#fk-low").textContent = signed(-scale.low, 2);
+  $("#fk-zero").style.left = css.zero + "%";
+  $("#fk-top").textContent = signed(scale.top, 2) + (S.mode === "density" ? " e/\u00C5\u00B2" : "");
+  $("#fk-high").innerHTML = top.map(a => h`<tr><th scope="row">${a.el}${a.i + 1}</th><td>${signed(a[S.index], 3)}</td></tr>`).join("");
 }
 
-/** Opens the dialog (built on first use). */
-export function openFukui() {
-  dlg = dlg || build();
-  if (!dlg.open) dlg.showModal();
+/** Shows the molecule of the summary (or the user's file). @param {boolean} [asked] the user asked for this run, so a large molecule starts too */
+async function run(asked = false) {
+  const piece = shownPiece(), source = S.own ? { molfile: S.own.text } : piece ? { drawn: piece.molfile } : null;
+  const key = JSON.stringify([source, S.water]);
+  if (S.answer && key === S.key) { paint(); return; }
+  stop(); S.answer = null; S.key = key; paint();
+  $("#fk-run").hidden = true;
+  if (!source) { say(t("draw.fukui.none")); return; }
+  if (!asked && heavyAtoms(source.molfile || source.drawn || "") > LARGE) { say(t("draw.fukui.large")); $("#fk-run").hidden = false; return; }
+  say(t("draw.fukui.running")); $("#fk-cancel").hidden = false;
+  const o = await fukuiView(source, { water: S.water });
+  if ("stale" in o || S.key !== key) return;
+  $("#fk-cancel").hidden = true;
+  if (o.ok !== true) { say(t(o.key, o.params), true); return; }
+  S.answer = /** @type {View} */ (JSON.parse(o.text));
+  say(""); paint();
+}
+
+/** The picture with its title, scale and method, to leave the page. @param {"png" | "svg"} kind @returns {Promise<Blob>} */
+async function picture(kind) {
+  const v = /** @type {View} */ (S.answer), name = `${SIGN[S.index]} \u00B7 ${t(S.mode === "density" ? "draw.fukui.density" : "draw.fukui.atoms")}`;
+  const { softwareFields, svgMetadata, pngWithMeta } = await import("./png-meta.js"), fields = [["Title", name], ...softwareFields()];
+  const svg = pictureSvg(v, S.index, S.mode, { w: 480, label: name, bar: name, note: `${phase(v)} ${shapeText(v)}` }).replace(/(<svg\b[^>]*>)/, `$1${svgMetadata(fields)}`);
+  if (kind === "svg") return new Blob([svg], { type: "image/svg+xml" });
+  const png = await (await import("./msngrafo-immagine.js")).pngDa(svg, 4);
+  return pngWithMeta(png, fields).catch(() => png);
+}
+
+async function save(/** @type {string} */ kind) {
+  if (!S.answer) return;
+  const stem = "fukui-" + S.index.replace("_", "-");
+  try {
+    if (kind === "csv") saveBlob(new Blob([fukuiCsv(S.answer)], { type: "text/csv" }), "fukui-indices.csv");
+    else saveBlob(await picture(kind === "png" ? "png" : "svg"), `${stem}-${S.mode}.${kind}`);
+  } catch (_) { toast(t("draw.fukui.notSaved")); }
+}
+
+/** The tab opens or closes: the run starts with the first, stops with the second. @param {HTMLElement} host @param {boolean} open */
+export function showReactivity(host, open) {
+  if (!box) { if (!open) return; build(host); }
+  S.open = open;
+  if (open) { run(); return; }
+  stop(); closeFukui();                                 // an answer already here stays for the next visit
 }

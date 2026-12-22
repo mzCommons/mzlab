@@ -19,13 +19,13 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | Flag | Type | Meaning |
 |---|---|---|
 | `--ref` | string | ref columns |
-| `--blank` | string | blank columns/trace |
+| `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
 | `--pseudocount` | string | rule or number |
 | `--index` | list | .mzidx folder |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalized |
@@ -190,9 +190,9 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--decide` | string | row id to decide |
+| `--decide` | string | row id |
 | `--level` | string | MS level |
-| `--clear` | string | row id to clear |
+| `--clear` | string | row id |
 | `--reason` | string | why |
 | `--date` | string | date to record |
 | `--decisions` | path | feature-decisions/1 |
@@ -203,6 +203,29 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--out` | path | output file |
 
 Output: JSON, schema `attrib/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `table long`
+
+Attribution CSV.
+
+```
+mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
+| `--table` | string | feature table |
+| `--tsv` | bool | tabs |
+| `--out` | path | output file |
+
+Output: Text.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
@@ -246,7 +269,7 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--pda` | path | run with DAD |
-| `--blank` | path | blank columns/trace |
+| `--blank` | path | blank |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output file |
@@ -322,7 +345,7 @@ mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|c
 |---|---|---|
 | `--samples` | string | samples/1 file |
 | `--set` | set | NAME=VALUE |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 | `--out` | path | output file |
 
 Output: JSON, schema `tablediff/1`.

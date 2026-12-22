@@ -156,6 +156,25 @@ fn usage_errors_are_refused() {
 }
 
 #[test]
+fn more_than_sixteen_libraries_are_refused_with_both_numbers() {
+    let (_, file) = mzml(
+        "matchover",
+        "q.mzML",
+        &[(1.0, 200.0, 25.0, vec![(60.0, 1.0)])],
+    );
+    let mut args = vec!["spectrum", "match", &file, "--rt", "1"];
+    args.extend(["--lib", "none.mzlib"].repeat(17));
+    let o = run(&args);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(
+        o.stderr
+            .contains("17 libraries given, one search covers at most 16"),
+        "{}",
+        o.stderr
+    );
+}
+
+#[test]
 fn a_library_with_the_same_chromatography_gives_the_retention_difference() {
     let d = std::env::temp_dir().join(format!("mzlab-match-rt-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
@@ -476,4 +495,28 @@ fn flags_read_the_survey_scan_and_the_blank_of_the_files_and_stay_off_by_default
         o.stderr
     );
     assert_ne!(go(&["--set", "flags=maybe"]).code, 0);
+}
+
+#[test]
+fn a_spectrum_without_a_peak_to_compare_says_so() {
+    let (d, _) = mzml(
+        "matchnone",
+        "q.mzML",
+        &[(1.0, 200.0, 25.0, vec![(60.0, 1.0)])],
+    );
+    let a = d.join("a.mzlib").to_string_lossy().into_owned();
+    library(&d, "a.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    // the only peak is the precursor
+    let q = d.join("q.json");
+    std::fs::write(&q, r#"{"mz":[200],"it":[5],"prec":200,"polarity":1}"#).unwrap();
+    let o = run(&[
+        "spectrum",
+        "match",
+        "--spectrum",
+        &q.to_string_lossy(),
+        "--lib",
+        &a,
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("no peak to compare"), "{}", o.stderr);
 }

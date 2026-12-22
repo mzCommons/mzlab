@@ -34,7 +34,7 @@ pub use spectra::Spectra;
 pub use traces::Traces;
 
 /// Version of the rules of the families (the proofs have their own, `PROOF_VERSION`).
-pub const FAMILY_VERSION: u32 = 1;
+pub const FAMILY_VERSION: u32 = 2;
 
 /// How a dependent is told from its parent when both ends could depend on the other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

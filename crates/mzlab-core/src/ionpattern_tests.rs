@@ -2,6 +2,8 @@
 //! for a known part with a total mass.
 
 use super::*;
+#[cfg(feature = "isotopi-tutti")]
+use crate::isoscore::isotopes_of;
 
 fn peaks(f: &str, a: &str) -> Vec<(i32, f64, f64)> {
     let (n, z) = ion_counts(f, a).unwrap();
@@ -18,6 +20,22 @@ fn protonated_glucose_has_m_plus_1_near_7_percent() {
     assert_eq!(p[0].0, 0);
     assert!((p[0].1 - 181.0707).abs() < 1e-3);
     assert!((p[1].2 - 6.9).abs() < 0.3, "{}", p[1].2);
+}
+
+#[test]
+fn a_labelled_atom_counts_with_its_own_mass_and_no_other_isotope() {
+    let plain = peaks("C6H12O6", "[M+H]+");
+    let c13 = peaks("[13C]6H12O6", "[M+H]+");
+    assert!((c13[0].1 - plain[0].1 - 6.0 * 1.00335483507).abs() < 1e-6);
+    // the M+1 of the six carbons (6.5 %) is gone, that of H and O stays
+    assert!(c13[1].2 < 0.5, "{}", c13[1].2);
+    let d = peaks("C6H5D7O6", "[M+H]+");
+    assert!((d[0].1 - plain[0].1 - 7.0 * 1.00627674589).abs() < 1e-6);
+    assert!((peaks("C6H5[2H]7O6", "[M+H]+")[0].1 - d[0].1).abs() < 1e-6);
+    // the fine pattern of high resolution starts at the same ion
+    let (n, z) = ion_counts("[13C]6H12O6", "[M+H]+").unwrap();
+    let fine = crate::isoscore::fine_pattern(&n.into_iter().collect(), z, 1.0).unwrap();
+    assert!((fine[0].mz - c13[0].1).abs() < 1e-6);
 }
 
 #[cfg(feature = "isotopi-tutti")]
