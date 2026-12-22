@@ -291,6 +291,7 @@
   },
   "NAV-FIRST-PAINT": {
     "branch": "claude/flow-nav-first-paint",
+    "checkout": "7adbf1817891455aa1fe63ea68375468",
     "created": 1797934821,
     "expires": 1797942021,
     "lease": 7200,
