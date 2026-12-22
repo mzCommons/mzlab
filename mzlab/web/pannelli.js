@@ -390,7 +390,6 @@ function fsInert(on, closing) {
   });
   if (!on && !closing) document.documentElement.classList.remove("fs-on"); else if (on) document.documentElement.classList.add("fs-on");
 }
-const imsMap = async () => /** @type {any} */ (window).IMSMAP ||= await import("./ims-map.js");      // for azioni-barra.js, for the reason of the next line
 const imageStrip = async () => (await import("./panel-image.js")).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
 // copy of a plot on a white background (a transparent PNG looks black in some viewers), under the strip of panel-image.js
 function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: number, paint: (g: CanvasRenderingContext2D) => void }} */ strip) {

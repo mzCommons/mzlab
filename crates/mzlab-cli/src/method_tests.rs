@@ -233,8 +233,8 @@ fn the_fill_time_of_the_trap_is_in_the_method_and_in_every_scan() {
     let (w, out) = (w.to_string_lossy(), out.to_string_lossy());
     let o = run(&["file", "convert", &w, "--out", &out]);
     assert_eq!(o.code, 0, "{}", o.stderr);
-    // by name: the output folder also holds the folder of the conversion lock, and the order of a listing is not fixed
-    let text = std::fs::read_to_string(std::path::Path::new(&*out).join("fill_time.mzML")).unwrap();
+    let mzml = std::fs::read_dir(&*out).unwrap().next().unwrap().unwrap();
+    let text = std::fs::read_to_string(mzml.path()).unwrap();
     let times: Vec<Option<&str>> = text
         .split("<spectrum ")
         .skip(1)
