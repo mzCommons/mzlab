@@ -293,7 +293,10 @@ fn the_mobilogram_parts_two_ions_of_one_mz() {
     // the ramp that moved by a small part of a step adds to the same rows; the step of the other ion is there with no intensity
     assert_eq!(v["mob"], serde_json::json!([0.8, 1, 1.2]));
     assert_eq!(v["y"], serde_json::json!([30, 0, 60]));
-    assert_eq!(v["apex"], serde_json::json!({"mob": 1.2, "y": 60, "width": null}));
+    assert_eq!(
+        v["apex"],
+        serde_json::json!({"mob": 1.2, "y": 60, "width": null})
+    );
     assert_eq!((&v["scans"], &v["unit"]), (&3.into(), &"k0".into()));
 }
 
