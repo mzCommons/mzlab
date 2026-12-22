@@ -28,7 +28,8 @@ ATTRIB = json.dumps({
 }).encode()
 SAMPLE = {"blank_kind": None, "compound": "", "concentration": None, "concentration_unit": None, "istd": False, "kind": "sample", "note": "", "replicate": 1, "series": "",
           "sha256": "00" * 32, "time": None, "time_confirmed": False, "time_min": None, "time_unit": "min"}
-MEMBERS = {"plan.json": PLAN, "prov.json": PROV, "tables/ali.mzfeat": bytes(range(256)), "attrib/ali.json": ATTRIB}
+HITS = json.dumps({"format": "candidates/1", "hits": [{"query": "1", "program": "SIRIUS", "name": "Gamma"}], "report": []}).encode()
+MEMBERS = {"plan.json": PLAN, "prov.json": PROV, "tables/ali.mzfeat": bytes(range(256)), "attrib/ali.json": ATTRIB, "hits/ali.json": HITS}
 
 
 def packed(files):

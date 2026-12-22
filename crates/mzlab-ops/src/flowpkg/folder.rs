@@ -10,6 +10,9 @@ use super::{field, stem, write, Package, Part, Role};
 /// Scans and what is made again from them: big, and of no use without the raw files.
 const NOT_KEPT: [&str; 4] = ["raw", "mzml", "mzidx", "peaks"];
 
+/// What is kept as it is beside a table, and the end of its name in the run folder.
+const BESIDE: [(Role, &str); 2] = [(Role::Tags, ".tags.json"), (Role::Hits, ".hits.json")];
+
 /// The files of a run folder, by name; `../NAME` is a file beside the folder.
 pub trait Files {
     fn read(&self, name: &str) -> Result<Option<Vec<u8>>>;
@@ -206,8 +209,10 @@ pub fn gather(
             let doc = attribution(dir, t, list.as_deref(), annot, build, &mut notes)?;
             beside.push(doc);
         }
-        if let Some(b) = dir.read(&format!("{}.tags.json", stem(&t.name)))? {
-            beside.push(part(Role::Tags, &format!("{}.json", stem(&t.name)), b));
+        for (role, end) in BESIDE {
+            if let Some(b) = dir.read(&format!("{}{end}", stem(&t.name)))? {
+                beside.push(part(role, &format!("{}.json", stem(&t.name)), b));
+            }
         }
     }
     parts.extend(beside);
@@ -238,8 +243,8 @@ pub fn unfold(got: &Package) -> Result<Vec<(String, Vec<u8>)>> {
     let mut out = Vec::new();
     for p in &got.parts {
         let stem = p.name.trim_end_matches(".json");
-        if p.role == Role::Tags {
-            out.push((format!("{stem}.tags.json"), p.bytes.clone()));
+        if let Some((_, end)) = BESIDE.iter().find(|b| b.0 == p.role) {
+            out.push((format!("{stem}{end}"), p.bytes.clone()));
             continue;
         }
         if p.role != Role::Attrib {

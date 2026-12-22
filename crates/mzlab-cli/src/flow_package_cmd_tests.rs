@@ -32,6 +32,11 @@ fn run(tag: &str) -> PathBuf {
     a.extend(["--decide", "1", "--level", "L2", "--reason", "RT, checked"]);
     ok(&a);
     ok(&["table", "tag", p(&table), "--id", "2", "--add", "check"]);
+    let (other, hits) = (dir.join("spectral_matches.tsv"), out.join("gap.hits.json"));
+    let said = "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n2\tInvented B\t0.8\t5\n";
+    std::fs::write(&other, said).unwrap();
+    let back = ["table", "attrib", p(&table), "--return", p(&other)];
+    ok(&[&back[..], &["--out", p(&hits)]].concat());
     dir
 }
 
@@ -56,6 +61,7 @@ fn a_run_saved_opened_and_saved_again_gives_the_same_bytes() {
     for path in [
         "attrib/gap.json",
         "tags/gap.json",
+        "hits/gap.json",
         "tables/ali.mzfeat",
         "tables/gap.mzfeat",
         "plan.json",
@@ -72,6 +78,7 @@ fn a_run_saved_opened_and_saved_again_gives_the_same_bytes() {
         "report.json",
         "gap.mzfeat",
         "gap.tags.json",
+        "gap.hits.json",
     ] {
         let read = |d: &Path| std::fs::read(d.join(name)).unwrap();
         assert_eq!(read(&out), read(&again), "{name}");

@@ -127,10 +127,13 @@ html:not(.flow-canvas) #flow-back{display:none}
 #flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}
 #flow-review button,#flow-running button{min-height:36px;margin:.25rem}
 #flow-review button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
-#flow-review>div>div{overflow:auto}
+#flow-review>div>div,#flow-review .flow-table{overflow:auto}
 #flow-review table{width:100%;text-align:left;font-variant-numeric:tabular-nums}
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-review .num{text-align:right}
+#flow-review th{overflow-wrap:normal}
+#flow-review td.num{white-space:nowrap}
+#flow-review td small{display:block;margin-inline-start:.25rem}
 #flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
 
 @media(max-width:1150px){
