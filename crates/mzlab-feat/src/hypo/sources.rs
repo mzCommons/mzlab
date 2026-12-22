@@ -7,8 +7,8 @@ use mzlab_core::error::{Error, Result};
 
 use super::rules::{Counts, Dir, Rule, Rules};
 use super::{
-    counts_of, ion, to_formula, HypoParams, Hypothesis, SRC_CLEAVAGE, SRC_FAMILY, SRC_IMPORTED,
-    SRC_RULE, SRC_SUSPECT,
+    counts_of, ion, ion_of_formula, to_formula, HypoParams, Hypothesis, SRC_CLEAVAGE, SRC_FAMILY,
+    SRC_IMPORTED, SRC_RULE, SRC_SUSPECT,
 };
 use crate::suspects::{Suspects, SRC_TRANSPUBCHEM};
 
@@ -29,6 +29,32 @@ pub struct Imported {
     pub mass: Option<f64>,
     /// Where the compound came from (the tool, the reaction, the enzyme, the precursor); empty for a typed list. Written in the registry only when present.
     pub provenance: String,
+}
+
+/// Twice the ring and double bond count, with the lowest valence of each element; None when one has no fixed valence.
+pub(crate) fn twice_dbe(f: &elements::Formula) -> Option<i64> {
+    f.iter().try_fold(2i64, |a, (e, n)| {
+        let v = match e.as_str() {
+            "C" | "Si" => 4,
+            "N" | "P" | "B" => 3,
+            "O" | "S" | "Se" => 2,
+            "H" | "D" | "F" | "Cl" | "Br" | "I" => 1,
+            _ => return None,
+        };
+        a.checked_add((v - 2) * *n as i64)
+    })
+}
+
+/// The lowest `twice_dbe` a product may have: 0, one less with a charged parent (a saturated ammonium), or that of a parent that is itself lower (a salt).
+fn lowest_dbe(parent: &Counts, p: &HypoParams) -> i64 {
+    let charged = p.adduct.is_some_and(|a| elements::BARE_IONS.contains(&a));
+    let own = to_formula(parent).and_then(|f| twice_dbe(&f)).unwrap_or(0);
+    own.min(if charged { -1 } else { 0 })
+}
+
+/// Whether a molecule can have the formula: not more hydrogen and halogen than its skeleton holds.
+fn possible(f: &elements::Formula, lowest: i64) -> bool {
+    twice_dbe(f).is_none_or(|d| d >= lowest)
 }
 
 const D13C: f64 = mzlab_core::elements::C13_STEP;
@@ -115,6 +141,8 @@ pub struct GenLog {
     pub skipped: u32,
     pub cap: u32,
     pub counts: Vec<GenCount>,
+    /// Formulas formed that no molecule can have: not searched.
+    pub impossible: u32,
 }
 
 /// (a) the parent times the rules, up to `max_steps` reactions, one hypothesis per net change of formula (fewest steps, then first label).
@@ -188,13 +216,15 @@ pub fn from_rules_log(
             cut,
         });
     }
-    let log = GenLog {
+    let mut log = GenLog {
         profile: rules.profile.clone(),
         rules: ok.iter().map(|r| r.id.clone()).collect(),
         skipped: (rules.rules.len() - ok.len()) as u32,
         cap: p.max_per_generation as u32,
         counts,
+        impossible: 0,
     };
+    let lowest = lowest_dbe(parent, p);
     let mut out = Vec::new();
     for (net, path) in best {
         let mut f = parent.clone();
@@ -204,6 +234,10 @@ pub fn from_rules_log(
         let Some(formula) = to_formula(&f) else {
             continue;
         };
+        if !possible(&formula, lowest) {
+            log.impossible += 1;
+            continue;
+        }
         // the other ways to the same net formula, in the one alternative format `FORMULA (PATH)`
         let alts = path
             .alts
@@ -230,7 +264,7 @@ fn hypothesis(
     alternatives: Vec<String>,
 ) -> Hypothesis {
     let neutral = elements::mass(f);
-    let (adduct, mz) = ion(neutral, p);
+    let (adduct, mz) = ion_of_formula(f, p);
     Hypothesis {
         id: 0,
         sources,
@@ -282,23 +316,26 @@ pub fn from_fragments(
 
 /// (a'') one reaction of the rules on a cleavage product: the second step of a path that starts with the cleavage (the cleavage is the first). Only
 /// the rules that need no groups apply (the groups known are those of the parent, not of the fragment).
+/// Returns (hypotheses, impossible formulas left out).
 pub fn from_fragment_products(
     rules: &Rules,
     frags: &[String],
     parent: &Counts,
     p: &HypoParams,
-) -> Result<Vec<Hypothesis>> {
+) -> Result<(Vec<Hypothesis>, u32)> {
     if p.max_steps < 2 {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     }
     let one = HypoParams {
         max_steps: 1,
         ..p.clone()
     };
-    let mut out = Vec::new();
+    let (mut out, mut impossible) = (Vec::new(), 0);
     for h in from_fragments(frags, parent, p)? {
         let counts = counts_of(&elements::parse_formula(&h.formula)?);
-        for mut r in from_rules(rules, &counts, None, &one) {
+        let (made, log) = from_rules_log(rules, &counts, None, &one);
+        impossible += log.impossible;
+        for mut r in made {
             r.label = format!("{}+{}", h.label, r.label);
             r.sources = SRC_CLEAVAGE;
             r.steps = 2;
@@ -306,7 +343,7 @@ pub fn from_fragment_products(
             out.push(r);
         }
     }
-    Ok(out)
+    Ok((out, impossible))
 }
 
 /// A suspect can derive from the parent: no element the parent lacks, none in larger number (oxygens up to +3, hydrogens up to +4).

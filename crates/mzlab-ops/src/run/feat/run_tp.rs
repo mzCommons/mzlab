@@ -172,7 +172,7 @@ fn registry_of(
         groups: st.groups.as_deref(),
     };
     let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
-    generate(&rules, &inp, hp)
+    generate(&rules, &inp, &st.ion_params(hp)?)
 }
 
 /// The parent of a link: neutral formula, SMILES (empty for a formula), the structure text of the SMILES and the time the parent file gives.
@@ -260,10 +260,17 @@ pub fn base_params(r: &Recipe) -> HypoParams {
     }
 }
 
-/// The adduct the hypotheses of a registry were made as (`tp.generate` without families writes one for all); `None` without hypotheses.
+/// The adduct the hypotheses of a registry were made as: `tp.generate` without families writes one for all, but the neutral products of a parent that is an ion
+/// are not written as that ion (`[M]+`), so this one decides. `None` without hypotheses.
 fn recorded_adduct(registry: &Value) -> Option<&'static str> {
-    let first = registry.get("hypotheses")?.arr().first()?;
-    known_adduct(first.get("adduct")?.str()?)
+    let names = || {
+        let all = registry.get("hypotheses").map_or(&[][..], Value::arr);
+        all.iter().filter_map(|h| h.get("adduct")?.str())
+    };
+    let bare = |n: &str| elements::BARE_IONS.into_iter().find(|b| *b == n);
+    names()
+        .find_map(bare)
+        .or_else(|| known_adduct(names().next()?))
 }
 
 /// `base` with what the registry itself records: the adduct, the log and cap of the generations and the formula filter. `None` for a filter that read its M+2/M from a

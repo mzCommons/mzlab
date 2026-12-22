@@ -4,7 +4,7 @@
 use mzlab_core::elements::{fmt, ion_mz, mass, parse_formula, Formula};
 use mzlab_core::json::{self, Value};
 
-use crate::parent_formula::{neutral_formula, smiles_formula};
+use crate::parent_formula::{adduct_of_smiles, neutral_formula, smiles_formula};
 
 /// The parent of `api.run`: name, neutral formula (from the formula or the SMILES), ion of the adduct chosen ([M+H]+ when none).
 #[derive(Debug, Clone)]
@@ -38,7 +38,9 @@ pub fn parent(parent_json: &str) -> Result<Parent, String> {
             )
         }
     };
-    let adduct = text("adduct").unwrap_or("[M+H]+").to_string();
+    // a SMILES with a charge is the ion already: no adduct on top
+    let written = text("smiles").or(text("neutral")).unwrap_or_default();
+    let adduct = adduct_of_smiles(written, text("adduct").unwrap_or("[M+H]+")).to_string();
     let ion = adduct_ion(&neutral, &adduct)?;
     let mz = ion_mz(mass(&neutral), &adduct).ok_or_else(|| format!("unknown adduct {adduct}"))?;
     let name = text("name").unwrap_or_default().to_string();

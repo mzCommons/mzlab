@@ -56,7 +56,8 @@ const SRC_NAMES: [(u8, &str); 6] = [
 pub struct HypoParams {
     /// Polarity of the file to search: 1 or -1.
     pub polarity: i8,
-    /// The adduct the products are searched as, one of `ADDUCTS`; None: [M+H]+ or [M-H]- by the polarity.
+    /// The adduct the products are searched as, one of `ADDUCTS`; None: [M+H]+ or [M-H]- by the polarity. `[M]+` or `[M]-` when the parent is an ion
+    /// (`Structure::ion_params`).
     pub adduct: Option<&'static str>,
     /// Most reactions chained from the parent.
     pub max_steps: u8,
@@ -142,6 +143,8 @@ pub struct Registry {
     pub polarity: i8,
     /// Suspect hits left out by `max_suspects`.
     pub suspects_cut: u32,
+    /// Formulas of the rules left out because no molecule can have them (`sources::possible`).
+    pub impossible: u32,
     /// What the formula filter did; `None` when it was off.
     pub filter: Option<filter::FilterLog>,
     /// The rules used and the counts per generation; `None` unless `generation_log` or a cap asked for it.
@@ -184,10 +187,23 @@ pub(crate) fn counts_of(f: &Formula) -> Counts {
 /// The adducts a product can be searched as (`HypoParams::adduct`).
 pub const ADDUCTS: [&str; 5] = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M-H]-", "[M+Cl]-"];
 
+/// The adduct a formula is searched as and its m/z. With a parent that is an ion, a product that keeps the charge is that ion; one whose hydrogens are those of a
+/// neutral molecule (the amine a quaternary ammonium loses) takes the adduct of the polarity.
+pub(crate) fn ion_of_formula(f: &Formula, p: &HypoParams) -> (&'static str, f64) {
+    let bare = p.adduct.is_some_and(|a| elements::BARE_IONS.contains(&a));
+    if bare && sources::twice_dbe(f).is_some_and(|d| d % 2 != 0) {
+        let a = p.adduct.unwrap_or_default();
+        let m = elements::mass(f);
+        return (a, elements::ion_mz(m, a).unwrap_or(m));
+    }
+    ion(elements::mass(f), p)
+}
+
 /// The adduct of the parameters (that of the polarity when none is set) and the m/z of a neutral mass.
 pub(crate) fn ion(neutral: f64, p: &HypoParams) -> (&'static str, f64) {
     let a = p
         .adduct
+        .filter(|a| !elements::BARE_IONS.contains(a))
         .unwrap_or(if p.polarity >= 0 { "[M+H]+" } else { "[M-H]-" });
     (a, elements::ion_mz(neutral, a).unwrap_or(neutral))
 }
@@ -291,12 +307,9 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
     let pc = counts_of(&parent);
     let (mut raw, gens) = sources::from_rules_log(rules, &pc, inp.groups, p);
     raw.extend(sources::from_fragments(inp.fragments, &pc, p)?);
-    raw.extend(sources::from_fragment_products(
-        rules,
-        inp.fragments,
-        &pc,
-        p,
-    )?);
+    let (products, lost) = sources::from_fragment_products(rules, inp.fragments, &pc, p)?;
+    raw.extend(products);
+    let impossible = gens.impossible + lost;
     let mut cut = 0;
     if let Some(s) = inp.suspects {
         let (h, c) = sources::from_suspects(s, &pc, p);
@@ -319,6 +332,7 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
         rules_version: rules.version,
         polarity: p.polarity,
         suspects_cut: cut,
+        impossible,
         filter,
         generations: (p.generation_log || p.max_per_generation > 0).then_some(gens),
     })
@@ -379,6 +393,9 @@ impl Registry {
             .int(self.found() as i64)
             .raw(",\"suspects_cut\":")
             .int(self.suspects_cut as i64);
+        if self.impossible > 0 {
+            o.raw(",\"impossible\":").int(i64::from(self.impossible));
+        }
         if let Some(f) = &self.filter {
             o.raw(",\"filter\":{\"steps\":").int(i64::from(f.steps));
             o.raw(",\"m2_tol\":").num(f.m2_tol);

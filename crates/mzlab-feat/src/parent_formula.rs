@@ -248,6 +248,31 @@ pub fn smiles_formula(s: &str) -> Result<Formula, String> {
     Ok(f)
 }
 
+/// Net charge of a SMILES: the signs inside its brackets (`[N+]`, `[O-]`, `[Fe+2]`, `[Cu++]`).
+pub fn smiles_charge(s: &str) -> i64 {
+    let mut total = 0;
+    for atom in s.split('[').skip(1).filter_map(|a| a.split_once(']')) {
+        let Some(i) = atom.0.find(['+', '-']) else {
+            continue;
+        };
+        let tail = &atom.0[i..];
+        let signs = tail.chars().take_while(|c| matches!(c, '+' | '-')).count();
+        let digits = tail[signs..].chars().take_while(char::is_ascii_digit);
+        let n = digits.collect::<String>().parse().unwrap_or(signs as i64);
+        total += if tail.starts_with('+') { n } else { -n };
+    }
+    total
+}
+
+/// The adduct of a parent given as SMILES: an ion of one charge gets none (`[M]+`, `[M]-`), whatever is asked; any other keeps `adduct`.
+pub fn adduct_of_smiles<'a>(smiles: &str, adduct: &'a str) -> &'a str {
+    match smiles_charge(smiles) {
+        1 => "[M]+",
+        -1 => "[M]-",
+        _ => adduct,
+    }
+}
+
 fn is_formula(t: &str) -> bool {
     let c: Vec<char> = t.chars().collect();
     let mut i = 0;

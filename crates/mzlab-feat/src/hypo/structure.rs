@@ -5,6 +5,8 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 
+use super::HypoParams;
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Structure {
     /// Profile of the rules (`None` = the default of the file).
@@ -14,6 +16,8 @@ pub struct Structure {
     /// Functional groups; `None` = the structure is not known.
     pub groups: Option<Vec<String>>,
     pub fragments: Vec<String>,
+    /// Net charge of the structure: a parent that is already an ion gets no adduct.
+    pub charge: i64,
 }
 
 fn strings(v: Option<&Value>) -> Option<Vec<String>> {
@@ -43,6 +47,26 @@ impl Structure {
             groups: strings(v.get("groups")),
             // fixed size: the fragment list of one rule, empty when absent
             fragments: strings(v.get("fragments")).unwrap_or_default(),
+            charge: v.get("charge").and_then(Value::f64).unwrap_or(0.0) as i64,
+        })
+    }
+
+    /// The parameters for this parent: those given for a neutral molecule, the ion itself (`[M]+`, `[M]-`) for one with a charge. Refused when the ion cannot be
+    /// searched as asked: more than one charge, the other polarity, or an adduct on top of the charge.
+    pub fn ion_params(&self, p: &HypoParams) -> Result<HypoParams> {
+        if self.charge == 0 {
+            return Ok(p.clone());
+        }
+        let own = elements::BARE_IONS[usize::from(self.charge < 0)];
+        let sign = self.charge * i64::from(p.polarity.signum());
+        if sign != 1 || p.adduct.is_some_and(|a| a != own) {
+            return Err(
+                Error::new("error.hypo.charge").with("charge", format!("{:+}", self.charge))
+            );
+        }
+        Ok(HypoParams {
+            adduct: Some(own),
+            ..p.clone()
         })
     }
 

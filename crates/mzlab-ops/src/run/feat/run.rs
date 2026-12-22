@@ -311,6 +311,7 @@ fn hypotheses_setup(
     let (polarity, unit) = (hp.polarity, hp.nominal);
     let st = Structure::parse(structure)?;
     st.check_parent(parent)?;
+    let hp = &st.ion_params(hp)?;
     let inp = HypoInputs {
         parent,
         suspects: None,
@@ -349,7 +350,10 @@ pub fn hypotheses<R: ReadAt>(
     let (mut registry, mut tp, profile) =
         hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r), &[])?;
     if r.align.ion.ppm < 0.0 {
-        tp.mz_offset = parent_offset(feats, parent, (tp.polarity, None), parent_rt);
+        let own = Structure::parse(structure)?
+            .ion_params(&base_params(r))?
+            .adduct;
+        tp.mz_offset = parent_offset(feats, parent, (tp.polarity, own), parent_rt);
     }
     let result = run(indexes, feats, &mut registry, &tp)?;
     Ok(HypoRun {
@@ -394,7 +398,8 @@ pub fn hypotheses_stored_with<R: ReadAt>(
     if hp.nominal {
         let feats = (0..n).map(&mut load).collect::<Result<Vec<_>>>()?;
         let refs: Vec<&FileFeatures> = feats.iter().collect();
-        tp.mz_offset = parent_offset(&refs, parent, (hp.polarity, hp.adduct), parent_rt);
+        let own = Structure::parse(structure)?.ion_params(hp)?.adduct;
+        tp.mz_offset = parent_offset(&refs, parent, (hp.polarity, own), parent_rt);
     }
     let result = mzlab_feat::target::run_loading(indexes, n, &mut load, &mut registry, &tp)?;
     Ok(HypoRun {

@@ -61,6 +61,7 @@ fn registry(formula: &str) -> Registry {
         rules_version: 1,
         polarity: 1,
         suspects_cut: 0,
+        impossible: 0,
         filter: None,
         generations: None,
     }

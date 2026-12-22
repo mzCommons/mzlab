@@ -86,6 +86,7 @@ pub fn parent_of(bytes: &[u8]) -> Result<Parent> {
         .map(|a| a.trim().to_string())
         .filter(|a| elements::ion_mz(0.0, a).is_some())
         .unwrap_or_else(|| "[M+H]+".into());
+    let adduct = crate::parent_formula::adduct_of_smiles(&smiles, &adduct).to_string();
     Ok(Parent {
         formula,
         smiles,

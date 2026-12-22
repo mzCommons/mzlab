@@ -151,6 +151,7 @@
   "error.grafo.tooBig": "Engine error message; {max} = maximum.",
   "error.groups.sizeMismatch": "Engine error message; {what} = what.",
   "error.hilite.query": "Evidence colors error: the structure (SMILES or substructure) cannot be read or compared with the drawing; {detail} = technical detail from the reader (e.g. \"empty\").",
+  "error.hypo.charge": "Engine error message; {charge} = net charge of the parent compound, with its sign (e.g. +2).",
   "error.hypo.fragment": "Engine error message; {formula} = formula.",
   "error.biot.columns": "Error when a BioTransformer output file has no formula and no mass column.",
   "error.biot.empty": "Error when a BioTransformer output file has no lines.",

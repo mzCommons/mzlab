@@ -381,6 +381,7 @@ I18N.add("en", {
   "error.hilite.request": "The request of the evidence colours is not valid.",
   "error.hilite.molfile": "The drawing cannot be read as a molfile.",
   "error.hilite.query": "The evidence structure cannot be matched on the drawing: {detail}.",
+  "error.hypo.charge": "The parent compound is an ion with charge {charge}. It is searched as it is: choose the polarity of its charge and no adduct. Only one charge is supported.",
   "error.hypo.fragment": "The fragment {formula} is not part of the parent compound: check the formula.",
   "error.biot.columns": "The BioTransformer file has no formula or mass column: export it as CSV with the Molecular formula column.",
   "error.biot.empty": "The BioTransformer file is empty.",
