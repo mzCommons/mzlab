@@ -394,6 +394,16 @@ fn note_lines(items: &[Item]) -> String {
     lines.concat()
 }
 
+fn output_names(items: &[Item]) -> String {
+    items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Done { output, .. } => Some(format!("{output}\n")),
+            Item::Failed { .. } | Item::Left { .. } | Item::Planned { .. } => None,
+        })
+        .collect()
+}
+
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     let skipped = items
@@ -409,13 +419,6 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         .filter(|i| matches!(i, Item::Left { .. }))
         .count();
     let converted = items.len() - skipped - failed - left;
-    let stdout: String = items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Done { output, .. } => Some(format!("{output}\n")),
-            Item::Failed { .. } | Item::Left { .. } | Item::Planned { .. } => None,
-        })
-        .collect();
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
     let notes = note_lines(items);
     let partial = partial_lines(items);
@@ -470,7 +473,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         stdout: if json {
             report(items, out, false)
         } else {
-            stdout
+            output_names(items)
         }
         .into_bytes(),
         stderr,
