@@ -19,7 +19,8 @@ pub struct Losses {
     pub traces: usize,
     /// Spectra of an mzML with an array read at the width its bytes prove, not the one its label says (`warn.file.arrayWidth`); the read is complete.
     pub rewidth: usize,
-    /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`).
+    /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`), or MRM
+    /// traces of a `.wiff` with no masses (`with_unnamed`).
     pub headers: usize,
 }
 
@@ -81,6 +82,18 @@ impl Losses {
             headers: n,
             cause: if n > 0 && self.cause.is_empty() {
                 HEADER_DAMAGED
+            } else {
+                self.cause
+            },
+            ..self
+        }
+    }
+    /// The same read with `n` MRM traces whose masses the method does not say (`WIFF_NO_MASSES`): their points are right, so they count as `headers`.
+    pub fn with_unnamed(self, n: usize) -> Losses {
+        Losses {
+            headers: n,
+            cause: if n > 0 && self.cause.is_empty() {
+                WIFF_NO_MASSES
             } else {
                 self.cause
             },
@@ -156,8 +169,25 @@ impl Losses {
             "spectra"
         }
     }
+    /// What `headers` counts and how many, in a line of text (`unit`: the word after the number of scans). The scans of a `.wiff` have no such header: there it is always the MRM traces with no masses.
+    pub fn headers_text(&self, unit: &str) -> String {
+        let wiff = [WIFF_NO_MASSES, WIFF_DIRECTORY, DAMAGED].contains(&self.cause);
+        if wiff || self.unit == STREAMS {
+            format!("transitions without masses: {}", self.headers)
+        } else {
+            format!("damaged headers: {}{unit}", self.headers)
+        }
+    }
     pub fn partial(&self) -> bool {
         self.read < self.declared || self.traces > 0 || self.headers > 0
+    }
+    /// What the row of a loaded sample counts: the items lost, else the MRM traces with no masses (whole, but the user has to know).
+    pub fn missing(&self) -> usize {
+        if self.cause == WIFF_NO_MASSES {
+            self.headers
+        } else {
+            self.lost()
+        }
     }
     pub fn lost(&self) -> usize {
         self.declared - self.read
@@ -186,7 +216,7 @@ impl Losses {
             String::new()
         };
         let heads = if self.headers > 0 {
-            format!(", damaged headers: {}", self.headers)
+            format!(", {}", self.headers_text(""))
         } else {
             String::new()
         };
@@ -248,6 +278,12 @@ pub const TRUNCATED: &str = "warn.file.truncated";
 /// Cause of the scan blocks of a `.wiff.scan` whose head disagrees with the index row (`wiff::Record::damaged`): left out, never read as other scans.
 pub const DAMAGED: &str = "warn.wiff.damaged";
 
+/// Cause of the parts of a `.wiff` its own damaged directory hides (`Ole::damaged_entries`): traces, methods or samples that cannot be found.
+pub const WIFF_DIRECTORY: &str = "warn.wiff.directory";
+
+/// Cause of the MRM traces of a `.wiff` whose method is missing or damaged: read whole, with no Q1 and Q3.
+pub const WIFF_NO_MASSES: &str = "warn.wiff.noMasses";
+
 /// Cause of the scans of a Thermo `.raw` whose packet cannot be read (an index entry past the end of the file, a packet that does not decode): each keeps
 /// its row with no points, the other scans are read.
 pub const RAW_DAMAGED: &str = "warn.raw.damaged";
@@ -287,6 +323,8 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
         DAMAGED,
+        WIFF_DIRECTORY,
+        WIFF_NO_MASSES,
         EVENTS_REFUSED,
         RAW_DAMAGED,
         HEADER_DAMAGED,

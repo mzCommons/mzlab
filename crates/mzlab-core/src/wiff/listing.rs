@@ -220,7 +220,7 @@ pub fn spectra_in_wiff2(ole: &Ole) -> bool {
         .any(|s| super::dad::wiff2_sample_info(ole, s).is_some())
 }
 
-/// A `.wiff` with no `.wiff.scan`: a SCIEX OS one says its spectra are in the `.wiff2` (no `.wiff.scan` exists to be asked for);
+/// A `.wiff` with no `.wiff.scan`: a SCIEX OS one names both the `.wiff.scan` and the `.wiff2` (it does not say which of them its spectra are in);
 /// any other `.wiff` (or one whose container does not open) just misses its partner.
 fn no_scan(fs: &mut FileSet, wi: usize, name: &str, limits: &Limits) -> Error {
     let in_wiff2 = member(fs, wi)

@@ -11,7 +11,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, EVENTS_REFUSED,
-    HEADER_REBUILT, RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED,
+    HEADER_REBUILT, RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED, WIFF_NO_MASSES,
 };
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
@@ -416,6 +416,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             RAW_DAMAGED => Losses::of(n, n.saturating_sub(lacking), RAW_DAMAGED),
             HEADER_REBUILT => Losses::complete(n).with_rebuilt_header(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
+            WIFF_NO_MASSES => Losses::complete(n).with_unnamed(lacking),
             k => Losses::of(n + lacking, n, cause_key(k).unwrap_or(TRUNCATED)),
         })
     }

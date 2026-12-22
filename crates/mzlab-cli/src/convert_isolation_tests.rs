@@ -134,8 +134,9 @@ fn a_nan_cps_is_never_written_and_its_cycle_is_counted() {
     let o = convert(&[p(&w), "--out", p(&dir.join("out")), "--report", p(&report)]);
     assert_eq!(o.code, 3, "{}", o.stderr);
     assert!(
-        o.stderr
-            .contains("partial read, 9 of 10 MRM cycles (warn.wiff.damaged)"),
+        o.stderr.contains(
+            "partial read, 9 of 10 MRM cycles, 3 transitions without masses (warn.wiff.damaged)"
+        ),
         "{}",
         o.stderr
     );

@@ -122,7 +122,8 @@ fn info_names_every_sample_of_a_wiff_and_reads_the_chosen_one() {
         "only the first sample is read: {d}"
     );
     let two = run(&["file", "info", &wiff, "--sample", "2"]);
-    assert_eq!(two.code, 0, "{}", two.stderr);
+    // sample 2 has no method: its transitions have no masses, so the answer is a partial one
+    assert_eq!(two.code, 3, "{}", two.stderr);
     let (d2, want) = (
         text(&two),
         text(&run(&["file", "channels", &wiff, "--sample", "2"])),

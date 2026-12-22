@@ -123,7 +123,7 @@ impl Sessions {
 
     /// The spectra of sample `c` the file declares beyond the ones read (`Reader::losses`).
     pub fn missing(&mut self, h: u32, c: usize) -> Result<usize> {
-        Ok(self.reader(h)?.losses(c)?.lost())
+        Ok(self.reader(h)?.losses(c)?.missing())
     }
 
     /// The key of why sample `c` has scans `missing` (`Losses::cause`), empty when none.

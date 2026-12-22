@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use mzlab_core::mzml::Spectrum;
-use mzlab_core::readers::{self, FileSet, Limits, Losses, Member, DAMAGED};
+use mzlab_core::readers::{self, FileSet, Limits, Losses, Member, DAMAGED, WIFF_NO_MASSES};
 
 fn reference() -> Option<PathBuf> {
     let out = std::env::temp_dir().join(format!("mzlab_wiff_danno_{}", std::process::id()));
@@ -75,8 +75,9 @@ fn a_scan_file_with_one_byte_changed_gives_a_keyed_error_or_counts_what_it_chang
         let scan = std::fs::read(dir.join(format!("{name}.wiff.scan"))).unwrap();
         let full = read(&wiff, &scan).unwrap();
         assert!(
-            full.iter().all(|(_, l)| !l.partial()),
-            "{name}: the whole pair loses nothing"
+            full.iter()
+                .all(|(_, l)| ["", WIFF_NO_MASSES].contains(&l.cause) && l.lost() == 0),
+            "{name}: the whole pair loses nothing (the MRM sample of `two` has no method: its masses are not known)"
         );
         for at in 0..scan.len() {
             for flip in [0xff_u8, 0x01] {

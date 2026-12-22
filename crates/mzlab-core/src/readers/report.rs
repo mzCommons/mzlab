@@ -79,7 +79,7 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
         parts.push(part(
             "headers",
             NOT_DECODED,
-            &format!("damaged headers: {} scans", losses.headers),
+            &losses.headers_text(" scans"),
             losses.cause,
         ));
     }

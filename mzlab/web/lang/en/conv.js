@@ -63,6 +63,8 @@ I18N.add("en", {
   "conv.row.headerRebuilt": "the header of the run is damaged: the scan numbers and times come from the scan index, all the scans are read",
   "conv.row.damagedTrace": "{n} chromatograms or parts outside the scans damaged: left out, the scans are read",
   "conv.row.damaged": "{n} of {read} scans damaged: left without their points, the other scans are read",
+  "conv.row.noMasses": "{n} MRM transitions without their masses: the method in the .wiff is missing or damaged, the traces are read",
+  "conv.row.wiffParts": "partial read: {n} parts of the .wiff cannot be found, its inner list is damaged",
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
   "conv.sum.head": "{n, plural, one {1 file} other {# files}}: {parts} · {time}",

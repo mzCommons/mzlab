@@ -269,7 +269,10 @@ fn each_sample_of_a_wiff_has_the_channels_of_its_mzml() {
     let s = |p: PathBuf| p.to_string_lossy().into_owned();
     let wiff = s(dir.join("in/two.wiff"));
     let conv = fch("convert", &[&wiff, "--out", &s(dir.join("out"))]);
-    assert_eq!(conv.code, 0, "{}", conv.stderr);
+    // sample 2 has no method: the masses of its transitions are not known, and that is said
+    let told = "3 transitions without masses (warn.wiff.noMasses)";
+    assert_eq!(conv.code, 3, "{}", conv.stderr);
+    assert!(conv.stderr.contains(told), "{}", conv.stderr);
     for k in ["1", "2"] {
         let o = fch("channels", &[&wiff, "--sample", k]);
         let want = fch("channels", &[&s(dir.join(format!("out/two-{k}.mzML")))]);
