@@ -13,8 +13,9 @@
 | bulk-memory, sign-ext, reference-types, multivalue | `.wasm` (rustc defaults) | 15 | below the floor | — |
 | OPFS `getDirectory` | `archivio.js`, `lettura-sync.js`, many | 15.2 | `capacita` `opfs`; private window: `lrInit` (`browser.js`) tries `getDirectory` before the engine and, if refused, the `AVVIO` banner says `load.err.noStorage` (normal window or app) | `e2e_capacita`, `e2e_safari_ipad` |
 | `createSyncAccessHandle` (worker) | `rust-worker.js`, `libreria-cartella.js`, `compat-scrivi-worker.js` | 15.2 (promise-based methods before 16.4: awaited with `await` in `compat-scrivi-worker.js`) | `capacita` `opfsSync`; `libreria-worker.js` → IndexedDB | `e2e_capacita` |
+| `createSyncAccessHandle` on a file another worker holds | `feat-worker.js`, `tpmine-worker.js`, `worker-flow-web.js`, `idx-worker.js` | 15.2 (throws `InvalidStateError`, the others `NoModificationAllowedError`) | both names mean "busy": wait and try again | `e2e_opfs_promote` |
 | `FileSystemFileHandle.createWritable` | `infusione-grafo-esporta.js`, `flow-web-msn.js`, `52_attributio_banco.js`, `libreria-cartella.js` | 26 | `compat.js`: chunks in memory, written at `close()` by the worker with a sync handle (OPFS files only; no `seek`, `position`, `keepExistingData`) | `test_compat`, `e2e_safari_ipad` |
-| `FileSystemHandle.move(dir, name)` | `archivio.js` | 15.2 (`move(name)` rejected) | copy | `e2e_opfs_promote` |
+| `FileSystemHandle.move(dir, name)` | `archivio.js`, `feat-worker.js` | 15.2 (`move(name)` rejected) | copy | `e2e_opfs_promote` |
 | `SharedArrayBuffer`, `crossOriginIsolated` | `idxpool.js`, `idx-aiuti.js` | 15.2 (COOP/COEP from `sw.js`) | indexing with a single builder, same bytes | `e2e_isolamento` |
 | `AbortSignal.any` | `pannelli.js` (corrections summary) | 17.4 | `compat.js` | `test_compat`, `e2e_safari_ipad` |
 | `Array.prototype.at`, `findLast`, `Object.hasOwn` | `avvio.js`, `flow-run-end.js`, `libreria-worker.js` | 15.4 | below the floor | — |
