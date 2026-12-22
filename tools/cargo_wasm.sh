@@ -17,4 +17,6 @@ case " $* " in
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
   *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*|*" -p mzlab-feat-wasm "*"--features flow_stat"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
+# `chem` alone builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
+case " $* " in *" -p mzlab-chem-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

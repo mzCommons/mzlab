@@ -97,6 +97,14 @@ function opener(/** @type {MutationRecord[]} */ ms, /** @type {MutationObserver}
   if (side) tips(side);
 }
 
+/** The Reactivity tab computes only while it is open; its module comes with the first visit. */
+let visited = false;
+function reactivity(/** @type {HTMLElement} */ panel, /** @type {boolean} */ open) {
+  if (!open && !visited) return;
+  visited = true;
+  import("./disegno-fukui.js").then(m => m.showReactivity(panel, open && !panel.hidden)).catch(() => toast(t("draw.fukui.failed")));
+}
+
 /** Move between tool groups without recreating cards or changing the drawing. */
 function mountSections(/** @type {Element} */ side) {
   const tabs = [...side.querySelectorAll("#draw-sections [role=tab]")];
@@ -113,10 +121,13 @@ function mountSections(/** @type {Element} */ side) {
         const tool = p.querySelector("#cut-line[aria-pressed=true], #mech-card button[aria-pressed=true]");
         if (tool instanceof HTMLButtonElement) tool.click();
       }
+      const was = p && !p.hidden;
       if (p) p.hidden = i !== index;
+      if (p?.id === "fk-grp" && was !== (i === index)) reactivity(p, i === index);
     });
     const active = tabs[index];
     if (move && active instanceof HTMLElement) active.focus();
+    active?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (index) setOpen(panels[index]?.querySelector(".card") || null, true);
   }
   tabs.forEach((tab, i) => {
