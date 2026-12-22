@@ -191,6 +191,7 @@
   },
   "FLOW-RPT-02": {
     "branch": "codex/report-quality",
+    "checkout": "309272b31c934607a03e0f2f807426b4",
     "created": 1797931737,
     "expires": 1797946137,
     "lease": 14400,
