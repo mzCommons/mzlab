@@ -15,8 +15,9 @@ const UPROWS = /** @type {any} */ ((() => {
     if (r.state === "cancel") return false;
     if (OPENNOW.isOpen(r.name)) return !inList.has(r.name);
     if (r.state !== "done") return true;
+    // its row can end a moment before the file is in the sample table and in the queue of OPENNOW: while the loading runs it stays
     const f = listed(r.name);
-    return !!f && f.use && f.kind in GORD && OPENNOW.busy() > 0;
+    return f ? f.use && f.kind in GORD && (UPBUSY > 0 || OPENNOW.busy() > 0) : UPBUSY > 0 && !isMethodFile(r.name);
   };
   const rows = () => CONVROWS.rows.filter(shown).sort((/** @type {ConvRow} */ a, /** @type {ConvRow} */ b) => CONVROWS.rank(a.name) - CONVROWS.rank(b.name));
   const pcOf = (/** @type {ConvRow} */ r) => r.state === "done" ? 100 : r.pc ?? r.bar ?? 0;      // queued (pc null): the bar keeps what is done
