@@ -431,6 +431,7 @@
   },
   "ZSTD-MODULE-TEST": {
     "branch": "codex/zstd-module-test",
+    "checkout": "93e5af057c4341cebf7e0cfcc144d7c9",
     "created": 1797967914,
     "expires": 1797982314,
     "lease": 14400,
