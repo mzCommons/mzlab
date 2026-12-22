@@ -33,6 +33,7 @@
   },
   "E2E-SPECBAR-FOLLOW": {
     "branch": "claude/specbar-title-menu",
+    "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
     "created": 1797907031,
     "expires": 1797921431,
     "lease": 14400,
