@@ -27,4 +27,4 @@ jobs:
           esac
           dmg=$(find . -name '*.dmg' | head -n 1); hdiutil attach -nobrowse -mountpoint /tmp/dmg "$dmg" >/dev/null
           cp -R /tmp/dmg/*.app ../probe.app; xattr -cr ../probe.app
-      - run: python3 tools/mac_start_probe.py probe.app 40
+      - run: python3 -m venv v && v/bin/pip -q install numpy && v/bin/python -u tools/mac_start_probe.py probe.app 20
