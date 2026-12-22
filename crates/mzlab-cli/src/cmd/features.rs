@@ -304,7 +304,7 @@ Entry::new(
 .exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "table row",
-    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2",
+    "mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE [--rt MIN]) [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, family ion search, XICs, MS1, MS2",
     table_row_cmd::run,
 )
 .schema("row/2")

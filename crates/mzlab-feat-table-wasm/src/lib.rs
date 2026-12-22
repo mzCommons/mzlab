@@ -372,6 +372,19 @@ pub fn cross_polarity(
     .map_err(js_err)
 }
 
+/// Search the reference and member ions of a table without loading sample metadata.
+#[wasm_bindgen]
+pub fn table_find_mass(
+    read: Function,
+    size: f64,
+    mz: f64,
+    ppm: f64,
+    rt: Option<f64>,
+) -> std::result::Result<String, JsValue> {
+    use mzlab_ops::run::table::find_mass::{search, Query};
+    search(&mut table_reader(read), size as u64, Query { mz, ppm, rt }).map_err(js_err)
+}
+
 /// The `row/2` of the row with `id`: summaries, identity and one cell per file. An id the table does not have is `error.rowNotFound`. `links` is the
 /// `ms2links/1` of `features.ms2_link` (absent: none): `ms2` then lists the links of the row.
 #[wasm_bindgen]
