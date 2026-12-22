@@ -66,6 +66,21 @@
     ],
     "seen": 1797970167
   },
+  "FLOW-RPT-CACHE": {
+    "branch": "codex/flow-rpt-cache",
+    "created": 1797970456,
+    "expires": 1797999256,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat-wasm/src/run_reports.rs",
+      "crates/mzlab-feat/src/flow_reports/mod.rs",
+      "crates/mzlab-feat/src/flow_reports/payload.rs",
+      "crates/mzlab-feat/src/flow_reports/payload/cache.rs",
+      "flow/lazy/worker-flow-reports.js"
+    ],
+    "seen": 1797970456
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
