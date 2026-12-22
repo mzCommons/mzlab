@@ -72,35 +72,6 @@
     ],
     "seen": 1797902411
   },
-  "KIN-FIT-GRID": {
-    "branch": "claude/project-thread-t3d3cb",
-    "checkout": "6192365c7f94435d91722c1f6c54d5bb",
-    "created": 1797902596,
-    "expires": 1797931396,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/kinetics.rs",
-      "crates/mzlab-core/src/kinetics_tests.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class_cells.rs",
-      "crates/mzlab-feat/src/kinetic.rs",
-      "crates/mzlab-feat/src/kinetic/bank.rs",
-      "crates/mzlab-feat/src/kinetic/forms.rs",
-      "crates/mzlab-feat/src/legacy/transf.rs",
-      "crates/mzlab-feat/src/transf_base.rs",
-      "crates/mzlab-feat/tests/kinetic_class.rs",
-      "crates/mzlab-feat/tests/kinetic_parity.rs",
-      "crates/mzlab-feat/tests/legacy_transf.rs",
-      "docs/agenti/kinetics-series.md",
-      "docs/agenti/mzfeat-broad.md",
-      "docs/agenti/mzfinder-input.md",
-      "mzlab/ionfamily.py",
-      "tests/golden/feat/cinetica_forme.json",
-      "tests/golden/finder_transf.json"
-    ],
-    "seen": 1797902596
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
