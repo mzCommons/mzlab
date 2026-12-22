@@ -49,6 +49,14 @@
 - SCIEX rows regenerated 21 Dec 2026 (`sweep` and `references` with `--only wiff`, other formats unchanged): the TripleTOF and ZenoTOF `.wiff` that have a `.wiff.scan` are read now (rows and header checks that differ: `wiff-tof-check.md`); the lone SCIEX OS `.wiff` of ZenoTOF and X500 deposits are refused with `needs .wiff2`. `chrom_time` on MRM rows is the scheduled-MRM choice (`wiff-variants.md`, we keep the zeros outside the window); the check exists since #6060.
 - Missing from the corpus: SCIEX 3200 QTRAP (public), enhanced resolution, MS3, multiple periods; Waters small DDA; Shimadzu with a reference mzML. The owner's own 3200 QTRAP files (Q1 scan, MRM, product ion, EMS, EPI) are converted and compared with msconvert privately, never in the table: same spectra, times, intensities and precursors, with findings 1 and 2 above.
 
+## Agilent scan description against msconvert (2026-12-22, #6706, #6745)
+- Equal now on every public pair: charge, parent scan, beam-type CID and collision energy of the MS2; collision energy of every MRM transition; scan window of the QqQ scans.
+- Stated choices:
+  - Precursor intensity (`MS:1000042`): not written. msconvert puts the total ion current of the MS2 itself there, which is not the intensity of the precursor, and the record has no such value.
+  - Isolation target and selected ion of a Q-TOF: the `MzOfInterest` of the record. In part of the MS2 msconvert writes a value a few mDa away that is in no file of the run and on no peak of the parent scan.
+  - Scan window of a Q-TOF: the range of the method. msconvert writes the first and last centroid (and says so in a `userParam`); mzLab has those as lowest and highest observed m/z. No window when the folder has no readable method or the method has more than one range.
+  - The neutral-loss scan has a selected ion (the loss) and no isolation window. Not tried: a precursor ion scan (no public Agilent file has one).
+
 ## New msconvert references (2026-12-21)
 - msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF).
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.

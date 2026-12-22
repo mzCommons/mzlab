@@ -71,7 +71,7 @@ fn a_profile_of_16_million_points_does_not_fit_the_site() {
     assert!(points_fit(400_000, super::PROFILE_POINT, site).is_ok());
 }
 
-fn visit(q1: f64, polarity: i32, time_min: f64) -> crate::agilent::scan::ScanRec {
+pub(crate) fn visit(q1: f64, polarity: i32, time_min: f64) -> crate::agilent::scan::ScanRec {
     crate::agilent::scan::ScanRec {
         ordinal: 0,
         id: 1,
@@ -97,37 +97,6 @@ fn visit(q1: f64, polarity: i32, time_min: f64) -> crate::agilent::scan::ScanRec
         max_y: 0.0,
         extra: Vec::new(),
     }
-}
-
-#[test]
-fn an_srm_trace_carries_the_polarity_of_its_visits_and_two_polarities_stay_apart() {
-    use super::Srm;
-    let mut srm = Srm::default();
-    // one transition seen in both polarities, one in a visit that does not say (code 7), one positive
-    for (q1, code, t) in [
-        (300.0, 0, 0.1),
-        (300.0, 1, 0.2),
-        (400.0, 7, 0.1),
-        (500.0, 0, 0.1),
-    ] {
-        let r = visit(q1, code, t);
-        let pol = match r.polarity {
-            0 => 1,
-            1 => -1,
-            _ => 0,
-        };
-        srm.add(&r, pol, &[100.0], &[5.0]);
-    }
-    let ids: Vec<String> = srm.finish(0).into_iter().map(|c| c.id).collect();
-    assert_eq!(
-        ids,
-        [
-            "SRM SIC Q1=300 Q3=100 polarity=negative",
-            "SRM SIC Q1=300 Q3=100 polarity=positive",
-            "SRM SIC Q1=400 Q3=100",
-            "SRM SIC Q1=500 Q3=100 polarity=positive",
-        ]
-    );
 }
 
 #[test]
@@ -217,33 +186,4 @@ fn a_qqq_profile_block_is_a_profile_but_one_point_keeps_the_q_tof_centroid_readi
     assert!(!AgilentD::is_linear_profile(&r));
     (r.points, r.bytes) = (5, 5 * 12);
     assert!(!AgilentD::is_linear_profile(&r));
-}
-
-#[test]
-fn a_transition_whose_stored_q3_moves_a_little_stays_one_trace() {
-    let mut s = super::Srm::default();
-    // the second transition is stored as 250.348, then as 250.35; the third lies 4 thousandths from it in every visit
-    for (k, q3) in [250.348, 250.348, 250.35].into_iter().enumerate() {
-        let r = visit(400.0, 1, k as f64);
-        s.add(&r, 1, &[100.2, q3, q3 + 0.004], &[1.0, 2.0, 3.0]);
-    }
-    let v = s.finish(0);
-    let got: Vec<_> = v.iter().map(|c| (c.q3, c.intensity.clone())).collect();
-    assert_eq!(
-        got,
-        [
-            (Some(100.2), vec![1.0; 3]),
-            (Some(250.348), vec![2.0; 3]),
-            (Some(250.352), vec![3.0; 3]),
-        ]
-    );
-}
-
-#[test]
-fn a_damaged_q3_at_the_end_of_the_numbers_is_a_trace_and_not_a_panic() {
-    let mut s = super::Srm::default();
-    for (k, q3) in [1e300, -1e300, 1e300].into_iter().enumerate() {
-        s.add(&visit(400.0, 1, k as f64), 1, &[q3], &[1.0]);
-    }
-    assert_eq!(s.finish(0).len(), 2);
 }

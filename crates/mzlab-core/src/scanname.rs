@@ -35,11 +35,12 @@ fn stage(x: &str) -> bool {
 #[inline(never)]
 pub fn from_filter(f: &str) -> Option<String> {
     let f = f.trim();
-    // Agilent (`agilent::run::filter_of`): `Scan`, `SIM 123.1,..`, `MRM`, `Product ion`; a GC run starts with `EI `
+    // Agilent (`agilent::run::filter_of`): `Scan`, `SIM 123.1,..`, `MRM`, `Product ion`, `Neutral loss`; a GC run starts with `EI `
     let a = f.strip_prefix("EI ").unwrap_or(f);
     let fixed = match a {
         "Scan" | "MRM" => Some(a),
         "Product ion" => Some("Product Ion"),
+        "Neutral loss" => Some("Neutral Loss"),
         _ if a.starts_with("SIM ") && !a.contains(" ms") => Some("SIM"),
         _ => None,
     };

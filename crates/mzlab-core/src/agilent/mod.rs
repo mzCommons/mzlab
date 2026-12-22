@@ -21,6 +21,7 @@ pub mod quant;
 pub mod reader;
 mod run;
 pub mod scan;
+mod srm;
 
 use crate::error::{Error, Result};
 use info::{Contents, Device, Segment, Tree};

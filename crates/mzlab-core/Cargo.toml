@@ -12,7 +12,7 @@ default = ["flow-tp", "thermo", "agilent-d", "wiff-reader", "wiff-method", "mapp
 flow-tp = []
 thermo = ["dep:opentfraw"]
 # the Agilent `.D` reader in the registry (`readers::LETTORI`): the engine (mzlab-wasm) leaves it off and reaches it through the `agilent` readers module (`native_external`), as the Thermo reader
-agilent-d = []
+agilent-d = ["precursori"]
 # the SCIEX `.wiff` reader in the registry (`readers::LETTORI`, `readers_finite::wiff_sample`): the engine (mzlab-wasm) leaves it off and reaches every `.wiff` pair through the `sciex` readers module (`native_external`)
 wiff-reader = []
 # the text of the method document of a `.wiff` (`method_wiff::from_wiff`, `from_wiff_noted`, `WiffReader::method`): the CLI, the app and the tests have it; the `sciex` readers module (under a size limit: the text is 38 kB of it) leaves it off and the page asks the `sciexmetodo` module for it at the first request (`WiffReader::method` then answers `{"defer": ...}`)
