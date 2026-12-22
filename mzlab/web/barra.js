@@ -184,8 +184,7 @@ const BARRA = (() => {
   const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
-  const lab = (/** @type {Bag} */ c) => t(`cmd.${c.id}.lab`);
-  const name = (/** @type {Bag} */ c) => t(`cmd.${c.id}.name`);
+  const lab = (/** @type {Bag} */ c) => t(`cmd.${c.id}.lab`), name = (/** @type {Bag} */ c) => t(`cmd.${c.id}.name`);
   const said = (/** @type {Bag} */ c) => (name(c).toLowerCase().includes(lab(c).toLowerCase()) ? name(c) : `${lab(c)}: ${name(c)}`);      // the name read aloud holds the text on the button, so voice control finds it
   const tip = (/** @type {Bag} */ c) => {
     const text = t(`cmd.${c.id}.tip`);
