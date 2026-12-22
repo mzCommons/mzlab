@@ -1,4 +1,6 @@
 //! Enrich the same readiness document on native and in the on-demand module.
+mod evidence;
+mod messages;
 use super::{array, bad, field, key, parse, report_payload, Result, Value, VERSION};
 use mzlab_core::jsonb::{text, write};
 
@@ -25,25 +27,29 @@ pub fn with_payloads(readiness: &str) -> Result<String> {
     let inputs = field(&doc, "inputs")?;
     let mut changed = false;
     for node in &mut nodes {
-        if node.get("payload").is_some() {
+        if node.get("payload").is_some() || node.get("summary").is_some() {
             return Err(bad());
         }
         if key(node, "status")? == "failed" {
             continue;
         }
-        let id = key(node, "id")?;
+        let id = key(node, "id")?.to_owned();
         let settings = field(node, "settings")?;
         // Registry clients may request readiness before selecting targets.
         if id == "occurrence" && settings.get("targets").is_none() {
             continue;
         }
-        let payload = report_payload(id, inputs, settings);
+        let payload = report_payload(&id, inputs, settings);
         let Value::Obj(fields) = node else {
             return Err(bad());
         };
         match payload {
             Ok(Value::Null) => continue,
-            Ok(value) => fields.push(("payload".into(), value)),
+            Ok(value) => {
+                let summary = evidence::summary(&id, fields, &value, inputs);
+                fields.push(("summary".into(), summary));
+                fields.push(("payload".into(), value));
+            }
             Err(_) => {
                 let status = fields
                     .iter_mut()
