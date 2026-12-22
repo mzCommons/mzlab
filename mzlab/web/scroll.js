@@ -94,7 +94,7 @@ function lockSync(p, k, x0a, x1a, ymaxA, inRange, one) {
   return lk;
 }
 function toggleLock(p) {
-  if (p.lock || p.ymaxFix) { p.lock = null; p.ymaxFix = null; }
+  if (p.lock || p.ymaxFix) COMMANDS.run("spec.display", p, () => { p.lock = null; p.ymaxFix = null; });
   else { const a = p._a; p.zoomY = null; p.lock = a ? { ymax: a.ymax, z: p.zoom ? p.zoom.join() : "", k: a.data[0].f.k, fresh: p.si != null } : { pending: true }; }
   AZIONI.refresh({ view: p.type, p }); draw(p); uiSave();
 }

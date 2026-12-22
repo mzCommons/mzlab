@@ -79,5 +79,5 @@ export function tri(c) {
   c._tri = true; AZIONI.refresh({ view: c.type, p: c });
 }
 /** The click of `panel.ms2tri`. @param {Bag} c */
-export function flip(c) { c.ms2tri = !c.ms2tri; ctl(c); draw(c); uiSave(); tri(c); }
+export function flip(c) { COMMANDS.run("spec.display", c, () => { c.ms2tri = !c.ms2tri; }); ctl(c); draw(c); uiSave(); tri(c); }
 window.DDAELENCO = { sync, tri, open, flip };

@@ -177,7 +177,7 @@ function specParams(p, btn, fromMenu = false) {
     };
   });
   closeOutside(pop, e => btn.contains(e.target), undefined, true);
-  window.CLOSABLE?.add(pop, () => pop.remove(), btn);
+  window.CLOSABLE?.add(pop, () => pop.remove(), btn); pop.addEventListener("restored", () => { const f = pop.contains(document.activeElement); pop.remove(); if (f) btn.focus({ preventScroll: true }); });
   // Reset builds a fresh popup. Carry the keyboard policy only for the graph menu.
   const focusFromMenu = () => {
     fromMenu = true;

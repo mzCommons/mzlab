@@ -23,6 +23,20 @@ try:
             assert pg.evaluate("E.files.filter(f => f.vis).every(f => f.file.startsWith('LC_POS_t0'))")
             assert pg.evaluate("E.panels.find(p => p.type === 'spec' && p.link != null).k") == 2
         step("the file open first is the first that is not a blank; the list order is unchanged", first_not_blank)
+        def compare_keeps_ms2():
+            # the box of a second file: both Full Scans are drawn, and the MS2 panel stays under its own Full Scan
+            trio = "(() => { const s1 = E.panels.find(p => p.type === 'spec' && p.link != null), s2 = E.panels.find(p => p.dda === s1.id); const name = q => q ? E.files[q.k].file.slice(0, 10) : null; return {full: name(s1), ms2: name(s2), id: s2 ? s2.id : null}; })()"
+            before = pg.evaluate(trio)
+            assert before["ms2"] == "LC_POS_t0.", before
+            pg.click("#flst .fl:has-text('t30') input[type=checkbox]")
+            pg.wait_for_function("E.files[2].vis && E.files[6].vis", timeout=10000)
+            assert pg.evaluate(trio) == before, pg.evaluate(trio)
+            # the first file leaves the comparison: the Full Scan goes to the other one, and its MS2 panel with it
+            pg.click("#flst .fl:has-text('t0') input[type=checkbox]")
+            pg.wait_for_function("!E.files[2].vis && E.files[6].vis", timeout=10000)
+            after = pg.evaluate(trio)
+            assert after == {"full": "LC_POS_t30", "ms2": "LC_POS_t30", "id": before["id"]}, after
+        step("a second file ticked keeps the MS2 panel, which follows its Full Scan", compare_keeps_ms2)
         def follows():
             pg.click("#flst .fl:has-text('t15') .nm")
             pg.wait_for_function("E.panels.find(p => p.type === 'spec' && p.link != null).k === 4", timeout=10000)

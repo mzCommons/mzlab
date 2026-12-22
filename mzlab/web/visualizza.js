@@ -17,15 +17,15 @@ const DISP = (() => {
   const redraw = p => { draw(p); if (typeof uiSave === "function") uiSave(); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // the display options of a graph are one undoable action (commands.js)
-  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr", "pv", "nz"];
+  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr", "pv", "nz", "ymaxFix", "norm100", "ticbg", "ms2tri"];
   COMMANDS.handler("spec.display", {
     read: p => JSON.stringify(DISPLAY.filter(k => p[k] !== undefined).map(k => [k, p[k]])),
-    apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); AZIONI.refresh({ view: p.type, p }); },
+    apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); if (p.type !== "spec") ctl(p); p.el?.querySelector(".sp-pop")?.dispatchEvent(new Event("restored")); AZIONI.refresh({ view: p.type, p }); },      // an open box of options shows the old values: it closes
   });
 
   // ---- spectrum: what the ▾ button of the spectrum and the decimals field of the bar had (the low-resolution popover is in spettro.js)
   register("spec", { id: "dec", label: "spec.par.dec", kind: "select", opts: () => [3, 4, 5].map(n => [n, String(n)]), get: () => Math.round(UIP.hrDec || 4),
-    set: (p, v) => { UIP.hrDec = clamp(+v || 4, 3, 5); try { uipSave(); } catch (e) { /* no storage */ } redrawAll(); } });
+    set: (p, v) => { COMMANDS.run("app.settings", COMMANDS.GLOBAL, () => { UIP.hrDec = clamp(+v || 4, 3, 5); }); try { uipSave(); } catch (e) { /* no storage */ } redrawAll(); } });
   register("spec", { id: "thr", label: "spec.par.thr", title: "spec.par.thr.title", kind: "number", min: 0, max: 100, step: 1, get: p => p.thr ?? SPEC_DEF.thr, set: (p, v) => { p.thr = clamp(Math.round(+v || 0), 0, 100); redraw(p); } });
   register("spec", { id: "nlab", label: "spec.par.nlab", title: "spec.par.nlab.title", kind: "number", min: 1, max: 60, step: 1, get: p => p.nlab ?? SPEC_DEF.nlab, set: (p, v) => { p.nlab = clamp(Math.round(+v || 1), 1, 60); redraw(p); } });
   // label fields: charge (clusters of the deconvolution) and resolving power (FWHM of the profile); greyed, with the reason, when the data are not there

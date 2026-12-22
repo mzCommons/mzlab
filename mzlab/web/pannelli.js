@@ -204,10 +204,10 @@ function closePanelWithUndo(p) {
 }
 
 /** The files ticked in the side list, to give them back with the undo of the close that emptied the work area. */
-const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.k);
+const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.file);      // names: the numbers move when a file leaves for good
 /** Closing the last panel leaves no file ticked: the work area goes back to the landing. */
 function untickAll() { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = false; }); renderFileList(); renderNav(); syncWork(); }
-function visBack(/** @type {number[]} */ ks) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = ks.includes(f.k); }); }
+function visBack(/** @type {string[]} */ names) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = names.includes(f.file) && !f.gone; }); }
 
 /** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
 function closeAllPanels() {
@@ -245,10 +245,11 @@ function cleanupOrphanPanels() {
             if (nf) { p.k = nf.k; if (p.el) draw(p); }
             else toClose.push(p);
           }
-        } else {
-          if (!f || !f.vis || f.gone) {
-            toClose.push(p);
-          }
+        } else if (!f || !f.vis || f.gone) {
+          // the MS2 panel of a DDA file stays with its Full Scan: ticking another file hides this file's MS2 entry, not its Full Scan
+          const s1 = p.dda == null ? null : E.panels.find((/** @type {Pannello} */ q) => q.id === p.dda && !toClose.includes(q)), m2 = s1 && E.files[s1.k] && window.DDA ? DDA.ms2Item(E.files[s1.k]) : null;
+          if (!m2 || m2.gone) toClose.push(p);
+          else if (p.k !== m2.k) { p.k = m2.k; p.sid = p.ion = p.avg = null; p.title = "MS2"; if (p.el) draw(p); }
         }
       } else if (p.type === "map") {
         const f = E.files[p.k];
