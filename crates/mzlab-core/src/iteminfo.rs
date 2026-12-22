@@ -544,7 +544,12 @@ pub fn item_info<R: ReadAt>(
             Some(crate::idxread::LOCK) => "scan",
             _ => crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr),
         });
-    crate::acquisition::why_json(&mut o, why);
+    let fixes = crate::functions::corrections(&idx.run);
+    let by_user = fixes.iter().any(|c| c.lock);
+    crate::acquisition::why_json(&mut o, why.map(|(m, r)| (m, if by_user && m == crate::idxread::LOCK { "set_by_user" } else { r })));
+    if !fixes.is_empty() {
+        o.raw(",\"functions\":").str(&crate::functions::text(&fixes));
+    }
     if let Some(u) = ims_unit {
         o.raw(",\"ims\":{\"unit\":").str(u);
         if !mobs.is_empty() {

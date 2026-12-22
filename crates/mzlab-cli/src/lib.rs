@@ -67,6 +67,7 @@ mod features_series;
 mod fence;
 mod file_index_cmd;
 mod file_info_cmd;
+mod functions_opt;
 pub mod flow;
 #[cfg(test)]
 mod flow_align_join_tests;
@@ -493,6 +494,9 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
     if let Err(m) = idx_cache::start(e.name, &mut rest) {
         return (e.name, Outcome::fail(&m));
     }
+    if let Err(o) = functions_opt::take_flag(e.name, &mut rest) {
+        return (e.name, o);
+    }
     if cmd::wants_help(&rest) {
         return (e.name, cmd::help_of(e, &rest));
     }
@@ -502,7 +506,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         }
         rest.retain(|a| a != "--json");
     }
-    let mut o = out_guard::run(e.name, e.run, rest);
+    let mut o = functions_opt::finish(out_guard::run(e.name, e.run, rest));
     partial_read::finish(e.name, &mut o);
     // `index reused` / `index built`: what the cache did, beside the answer (a failure keeps its message first and alone)
     let notes = idx_cache::take_notes();

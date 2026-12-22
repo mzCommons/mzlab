@@ -67,6 +67,7 @@ const OUTPUT_KEYS: &[&str] = &[
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.sample.unknown",
+    "err.function.unknown",
     "err.compare.selector",
     "error.rowNotFound",
     "err.channel.unknown",

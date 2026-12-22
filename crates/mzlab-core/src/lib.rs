@@ -30,6 +30,7 @@ pub mod difference;
 pub mod diffroute;
 pub mod elements;
 pub mod formula_any;
+pub mod functions;
 pub mod nominal;
 pub mod periodic;
 pub mod entropy;

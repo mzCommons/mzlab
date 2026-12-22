@@ -260,9 +260,9 @@ fn read_span<R: ReadAt>(r: &mut R, off: u64, len: u64) -> Result<Vec<u8>> {
 /// the scan table again (`Index::over`).
 #[derive(PartialEq, Eq)]
 pub struct Head {
-    h: [u8; HEADER],
+    pub(crate) h: [u8; HEADER],
     size: u64,
-    meta: Vec<u8>,
+    pub(crate) meta: Vec<u8>,
     pub(crate) rows: Option<Vec<u8>>,
 }
 
