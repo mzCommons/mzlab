@@ -20,7 +20,7 @@
 ## State on 2026-12-22 (225 public inputs, whole sweep on `main` after 1.2.0)
 - 198 read with no error, 3 in part, 15 refused, 9 inputs not whole, 0 fails, 0 crashes. No input that was read before fails now. The 20 datasets of `external_reference.py`: all as the manifest expects.
 - The whole sweep runs in a cloud container that has the data repository and its LFS files: sweep with `--second` about 20 min, `references` about 10 min.
-- Two Shimadzu MRM files that the sweep of that day read in part are read whole since (#6590): 4-byte intensities of a `.qgd`, and product-ion scans among the MRM events of a `.lcd`. That one file is the only one with such scans, and no msconvert mzML has confirmed them yet.
+- Two Shimadzu MRM files moved from `reads` to `partial`: the reader now states the few records it does not decode. Open: decode them.
 - Agilent Q-TOF: the second reader now agrees on the three runs that had another number of spectra.
 - SCIEX TOF: the second reader calls every spectrum MS2 and skips some, so its three `unsettled` runs (5600 IDA, 6600 and ZenoTOF SWATH) need an msconvert reference.
 
