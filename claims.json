@@ -357,27 +357,5 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
-  },
-  "UI-PRESS-REDRAW": {
-    "branch": "claude/project-thread-6wcox6",
-    "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
-    "created": 1797899219,
-    "expires": 1797928019,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data.md",
-      "mzlab/web/app-cards.css",
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/app-touch-map.css",
-      "mzlab/web/conversione.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/frame.js",
-      "mzlab/web/pannelli.js",
-      "tests/test_carico_colonne.py",
-      "tests_e2e/e2e_press_redraw.py"
-    ],
-    "seen": 1797899219
   }
 }
