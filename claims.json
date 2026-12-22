@@ -328,6 +328,7 @@
   },
   "TP-CHARGED-PARENT": {
     "branch": "claude/tp-charged-parent-179790999128007",
+    "checkout": "6192365c7f94435d91722c1f6c54d5bb",
     "created": 1797913693,
     "expires": 1797942493,
     "lease": 28800,
