@@ -18,9 +18,6 @@ pub struct FileFacts {
     pub rt_range: Option<(f64, f64)>,
 }
 
-/// An isolation window wider than this (m/z) is a DIA window.
-const DIA_WIDTH: f64 = 5.0;
-
 /// The facts of a file from its index.
 pub fn file_facts<R: ReadAt>(index: &Index<R>) -> FileFacts {
     let (mut sign, mut res, mut nres, mut ms1, mut ms2) = (0i64, 0.0f64, 0u32, 0u32, 0u32);
@@ -44,7 +41,7 @@ pub fn file_facts<R: ReadAt>(index: &Index<R>) -> FileFacts {
             }
         } else if s.level >= 2 {
             ms2 += 1;
-            wide += u32::from(s.iso.is_some_and(|(a, b)| b - a > DIA_WIDTH));
+            wide += u32::from(s.wide_window().is_some());
         }
     }
     let chroms = index.run.get("n_chromatograms").and_then(Value::f64);

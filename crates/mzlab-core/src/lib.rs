@@ -232,7 +232,7 @@ pub mod rawms2;
 pub mod rawms2_find;
 mod rawms2_spec;
 mod rawms2_where;
-mod rawms2_checks;
+pub mod rawms2_checks;
 pub mod rawloss;
 pub mod rawiso;
 pub mod massdiff;

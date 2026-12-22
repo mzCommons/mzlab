@@ -2,7 +2,7 @@
 minimum height, tolerances) with the origin of each value (measured for each file, default, typed here), a typed value is kept as typed and cleared back to the default, Run
 gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`; «Trends vs t0» adds the class step and the CLI makes the same class table.
 Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
-# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa-tabella.js, flow/lazy/flow-web-union.js, mzlab/web/mappa.js, flow/js/flow-tool.js, flow/lazy/flow-groups.js, TP_Mine/js/37_feature_table.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
+# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa-tabella-plan.js, mzlab/web/mappa-tabella.js, flow/lazy/flow-web-union.js, mzlab/web/mappa.js, flow/js/flow-tool.js, flow/lazy/flow-groups.js, TP_Mine/js/37_feature_table.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
 import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

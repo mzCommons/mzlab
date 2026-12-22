@@ -24,7 +24,7 @@ impl WatersReader {
     pub(super) fn build_index(&mut self) {
         let mut v: Vec<(f32, usize, usize)> = Vec::new();
         for (i, f) in self.funs.iter().enumerate() {
-            if f.f.mirato() || f.cod.is_none() || f.dat.is_none() {
+            if f.cod.is_none() || f.dat.is_none() {
                 continue;
             }
             v.extend(
@@ -102,7 +102,7 @@ impl WatersReader {
         self.indice.retain(|_| *k.next().unwrap_or(&true));
         let mut k = keep.iter();
         self.map.retain(|_| *k.next().unwrap_or(&true));
-        self.bad = per.values().sum();
+        self.bad += per.values().sum::<usize>();
         for (n, x) in per {
             let a = format!("{}: function {n}: {x} damaged scans left out", self.c.name);
             self.warnings.push(("meta.notDecoded".into(), a));

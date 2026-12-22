@@ -30,6 +30,7 @@ fn transition(t: &Value) -> Option<Transition> {
         ep: n("ep_V"),
         cep: n("cep_V"),
         cxp: n("cxp_V"),
+        window_s: None,
     })
 }
 
