@@ -14,8 +14,10 @@
 #pbar .tbg[hidden]{display:none}
 #pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (pointer:coarse){#pbar{min-height:44px}#pbar .bt,#pbar select{min-height:44px;min-width:44px}}
-/* the button that shows the tools past the right edge (pbar.js end); the scroll padding keeps a focused tool clear of it */
-#pbar .pbend:not([hidden]){display:inline-flex;align-items:center;justify-content:center;flex:none;position:sticky;right:-8px;margin:0 -8px 0 auto;background:var(--panel);box-shadow:-12px 0 8px -4px var(--panel)}#pbar:has(.pbend:not([hidden])){scroll-padding-right:56px}
+/* the tools do not fit (pbar.js end): the row scrolls beside the button that shows the hidden ones; else .pbrow has no box and the bar is laid out as if it were not there */
+#pbar .pbrow{display:contents}#pbar.over{overflow:hidden;padding-right:0}
+#pbar.over .pbrow{display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-padding:0 4px;scrollbar-width:none}#pbar .pbrow::-webkit-scrollbar{display:none}
+#pbar .pbend:not([hidden]){display:inline-flex;align-items:center;justify-content:center;flex:none}
 #v-workspace:not([data-work=panels]) #pbar{display:none}
 /* the bar at phone width (pbar.js, under 600 px): one row of 44 px targets with the 4 main tools of the kind (--po orders them), «More» sticks at the right edge with a fade, and the other tools (data-pm) are the same buttons in a bottom sheet while #pbar[data-more] */
 #pbar .pbmore,#pbar .pbscrim{display:none}

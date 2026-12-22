@@ -35,6 +35,7 @@ mzlab/web/leggera.js::deviceMemory::1  # && (absent = rule does not hold)
 mzlab/web/tema-morbido.js::startViewTransition::2  # typeof check: no transition
 mzlab/web/transizioni.css::view-transition::1  # ignored without startViewTransition
 mzlab/web/app-data-toolbar.css::scrollbar props::2  # ::-webkit-scrollbar beside it
+mzlab/web/app-pbar.css::scrollbar props::1  # ::-webkit-scrollbar beside it
 mzlab/web/tavola-periodica.js::scrollbar props::1  # scrollbar-gutter ignored: cosmetic
 mzlab/web/touch.js::wheel ctrlKey zoom::1  # the synthetic events of the e2e tests
 mzlab/web/draw.js::wheel ctrlKey zoom::1  # no zoom: only stops a sideways swipe going back in history
