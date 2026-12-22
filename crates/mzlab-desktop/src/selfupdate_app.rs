@@ -494,6 +494,7 @@ pub(crate) const ASK_READY: &str =
 pub fn probe(app: &AppHandle, win: &WebviewWindow) {
     let Some(d) = dir(app) else { return };
     if selfupdate::trial(&d).is_none() {
+        selfupdate::sweep(&d);
         return;
     }
     arm_guard(&d);
