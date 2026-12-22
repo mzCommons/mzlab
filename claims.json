@@ -1,6 +1,7 @@
 {
   "COMPARE-NA-ZERO": {
     "branch": "codex/compare-na-zero",
+    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797923560,
     "expires": 1797937960,
     "lease": 14400,
