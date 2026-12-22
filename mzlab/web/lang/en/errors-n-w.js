@@ -280,7 +280,7 @@ I18N.add("en", {
   "warn.qc.runorder.order_missing": "Some files have no injection order.",
   "warn.qc.runorder.qc_gap": "There is a long gap between two QC injections.",
   "warn.qc.runorder.std_levels": "The standards do not cover enough concentration levels.",
-  "err.quant.targets.table": "Row {row} of the target table cannot be used: {detail}. Each row needs id, mz, rt_min and rt_max (rt_min below rt_max) and a new id.",
+  "err.quant.targets.table": "Row {row} of the target table cannot be used: {detail}. Each row needs id, mz, rt_min and rt_max (rt_min below rt_max) and a new id. Polarity and role may be empty; polarity is pos or neg, role is target or reference.",
   "err.quant.targets.empty": "The target table has no row.",
   "err.quant.targets.param": "The value «{value}» of {name} cannot be used: see the range in the help of quant targets.",
   "err.quant.targets.noIonBuild": "This build of the quant.targets engine was made without the ion scale, so ions cannot be turned on in it. Use the module with ions (the page loads it by itself) or the command line.",
