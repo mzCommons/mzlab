@@ -387,6 +387,19 @@ fn a_synthetic_wiff_with_a_dad_gives_the_index_of_its_mzml() {
     assert!(n > 0);
 }
 
+/// The build without the `sciex` feature (the engine) refuses the scan types that only the SCIEX readers module reads: there the sample must give that
+/// named error, with nothing to compare. With the feature (site module, app, CLI) nothing is refused and every sample is compared.
+fn refused_here(label: &str, make: &dyn Fn() -> FileSet, c: usize) -> bool {
+    let mut l = readers::open(make(), &Limits::desktop()).unwrap();
+    let Err(e) = l.index(c) else { return false };
+    assert!(
+        !cfg!(feature = "sciex") && e.key == "err.file.wiffScanType",
+        "{label}#{c}: {e:?}"
+    );
+    eprintln!("{label}#{c}: refused without the `sciex` feature ({e:?})");
+    true
+}
+
 #[test]
 fn the_real_files_give_the_index_of_their_mzml() {
     if dati_percorsi::radice().is_none() {
@@ -407,6 +420,9 @@ fn the_real_files_give_the_index_of_their_mzml() {
             .samples()
             .len();
         for c in 0..n {
+            if refused_here(label, make, c) {
+                continue;
+            }
             scans += same(&format!("{label}#{c}"), make, c);
             samples += 1;
         }
