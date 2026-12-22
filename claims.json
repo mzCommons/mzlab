@@ -68,6 +68,22 @@
     ],
     "seen": 1797927011
   },
+  "DRAW-SIDEBAR-INFO": {
+    "branch": "codex/draw-sidebar-info",
+    "created": 1797937755,
+    "expires": 1797952155,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/mol_measure_cmd.rs",
+      "crates/mzlab-cli/src/mol_measure_cmd_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-feat/src/chem/descriptors.rs",
+      "crates/mzlab-feat/src/chem/descriptors/sidebar.rs",
+      "crates/mzlab-feat/src/chem/descriptors/sidebar_tests.rs"
+    ],
+    "seen": 1797937755
+  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
