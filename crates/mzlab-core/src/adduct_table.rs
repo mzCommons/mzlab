@@ -272,3 +272,16 @@ fn delta_hits(delta: f64, ref_mz: f64, tol: f64, shifts: &[f64]) -> Vec<(usize, 
     crate::sortc::slice_by(&mut hits, |x, y| x.2.abs().total_cmp(&y.2.abs()));
     hits
 }
+
+/// The two "adducts" of a molecule that is an ion as it is drawn (a quaternary ammonium): nothing is added, only the electron is counted. Not in
+/// `elements::adducts`, whose names are offered for a neutral molecule.
+pub const BARE_IONS: [&str; 2] = ["[M]+", "[M]-"];
+
+/// The m/z of a `BARE_IONS` from the mass of its formula; None for any other name.
+pub(crate) fn bare_ion_mz(mass: f64, adduct: &str) -> Option<f64> {
+    match adduct {
+        "[M]+" => Some(mass - crate::elements::ELECTRON),
+        "[M]-" => Some(mass + crate::elements::ELECTRON),
+        _ => None,
+    }
+}

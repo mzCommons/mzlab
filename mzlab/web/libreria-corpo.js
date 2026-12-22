@@ -250,7 +250,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       box.querySelectorAll("[data-idx]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => indexOne(/** @type {string} */ (b.dataset.idx)));
       if (avail && !busy) { try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (_) { /* the list stays as it was */ } }     // a removed package becomes selectable again
       if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); d.querySelector("#lib-space").textContent = f.mode === "opfs" || f.mode == null ? I18N.t("lib.space", { mb: Math.round((s.usage || 0) / 1e6) }) + (r.opfs ? "" : " " + I18N.t("lib.noOpfs")) : ""; }
-      if (f.mode === "opfs" && navigator.storage && /** @type {any} */ (navigator.storage).persist) { await (await import("./archivio.js")).persistOnce(); const p = await navigator.storage.persisted(); d.querySelector("#lib-fsum").title = I18N.t("lib.folder.noteOpfs"); d.querySelector("#lib-fpersist").hidden = p; }      // refused: one calm line, always in view
+      if (f.mode === "opfs" && navigator.storage && /** @type {any} */ (navigator.storage).persist) import("./archivio.js").then(m => m.persistOnce()).then(() => navigator.storage.persisted()).then(p => { d.querySelector("#lib-fsum").title = I18N.t("lib.folder.noteOpfs"); d.querySelector("#lib-fpersist").hidden = p; }).catch(() => {});      // refused: one calm line, always in view. Not awaited: Firefox asks the person, the list must not wait for the answer
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); box.innerHTML = h`<p class="err">${e.message}</p>`; }
   }
   const CARTELLA_stem = (/** @type {string} */ n) => String(n).replace(/\.(msp|msl|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
@@ -324,12 +324,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
     const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
     const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || e.description || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
-        box.innerHTML = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
-      + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
+    const html = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
+      + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "");
+    // the list is drawn again two or three times while the window opens: with the same rows its buttons stay, or a press on «Download» loses its click
+    if (box._html !== html || !box.firstElementChild || box.firstElementChild !== box._first) { box.innerHTML = html; box._html = html; box._first = box.firstElementChild; }
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
       if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
-      else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
+      else b.textContent = I18N.t(active.has(id) ? "lib.avail.active" : "lib.avail.go");
       b.onclick = () => downloadTicked([id || ""]);
     });
     import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, busy: () => busy })).catch(() => {});

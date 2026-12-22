@@ -9,6 +9,8 @@ import sys
 import urllib.error
 import urllib.request
 
+from verifica import NEEDS
+
 PARTS = {"ubuntu-latest": 2, "macos-latest": 3, "windows-latest": 3}          # of the unit tests: each job well inside its limit (tools/ci_pytest_meta.py)
 PYTEST = [("macos-latest", "3.11"), ("macos-latest", "3.14"), ("windows-latest", "3.11"), ("windows-latest", "3.14"), ("ubuntu-latest", "3.14")]      # Linux 3.11 runs in test.yml
 BROWSER = [("ubuntu-latest", "firefox"), ("macos-latest", "webkit"), ("windows-latest", "chromium")]
@@ -23,11 +25,13 @@ def full() -> dict:
 
 
 def named(names: str) -> dict:
-    """The e2e `names` on the three other browsers and on Chromium with the complete site."""
+    """The e2e `names` on Chromium with the complete site and on the three other browsers, whose jobs build a site with no optional .wasm module:
+    a test that needs one would only skip there, and a skip counts as red."""
     names = ",".join(sorted({n.strip().removesuffix(".py") for n in names.split(",") if n.strip()}))
     if not re.fullmatch(r"e2e\w*(,e2e\w*)*", names):
         raise SystemExit(f"solo wants e2e names, comma separated, not {names!r}")
-    return {"pytest": [], "browser": [{"os": o, "browser": b, "only": names} for o, b in BROWSER], "completa": [{"part": "named", "only": names}]}
+    light = ",".join(n for n in names.split(",") if "wasm" not in NEEDS.get(n, ()))
+    return {"pytest": [], "browser": [{"os": o, "browser": b, "only": light} for o, b in BROWSER] if light else [], "completa": [{"part": "named", "only": names}]}
 
 
 def red_e2e(log: str) -> list[str]:

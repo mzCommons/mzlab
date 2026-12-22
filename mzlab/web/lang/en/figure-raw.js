@@ -43,7 +43,7 @@ I18N.add("en", {
   "note.rawiso.fig.reason.no_sigma": "no sigma",
   "note.rawiso.fig.legend": "Bar: one sigma of the observed ratio",
   "note.rawprofile.fig.title": "Time course of the {q} in each series",
-  "note.rawprofile.fig.legend": "Filled blue: peak (bar: one sigma) · filled grey: trace · open orange: upper limit of nothing · cross: no value · dashed: the values the shape was decided on",
+  "note.rawprofile.fig.legend": "Filled blue: peak (bar: one sigma) · filled gray: trace · open orange: upper limit of nothing · cross: no value · dashed: the values the shape was decided on",
   "note.rawprofile.fig.series": "Series {series} ({role}): {shape}",
   "note.rawprofile.fig.role": "{role}: {shape}",
   "note.rawprofile.fig.quantity": "{q}",

@@ -1,5 +1,6 @@
 //! MRM of the Shimadzu files as chromatograms: the points of a `.qgd` MRM record and of the records of `TLM Raw Data` (`.lcd` of a triple quadrupole) are (Q1, Q3, counts) at the time of
-//! the record; one chromatogram per (Q1, Q3, polarity), with the id `SRM SIC Q1=<q1> Q3=<q3> sample=1 period=1 experiment=1 transition=<j>` as the `.wiff` reader writes it.
+//! the record; one chromatogram per channel (event of the method, place in the event, Q1, Q3, polarity),
+//! with the id `SRM SIC Q1=<q1> Q3=<q3> sample=1 period=1 experiment=<event> transition=<j>` as the `.wiff` reader writes it.
 //! A `TLM Raw Data` record is a 12-byte head (`FFFFFFFF`-style marker, sizes) and a zlib stream of `u32` pairs (Q1 × 100, Q3 × 100) and counts; `Spectrum Index` has 24 bytes per record.
 
 use std::collections::HashMap;
@@ -17,8 +18,20 @@ const RECORD_MAX: u64 = 1 << 24;
 const HEAD: usize = 44;
 const POINT: usize = 12;
 
+/// What tells a channel from the others: the event of the method that measured it and its place in the event (two channels of one transition differ by
+/// their collision energy, which the records do not hold), Q1 and Q3 as the integers of the file, and the polarity.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct Channel {
+    pub event: u32,
+    pub place: usize,
+    pub q1: u32,
+    pub q3: u32,
+    pub pol: i8,
+}
+
 /// One transition and its points.
 pub(super) struct Series {
+    pub event: u32,
     pub q1: f64,
     pub q3: f64,
     pub pol: i8,
@@ -29,36 +42,36 @@ pub(super) struct Series {
 /// The series in the order of first appearance.
 #[derive(Default)]
 pub(super) struct Traces {
-    chiavi: HashMap<(u32, u32, i8), usize>,
+    chiavi: HashMap<Channel, usize>,
     pub series: Vec<Series>,
     points: usize,
 }
 
 impl Traces {
-    /// Adds a point; `q1`/`q3` are the integers of the file and `scala` what divides them to get m/z.
+    /// Adds a point of channel `c`; `scale` is what divides the integers of the file to get m/z.
     pub(super) fn add(
         &mut self,
-        (q1, q3): (u32, u32),
+        c: Channel,
         scale: f64,
-        pol: i8,
         t_min: f64,
         y: f64,
         limits: &Limits,
     ) -> Result<()> {
         self.points += 1;
         limits.ok_entries(self.points as u64)?;
-        let j = match self.chiavi.get(&(q1, q3, pol)) {
+        let j = match self.chiavi.get(&c) {
             Some(&j) => j,
             None => {
                 limits.ok_entries(self.series.len() as u64 + 1)?;
                 self.series.push(Series {
-                    q1: f64::from(q1) / scale,
-                    q3: f64::from(q3) / scale,
-                    pol,
+                    event: c.event,
+                    q1: f64::from(c.q1) / scale,
+                    q3: f64::from(c.q3) / scale,
+                    pol: c.pol,
                     t: Vec::new(),
                     y: Vec::new(),
                 });
-                self.chiavi.insert((q1, q3, pol), self.series.len() - 1);
+                self.chiavi.insert(c, self.series.len() - 1);
                 self.series.len() - 1
             }
         };
@@ -75,10 +88,15 @@ impl Traces {
             .map(|(j, s)| Chromatogram {
                 index: da + j,
                 id: format!(
-                    "SRM SIC Q1={} Q3={} sample=1 period=1 experiment=1 transition={j}{}",
+                    "SRM SIC Q1={} Q3={} sample=1 period=1 experiment={} transition={j}{}",
                     s.q1,
                     s.q3,
-                    if s.pol < 0 { " polarity=negative" } else { "" }
+                    s.event.max(1),
+                    match s.pol {
+                        1 => " polarity=positive",
+                        -1 => " polarity=negative",
+                        _ => "",
+                    }
                 ),
                 kind: ChromKind::Srm,
                 q1: Some(s.q1),
@@ -91,13 +109,19 @@ impl Traces {
     }
 }
 
-/// The polarity a record of `TLM Raw Data` says in the byte at 33 of its decompressed head: both bits 6–7 set is negative, both clear positive (4 files: one negative, three positive).
+/// The polarity a record of `TLM Raw Data` says in the `u32` at 36 of its decompressed head: 0 positive, 1 negative (every record of a run that switches
+/// polarity agrees with its msconvert mzML). Bits 6–7 of the byte at 33 are something else: they are set on positive events too.
 pub(super) fn polarity_tlm(r: &[u8]) -> i8 {
-    match r.get(33).map(|b| b & 0xc0) {
-        Some(0xc0) => -1,
+    match u32_at(r, 36) {
         Some(0) => 1,
+        Some(1) => -1,
         _ => 0,
     }
+}
+
+/// The event of the method (from 1) that made a record of `TLM Raw Data`: the `u32` at 8 of its decompressed head.
+pub(super) fn event_tlm(r: &[u8]) -> u32 {
+    u32_at(r, 8).unwrap_or(0)
 }
 
 fn u32_at(b: &[u8], at: usize) -> Option<u32> {
@@ -194,6 +218,7 @@ mod tests {
     fn record_round_trip() {
         let mut r = vec![0u8; HEAD];
         r[40..44].copy_from_slice(&1u32.to_le_bytes());
+        r[8] = 3;
         r[33] = 0xcd;
         for v in [17610u32, 15910, 42] {
             r.extend_from_slice(&v.to_le_bytes());
@@ -207,7 +232,12 @@ mod tests {
         raw.extend_from_slice(&z);
         let d = record(&raw, 0).expect("record");
         assert_eq!(points(&d), Some(vec![(17610, 15910, 42)]));
-        assert_eq!(polarity_tlm(&d), -1);
+        // the byte at 33 is not the polarity
+        assert_eq!((polarity_tlm(&d), event_tlm(&d)), (1, 3));
+        r[36] = 1;
+        assert_eq!(polarity_tlm(&r), -1);
+        r[36] = 7;
+        assert_eq!(polarity_tlm(&r), 0);
         assert!(record(&raw[..raw.len() - 3], 0).is_none());
     }
 }

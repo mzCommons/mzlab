@@ -20,14 +20,20 @@ EXTENSIONS = (".mzml", ".mzxml", ".raw", ".d", ".wiff")
 
 
 def _timed(cmd: list[str], log: Path) -> dict:
-    """Runs one command: exit code, seconds, peak memory of that process, stdout. stderr goes to `log`."""
+    """Runs one command: exit code, seconds, processor time and peak memory of that process (None on Windows, which has no `os.wait4`), stdout. stderr goes to `log`."""
+    cpu = peak = None
     t0 = time.monotonic()
     with open(log, "w", encoding="utf-8") as err:
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, encoding="utf-8")
         out = p.stdout.read()
-        _, status, use = os.wait4(p.pid, 0)
-        p.returncode = os.waitstatus_to_exitcode(status)
-    return {"code": p.returncode, "seconds": round(time.monotonic() - t0, 2), "cpu_s": round(use.ru_utime + use.ru_stime, 2), "peak_mb": round(use.ru_maxrss / 1024, 1), "stdout": out}
+        if hasattr(os, "wait4"):
+            _, status, use = os.wait4(p.pid, 0)
+            p.returncode = os.waitstatus_to_exitcode(status)
+            cpu = round(use.ru_utime + use.ru_stime, 2)
+            peak = round(use.ru_maxrss / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)    # bytes on a Mac, kB on Linux
+        else:
+            p.wait()
+    return {"code": p.returncode, "seconds": round(time.monotonic() - t0, 2), "cpu_s": cpu, "peak_mb": peak, "stdout": out}
 
 
 def run(folder: Path, out: Path, cli: Path, names=None, sets=(), libs=()) -> dict:

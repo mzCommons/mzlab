@@ -3,7 +3,7 @@
 use super::*;
 
 /// The profile spectra of a Q-TOF run, where `MSPeak.bin` is empty or absent (feature `estesi`).
-pub(super) const PROFILE: &str = "AcqData/MSProfile.bin";
+pub const PROFILE: &str = "AcqData/MSProfile.bin";
 const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
 /// The method report of an LC/MS run (feature `estesi`).

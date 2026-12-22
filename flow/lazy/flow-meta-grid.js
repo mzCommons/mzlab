@@ -465,7 +465,9 @@
     const { el } = F;
     mg.sha = el("code", { title: "", text: "not saved yet" });
     mg.gen = F.btn("import", "Take roles, times and data of files open in Data", mg.takeFromData, "Generate metadata");
-    if (!F.dataFiles().length) { /** @type {HTMLButtonElement} */ (mg.gen).disabled = true; mg.gen.title = "No file is open in the Data tab"; }
+    const genTitle = mg.gen.title;
+    mg.genOf = () => { const none = !F.dataFiles().length; mg.gen.disabled = none; mg.gen.title = none ? "No file is open in the Data tab" : genTitle; };
+    mg.genOf();
     mg.bar.append(mg.gen, F.btn("file", "Read polarity, ranges and scans from files open in Data", mg.readFiles, "Read file data"),
       F.btn("plus", "Add empty row", () => { mg.commit({ ...mg.doc, samples: [...mg.doc.samples, blankRow(mg.doc.samples.length + 1)] }); mg.act = { r: mg.view.length - 1, c: 0 }; mg.anc = { ...mg.act }; mg.move(0, 0, false); }, "Add row"),
       F.btn("minus", "Remove selected rows", () => { const r0 = Math.min(mg.act.r, mg.anc.r), r1 = Math.max(mg.act.r, mg.anc.r), gone = new Set(mg.view.slice(r0, r1 + 1)); mg.commit({ ...mg.doc, samples: mg.doc.samples.filter((/** @type {any} */ _, /** @type {number} */ i) => !gone.has(i)) }); }, "Remove rows"),
@@ -488,11 +490,16 @@
     })();
   };
 
-  /** the grid of one sample list @param {any} S @param {any} input the `samples` input of the plan @returns {HTMLElement} */
+  /** @type {WeakMap<any, any>} the grid of each input */
+  const grids = new WeakMap();
+  /** the grid of one sample list; the one already made while it still shows the list of the plan, so a redraw of the panel keeps its filter, order, selection and edit @param {any} S @param {any} input the `samples` input of the plan @returns {HTMLElement} */
   F.metaGrid = (S, input) => {
     if (!document.getElementById("mg-css")) { const st = document.createElement("style"); st.id = "mg-css"; st.textContent = CSS; document.head.append(st); }
+    const was = grids.get(input);
+    if (was && was.S === S && S.samples && S.samples[input.name] === was.doc) { was.genOf(); return was.root; }
     const mg = { S, input, root: F.el("div", { class: "mg" }) };
     for (const install of [installState, installCells, installEdit, installMove, installEvents, installPanels, installBar, installFinish]) install(mg);
+    grids.set(input, mg);
     return mg.root;
   };
 })();

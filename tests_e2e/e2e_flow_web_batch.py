@@ -1,5 +1,5 @@
 """Flow batch in this browser (flow/lazy/flow-web-batch.js, `F.batch`): over the five demo full-scan files opened in Data the browser writes the batch.json (`flowbatch/1`) and the CSV that
-`mzlab-cli flow batch` writes, byte for byte, with no Flow page open; `preflight` before Start has the bytes of `--dry-run` and an estimate of the largest detection; the same batch again is taken from OPFS; an
+`mzlab-cli flow batch` writes, byte for byte, with no Flow page open; `preflight` before Start has the bytes of `--dry-run` and an estimate of the largest detection; the same batch again is taken from OPFS; high-resolution files get their own preset; an
 index that cannot be read leaves its group `partial` with the CSV of the other files, and Retry does only what is missing; Cancel leaves the group `stopped`, no job running, and the next start ends it.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_batch.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -26,9 +26,14 @@ from lib import build_feat; build_feat(site / "static", env)
 data = tmp / "data"; data.mkdir()
 for n in NAMES: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan-%dmin.mzML" % int(n[10:12])), data / n)
 
-def native(out, room, names, *extra):
+# two high-resolution files, opened alone in a page of their own (a mixed pick opens one resolution)
+HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
+for n in HR: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / n, data / n)
+
+def native(out, room, names, *extra, low=False):
     a = [*cli_command(), "flow", "batch", "--json", "--budget-mb", repr(room["mb"]), "--workers", str(room["workers"]), *extra, *(["--out", str(tmp / out)] if out else []), *[str(data / n) for n in names]]
     r = subprocess.run(a, cwd=ROOT, capture_output=True, encoding="utf-8")
+    if low: assert r.returncode == 1; return (tmp / out / "batch.json").read_text(encoding="utf-8")
     assert r.returncode == 0, (r.returncode, r.stdout[:300], r.stderr[-600:])
     return r.stdout
 
@@ -61,17 +66,22 @@ for _ in range(100):
     except OSError: threading.Event().wait(0.2)
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
-        pg.set_default_timeout(120000)
-        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
-        pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
-        pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
-        pg.set_input_files("#pick", [str(data / n) for n in NAMES])
-        pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(NAMES), timeout=120000)
-        pg.wait_for_function("window.QTOOLS", timeout=120000)
-        # no Flow page is opened: the package alone, as the button of the bar asks for it
-        pg.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
-        lib.wait_for_js(pg, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(NAMES), timeout=60000)
+        b = p.chromium.launch()
+        def opened(names):
+            """A page with a storage of its own and `names` open in Data, indexed."""
+            pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page(); pg.set_default_timeout(120000)
+            pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+            pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")          # as Run.page of lib.py: the one reload of a first visit would cut a step short
+            pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
+            pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
+            pg.set_input_files("#pick", [str(data / n) for n in names])
+            pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(names), timeout=120000)
+            pg.wait_for_function("window.QTOOLS", timeout=120000)
+            # no Flow page is opened: the package alone, as the button of the bar asks for it
+            pg.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
+            lib.wait_for_js(pg, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(names), timeout=60000)
+            return pg
+        pg = opened(NAMES)
         room = pg.evaluate(ROOM)
         print("room of the page:", room, pg.evaluate(INDEXES))
         full = {}
@@ -126,6 +136,19 @@ try:
             r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
             same(r["json"], full["json"])
         step("Cancel stops the group and leaves no job in the pool; the next start ends it", cancel)
+
+        def refused():
+            pg.evaluate(CLEAR); pg.evaluate("() => { MZLAB_RUST.budgetMb = 20; }")
+            r = pg.evaluate(START, [NAMES, ""]); assert not r.get("err"), r.get("err")
+            assert {f.get("error_key") for g in r["doc"]["groups"] for f in g["files"]} == {"error.memoryBudget"}, r["json"][:600]
+            same(r["json"], native("low", dict(room, mb=20), NAMES, low=True))
+        step("a budget too small for a detection ends in the refusal of the native batch, not in a crash", refused)
+
+        def resolution():
+            q = opened(HR); r = q.evaluate(START, [HR, ""]); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
+            (g,) = r["doc"]["groups"]; assert g["preset"] == "hrms" and g["state"] == "complete", g
+            same(r["json"], native("hr", q.evaluate(ROOM), HR)); same(r["files"]["csv.csv"], next((tmp / "hr").glob("*/run/csv.csv")).read_text())
+        step("high-resolution files get the high-resolution preset and the bytes of the native batch", resolution)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
