@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "draw.side.molecule": "Molecule",
   "draw.side.checked": "Structure checked",
   "draw.side.empty": "Select a molecule",
   "draw.side.count": "{n} molecules selected",

@@ -2,6 +2,7 @@
 // «Formula analysis» card of Draw (`#anal-card`, a closed <details>): average mass, the theoretical isotope pattern of the drawn structure (always shown
 // once the card is open) and the mass % in a folded box; the formula and the exact masses are in the summary above the tabs. Every number comes from the Rust `analysis/1` (`analysis` of the grafo .wasm, `feat/grafo` with kind "analysis" in
 // the app, `mzlab-cli mol anal`); this module only draws. The pattern is theory for the formula, never compared with a spectrum; Composition does the scoring.
+import { shownPiece } from "./disegno-riepilogo.js";
 import { loadWasm } from "./disegno-frammenti.js";
 import { atomOf, formulaParts } from "./disegno-etichette.js";
 
@@ -71,6 +72,13 @@ export function mount(/** @type {Helpers} */ h) {
       + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>"
       + `<details id="anal-comp-box" style="margin-top:4px"><summary class="sm" style="font-weight:600;min-height:24px">${esc(t("draw.anal.composition"))}</summary><table class="sm" id="anal-comp">${comp}</table></details>`;
     body.innerHTML = html;
+    // The molecule summary already displays the formula and the mean mass.
+    const properties = document.getElementById("ds-properties");
+    if (properties && !properties.hidden) {
+      for (const el of body.querySelectorAll("#anal-title, #anal-nums")) {
+        if (el instanceof HTMLElement) el.hidden = true;
+      }
+    }
   }
   /** the data of the chart, for TDATI */
   function tableOf() {
@@ -94,9 +102,9 @@ export function mount(/** @type {Helpers} */ h) {
   });
   async function refresh() {
     if (!card || !body || !card.open) return;
-    const atoms = h.atoms();
-    if (!atoms || !atoms.length) { lastKey = ""; cur = null; body.innerHTML = note(t("draw.anal.select")); return; }
-    const key = JSON.stringify({ atoms: atoms.map(atomOf) });
+    const atoms = shownPiece()?.atoms ?? h.atoms()?.map(atomOf);
+    if (!atoms || !atoms.length) { ++run; lastKey = ""; cur = null; body.innerHTML = note(t("draw.anal.select")); return; }
+    const key = JSON.stringify({ atoms });
     if (key === lastKey && cur) return;
     lastKey = key; const me = ++run;
     let r;
