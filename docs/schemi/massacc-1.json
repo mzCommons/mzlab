@@ -401,6 +401,13 @@
      }
     }
    }
+  },
+  "files_by_name": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Files matched to the samples by name although the samples give another SHA-256 (a converted copy, or a file that was replaced); left out when there is none."
   }
  }
 }
