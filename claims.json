@@ -22,5 +22,19 @@
       "tools/mzml_corpus_expected.json"
     ],
     "seen": 1797911830
+  },
+  "MZML-CUT-NOTICE": {
+    "branch": "claude/project-thread-f7f5y6",
+    "created": 1797912328,
+    "expires": 1797941128,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr.js",
+      "tests_e2e/e2e_cut_copy.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797912328
   }
 }
