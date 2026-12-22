@@ -20,6 +20,16 @@ fn text(s: &str) -> Value {
 fn optional<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k)?.str().filter(|s| !s.trim().is_empty())
 }
+// annot.level stores bare labels. Reviewed exports can prefix the same scale with L.
+// Zero is an unrated clue, so it cannot support confirmation.
+fn has_search_level(row: &Value) -> bool {
+    optional(row, "level").is_some_and(|label| {
+        matches!(
+            label.strip_prefix('L').unwrap_or(label),
+            "1" | "2" | "2a" | "2b" | "3" | "3a" | "3b" | "4" | "5"
+        )
+    })
+}
 fn stopped(reason: &str) -> Value {
     obj([("status", text("unavailable")), ("reason", text(reason))])
 }
@@ -131,7 +141,7 @@ fn compare(original: &Value, a: &Value, b: &Value) -> Result<Value> {
     if [a, b].iter().any(|r| {
         r.get("candidates").is_none_or(|v| v == &Value::Null)
             || optional(r, "evidence").is_none()
-            || r.get("level").is_none()
+            || !has_search_level(r)
     }) {
         return Ok(stopped("missing_search_evidence"));
     }
@@ -357,6 +367,45 @@ fn refuse_unmatched_inputs_before_interpreting_hits() {
                 "rows.0.comparison.reason"
             ),
             &text(reason)
+        );
+    }
+}
+
+#[test]
+fn missing_or_invalid_search_levels_cannot_carry_a_review() {
+    let (input, source) = fixture("FIRST,SECOND");
+    let level = r#""level":"L2","#;
+    let (before, after) = source.split_once(level).unwrap();
+    for invalid in [
+        "", "null", "2", "false", "[]", "{}", r#"" ""#, r#""L9""#, r#""0""#, r#""L0""#, r#""L2x""#,
+    ] {
+        let field = if invalid.is_empty() {
+            String::new()
+        } else {
+            format!(r#""level":{invalid},"#)
+        };
+        for params in [
+            source.replace(level, &field),
+            source.replacen(level, &field, 1),
+            format!("{before}{level}{}", after.replace(level, &field)),
+        ] {
+            let result = evaluate(&input, &json(&params)).unwrap();
+            assert_eq!(
+                at(&result, "rows.0.comparison"),
+                &stopped("missing_search_evidence")
+            );
+        }
+    }
+}
+
+#[test]
+fn search_levels_accept_annot_and_review_labels() {
+    let (input, source) = fixture("FIRST,SECOND");
+    for level in ["1", "2a", "2b", "3a", "3b", "4", "5", "L2a", "L3b"] {
+        let result = evaluate(&input, &json(&source.replace("L2", level))).unwrap();
+        assert_eq!(
+            at(&result, "rows.0.comparison.review_after.level"),
+            &text("L1")
         );
     }
 }
