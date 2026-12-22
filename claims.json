@@ -341,6 +341,7 @@
   },
   "OPEN-APEX-RACE": {
     "branch": "codex/apex-race",
+    "checkout": "df300ef0f7474fdb8da9558d3231db59",
     "created": 1797912897,
     "expires": 1797927297,
     "lease": 14400,
