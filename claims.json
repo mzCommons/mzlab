@@ -77,6 +77,7 @@
   },
   "FLOW-RPT-CORE": {
     "branch": "codex/flow-rpt-core",
+    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797916836,
     "expires": 1797931236,
     "lease": 14400,
