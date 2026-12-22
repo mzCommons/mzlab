@@ -46,7 +46,7 @@ pub fn facts_of_info(
             }
         }
     }
-    polarity.sort_unstable();
+    crate::sortc::any_by(&mut polarity, |a, b| a.cmp(b));
     let hr = matches!(info.and_then(|i| i.get("hr")), Some(Value::Bool(true)));
     Ok(Facts {
         name: name.into(),
