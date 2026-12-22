@@ -244,8 +244,7 @@ impl Rows {
         let sign = |p: i8| (p.signum() + 1) as usize;
         let aside = surveys::beside_the_survey(&rows);
         let is_aside = |s: &Row| {
-            crate::functions::of_native(&s.native)
-                .is_some_and(|f| aside.contains(&(f, s.polarity)))
+            crate::functions::of_native(&s.native).is_some_and(|f| aside.contains(&(f, s.polarity)))
         };
         let mut last_path: HashMap<PathKey, usize> = HashMap::new();
         for (i, s) in rows.iter().enumerate() {

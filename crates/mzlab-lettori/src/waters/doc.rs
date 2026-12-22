@@ -129,10 +129,10 @@ fn experiment(f: &Fun) -> Option<V> {
     obj(vec![
         ("index", Some(V::Num(f64::from(f.f.indice)))),
         ("type", Some(V::s(kind(f)))),
-        ("scan_type", Some(V::s(kind(f))).filter(|_| !mirato)),
+        ("scan_type", (!mirato).then(|| V::s(kind(f)))),
         (
             "ms_level",
-            Some(V::Num(f64::from(f.livello))).filter(|_| !mirato && !f.f.optical()),
+            (!mirato && !f.f.optical()).then(|| V::Num(f64::from(f.livello))),
         ),
         ("mz", mz),
         ("ce_eV", ce.filter(|_| !mirato)),
