@@ -23,6 +23,40 @@ impl Frame {
     }
 }
 
+/// The tables whose rows list the spectra: a damaged page or record of one of them is spectra that are not read (or are read without their precursor).
+const LISTS: [&str; 7] = [
+    "Frames",
+    "Precursors",
+    "PasefFrameMsMsInfo",
+    "DiaFrameMsMsInfo",
+    "DiaFrameMsMsWindows",
+    "PrmFrameMsMsInfo",
+    "FrameMsMsInfo",
+];
+
+/// The spectra lost with what was left out of the tables that list them (`Sqlite::left_out`), at least: one for each damaged page or record, or the
+/// frames missing from the sequence of `Frames` when they are more (a page holds many). 0 when none of those tables is damaged.
+pub(super) fn unlisted(left_out: &[(String, usize, usize)], frames: &[Frame]) -> usize {
+    let lost = |frames: bool| -> usize {
+        left_out
+            .iter()
+            .filter(|(t, ..)| LISTS.contains(&t.as_str()) && (t == LISTS[0]) == frames)
+            .map(|(_, pages, records)| pages + records)
+            .sum()
+    };
+    let mut gone = lost(true);
+    if gone > 0 {
+        // the frames of a run are numbered from 1 with no gaps
+        let last = frames.last().map_or(0, |f| f.id.max(0) as usize);
+        let gap = last.saturating_sub(frames.len());
+        // a last number that is itself damaged is no count
+        if gap <= gone.saturating_mul(4096) {
+            gone = gone.max(gap);
+        }
+    }
+    gone + lost(false)
+}
+
 impl Data {
     pub fn read(db: &mut Sqlite, limits: &Limits) -> Result<Data> {
         let mut d = Data::default();

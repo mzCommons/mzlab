@@ -51,10 +51,11 @@ try:
         step("a drag between two peaks with the ruler on is a measure with a live signed Δm/z and the line says it", drag)
         def key():
             pg.evaluate(f"{S1}.meas = null; {S1}.rul = true; draw({S1})"); ready(pg)
-            pg.evaluate(f"{S1}.cv.focus()"); pg.keyboard.press("ArrowRight"); pg.keyboard.press("Enter")
+            scan = pg.evaluate(f"{S1}.si"); pg.evaluate(f"{S1}.cv.focus()"); pg.keyboard.press("ArrowRight"); pg.keyboard.press("Enter")
             assert pg.evaluate(f"{S1}.meas && {S1}.meas.ref") is not None, "Enter on the focused peak starts the measure"
             pg.keyboard.press("ArrowRight"); pg.keyboard.press("Enter")
             assert pg.evaluate(f"{S1}.meas.list.length") == 1, "the second Enter ends it"
+            hold(pg, 400); ready(pg); assert pg.evaluate(f"[{S1}.si, {S1}.meas.list.length]") == [scan, 1], "the arrows walk the peaks: the scan stays, so the measure stays"
         step("Enter on the focused peak is the click of the ruler", key)
         def related():
             m = pg.evaluate(f"{S1}._a.data[0].d.mz[0]")

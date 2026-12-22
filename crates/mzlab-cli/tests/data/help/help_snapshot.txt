@@ -34,8 +34,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -224,8 +224,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -414,8 +414,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -579,8 +579,8 @@ error: unknown command nosuchcommand (err.cli.usage)
 exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
@@ -600,8 +600,8 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run

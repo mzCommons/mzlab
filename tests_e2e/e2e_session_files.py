@@ -1,7 +1,7 @@
 # e2e_session_files: a saved work keeps its integrations on their own files when the list changes (file-index.js), and nothing is dropped without a word when a file or the notebook
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
-# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
+# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -55,13 +55,38 @@ def reordered(pg):
     pg.evaluate("HISTORY.undo()"); assert pg.evaluate("E.files.map(f => f.label)") == [m[:-5] for m in MRM]
     same(pg, before); assert pg.evaluate(TOPS) == tops
     pg.evaluate("HISTORY.redo()"); same(pg, before); reload(pg); same(pg, before); assert pg.evaluate(TOPS) == tops
+def renumbered(pg):
+    before = integrated(pg); keys = "Object.fromEntries(E.panels.flatMap(p => p.ints).map(i => [i.file, i.key]))"; want = pg.evaluate(keys)
+    # as saved by a reader that numbered the channels another way: the first names the trace of other masses, the second a number that is not there, the third has masses the file does not hold
+    pg.evaluate("""async () => { const p = E.panels.find(q => q.type === 'mrm'), by = n => p.ints.find(i => i.file === n), a = by('MRM-Sample-0min'), list = await getMrm(a.k);
+      a.key = `m|${a.k}|${list.find(t => trKey(t) !== a.ion).id}`; p.intf = a.key; by('MRM-Sample-5min').key = `m|${by('MRM-Sample-5min').k}|9999`; by('MRM-Sample-15min').ion = '1.5>1.2'; }""")
+    pg.add_init_script("addEventListener('load', () => { const t = window.toast; window.toast = m => { (window.__toasts ||= []).push(m); t(m); }; })")
+    reload(pg); wait_for_js(pg, "(window.__toasts || []).some(m => m.includes('MRM-Sample-15min (1)'))")
+    got = pg.evaluate(keys); assert got["MRM-Sample-0min"] == want["MRM-Sample-0min"] and got["MRM-Sample-5min"] == want["MRM-Sample-5min"] and got["MRM-Sample-15min"] == "m|2|none", (want, got)
+    assert pg.evaluate("E.panels.find(q => q.type === 'mrm').intf") == want["MRM-Sample-0min"]
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); reload(pg); wait_for_js(pg, f"JSON.stringify({keys}) === {json.dumps(json.dumps(got, separators=(',', ':')))}")      # the one with no trace is still in the saved work
+    areas = {f: a for f, _, _, a in before}; wait_for_js(pg, f"E.panels.flatMap(p => p.ints).find(i => i.file === 'MRM-Sample-0min').area?.toFixed(3) === '{areas['MRM-Sample-0min']:.3f}'")
+    # two channels with the same masses at different times, once read as one; a fragment written with fewer digits; two channels that both hold the window
+    got = pg.evaluate("""async () => { const { traceOf } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), it = { key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8 }, t = (id, ion, a, b) => ({ id, ion, rt: [a, b] });
+      return [traceOf(it, [t(1, '300.1>150.1', 0, 3), t(2, '300.1>150.1', 6, 9)]), traceOf(it, [t(4, '300.1>150.104', 0, 9)]), traceOf(it, [t(1, '300.1>151', 0, 9), t(2, '300.1>150.1', 0, 9), t(3, '300.1>150.1', 0, 9)]), traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)]),
+        traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)], true), traceOf(it, [t(1, '300.1>150.1', 0, 9)], true)]; }""")
+    assert got == [2, 4, None, 1, None, 1], got
+    # a work of an older version is marked once; two channels that fit are in doubt only in a .lcd that mzLab read, whose copy in the site is an .mzML
+    got = pg.evaluate("""async () => { const u = { panels: [{ ints: [{ key: 'm|0|1' }, { key: 'x|0|1' }] }, {}] }; FILEIDX.markOld(u); const n = structuredClone(u); delete n.panels[0].ints[0].old; FILEIDX.markOld(n);
+      const { run } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), real = window.fetch, p = E.panels.find(q => q.type === 'mrm'), out = [u.panels[0].ints.map(i => i.old || 0), n.panels[0].ints.map(i => i.old || 0), NB.ui.mrmIds];
+      const two = async () => [1, 2].map(id => ({ id, ion: '300.1>150.1', rt: [0, 9] }));
+      for (const [source, by, old] of [['a.lcd', 'mzlab', 1], ['a.lcd', 'other', 1], ['a.wiff', 'mzlab', 1], ['a.lcd', 'mzlab', 0]]) {
+        window.fetch = (u, o) => String(u).includes('api/fileinfo') ? Promise.resolve(new Response(JSON.stringify({ source_files: [source], conversion: [by] }))) : real(u, o);
+        const it = { id: 990, k: 0, file: 'MRM-Sample-0min', key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8, ...(old ? { old } : {}) }; p.ints = [it]; await run(two, t => t.ion); out.push([it.key, it.old || 0]); }
+      window.fetch = real; return out; }""")
+    assert got == [[1, 0], [0, 0], 1, ["m|0|none", 1], ["m|0|1", 0], ["m|0|1", 0], ["m|0|1", 0]], got
 def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
     pg.evaluate("reorderFilesRaw(2, 0, true)"); pg.evaluate("HISTORY.undo(e => e.kind === 'int')"); same(pg, before)
-def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them
+def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them; the worker of the page left may hold them for a moment
     url = pg.url.split("#")[0]; pg.goto(url + "static/version.js")
-    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) await d.removeEntry(n); } }; await go(await navigator.storage.getDirectory()); }""", name)
+    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) for (let i = 0; ; i++) try { await d.removeEntry(n); break; } catch (e) { if (e.name !== 'NoModificationAllowedError' || i > 100) throw e; await new Promise(r => setTimeout(r, 100)); } } }; await go(await navigator.storage.getDirectory()); }""", name)
     pg.goto(url); ready_page(pg)
 def missing(pg):
     show(pg, FULL); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom') && E.panels.some(p => p.type === 'spec')")
@@ -122,6 +147,7 @@ def failed_read(times, port):
 step("a file removed from the list: the integrations of the others stay on their files", lambda: session(8881, removed))
 step("the list in another order, undone and done again: traces and integrations follow their files", lambda: session(8882, reordered))
 step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
+step("channels numbered another way: each integration goes back to its transition, one with none is kept and named", lambda: session(8887, renumbered))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
 step("two tabs: the second does not erase the work of the first, the user chooses", two_tabs)
 step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
