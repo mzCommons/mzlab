@@ -197,7 +197,8 @@ impl<R: ReadAt> Routes<R> {
         let tol = p.tol_ppm.unwrap_or(if hr.ppm > 0.0 { hr.ppm } else { 5.0 });
         if is_profile {
             // the spacing of a single-precision level is known only once its spectrum was asked for: the answer must not depend on that
-            let single = (self.idx.section_of(level, self.pol)).is_some_and(|si| self.idx.sections[si].f4);
+            let single =
+                (self.idx.section_of(level, self.pol)).is_some_and(|si| self.idx.sections[si].f4);
             if single && hr.on {
                 return Ok(Some(Cells::Hr(tol)));
             }
