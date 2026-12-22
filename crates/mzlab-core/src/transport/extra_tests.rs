@@ -34,11 +34,11 @@ fn full() -> SpectrumExtra {
             intensity: vec![3.0, 4.0, 5.5],
             mobility: vec![1.25, 1.125, 0.7],
         }),
+        base_peak: Some((200.25, 7.0)),
         ..SpectrumExtra::default()
     };
     #[cfg(feature = "precursori")]
     {
-        e.base_peak = Some((200.25, 7.0));
         e.precursors = vec![
             Precursore {
                 selected_mz: Some(445.12),

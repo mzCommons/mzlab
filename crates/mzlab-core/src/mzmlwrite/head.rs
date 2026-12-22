@@ -2,18 +2,10 @@
 
 use super::*;
 
-/// What the reader already knows of the totals: the maker's TIC (every build) and base peak (m/z, intensity; `precursori`).
-fn known(extra: &SpectrumExtra) -> (Option<f64>, Option<(f64, f64)>) {
-    #[cfg(feature = "precursori")]
-    return (extra.tic, extra.base_peak);
-    #[cfg(not(feature = "precursori"))]
-    (extra.tic, None)
-}
-
 /// Total ion current and base peak (m/z, intensity): the maker's values where the reader gives them, else taken from the points in one pass over them
 /// (only for the one that is missing). On equal intensities the base peak is the last of them.
 pub(super) fn totals(sp: &Spectrum, extra: &SpectrumExtra) -> (f64, Option<(f64, f64)>) {
-    let (tic, base) = known(extra);
+    let (tic, base) = (extra.tic, extra.base_peak);
     if let (Some(t), Some(b)) = (tic, base) {
         return (t, Some(b));
     }

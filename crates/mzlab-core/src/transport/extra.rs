@@ -118,19 +118,16 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.product);
     o.number(e.product_half);
     o.texts(&e.params);
+    o.pair(e.base_peak);
     #[cfg(feature = "precursori")]
     {
-        o.pair(e.base_peak);
         o.precursors(&e.precursors);
         o.terms(&e.scan_params);
         o.terms(&e.cv_params);
     }
     #[cfg(not(feature = "precursori"))]
-    {
-        o.pair(None);
-        for _ in 0..3 {
-            o.count(0);
-        }
+    for _ in 0..3 {
+        o.count(0);
     }
     o.arrays(&e.arrays);
     // the instrument configuration of the scan, after everything else
@@ -198,10 +195,9 @@ impl In<'_> {
             .map(|_| Ok((self.text()?, self.text()?)))
             .collect()
     }
-    /// Step over the base peak and the three lists of a build with `precursori` (the build without it keeps none of them).
+    /// Step over the three lists of a build with `precursori` (the build without it keeps none of them).
     #[cfg(not(feature = "precursori"))]
     fn skip_precursor_block(&mut self) -> Result<()> {
-        self.pair()?;
         for _ in 0..self.count()? {
             (0..6).try_for_each(|_| self.number().map(drop))?;
             self.texts()?;
@@ -326,9 +322,9 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;
+    e.base_peak = i.pair()?;
     #[cfg(feature = "precursori")]
     {
-        e.base_peak = i.pair()?;
         e.precursors = i.precursors()?;
         e.scan_params = i.terms()?;
         e.cv_params = i.terms()?;
