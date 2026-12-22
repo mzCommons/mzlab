@@ -219,21 +219,6 @@
     ],
     "seen": 1797958964
   },
-  "MANUAL-INDEX-CAP": {
-    "branch": "codex/flow-rpt-trim",
-    "checkout": "c9a0c9a5b09a42fc8e2757f91a5404d5",
-    "created": 1797959147,
-    "expires": 1797987947,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/manual/guides/flow-reports.md",
-      "docs/manual/hr/series.md",
-      "docs/manual/start/questions.md",
-      "docs/manual/tools/search.md"
-    ],
-    "seen": 1797959147
-  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "checkout": "c38bb64cb3f3490aa9f295d6fd9f1602",
