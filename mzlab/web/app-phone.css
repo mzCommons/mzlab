@@ -97,3 +97,14 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
 html:has(#flow-review[open]){overflow:hidden}
+
+/* Leave space for tools on a compact header. The canvas keeps its accessible name. */
+@media(max-width:1150px){
+  #nav [data-v="flow"] span{display:none}
+  html:not(.phone) #nav button{padding-inline:5px}
+  #nav [data-v="flow"]{justify-content:center;min-width:32px}
+}
+@media(max-width:460px){
+  html:not(.phone) #nav button{padding-inline:3px}
+  #flow-start svg{display:none}
+}
