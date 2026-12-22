@@ -449,7 +449,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sub` | string | substructure query |
+| `--sub` | string | substructure |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--db` | list | catalog CSV |

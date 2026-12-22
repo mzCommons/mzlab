@@ -18,7 +18,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows", crate::sequence_cmd::run)
         .schema("sequence/1")
         .exits(&[0, 2, 4, 6]),
-    Entry::new("file functions", "mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2, per Waters function", crate::functions_cmd::run)
+    Entry::new("file functions", "mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2", crate::functions_cmd::run)
         .schema("functions/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file channels", "mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON", crate::channels_cmd::run).schema("channels/1"),

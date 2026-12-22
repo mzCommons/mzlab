@@ -142,13 +142,13 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 |---|---|---|
 | `--mz` | list | m/z |
 | `--rt` | string | min: A,B or A |
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--ions` | bool | also in ions |
@@ -175,18 +175,18 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rt` | string | min: A,B or A |
-| `--side` | string | min side width, min |
-| `--gap` | string | window-side gap, min |
-| `--bin` | string | bins: nominal or 0.1 |
-| `--mz-range` | string | m/z range LO,HI |
-| `--top` | string | bins kept by net, 0 all |
+| `--side` | string | side width, min |
+| `--gap` | string | side gap, min |
+| `--bin` | string | nominal or 0.1 |
+| `--mz-range` | string | m/z LO,HI |
+| `--top` | string | by net, 0 all |
 | `--channel` | string | channel id |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--full` | path | all parts + SHA-256 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -213,20 +213,20 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--precursor` | string | m/z |
-| `--product` | list | product m/z list |
+| `--product` | list | m/z list |
 | `--loss` | list | Da or formula |
-| `--formula` | list | start ion formula |
+| `--formula` | list | ion formula |
 | `--rt` | string | min: A,B or A |
 | `--tol` | string | 10ppm or 0.2da |
 | `--ppm` | string | ppm |
-| `--ce` | string | collision energy, eV |
-| `--top` | string | bins kept by net, 0 all |
-| `--bin` | string | bins: nominal or 0.1 |
-| `--da` | string | tolerance, Da |
+| `--ce` | string | CE, eV |
+| `--top` | string | by net, 0 all |
+| `--bin` | string | nominal or 0.1 |
+| `--da` | string | Da |
 | `--set` | set | NAME=VALUE |
 | `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
@@ -278,7 +278,7 @@ mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--md` | string | mass defect window LO-HI |
+| `--md` | string | mass defect LO-HI |
 | `--mz` | string | m/z |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
@@ -308,11 +308,11 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--formula` | string | start ion formula |
+| `--formula` | string | ion formula |
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
-| `--bin` | string | bins: nominal or 0.1 |
+| `--bin` | string | nominal or 0.1 |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
@@ -342,14 +342,14 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--mz-range` | string | m/z range LO,HI |
+| `--mz-range` | string | m/z LO,HI |
 | `--list` | path | list names |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
@@ -380,7 +380,7 @@ mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|he
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--dry-run` | bool | check only |
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |

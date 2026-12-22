@@ -21,12 +21,12 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--centroid` | auto\|on\|off | profile scans |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
-| `--rt-ref` | string | RT ref: off, auto, id |
+| `--rt-ref` | string | off, auto, id |
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--notes` | path | features-notes/1 |
-| `--preset` | auto\|pos\|neg | polarity preset (default auto) |
+| `--preset` | auto\|pos\|neg | preset (default auto) |
 | `--params` | path | Pipeline numbers |
 
 Output: Csv.
