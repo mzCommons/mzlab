@@ -129,3 +129,47 @@ fn a_meth_is_loaded_as_a_method_and_removed() {
             .unwrap();
     assert_eq!(gone.as_array().unwrap().len(), 0);
 }
+
+/// A Waters `.EXP` is kept with the data files like a `.dam` (`lr_put`): listed with its content, or as unreadable with the reason, also by a new run of the app.
+#[test]
+fn a_waters_exp_is_kept_and_listed_like_a_dam() {
+    let data = tempfile::tempdir().unwrap();
+    let (good, cut) = (data.path().join("run.EXP"), data.path().join("cut.EXP"));
+    let text_of = |n: usize| {
+        format!("GENERAL INFORMATION\r\nExperimentDuration,9\r\nNumberOfFunctions,{n}\r\n\r\nFUNCTION 1\r\n\r\nFunctionType,MRM\r\nNoOfChannels,1\r\nMass(amu)_1,301.2\r\nMass2(amu)_1,111.1\r\nDwell(s)_1,0.05\r\n")
+    };
+    std::fs::write(&good, text_of(1)).unwrap();
+    std::fs::write(&cut, text_of(2)).unwrap();
+    let open = || {
+        let st = State::new();
+        st.set_data_folder(data.path().join("app"));
+        st.set_index_folder(data.path().join("idx")).unwrap();
+        st
+    };
+    let list = |st: &State| -> serde_json::Value {
+        serde_json::from_str(&st.rpc("lr_dam_sync", &json!({}), &[]).map(text).unwrap()).unwrap()
+    };
+    let st = open();
+    for f in [&good, &cut] {
+        let (id, _) = st.pick(f.clone()).unwrap();
+        let name = f.file_name().unwrap().to_str().unwrap();
+        st.rpc("lr_put", &json!({"name": name, "fid": id}), &[])
+            .unwrap();
+    }
+    let first = list(&st);
+    let info = |n: &str| {
+        first
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["name"] == n)
+            .map(|m| m["info"].clone())
+    };
+    assert_eq!(
+        info("run.EXP").unwrap(),
+        json!({"key": "load.method.mrm", "params": {"n": 1}})
+    );
+    assert_eq!(info("cut.EXP").unwrap()["key"], "load.method.unreadable");
+    drop(st);
+    assert_eq!(list(&open()), first);
+}

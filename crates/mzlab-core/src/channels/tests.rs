@@ -495,3 +495,24 @@ fn a_file_of_sim_chromatograms_only_is_typed_sim_also_with_a_uv_trace() {
         );
     }
 }
+
+#[test]
+fn each_ms1_function_of_a_waters_file_is_a_channel_with_its_number() {
+    let scans: Vec<Scan> = (0..6)
+        .map(|k| Scan {
+            polarity: 1,
+            filter: format!("function {} MS", if k % 2 == 0 { 1 } else { 3 }),
+            ..scan(1, 0.1 * k as f64, &[])
+        })
+        .collect();
+    let c = da(&scans);
+    let ms: Vec<_> = c.v.iter().filter(|x| x.id.starts_with("ms:")).collect();
+    let said: Vec<_> = ms.iter().map(|x| (&*x.id, &*x.label, x.n)).collect();
+    assert_eq!(
+        said,
+        [
+            ("ms:function 1 MS", "MS¹ function 1", 3),
+            ("ms:function 3 MS", "MS¹ function 3", 3)
+        ]
+    );
+}
