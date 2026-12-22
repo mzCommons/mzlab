@@ -1,38 +1,4 @@
 {
-  "DOCS-SHOTS-REFRESH": {
-    "branch": "claude/project-thread-m5jru2",
-    "checkout": "4a7c31f8f35b44c58dc5654cfb87af84",
-    "created": 1797902222,
-    "expires": 1797931022,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/img/calculator.png",
-      "docs/manual/img/contaminants.png",
-      "docs/manual/img/data-overview.png",
-      "docs/manual/img/draw-check.png",
-      "docs/manual/img/draw-cip.png",
-      "docs/manual/img/draw-cut.png",
-      "docs/manual/img/draw-evidence.png",
-      "docs/manual/img/draw-mech.png",
-      "docs/manual/img/draw-search.png",
-      "docs/manual/img/draw.png",
-      "docs/manual/img/hr-pfas.png",
-      "docs/manual/img/hr-spectrum.png",
-      "docs/manual/img/map.png",
-      "docs/manual/img/ms2-compare.png",
-      "docs/manual/img/periodic-table.png",
-      "docs/manual/img/scan-list.png",
-      "docs/manual/img/search.png",
-      "docs/manual/img/start.png",
-      "docs/manual/start/workspace.md",
-      "docs/manual/tools/draw-check.md",
-      "docs/manual/tools/draw.md",
-      "tools/manual_shots.py",
-      "tools/manual_shots_draw.py"
-    ],
-    "seen": 1797902222
-  },
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
