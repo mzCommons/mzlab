@@ -274,31 +274,6 @@
     ],
     "seen": 1797952889
   },
-  "KBD-ONLY-PASS": {
-    "branch": "claude/project-thread-ozi611",
-    "checkout": "b5e5208940594149970e73ececf1b81a",
-    "created": 1797953428,
-    "expires": 1797982228,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/actions.md",
-      "mzlab/web/azioni.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/groups-tab.js",
-      "mzlab/web/integra-clic.js",
-      "mzlab/web/integra-confronto.js",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/mappa-cursore.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/peak-info.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/settings.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_keyboard_only.py"
-    ],
-    "seen": 1797953428
-  },
   "MS2-FRAGMENT-TRACES": {
     "branch": "claude/fragment-traces",
     "checkout": "63a77c727f4147f8afafe8a6c75cbd89",
