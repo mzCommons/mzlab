@@ -71,16 +71,16 @@ fn quant_follows_the_view_and_names_the_ion_only_when_known() {
 fn mgf_and_sirius_hold_only_the_rows_with_a_spectrum() {
     let (t, s) = (table(), samples());
     let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: -1 };
-    let sp = vec![None, Some(Ms2 { prec: 300.2001, mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
+    let sp = vec![None, Some(Ms2 { mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
     let m = mgf(&c, &sp);
     assert!(m.starts_with("# Tabui feature table"));
-    assert!(m.contains("BEGIN IONS\nFEATURE_ID=2\nPEPMASS=300.2001\nSCANS=2\nRTINSECONDS=420.00\nCHARGE=1-\nMSLEVEL=2\nIONMODE=Negative\nMERGED_ACROSS_N_SAMPLES=1\n100 10\n150.12346 55.56\nEND IONS\n"));
+    assert!(m.contains("BEGIN IONS\nFEATURE_ID=2\nPEPMASS=300.2000\nSCANS=2\nRTINSECONDS=420.00\nCHARGE=1-\nMSLEVEL=2\nIONMODE=Negative\nMERGED_ACROSS_N_SAMPLES=1\n100 10\n150.12346 55.56\nEND IONS\n"));
     assert!(!m.contains("FEATURE_ID=1"));
     assert!(!m.contains("unit resolution"));
     let u = mgf_unit(&c, &sp);
     assert!(u.contains("# unit resolution, tolerance 0.5 Da\n") && u.replace("# unit resolution, tolerance 0.5 Da\n", "") == m);
     let ms = sirius(&c, &sp);
-    assert!(ms.contains("\n>compound feature_2\n>parentmass 300.2001\n>ionization [M-H]-\n>rt 420s\n>ms2\n100 10\n"));
+    assert!(ms.contains("\n>compound feature_2\n>parentmass 300.2\n>ionization [M-H]-\n>rt 420s\n>ms2\n100 10\n"));
     assert!(!ms.contains("feature_1"));
 }
 
@@ -90,11 +90,11 @@ fn the_sirius_block_is_the_one_of_the_spectrum_export() {
     use mzlab_core::specwrite::{sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER};
     let (t, s) = (table(), samples());
     let c = Ctx { table: &t, samples: &s, view: None, table_sha256: "ab", polarity: -1 };
-    let sp = vec![None, Some(Ms2 { prec: 300.2001, mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
+    let sp = vec![None, Some(Ms2 { mz: vec![100.0, 150.123456], it: vec![10.0, 55.56], files: 1 })];
     let ms = sirius(&c, &sp);
     let mut want = String::new();
     let peaks = [(100.0, 10.0), (150.123456, 55.56)];
-    sirius_compound(&mut want, &SiriusCompound { name: "feature_2", mass: 300.2001, ion: "[M-H]-", formula: None, rt_min: Some(7.0), ms1: &[], ms2: &[Ms2Block { collision: None, peaks: &peaks }] });
+    sirius_compound(&mut want, &SiriusCompound { name: "feature_2", mass: 300.2, ion: "[M-H]-", formula: None, rt_min: Some(7.0), ms1: &[], ms2: &[Ms2Block { collision: None, peaks: &peaks }] });
     assert!(ms.starts_with(SIRIUS_HEADER));
     assert!(ms.ends_with(&want), "table writer:\n{ms}\nspectrum export:\n{want}");
 }
@@ -135,7 +135,6 @@ fn the_ms2_of_a_row_comes_from_its_file() {
     };
     let m = sp[0].as_ref().expect("the spectrum of the row");
     assert!(!m.mz.is_empty() && m.mz.len() == m.it.len() && m.mz.windows(2).all(|w| w[0] <= w[1]));
-    assert!((m.prec - t.mz[0]).abs() < 1.0, "the isolation window holds the ion");
     // a row with no MS2 file has no spectrum
     t.meta.ms2_file[0] = NO_FILE;
     let c = Ctx { table: &t, samples: &s[..1], view: None, table_sha256: "ab", polarity: 1 };

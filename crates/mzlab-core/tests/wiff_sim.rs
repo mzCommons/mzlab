@@ -137,7 +137,10 @@ fn the_registry_and_the_mzml_keep_the_sim_channels() {
     }
     let bytes = mzlab_core::readers_mzml::write(&mut *l, 1, Vec::new(), &mut |_, _| {}).unwrap();
     let text = String::from_utf8_lossy(&bytes);
-    assert_eq!(text.matches("MS:1000627").count(), ions.len());
+    // once per ion, and once in `fileContent`
+    let (head, run) = text.split_once("<run ").unwrap();
+    assert_eq!(head.matches("MS:1001472").count(), 1);
+    assert_eq!(run.matches("MS:1001472").count(), ions.len());
     let size = bytes.len() as u64;
     let mut m = Mzml::new(bytes, size);
     let chroms = m.chromatograms(0).unwrap();

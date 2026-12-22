@@ -227,3 +227,26 @@ fn a_m_folder_is_checked_against_a_d_run_where_the_names_allow() {
         (1, ["ok", "diff", "ok"].map(String::from).to_vec())
     );
 }
+
+/// METHOD-LOAD-WATERS: a MassLynx `.EXP` (synthetic files of `tools/exp_sintetico.py`) is a method like a `.dam`: checked with its rows, a cut or foreign file is exit 4.
+#[test]
+fn a_waters_exp_is_checked_like_a_dam_and_a_cut_one_is_exit_4() {
+    let Some((wiff, dam)) = fixture() else { return };
+    let dir = dam.with_file_name("exp");
+    assert!(
+        tool("exp_sintetico.py", &dir),
+        "exp_sintetico.py wrote no file"
+    );
+    let o = check(&dir, "product.EXP", &wiff);
+    assert_eq!(o.code, 1, "{}", o.stderr);
+    let text = String::from_utf8_lossy(&o.stdout).into_owned();
+    let d = doc(&o);
+    assert_eq!(d.get("method").and_then(Value::str), Some("product.EXP"));
+    assert!(
+        text.contains("chk.runTime") && !text.contains("chk.pda"),
+        "{text}"
+    );
+    for bad in ["cut.EXP", "other.EXP"] {
+        assert_eq!(check(&dir, bad, &wiff).code, 4, "{bad}");
+    }
+}

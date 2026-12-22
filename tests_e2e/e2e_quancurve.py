@@ -24,7 +24,7 @@ for route in ("rotte", "flowcal"):
     if route not in routes or not all((modules.parent / routes[route][k]).is_file() for k in ("js", "wasm")):
         print("  ", ("site", f"FAIL missing {route} module: run python tools/prepara_sito.py")); sys.exit(1)
 D = HERE / "shots" / "quancurve_tmp"; D.mkdir(parents=True, exist_ok=True)      # synthetic full scans (no laboratory data in this repository)
-NAMES = ["cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
+NAMES = ["-cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
 for i, n in enumerate(NAMES):
     ds.full_scan(D / n, 40 * i, np.random.default_rng(60 + i))
 SHOT = os.environ.get("MZLAB_SHOT_DIR", "")
@@ -75,12 +75,28 @@ try:
                 responses: MANTR.csv(), standards: JSON.stringify(SAMPLES_DOC.doc(E.files))})}); const j = JSON.parse(await r.text());
                 const rows = j.concentrations.trim().split('\\n').map(l => l.split(',')), h = rows[0];
                 const u = rows.find(x => x[h.indexOf('sample')] === 'unknown_1'); return { conc: +u[h.indexOf('concentration')], r2: JSON.parse(j.calibration).curves[0].r2 }; })()"""))
+            # the engine's CSV guards a name that starts like a formula with a `'`: the page shows the name of the file
+            names = pg.locator("#qcal-dlg .qcal-tab .qcal-go").all_inner_texts()
+            assert "-cal_a" in names and "'-cal_a" not in names, names
+            roles = pg.evaluate("MANINT.rows(MANTR.csv()).slice(1).map(r => r.join())")
+            assert any("-cal_a" in r for r in roles) and not any("'-cal_a" in r for r in roles), roles
             got = float(row[4])
             assert abs(got - want["conc"]) <= abs(want["conc"]) * 1e-3 + 1e-9, (row, want)
             assert "R²" in pg.locator("#qcal-dlg .qcal-cap").first.inner_text()
             if SHOT:
                 pg.screenshot(path=os.path.join(SHOT, "quancurve.png"), full_page=False)
         step("the dialog shows the line and the sample's amount of the engine", dialog)
+        def excel():
+            sheets = pg.evaluate("""() => { const save = window.dlx; let out; window.dlx = (_name, sheets) => { out = sheets; };
+                try { document.querySelector('#qcal-dlg [data-qcal-xlsx]').click(); } finally { window.dlx = save; } return out; }""")
+            results, curves = sheets[0], sheets[1]
+            assert "-cal_a" in [row[results["head"].index("sample")] for row in results["rows"]], results["rows"]
+            line = dict(zip(curves["head"], curves["rows"][0]))
+            assert len(curves["head"]) == len(curves["rows"][0]) and (line["model"], line["weight"], line["through_zero"]) == ("linear", "1/x", "false"), line
+            # ICH: 3.3 and 10 times s(y/x) over the slope
+            for k, f in (("lod_ich", 3.3), ("loq_ich", 10.0)):
+                assert abs(line[k] - f * line["s_yx"] / abs(line["b"])) <= 1e-9 * line[k], (k, line)
+        step("the Excel file has the names of the files and the limits of the line", excel)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
