@@ -425,6 +425,27 @@
     ],
     "seen": 1797945335
   },
+  "WATERS-6BYTE-EXPONENT": {
+    "branch": "claude/waters-6byte-exponent",
+    "created": 1797945496,
+    "expires": 1797952696,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/chroms.rs",
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/dat_tests.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/mrm.rs",
+      "crates/mzlab-lettori/src/waters/scans.rs",
+      "crates/mzlab-lettori/src/waters/uv.rs",
+      "crates/mzlab-lettori/tests/waters_six_bytes.rs",
+      "docs/agenti/waters.md",
+      "tests/test_waters_continuum_parity.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1797945496
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
