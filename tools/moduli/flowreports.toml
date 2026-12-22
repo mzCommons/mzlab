@@ -1,0 +1,10 @@
+uscita = "wasm-feat/flowreports"
+pacchetto = "mzlab-feat-wasm"
+feature = "flow_reports"
+senza_default = true
+chiavi = { flowreports = 70 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 143360
+misura = 129267
+nota = "On-demand Flow report engines, separate from readiness. Local wasm-opt -O3 with blank, quality, coverage and occurrence. Cap is measured size x 1.10 rounded up to 4 KiB"

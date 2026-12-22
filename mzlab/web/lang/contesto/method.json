@@ -2,7 +2,7 @@
   "method.load.mismatch": "Notice after loading a method that differs from the open sample; {method} = method file name, {file} = sample name, {what} = list of what differs (escaped); contains <b> markup.",
   "method.check.bad": "{another} = « (you can choose another one)» or empty.",
   "method.source.pick": "Line above the source table when there are several methods; {select} = drop-down menu (HTML).",
-  "method.source.from": "{name} = name of the .dam (protected).",
+  "method.source.from": "{name} = name of the method file (protected).",
   "method.error": "Error in the method window; {message} = technical text.",
   "method.row.ms2n": "«MS2» row of the parameters table; {n} = number of scans, {per} = per cycle.",
   "method.name": "Name of a method inside a .dam file that contains more than one (one per sample); {n} = number.",

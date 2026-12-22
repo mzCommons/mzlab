@@ -319,15 +319,11 @@ pub(super) fn named_parent(
 /// (checked against its output on ion trap and Orbitrap files, profile and centroid parents).
 const PRECURSOR_SUM_HALF: f64 = 1.5;
 
-/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the selected ion, as msconvert
-/// writes it. The last parent read is kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
-fn precursor_intensity(
-    l: &mut RawReader,
-    j: usize,
-    k: usize,
-    selected: Option<f64>,
-) -> Option<f64> {
-    let mz = selected?;
+/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the isolation `target`,
+/// as msconvert writes it; not of the selected ion, the monoisotopic peak of the trailer, which can lie an isotope or more below. The last parent read is
+/// kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
+fn precursor_intensity(l: &mut RawReader, j: usize, k: usize, target: Option<f64>) -> Option<f64> {
+    let mz = target?;
     if l.indice.get(j)?.livello != 1 || l.indice.get(k)?.livello != 2 || l.damaged.contains(&j) {
         return None;
     }
@@ -412,7 +408,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         let parent = parent_row.map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
         if let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
-            one.intensity = precursor_intensity(l, j, k, one.selected_mz);
+            one.intensity = precursor_intensity(l, j, k, one.iso_target.or(one.selected_mz));
         }
     }
     e.params = user_params(&l.raw, params, &m, row);

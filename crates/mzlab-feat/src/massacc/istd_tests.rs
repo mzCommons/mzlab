@@ -69,3 +69,11 @@ fn a_peak_cut_by_the_end_of_the_run_has_no_width() {
     assert_eq!(s.fwhm, None);
     assert!((s.area / (whole(0.05, 1e6) / 2.0) - 1.0).abs() < 0.002);
 }
+
+#[test]
+fn the_spread_of_the_areas_is_the_sample_one_and_needs_three_files() {
+    // 90, 100, 110: mean 100, sample standard deviation 10
+    assert!((area_rsd(&[90.0, 100.0, 110.0]).unwrap() - 0.1).abs() < 1e-12);
+    assert_eq!(area_rsd(&[90.0, 110.0]), None);
+    assert_eq!(area_rsd(&[0.0; 4]), None);
+}
