@@ -175,7 +175,7 @@ function placesBack(l) {
   const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
   l.forEach(([id, y, riga, quota, rel]) => {
     const q = /** @type {any} */ (live(id)); if (!q) return;
-    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { if (!live(q[k])) q[k] = live(rel[i])?.id ?? null; });
+    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { q[k] = (live(q[k]) ?? live(rel[i]))?.id ?? null; });
   });
 }
 /** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
