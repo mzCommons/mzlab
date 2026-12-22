@@ -871,7 +871,7 @@
           },
           "variant": {
            "type": "string",
-           "description": "ion, radical, -H2O, -2H2O, -CO, -CO2 or -NH3: the form that gives the m/z of the node"
+           "description": "ion ([F+H]+ or [F-H]-), radical (F+. or F-.), cation (the piece without the added hydrogen, R+), -H2O, -2H2O, -CO, -CO2 or -NH3: the form that gives the m/z of the node"
           },
           "loss": {
            "type": "string"
