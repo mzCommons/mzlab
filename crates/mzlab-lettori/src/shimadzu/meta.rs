@@ -244,6 +244,8 @@ fn lc(ole: &Ole, m: &mut Meta) {
 fn event_kind(filter: &str) -> &'static str {
     if filter.contains("SIM") {
         "SIM"
+    } else if filter.contains("product ion") {
+        "Product ion scan"
     } else {
         "Q1 scan"
     }
