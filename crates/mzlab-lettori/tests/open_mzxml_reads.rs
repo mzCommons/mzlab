@@ -1,5 +1,5 @@
 //! The mzXML index is built from a few large reads of the file, not one per scan (a read is a call into JS in the browser), and gives the same rows as before.
-#![cfg(feature = "mzxml")]
+#![cfg(feature = "aperti")]
 
 mod common;
 
