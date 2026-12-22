@@ -163,6 +163,7 @@
   },
   "FLOW-STEPS": {
     "branch": "claude/project-thread-sb8ydx",
+    "checkout": "a1512ede8502409788aca319badd1f8d",
     "created": 1797957119,
     "expires": 1797985919,
     "lease": 28800,
