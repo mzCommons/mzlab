@@ -240,6 +240,7 @@
   },
   "FRAG-ION-FORMS": {
     "branch": "claude/ms2-formulas-hunt",
+    "checkout": "8ceefd711080444da33b606006fd64eb",
     "created": 1797947341,
     "expires": 1797976141,
     "lease": 28800,
