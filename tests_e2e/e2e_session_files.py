@@ -69,12 +69,17 @@ def renumbered(pg):
     # two channels with the same masses at different times, once read as one; a fragment written with fewer digits; two channels that both hold the window
     got = pg.evaluate("""async () => { const { traceOf } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), it = { key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8 }, t = (id, ion, a, b) => ({ id, ion, rt: [a, b] });
       return [traceOf(it, [t(1, '300.1>150.1', 0, 3), t(2, '300.1>150.1', 6, 9)]), traceOf(it, [t(4, '300.1>150.104', 0, 9)]), traceOf(it, [t(1, '300.1>151', 0, 9), t(2, '300.1>150.1', 0, 9), t(3, '300.1>150.1', 0, 9)]), traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)]),
-        traceOf({ ...it, old: 1 }, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)]), traceOf({ ...it, old: 1 }, [t(1, '300.1>150.1', 0, 9)])]; }""")
+        traceOf(it, [t(1, '300.1>150.1', 0, 9), t(2, '300.1>150.1', 0, 9)], true), traceOf(it, [t(1, '300.1>150.1', 0, 9)], true)]; }""")
     assert got == [2, 4, None, 1, None, 1], got
-    # a work of an older version: only its .lcd integrations are marked, once
-    got = pg.evaluate("""() => { const u = { files: [{ file: 'a.lcd' }, { file: 'b.wiff' }], panels: [{ ints: [{ key: 'm|0|1' }, { key: 'm|1|1' }, { key: 'x|0|1' }] }, {}] }; FILEIDX.markOld(u); const n = structuredClone(u); delete n.panels[0].ints[0].old; FILEIDX.markOld(n);
-      return [u.panels[0].ints.map(i => i.old || 0), n.panels[0].ints.map(i => i.old || 0), NB.ui.mrmIds]; }""")
-    assert got == [[1, 0, 0], [0, 0, 0], 1], got
+    # a work of an older version is marked once; two channels that fit are in doubt only in a .lcd that mzLab read, whose copy in the site is an .mzML
+    got = pg.evaluate("""async () => { const u = { panels: [{ ints: [{ key: 'm|0|1' }, { key: 'x|0|1' }] }, {}] }; FILEIDX.markOld(u); const n = structuredClone(u); delete n.panels[0].ints[0].old; FILEIDX.markOld(n);
+      const { run } = await import(new URL('static/mrm-rebind.js', document.baseURI).href), real = window.fetch, p = E.panels.find(q => q.type === 'mrm'), out = [u.panels[0].ints.map(i => i.old || 0), n.panels[0].ints.map(i => i.old || 0), NB.ui.mrmIds];
+      const two = async () => [1, 2].map(id => ({ id, ion: '300.1>150.1', rt: [0, 9] }));
+      for (const [source, by, old] of [['a.lcd', 'mzlab', 1], ['a.lcd', 'other', 1], ['a.wiff', 'mzlab', 1], ['a.lcd', 'mzlab', 0]]) {
+        window.fetch = (u, o) => String(u).includes('api/fileinfo') ? Promise.resolve(new Response(JSON.stringify({ source_files: [source], conversion: [by] }))) : real(u, o);
+        const it = { id: 990, k: 0, file: 'MRM-Sample-0min', key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8, ...(old ? { old } : {}) }; p.ints = [it]; await run(two, t => t.ion); out.push([it.key, it.old || 0]); }
+      window.fetch = real; return out; }""")
+    assert got == [[1, 0], [0, 0], 1, ["m|0|none", 1], ["m|0|1", 0], ["m|0|1", 0], ["m|0|1", 0]], got
 def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")

@@ -94,11 +94,11 @@ const FILEIDX = (() => {
   }
   /** The answers of the engine are keyed by place. */
   function forget() { CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }
-  /** Older versions read the Shimadzu `.lcd` channels with the same masses as one trace, their sum: the integrations of a work saved without `mrmIds` are marked, and mrm-rebind.js does not trust their number when two channels fit. @param {any} ui NB.ui */
+  /** Older versions read the Shimadzu `.lcd` channels with the same masses as one trace, their sum: the integrations of a work saved without `mrmIds` are marked, and mrm-rebind.js does not trust their number when the file is such a `.lcd` and two channels fit. @param {any} ui NB.ui */
   function markOld(ui) {
     if (ui.mrmIds) return;
     ui.mrmIds = 1;
-    for (const p of ui.panels) for (const it of p?.ints || []) if (/^m\|/.test(it?.key || "") && /\.lcd(#|$)/i.test(ui.files[place(it)]?.file || "")) it.old = 1;
+    for (const p of ui.panels) for (const it of p?.ints || []) if (/^m\|/.test(it?.key || "")) it.old = 1;
   }
   return { follow, load, forget, markOld };
 })();

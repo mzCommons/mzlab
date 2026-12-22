@@ -12,19 +12,24 @@ function sameIon(a, b) {
   const m = String(a).split(">").map(Number), n = String(b).split(">").map(Number);
   return m.length === n.length && m.every((x, i) => x > 0 && Math.abs(x - n[i]) <= TOL + 1e-9);
 }
-/** The number of the trace that owns `it`, or null: the one it names when masses and time agree, else the only one that agrees. An `old` one (file-index.js markOld)
- * was perhaps drawn on the sum of two channels: when two fit, none is chosen.
- * @param {Bag} it @param {{ id: any, ion: string, rt: ArrayLike<number> }[]} list */
-export function traceOf(it, list) {
+/** The number of the trace that owns `it`, or null: the one it names when masses and time agree, else the only one that agrees. With `sum`, it was
+ * perhaps drawn on the sum of two channels: when two fit, none is chosen.
+ * @param {Bag} it @param {{ id: any, ion: string, rt: ArrayLike<number> }[]} list @param {boolean} [sum] */
+export function traceOf(it, list, sum = false) {
   const mid = (it.a + it.b) / 2, own = list.filter(t => sameIon(it.ion, t.ion)), held = own.filter(t => t.rt.length && mid >= t.rt[0] && mid <= t.rt[t.rt.length - 1]);
   const id = KEY.exec(it.key)?.[2], named = held.find(t => String(t.id) === id);
-  if (named && !(it.old && held.length > 1)) return named.id;
+  if (named && !(sum && held.length > 1)) return named.id;
   if (held.length === 1) return held[0].id;
-  const exact = it.old ? [] : held.filter(t => t.ion === it.ion);
+  const exact = sum ? [] : held.filter(t => t.ion === it.ion);
   return exact.length === 1 ? exact[0].id : null;
 }
 const wants = (/** @type {Bag} */ it) => KEY.test(it.key || "") && !it.batch && MASSES.test(it.ion || "") && done.get(it) !== E.files[it.k];
 
+/** A Shimadzu `.lcd` read by mzLab: the app keeps its name, the site opens an mzML made from it, which names its source and who made it. @param {number} k */
+async function isLcd(k) {
+  const lcd = (/** @type {string} */ s) => /\.lcd(#|$)/i.test(s); if (lcd(E.files[k].file)) return true;
+  const j = await J(`api/fileinfo?k=${k}`); return !!j.source_files?.some(lcd) && !!j.conversion?.some((/** @type {string} */ c) => /mzlab/i.test(c));
+}
 /** Checks the integrations of the open panels that were not checked yet. @param {(k: number) => Promise<Bag[]>} load the transitions of a file @param {(t: Bag) => string} ionOf the masses as an integration writes them */
 export async function run(load, ionOf) {
   const jobs = /** @type {Map<number, { p: any, it: Bag }[]>} */ (new Map());
@@ -32,12 +37,12 @@ export async function run(load, ionOf) {
   const touched = new Set(), lost = /** @type {Map<string, number>} */ (new Map());
   for (const [k, group] of jobs) {
     const file = E.files[k]; if (!file) continue;
-    let list; try { list = (await load(k)).map(t => ({ id: t.id, ion: ionOf(t), rt: t.rt })); } catch (_) { continue; }      // no answer: nothing is moved, the next opening checks again
+    let list, lcd = false; try { list = (await load(k)).map(t => ({ id: t.id, ion: ionOf(t), rt: t.rt })); if (group.some(g => g.it.old)) lcd = await isLcd(k); } catch (_) { continue; }      // no answer: nothing is moved, the next opening checks again
     if (E.files[k] !== file) continue;                                                              // the list changed meanwhile: its own check follows
     for (const { p, it } of group) {
       if (it.k !== k || !p.ints.includes(it)) continue;
-      const id = traceOf(it, list) ?? NONE, key = it.key.replace(KEY, `$1${id}`);
-      done.set(it, file); delete it.old;
+      const id = traceOf(it, list, lcd && !!it.old) ?? NONE, key = it.key.replace(KEY, `$1${id}`);
+      done.set(it, file); if (!lcd) delete it.old;      // a copy converted by an older version still holds the sums: the mark stays for the day the file is read again
       if (id === NONE) lost.set(file.label, (lost.get(file.label) || 0) + 1);
       if (key === it.key) continue;
       if (p.intf === it.key) p.intf = id === NONE ? "" : key;
