@@ -141,6 +141,14 @@ fn flt(o: &mut String, name: &str, v: f64) {
     num(o, v);
 }
 
+fn opt(o: &mut String, name: &str, v: Option<f64>) {
+    field(o, name);
+    match v {
+        Some(d) => num(o, d),
+        None => o.push_str("null"),
+    }
+}
+
 fn txt(o: &mut String, name: &str, v: &str) {
     field(o, name);
     text(o, v);
@@ -169,11 +177,7 @@ fn pairs(o: &mut String, pairs: &[PeakPair]) {
         flt(o, "query_mz", p.query_mz);
         flt(o, "library_mz", p.library_mz);
         txt(o, "kind", p.kind.as_str());
-        field(o, "frag_df");
-        match p.frag_df {
-            Some(d) => num(o, d),
-            None => o.push_str("null"),
-        }
+        opt(o, "frag_df", p.frag_df);
         o.push('}');
     }
     o.push(']');
@@ -206,10 +210,14 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     flt(o, "library_prec", m.library_prec);
     floats(o, "library_mz", &m.library_mz);
     floats(o, "library_it", &m.library_it);
-    field(o, "drt");
-    match m.drt {
-        Some(d) => num(o, d),
-        None => o.push_str("null"),
+    opt(o, "drt", m.drt);
+    if let Some(r) = &m.ri {
+        field(o, "ri");
+        o.push('{');
+        opt(o, "library", r.library);
+        opt(o, "delta", r.delta);
+        flt(o, "spectrum_score", r.spectrum_score);
+        o.push('}');
     }
     pairs(o, &m.pairs);
     field(o, "specific");

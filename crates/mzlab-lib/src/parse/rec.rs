@@ -30,7 +30,7 @@ keys! {
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
     KovatsRetentionIndex = "kovatsretentionindex",
     Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype",
-    Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#",
+    Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
 const _: () = assert!(N_KEYS <= 64);
@@ -212,6 +212,7 @@ pub(super) fn is_ei(c: &Rec) -> bool {
 
 /// An EI record that does not name its ionisation, as the GC-MS programs export it (NIST MSP, AMDIS `.msl`): a catalogue field of those layouts (`MW`,
 /// `CAS#`, `CASNO`, `NIST#`, `FORM`) and nothing that speaks of another ionisation or of MS/MS, so an MS/MS record that lost its precursor stays out.
+/// The AMDIS export of mzLab says EI in `Comments` («RT=… min; EI; …»), others in the instrument type («GC-EI-TOF»): both count as a catalogue field.
 fn is_plain_ei(c: &Rec) -> bool {
     let said = |keys: &[K]| {
         keys.iter()
@@ -221,9 +222,10 @@ fn is_plain_ei(c: &Rec) -> bool {
         .get(&[K::InstrumentType, K::Instrument, K::SourceInstrument])
         .unwrap_or("")
         .to_ascii_uppercase();
-    let level = c.get(&[K::SpectrumType]).unwrap_or("").trim();
     let mode = c.get(&[K::IonMode, K::Polarity, K::IonizationMode]);
-    said(&[K::Mw, K::Cas, K::CasNo, K::NistNo, K::Form])
+    let comment = c.get(&[K::Comments]).unwrap_or("");
+    let named = instrument.contains("GC-EI") || comment.split(';').any(|t| t.trim() == "EI");
+    (named || said(&[K::Mw, K::Cas, K::CasNo, K::NistNo, K::Form]))
         && !said(&[
             K::PrecursorMz,
             K::Precursor,
@@ -239,14 +241,22 @@ fn is_plain_ei(c: &Rec) -> bool {
             K::IonizationType,
             K::Ionisation,
         ])
-        && (level.is_empty()
-            || level.eq_ignore_ascii_case("ms")
-            || level.eq_ignore_ascii_case("ms1"))
+        && (c
+            .get(&[K::SpectrumType])
+            .is_none_or(|v| v.trim().is_empty())
+            || is_ms1(c))
         && !["LC", "ESI", "APCI", "APPI", "MALDI"]
             .iter()
             .any(|w| instrument.contains(w))
         && mode.is_none_or(|m| !m.trim_start().starts_with(['n', 'N']))
         && adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
+}
+
+/// The record says it is a full scan (`Spectrum_type: MS1`), not the fragments of a chosen ion.
+fn is_ms1(c: &Rec) -> bool {
+    c.get(&[K::SpectrumType])
+        .map(str::trim)
+        .is_some_and(|v| v.eq_ignore_ascii_case("ms") || v.eq_ignore_ascii_case("ms1"))
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
@@ -260,7 +270,7 @@ fn is_placeholder(v: &str) -> bool {
 /// The InChIKey of a record; when it gives only an InChI, the first block derived from it (14 letters, never a made-up second block).
 fn inchikey_of(c: &Rec) -> String {
     let key = limit(c.get(&[K::InchiKey, K::InchiKeySmiles]).unwrap_or(""));
-    if !is_placeholder(&key) {
+    if !is_placeholder(&key) && !crate::inchikey::is_empty_key(&key) {
         return key;
     }
     c.get(&[K::Inchi])
@@ -299,7 +309,10 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     let (ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
-    let prec = if prec.is_finite() && prec > 0.0 {
+    // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
+    let prec = if ei && is_ms1(c) {
+        0.0
+    } else if prec.is_finite() && prec > 0.0 {
         prec
     } else if none_ok {
         0.0

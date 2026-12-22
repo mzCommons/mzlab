@@ -4,6 +4,12 @@
 
 use crate::sha256::sha256;
 
+/// The InChIKey of the empty InChI, which some sources write for a structure they do not know.
+pub fn is_empty_key(key: &str) -> bool {
+    key.get(..14)
+        .is_some_and(|b| b.eq_ignore_ascii_case("MOSFIJXAXDLOML"))
+}
+
 /// 14 bits make three letters: 26³ = 17 576 triples, of which 16 384 are used. The triples `E**` and `TA*`..`TTV` are never produced.
 fn triple(x: u32, out: &mut String) {
     let v = x + if x >= 2704 { 676 } else { 0 } + if x >= 12168 { 516 } else { 0 };
