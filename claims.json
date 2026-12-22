@@ -164,25 +164,6 @@
     ],
     "seen": 1797977879
   },
-  "MS2-CHARGE-DECLARED": {
-    "branch": "claude/dda-dia-hunt-4",
-    "checkout": "8676f02a46d440ca9c0b83d7b89959f6",
-    "created": 1797978078,
-    "expires": 1797992478,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/export_ms.rs",
-      "crates/mzlab-feat/src/ms2links/json.rs",
-      "crates/mzlab-feat/src/ms2links/mod.rs",
-      "crates/mzlab-feat/src/ms2spec.rs",
-      "crates/mzlab-feat/tests/data/ms2links/links.json",
-      "crates/mzlab-feat/tests/export.rs",
-      "crates/mzlab-feat/tests/export_cells.rs",
-      "crates/mzlab-feat/tests/ms2links_charge.rs"
-    ],
-    "seen": 1797978078
-  },
   "NIGHT-STABLE-PORTS": {
     "branch": "claude/night-ports-6341",
     "checkout": "0b52e51d1d93428eb90ed47673a899f1",
