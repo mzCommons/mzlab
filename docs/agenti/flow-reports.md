@@ -33,3 +33,21 @@ The first original injection by order and file key represents each physical samp
 `ready` means that the declared inputs are present. `partial` lists missing prerequisites or marks incomplete measurements. `unavailable` means no usable measurements, no required sample or no available prerequisite. Invalid node settings give `failed` without stopping other nodes. Inspect the cells and file exclusions for the scope. Readiness does not guarantee enough pairs, groups or observations for a particular statistic.
 
 The cache retains one result per node. Keys cover the model and node versions, projected sample and table data, provenance and canonical node settings. Only nodes that use limits depend on quantities. Editing a note or changing the order of object keys leaves the scientific bytes unchanged. The shared projection is rebuilt per request. The cache holds no raw data and runs no integration.
+
+## Check the twelve reports together
+
+Build the CLI and the lazy web module `flowtab` from the same revision. Install Playwright and Chromium. Run this check with the directory containing the generated JavaScript and WebAssembly files. Use `--chromium PATH` for a system browser.
+
+```sh
+python3 tools/parity_flow_reports.py --cli target/debug/mzlab-cli --flowtab wasm-feat/flowtab
+```
+
+The check uses a temporary folder and a synthetic measured zero. No instrument file or live server is needed. It compares the saved CLI bytes with MCP in tables mode and Chromium with one and four workers. Each browser worker keeps a single session for five requests.
+
+1. Load the registry without an attribution table. Expect twelve entries and no selected result.
+2. Select all entries in reverse order. Check the sample, aliquot, file and evidence links. Follow-up has its sample. Blank review lacks a blank. Library comparison lacks both revisions.
+3. Give library comparison an empty revision key. Only that node fails. The other eleven nodes and the shared inputs must stay identical.
+4. Select follow-up alone. Its answer must match the earlier answer.
+5. Restore the original selection. Compare the entire answer byte for byte.
+
+This checks readiness and failure isolation. It does not validate statistical estimates, the desktop interface, the picker or saved run packages. Test each engine with its own reference data before marking it complete.
