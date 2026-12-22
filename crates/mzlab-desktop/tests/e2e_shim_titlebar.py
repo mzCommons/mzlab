@@ -46,7 +46,8 @@ try:
         b = p.chromium.launch()
         for system, ua in UA.items():
             for width in (1440, 700):
-                ctx = b.new_context(user_agent=ua, viewport={"width": width, "height": 800})
+                # no cross-fade of the theme: the steps press that button too, and while it fades every press lands on <html>
+                ctx = b.new_context(user_agent=ua, viewport={"width": width, "height": 800}, reduced_motion="reduce")
                 ctx.add_init_script(FAKE); ctx.add_init_script(RECORD); ctx.add_init_script(NO_FULL); ctx.add_init_script(HITS)
                 ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
                 ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
