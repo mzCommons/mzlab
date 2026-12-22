@@ -68,6 +68,13 @@ pub(crate) fn lobes_line(file: Option<&mzlab_core::json::Value>) -> String {
 /// The line of an alignment with RT correction (`rt_warp` of its `file`, `run_meta::rt_warp_note`): the anchors found, in all and per file, and when the
 /// correction is off for lack of them (`warn.feat.rtwarp.noAnchors`) what to do about it, or that they are all at one RT (`warn.feat.rtwarp.oneRt`).
 pub(crate) fn rt_warp_line(file: Option<&mzlab_core::json::Value>) -> String {
+    if let Some(span) = file
+        .and_then(|f| f.get("rt_drift"))
+        .and_then(|d| d.get("span_min"))
+        .and_then(mzlab_core::json::Value::f64)
+    {
+        return format!("\n  RT drift across files: {span:.3} min. Correction is off. Review rt_warp before comparing rows.");
+    }
     let Some(w) = file.and_then(|f| f.get("rt_warp")) else {
         return String::new();
     };

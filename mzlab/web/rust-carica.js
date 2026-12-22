@@ -3,14 +3,15 @@
 // the streaming gunzip of a .mzML.gz into OPFS (`putGz`) and the gate that lets lrOpen skip re-parsing an index that did not change, and the open of a stored index that keeps it on a memory refusal.
 
 // a .mzML.gz is read in pieces of GZ_STEP and inflated GZ_SLICE at a time (repetitive XML inflates up to ~1000 times: one push makes at most ~64 MB); the mzML is never whole
-// in memory. GZ_CAP: the 4 GB of a plain upload (lr.js)
-export const GZ_STEP = 1 << 20, GZ_SLICE = 64 << 10, GZ_CAP = 4 * 1024 * 1024 * 1024;
-/** the room a .mzML.gz asks before it is inflated: the size the gzip trailer states (ISIZE, the size modulo 4 GiB of the last member), or 5 times the file when it cannot be right
+// in memory. gzCap: a mzML packs 2 to 20 times; past 200 times (4 GiB for a small file) the .gz is broken or made to fill the disk, and the inflate stops (err.file.gzHuge)
+export const GZ_STEP = 1 << 20, GZ_SLICE = 64 << 10, GIB4 = 2 ** 32, gzCap = (/** @type {number} */ size) => Math.max(GIB4, size * 200);
+/** the room a .mzML.gz asks before it is inflated: the size the gzip trailer states (ISIZE, the size modulo 4 GiB of the last member); smaller than the .gz it lost its multiples of
+ * 4 GiB (a mzML over 4 GB) or tells only the last of several members: the first size past the .gz that ends so, at most 5 times the .gz
  * @param {Blob} gz */
 export async function gzRoom(gz) {
   if (gz.size < 18) return gz.size;
   const t = new DataView(await gz.slice(gz.size - 4).arrayBuffer()).getUint32(0, true);
-  return t >= gz.size ? t : gz.size * 5;
+  return t >= gz.size ? t : Math.min(t + GIB4 * Math.ceil((gz.size - t) / GIB4), gz.size * 5);
 }
 
 /** what the inflate of a .gz left when its tab closed: `files/*.gz.part` nobody writes, and the mzXML of a .mzXML.gz in conv/ whose page is gone (gz-flusso.js names it
@@ -54,7 +55,7 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
   // the gzip File `m.blob` inflated piece by piece through the engine's `Gunzip` (mzlab_core::gunzip, the inflate of the app) into kind/name of OPFS; removed on cancel or error
   async function inflate(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ kind, /** @type {string} */ name) {
     if (!gunzip) throw JSON.stringify({ error_key: "err.file.gzStream", params: {} });
-    const gz = m.blob, g = gunzip(GZ_CAP);
+    const gz = m.blob, g = gunzip(gzCap(gz.size));
     let o = 0, tp = 0, end = false, piece = new Uint8Array(0), at = 0;
     try {
       return await ARCH.putStream(kind, name, async () => {
