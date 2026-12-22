@@ -1,6 +1,7 @@
 {
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
+    "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
     "created": 1797902904,
     "expires": 1797917304,
     "lease": 14400,
