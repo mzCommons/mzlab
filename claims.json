@@ -265,26 +265,6 @@
     ],
     "seen": 1797931269
   },
-  "SITE-WORKER-BENCH": {
-    "branch": "claude/site-worker-bench-1797915993",
-    "checkout": "25182fdf15fc4e82b3c0feb18edb2b1a",
-    "created": 1797931811,
-    "expires": 1797939011,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "docs/agenti/index/site-reads.md",
-      "docs/agenti/site-reads.md",
-      "mzlab/web/rust-read-ahead.js",
-      "mzlab/web/rust-worker.js",
-      "tests/rust_loading_node.mjs",
-      "tests/test_feat_pool_budget.py",
-      "tests/test_rust_loading.py",
-      "tools/bench_site_reads.py"
-    ],
-    "seen": 1797931811
-  },
   "THERMO-MZML-REST": {
     "branch": "claude/project-thread-h032i7",
     "created": 1797932561,
