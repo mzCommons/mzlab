@@ -357,6 +357,7 @@
   },
   "RED-CHECKS-BLOCK": {
     "branch": "claude/red-checks-block",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1797939017,
     "expires": 1797953417,
     "lease": 14400,
