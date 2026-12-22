@@ -172,6 +172,18 @@
     ],
     "seen": 1797940163
   },
+  "FLOW-RUN-BLOCKED-TEXT": {
+    "branch": "claude/flow-auto-why-1797941605",
+    "created": 1797944346,
+    "expires": 1797987546,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_edge_tests.rs"
+    ],
+    "seen": 1797944346
+  },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
