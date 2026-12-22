@@ -41,6 +41,7 @@ mod feat_msn;
 mod feat_progress;
 mod feat_row;
 mod feat_untargeted;
+mod flow_batch;
 mod flow_live;
 mod flow_progress;
 mod flow_reuse;

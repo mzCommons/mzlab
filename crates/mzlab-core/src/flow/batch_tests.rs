@@ -117,6 +117,42 @@ fn every_file_lost_or_a_failure_of_the_whole_group_ends_it() {
 }
 
 #[test]
+fn a_step_the_table_does_not_need_leaves_the_group_partial_with_its_table() {
+    let fail = |step: &str| {
+        let mut b = Batch::new(
+            vec![Facts {
+                resolution: "hr".into(),
+                windows_ok: true,
+                ..file("a.mzML", "dia")
+            }],
+            Options::default(),
+            registry(),
+            vec![],
+        )
+        .unwrap();
+        let mut pass = Pass::default();
+        let problem = Problem {
+            instance: step.into(),
+            error_key: "error.memoryBudget".into(),
+            params: vec![("budget_mb".into(), "900".into())],
+        };
+        pass.failed(b.now(0).unwrap(), problem);
+        assert!(!b.report(0, pass));
+        doc(&b).get("groups").unwrap().arr()[0].clone()
+    };
+    let g = fail("ms2");
+    assert_eq!(text(&g, &["state"]), "partial");
+    assert!(g.get("table").unwrap().get("csv").is_some());
+    assert_eq!(text(&g, &["problem", "instance"]), "ms2");
+    // the memory of this computer is not in the document
+    assert!(!text(&g, &["problem", "error_key"]).is_empty());
+    assert!(g.get("problem").unwrap().get("params").is_none());
+    for step in ["det", "gap", "csv"] {
+        assert_eq!(text(&fail(step), &["state"]), "failed", "{step}");
+    }
+}
+
+#[test]
 fn before_the_start_the_files_are_planned_and_a_stop_leaves_them_not_processed() {
     let mut b = batch(&["a.mzML", "b.mzML"]);
     let d = doc(&b);

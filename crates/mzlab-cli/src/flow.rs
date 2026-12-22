@@ -17,6 +17,7 @@ use crate::flow_base::table_job;
 use crate::flow_digl::uv::uv_job;
 use crate::flow_estimate::estimate_job;
 use crate::flow_formula::formula_job;
+pub use crate::cmd::flow::flow_batch::page as batch_page;
 pub(crate) use crate::flow_made::Made;
 use crate::flow_match::match_job;
 use crate::flow_msngraph::job as msn_graph_job;

@@ -291,6 +291,7 @@
     "../../flow/lazy/flow-plan.js",
     "../../flow/lazy/flowplan-wasm.js",
     "../../flow/lazy/flow-web-batch.js",
+    "../../flow/lazy/flow-batch-desktop.js",
     "../../flow/lazy/flow-inputs.js",
     "../../flow/lazy/flow-ui.js",
     "../../flow/lazy/flow-palette.js",

@@ -19,3 +19,5 @@ recall 0.981 (true fragments with apex intensity >= 3x noise), precision 0.995, 
 - Isomers that elute together (apex delta 0): the fragments end up in both (asserted by the test).
 - Overlapping windows: the window with the nearest centre wins, they are not merged.
 - Unit resolution not tested. Real files tried: Waters MSe (all ions), Thermo Astral and Bruker diaPASEF windows.
+
+A DIA run with a gradient is an infusion only if its name says so without doubt (`infus`, `syringe`): `direct` or `fia` in the name of the file is not enough (`words_of` in `infusion.rs`).

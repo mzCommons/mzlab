@@ -10,7 +10,7 @@ pub(crate) use features::card_docs_of;
 mod figure;
 mod file;
 mod file_zip;
-mod flow;
+pub(crate) mod flow;
 mod ion;
 mod layout;
 mod licenses;
