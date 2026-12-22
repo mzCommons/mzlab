@@ -68,7 +68,7 @@ fn failed_batch_copy_never_publishes_and_retry_works() {
     assert_eq!(err.kind(), std::io::ErrorKind::StorageFull);
     assert!(super::publish(TEXT.take(4), len, &dest, false).is_err());
     assert!(names(d.path()).is_empty());
-    super::publish(&TEXT[..], len, &dest, false).unwrap();
+    super::publish(TEXT, len, &dest, false).unwrap();
     assert!(super::publish(&b"other"[..], 5, &dest, false).is_err());
     assert_eq!(fs::read(dest).unwrap(), TEXT);
     assert_eq!(names(d.path()), ["run.mzML"]);
