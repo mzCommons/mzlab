@@ -1,4 +1,25 @@
 {
+  "APP-DAILY-2": {
+    "branch": "claude/project-thread-ufbprc",
+    "created": 1797975173,
+    "expires": 1797996773,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/export-saved.js",
+      "crates/mzlab-desktop/shim/session-last.js",
+      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/lang/en/recent.js",
+      "mzlab/web/upload-helpers.js",
+      "tests/export_saved_node.mjs",
+      "tests/test_avvio_progressivo.py",
+      "tests/test_clash_rename.py",
+      "tests/test_export_saved.py",
+      "tests_e2e/e2e_cut_copy.py"
+    ],
+    "seen": 1797975173
+  },
   "APP-INSTALLERS-E2E": {
     "branch": "claude/installers-e2e-6938",
     "checkout": "0b52e51d1d93428eb90ed47673a899f1",
