@@ -12,6 +12,24 @@ let docEsc = null;
 
 /** state shared by the pieces below: the internal clipboard, a counter of copies, the paste-feed flag, the click-swallow deadline
  * @typedef {{ clip: Record<string, string> | null, stamp: number, lastWrite: number, feeding: boolean, holdClick: number }} AppState */
+/** Firefox refuses the custom types Ketcher copies ("web chemical/...": the constructor throws), so nothing was copied and a cut lost the structure: there the item is
+ * made of the types the browser takes (the molfile as text/plain) and `keep` gets all of them for the internal clipboard
+ * @param {any} w  @param {(t: Record<string, string>) => void} keep */
+export function plainItems(w, keep) {
+  const Item = w.ClipboardItem, custom = (/** @type {string} */ ty) => ty.startsWith("web ");
+  if (!Item) return;
+  try { new Item({ "web chemical/x-mdl-molfile": new w.Blob([""]) }); return; } catch (_) { /* refused: wrapped below */ }
+  // a Proxy, not a subclass: the items the browser reads from the clipboard must stay `instanceof ClipboardItem` for Ketcher's paste
+  w.ClipboardItem = new Proxy(Item, { construct(T, [data, ...a]) {
+    const e = Object.entries(data), few = e.filter(([ty]) => !custom(ty));
+    if (few.length && few.length < e.length) {
+      Promise.all(e.map(async ([ty, v]) => [ty, await new w.Response(await v).text()])).then(t => keep(Object.fromEntries(t)), () => {});
+      data = Object.fromEntries(few);
+    }
+    return new T(data, ...a);
+  } });
+}
+
 /** Ketcher copies with the async clipboard API (or a copy event for Ctrl+C): both are seen here before the browser may refuse them
  * @param {any} w  @param {AppState} S */
 function capture(w, S) {
@@ -29,6 +47,7 @@ function capture(w, S) {
     if (ort) cb.readText = (/** @type {any[]} */ ...a) => (S.feeding && S.clip ? Promise.resolve(S.clip["text/plain"] || "") : ort(...a));
     if (ot) cb.writeText = async (/** @type {string} */ s) => { if (Date.now() - S.lastWrite > 500) remember({ "text/plain": s }); return ot(s); };   // a plain copy right after a typed one never downgrades it
   }
+  plainItems(w, t => { S.lastWrite = Date.now(); remember(t); });
   for (const t of ["copy", "cut"]) w.addEventListener(t, (/** @type {ClipboardEvent} */ e) => {
     const cd = e.clipboardData; if (!cd || !cd.types || !cd.types.length) return;
     /** @type {Record<string, string>} */ const o = {}; for (const ty of cd.types) { try { o[ty] = cd.getData(ty); } catch (_) { /* not readable */ } } S.lastWrite = Date.now(); remember(o);
