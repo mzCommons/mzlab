@@ -52,15 +52,18 @@ const DISP = (() => {
   const dfile = p => (typeof shownFor === "function" ? shownFor(p).find(f => f.pda) : null) || null;
   function measured(p) {
     const f = dfile(p); if (!f) return null;
-    if (!pdel.has(f.k)) { pdel.set(f.k, null); J(`api/delay?k=${f.k}`).then(j => { pdel.set(f.k, j.delay || false); if (window.BANCO) BANCO.renderInfo(); if (p.pdaAlign) draw(p); }).catch(() => pdel.set(f.k, false)); }
+    if (!pdel.has(f.k)) { pdel.set(f.k, null); J(`api/delay?k=${f.k}`).then(j => { pdel.set(f.k, j.delay || false); if (window.BANCO) BANCO.renderInfo(); if (p.el) ctl(p); if (p.pdaAlign) draw(p); }).catch(() => pdel.set(f.k, false)); }
     return pdel.get(f.k) || null;
   }
-  const pdaShift = p => { if (!p.pdaAlign || p.kind !== "pda" && !ESP.mrm(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
-  register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: p => p.kind === "pda" && !!dfile(p),
+  // a panel with an optical trace: the DAD, one channel of a UV detector, the MRM panel of a file with a DAD, or the TWC on the right axis of a TIC, BPC or XIC
+  const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || isAnalog(p.kind) && shownFor(p).some(f => (analogOf(f, p.kind) || {}).kind === "pda");
+  const pdaHere = p => !!dfile(p) && optical(p);
+  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
+  register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: pdaHere,
     get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; },
     set: (p, v) => { const n = numIt(v); p.pdaDelay = isFinite(n) ? clamp(n, -2, 2) : null; redraw(p); },
     note: p => { const m = measured(p); return m ? t("disp.pdaDelay.found", { delay: m.delay.toFixed(2), n: m.peaks, corr: m.corr.toFixed(2) }) : t("disp.pdaDelay.none"); } });
-  register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: p => p.kind === "pda" && !!dfile(p), get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; redraw(p); } });
+  register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: pdaHere, get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; redraw(p); } });
   // ---- gradient over the chromatogram: the delay at the column is typed by the student (the program does not estimate the dwell volume)
   register("chrom", { id: "grad", label: "ctx.chrom.grad", title: "ctx.chrom.grad.aria", kind: "check", when: p => window.GRADIENTE && GRADIENTE.have(p), get: p => p.overlay === "grad", set: (p, v) => { p.overlay = v ? "grad" : null; redraw(p); } });
   register("chrom", { id: "gdelay", label: "disp.gdelay", title: "disp.gdelay.title", kind: "number", min: 0, max: 10, step: 0.1, when: p => p.overlay === "grad", get: p => p.gdelay || 0,
@@ -122,7 +125,7 @@ const DISP = (() => {
     if (window.BARRA) BARRA.setTab("disp");
     if (window.BANCO) BANCO.renderInfo();
   }
-  return { register, panel, open, items, typeOf, pdaShift, pdaHere: p => !!dfile(p), pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
+  return { register, panel, open, items, typeOf, pdaShift, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
 })();
 window.DISP = DISP;
 

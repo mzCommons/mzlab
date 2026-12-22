@@ -100,7 +100,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `pda_peaks` of the item `item` (`name` or `name#tag`), the matrix read from the file itself: the entry of the site and of the app. A part of a mixed file has no PDA of its own
-    /// (`err.route.unavailable`, as `delay_item`).
+    /// (`err.route.unavailable`).
     pub fn pda_peaks_item<M: ReadAt>(
         &mut self,
         m: &mut Mzml<M>,

@@ -40,6 +40,18 @@ try:
             top = max(range(len(v["nm"])), key=lambda i: v["mau"][i])
             assert v["nm"][top] == 260, v
         step("the UV spectrum at the top of the peak has its maximum at 260 nm", spectrum)
+        def eic():
+            pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); wait_for_js(pg, M + ".el.classList.contains('max')"); ready(pg)
+            pg.evaluate(f"(() => {{ const p = {M}; p.stripMs = 'ms'; p.msTrace = 'xic'; p.msMz = 400.5; ctl(p); draw(p); }})()"); ready(pg)
+            b = pg.evaluate(f"(() => {{ const p = {M}, b = p.cv.getBoundingClientRect(), a = p._a; return [b.x + a.X(1), b.y + a.H / 2]; }})()")
+            pg.mouse.move(b[0] - 5, b[1]); pg.mouse.move(*b)
+            wait_for_js(pg, f"{M}._mz?.msCh?.key.includes('xic|400.5|')")
+            ppm = pg.evaluate("HR.prof(E.files[0], 1).tol")
+            tol = float(pg.evaluate(f"{M}._mz.msCh.key").split("|")[2])
+            assert abs(tol - 400.5 * ppm * 1e-6) < 1e-9 and pg.evaluate(f"Math.max(...{M}._mz.msCh.y)") > 0, tol      # not the 0.5 Da of a quadrupole
+            assert pg.evaluate(f"{M}._msLog.at(-1)").find(f"± {ppm} ppm") > 0, pg.evaluate(f"{M}._msLog")
+            pg.keyboard.press("f"); ready(pg)
+        step("the EIC strip of a high-resolution file uses its ppm, stated in the log", eic)
         def axe():
             if not AXE: steps.append(("axe-core not available (SKIP)", "ok")); return
             pg.add_script_tag(path=AXE)
