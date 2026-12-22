@@ -269,6 +269,29 @@
     ],
     "seen": 1797948985
   },
+  "KBD-ONLY-PASS": {
+    "branch": "claude/project-thread-ozi611",
+    "created": 1797952019,
+    "expires": 1797980819,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/actions.md",
+      "mzlab/web/azioni.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/groups-tab.js",
+      "mzlab/web/integra-clic.js",
+      "mzlab/web/integra-confronto.js",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/mappa-cursore.js",
+      "mzlab/web/mappa.js",
+      "mzlab/web/peak-info.js",
+      "mzlab/web/scroll.js",
+      "mzlab/web/settings.js",
+      "tests_e2e/e2e_keyboard_only.py"
+    ],
+    "seen": 1797952019
+  },
   "LIB-LIST-LIGHT": {
     "branch": "claude/project-thread-s382rx",
     "checkout": "e2a9f8ebd1b84b84ba8f651071c7a7c6",
