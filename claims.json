@@ -354,6 +354,27 @@
     ],
     "seen": 1797954953
   },
+  "OPFS-OVERWRITE-SAFE": {
+    "branch": "claude/opfs-overwrite-safe",
+    "created": 1797955020,
+    "expires": 1797965820,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/data-loading.md",
+      "mzlab/web/archivio.js",
+      "mzlab/web/history.js",
+      "mzlab/web/libreria-cartella.js",
+      "mzlab/web/rust-pack.js",
+      "tests/history_node.js",
+      "tests/pack_opfs_node.mjs",
+      "tests/test_archivio.py",
+      "tests/test_libreria_cartella.py",
+      "tests/test_parita_pack.py"
+    ],
+    "seen": 1797955020
+  },
   "OPFS-SAFE-REPLACE": {
     "branch": "codex/opfs-safe-replace",
     "checkout": "d4ed9f276f6448319665f29497265aa3",
