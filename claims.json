@@ -14,6 +14,7 @@
   },
   "EI-FRAG-WINDOW": {
     "branch": "claude/ei-frag-window",
+    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
     "created": 1797906389,
     "expires": 1797920789,
     "lease": 14400,
