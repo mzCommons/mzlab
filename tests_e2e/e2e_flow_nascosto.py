@@ -1,4 +1,4 @@
-"""Flow is available from the main menu without a stored preference. The explicit opt-out disables the route and the package."""
+"""Flow is available from the main menu without a stored preference. The explicit opt-out disables the canvas route and idle download. Guided Flow remains available."""
 # covers: mzlab/web/tpmine-loader.js, mzlab/web/features.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +11,7 @@ def step(name, fn):
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_flow_nascosto.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 
-TABS = "[...document.querySelectorAll('#nav button')].map(b => b.dataset.v)"
+TABS = "[...document.querySelectorAll('#nav button[data-v]')].map(b => b.dataset.v)"
 
 def visit(pg, port, path, reqs):
     pg.goto("about:blank")  # Finish the previous document before counting requests from this navigation.
@@ -28,6 +28,7 @@ try:
         def spento():
             visit(pg, r.port, "?flow=0", reqs)
             assert pg.evaluate(TABS) == ["data", "draw"], pg.evaluate(TABS)
+            assert pg.locator("#flow-start").is_visible() and pg.locator("#flow-start").is_disabled()
             assert not any("/static/mzfinder/" in url for url in reqs), [u for u in reqs if "/static/mzfinder/" in u][:3]
             assert pg.evaluate("window.MZLAB_FLOW") is False and pg.evaluate("FEATURES.flow") is False
             assert not pg.evaluate("QTOOLS.list().length") and not pg.evaluate("!!document.querySelector('#v-flow')"), "no tool registered: the package did not run"
@@ -48,17 +49,20 @@ try:
         def menu():
             visit(pg, r.port, "", reqs)
             assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
-            button = pg.get_by_role("button", name="Flow", exact=True).and_(pg.locator("#nav button"))
+            assert pg.locator('#nav [data-v="draw"] + #flow-start').is_visible()
+            assert pg.locator("#flow-start svg").count() == 1
+            button = pg.get_by_role("button", name="Canvas", exact=True).and_(pg.locator("#nav button"))
             assert button.is_visible() and button.locator('svg[aria-hidden="true"]').count() == 1
             button.press("Enter")
             wait_for_js(pg, "S.view === 'flow' && !document.querySelector('#v-flow').hidden", 60000)
-        step("default: the main Flow button opens the tool from the keyboard", menu)
+        step("default: the Canvas tab opens the editor from the keyboard", menu)
 
         def stored_off():
             pg.evaluate("localStorage.setItem('mzlab.dev.flow', '0')")
             visit(pg, r.port, "", reqs)
             assert pg.evaluate(TABS) == ["data", "draw"]
-        step("explicit stored opt-out hides the button", stored_off)
+            assert pg.locator("#flow-start").is_visible()
+        step("explicit stored opt-out hides only the canvas", stored_off)
 
         def acceso():
             visit(pg, r.port, "?flow=1", reqs)
