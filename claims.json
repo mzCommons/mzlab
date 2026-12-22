@@ -16,27 +16,6 @@
     ],
     "seen": 1797910496
   },
-  "CLI-ASSET-GZ": {
-    "branch": "claude/project-thread-nnw526",
-    "checkout": "5fc61e9232a94f2c85484ece47289c44",
-    "created": 1797910138,
-    "expires": 1797938938,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release.yml",
-      "DOWNLOAD.md",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/release.md",
-      "tests/test_install_sh.py",
-      "tests/test_note_release.py",
-      "tests/test_package_indexes.py",
-      "tools/install.sh",
-      "tools/note_release.py",
-      "tools/package_indexes.py"
-    ],
-    "seen": 1797910138
-  },
   "EI-DETECT": {
     "branch": "claude/gc-source-type",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
