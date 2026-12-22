@@ -23,7 +23,7 @@ fn table() -> Vec<u8> {
 }
 
 fn rec(feature: &str, inten: f64, scan: u32) -> String {
-    format!("BEGIN IONS\nTITLE=a.{scan}\nPEPMASS=200.1 {inten:.1}\nRTINSECONDS=90.000\nSCANS={scan}\nMSLEVEL=2\nFEATURE_ID={feature}\n100.00000 5.0\nEND IONS\n")
+    format!("BEGIN IONS\nTITLE=a.{scan}\nPEPMASS=200.1\nRTINSECONDS=90.000\nSCANS={scan}\nMSLEVEL=2\nPRECURSOR_INTENSITY={inten:.1}\nFEATURE_ID={feature}\n100.00000 5.0\nEND IONS\n")
 }
 
 fn mgf() -> String {
@@ -57,8 +57,8 @@ fn one_spectrum_per_row_the_most_intense_with_scans_as_the_row_id() {
     assert_eq!(m.with_spectrum, 2);
     assert_eq!(m.spectra_left_out, 3);
     assert_eq!(m.mgf.matches("BEGIN IONS").count(), 2);
-    assert!(m.mgf.contains("PEPMASS=200.1 50.0"));
-    assert!(!m.mgf.contains("PEPMASS=200.1 10.0"));
+    assert!(m.mgf.contains("PRECURSOR_INTENSITY=50.0"));
+    assert!(!m.mgf.contains("PRECURSOR_INTENSITY=10.0"));
     assert!(m.mgf.contains("SCANS=1\n") && m.mgf.contains("SCANS=2\n"));
     assert!(!m.mgf.contains("SCANS=9"));
     assert!(m.warnings.is_empty());
@@ -119,4 +119,15 @@ fn a_groups_file_without_an_edge_list_is_refused_and_a_fractional_id_is_not_a_ro
     let m = bundle(&table(), mgf().as_bytes(), Some(g.as_bytes())).unwrap();
     assert_eq!(m.edges, 0);
     assert!(m.warnings.contains(&WARN_EDGES));
+}
+
+#[test]
+fn the_intensity_after_the_precursor_is_read_and_not_written() {
+    // an MGF of an earlier version or of another program; mzmine and MS-DIAL read no precursor from `PEPMASS=200.1 50.0`
+    let old = |inten: f64, scan: u32| {
+        format!("BEGIN IONS\nTITLE=a.{scan}\nPEPMASS=200.1 {inten:.1}\nMSLEVEL=2\nFEATURE_ID=1\n100.0 5.0\nEND IONS\n")
+    };
+    let mgf = [old(10.0, 7), old(50.0, 9), old(20.0, 11)].concat();
+    let m = bundle(&table(), mgf.as_bytes(), None).unwrap();
+    assert!(m.mgf.contains("TITLE=a.9\nPEPMASS=200.1\n"), "{}", m.mgf);
 }

@@ -9,7 +9,7 @@ use mzlab_feat::evid::producers::{FeatIndex, Peaks};
 use mzlab_feat::evid::rowfacts::{row_facts, row_near};
 use mzlab_feat::evid::rowproofs::{row_signs, signs_of, Signs};
 use mzlab_feat::evid::{
-    graph_json, identities, sort_graph, Facts, GraphStream, Identity, Inputs, Kinetics, PointsTable,
+    identities, sort_graph, Facts, GraphStream, HeldGraph, Identity, Inputs, Kinetics, PointsTable,
 };
 use mzlab_feat::hypo::{Hypothesis, Rules};
 use mzlab_feat::kinetic::{parent_kinetics, ChainBank, FormBank, Setup, K_PARENT_MIN};
@@ -331,9 +331,9 @@ fn emit<W: WriteAt>(
     match ids {
         Some(mut ids) => {
             sort_graph(&mut ids);
-            let json = time("proofs: graph", || graph_json(&ids, points));
+            let mut graph = time("proofs: graph", || HeldGraph::new(ids, points));
             time("proofs: write", || {
-                write_table_tp(sink, aligned, tp, r, origin, &mut json.as_bytes())
+                write_table_tp(sink, aligned, tp, r, origin, &mut graph)
             })
         }
         None => {

@@ -96,14 +96,24 @@ pub(crate) fn load(
         }
         let cell = |r: usize, f: usize| {
             let at = r * t.n_files + f;
-            if !counts(states, t.state[at]) {
+            // Missing coverage or a missing normalisation factor is not evidence of absence.
+            let state = t.state[at];
+            if state == crate::table::CELL_NA {
+                return f64::NAN;
+            }
+            if state == crate::table::CELL_ABSENT || !counts(states, state) {
                 return 0.0;
             }
-            quantity(if quantity_name == "height" {
+            let value = if quantity_name == "height" {
                 f64::from(t.height[at])
             } else {
                 t.area[at]
-            })
+            };
+            if value.is_finite() {
+                quantity(value)
+            } else {
+                f64::NAN
+            }
         };
         let out = unscaled_files(&t);
         let used: Vec<usize> = (0..t.n_files).filter(|&f| !out[f]).collect();

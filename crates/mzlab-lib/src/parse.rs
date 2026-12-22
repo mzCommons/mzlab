@@ -348,7 +348,8 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         if let Some((k, v)) = split_key(t, ':') {
             let mut kb = [0u8; 32];
             let key = norm_key(k, &mut kb);
-            if !self.in_peaks || key == "name" {
+            // the peaks start with a number: a key after them («Comment: …») is a field too, never a peak
+            if !self.in_peaks || key == "name" || !starts_number(t) {
                 // a «Name:» line always starts a new record, even without the blank line
                 if self.cur.is_some()
                     && key == "name"
@@ -361,6 +362,9 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                 }
                 if key == "numpeaks" {
                     self.in_peaks = true;
+                    if let Some(c) = self.cur.as_mut() {
+                        c.stated = v.trim().parse().unwrap_or(0);
+                    }
                     return;
                 }
                 if let Some(c) = self.cur.as_mut() {
@@ -369,8 +373,12 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                 return;
             }
         }
+        // a line of words is no peak, whatever numbers it holds
+        if t.starts_with(char::is_alphabetic) {
+            return;
+        }
         if self.cur.is_none() {
-            if !t.starts_with(|c: char| c == '-' || c == '+' || c == '.' || c.is_ascii_digit()) {
+            if !starts_number(t) {
                 return;
             }
             self.cur = Some(self.new_rec());
@@ -402,7 +410,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             return;
         }
         let Some(c) = self.cur.as_mut() else { return };
-        if !t.starts_with(|ch: char| ch == '-' || ch == '+' || ch == '.' || ch.is_ascii_digit())
+        if !starts_number(t)
             && let Some((k, v)) = split_key(t, '=')
         {
             let mut kb = [0u8; 32];
@@ -414,10 +422,16 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                 let first = find_number_c(vt.as_bytes(), &mut pos, decimal_comma(vt.as_bytes()))
                     .map(|(st, _)| &vt[st..pos])
                     .unwrap_or(vt);
-                c.field(K::PrecursorMz, first);
+                // «PEPMASS=0.0» states nothing: PRECURSOR_MZ may
+                if parse_float(first) != 0.0 {
+                    c.field(K::PrecursorMz, first);
+                }
             } else {
                 c.field_str(key, v.trim());
             }
+            return;
+        }
+        if t.starts_with(char::is_alphabetic) {
             return;
         }
         self.in_peaks = true;
@@ -485,6 +499,8 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                     c.field(K::Ionization, &x);
                 } else if let Some(x) = sub(v, "COLLISION_ENERGY") {
                     c.field(K::CollisionEnergy, &x);
+                } else if let Some(x) = sub(v, "MS_TYPE") {
+                    c.field(K::SpectrumType, &x);
                 }
             }
             "MS$FOCUSED_ION" => {
@@ -576,7 +592,12 @@ impl<F: FnMut(Spectrum)> Parser<F> {
     }
 }
 
-/// `KEY<sep>value` where KEY is a letter followed by letters, digits, spaces, «_» and «-» (the JS `^([A-Za-z][A-Za-z0-9 _-]*?)\s*:\s*(.*)$`).
+/// Whether a line starts like a number: a peak, not a key.
+fn starts_number(t: &str) -> bool {
+    t.starts_with(|c: char| c == '-' || c == '+' || c == '.' || c.is_ascii_digit())
+}
+
+/// `KEY<sep>value` where KEY starts with a letter and goes on with letters, digits, spaces, «_», «-» and the signs of «Precursor m/z» and «Collision energy (eV)».
 fn split_key(t: &str, sep: char) -> Option<(&str, &str)> {
     let i = t.find(sep)?;
     let k = &t[..i];
@@ -587,7 +608,7 @@ fn split_key(t: &str, sep: char) -> Option<(&str, &str)> {
             c.is_ascii_alphanumeric()
                 || c == ' '
                 || c == '_'
-                || c == '-'
+                || matches!(c, '-' | '/' | '(' | ')' | '.')
                 || (sep == ':' && c == '#')
         });
     ok.then(|| (k.trim_end(), &t[i + sep.len_utf8()..]))
@@ -618,6 +639,7 @@ fn scalar(v: &Value) -> Option<String> {
 /// Peaks from `[[mz, i], …]`, a JSON string of that, or «mz:i mz:i» / «mz i;mz i» text.
 fn peaks_from(v: &Value, rec: &mut Rec) {
     match v {
+        Value::Object(o) => parallel_peaks(o, rec),
         Value::Array(a) => {
             for p in a {
                 if let Value::Array(pair) = p {
@@ -643,6 +665,8 @@ fn peaks_from(v: &Value, rec: &mut Rec) {
                 {
                     peaks_from(&j, rec);
                 }
+            } else if t.contains([';', '\n']) {
+                t.split('\n').for_each(|l| rec.peaks_text(l));
             } else {
                 for seg in t.split([' ', ';', '\n', '\t']).filter(|x| !x.is_empty()) {
                     let b = seg.as_bytes();
@@ -655,6 +679,21 @@ fn peaks_from(v: &Value, rec: &mut Rec) {
             }
         }
         _ => {}
+    }
+}
+
+/// Peaks as two lists of equal length, `"mz"` or `"mzs"` and `"intensities"` or `"intensity"` (PROXI and matchms objects).
+fn parallel_peaks(o: &serde_json::Map<String, Value>, rec: &mut Rec) {
+    let list = |keys: [&str; 2]| keys.iter().find_map(|k| o.get(*k)?.as_array());
+    let (Some(m), Some(i)) = (list(["mz", "mzs"]), list(["intensities", "intensity"])) else {
+        return;
+    };
+    if m.len() == i.len() {
+        for (m, i) in m.iter().zip(i) {
+            if let (Some(m), Some(i)) = (num_of(m), num_of(i)) {
+                rec.peak(m, i);
+            }
+        }
     }
 }
 
@@ -672,12 +711,21 @@ fn flatten(v: &Value, rec: &mut Rec, depth: u32) {
     if depth > 4 {
         return;
     }
+    if rec.mz.is_empty() {
+        parallel_peaks(o, rec);
+    }
     for (k, val) in o {
         let key = key_of(k);
         if matches!(key.as_str(), "peaks" | "peaksjson" | "spectrum") {
             if rec.mz.is_empty() {
                 peaks_from(val, rec);
             }
+        } else if let (true, Value::Array(a)) =
+            (matches!(key.as_str(), "collisionenergy" | "ce"), val)
+        {
+            // stepped energies: all of them, not the first one
+            let all: Vec<String> = a.iter().filter_map(scalar).collect();
+            rec.field_str(&key, &all.join(", "));
         } else if let Some(s) = scalar(val) {
             rec.field_str(&key, &s);
         }
