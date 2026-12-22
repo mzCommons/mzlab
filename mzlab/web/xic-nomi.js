@@ -30,11 +30,15 @@ const XICNOMI = (() => {
     return { label: !f.formula ? t.replace(/\s+/g, "") : (f.adduct ? `${f.formula} ${f.adduct}` : `${f.formula} ion`) + sh, win: xicWin(f.mz, false), ex: hr ? f.mz5 ?? f.mz : null, note: interp + shown };
   }
   const wired = new WeakSet();
+  let pressed = false;
+  addEventListener("mousedown", () => { pressed = true; }, true); addEventListener("mouseup", () => { pressed = false; }, true);
   /** On the focus of a row's field: the list's keys come before the field's own, the list goes away on blur, the suggestions are attached. */
   function wire(/** @type {HTMLInputElement} */ inp) {
     if (!wired.has(inp)) {
       wired.add(inp);
-      inp.addEventListener("blur", () => blur(inp));
+      // a press on a button blurs the field: the list goes after the release, or the button would move away from under the pointer and the click would be lost
+      const off = () => { if (document.activeElement !== inp) blur(inp); };
+      inp.addEventListener("blur", () => { if (pressed) addEventListener("mouseup", () => setTimeout(off), { once: true, capture: true }); else off(); });
     }
     return focus(inp);
   }
@@ -44,7 +48,7 @@ const XICNOMI = (() => {
     blur(on); on = inp;
     sug = COMBO.attach(inp, {
       id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }),
-      query: LISTENOMI.read,
+      query: (/** @type {string} */ t) => (/^[\d.,\s]+$/.test(t) ? [] : LISTENOMI.read(t)),      // an m/z is not part of a name («100.6» and «Triton X-100»)
       text: (/** @type {Bag} */ r) => { setTimeout(() => inp.dispatchEvent(new Event("input", { bubbles: true }))); return r.formula + LISTENOMI.shift(r); },
       ready: LISTENOMI.ready
     });

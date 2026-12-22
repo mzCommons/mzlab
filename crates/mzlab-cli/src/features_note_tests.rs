@@ -346,6 +346,18 @@ fn the_command_writes_the_notes_at_notes_or_beside_out_and_nothing_without_eithe
         Some("features-notes/1")
     );
     assert_eq!(doc.get("files").unwrap().arr().len(), 3);
+    // `NAME/`: the folder is made, with the same two files
+    let made = d.join("made");
+    let mut with = args.clone();
+    with.extend(["--out".to_string(), format!("{}/", made.display())]);
+    let o = crate::execute(&with);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    for n in ["features.csv", "features-notes.json"] {
+        assert_eq!(
+            std::fs::read(made.join(n)).unwrap(),
+            std::fs::read(out.join(n)).unwrap()
+        );
+    }
     // a file: NAME.notes.json beside it
     let table = d.join("t.csv");
     let mut with = args.clone();

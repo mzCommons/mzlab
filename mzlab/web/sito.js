@@ -11,7 +11,7 @@
   }
   // the landing links that this build drops (help.js removes them later) are hidden from the first paint, so the row of buttons never jumps (app.css)
   const R = document.documentElement;
-  // An explicit choice in the URL takes precedence over a saved developer preference.
+  // The old preference applies to the canvas only. Guided Flow stays visible.
   const flow = new URLSearchParams(location.search).get("flow");
   let hideFlow = flow === "0";
   if (flow === null) {

@@ -13,7 +13,7 @@ pub struct Gunzip {
 
 #[wasm_bindgen]
 impl Gunzip {
-    /// `cap`: the most bytes the mzML may have (`err.memory.over4gb` beyond).
+    /// `cap`: the most bytes the mzML may have (`err.file.gzHuge` beyond).
     #[wasm_bindgen(constructor)]
     pub fn new(cap: f64) -> Gunzip {
         Gunzip {

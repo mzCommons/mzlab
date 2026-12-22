@@ -84,7 +84,7 @@ fn one(
                     &label,
                     &idx,
                     mzlab_core::budget_auto::native_index_budget(),
-                    &mut |_, _| {},
+                    &mut crate::idx_wait::on_stderr(&name),
                     &None,
                 )
                 .map(|_| ())

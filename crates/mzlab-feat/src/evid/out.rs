@@ -106,6 +106,45 @@ pub fn graph_json(ids: &[Identity], table: &PointsTable) -> String {
     o.0
 }
 
+/// The same document from identities already made: each is freed as soon as its JSON is, and the JSON stays in pieces. One string of this size grows by
+/// doubling beside the identities, and in a WASM memory that never shrinks its last step added up to 12 MB to the peak.
+pub struct HeldGraph {
+    pieces: Vec<String>,
+}
+
+const PIECE: usize = 1 << 16;
+
+impl HeldGraph {
+    /// `ids` in the order of the graph (`sort_graph`).
+    pub fn new(ids: Vec<Identity>, table: &PointsTable) -> HeldGraph {
+        let mut pieces = Vec::new();
+        let mut o = Out(head_json(table));
+        for (i, x) in ids.into_iter().enumerate() {
+            if i > 0 {
+                o.raw(",");
+            }
+            identity_json(&mut o, &x);
+            if o.0.len() >= PIECE {
+                pieces.push(o.0.clone());
+                o.0.clear();
+            }
+        }
+        o.raw("]}");
+        pieces.push(o.0);
+        HeldGraph { pieces }
+    }
+}
+
+impl Section for HeldGraph {
+    fn len(&self) -> usize {
+        self.pieces.iter().map(String::len).sum()
+    }
+
+    fn emit(&mut self, put: &mut dyn FnMut(&[u8]) -> Result<()>) -> Result<()> {
+        self.pieces.iter().try_for_each(|p| put(p.as_bytes()))
+    }
+}
+
 /// The same document written in pieces, so that it never exists as one string. Pass 1 makes every identity once for its place in the order and the length
 /// of its JSON (an identity is a pure function of its row); pass 2, in `emit`, makes them again in order. Same bytes as `graph_json`, memory of one identity.
 pub struct GraphStream<'a, 'b> {
@@ -153,14 +192,13 @@ impl Section for GraphStream<'_, '_> {
     }
 
     fn emit(&mut self, put: &mut dyn FnMut(&[u8]) -> Result<()>) -> Result<()> {
-        const FLUSH: usize = 1 << 16;
         let mut o = Out(self.head.clone());
         for (i, &r) in self.order.iter().enumerate() {
             if i > 0 {
                 o.raw(",");
             }
             identity_json(&mut o, &self.prep.identity(self.inp, r as usize));
-            if o.0.len() >= FLUSH {
+            if o.0.len() >= PIECE {
                 put(o.0.as_bytes())?;
                 o.0.clear();
             }

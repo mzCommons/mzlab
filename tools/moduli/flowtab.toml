@@ -6,5 +6,5 @@ chiavi = { flowtab = 8 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 585728
-misura = 566010
-nota = "table.drift and the table steps that no longer fit `table`; standard cap"
+misura = 583214
+nota = "table.drift and the table steps that no longer fit `table`; optional Flow report inputs, local wasm-opt -O3 560928 -> 583214 bytes, unchanged cap"
