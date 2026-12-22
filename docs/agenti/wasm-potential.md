@@ -155,3 +155,9 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - Speed: not measured module by module. The jobs are the same `mzlab-core` code that §11 timed with two units on the engine (no job slower than the noise); the bench of one module needs its own browser rounds, left to the next pass if a module shows a slow job in CI.
 - Local sizes. Caps follow the CI lines; no cap is changed here. Full table: the PR body.
 
+## 13. Libraries with LTO; units on the search box are not a stable gain (WASM-WEIGHT-TRIM, 22 Dec 2026)
+- **`librerie` had no LTO.** Its build line in the site workflows and in `tools/prepara_sito.py` lacked `MZLAB_WASM_CDYLIB=1` (section 10). As the cdylib alone: 732,666 -> 663,395 B (-9.5 %). More units grow it (2: +0.8 %, 16: +3.6 %), so it stays at one. `desktop.yml` still uses a plain `cargo build` without `wasm-opt`.
+- Check in Node, both builds: 6,000 synthetic spectra, import, verify, identity, best, analogues and match, 8 alternated rounds. Same answers. The best time of every job is 5 to 15 % lower with LTO; the medians move both ways within the noise. No browser timing.
+- **Discarded: four units on `search`, `calc`, `ion`.** On one commit they were 5 to 6 % smaller than with two; 20 commits later they were 1.2 to 1.6 % larger. The sizes move by about 13 kB with the way the code splits into units. Measure a unit count on two different commits before adopting it.
+- **Discarded: a lower `opt-level` for `mzlab-core`.** With `z` calc, search and ion are 22 % smaller but up to 20 % slower; with `s` 12 % smaller and about 8 % slower. Same answers in both.
+- **Still over the cap, inside the tolerance:** `chem` (233 kB are data tables that the results need) and `lettori-aperti` (a split would add a module of about 480 kB to save 20 kB). Local sizes. No cap is changed here; the caps follow the CI lines.
