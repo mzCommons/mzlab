@@ -8,7 +8,7 @@
 //   Chrome, Edge -> a folder chosen once with showDirectoryPicker (the handle lives in IndexedDB of the page), read and written through the handle (`handleDir`)
 //   Safari, Firefox (and the default everywhere) -> the private file system of the browser (OPFS), directory `librerie/` (`handleDir` on it)
 // Layout of the folder:
-//   <name>.msp|.mgf|.json…      sources of the user (never modified)
+//   <name>.msp|.msl|.mgf|.json…      sources of the user (never modified)
 //   <name>.mzlib                 packages (downloaded and verified, or exported); the sidecar `.mzlab/<name>.pkg.json` says which version they are
 //   .mzlab/<name>.mzlib          the index of a source, written once (read by every browser and by the app)
 //   .mzlab/<name>.idx.json       { v, origin: { name, size, mtime, sha256 }, info, bytes } of that index (older folders say `origine` and `nome`: still read, rewritten as `origin` when the entry changes)
@@ -22,7 +22,7 @@ const normIdx = (/** @type {any} */ m) => {
   return m;
 };
 const CARTELLA = (() => {
-  const META = ".mzlab", SRC = /\.(msp|mgf|json|jsonl|ndjson)$/i, STATI = ["pronta", "da_indicizzare", "aggiornamento", "danneggiata"];
+  const META = ".mzlab", SRC = /\.(msp|msl|mgf|json|jsonl|ndjson)$/i, STATI = ["pronta", "da_indicizzare", "aggiornamento", "danneggiata"];
 
   // ---------------------------------------------------------------- SHA-256 (streaming: crypto.subtle has no incremental interface)
   const K = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -92,7 +92,7 @@ const CARTELLA = (() => {
   const idOf = (/** @type {string} */ name) => "f:" + name;
   const nameOfId = (/** @type {string} */ id) => id.slice(2);
   const isFolderId = (/** @type {unknown} */ id) => typeof id === "string" && id.startsWith("f:");
-  const stem = (/** @type {string} */ name) => name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
+  const stem = (/** @type {string} */ name) => name.replace(/\.(msp|msl|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
   // only plain names inside the folder: no «..», no absolute path, no backslash; at most one level (`.mzlab/x`)
   function safeRel(/** @type {string} */ rel) {
     const parts = String(rel).split("/");
