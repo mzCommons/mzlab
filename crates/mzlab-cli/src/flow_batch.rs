@@ -53,12 +53,16 @@ struct Args {
     workers: usize,
     budget_mb: Option<f64>,
     max_runtime: Option<f64>,
+    /// The clock of `--max-runtime` and its time at the start of the command: reading what the files hold counts too.
+    clock: limit::Clock,
+    start: f64,
     fresh: bool,
     dry: bool,
     json: bool,
 }
 
 fn args_of(args: Vec<String>) -> Result<Args, String> {
+    let clock = limit::wall();
     let mut a = Args {
         files: vec![],
         sample: None,
@@ -71,6 +75,8 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         workers: crate::flow::live::default_workers(),
         budget_mb: None,
         max_runtime: None,
+        start: clock(),
+        clock,
         fresh: false,
         dry: false,
         json: false,
@@ -132,16 +138,14 @@ struct Ctx<'a> {
     out: PathBuf,
     facts: Vec<(PathBuf, Facts)>,
     libs: Vec<(String, PathBuf)>,
-    start: f64,
-    clock: limit::Clock,
 }
 
 impl Ctx<'_> {
     /// The limit for the next run: what is left of `--max-runtime`.
     fn limit(&self) -> Option<Limit> {
         let total = self.a.max_runtime?;
-        let left = total - ((self.clock)() - self.start);
-        Some(Limit::new(left.max(0.000_001), self.clock.clone()))
+        let left = total - ((self.a.clock)() - self.a.start);
+        Some(Limit::new(left.max(0.000_001), self.a.clock.clone()))
     }
 
     fn found(&self, dir: &Path, names: &[String]) -> HashMap<String, PathBuf> {
@@ -294,17 +298,16 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
     };
-    let clock = limit::wall();
-    let start = clock();
     let ctx = Ctx {
         out: a.out.clone().unwrap_or_default(),
         a: &a,
         facts,
         libs,
-        start,
-        clock,
     };
-    let late = |c: &Ctx| c.a.max_runtime.is_some_and(|t| (c.clock)() - c.start >= t);
+    let late = |c: &Ctx| {
+        c.a.max_runtime
+            .is_some_and(|t| (c.a.clock)() - c.a.start >= t)
+    };
     for k in 0..batch.auto.groups.len() {
         match () {
             () if a.dry => break,

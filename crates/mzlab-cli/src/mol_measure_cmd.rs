@@ -9,6 +9,7 @@ pub const HELP: &str = "mzlab-cli mol measure: logP, MR, TPSA, H-bond donors and
 usage: mzlab-cli mol measure REQUEST.json|- [--out PATH]
 
   REQUEST.json  {\"molfile\": \"...\"}: the V2000 or V3000 molfile of the drawing; - reads the standard input
+                optional \"sidebar\": true adds DBE, neutral nitrogen rule and neutral form for a simple ion
   --out PATH    write there instead of the standard output
 
 The answer is {\"schema\": \"descriptors/1\", \"logp\", \"mr\" (Wildman-Crippen), \"tpsa\" (Ertl, N and O), \"hbd\", \"hba\", \"rotors\",

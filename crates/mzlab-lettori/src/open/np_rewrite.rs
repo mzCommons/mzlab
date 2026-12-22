@@ -367,17 +367,6 @@ fn swap_compression(
     out
 }
 
-/// Yes when the last bytes of the file are its closing tag (`</indexedmzML>` or `</mzML>`).
-pub(super) fn closed(data: &mut dyn ReadAt, dim: u64) -> bool {
-    let n = dim.min(64);
-    let mut tail = vec![0u8; n as usize];
-    if data.read_at(dim - n, &mut tail).is_err() {
-        return false;
-    }
-    let tail = tail.trim_ascii_end();
-    tail.ends_with(b"</indexedmzML>") || tail.ends_with(b"</mzML>")
-}
-
 /// The `<mzML ...>` start tag of a header when it names a `version` (the drafts before 1.0 have big-endian arrays); empty otherwise.
 pub(super) fn root_tag(head: &str) -> &str {
     head.find("<mzML")

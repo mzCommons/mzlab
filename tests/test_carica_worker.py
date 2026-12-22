@@ -46,3 +46,12 @@ def test_every_close_of_an_lr_slot_forgets_the_open_index_gate():
     closers = [ln for ln in src.splitlines() if "engine.close_all()" in ln or re.search(r"engine\.close\(slotOf\(", ln)]
     assert len(closers) >= 3
     assert all("openGate." in ln or "for (const n of [...lrFile.keys()]) engine.close" in ln for ln in closers), closers
+
+
+def test_fingerprints_are_taken_beside_the_copy(tmp_path):
+    """With two hash workers the copy of a member waits for neither; the stub written before they end gets the fingerprints once, and a later session finds them there."""
+    _copy_modules(tmp_path)
+    (tmp_path / "impronta.js").write_text((WEB / "impronta.js").read_text(encoding="utf-8"), encoding="utf-8")
+    r = subprocess.run(["node", str(ROOT / "tests" / "hash_beside_node.mjs"), str(tmp_path)], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
+    assert r.stdout.strip() == "ok"
