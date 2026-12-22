@@ -21,14 +21,14 @@ const SCANS: usize = 5;
 /// A centroid counts from this share of its apex; an ion from this many centroids.
 const SHARE: f64 = 0.2;
 const MIN_CENTROIDS: usize = 4;
-/// The weak ions: apex between the minimum height and this many times it.
+/// The weak centroids: up to this many times the minimum height, at the apex of a weak ion or on the flank of a strong one.
 const WEAK: f64 = 3.0;
 /// Ions and centroids needed to say something: the robust sigma of 40 values is known within about a fifth.
 const MIN_IONS: usize = 5;
 const MIN_USED: usize = 40;
 
-/// The robust sigma of one centroid around the m/z of its ion (ppm) and the centroids it comes from, on the weak ions above `min_height`, or on the strongest
-/// ones when the file has too few weak ones; `None` with too few of both.
+/// The robust sigma of one centroid around the m/z of its ion (ppm) and the centroids it comes from, on the weak centroids of the ions above `min_height`, or on
+/// all of them when the weak ones are too few; `None` when all are too few.
 pub fn measure<R: ReadAt>(
     index: &mut Index<R>,
     si: usize,
@@ -40,7 +40,7 @@ pub fn measure<R: ReadAt>(
     }
 }
 
-/// `measure` on the ions with an apex from `lowest` to `highest`.
+/// `measure` around peaks from `lowest` to `highest`, on centroids up to `highest`.
 fn between<R: ReadAt>(
     index: &mut Index<R>,
     si: usize,
@@ -67,7 +67,7 @@ fn between<R: ReadAt>(
             continue;
         }
         last = top.1;
-        let Some(near) = centroids(index, si, top)? else {
+        let Some(near) = centroids(index, si, top, highest)? else {
             continue;
         };
         let mid = near.iter().sum::<f64>() / near.len() as f64;
@@ -80,26 +80,29 @@ fn between<R: ReadAt>(
     Ok((ions >= MIN_IONS && used >= MIN_USED).then(|| (1.4826 * median(&mut errors), used)))
 }
 
-/// The centroids around the apex `(scan, m/z, intensity)`, in ppm from it; `None` on the flank of a stronger ion, with too few of them, or with two ions.
+/// The centroids around the peak `(scan, m/z, intensity)` up to `highest`, in ppm from it; `None` with too few of them or with two ions.
 fn centroids<R: ReadAt>(
     index: &mut Index<R>,
     si: usize,
     top: (usize, f64, f64),
+    highest: f64,
 ) -> Result<Option<Vec<f64>>> {
     let w = top.1 * WINDOW_PPM * 1e-6;
     let (from, to) = (top.0.saturating_sub(SCANS), top.0 + SCANS);
     let lo = index.search(si, top.1 - w, false)?;
     let hi = index.search(si, top.1 + w, true)?;
-    let (mut near, mut flank) = (Vec::new(), false);
+    let (mut near, mut seen) = (Vec::new(), 0);
     index.each_peak(si, lo, hi, |p, m, it| {
         if (from..=to).contains(&p) && it >= SHARE * top.2 {
-            flank |= it > top.2;
-            near.push((m / top.1 - 1.0) * 1e6);
+            seen += 1;
+            if it <= highest {
+                near.push((m / top.1 - 1.0) * 1e6);
+            }
         }
     })?;
     // more centroids than scans: two ions, not one
-    let one = near.len() >= MIN_CENTROIDS && near.len() <= 2 * SCANS + 1;
-    Ok((one && !flank).then_some(near))
+    let one = seen <= 2 * SCANS + 1;
+    Ok((one && near.len() >= MIN_CENTROIDS).then_some(near))
 }
 
 #[cfg(test)]
