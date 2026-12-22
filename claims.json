@@ -660,6 +660,7 @@
   },
   "READ-SHIMADZU-QTOF": {
     "branch": "claude/shimadzu-qtof",
+    "checkout": "e8da2dd064c44b39a2b091344fd8991a",
     "created": 1797951332,
     "expires": 1797972932,
     "lease": 21600,
