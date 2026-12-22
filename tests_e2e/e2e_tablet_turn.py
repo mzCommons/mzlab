@@ -1,7 +1,7 @@
 """The toolbar of Data on a tablet (emulated, touch). Turning the tablet hides the docked side panel, so the arrows of the file selector stay free; a GC-MS file,
-which adds the MS² search button to the bar, leaves Files free too. A control is free when three points of its width answer to a tap.
+which adds the MS² search button to the bar, leaves Files free too. The plots at their automatic heights take those of the new position; one resized by hand stays. A control is free when three points of its width answer to a tap.
 Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
-# covers: mzlab/web/barra.js
+# covers: mzlab/web/barra.js mzlab/web/tabs.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -37,6 +37,22 @@ try:
                 assert pg.evaluate(shown), "back in landscape: the side panel returns"
             pg.context.close()
         step("turning the tablet hides the docked side panel and leaves the file arrows free", turn)
+        def heights():
+            H = "tabPanels().map(p => p.h)"; turned = "h => JSON.stringify(tabPanels().map(p => p.h)) === JSON.stringify(h)"
+            up = page(820, 1180, "HRMS-0min.mzML"); hold(up, 1500); tall = up.evaluate(H); up.context.close()
+            pg = page(1180, 820, "HRMS-0min.mzML"); hold(pg, 1500); low = pg.evaluate(H)
+            assert len(low) == len(tall) and sum(tall) > sum(low) + 200, (low, tall)
+            for size, want in (((820, 1180), tall), ((1180, 820), low)):      # as the file opened in that position
+                pg.set_viewport_size({"width": size[0], "height": size[1]}); hold(pg, 900)
+                assert pg.evaluate(turned, want), (size, pg.evaluate(H), want)
+                gaps = pg.evaluate("tabPanels().sort((a, b) => a.y - b.y).map((p, i, l) => i ? p.y - l[i - 1].y - l[i - 1].h : 0)")
+                assert max(gaps) <= pg.evaluate("pnlGap()") and min(gaps) >= 0, gaps
+                assert pg.evaluate("tabPanels().every(p => Math.abs(p.el.offsetHeight - p.h) <= 1 && p.cv.height >= p.cv.clientHeight - 1)"), "a plot is not drawn at its new height"
+            pg.evaluate("(p => { p.h = 260; apply(p); relayout(); fitHost(); })(tabPanels()[0])"); hold(pg, 300); mine = pg.evaluate(H)
+            pg.set_viewport_size({"width": 820, "height": 1180}); hold(pg, 900)
+            assert pg.evaluate(turned, mine), ("a height set by hand changed", mine, pg.evaluate(H))
+            pg.context.close()
+        step("turning the tablet gives the plots the heights of the new position, not those set by hand", heights)
         def gcms(w, h):
             pg = page(w, h, "GC-EI.mzML"); hold(pg, 500)
             assert pg.evaluate(FREE, "#sb-toggle"), f"Files is covered at {w} px"
