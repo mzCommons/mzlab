@@ -95,6 +95,9 @@ out.uListCount = uList.items.length;
 out.uListMz0 = uList.items[0].mz;
 out.uListName0 = uList.items[0].name;
 
+// 3. the CSV of the laboratory list: no cell runs as a formula, no line break shifts a row
+out.csv = L.csvOut([{ mz: 100.5, name: "=1+1", formula: "", polarity: -1, note: "-H2O" }, { mz: 200.25, name: "a\rb", formula: "C6H6", polarity: 1, note: "" }]);
+
 console.log(JSON.stringify(out));
 """
     items = builtin()["items"]
@@ -109,6 +112,8 @@ console.log(JSON.stringify(out));
     # HR search at 445.0 is 0 hits, but at 445.1200 is >= 1 hit
     assert o["hrMiss"] == 0
     assert o["hrHit"] >= 1
+
+    assert o["csv"] == "mz,name,formula,polarity,note\n100.5,'=1+1,,negative,'-H2O\n200.25,\"a\rb\",C6H6,positive,\n"
 
     # User list structure
     assert o["uListCount"] == 2

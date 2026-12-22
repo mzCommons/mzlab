@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use mzlab_core::composition::annot::Parity;
 use mzlab_core::composition::annot_route::{run, Reference, Request};
 
+use crate::plain::peaks_in::{peaks, text};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli ms2 annotate: the formula of every peak of an MS2 spectrum, as JSON (candidates and evidence, never an identification).
@@ -13,7 +14,7 @@ pub const HELP: &str = "mzlab-cli ms2 annotate: the formula of every peak of an 
 usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] [--tol N] [--unit ppm|mda] [--res hr|lr] [--max N] [--elements L] [--dbe A,B] [--ee all|even|odd] [--sn N] [--minrel P] [--ref R] [--ref-formula F] [--tag TEXT] | --request REQUEST.json) [--json] [--out PATH]
 
   FORMULA        the neutral formula of the precursor (`C13H21NO3`; `\"C13H21NO3 [M+H]+\"` is read too)
-  --spectrum F   the MS2 peaks, one `mz intensity` pair per line (- = standard input), at most 5000
+  --spectrum F   the MS2 peaks (- = standard input), at most 5000: one `mz intensity` pair per line, or the spectrum/1 JSON of `mzlab-cli spectrum get`
   --adduct A     the adduct of the precursor (default [M+H]+); fragments carry its charge
   --tol N        tolerance (default: 5 ppm with --res hr, 300 mDa with --res lr)
   --unit U       ppm (default) or mda, the unit of --tol
@@ -34,38 +35,6 @@ usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] [--tol N] 
 The answer is `ms2-annot/1`: {tag, key, precursor, ref, settings, counts, peaks: [{i, mz, y, status (ok|noise|unassigned), delta, hint, cands: [{formula, mz,
 err_ppm, err_mda, dbe, ee, loss}]}]}. A peak that no sub-formula inside the limits explains is `unassigned` and has no formula. Exit codes: 2 a bad option,
 number or request; 4 a file that cannot be read; 6 --out.";
-
-fn read(path: &str) -> Result<String, Outcome> {
-    let r = if path == "-" {
-        std::io::read_to_string(crate::argv::stdin())
-    } else {
-        std::fs::read_to_string(path)
-    };
-    r.map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, e)))
-}
-
-/// `mz intensity` per line; a comma, semicolon, colon or tab also separates the two.
-fn peaks(text: &str) -> Result<Vec<(f64, f64)>, Outcome> {
-    let bad = |l: &str| Outcome::fail(&format!("not an `mz intensity` pair: {l}"));
-    let mut out = Vec::new();
-    for l in text
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-    {
-        let mut it = l
-            .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ':'))
-            .filter(|t| !t.is_empty());
-        match (
-            it.next().and_then(|t| t.parse().ok()),
-            it.next().and_then(|t| t.parse().ok()),
-        ) {
-            (Some(a), Some(b)) => out.push((a, b)),
-            _ => return Err(bad(l)),
-        }
-    }
-    Ok(out)
-}
 
 /// A number option: `name` needs a number.
 fn number(name: &str, v: String) -> Result<f64, Outcome> {
@@ -167,7 +136,7 @@ fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
     }
     if let Some(p) = req {
         return Ok((
-            Request::from_json(&read(&p)?).map_err(|e| Outcome::fail_error(&e))?,
+            Request::from_json(&text(&p)?).map_err(|e| Outcome::fail_error(&e))?,
             out,
         ));
     }
@@ -175,7 +144,7 @@ fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
         Outcome::fail("ms2 annotate needs a formula and --spectrum (or --request)")
     })?;
     r.peaks =
-        peaks(&read(&spec.ok_or_else(|| {
+        peaks(&text(&spec.ok_or_else(|| {
             Outcome::fail("ms2 annotate needs --spectrum")
         })?)?)?;
     r.tol = tol.map(|t| (t, ppm));

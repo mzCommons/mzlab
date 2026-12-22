@@ -1,6 +1,6 @@
 I18N.add("en", {
   "lib.cont.sources": "Published reference tables",
-  "normative.dl.err.catalog": "The regulatory-list catalogue is not valid ({detail}): try again later.",
+  "normative.dl.err.catalog": "The regulatory-list catalog is not valid ({detail}): try again later.",
   "normative.dl.err.http": "The regulatory lists could not be downloaded (HTTP {status}).",
   "normative.dl.err.hash": "Invalid piece or file ({what}): try again.",
   "normative.dl.err.offline": "The regulatory lists are not on this computer yet and the site cannot be reached: connect once to download them.",

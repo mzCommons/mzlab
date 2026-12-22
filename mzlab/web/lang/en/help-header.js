@@ -20,5 +20,5 @@ I18N.add("en", {
   "help.header.offer": "Offer a file",
   "help.header.offerNote": "Private files: describe only, no attachments",
   "help.header.references": "Cite mzLab",
-  "help.header.licence": "MIT licence"
+  "help.header.licence": "MIT license"
 });

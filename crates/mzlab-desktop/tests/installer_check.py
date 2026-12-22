@@ -1,0 +1,226 @@
+"""Check of the REAL installer on a CI runner: install the last release, use it, install the new build over it, use it again, open a file the way a double
+click does, uninstall. The other start checks run the program of the build folder; this one runs what a user gets.
+
+    python3 crates/mzlab-desktop/tests/installer_check.py --installer PATH [--old PATH | --no-old] [--timeout 180]
+
+PATH: the NSIS `.exe` (Windows, per-user, silent), the `.dmg` (macOS, copied to ~/Applications) or the `.deb` (Linux, apt, needs root or sudo).
+Without --old the last published release is downloaded (public files of github.com/mzCommons/mzlab, names of tools/note_release.py).
+Gates: both versions start and draw a file (e2e_smoke.py's report); the settings file and the window size written before the update are used after it;
+a data file opened through the system starts the installed program with it (Windows, Linux); the user's folder outlives the uninstall; on Windows a
+program that already owned `.raw` keeps it after install, update and uninstall. Not proved here: SmartScreen, Gatekeeper, a PC without WebView2.
+It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run."""
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from e2e_smoke import RESTORED, binary, write_lr  # noqa: E402
+from note_release import nomi  # noqa: E402
+
+REPO = "https://github.com/mzCommons/mzlab"
+IDENT = "io.github.freeesta.mzlab"
+WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
+FOREIGN = "OtherLab.Raw"          # the class of an invented program that owns .raw before mzLab comes
+CLASSES = r"Software\Classes"
+
+
+def sh(*cmd, **kw) -> subprocess.CompletedProcess:
+    print("+", *cmd, file=sys.stderr)
+    return subprocess.run([str(c) for c in cmd], check=True, **kw)
+
+
+def last_release(to: Path) -> Path:
+    """The installer of the last published release for this system."""
+    with urllib.request.urlopen(f"{REPO}/releases/latest", timeout=60) as r:
+        tag = r.url.rsplit("/", 1)[1]
+    arm = platform.machine().lower() in ("arm64", "aarch64")
+    kind = ("windows_arm" if arm else "windows") if WIN else "mac" if MAC else "deb"
+    out = to / nomi(tag.removeprefix("v"))[kind]
+    print(f"last release: {tag}, {out.name}", file=sys.stderr)
+    with urllib.request.urlopen(f"{REPO}/releases/download/{tag}/{out.name}", timeout=300) as r, open(out, "wb") as f:
+        shutil.copyfileobj(r, f)
+    return out
+
+
+def install(pkg: Path) -> Path:
+    """Installs like a user, without questions; the installed program."""
+    if WIN:
+        sh(pkg, "/S", timeout=300)
+        return Path(os.environ["LOCALAPPDATA"]) / "mzLab" / "mzlab.exe"
+    if MAC:
+        with tempfile.TemporaryDirectory() as vol:
+            sh("hdiutil", "attach", pkg, "-mountpoint", vol, "-nobrowse", "-quiet")
+            try:
+                src = next(Path(vol).glob("*.app"))
+                app = Path.home() / "Applications" / src.name
+                app.parent.mkdir(exist_ok=True)
+                shutil.rmtree(app, ignore_errors=True)
+                sh("ditto", src, app)
+            finally:
+                sh("hdiutil", "detach", vol, "-quiet")
+        return binary(app)
+    root = [] if os.geteuid() == 0 else ["sudo"]
+    sh(*root, "apt-get", "install", "-y", "-qq", "--allow-downgrades", "--reinstall", pkg.resolve(), stdout=subprocess.DEVNULL)
+    return Path("/usr/bin/mzlab")
+
+
+def uninstall(app: Path) -> None:
+    if WIN:
+        # _?= keeps the uninstaller in the foreground (it would copy itself elsewhere and return at once)
+        sh(app.parent / "uninstall.exe", "/S", f"_?={app.parent}", timeout=300)
+    elif MAC:
+        shutil.rmtree(app.parents[2])
+    else:
+        sh(*([] if os.geteuid() == 0 else ["sudo"]), "apt-get", "remove", "-y", "-qq", "mz-lab", stdout=subprocess.DEVNULL)
+
+
+def data_dir(home: Path) -> Path:
+    if WIN:
+        return Path(os.environ["APPDATA"]) / IDENT
+    return home / ("Library/Application Support" if MAC else ".local/share") / IDENT
+
+
+def environment(home: Path, report: Path, timeout: float) -> dict:
+    env = {k: v for k, v in os.environ.items() if WIN or not k.startswith("XDG_")}
+    env.update(MZLAB_SMOKE=str(report), MZLAB_SMOKE_TIMEOUT=str(int(timeout)), MZLAB_SMOKE_FILES="1")
+    if not WIN:
+        env["HOME"] = str(home)
+    return env
+
+
+def verdict(what: str, report: Path) -> tuple[dict, list[str]]:
+    if not report.exists():
+        return {}, [f"{what}: no report"]
+    r = json.loads(report.read_text(encoding="utf-8"))
+    print(f"{what}: {json.dumps(r)}", file=sys.stderr)
+    return r.get("state", {}), [] if r.get("ok") else [f"{what}: the file did not open: {json.dumps(r)[:600]}"]
+
+
+def start(what: str, app: Path, lr: Path, home: Path, report: Path, timeout: float) -> tuple[dict, list[str]]:
+    report.unlink(missing_ok=True)
+    try:
+        subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
+    except subprocess.TimeoutExpired:
+        return {}, [f"{what}: the program did not quit"]
+    return verdict(what, report)
+
+
+def double_click(lr: Path, home: Path, report: Path, timeout: float) -> list[str]:
+    """The system chooses the program from the type of the file, as in the file manager."""
+    if MAC:
+        return []          # `open` hands the file over through launchd, without the variables of the start check
+    report.unlink(missing_ok=True)
+    env = environment(home, report, timeout)
+    if WIN:
+        os.environ.update(env)
+        try:
+            os.startfile(lr)  # type: ignore[attr-defined]
+        except OSError as e:
+            return [f"double click: {e}"]
+    else:
+        subprocess.run(["gio", "open", str(lr)], env=env, check=False, timeout=timeout)
+    end = time.monotonic() + timeout + 30
+    while time.monotonic() < end and not report.exists():
+        time.sleep(0.5)
+    time.sleep(3)          # the program writes the report and then quits
+    return verdict("double click", report)[1]
+
+
+def raw_owner(set_to: str | None = None) -> str:
+    """Who opens `.raw` for the system (HKEY_CLASSES_ROOT); with `set_to`, first registers an invented program for the whole machine."""
+    import winreg
+    if set_to:
+        for key, text in ((r"\.raw", set_to), (rf"\{set_to}\shell\open\command", 'notepad.exe "%1"')):
+            with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, CLASSES + key) as k:
+                winreg.SetValueEx(k, "", 0, winreg.REG_SZ, text)
+    try:
+        return winreg.QueryValue(winreg.HKEY_CLASSES_ROOT, ".raw")
+    except OSError:
+        return ""
+
+
+def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
+    fails: list[str] = []
+    lr, report = tmp / "Full scan 1.mzML", tmp / "report.json"
+    home = tmp / "home"
+    home.mkdir()
+    write_lr(lr)
+    settings = data_dir(home) / "config.json"
+
+    def owner(when: str) -> None:
+        if WIN and (who := raw_owner()) != FOREIGN:
+            fails.append(f".raw belonged to another program and {when} belongs to {who!r}")
+
+    if WIN and raw_owner(FOREIGN) != FOREIGN:
+        fails.append("the invented owner of .raw could not be registered")
+    if old:
+        app = install(old)
+        if WIN:
+            print(f"after the old installer .raw belongs to {raw_owner()!r}", file=sys.stderr)
+        fails += start("old version", app, lr, home, report, timeout)[1]
+        # what a user leaves behind: an answer and a window size
+        saved = json.loads((data_dir(home) / "window.json").read_text(encoding="utf-8"))
+        saved["normal"].update(w=round(RESTORED[0] * saved["scale"]), h=round(RESTORED[1] * saved["scale"]))
+        saved.update(maximized=False, fullscreen=False)
+        (data_dir(home) / "window.json").write_text(json.dumps(saved), encoding="utf-8")
+        conf = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
+        settings.write_text(json.dumps(conf | {"risposta": "mai"}), encoding="utf-8")
+    app = install(new)
+    if not app.is_file():
+        return fails + [f"the installer left no {app}"]
+    owner("after the install")
+    state, f = start("new version", app, lr, home, report, timeout)
+    fails += f
+    if old and state:
+        if json.loads(settings.read_text(encoding="utf-8")).get("risposta") != "mai":
+            fails.append("the settings of the old version were lost")
+        if any(abs(a - b) > 2 for a, b in zip(state.get("inner", (0, 0)), RESTORED)):
+            fails.append(f"the window lost its size at the update: {state.get('inner')}, saved {list(RESTORED)}")
+    fails += double_click(lr, home, report, timeout)
+    uninstall(app)
+    if app.exists():
+        fails.append(f"the uninstall left {app}")
+    if not data_dir(home).is_dir():
+        fails.append("the uninstall removed the user's folder without asking")
+    owner("after the uninstall")
+    return fails
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--installer", required=True, type=Path)
+    ap.add_argument("--old", type=Path, help="installer of the version to update (default: the last release, downloaded)")
+    ap.add_argument("--no-old", action="store_true", help="a first install only")
+    ap.add_argument("--timeout", type=float, default=180)
+    ap.add_argument("--here", action="store_true", help="really install on this computer, outside CI")
+    a = ap.parse_args()
+    if not (os.environ.get("GITHUB_ACTIONS") or a.here):
+        print("this installs and removes mzLab on this computer: add --here to do it outside CI", file=sys.stderr)
+        return 2
+    if not a.installer.is_file():
+        print(f"not found: {a.installer}", file=sys.stderr)
+        return 2
+    if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+        os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1500x1000x24", sys.executable, __file__, *sys.argv[1:]])
+    # the webview's helper processes can still hold files when the folder goes (Windows): the check is decided by then
+    with tempfile.TemporaryDirectory(prefix="mzlab-installer-", ignore_cleanup_errors=True) as t:
+        tmp = Path(t).resolve()
+        old = None if a.no_old else a.old or last_release(tmp)
+        fails = run(a.installer, old, tmp, a.timeout)
+    for f in fails:
+        print(f"FAIL: {f}", file=sys.stderr)
+    print("installer check: " + ("FAILED" if fails else "ok"))
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

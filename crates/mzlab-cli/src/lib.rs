@@ -269,6 +269,7 @@ mod raw_xic_cmd;
 mod raw_xic_ions;
 mod renamed;
 pub mod repeat_hint;
+mod said;
 mod sample_label;
 mod sample_select;
 mod samples_check;
@@ -483,11 +484,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
             if args.len() == n || cmd::wants_help(&args[n..]) {
                 return ("", Outcome::ok(cmd::group_help(&inside).into_bytes()));
             }
-            let o = Outcome::fail_error(&Error::new("err.cli.usage").with(
-                "message",
-                format!("unknown subcommand {} of {path}", args[n]),
-            ));
-            return ("", o);
+            return ("", renamed::unknown_subcommand(&path, &args[n], &inside));
         }
         return ("", renamed::unknown_command(args));
     };
