@@ -121,7 +121,7 @@ fn points(c: &mut Folder, a: &Analog) -> Result<Option<Points>> {
     let kept = in_order(&finite);
     Ok(Some(Points {
         damaged: n - kept.len(),
-        partial: (b.len() - HEADER) % RECORD_DAT != 0,
+        partial: !(b.len() - HEADER).is_multiple_of(RECORD_DAT),
         time: kept.iter().map(|p| p.0).collect(),
         intensity: kept.iter().map(|p| p.1).collect(),
     }))
@@ -153,10 +153,8 @@ fn in_order(p: &[(f64, f64)]) -> Vec<(f64, f64)> {
         }
         kept.reverse();
     }
-    if let [first, .., near, last] = kept[..] {
-        if last.0 - near.0 > near.0 - first.0 && kept.len() > 3 {
-            kept.pop();
-        }
+    if matches!(kept[..], [first, _, .., near, last] if last.0 - near.0 > near.0 - first.0) {
+        kept.pop();
     }
     kept
 }
