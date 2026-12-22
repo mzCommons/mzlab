@@ -113,7 +113,7 @@ mzlab-cli ion read TEXT [--set NAME=VALUE...]
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--rows` | path | TEXT filters the rows of this table (CSV, TSV or `;`, first line = names; - = standard input), as the filter fields of the page do |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 
 Output: JSON, schema `read/1`.
 

@@ -90,7 +90,7 @@ def write_flags(root: Path, name: str = "flags.raw", n: int = 20) -> Path:
 
 
 def uv_record(nm: float, counts: int, power: int) -> bytes:
-    """A record of a diode-array scan: absorbance (i16), then the wavelength as the 6-byte mass word with the power of 4 of the absorbance in its low nibble."""
+    """A 6-byte record: absorbance (i16) or ion count, then the wavelength or m/z as a 4-byte word with the power of 4 of the first number in its low nibble."""
     e = math.floor(math.log2(nm)) + 1
     return struct.pack("<hB", counts, e << 4 | power) + struct.pack("<I", round(nm / 2**e * 2**24))[:3]
 
@@ -120,6 +120,26 @@ def write_uv(root: Path, name: str = "uv.raw", scans: int = 4, uv_scans: int = 1
     mode = "Function Parameters - Function {} - TOF PARENT FUNCTION\r\n"
     files["_extern.inf"] = "".join(mode.format(f) + "Polarity\t\t\tES-\r\n" for f in (1, 2, 3)).encode()
     for f, b in files.items():
+        (d / f).write_bytes(bytes(b))
+    return d
+
+
+def write_continuum(root: Path, name: str = "continuum.raw", n: int = 12) -> Path:
+    """Continuum scans of a tandem quadrupole (as `folder` of crates/mzlab-lettori/tests/waters_six_bytes.rs): 6-byte records whose ion count is a number of 15 bits
+    times a power of 4, with counts above 65535."""
+    d = root / name
+    d.mkdir(parents=True, exist_ok=True)
+    dat, idx = bytearray(), bytearray()
+    for k in range(n):
+        peaks = [(150.5, 40 + k), (200.25, 32000), (200.5, 80000 + 4 * k), (300.75, 1280000)]
+        idx += idx_row(len(dat), len(peaks), float(sum(p[1] for p in peaks)), 0.1 * (k + 1))
+        for mz, count in peaks:
+            power = 0
+            while count > 0x7FFF:
+                count, power = count >> 2, power + 1
+            dat += uv_record(mz, count, power)
+    head = "$$ Acquired Name: SCAN_001\r\n$$ Instrument: XEVO-TQS#SYN0003\r\n$$ Cal Function 1: 0.01,1.0007,T0\r\n"
+    for f, b in (("_FUNCTNS.INF", func_record(0x06, 0x25, 1.0, [(50.0, 850.0, 0.0)])), ("_FUNC001.DAT", dat), ("_FUNC001.IDX", idx), ("_HEADER.TXT", head.encode())):
         (d / f).write_bytes(bytes(b))
     return d
 
