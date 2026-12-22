@@ -46,7 +46,7 @@ try:
                 if pg.locator("#ctx div", has_text="With +O").count(): break
                 pg.wait_for_timeout(300)
             t = pg.locator("#ctx div", has_text="With +O").first.inner_text(); t = " ".join(t.split())
-            assert t.startswith("With +O: C8H10O2 ") and "m/z 139" in t, t                        # C8H10O + O; [M+H]+ 139 at unit decimals
+            assert t.startswith("With +O: C8H10O2, ") and "m/z 139" in t, t                        # C8H10O + O; [M+H]+ 139 at unit decimals
             assert pg.locator("#ctx div", has_text="Brackets with").count() == 0                    # atoms already in brackets
         step("on the brackets: formula, mass and m/z with the delta", line)
         def label():
@@ -126,7 +126,7 @@ try:
                 try: pg.locator("#ctx div", has_text="With +O2").first.wait_for(state="visible", timeout=1500); break
                 except Exception: pass
             t = pg.locator("#ctx div", has_text="With +O2").first.inner_text(); t = " ".join(t.split())
-            assert t.startswith("With +O2: C8H10O3 ") and "m/z 155" in t, t                       # C8H10O + O2; [M+H]+ 155 at unit decimals
+            assert t.startswith("With +O2: C8H10O3, ") and "m/z 155" in t, t                       # C8H10O + O2; [M+H]+ 155 at unit decimals
             pg.locator("#ctx div", has_text="Remove brackets").first.click(); wait_for_js(pg, f"{DATS} === 0", timeout=8000)
             bracket("O"); wait_for_js(pg, "/unpaired electron/.test(document.body.textContent)", timeout=5000)   # O for one H: refused with its reason
             assert pg.evaluate(DATS) == 0

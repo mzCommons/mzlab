@@ -51,7 +51,7 @@
     const wired = optional.length > 0 && F.refs(inst, "index").length > 0, idx = wired ? indexFiles(x, inst) : [];
     if (!tab || texts.includes(null) || (wired && !idx.length)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const shas = await Promise.all(texts.map(t => J().sha(/** @type {string} */ (t))));
-    const key = await J().sha([spec.key, ...shas, tab.key, ...idx.map((/** @type {any} */ f) => f.name + "\t" + f.src.path)].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, ...shas, tab.key, ...idx.map((/** @type {any} */ f) => f.name + "\t" + f.src.path)].join("\n")), hit = await J().recall(p, key, inst.id);
     // table.kinetic_class with columns on also keeps the table with the class columns (OPFS, under the key of the job; the port `features`): a cached report without it runs again
     const cols = fn === "flow_kinetic_class" && ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }).columns === "on", tpath = J().DIR + key + ".features.mzfeat";
     const keepTable = () => x.files.set(inst.id + ".features", { id: inst.id, name: inst.id + ".features.mzfeat", key: key + ".features" });

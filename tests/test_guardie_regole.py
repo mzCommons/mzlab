@@ -232,6 +232,19 @@ def test_guard_engine_math_from_libm():
     assert not found, f"use libm:: (libm::exp, libm::log, libm::pow, ...) instead of std math: {found}"
 
 
+def test_guard_the_3d_embedding_has_no_system_maths():
+    """The embedding is chaotic: with the sine of macOS the same drawing gives another 3D shape (#7179). `vendor/sci-form-embed` calls its `fm`, and
+    `mzlab-chem` embeds with that copy, never with the original, which uses the maths of the system."""
+    src = ROOT / "vendor/sci-form-embed/src"
+    found = [f"{f.relative_to(ROOT).as_posix()}:{n}" for f in sorted(src.rglob("*.rs")) if f.name != "fm.rs"
+             for n, row in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+             if (MATH_STD.search(row) or ".sin_cos(" in row) and not row.lstrip().startswith("//")]
+    assert (src / "fm.rs").is_file() and not found, f"use fm:: in the embedding: {found}"
+    direct = [f.relative_to(ROOT).as_posix() for f in sorted((ROOT / "crates").rglob("*.rs"))
+              if "target" not in f.parts and "sci_form_conformer" in f.read_text(encoding="utf-8")]
+    assert not direct, f"embed with sci_form_embed::generate_3d_conformer: {direct}"
+
+
 # A term the readers or the writer emit as (accession, name) must carry the CV name of its accession: the strict check of every converted mzML refuses
 # a wrong pair (err.file.mzmlInvalid), so one wrong table row stops every file of that instrument. Generic terms (`GENERIC` of mzmlwrite/text.rs) are
 # exempt: the writer keeps their CV name and moves the text of the file to a userParam.

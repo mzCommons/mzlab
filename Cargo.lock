@@ -2497,8 +2497,8 @@ dependencies = [
  "mzlab-feat",
  "mzlab-mol",
  "nalgebra",
- "sci-form-conformer",
  "sci-form-core",
+ "sci-form-embed",
  "sci-form-ff",
  "sci-form-qm",
  "serde_json",
@@ -4452,6 +4452,18 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "sci-form-embed"
+version = "3.3.0"
+dependencies = [
+ "libm",
+ "nalgebra",
+ "petgraph",
+ "sci-form-conformer",
+ "sci-form-core",
+ "sci-form-ff",
 ]
 
 [[package]]

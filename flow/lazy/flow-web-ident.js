@@ -44,7 +44,7 @@
     if (ref.startsWith("file:")) { const n = ref.slice(5), t = x.S.samplesJson && x.S.samplesJson[n]; return typeof t === "string" ? { name: n, text: t } : null; }
     const id = ref.split(".")[0], made = x.files.get(ref) || x.files.get(id);
     if (made) return { name: made.name, text: made.text };
-    const key = x.keys.get(x.jk({ instance: id, item: null })), hit = key ? await J().recall(p, await J().sha(key)) : null;
+    const key = x.keys.get(x.jk({ instance: id, item: null })), hit = key ? await J().recall(p, await J().sha(key), id) : null;
     return hit ? { name: hit.name, text: hit.text } : null;
   };
 
@@ -111,7 +111,7 @@
   /** spectra.ms2: the MGF of the MS2 scans of the mzML files of the plan that are open in Data, with the feature table (a CSV of export.table_csv) when the plan wires one
    * @param {any} x @param {any} spec @param {any} inst */
   const ms2 = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), key = await J().sha(spec.key), hit = await J().recall(p, key);
+    const j = J().job(spec), p = await kit().getPool(), key = await J().sha(spec.key), hit = await J().recall(p, key, inst.id);
     if (hit) { keepMs2(x, inst, hit.name, hit.text); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     const files = await mzmlOf(x, inst);
     const wired = F.refs(inst, "features").length > 0, feat = wired ? await textOf(x, p, inst, "features") : null;
@@ -151,7 +151,7 @@
   const lookup = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), library = await textOf(x, p, inst, "library");
     if (!library || library.name.endsWith(".mzlib")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(library.text)), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(library.text)), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst);
@@ -166,7 +166,7 @@
   const match = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), query = await textOf(x, p, inst, "query"), libs = await libsOf(x, inst);
     if (!query || !libs) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + libs.map(l => l.key).join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + libs.map(l => l.key).join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
@@ -186,7 +186,7 @@
     const al = isTable ? x.alignOf(up0) : null, alKey = isTable ? x.tableKey(up0) : null, up = al ? x.upstream(al) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!library || !alKey || !samples || !F.refs(inst, "index").length || !up.length || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + libraries.map(l => l.key).join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + libraries.map(l => l.key).join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
@@ -206,7 +206,7 @@
   const ms2Formula = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), spectra = await textOf(x, p, inst, "spectra"), formulas = await textOf(x, p, inst, "formulas");
     if (!spectra || !formulas) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(spectra.text) + "\n" + await J().sha(formulas.text)), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(spectra.text) + "\n" + await J().sha(formulas.text)), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), alg = algorithmOf(x, inst);
@@ -224,7 +224,7 @@
     const names = F.refs(inst, "index").map(String), blobOf = G.MZLAB_RUST && G.MZLAB_RUST.blobOf;
     const blobs = blobOf && names.length && names.every((/** @type {string} */ r) => r.startsWith("file:")) ? names.map((/** @type {string} */ r) => blobOf(r.slice(5))) : [];
     if (!feat || !blobs.length || blobs.some((/** @type {any} */ b) => !b) || blobs.reduce((/** @type {number} */ n, /** @type {any} */ b) => n + b.size, 0) > MAX_MZML) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(feat.text)), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(feat.text)), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     // an ion the plan does not write is left to each file (its MS1 polarity), as in `flow run`
@@ -262,7 +262,7 @@
     const isScreen = (/** @type {any} */ f) => f.text.startsWith('{"format":"screen/1"');
     const hits = files.find((/** @type {any} */ f) => !isScreen(f)), screen = files.find(isScreen), sha = (/** @type {any} */ f) => f ? J().sha(f.text) : "";
     if (!hits) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha([spec.key, await sha(hits), await sha(formulas), await sha(screen), await sha(standards), await sha(spectra)].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, await sha(hits), await sha(formulas), await sha(screen), await sha(standards), await sha(spectra)].join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = paramsOf(x, inst), bytes = (/** @type {any} */ f) => enc(f ? f.text : "");

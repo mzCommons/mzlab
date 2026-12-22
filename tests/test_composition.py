@@ -46,6 +46,13 @@ def test_isotopes_as_elements_and_adducts():
     assert na["results"][0]["formula"] == "C6H12NaO6" and na["results"][0]["neutral"] == "C6H12O6"
 
 
+def test_acetate_and_water_loss_give_the_neutral_molecule():
+    for els, ion, atoms, z, neutral in (("C:0-10,H:0-20,O:0-9", "[M+CH3COO]-", "C8H15O8", -1, "C6H12O6"), ("C:0-10,H:0-20,O:0-9", "[M+H-H2O]+", "C6H11O5", 1, "C6H12O6"),
+                                        ("C:0-10,H:0-20,N:0-4", "[M+H-H2O]+", "C6H10N3", 1, "C6H11N3O")):       # no O in the ranges: the lost one comes back
+        top = compose(ion_mass(parse_formula(atoms), z), elements=parse_elements(els), ion=ion, tol=2)["results"][0]
+        assert top["formula"] == atoms and top["neutral"] == neutral
+
+
 def test_rules_and_nitrogen_rule():
     big = parse_elements("C:0-12,H:0-30,N:0-6,O:0-6")
     m = ion_mass(parse_formula("C10H15N5O"), 1)
