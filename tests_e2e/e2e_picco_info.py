@@ -69,7 +69,7 @@ try:
             pg.mouse.up(); frames(pg, 2); pg.evaluate(f"{S2}.zoom=null;draw({S2})"); frames(pg, 3)
         step("no box while dragging", drag)
         def keys():
-            pg.evaluate(f"{S2}.cv.focus()"); pg.keyboard.press("ArrowRight"); frames(pg, 3)
+            pg.evaluate(f"{S2}.cv.focus()"); pg.keyboard.press("ArrowUp"); frames(pg, 3)      # the drag above was a press: ↑ takes the first peak, then ← → walk
             t = tip(pg); assert "150.1" in t, t
             pg.keyboard.press("ArrowRight"); frames(pg, 3); assert "190.0" in tip(pg), tip(pg)
             pg.keyboard.press("ArrowLeft"); frames(pg, 3); assert "150.1" in tip(pg), tip(pg)

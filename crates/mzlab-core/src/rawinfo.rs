@@ -471,6 +471,8 @@ pub fn spectrum_type_json(p: Option<&Probe>) -> String {
         .opt(runs.fine_share().map(|v| round(v, 4)));
     o.raw(",\"short_runs_share\":")
         .opt(runs.short_share().map(|v| round(v, 4)));
+    o.raw(",\"grid_share\":")
+        .opt(runs.grid_share().map(|v| round(v, 4)));
     o.raw(",\"profile_scans\":")
         .int(p.map_or(0, |p| p.n_profile) as i64);
     o.raw(",\"level_scans\":")

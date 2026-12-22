@@ -450,6 +450,10 @@ pub fn analyse_json(smiles: &str) -> Result<String> {
     };
     o.raw("{\"format\":\"grafo/1\",\"formula\":")
         .str(&elements::fmt(&m.formula()));
+    let charge: i32 = m.atoms.iter().map(|a| a.charge).sum();
+    if charge != 0 {
+        o.raw(",\"charge\":").int(i64::from(charge));
+    }
     o.raw(",\"atoms\":").int(m.atoms.len() as i64);
     let groups: Vec<String> = m.groups().iter().map(|g| g.to_string()).collect();
     o.raw(",\"groups\":");

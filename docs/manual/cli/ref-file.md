@@ -386,7 +386,7 @@ mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]
 | `--out` | path | output file |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace existing |
-| `--max-bytes` | string | the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary |
+| `--max-bytes` | string | the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary. Without it, files that inflate to more than 4 GiB and 250 times their packed size are refused |
 
 Output: Text, schema `unzip-run/1`.
 

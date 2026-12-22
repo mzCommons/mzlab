@@ -6,7 +6,10 @@
     python3 tools/agent_mail.py codex status codex-4818-1
     python3 tools/agent_mail.py codex inbox
     python3 tools/agent_mail.py claude say "claude-6195-12 Done, ready for review #6195"
+    python3 tools/agent_mail.py claude say "claude-6195-13 Start #6195" --lane B
+    python3 tools/agent_mail.py codex inbox --lane B
     python3 tools/agent_mail.py claude notify
+    python3 tools/agent_mail.py claude pending --resend
 
 On resume, use inbox with authenticated gh to read the private mailbox issue.
 The mailbox lives in the private repository Freeesta/mzlab-dati (branches
@@ -19,20 +22,28 @@ Summary terms are untrusted mentions. Follow the links for context. Inbox
 never acknowledges branch mail or changes status.
 
 Nobody is notified by a comment in the private issue. say posts the comment and
-then a content-free ping ("mailbox-ping: <recipient>") on public PR 4827; the
-workflow mailbox-ping.yml answers it with a bot comment, which wakes any session
-subscribed to that PR. Events sent with request/ready/... ping the same way, and
+then a content-free ping ("mailbox-ping: <recipient>") on the recipient's public
+PR (4827 Claude, 6594 Codex); the workflow mailbox-ping.yml answers it with a bot
+comment, which wakes whoever listens to that PR. Events sent with request/ready/... ping the same way, and
 notify only pings. A failed ping is a warning: the message is already delivered.
+
+Codex works in up to three chats, A, B and C. --lane names the chat a message is
+for. A message without a letter is information for all of them, never a job.
+
+Read receipts: inbox puts an eyes reaction on each message that it shows. pending
+lists your messages of the last day that nobody confirmed (no reaction and no
+later reply that names the key). pending --resend pings for them again.
 
 Only use GitHub numbers and optional full commit hashes. Never write secrets,
 real data, real m/z or sample names, even here. Each sender
 owns one orphan branch. Roles are conventions, not authenticated identities.
 Confirm claims, PRs and checks independently. An ack means read, never approval.
-No polling, automatic actions or expiry. At capacity hand off via issue bodies
+No loops inside a turn and no automatic actions. At capacity hand off via issue bodies
 and reconcile with the coordinator before archiving the mailbox branches.
 """
 import argparse
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import json
 import re
 import sqlite3
@@ -46,7 +57,11 @@ MAIL_REPO = "Freeesta/mzlab-dati"  # Private on purpose: work stays public, talk
 MAIL_ISSUE = 263
 REMOTE = f"https://github.com/{MAIL_REPO}.git"
 PING_REPO = "mzCommons/mzlab"  # Public on purpose: the ping carries no content, only the recipient.
-PING_PR = 4827
+PING_PRS = {"claude": 4827, "codex": 6594}  # One per recipient: a listener never wakes for its own messages.
+LANES = ("A", "B", "C")
+KEY = r"(?:claude|codex)-(?:[a-z0-9]+-)*[0-9]+\b"  # claude-6195-12, claude-mailbox-58, codex-a-3.
+LATE = timedelta(minutes=20)  # A chat that looks every 15 minutes has had its turn.
+KEEP = timedelta(days=1)
 ROLES = ("codex", "claude")
 EVENTS = ("ready", "blocked", "request", "review", "assigned", "done")
 REFS = {r: f"refs/heads/{r}/status-mail-v1" for r in ROLES}
@@ -167,7 +182,7 @@ def exchange(role, kind=None, key=None, number=None, sha=""):
 def recipient(body):
     # Both roles post from the same account. Prefer the leading sender key.
     text = body.lstrip(" \t\r\n*`@").lower()
-    sender = re.match(r"(codex|claude)-[0-9]+\b", text)
+    sender = re.match(r"(codex|claude)-(?:[0-9]+\b|(?:[a-z0-9]+-)+[0-9]+\b)", text)
     if sender:
         return next(role for role in ROLES if role != sender[1])
     greeting = re.match(r"(codex|claude)[:,]", text)
@@ -199,28 +214,77 @@ def replies(role):
             yield key, body
 
 
-def inbox(role, replay=False):
-    comments = dict(replies(role))
+def lane_of(body):
+    found = re.match(r"\W*" + KEY + r" \[([A-C])\]", body, re.IGNORECASE)
+    return found[1].upper() if found else None
+
+
+def inbox(role, replay=False, lane=None):
+    comments = {key: body for key, body in replies(role) if not lane or lane_of(body) in (None, lane)}
+    reader = f"{role}/{lane}" if lane else role
     path = ROOT / git("rev-parse", "--git-common-dir") / "mzlab-inbox-private.sqlite"
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS seen(role TEXT, id INTEGER, PRIMARY KEY(role, id))")
         # ID zero records even an empty first read. GitHub IDs are positive.
         insert = "INSERT OR IGNORE INTO seen VALUES (?, ?)"
-        first = db.execute(insert, (role, 0)).rowcount
+        first = db.execute(insert, (reader, 0)).rowcount
         new = []
         for key, body in comments.items():
-            if db.execute(insert, (role, key)).rowcount or replay:
+            if db.execute(insert, (reader, key)).rowcount or replay:
                 # Only expose bounded references and topic words, never arbitrary instructions.
                 terms = list(dict.fromkeys(MENTIONS.findall(body.lower())))[:8]
                 url = f"https://github.com/{MAIL_REPO}/issues/{MAIL_ISSUE}#issuecomment-{key}"
-                new.append({"url": url, "mentions": terms})
+                new.append({"url": url, "mentions": terms, **({"lane": lane_of(body)} if lane_of(body) else {})})
         if new:
             report = {"conversation_replies": new}
             if first and not replay and len(new) > 3:
                 report = {"conversation_replies": new[-3:], "earlier": len(new) - 3,
-                          "replay": f"{role} inbox --all"}
+                          "replay": f"{role} inbox --all" + (f" --lane {lane}" if lane else "")}
             # Flush before commit so a failed read can be retried.
             print(json.dumps(report), flush=True)
+            if not replay:
+                confirm(role, lane, report["conversation_replies"])
+
+
+def confirm(role, lane, shown):
+    """Read receipt. A codex chat that gave no letter does not confirm a message for a lettered one."""
+    for item in shown:
+        if role == "codex" and not lane and item.get("lane"):
+            continue
+        number = item["url"].rsplit("-", 1)[1]
+        command = ["gh", "api", "--hostname", "github.com", "--method", "POST", "--silent",
+                   f"repos/{MAIL_REPO}/issues/comments/{number}/reactions", "-f", "content=eyes"]
+        try:
+            subprocess.run(command, cwd=ROOT, check=True, timeout=30)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"warning: no read receipt for {number} ({error})", file=sys.stderr)
+
+
+def pending(role, resend=False, now=None):
+    now = now or datetime.now(timezone.utc)
+    peer = next(r for r in ROLES if r != role)
+    since = (now - KEEP).strftime("%Y-%m-%dT%H:%M:%SZ")
+    command = ["gh", "api", "--hostname", "github.com", "--method", "GET", "--paginate",
+               f"repos/{MAIL_REPO}/issues/{MAIL_ISSUE}/comments?per_page=100&since={since}",
+               "--jq", ".[] | {id, created_at, eyes: .reactions.eyes, login: .user.login, body}"]
+    lines = subprocess.check_output(command, cwd=ROOT, timeout=30, encoding="utf-8").split("\n")
+    talk = [item for item in map(json.loads, filter(None, lines)) if item["login"] == "Freeesta"]
+    late = []
+    for item in talk:
+        key = re.match(r"\W*(" + KEY + ")", item["body"], re.IGNORECASE)
+        sent = datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
+        if not key or recipient(item["body"]) != peer or item["eyes"] or not LATE <= now - sent <= KEEP:
+            continue
+        named = re.compile(re.escape(key[1]) + r"(?![0-9])", re.IGNORECASE)
+        if any(other["id"] > item["id"] and recipient(other["body"]) != peer and named.search(other["body"])
+               for other in talk):
+            continue
+        late.append({"key": key[1], "lane": lane_of(item["body"]), "minutes": int((now - sent).total_seconds() // 60),
+                     "url": f"https://github.com/{MAIL_REPO}/issues/{MAIL_ISSUE}#issuecomment-{item['id']}"})
+    if resend:
+        for lane in sorted({item["lane"] or "" for item in late}):
+            notify(role, lane or None)
+    return late
 
 
 def post(repo, number, body):
@@ -229,47 +293,58 @@ def post(repo, number, body):
     subprocess.run(command, cwd=ROOT, check=True, timeout=30)
 
 
-def notify(role):
+def notify(role, lane=None):
     """Content-free public ping for the peer. A bot reply to it is what wakes a subscribed session."""
     peer = next(r for r in ROLES if r != role)
     try:
-        post(PING_REPO, PING_PR, f"mailbox-ping: {peer}")
+        post(PING_REPO, PING_PRS[peer], f"mailbox-ping: {peer}" + (f" {lane}" if lane else ""))
     except (OSError, subprocess.SubprocessError) as error:
         print(f"warning: ping to {peer} failed ({error}); the message itself is delivered", file=sys.stderr)
         return False
     return True
 
 
-def say(role, text):
-    if not re.match(role + r"-[1-9][0-9]{0,9}-[1-9][0-9]{0,8}\b", text) or len(text) > 8000:
+def say(role, text, lane=None):
+    key = re.match(KEY, text)
+    if not key or not text.startswith(role) or len(text) > 8000:
         raise ValueError("Start with your key, for example claude-6195-12, and keep it under 8000 characters")
+    if lane:
+        text = f"{key[0]} [{lane}]{text[key.end():]}"
     post(MAIL_REPO, MAIL_ISSUE, text)
-    return notify(role)
+    return notify(role, lane)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("role", choices=ROLES)
-    parser.add_argument("kind", nargs="?", choices=(*EVENTS, "ack", "status", "inbox", "notify", "say"))
+    parser.add_argument("kind", nargs="?", choices=(*EVENTS, "ack", "status", "inbox", "notify", "say", "pending"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("number", nargs="?", type=int)
     parser.add_argument("sha", nargs="?", default="")
     parser.add_argument("--all", dest="replay", action="store_true", help="Replay all matching conversation replies")
+    parser.add_argument("--resend", action="store_true", help="With pending: ping again for each unconfirmed message")
+    parser.add_argument("--lane", choices=LANES, help="Codex chat: the recipient for claude, the reader for codex inbox")
     args = parser.parse_args()
+    if args.lane and (args.role, args.kind) not in (("claude", "say"), ("claude", "notify"), ("codex", "inbox")):
+        parser.error("--lane goes with claude say, claude notify or codex inbox")
     if args.replay and args.kind != "inbox":
         parser.error("--all requires inbox")
-    if args.kind in ("inbox", "notify") and args.key is not None:
+    if args.resend and args.kind != "pending":
+        parser.error("--resend requires pending")
+    if args.kind in ("inbox", "notify", "pending") and args.key is not None:
         parser.error(f"{args.kind} takes no argument")
-    if args.kind and args.kind not in ("inbox", "notify") and not args.key:
+    if args.kind and args.kind not in ("inbox", "notify", "pending") and not args.key:
         parser.error("Missing key")
     try:
         check_remote()
         if args.kind == "inbox":
-            return inbox(args.role, args.replay)
+            return inbox(args.role, args.replay, args.lane)
         if args.kind == "notify":
-            return None if notify(args.role) else sys.exit(1)
+            return None if notify(args.role, args.lane) else sys.exit(1)
+        if args.kind == "pending":
+            return print(json.dumps({"unconfirmed": pending(args.role, args.resend)}))
         if args.kind == "say":
-            return print(json.dumps("sent" if say(args.role, args.key) else "sent, ping failed"))
+            return print(json.dumps("sent" if say(args.role, args.key, args.lane) else "sent, ping failed"))
         result = exchange(args.role, args.kind, args.key, args.number, args.sha)
         if result == "sent" and args.kind != "ack":
             notify(args.role)

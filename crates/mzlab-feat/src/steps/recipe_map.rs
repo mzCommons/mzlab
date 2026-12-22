@@ -71,6 +71,7 @@ fn axis_gate(r: &Recipe, step: &str, k: &str) -> Result<()> {
         (step, k),
         ("features.align", "ppm" | "max_ppm_span")
             | ("features.gapfill", "ppm")
+            | ("features.detect", "mz_tol")
             | ("features.ms2_link", "tol_ppm")
     );
     let wrong = if k == "tol_da" {
@@ -270,9 +271,21 @@ fn set_rt_ref(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     Ok(())
 }
 
-/// A level the plan writes is the user's: no measured basis.
+/// An m/z tolerance the plan writes is the user's: the files no longer decide it (`mztol`).
+fn set_ppm(r: &mut Recipe, step: &str, k: &str, x: f64) {
+    let (at, auto) = match (step, k) {
+        ("features.gapfill", _) => (&mut r.fill.ppm, &mut r.mz_auto.fill),
+        (_, "ppm") => (&mut r.align.ion.ppm, &mut r.mz_auto.align),
+        _ => (&mut r.align.ion.max_ppm_span, &mut r.mz_auto.span),
+    };
+    (*at, *auto) = (x, false);
+}
+
+/// A level or an m/z tolerance the plan writes is the user's: no measured basis. At high resolution the gap filling reads the floor written for the detection.
 #[rustfmt::skip]
 fn set_level(r: &mut Recipe, k: &str, v: f64) {
+    if k == "mz_tol" { r.set_mz_tol(v); r.mz_tol_basis = None; return; }
+    if k == "floor" && !r.detect.axis.is_da() { r.fill.floor = v; }
     if k == "floor" { (r.detect.floor, r.floor_basis) = (v, None) } else { (r.detect.min_height, r.min_height_basis) = (v, None) }
 }
 
@@ -287,7 +300,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
                 p => Some(p as i8),
             }
         }
-        ("features.detect", "floor" | "min_height") => set_level(r, k, num()?),
+        ("features.detect", "floor" | "min_height" | "mz_tol") => set_level(r, k, num()?),
         ("features.detect", "axis") => set_axis(r, step, k, v)?,
         // the defect only exists on the unit axis
         ("features.detect", "mass_defect") => {
@@ -316,10 +329,11 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
                 _ => return Err(bad(step, k, v)),
             }
         }
-        ("features.align", "ppm") => r.align.ion.ppm = num()?,
+        ("features.align", "ppm" | "max_ppm_span") | ("features.gapfill", "ppm") => {
+            set_ppm(r, step, k, num()?)
+        }
         (_, "tol_da") => set_tol_da(r, step, num()?),
         ("features.align", "rt_gap") => r.align.ion.rt_gap = num()?,
-        ("features.align", "max_ppm_span") => r.align.ion.max_ppm_span = num()?,
         ("features.align", "drop_artefacts") => {
             r.align.ion.drop_artefacts = v.bool().ok_or_else(|| bad(step, k, v))?
         }
@@ -341,7 +355,6 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.gapfill", "dedup") => r.screen.dedup = switch(step, k, v, false)?,
         ("features.gapfill", "dedup_overlap") => r.screen.dedup_overlap = Some(num()?),
         ("features.gapfill", "floor") => r.fill.floor = num()?,
-        ("features.gapfill", "ppm") => r.fill.ppm = num()?,
         ("features.gapfill", "rt_tol") => r.fill.rt_tol = num()?,
         ("features.gapfill", "min_points") => r.fill.min_points = int()?,
         ("features.gapfill", "max_gap") => r.fill.max_gap = int()?,
@@ -465,7 +478,10 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
                 v.push(("rt_range", Value::Arr(vec![n(a), n(b)])));
             }
             match r.detect.axis {
-                MassAxis::Ppm => v.push(("axis", Value::Str("ppm".into()))),
+                MassAxis::Ppm => {
+                    v.push(("axis", Value::Str("ppm".into())));
+                    v.push(("mz_tol", n(r.steps.quality.window_ppm)));
+                }
                 MassAxis::Da { defect } => {
                     v.push(("axis", Value::Str("Da".into())));
                     v.push(("mass_defect", n(defect)));

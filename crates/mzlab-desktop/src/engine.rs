@@ -305,10 +305,10 @@ impl State {
         })
     }
 
-    /// Copies a converted mzML (or any picked file) to `dest`; returns the size.
+    /// Copies a converted mzML (or any picked file) to `dest`, which may be the file itself (`conv_save::replace_with_copy`); returns the size.
     pub fn save_copy(&self, id: u32, dest: &std::path::Path) -> Result<u64> {
         let p = self.picked(id)?;
-        std::fs::copy(&p.path, dest).map_err(|e| io_error(&e))
+        crate::conv_save::replace_with_copy(&p.path, dest).map_err(|e| io_error(&e))
     }
 
     /// The number of the file with this name and size (the page knows files by name and size only), the newest first.

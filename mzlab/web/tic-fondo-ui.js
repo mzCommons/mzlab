@@ -46,7 +46,7 @@ export function mount(p) {
 /** the click of the action: toggles, unless it ends a long press that opened the options @param {Bag} p */
 export function press(p) {
   if (p._tbLong) { p._tbLong = false; return; }
-  p.ticbg = { ...(p.ticbg || {}), on: !on(p) }; close(p); draw(p);
+  COMMANDS.run("spec.display", p, () => { p.ticbg = { ...(p.ticbg || {}), on: !on(p) }; }); close(p); draw(p);
 }
 
 /** a long press, right click, ↓, Shift+F10 or the menu key open the options (the click itself is `press`) @param {Bag} p @param {HTMLButtonElement} b */
@@ -72,7 +72,7 @@ function close(p, back = false) {
 /** the options of the removal, with no text on screen: each control says what it is in its aria-label and title @param {Bag} p @param {HTMLButtonElement} b */
 function open(p, b) {
   if (p.el.querySelector(".tb-pop")) { close(p, true); return; }
-  const o = p.ticbg = { mode: "auto", action: "subtract", ...(p.ticbg || {}) };
+  const o = { mode: "auto", action: "subtract", ...(p.ticbg || {}) };
   const opt = (/** @type {string} */ v, /** @type {string} */ k, /** @type {unknown} */ cur) => h`<option value="${v}"${raw(String(cur) === v ? " selected" : "")}>${T(k)}</option>`;
   const sel = (/** @type {string} */ k, /** @type {string} */ key, /** @type {string} */ opts) => h`<select data-t="${k}" aria-label="${T(key)}" title="${T(key)}">${raw(opts)}</select>`;
   const inp = (/** @type {string} */ k, /** @type {string} */ key, /** @type {string} */ ph, /** @type {string} */ extra = "") => h`<input data-t="${k}" aria-label="${T(key)}" title="${T(key)}" placeholder="${ph}" value="${o[k] ?? ""}" ${raw(extra)}>`;
@@ -92,10 +92,11 @@ function open(p, b) {
   };
   pop.addEventListener("change", e => {
     const x = /** @type {HTMLInputElement} */ (e.target), k = x.dataset.t; if (!k) return;
-    o[k] = x.value.trim(); o.on = true; shape();
+    o[k] = x.value.trim(); o.on = true; shape(); COMMANDS.run("spec.display", p, () => { p.ticbg = { ...o }; });
     if (o.mode !== "quiet" || (o.rt0 && o.rt1)) draw(p);         // a quiet window is asked for once both ends are written
   });
   Q("table").onclick = () => table(p);
+  pop.addEventListener("restored", () => close(p, pop.contains(document.activeElement)));      // an undo: these values are not the ones of now
   pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(p, true); } });
   shape();
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(b) ? b : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // a button in the bar is far from the panel: the options go under the header

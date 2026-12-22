@@ -160,7 +160,10 @@ fn cell(a: &[f64], s: &Series, o: &Opts, pc: f64) -> Cell {
     let mean: Vec<f64> = s.points.iter().map(|p| mean_of(a, &p.1)).collect();
     let n = s.points.iter().map(|p| p.1.len() as i64).collect();
     let k = mean.len();
-    let log2fc = (k >= 2).then(|| libm::log2((mean[k - 1] + pc) / (mean[0] + pc)));
+    // 0 over 0 (pseudocount 0, no peak at either end) is no fold, not a full one
+    let log2fc = (k >= 2)
+        .then(|| libm::log2((mean[k - 1] + pc) / (mean[0] + pc)))
+        .filter(|f| !f.is_nan());
     let rho = spearman(&times, &mean);
     let logs: Vec<f64> = mean.iter().map(|v| libm::log2(v + pc)).collect();
     let fit = if k >= o.min_fit {

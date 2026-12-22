@@ -119,7 +119,8 @@ impl Loading<'_> {
         } else if !f.mirato() && p.cod.is_none() {
             Some(format!("function {n}: record width"))
         } else {
-            None
+            side_cut(c, &f, &p, &ee, names.len())
+                .map(|e| format!("function {n}: {}", e.replace('#', &name(""))))
         };
         let (ext, polarita) = self.ext_of(n);
         let fun = Fun {
@@ -139,6 +140,7 @@ impl Loading<'_> {
             cut: p.cut,
             idx_cut: p.idx_cut,
             left_out: None,
+            bad_visits: 0,
         };
         Ok((fun, warning))
     }
@@ -184,7 +186,35 @@ impl Loading<'_> {
             cut: 0,
             idx_cut: false,
             left_out: Some(rows.max(1)),
+            bad_visits: 0,
         };
         (fun, Some(note))
     }
+}
+
+/// What a side member of a SIR/MRM function no longer says of its channels, when a copy cut or damaged it: the collision energies of `_FUNCnnn.EE` or the
+/// compound names of `_FUNCnnn.CMP` (`#` stands for the file name without its extension). A member that is not there is not told: many folders have none.
+fn side_cut(
+    c: &Folder,
+    f: &Function,
+    p: &Parts,
+    ee: &Option<Table>,
+    names: usize,
+) -> Option<String> {
+    let n = p.rows.iter().map(|r| r.count as usize).max().unwrap_or(0);
+    if !f.mirato() || n == 0 {
+        return None;
+    }
+    let has = |e: &str| c.search(&format!("_FUNC{:03}.{e}", f.indice)).is_some();
+    let energies = ee.as_ref().map_or(0, Table::records);
+    let mut v = Vec::new();
+    if has("EE") && energies < n {
+        v.push(format!(
+            "#EE holds the energies of {energies} of {n} channels"
+        ));
+    }
+    if has("CMP") && names < n {
+        v.push(format!("#CMP holds the names of {names} of {n} channels"));
+    }
+    (!v.is_empty()).then(|| v.join(", "))
 }

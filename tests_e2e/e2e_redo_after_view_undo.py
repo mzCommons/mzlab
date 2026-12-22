@@ -10,6 +10,8 @@ try:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz("C_POLALT-t0")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 1")
         pg.click("text=Load data"); ready(pg)
+        # the automatic opening is no step (OPEN-UNDO-PHANTOM): the files are hidden and shown again, as with the ticks of the list
+        pg.evaluate("setVisOf(E.files,false)"); wait_for_js(pg, f"!{SP}"); pg.evaluate("HISTORY.clear();setVisOf(E.files,true)"); wait_for_js(pg, SP); ready(pg)
         pg.locator(".pnl.spec .hd select").first.select_option(label="C_POLALT-t0 · Full Scan neg"); ready(pg)
         assert pg.evaluate(f"{SP}.k") == 1
         for _ in range(2): pg.click("#np-undo"); frames(pg, 4)

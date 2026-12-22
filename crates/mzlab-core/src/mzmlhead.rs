@@ -89,7 +89,7 @@ fn chrom_of(
     ]) {
         d.kind = "analog".into();
     }
-    d.n = head.length.and_then(|n| i64::try_from(n).ok());
+    d.n = head.declared().and_then(|n| i64::try_from(n).ok());
     d
 }
 
@@ -479,7 +479,7 @@ fn analyzer_blocks(s: &str) -> Vec<&str> {
 pub fn analyzer_from_components(names: &[String]) -> String {
     let low = names
         .iter()
-        .map(|n| n.to_lowercase())
+        .map(|n| n.to_ascii_lowercase())
         .collect::<Vec<_>>()
         .join(" ");
     let n_q = low.matches("quadrupole").count();

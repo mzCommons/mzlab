@@ -23,6 +23,9 @@ Ctrl on Windows and Linux is ⌘ on a Mac.
 | ← → | one scan back or forward (without a cursor: previous or next file) |
 | Shift + ← → | jump 5 scans |
 | Space | start or stop auto-scrolling |
+| ↑ ↓ on a spectrum | walk the peaks by m/z (Shift: by intensity); then ← → walk them too, until Esc or a click |
+| ← → on a spectrum reached with Tab, or with the ruler on | walk the peaks, the scan stays |
+| Enter on a peak | add or remove its label |
 | Ctrl + wheel | zoom around the pointer |
 | pinch, two fingers sideways | zoom and pan on a trackpad |
 

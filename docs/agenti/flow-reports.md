@@ -1,0 +1,35 @@
+# Optional Flow reports
+
+`mzlab_feat::flow_reports` checks inputs for twelve optional reports. The result describes readiness. It contains no statistical estimate or final attribution decision. The existing table `report/2` and folder `run-report/2` keep their readers and writers.
+
+## Entry points
+
+- Run `mzlab-cli flow report --inputs request.json [--out result.json]`. Omit the flag to read a run folder as usual.
+- The MCP tool `flow_report` accepts `{"args":["request.json"],"flags":{"inputs":true}}`. Keep the file inside the MCP root. The server retains its sharing policy and size limits. Only tables mode returns the whole document within its size limit.
+- In the lazy `flowtab` module use `new ReportSession()`, call `run(bytes)` for each UTF-8 request and call `free()` when done. Native clients can keep a `flow_reports::Cache`. Both call the same Rust code. The picker is separate.
+
+## Request
+
+Send `{"schema":"flow-report-input/1","reports":{}}` for the registry only. Each entry gives an id, version and required inputs. To select nodes, set `reports` to an object such as `{"blank":{},"quality":{},"follow_up":{}}`. Supply these sibling fields.
+
+| Field | Content |
+|---|---|
+| `attrib` | The `attrib/1` table. Keep cells in the order of its files. |
+| `samples` | A `samples/1` document with exactly one entry for each file. Preserve file names and the values used to derive file keys. |
+| `provenance` | The originating `prov/1` or `run-report/2` document. Keep it with the run. The report stores the SHA-256 of its canonical JSON. |
+| `columns` | Optional map from `aliquot`, `injection`, `pair` or `campaign` to text columns of the samples. Defaults to the same names. The file key identifies an injection without an explicit key. |
+| `quantities` | Optional object keyed by row UID and then file UID. A missing entry gives no quantitative evidence. |
+
+Each quantity specifies `validity` (valid, invalid or missing), `censor` (none, below_detection or below_quantification), `unit`, `limit_source`, `method_version`, `lod` and `loq`. Both limits must be finite and nonnegative. The detection limit cannot exceed the quantification limit. Give a finite `value` for a valid uncensored result. Give an `exclusion` for invalid or missing values. The engine never substitutes zero or a fraction of a limit.
+
+A node can reference external inputs in its settings. For example, `{"libraries":{"sources":{"library_before":"revision-a","library_after":"revision-b"}}}` identifies two library revisions. Use stable content keys for `threshold`, `history`, `methods` and library references. The registry checks that a key is supplied. It does not open the resource or check method compatibility. A reference cannot supply a missing sample or blank.
+
+## Result
+
+`flow-reports/1` stores the registry, shared inputs and selected nodes in registry order. Read cells by file UID and rows by row UID. The original numeric row id joins measures to rows. Duplicate or stale joins and malformed common data fail the request. Name, level and evidence key link to the source attribution. Keep the original table for the alternatives and full evidence.
+
+The first original injection by order and file key represents each physical sample. A lone reinjection can represent it. Other injections retain their measurements with a technical exclusion. Controls, blanks and samples without an ID stay out of the independent sample set. A wash is not a reference blank. Apply both the file exclusion and the cell detection exclusion. An acquired absent signal can enter the search denominator. Filled and targeted areas do not establish detection. A measured zero remains numeric.
+
+`ready` means that the declared inputs are present. `partial` lists missing prerequisites or marks incomplete measurements. `unavailable` means no usable measurements, no required sample or no available prerequisite. Invalid node settings give `failed` without stopping other nodes. Inspect the cells and file exclusions for the scope. Readiness does not guarantee enough pairs, groups or observations for a particular statistic.
+
+The cache retains one result per node. Keys cover the model and node versions, projected sample and table data, provenance and canonical node settings. Only nodes that use limits depend on quantities. Editing a note or changing the order of object keys leaves the scientific bytes unchanged. The shared projection is rebuilt per request. The cache holds no raw data and runs no integration.

@@ -23,6 +23,23 @@ fn main() {
     (d.stray_first, d.analog) = (true, vec![true, false]);
     (d.entry_past_the_end, d.entry_too_big) = (Some(4), Some(7));
     w("thermo_damaged/damaged.raw", d.bytes());
+    // the error log of the instrument: a level, an untagged text, a character past ASCII (`raw events`)
+    let mut e = common::thermo::Raw::tsq(63, 12);
+    e.errors = vec![
+        (0.25, "Warning: spray unstable".into()),
+        (0.75, "Reagent vial 1 at 40 °C".into()),
+    ];
+    w("thermo_events/events.raw", e.bytes());
+    let tdf = common_sqlite::db(&common_sqlite::with_errors(common_sqlite::tdf_tables(
+        &[0],
+        3,
+        &[1],
+    )));
+    w("bruker_events/events.d/analysis.tdf", tdf);
+    w(
+        "bruker_events/events.d/analysis.tdf_bin",
+        common_sqlite::block2(),
+    );
     w("bruker/synt.d/analysis.tdf", common_sqlite::minimal_tdf(3));
     w("bruker/synt.d/analysis.tdf_bin", common_sqlite::block2());
     // five frames, the copy of `tdf_bin` cut inside the fourth block: three spectra read, two counted as missing

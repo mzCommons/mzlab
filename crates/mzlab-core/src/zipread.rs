@@ -18,6 +18,10 @@ const MAX_ENTRIES: usize = 1_000_000;
 const MAX_DIRECTORY: u64 = 512 << 20;
 /// Deflate never gives more than 1032 bytes for one; with the slack of a header the declared size of an entry must stay under this.
 const RATIO: u64 = 1032;
+/// Kept files that together inflate past `FREELY` bytes and past `DENSE` times their packed size are refused, unless the limit was typed by hand. Measured on
+/// synthetic runs (raw arrays, unit m/z axis): 182 times with every intensity at zero, 30 to 70 with a few signals.
+const DENSE: u64 = 250;
+const FREELY: u64 = 4 << 30;
 /// Input given to the inflate at a time (its output is taken `OUT` bytes at a time, so a bomb is stopped within one block).
 const STEP: usize = 16 << 10;
 /// Output taken from the inflate at a time.
@@ -227,8 +231,22 @@ pub struct Plan {
     pub ignored: usize,
 }
 
-/// `max_bytes`: the most the kept files may inflate to (`err.zip.tooBig` beyond). An archive with no known file is `err.zip.noKnown` with its first names.
-pub fn plan(entries: &[Entry], max_bytes: u64) -> Result<Plan> {
+/// The most the kept files may inflate to (`err.zip.tooBig` beyond).
+#[derive(Clone, Copy, Debug)]
+pub enum Limit {
+    /// The program's own limit: an archive far denser than measurement files is refused too (`err.zip.dense`).
+    Usual(u64),
+    /// Typed by the user: the only limit.
+    Asked(u64),
+}
+
+/// True for `bytes` inflated from `packed` that no measurement file reaches.
+pub fn too_dense(packed: u64, bytes: u64) -> bool {
+    bytes > FREELY && bytes > packed.saturating_mul(DENSE)
+}
+
+/// `len`: the size of the archive, which the packed sizes cannot pass. An archive with no known file is `err.zip.noKnown` with its first names.
+pub fn plan(entries: &[Entry], len: u64, limit: Limit) -> Result<Plan> {
     let keep: Vec<usize> = (0..entries.len())
         .filter(|&i| known(&entries[i].name))
         .collect();
@@ -250,10 +268,20 @@ pub fn plan(entries: &[Entry], max_bytes: u64) -> Result<Plan> {
     let bytes = keep
         .iter()
         .fold(0u64, |a, &i| a.saturating_add(entries[i].size));
+    let (Limit::Usual(max_bytes) | Limit::Asked(max_bytes)) = limit;
     if bytes > max_bytes {
         return Err(Error::new("err.zip.tooBig")
             .with("need", bytes)
             .with("limit", max_bytes));
+    }
+    let packed = keep
+        .iter()
+        .fold(0u64, |a, &i| a.saturating_add(entries[i].csize))
+        .min(len);
+    if matches!(limit, Limit::Usual(_)) && too_dense(packed, bytes) {
+        return Err(Error::new("err.zip.dense")
+            .with("need", bytes)
+            .with("packed", packed));
     }
     Ok(Plan {
         ignored: entries.len() - keep.len(),
@@ -394,31 +422,33 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
     Ok(())
 }
 
-/// The whole job of `file unzip` and of the page: list, plan, refuse existing files without `force` (`err.pack.exists`, nothing written), then write the kept
-/// entries one by one. With `dry_run` nothing is written. Returns the entries and the plan for `run_json`.
+/// The whole job of `file unzip` and of the page: list, plan, refuse existing files without `force` (`err.pack.exists`, nothing written), ask the sink for the
+/// room, then write the kept entries one by one. With `dry_run` nothing is written. Returns the entries and the plan for `run_json`.
 pub fn unzip(
     src: &mut dyn ReadAt,
     len: u64,
     sink: &mut dyn FileSink,
-    max_bytes: u64,
+    limit: Limit,
     force: bool,
     dry_run: bool,
 ) -> Result<(Vec<Entry>, Plan)> {
     let entries = list(src, len)?;
-    let p = plan(&entries, max_bytes)?;
-    if !force {
-        let mut there = Vec::new();
-        for &i in &p.keep {
-            if sink.exists(&entries[i].name)? {
-                there.push(entries[i].name.as_str());
-            }
-        }
-        if let Some(first) = there.first() {
-            return Err(Error::new("err.pack.exists")
-                .with("path", first)
-                .with("count", there.len()));
+    let p = plan(&entries, len, limit)?;
+    // a file replaced with `force` gives its room back, so only the new ones are asked for
+    let (mut there, mut need) = (Vec::new(), 0u64);
+    for &i in &p.keep {
+        if sink.exists(&entries[i].name)? {
+            there.push(entries[i].name.as_str());
+        } else {
+            need = need.saturating_add(entries[i].size);
         }
     }
+    if let Some(first) = there.first().filter(|_| !force) {
+        return Err(Error::new("err.pack.exists")
+            .with("path", first)
+            .with("count", there.len()));
+    }
+    sink.room(need)?;
     if !dry_run {
         for &i in &p.keep {
             extract(src, len, &entries[i], &entries[i].name, sink)?;

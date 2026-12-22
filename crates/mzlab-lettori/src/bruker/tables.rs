@@ -23,6 +23,40 @@ impl Frame {
     }
 }
 
+/// The tables whose rows list the spectra: a damaged page or record of one of them is spectra that are not read (or are read without their precursor).
+const LISTS: [&str; 7] = [
+    "Frames",
+    "Precursors",
+    "PasefFrameMsMsInfo",
+    "DiaFrameMsMsInfo",
+    "DiaFrameMsMsWindows",
+    "PrmFrameMsMsInfo",
+    "FrameMsMsInfo",
+];
+
+/// The spectra lost with what was left out of the tables that list them (`Sqlite::left_out`), at least: one for each damaged page or record, or the
+/// frames missing from the sequence of `Frames` when they are more (a page holds many). 0 when none of those tables is damaged.
+pub(super) fn unlisted(left_out: &[(String, usize, usize)], frames: &[Frame]) -> usize {
+    let lost = |frames: bool| -> usize {
+        left_out
+            .iter()
+            .filter(|(t, ..)| LISTS.contains(&t.as_str()) && (t == LISTS[0]) == frames)
+            .map(|(_, pages, records)| pages + records)
+            .sum()
+    };
+    let mut gone = lost(true);
+    if gone > 0 {
+        // the frames of a run are numbered from 1 with no gaps
+        let last = frames.last().map_or(0, |f| f.id.max(0) as usize);
+        let gap = last.saturating_sub(frames.len());
+        // a last number that is itself damaged is no count
+        if gap <= gone.saturating_mul(4096) {
+            gone = gone.max(gap);
+        }
+    }
+    gone + lost(false)
+}
+
 impl Data {
     pub fn read(db: &mut Sqlite, limits: &Limits) -> Result<Data> {
         let mut d = Data::default();
@@ -36,6 +70,7 @@ impl Data {
         d.msms(db, limits)?;
         d.dia_prm(db, limits)?;
         d.properties(db, limits)?;
+        d.errors(db, limits)?;
         Ok(d)
     }
 
@@ -238,6 +273,24 @@ impl Data {
         Ok(())
     }
 
+    /// `ErrorLog`: the messages of the instrument, each at the time of the frame it names (absent when the file lacks that frame).
+    fn errors(&mut self, db: &mut Sqlite, limits: &Limits) -> Result<()> {
+        let mut out = Vec::new();
+        let frames = &self.frames;
+        let r = rows(db, limits, "ErrorLog", &["Frame", "Message"], |r| {
+            if let Some(t) = r[1].as_text() {
+                let at = r[0].i64().and_then(|id| {
+                    let k = frames.binary_search_by_key(&id, |f| f.id).ok()?;
+                    Some(frames[k].moment / 60.0)
+                });
+                out.push((at, t));
+            }
+        });
+        side(&mut self.damaged, "ErrorLog", r)?;
+        self.log = out;
+        Ok(())
+    }
+
     /// The properties of the property group of the first frame (the method settings that stay constant), with the names and units the file defines.
     fn properties(&mut self, db: &mut Sqlite, limits: &Limits) -> Result<()> {
         let mut group = None;
@@ -349,6 +402,8 @@ pub struct Data {
     pub info_frame: HashMap<i64, InfoFrame>,
     /// `(name, value, unit)` of the properties of the first frame's group.
     pub proprieta: Vec<(String, String, String)>,
+    /// `(minutes, message)` of `ErrorLog`, in the order of the table.
+    pub log: Vec<(Option<f64>, String)>,
     /// Rows of `TimsCalibration` as `(column, value)`.
     pub tims: Vec<(String, String)>,
     /// Side tables found damaged: the rows before the damage are kept.
