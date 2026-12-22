@@ -60,6 +60,15 @@ console.log(JSON.stringify([s.sid, s.spec.sid]));"""
     assert node(code) == [want, want]
 
 
+@pytest.mark.parametrize("scan,want", [("{ rt: 1, prec: 400.2, ion: 401.2 }", 401.2), ("{ rt: 1, prec: 400.2 }", 400.2)])
+def test_an_exported_spectrum_carries_the_isolated_ion(scan, want):
+    code = f"""globalThis.window = globalThis;
+require({str(WEB / 'workflow.js')!r});
+const s = WORKFLOW.extractSpecData({{ k: 0, sid: 9, _a: {{ data: [{{ f: {{ file: "a.mzML", polarity: "positive" }}, prec: null, d: {{ mz: [100], y: [5], scan: {scan} }} }}] }} }});
+console.log(JSON.stringify(s.spec.prec));"""
+    assert node(code) == want
+
+
 def test_the_export_of_a_panel_writes_every_spectrum_with_its_precursor():
     """A low-resolution file with no precursor chosen: one spectrum for each precursor, a mean of the window, one of them with no peak."""
     code = f"""globalThis.window = globalThis; globalThis.I18N = {{ t: k => k }}; let seen = null;

@@ -311,7 +311,8 @@ const WORKFLOW = (() => {
     const row = d.sid != null ? d.sid : (p.sid != null ? p.sid : (p.si != null ? p.si : 0));      // the row of the scan table, from 0
     const sc = d.scan || {};          // a DDA panel keeps the scan record (precursor, RT, activation) in d.scan
     const rt = d.rt != null ? d.rt : sc.rt != null ? sc.rt : (p.r0 != null ? (p.r0 + (p.r1 ?? p.r0)) / 2 : 0.0);
-    const prec = d.prec != null ? d.prec : sc.prec != null ? sc.prec : item.prec != null && item.prec !== "" ? +item.prec : (p.prec != null && p.prec !== "" ? +p.prec : null);      // a low-resolution file: the precursor the panel asked for
+    // `ion`: the isolated ion, when the selected ion of the file is a wrong guess (as `mzlab-cli spectrum export`); a low-resolution file: the precursor the panel asked for
+    const asked = [item.prec, p.prec].find(x => x != null && x !== ""), prec = d.ion ?? sc.ion ?? d.prec ?? sc.prec ?? (asked == null ? null : +asked);
     const pol = f && f.polarity === "negative" ? -1 : 1;
     const D = typeof DDA !== "undefined" ? DDA.ready(f && f.k != null ? f.k : p.k) : null, charge = (D && D.z && D.z[D.idx.get(row)]) || 1;      // the charge the file states for the precursor
     const sid = d.scans > 1 ? `AVG${d.scans}` : sc.no ?? d.no ?? (D && D.no && D.no[D.idx.get(row)]) ?? row + 1;      // the scan number of the file, as `mzlab-cli spectrum export` writes it; the mean of N scans is AVGN, never a scan
