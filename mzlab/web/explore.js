@@ -236,7 +236,18 @@ function nbSave(now = false) {
     // not read yet (a save would erase the stored notebook), or nothing changed: no request (fewer aborted saves on reload)
     if (window.QQ_RESETTING || gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
     let remote = nbRemote;
-    if (!now) { await nbFlight; try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) remote = j; } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
+    if (!now) {
+      await nbFlight;
+      try {
+        const r = await fetch("api/notebook"), j = await r.json();
+        if (r.ok && !j?.error) {
+          const fresh = nbClean(j);
+          await NBP.legacySlots(fresh);
+          remote = fresh;
+        }
+      } catch (_) { /* keep the last copy read */ }
+      if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return;
+    }
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
     nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
     return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
@@ -273,7 +284,11 @@ async function nbLoad() {
 async function nbSync(again = false) {
   if (!nbEverLoaded || nbUnread && !again) return;
   const post = nbPost; await nbFlight;
-  const r = await nbRead(); if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false;      // null = offline engine: nothing to refresh
+  // A refresh can replace the migrated snapshot before a drawing-only edit. Derive
+  // slots from the stored revision before nbMerge advances its timestamp.
+  const r = await nbRead();
+  if (r) await NBP.legacySlots(r);
+  if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false;      // null = offline engine: nothing to refresh
   for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
   if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
   const m = await import("./nb-tabs.js"); if (nbHeld || post !== nbPost || m.work(r) === m.work(nbBase)) return;
