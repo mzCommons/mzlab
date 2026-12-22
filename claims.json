@@ -183,6 +183,17 @@
     ],
     "seen": 1797922624
   },
+  "FLOW-BATCH-TP-JS": {
+    "branch": "claude/flow-batch-tp-js",
+    "created": 1797932435,
+    "expires": 1797946835,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flowplan-wasm.js"
+    ],
+    "seen": 1797932435
+  },
   "FLOW-RPT-02": {
     "branch": "codex/report-quality",
     "checkout": "309272b31c934607a03e0f2f807426b4",
