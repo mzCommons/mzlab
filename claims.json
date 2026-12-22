@@ -230,20 +230,6 @@
     ],
     "seen": 1797967196
   },
-  "KINETICS-WIDE-TABLE": {
-    "branch": "claude/kinetics-wide-table",
-    "checkout": "927594dd63a040168f8b6c7b90f91529",
-    "created": 1797966602,
-    "expires": 1797977402,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/kinetics.rs",
-      "crates/mzlab-ops/src/run/table/kinetics.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_read.rs"
-    ],
-    "seen": 1797966602
-  },
   "LIB-CHARGE-TIE": {
     "branch": "codex/lib-charge-tie",
     "checkout": "8b3120cde0a046b3b4b1b847e73e52ed",
