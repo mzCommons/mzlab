@@ -33,9 +33,9 @@ const CartPuntDesk = (() => {
   }
   // a folder dataset (a .D, a Waters .raw): the stubs of every file under it, with their path from the pointed folder, as a dropped folder gives them
   async function filesOf(x) {
-    const list = await T().invoke("data_register_folder", { path: x.path }), bad = list.find(f => f.err);
+    const list = await T().invoke("data_register_folder", { path: x.path }), bad = list.find((/** @type {any} */ f) => f.err);
     if (bad) throw new Error(I18N.err(JSON.parse(bad.err)).message);
-    return list.map(f => { const g = window.MZLAB_TOFILE(f); return CartCarica.setDir(g, (x.dir || "") + CartCarica.dir(g)); });
+    return list.map((/** @type {any} */ f) => { const g = /** @type {any} */ (window).MZLAB_TOFILE(f); return CartCarica.setDir(g, (x.dir || "") + CartCarica.dir(g)); });
   }
   return { available, start, rescan, choose, forget, fileOf, filesOf };
 })();
