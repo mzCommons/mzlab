@@ -3,7 +3,7 @@ which adds the MS² search button to the bar, leaves Files free too. The plots a
 A box open over a panel comes back inside the narrower page.
 In Drawing the cards open in view on an upright tablet, and a structure stays whole and centred when the tablet turns. A control is free when three points of its width answer to a tap.
 Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
-# covers: mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/tabs.js, mzlab/web/disegno-pannelli.js, mzlab/web/disegno-tablet.js, mzlab/web/app-panels.css
+# covers: mzlab/web/touch.js, mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/tabs.js, mzlab/web/disegno-pannelli.js, mzlab/web/disegno-tablet.js, mzlab/web/app-panels.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -53,6 +53,11 @@ try:
             pg.evaluate("(p => { p.h = 260; apply(p); relayout(); fitHost(); })(tabPanels()[0])"); hold(pg, 300); mine = pg.evaluate(H)
             pg.set_viewport_size({"width": 820, "height": 1180}); hold(pg, 900)
             assert pg.evaluate(turned, mine), ("a height set by hand changed", mine, pg.evaluate(H))
+            hold(pg, 700); pg.reload(); ready(pg); wait_for_js(pg, f"tabPanels().length === {len(mine)}", 60000); hold(pg, 1500)      # the saved session comes back
+            assert pg.evaluate(turned, mine), ("the saved heights are not back", mine, pg.evaluate(H))
+            for size in ((1180, 820), (820, 1180)):
+                pg.set_viewport_size({"width": size[0], "height": size[1]}); hold(pg, 900)
+                assert pg.evaluate(turned, mine), ("a height of a saved session changed", size, mine, pg.evaluate(H))
             pg.context.close()
         step("turning the tablet gives the plots the heights of the new position, not those set by hand", heights)
         def popup():
@@ -119,6 +124,16 @@ try:
             pg.set_viewport_size({"width": 820, "height": 1180}); c = rest(pg); assert c["zoom"] == 2, ("the zoom the person chose stays", c)
             middle(c, "enlarged"); pg.context.close()
         step("turning the tablet in Drawing keeps the structure whole and centred, and the zoom the person chose", whole)
+        def tap():
+            """a tap on an atom near the edge of an enlarged drawing: the editor scrolls there while the mouse is down, so a lost release never ends"""
+            pg = draw(1180, 820, "Cc1ccccc1O"); at = """() => { const f = document.querySelector('#kframe'), e = f.contentWindow.ketcher.editor, r = e.render, q = e.struct().atoms.get(0).pp, s = r.options.microModeScale, m = r.paper.canvas.getScreenCTM(), b = f.getBoundingClientRect();
+              return { x: b.left + m.e + m.a * q.x * s, y: b.top + m.f + m.d * q.y * s, top: r.viewBox.minY, picked: e.selection()?.atoms || [] }; }"""
+            pg.evaluate("(() => { const e = document.querySelector('#kframe').contentWindow.ketcher.editor; e.zoom(4); e.centerStruct(); e.tool('select'); e.render.setViewBox(v => ({ ...v, minY: v.minY + 25 })); })()"); rest(pg)
+            a = pg.evaluate(at); pg.touchscreen.tap(a["x"], a["y"]); hold(pg, 400); b = pg.evaluate(at); hold(pg, 600); c = pg.evaluate(at)
+            assert b["picked"] == [0], ("the tap picks the atom", b)
+            assert b["top"] == c["top"] and abs(b["top"] - a["top"]) < 20, ("the drawing runs away", a, b, c)
+            pg.context.close()
+        step("a tap near the edge of an enlarged drawing does not make it run away", tap)
         step("no page error", lambda: r.errs and (_ for _ in ()).throw(AssertionError(r.errs[:3])))
     r.close()
 except Exception as e:
