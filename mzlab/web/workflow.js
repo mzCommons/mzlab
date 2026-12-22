@@ -292,10 +292,11 @@ const WORKFLOW = (() => {
   }
   function say(m) { if (typeof nearMsg === "function") nearMsg(m); else if (typeof info === "function") info(m); }
 
-  // ---------------------------------------------------------------- Spectrum panel export (single MS2)
-  function extractSpecData(p) {
-    if (!p || !p._a || !p._a.data || !p._a.data.length) return null;
-    const item = p._a.data[0];
+  // ---------------------------------------------------------------- Spectrum panel export (MS2)
+  /** the spectrum `n` of those drawn in the panel */
+  function extractSpecData(p, n = 0) {
+    if (!p || !p._a || !p._a.data || !p._a.data[n]) return null;
+    const item = p._a.data[n];
     const d = item.d;
     if (!d || !d.mz) return null;
     const f = item.f || (typeof E !== "undefined" && E.files ? E.files[p.k] : null);
@@ -303,17 +304,18 @@ const WORKFLOW = (() => {
     const isHr = f && typeof HR !== "undefined" ? HR.isHr(f, 2) : false;
     const isLr = !isHr;
 
-    const peaks = [];
+    const peaks = [], y = d.y0 || d.y;      // y0: the intensities of the file, when the axis of the panel is in % of the base peak
     for (let i = 0; i < d.mz.length; i++) {
-      if (d.y[i] > 0) peaks.push([d.mz[i], d.y[i]]);
+      if (y[i] > 0) peaks.push([d.mz[i], y[i]]);
     }
     const row = d.sid != null ? d.sid : (p.sid != null ? p.sid : (p.si != null ? p.si : 0));      // the row of the scan table, from 0
     const sc = d.scan || {};          // a DDA panel keeps the scan record (precursor, RT, activation) in d.scan
     const rt = d.rt != null ? d.rt : sc.rt != null ? sc.rt : (p.r0 != null ? (p.r0 + (p.r1 ?? p.r0)) / 2 : 0.0);
-    const prec = d.prec != null ? d.prec : sc.prec != null ? sc.prec : (p.prec != null ? p.prec : null);
+    // `ion`: the isolated ion, when the selected ion of the file is a wrong guess (as `mzlab-cli spectrum export`); a low-resolution file: the precursor the panel asked for
+    const asked = [item.prec, p.prec].find(x => x != null && x !== ""), prec = d.ion ?? sc.ion ?? d.prec ?? sc.prec ?? (asked == null ? null : +asked);
     const pol = f && f.polarity === "negative" ? -1 : 1;
-    const D = typeof DDA !== "undefined" ? DDA.ready(p.k) : null, charge = (D && D.z && D.z[D.idx.get(row)]) || 1;      // the charge the file states for the precursor
-    const sid = sc.no ?? d.no ?? (D && D.no && D.no[D.idx.get(row)]) ?? row + 1;      // the scan number of the file, as `mzlab-cli spectrum export` writes it
+    const D = typeof DDA !== "undefined" ? DDA.ready(f && f.k != null ? f.k : p.k) : null, charge = (D && D.z && D.z[D.idx.get(row)]) || 1;      // the charge the file states for the precursor
+    const sid = d.scans > 1 ? `AVG${d.scans}` : sc.no ?? d.no ?? (D && D.no && D.no[D.idx.get(row)]) ?? row + 1;      // the scan number of the file, as `mzlab-cli spectrum export` writes it; the mean of N scans is AVGN, never a scan
 
     return {
       spec: { sid, rt, prec, charge, polarity: pol, file: fn, peaks },
@@ -323,27 +325,23 @@ const WORKFLOW = (() => {
     };
   }
 
-  async function exportSpectrumMgf(p) {
-    const data = extractSpecData(p);
-    if (!data) return;
-    const d = await engineExport("mgf", { lr: data.isLr }, [data.spec]);
-    for (const w of d.warnings) say(I18N.t(w.key, w.params));
-    const text = d.text;
-    const safeName = (data.fn || "spettro").replace(/[^\w.-]+/g, "_");
-    dl(`${safeName}_scan_${data.sid}.mgf`, text, "text/plain");
-    logOp("export_mgf_spectrum", { file: data.fn, sid: data.sid });
+  /** Writes the spectra drawn in the panel (one for each precursor of a low-resolution file, one for each file of an overlay) as one file: a block each, those without peaks left out. */
+  async function exportSpectra(p, format) {
+    const all = ((p && p._a && p._a.data) || []).map((_, i) => extractSpecData(p, i)).filter(Boolean), drawn = all.filter(x => x.spec.peaks.length), out = drawn.length ? drawn : all.slice(0, 1);
+    if (!out.length) return;
+    const texts = [];
+    for (const lr of [true, false]) {          // low and high resolution are written with different fields
+      const part = out.filter(x => x.isLr === lr); if (!part.length) continue;
+      const d = await engineExport(format, { lr }, part.map(x => x.spec));
+      for (const w of d.warnings) say(I18N.t(w.key, w.params));
+      texts.push(d.text);
+    }
+    const safeName = (out[0].fn || "spettro").replace(/[^\w.-]+/g, "_");
+    dl(`${safeName}_${out.length > 1 ? `${out.length}_spectra` : `scan_${out[0].sid}`}.${format}`, texts.join("\n"), "text/plain");
+    logOp(`export_${format}_spectrum`, { file: out[0].fn, sid: out[0].sid, n: out.length });
   }
-
-  async function exportSpectrumMsp(p) {
-    const data = extractSpecData(p);
-    if (!data) return;
-    const d = await engineExport("msp", { lr: data.isLr }, [data.spec]);
-    for (const w of d.warnings) say(I18N.t(w.key, w.params));
-    const text = d.text;
-    const safeName = (data.fn || "spettro").replace(/[^\w.-]+/g, "_");
-    dl(`${safeName}_scan_${data.sid}.msp`, text, "text/plain");
-    logOp("export_msp_spectrum", { file: data.fn, sid: data.sid });
-  }
+  const exportSpectrumMgf = p => exportSpectra(p, "mgf");
+  const exportSpectrumMsp = p => exportSpectra(p, "msp");
 
   function exportQueriesMgf(queries, f) {
     if (!queries || !queries.length) return;

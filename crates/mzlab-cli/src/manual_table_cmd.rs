@@ -21,6 +21,7 @@ mod meta;
 mod one;
 #[path = "manual_table_rtref.rs"]
 mod rt;
+use crate::sample_label::wiff_names::{wiff_labels, wiff_name};
 use crate::{error_text::params_path, Outcome};
 use ions_cmd::IonAsk;
 use one::csv_to_json;
@@ -235,53 +236,6 @@ fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
 }
 
-/// Whether `given` is the reader's name of a lone sample without a DATA name: «<file> #<number>» (`wiff::nomi`), the extension as the file has it.
-fn lone_placeholder(stem: &str, given: &str) -> bool {
-    given
-        .strip_prefix(stem)
-        .and_then(|r| {
-            r.get(..5)
-                .filter(|e| e.eq_ignore_ascii_case(".wiff"))
-                .and(r.get(5..))
-        })
-        .and_then(|r| r.strip_prefix(" #"))
-        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-}
-
-/// The name of the mzML the site makes for a sample (named `given` by the reader) of the `.wiff` `stem`: `conversione.js::wiffName` with `freeMzml`.
-fn wiff_name(stem: &str, given: &str, taken: &[String]) -> String {
-    let named = !lone_placeholder(stem, given);
-    let clean: String = if named {
-        given
-            .trim()
-            .chars()
-            .map(|c| if "/\\:*?\"<>|".contains(c) { '_' } else { c })
-            .take(120)
-            .collect()
-    } else {
-        String::new()
-    };
-    let base = if clean.is_empty() {
-        stem.to_string()
-    } else {
-        clean
-    };
-    let free = |n: &str| !taken.iter().any(|t| t.eq_ignore_ascii_case(n));
-    if free(&format!("{base}.mzML")) {
-        return format!("{base}.mzML");
-    }
-    (1..)
-        .map(|i| {
-            if i == 1 {
-                format!("{base}.wiff.mzML")
-            } else {
-                format!("{base}_{i}.wiff.mzML")
-            }
-        })
-        .find(|n| free(n))
-        .unwrap_or_default()
-}
-
 /// One sample read from a file: its name, its `/api/mrm` transitions and, when the ion scale was asked, the `method/1` of the sample.
 type Read = (String, String, Option<ions_cmd::Read>);
 
@@ -292,6 +246,7 @@ fn samples_of(
     taken: &mut Vec<String>,
     warn: &mut String,
     ions: Option<&IonAsk>,
+    labels: &[String],
 ) -> Result<Vec<Read>> {
     let name = p
         .file_name()
@@ -321,7 +276,7 @@ fn samples_of(
         let mut m = Mzml::new(shell, size);
         let chroms = m.chromatograms(0)?;
         let n = if wiff {
-            wiff_name(&stem, given, taken)
+            wiff_name(&stem, given, labels.get(c).map(String::as_str), taken)
         } else {
             format!("{stem}.mzML")
         };
@@ -354,8 +309,9 @@ fn files_json_timed(
     let mut o = Out::default();
     o.raw("[");
     let mut first = true;
-    for p in files {
-        for (name, tr, read) in samples_of(p, &mut taken, warn, ions)? {
+    let labels = wiff_labels(files);
+    for (p, labels) in files.iter().zip(&labels) {
+        for (name, tr, read) in samples_of(p, &mut taken, warn, ions, labels)? {
             if let (Some(a), Some(r)) = (ions, &read) {
                 scales.push(ions_cmd::of_file(a, r, &name));
             }

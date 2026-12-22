@@ -166,8 +166,7 @@ impl<R: ReadAt> Routes<R> {
             // the peaks come in order of m/z, so the cells of `floor(mz / bin)` come in order too
             let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
             let (mut cm, mut cy) = (vec![], vec![]);
-            let total = self.idx.sections[si].n_peaks;
-            self.idx.each_peak(si, 0, total, |pos, m, v| {
+            self.window_peaks(si, &ok, n, |pos, m, v| {
                 if !ok[pos] {
                     return;
                 }

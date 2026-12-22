@@ -90,6 +90,14 @@ try:
             f = pg.evaluate("(()=>{const f=E.files.find(f=>f.file==='S_t30.mzML');return [f.type,f.time]})()")
             assert f == ["blank", 120], f
             assert pg.evaluate("SAMPLES.importTsv('filename\\tsample_type\\nnofile.mzML\\tblank\\n').unknown.length") == 1
+            # a table with some of the columns leaves the other fields alone; an empty cell empties its own
+            part = pg.evaluate("""() => { const f = E.files.find(f => f.file === 'S_t60.mzML'), v = () => [f.time, f.conc ?? null, f.cunit ?? null, f.rep ?? null], keep = v();
+              SAMPLES.apply([{ file: f.file, conc: 4, cunit: 'mg/L', rep: 'R9' }]); const a = v();
+              SAMPLES.importTsv('filename\\tsample_type\\nS_t60.mzML\\tsample\\n'); const b = v();
+              SAMPLES.importTsv('filename\\tconcentration\\treplicate\\nS_t60.mzML\\t\\tR9\\n'); const c = v();
+              SAMPLES.apply([{ file: f.file, conc: keep[1], cunit: keep[2], rep: keep[3] }]); return [a, b, c, keep, v()]; }""")
+            assert part[0] == part[1] and part[1][1:] == [4, "mg/L", "R9"] and part[1][0] is not None, part
+            assert part[2] == [part[1][0], None, None, "R9"] and part[3] == part[4], part
         step("TSV export in the mzmine columns; import converts the unit and reports unknown files", tsv)
         def gradient():
             pg.evaluate("SAMPLES.apply([{file:'S_t30.mzML',type:'sample',time:30}])"); ready(pg)

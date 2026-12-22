@@ -8,11 +8,12 @@ const MAPCURSORE = (() => {
   /** @param {any} g @param {any} ecss @param {any} s @param {string} key @param {number} [w] @param {boolean} [dash] */
   const line = (g, ecss, s, key, w = 1, dash = true) => { g.strokeStyle = ecss("--muted"); g.lineWidth = w; g.globalAlpha = 1; g.setLineDash(dash ? [4, 3] : []); (s.cm || (s.cm = {}))[key] = { w, c: g.strokeStyle }; };
   /** The two decorative elements, in the grid of the map: absolute, pointer-events none (app.css), hidden until the cursor is over the map.
-   * @param {HTMLElement} grid @returns {{ chip: HTMLElement, live: HTMLElement }} */
+   * @param {HTMLElement} grid @returns {{ chip: HTMLElement, live: HTMLElement, said: HTMLElement }} */
   const dom = grid => {
     const chip = document.createElement("div"); chip.className = "mzchip"; chip.hidden = true; chip.setAttribute("aria-hidden", "true"); grid.appendChild(chip);
     const live = document.createElement("div"); live.className = "mzlive"; live.hidden = true; live.setAttribute("aria-hidden", "true"); live.innerHTML = '<i class="mzlive-l"></i><i class="mzlive-d"></i>'; grid.appendChild(live);
-    return { chip, live };
+    const said = document.createElement("div"); said.className = "sr-only"; said.setAttribute("role", "status"); grid.appendChild(said);      // where the keys moved the sight
+    return { chip, live, said };
   };
 
   /** The label of the peak under the cursor: beyond the bar tip when it fits, else above the bar, inside the panel; returns its box.
