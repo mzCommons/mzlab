@@ -140,6 +140,8 @@ export function mountCutLine(o) {
   const clearMarks = () => { pending.clear(); hits.textContent = ""; marked(0); };
   /** @type {{ x: number, y: number } | null} */ let from = null;
   const d = o.frame.contentDocument, tool = d?.querySelector('[data-tp="bond-cuts"]');
+  const palette = d?.querySelector('[data-palette="draw.cut.heading"]');
+  const group = palette?.closest(".tpb-g");
   const fit = () => {
     if (layer.hidden) return;
     const f = o.frame.getBoundingClientRect(), hb = host.getBoundingClientRect();
@@ -160,8 +162,15 @@ export function mountCutLine(o) {
   const local = (/** @type {PointerEvent} */ e) => { const f = layer.getBoundingClientRect(); return { x: e.clientX - f.left, y: e.clientY - f.top }; };
   const toggle = () => set(layer.hidden);
   o.button.addEventListener("click", toggle);
-  tool?.addEventListener("click", toggle);
-  d?.addEventListener("click", e => { if (!layer.hidden && (!tool || !e.composedPath().includes(tool))) set(false); }, true);
+  if (!palette) tool?.addEventListener("click", toggle);
+  d?.addEventListener("click", e => {
+    // The palette button forwards its click to the same tool. Do not clear
+    // marks or switch off in capture before that command has run.
+    if (layer.hidden) return;
+    const path = e.composedPath();
+    if ((tool && path.includes(tool)) || (group && path.includes(group))) return;
+    set(false);
+  }, true);
   layer.addEventListener("pointerdown", e => { from = local(e); layer.setPointerCapture(e.pointerId); ["x1", "x2"].forEach(k => line.setAttribute(k, String(from && from.x))); ["y1", "y2"].forEach(k => line.setAttribute(k, String(from && from.y))); line.setAttribute("visibility", "visible"); e.preventDefault(); });
   layer.addEventListener("pointermove", e => { if (!from) return; const p = local(e); line.setAttribute("x2", String(p.x)); line.setAttribute("y2", String(p.y)); if (from) preview(from, p); });
   layer.addEventListener("pointerup", e => {

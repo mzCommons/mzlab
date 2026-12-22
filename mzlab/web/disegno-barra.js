@@ -6,6 +6,8 @@
 // mzLab, not of Ketcher (the radical mark): `mountBar` gets what it does and whether it is on from the page (`own`).
 // Self-check: a group whose real buttons are not all found is left as Ketcher draws it; if the bar is removed from the page the native toolbars come back.
 
+import { mountPalette } from "./disegno-tavolozza.js";
+
 /** @typedef {{ id: string, tip: string, icon?: string }} Item */
 /** @typedef {Record<string, { run: () => void, on: () => boolean }>} Own */
 /** @typedef {{ id: string, tool: string | null, tip: string, cols: number, items: Item[], hide: string[] }} Group */
@@ -134,6 +136,13 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     box.append(btn, menu); bar.appendChild(box); views.push(v);
   }
   bar.append(cutButton(d, t, closeAll));   // icon only, under the brackets button; its look follows aria-pressed (tp-sel), set by mountCutLine
+  const unmountPalette = mountPalette(bar, document, () => {
+    const list = document.getElementById("mech-list");
+    if (!list) return;
+    document.dispatchEvent(new CustomEvent("mzlab-card-open", {detail:list.closest(".card")}));
+    list.tabIndex = -1;
+    list.focus();
+  });
   if (onMore) bar.append(moreButton(d, t, closeAll, onMore));
   d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
 
@@ -152,7 +161,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     }
   }
   const obs = new MutationObserver(sync), gone = new MutationObserver(() => { if (!bar.isConnected) destroy(); });
-  function destroy() { obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
+  function destroy() { unmountPalette(); obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
 
   d.head.appendChild(style); root.appendChild(bar);
   const app = d.querySelector('[class*="App-module_app"]') || d.body;

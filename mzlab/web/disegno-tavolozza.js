@@ -67,17 +67,21 @@ function activate(owner, key, arrows) {
 /** @param {HTMLElement} bar @param {Document} owner @param {()=>void} arrows */
 export function mountPalette(bar, owner, arrows) {
   const doc = bar.ownerDocument;
-  const controller = new AbortController(), options = { signal: controller.signal };
+  const controller = new (doc.defaultView || window).AbortController(), options = { signal: controller.signal };
   let close = () => {};
   const legacy = /** @type {HTMLElement|null} */ (bar.querySelector('[data-tp="bond-cuts"]'));
   const display = legacy?.style.display;
-  if (legacy) legacy.style.display = "none";
+  if (legacy) { legacy.style.display = "none"; delete legacy.dataset.tp; }
   const groups = Object.entries(tools).map(([label, choices]) => {
     const box = doc.createElement("div");
     box.className = "tpb-g";
     const button = doc.createElement("button"), menu = doc.createElement("div");
     button.type = "button";
+    button.dataset.tp = label === "draw.cut.heading" ? "bond-cuts" : label;
+    if (label === "draw.cut.heading") button.setAttribute("aria-pressed", "false");
+    button.dataset.palette = label;
     button.setAttribute("aria-haspopup", "menu");
+    button.setAttribute("aria-controls", menu.id = "tp-" + label.replaceAll(".", "-"));
     button.setAttribute("aria-expanded", "false");
     menu.setAttribute("role", "menu");
     menu.setAttribute("aria-label", I18N.t(label));
@@ -117,7 +121,7 @@ export function mountPalette(bar, owner, arrows) {
   return () => {
     controller.abort();
     for (const box of groups) box.remove();
-    if (legacy) legacy.style.display = display || "";
+    if (legacy) { legacy.dataset.tp = "bond-cuts"; legacy.style.display = display || ""; }
   };
 }
 
