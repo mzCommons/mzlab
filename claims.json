@@ -77,25 +77,6 @@
     ],
     "seen": 1797966518
   },
-  "COPY-NO-HASH-WAIT": {
-    "branch": "claude/copy-no-hash-wait-179796871824422",
-    "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
-    "created": 1797968739,
-    "expires": 1797983139,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/measurements-speed-site.md",
-      "docs/agenti/native-reading.md",
-      "docs/agenti/optimizations-tried.md",
-      "mzlab/web/impronta.js",
-      "mzlab/web/rust-nativo.js",
-      "mzlab/web/rust-worker.js",
-      "tests/hash_beside_node.mjs",
-      "tests/test_carica_worker.py"
-    ],
-    "seen": 1797968739
-  },
   "DIA-LIB-PRECURSOR": {
     "branch": "codex/dia-lib-precursor",
     "checkout": "6c7dfabcdd8742f981659e4bea08fafb",
