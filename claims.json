@@ -167,6 +167,7 @@
   },
   "FLOW-NAMES-CASE": {
     "branch": "claude/flow-names-case",
+    "checkout": "e492b32996354781815f68fa236b9d6d",
     "created": 1797899686,
     "expires": 1797921286,
     "lease": 21600,
