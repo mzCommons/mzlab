@@ -136,6 +136,25 @@
     ],
     "seen": 1797909103
   },
+  "FLOW-BATCH-BROWSERS": {
+    "branch": "claude/flow-batch-browsers-6306",
+    "created": 1797910722,
+    "expires": 1797925122,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "TP_Mine/files/tpmine-worker.js",
+      "docs/agenti/compat-safari.md",
+      "flow/lazy/flow-web-batch.js",
+      "flow/lazy/worker-flow-web.js",
+      "mzlab/web/idx-worker.js",
+      "tests/test_flow_run_lock_parity.py",
+      "tests_e2e/e2e_flow_web_batch.py",
+      "tests_e2e/e2e_opfs_promote.py"
+    ],
+    "seen": 1797910722
+  },
   "FLOW-BUTTON": {
     "branch": "codex/flow-button",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
