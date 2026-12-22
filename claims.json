@@ -545,18 +545,5 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
-  },
-  "TABLET-HEADER-COVERED": {
-    "branch": "claude/tablet-header-rotate",
-    "checkout": "6faf1d170618463dad0f4b9e61d8b92b",
-    "created": 1797906263,
-    "expires": 1797935063,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/barra.js",
-      "tests_e2e/e2e_tablet_turn.py"
-    ],
-    "seen": 1797906263
   }
 }
