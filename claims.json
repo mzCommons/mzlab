@@ -265,6 +265,7 @@
   },
   "GUIDE-TEXT-RESIDUE": {
     "branch": "claude/cli-help-us",
+    "checkout": "3b8012f41bc84d3e9d3a3c1cac103750",
     "created": 1797899103,
     "expires": 1797920703,
     "lease": 21600,
