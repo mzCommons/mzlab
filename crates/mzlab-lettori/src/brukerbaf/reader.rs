@@ -72,6 +72,15 @@ fn content(mut m: Member, limits: &Limits) -> Result<(String, Vec<u8>)> {
     Ok((m.name, b))
 }
 
+/// Whether the folder has a `Calibrator.ami`, and the file when it is whole: of a copy cut short nothing is applied, as the calibrations at its end are missing.
+fn recalibration(fs: &mut FileSet, limits: &Limits) -> Result<(bool, Option<(String, Vec<u8>)>)> {
+    let ami = take(fs, "Calibrator.ami");
+    let given = ami.is_some();
+    let ami = ami.filter(|m| m.dim <= MAX_AMI);
+    let ami = ami.map(|m| content(m, limits)).transpose()?;
+    Ok((given, ami.filter(|(_, b)| calib::whole(b))))
+}
+
 /// The `.d` folder of a member (`\` in a folder picked on Windows).
 fn folder(name: &str) -> &str {
     name.rsplit_once(['/', '\\']).map_or(name, |x| x.0)
@@ -90,6 +99,8 @@ struct BafReader {
     samples: Vec<Sample>,
     /// Spectra the file declares and that cannot be read, and why.
     missing: usize,
+    /// `Calibrator.ami` is there and cannot be used: the m/z are those of the acquisition.
+    not_recalibrated: bool,
     cause: &'static str,
     sha1: Option<Option<String>>,
 }
@@ -97,7 +108,7 @@ struct BafReader {
 impl BafReader {
     fn open(mut fs: FileSet, limits: &Limits) -> Result<BafReader> {
         let baf = take(&mut fs, "analysis.baf").ok_or_else(|| fs.not_accepted())?;
-        let ami = take(&mut fs, "Calibrator.ami").filter(|m| m.dim <= MAX_AMI);
+        let (given, ami) = recalibration(&mut fs, limits)?;
         let mut src = Source::new(baf.data, baf.dim);
         let first = src.record(0, rec::POINTERS, limits)?;
         let (summary_at, trailer_at) = rec::pointers(&first);
@@ -134,7 +145,6 @@ impl BafReader {
             .len()
             .saturating_sub(list.len())
             .max(damaged + usize::from(cut));
-        let ami = ami.map(|m| content(m, limits)).transpose()?;
         let last = list
             .iter()
             .fold(sums.len(), |n, (_, r, _)| n.max(r.id as usize));
@@ -146,6 +156,7 @@ impl BafReader {
             last,
         );
         let ft = first.0.is_some_and(|c| c.is_ft());
+        let not_recalibrated = given && !ft && !masses.recalibrated();
         let header = BafHeader::new(
             &acquisition,
             &segments,
@@ -173,6 +184,7 @@ impl BafReader {
             rows,
             index,
             missing,
+            not_recalibrated,
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
             sha1: None,
         })
@@ -258,7 +270,8 @@ impl Reader for BafReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.rows.len();
-        Ok(Losses::of(n + self.missing, n, self.cause))
+        Ok(Losses::of(n + self.missing, n, self.cause)
+            .with_lost_recalibration(self.not_recalibrated))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {

@@ -247,6 +247,11 @@ impl Masses {
     }
 }
 
+/// Whether the bytes of `Calibrator.ami` are all there: its header (12 bytes) ends with the length of what follows.
+pub fn whole(ami: &[u8]) -> bool {
+    u32_at(ami, 8).is_some_and(|n| n as usize == ami.len() - 12)
+}
+
 /// The calibrations of `Calibrator.ami` for spectra calibrated like `first`, with where they start: the same kind, delay and step.
 fn stored(ami: &[u8], first: &Tof) -> Vec<(usize, Tof)> {
     let mut out = Vec::new();

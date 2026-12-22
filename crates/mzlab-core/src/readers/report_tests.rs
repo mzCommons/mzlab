@@ -116,3 +116,27 @@ fn scans_with_a_damaged_header_are_read_but_the_read_is_partial_and_says_so() {
     // none damaged changes nothing
     assert_eq!(Losses::complete(5).with_headers(0), Losses::complete(5));
 }
+
+/// A recalibration that cannot be used is a part of its own: every spectrum is read, and the m/z are said to be of the acquisition.
+#[test]
+fn a_recalibration_not_used_is_an_assumed_calibration() {
+    let l = Losses::complete(8).with_lost_recalibration(true);
+    let r = build(&l, &[], None);
+    assert_eq!(r.get("complete").unwrap().bool(), Some(false));
+    let parts = r.get("parts").unwrap().arr();
+    let said = |k: &str| parts[1].get(k).unwrap().str().unwrap().to_string();
+    assert_eq!(parts.len(), 2);
+    assert_eq!(
+        (said("part"), said("state"), said("key")),
+        (
+            "m/z calibration".into(),
+            "assumed".into(),
+            "warn.bruker.recalibration".into()
+        )
+    );
+    let line = l.report(std::path::Path::new("a.d")).unwrap();
+    assert_eq!(
+        line,
+        "warn.bruker.recalibration: a.d: 8 of 8 spectra read, m/z of the acquisition calibration"
+    );
+}
