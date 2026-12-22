@@ -1,6 +1,7 @@
 {
   "APP-INSTALL-OFFLINE": {
     "branch": "claude/windows-offline-installer",
+    "checkout": "0971d4a6e2514ebe85386ef06a5ece49",
     "created": 1797904208,
     "expires": 1797918608,
     "lease": 14400,
