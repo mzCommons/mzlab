@@ -324,29 +324,6 @@
     ],
     "seen": 1797881597
   },
-  "SPECTRUM-SCAN-ALONE": {
-    "branch": "claude/project-thread-xxmxff",
-    "checkout": "923ca42fff6f4f00a628488dee748257",
-    "created": 1797902319,
-    "expires": 1797931119,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_compare.rs",
-      "crates/mzlab-cli/src/spectrum_export.rs",
-      "crates/mzlab-cli/src/spectrum_pick.rs",
-      "crates/mzlab-cli/src/spectrum_pick_tests.rs",
-      "crates/mzlab-core/src/msnroute.rs",
-      "crates/mzlab-core/src/profspec.rs",
-      "crates/mzlab-core/src/specdiff.rs",
-      "crates/mzlab-core/src/spectrum.rs",
-      "crates/mzlab-core/tests/profile_sparse.rs",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1797902319
-  },
   "UI-DIALOG-JUMP": {
     "branch": "claude/ui-dialog-jump",
     "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
