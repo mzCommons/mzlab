@@ -28,33 +28,5 @@
       "crates/mzlab-lib/tests/matchres_flags.rs"
     ],
     "seen": 1797951889
-  },
-  "UV-PEAKS-GRADIENT": {
-    "branch": "claude/project-thread-wc93ur",
-    "checkout": "fa2b4dc6b9cf4c0898b1320aec4db3d4",
-    "created": 1797952890,
-    "expires": 1797963690,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/time_token.rs",
-      "crates/mzlab-core/src/wiff/dad_peaks.rs",
-      "crates/mzlab-core/src/wiff/dad_peaks_tests.rs",
-      "crates/mzlab-core/src/wiff/dad_uv.rs",
-      "crates/mzlab-core/src/wiff/dad_uv_tests.rs",
-      "crates/mzlab-core/tests/samples_time.rs",
-      "crates/mzlab-feat/src/align.rs",
-      "crates/mzlab-feat/src/union.rs",
-      "crates/mzlab-feat/src/uv_bands.rs",
-      "crates/mzlab-feat/src/uv_bands_tests.rs",
-      "crates/mzlab-feat/tests/align_start.rs",
-      "docs/agenti/mzfeat-broad.md",
-      "mzlab/web/banco.js",
-      "mzlab/web/pbar.js",
-      "mzlab/web/rapporto-corpo.js",
-      "tests_e2e/e2e_panel_follows_file.py",
-      "tests_e2e/e2e_report_study.py"
-    ],
-    "seen": 1797952890
   }
 }
