@@ -394,17 +394,6 @@ fn note_lines(items: &[Item]) -> String {
     lines.concat()
 }
 
-fn output_cause(item: &Item) -> Option<&str> {
-    let Item::Failed { cause, .. } = item else {
-        return None;
-    };
-    matches!(
-        cause.split_whitespace().next(),
-        Some("err.cli.out" | "err.file.mzmlWrite")
-    )
-    .then_some(cause.as_str())
-}
-
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     let skipped = items
@@ -436,7 +425,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     } else {
         RETRY
     };
-    let (code, stderr) = if failed == 0 {
+    let (mut code, stderr) = if failed == 0 {
         (
             if partial.is_empty() { 0 } else { 3 },
             format!(
@@ -447,18 +436,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     } else {
         let causes: String = items
             .iter()
-            .filter_map(|i| match i {
-                Item::Failed { cause, .. } if output_cause(i).is_some() => Some(format!(
-                    "error: {}: {}\n",
-                    out.display(),
-                    crate::error_text::human(cause)
-                )),
-                Item::Failed { input, cause, .. } => Some(format!(
-                    "error: {input}: {}\n",
-                    crate::error_text::human(cause)
-                )),
-                _ => None,
-            })
+            .filter_map(|i| crate::convert::failure_line(i, out))
             .collect();
         let total = items.len();
         let line = format!(
@@ -469,25 +447,23 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
             notes + &partial + &causes + &line + &format!("hint: {hint}\n"),
         )
     };
-    let error = (failed > 0).then(|| {
-        let message = format!(
-            "{failed} of {} failed ({converted} converted, {skipped} skipped)",
-            items.len()
+    let error = if let Some(cause) = items.iter().find_map(crate::convert::output_cause) {
+        let failed = Outcome::fail_error(
+            &mzlab_core::Error::new("err.cli.out")
+                .with("path", out.display())
+                .with("detail", crate::error_text::human(cause)),
         );
-        failure(&[failed, items.len(), converted, skipped], message, hint)
-    });
-    // Preserve the per-input report for mixed batches, but classify an
-    // unwritable destination separately from a data error.
-    let (code, error) = match items.iter().find_map(output_cause) {
-        Some(cause) => {
-            let failure = Outcome::fail_error(
-                &mzlab_core::Error::new("err.cli.out")
-                    .with("path", out.display())
-                    .with("detail", crate::error_text::human(cause)),
+        code = failed.code;
+        failed.error
+    } else {
+        (failed > 0).then(|| {
+            let counts = [failed, items.len(), converted, skipped];
+            let message = format!(
+                "{failed} of {} failed ({converted} converted, {skipped} skipped)",
+                items.len()
             );
-            (failure.code, failure.error)
-        }
-        None => (code, error),
+            failure(&counts, message, hint)
+        })
     };
     Outcome {
         code,

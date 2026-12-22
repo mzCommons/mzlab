@@ -464,3 +464,30 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     crate::convert_entries::lead(&naming, summary(&items, &out, a.json))
 }
+
+pub(crate) fn output_cause(item: &Item) -> Option<&str> {
+    let Item::Failed { cause, .. } = item else {
+        return None;
+    };
+    matches!(
+        cause.split_whitespace().next(),
+        Some("err.cli.out" | "err.file.mzmlWrite")
+    )
+    .then_some(cause.as_str())
+}
+
+/// A failed write belongs to the output, not the sample used for conversion.
+pub(crate) fn failure_line(item: &Item, out: &Path) -> Option<String> {
+    let Item::Failed { input, cause, .. } = item else {
+        return None;
+    };
+    let path = if output_cause(item).is_some() {
+        out.to_string_lossy()
+    } else {
+        input.as_str().into()
+    };
+    Some(format!(
+        "error: {path}: {}\n",
+        crate::error_text::human(cause)
+    ))
+}
