@@ -390,25 +390,6 @@
     ],
     "seen": 1797935375
   },
-  "PROFILE-MZ-DECIMALS": {
-    "branch": "claude/profile-mz-decimals-1797936375",
-    "checkout": "5d5b6393f1fc4e99a3ed7149f1b9763c",
-    "created": 1797941516,
-    "expires": 1797955916,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/profspec.rs",
-      "crates/mzlab-core/src/specpeaks.rs",
-      "crates/mzlab-core/tests/profile_mixed.rs",
-      "crates/mzlab-core/tests/scan_profile_peaks.rs",
-      "mzlab/app.py",
-      "mzlab/explore.py",
-      "mzlab/peaks.py"
-    ],
-    "seen": 1797941516
-  },
   "RAW-MULTI-DETECTOR": {
     "branch": "claude/project-thread-tf4qi3",
     "checkout": "1c48fd0ef5fa43b1b6c8034c1a02ddc2",
