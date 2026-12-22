@@ -58,6 +58,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows
+       mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
        mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -253,6 +254,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows
+       mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
        mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
@@ -448,6 +450,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   the page's view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows
+       mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
        mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
