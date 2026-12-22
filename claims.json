@@ -130,6 +130,24 @@
     ],
     "seen": 1797881591
   },
+  "MODULE-LOAD-MESSAGE": {
+    "branch": "claude/module-load-message",
+    "created": 1797905430,
+    "expires": 1797927030,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/errori.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/i18n.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/mappa3d.js",
+      "mzlab/web/telefono-scheda.js",
+      "tests_e2e/e2e_errori.py"
+    ],
+    "seen": 1797905430
+  },
   "MZML-DAMAGE-LOCAL": {
     "branch": "claude/project-thread-f7f5y6",
     "checkout": "f3f846fd3cee498cad172e137856a6ea",
