@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "fukui-fixed/1",
   "title": "fukui-fixed/1: condensed Fukui indices on a fixed 3D geometry",
-  "description": "The answer of `mzlab-cli mol fukui`; atoms are 0-based in molfile order. GFN2-xTB single points of N, N+1 and N-1 on the geometry as given; q lists the charges of the three states. Code: crates/mzlab-chem/src/fixed.rs.",
+  "description": "The answer of `mzlab-cli mol fukui`; atoms are 0-based in molfile order. GFN2-xTB single points of N, N+1 and N-1 on the geometry as given; q and energy_eh list the three states in this order: N, N-1 (cation), N+1 (anion) electrons. Code: crates/mzlab-chem/src/fixed.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -69,6 +69,7 @@
       }
     },
     "energy_eh": {
+      "description": "Total energies (hartree) of the three states, in the order of q: electrons, dispersion and repulsion; in water without the surface term and the constant shift.",
       "type": "array",
       "items": {
         "type": "number"

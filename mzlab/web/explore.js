@@ -959,7 +959,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (it.id) d.dataset.azione = it.id; if (it.sub && !it.dim && window.MENUSUB) { MENUSUB.wire(d, it, m); return d; }   // an entry with a submenu (menu-sotto.js)
     // an action not available now: grey, still reachable from the keyboard
     if (it.dim) { d.className = "dim"; if (it.id) { d.tabIndex = -1; d.setAttribute("aria-disabled", "true"); } }
-    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); }; }
+    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); AZIONI.menuBack(m); }; }
     return d;
   };
   items.forEach((/** @type {Bag | string} */ it) => {
@@ -981,7 +981,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
     else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus(); }
   }); }
-  m._ret = ev.kbd ? document.activeElement : null; m._lp = !!ev.lp; m._t = Date.now();
+  m._from = document.activeElement; m._ret = ev.kbd ? m._from : null; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer

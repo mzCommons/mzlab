@@ -203,10 +203,7 @@ fn dimensions([site, matrix, period, method]: [&str; 4]) -> Value {
 }
 
 pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
-    let rows = array(inputs, "rows")?
-        .iter()
-        .map(|r| Ok((key(r, "row_uid")?, r)))
-        .collect::<Result<BTreeMap<_, _>>>()?;
+    let rows = super::input::rows_by_uid(inputs)?;
     let Value::Obj(targets) = field(settings, "targets")? else {
         return Err(bad());
     };
