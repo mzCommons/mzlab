@@ -417,5 +417,19 @@
       "tools/wasm_paralleli.sh"
     ],
     "seen": 1797937129
+  },
+  "WEBKIT-CRASH-LOG": {
+    "branch": "claude/webkit-crash-report",
+    "created": 1797940193,
+    "expires": 1797954593,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/webkit-mac.yml",
+      "docs/agenti/compat-safari.md",
+      "tests/test_ci_stampa_falliti.py",
+      "tools/ci_stampa_falliti.py"
+    ],
+    "seen": 1797940193
   }
 }
