@@ -28,6 +28,7 @@
       "crates/mzlab-cli/src/normative/import_official.rs",
       "crates/mzlab-cli/src/normative/pack.rs",
       "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-cli/src/quant_union_cmd.rs",
       "crates/mzlab-cli/src/raw_iso_fig_cmd.rs",
       "crates/mzlab-cli/src/raw_profile_cmd.rs",
       "crates/mzlab-cli/src/table_pair_cmd.rs",
