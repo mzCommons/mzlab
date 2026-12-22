@@ -200,6 +200,20 @@
     ],
     "seen": 1797881591
   },
+  "MAP-SHRINK-ROWS": {
+    "branch": "claude/map-shrink-rows",
+    "created": 1797908333,
+    "expires": 1797937133,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/mappa-render.js",
+      "mzlab/web/mappa.js",
+      "tests/test_mappa_render.py",
+      "tests_e2e/e2e_map_shrink.py"
+    ],
+    "seen": 1797908333
+  },
   "MEM-UNDO": {
     "branch": "claude/closed-panel-memory",
     "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
