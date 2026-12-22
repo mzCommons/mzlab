@@ -88,6 +88,9 @@ fn q1_comes_from_formula_and_adduct_and_the_polarity_picks_the_adduct() {
     assert_eq!((rows[0].polarity, rows[0].adduct.as_str()), (1, "[M+H]+"));
     assert!((rows[1].q1 - 235.0877).abs() < 1e-3, "{}", rows[1].q1);
     assert_eq!(rows[1].adduct, "[M-H]-");
+    // tin, not S + N
+    let tin = parse("name;formula\na;C12H28Sn\n").unwrap()[0].q1;
+    assert!((tin - 293.1286).abs() < 1e-3, "{tin}");
     // a decimal comma when the fields are split by `;`
     assert_eq!(parse("name;q1;rt\na;237,1;2,5\n").unwrap()[0].rt, Some(2.5));
 }

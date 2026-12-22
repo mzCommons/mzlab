@@ -51,7 +51,7 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--role` | set | role name words |
-| `--text` | bool | plain table, not JSON |
+| `--text` | bool | text table |
 | `--out` | path | output file |
 | `--names` | path | names, one a line |
 

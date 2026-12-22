@@ -177,7 +177,7 @@ enum Source {
 fn card_of(path: &str) -> Result<Source, Outcome> {
     let bytes = if path == "-" {
         let mut b = Vec::new();
-        std::io::Read::read_to_end(&mut std::io::stdin(), &mut b).map(|_| b)
+        std::io::Read::read_to_end(&mut crate::argv::stdin(), &mut b).map(|_| b)
     } else {
         std::fs::read(path)
     }

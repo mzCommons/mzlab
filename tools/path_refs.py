@@ -1,5 +1,5 @@
 """List every tracked file that mentions a path before it is moved or renamed, grouped by kind, so the move PR can update all of them.
-Report only: it changes no file. Run it before `git mv`, and again with --check after the edits (only history files may remain).
+Report only: it changes no file (tools/layout_move.py plans and rehearses the move itself). Run it before `git mv`, and again with --check after the edits (only history files may remain).
 
     python3 tools/path_refs.py tests_e2e                 # counts per group
     python3 tools/path_refs.py normative --files         # also one line per file with its hit count
@@ -37,7 +37,8 @@ def hits(old, word=False):
     A directory name counts only as a path (`old/`, or quoted) unless `word` is set: `flow` and `proxy` are also plain words."""
     pat = re.escape(old.rstrip("/"))
     # a path is a hit when it is not part of a longer name (tests_e2e_old/ is not tests_e2e/)
-    before = r"(^|[^A-Za-z0-9_/-])"
+    # `../` before it is still the path itself: include_str!("../../../flow/x"), join("../../tests_e2e")
+    before = r"(^|[^A-Za-z0-9_/-]|\.\./)"
     if word or "." in old:
         rx = before + pat + r"($|[^A-Za-z0-9_])"
     else:

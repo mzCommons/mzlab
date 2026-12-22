@@ -1,5 +1,5 @@
 //! `source.step` of `feature-slots/1` is read from the recipe of the `.mzfeat`: a run names a different step for the structure and for the cells, a
-//! one-step table names its own step, a transition table names `chrom.transitions`, the links of `features.ms2_link` name it, no recipe names none.
+//! one-step table names its own step, a table of transitions names `features.mrm`, the links of `features.ms2_link` name it, no recipe names none.
 //! Synthetic data only.
 
 use mzlab_core::json::{parse, Value};
@@ -103,12 +103,12 @@ fn a_one_step_table_names_its_own_step_but_the_links_name_theirs() {
 }
 
 #[test]
-fn a_transition_table_names_chrom_transitions() {
+fn a_table_of_transitions_names_features_mrm() {
     let mut t = table();
     t.q3.push(94.0);
     let d = slots(&t, &samples(), 1, "mrm.mzfeat", RUN).unwrap();
     for s in ["xic", "kinetics", "sim"] {
-        assert_eq!(step(&d, s).as_deref(), Some("chrom.transitions"), "{s}");
+        assert_eq!(step(&d, s).as_deref(), Some("features.mrm"), "{s}");
     }
 }
 
