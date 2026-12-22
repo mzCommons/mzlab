@@ -284,3 +284,59 @@ fn a_trace_below_zero_never_gives_a_negative_area_and_reports_the_part_cut_off()
         }
     }
 }
+
+/// A GC-MS quadrupole trace: background `base` with noise 60, exactly 0 below a threshold of 1000, a wide hump, six peaks from 1200 to 40 000 counts.
+fn thresholded(base: f64, seed: u64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut sd = seed;
+    let tops: Vec<f64> = (0..6).map(|i| 1.0 + 1.6 * i as f64).collect();
+    let rt: Vec<f64> = (0..2000).map(|i| i as f64 * 0.005).collect();
+    let y = (rt.iter())
+        .map(|&t| {
+            let bell = |c: f64, w: f64| (-0.5 * ((t - c) / w).powi(2)).exp();
+            let ions: f64 = (tops.iter().enumerate())
+                .map(|(i, &c)| 1200.0 * 2f64.powi(i as i32) * bell(c, 0.03))
+                .sum();
+            let clean = base + 250.0 * bell(5.0, 1.0) + ions;
+            let v = clean + (3600.0 + 6.0 * ions).sqrt() * gauss(&mut sd);
+            if v < 1000.0 {
+                0.0
+            } else {
+                v.round()
+            }
+        })
+        .collect();
+    (rt, y, tops)
+}
+
+#[test]
+fn zeros_below_a_detection_threshold_do_not_hide_the_noise() {
+    // about 40, 47, 54 and 62 % of zeros: the noise fell towards 0 near one half, and ten false peaks came out for each true one
+    for base in [970.0, 950.0, 930.0, 900.0] {
+        for seed in 1..=4 {
+            let (rt, y, tops) = thresholded(base, seed);
+            let zeros = y.iter().filter(|v| **v == 0.0).count() as f64 / y.len() as f64;
+            let r = run(&rt, &y);
+            let at = format!("base {base} seed {seed}, {zeros:.2} zeros");
+            assert!((40.0..=600.0).contains(&r.noise), "{at}: noise {}", r.noise);
+            for t in &tops {
+                assert!(r.peaks.iter().any(|k| contains(k, &rt, *t)), "{at}: {t}");
+            }
+            assert!(r.peaks.len() <= 20, "{at}: {} peaks", r.peaks.len());
+        }
+    }
+}
+
+#[test]
+fn a_counting_trace_has_no_detection_threshold() {
+    // one ion is 10 counts and the smallest step: the zeros of a counting trace are data
+    let y: Vec<f64> = (0..400)
+        .map(|i| {
+            if i % 5 < 3 {
+                0.0
+            } else {
+                10.0 * (1 + i % 3) as f64
+            }
+        })
+        .collect();
+    assert!(noise::threshold_noise(&y).is_none());
+}
