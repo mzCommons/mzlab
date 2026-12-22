@@ -182,16 +182,19 @@ try:
             keys = pg.evaluate("caches.keys()")
             assert not any(k.endswith((app["n0"], app["n1"])) for k in keys), keys
         step("the next navigation takes build N2 and its worker replaces the cache", update)
+        def after_wipe(n):
+            # the address reset.js gives (?ripn=<nonce>): the page reloads once by itself, and then its files come through the new worker
+            pg.goto(URL + f"?riparti=1&ripn=t{n}")
+            pg.wait_for_function(f"sessionStorage.getItem('mzlab.coiReload') === 't{n}' && navigator.serviceWorker.controller !== null && window.qqReady", timeout=60000)
         def reset_full():
             state["root"]["x"] = work / "n0"       # the server goes back to the first build: the newest one the user can reach is now N0
             r = pg.evaluate("QQRESET.wipe('all').then(x => x.sw)")
             state["hits"].clear()
-            pg.goto(URL + "?riparti=1"); pg.wait_for_load_state("load")
-            pg.wait_for_function("window.MZLAB_VERSION !== undefined")
+            after_wipe(1)
             assert ver() == V0[0], ("Full reset kept a file of a newer or older build than the server's", ver())
             state["root"]["x"] = work / "n1"
             pg.evaluate("QQRESET.wipe('all')")
-            pg.goto(URL + "?riparti=1"); pg.wait_for_load_state("load")
+            after_wipe(2)
             assert ver() == "N1", ("Full reset did not bring the newest version", ver())
         step("«Full reset» brings the newest version although the HTTP cache holds the old files", reset_full)
         # ?nav=cache, in a browser profile of its own: the default flow above is untouched
@@ -199,8 +202,9 @@ try:
         ctx2 = b.new_context(); ctx2.add_init_script(SKIP); pc = ctx2.new_page()
         verc = lambda: pc.evaluate("window.MZLAB_VERSION")
         def nav_cache_first():
-            pc.goto(URL + "?nav=cache"); pc.wait_for_function("navigator.serviceWorker.controller !== null && window.crossOriginIsolated", timeout=60000)
+            pc.goto(URL + "?nav=cache"); pc.wait_for_function("navigator.serviceWorker.controller !== null && (window.crossOriginIsolated || !NOMI.ISOLATES)", timeout=60000)
             wait_cache(pc, app["n0"]); wait_big(pc)
+            if not pc.evaluate("NOMI.ISOLATES"): pc.goto(URL + "?nav=cache"); pc.wait_for_load_state("load")      # WebKit has no isolating reload: the worker sees the switch at the second load
             state["hits"].clear()
             pc.goto(URL); pc.wait_for_load_state("load")                   # the switch is remembered: the plain address is cache first too
             assert verc() == V0[0], verc()

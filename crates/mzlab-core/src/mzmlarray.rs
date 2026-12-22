@@ -156,7 +156,7 @@ fn unbase64(text: &str) -> Result<Option<Vec<u8>>> {
     if text.is_empty() {
         return Ok(None);
     }
-    let b64 = &base64::engine::general_purpose::STANDARD;
+    let b64 = &crate::numarray::BASE64;
     match b64.decode(text.as_bytes()) {
         Ok(raw) => Ok(Some(raw)),
         Err(e) => {
@@ -177,6 +177,9 @@ fn unbase64(text: &str) -> Result<Option<Vec<u8>>> {
     }
 }
 
+/// Values looked at to tell the byte order of an array of a draft.
+const ORDER_SAMPLE: usize = 256;
+
 /// The base64 text of an array of a pre-1.0 draft (big-endian values, maybe zlib) as the base64 text of the same values little-endian and not
 /// compressed, which `decode_array` reads. The text of an empty array stays empty.
 pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str, declared: usize) -> Result<String> {
@@ -195,8 +198,25 @@ pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str, declared: usize) -
         inf.run(&raw, limit)?;
         raw = inf.out().to_vec();
     }
-    for c in raw.chunks_exact_mut(num.width()) {
-        c.reverse();
+    // the drafts say network order, and some files of theirs hold little-endian values all the same: the order that gives numbers is the one they have
+    let sane = |c: &[u8], flip: bool| {
+        let mut b = c.to_vec();
+        if flip {
+            b.reverse();
+        }
+        let v = num.value(&b).abs();
+        v == 0.0 || (1e-6..1e13).contains(&v)
+    };
+    let count = |flip: bool| {
+        raw.chunks_exact(num.width())
+            .take(ORDER_SAMPLE)
+            .filter(|c| sane(c, flip))
+            .count()
+    };
+    if count(true) >= count(false) {
+        for c in raw.chunks_exact_mut(num.width()) {
+            c.reverse();
+        }
     }
     Ok(base64::engine::general_purpose::STANDARD.encode(raw))
 }

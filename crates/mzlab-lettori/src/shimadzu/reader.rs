@@ -174,39 +174,12 @@ impl Reader for ShimadzuReader {
     }
 }
 
-/// The points of a scan in ascending m/z. Some acquisitions store them out of order and every reader of the output expects them ascending:
-/// such a scan is sorted (points of equal m/z keep the order of the file), any other is returned as it is.
+/// The points of a scan in ascending m/z (`order`): a scan stored out of order is sorted, any other is returned as it is.
 fn ascending(pts: Vec<(f64, u64)>) -> Vec<(f64, u64)> {
-    if !pts.windows(2).any(|w| w[1].0 < w[0].0) {
-        return pts;
+    match crate::order::ascending(pts.len(), &|i| pts[i].0) {
+        Some(ix) => ix.into_iter().map(|i| pts[i]).collect(),
+        None => pts,
     }
-    // by m/z, then by place in the file: a total order, so this heap sort gives what a stable sort would; the sort of the standard library
-    // would add 14 KB to the module of the site
-    let after = |a: usize, b: usize| pts[a].0.total_cmp(&pts[b].0).then(a.cmp(&b)).is_gt();
-    let sift = |ix: &mut [usize], mut root: usize, end: usize| loop {
-        let mut child = 2 * root + 1;
-        if child >= end {
-            break;
-        }
-        if child + 1 < end && after(ix[child + 1], ix[child]) {
-            child += 1;
-        }
-        if !after(ix[child], ix[root]) {
-            break;
-        }
-        ix.swap(root, child);
-        root = child;
-    };
-    let n = pts.len();
-    let mut ix: Vec<usize> = (0..n).collect();
-    for start in (0..n / 2).rev() {
-        sift(&mut ix, start, n);
-    }
-    for end in (1..n).rev() {
-        ix.swap(0, end);
-        sift(&mut ix, 0, end);
-    }
-    ix.into_iter().map(|i| pts[i]).collect()
 }
 
 #[cfg(test)]

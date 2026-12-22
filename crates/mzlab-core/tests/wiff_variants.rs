@@ -104,9 +104,18 @@ fn detail(e: &mzlab_core::error::Error) -> String {
     }
 }
 
-/// The selected ion the reader gives a reference spectrum: a neutral-loss scan (the reference lists its loss) selects none, and has no window.
+/// The selected ion the reader gives a reference spectrum: a neutral-loss scan (the reference lists its loss) and a precursor-ion one select none.
 fn selected_ion(e: &Value) -> Option<f64> {
-    e["precursor"].as_f64().filter(|_| e["loss"].is_null())
+    e["precursor"]
+        .as_f64()
+        .filter(|_| e["loss"].is_null() && fixed_product(e).is_none())
+}
+
+/// The m/z Q3 stays on in a precursor-ion scan (the reference lists the header mass as its precursor).
+fn fixed_product(e: &Value) -> Option<f64> {
+    e["precursor"]
+        .as_f64()
+        .filter(|_| e["term"][0] == "MS:1000341")
 }
 
 #[test]
@@ -187,14 +196,17 @@ fn the_mzml_of_the_module_names_the_instrument_and_the_spectrum_types() {
             "{term}"
         );
     }
-    // a precursor-ion scan has its fixed m/z as the selected ion of its precursor, a neutral-loss scan its loss, as ProteoWizard writes them; the loss is
-    // also a userParam and its precursor has no isolation window; no spectrum has a product
+    // a precursor-ion scan has its fixed m/z as its product window and no precursor, as ProteoWizard writes it; a neutral-loss scan has its loss as a
+    // userParam, and neither a precursor nor a window
     for s in want["variante"]["1"]["spectra"].as_array().unwrap() {
         let at = xml
             .find(&format!("id=\"{}\"", s["id"].as_str().unwrap()))
             .unwrap();
         let head = &xml[at..at + xml[at..].find("<binaryDataArrayList").unwrap()];
-        assert!(!head.contains("<productList"), "{head}");
+        let fixed = fixed_product(s);
+        assert_eq!(head.contains("<productList"), fixed.is_some(), "{head}");
+        let target = fixed.map(|m| format!("name=\"isolation window target m/z\" value=\"{m}\""));
+        assert!(target.is_none_or(|t| head.contains(&t)), "{head}");
         let loss = s["loss"]
             .as_f64()
             .map(|l| format!("<userParam name=\"constant neutral loss (Da)\" value=\"{l}\""));
@@ -212,7 +224,7 @@ fn the_mzml_of_the_module_names_the_instrument_and_the_spectrum_types() {
         );
         assert_eq!(
             head.contains("<isolationWindow>"),
-            selected.is_some() && loss.is_none(),
+            selected.is_some() || fixed.is_some(),
             "{head}"
         );
         assert!(selected.is_none_or(|m| head.contains(&m)), "{head}");

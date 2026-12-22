@@ -216,7 +216,8 @@ pub fn emit(t: String, out: &Option<PathBuf>) -> Outcome {
             Err(e) => {
                 return Outcome::fail_error(
                     &mzlab_core::Error::new("err.cli.out")
-                        .with("path", format!("{}: {e}", p.display())),
+                        .with("path", p.display())
+                        .with("detail", e),
                 )
             }
         },
