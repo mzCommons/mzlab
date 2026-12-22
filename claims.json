@@ -458,5 +458,17 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "TIGHT-HEADER-TITLE": {
+    "branch": "claude/tight-header-title",
+    "created": 1797899136,
+    "expires": 1797927936,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-spectrum.css",
+      "tests_e2e/e2e_pannelli_chiudi.py"
+    ],
+    "seen": 1797899136
   }
 }
