@@ -223,29 +223,6 @@
     ],
     "seen": 1797881904
   },
-  "PLOT-AXIS-VALUES": {
-    "branch": "claude/project-thread-n1jpog",
-    "checkout": "227b835a7a2840e6b1d6ee30ec7e9903",
-    "created": 1797903297,
-    "expires": 1797932097,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/decima.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/mappa-estrai.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/mappa3d.js",
-      "mzlab/web/mirino.js",
-      "mzlab/web/numeri.js",
-      "mzlab/web/origine.js",
-      "mzlab/web/uv-spettro.js",
-      "tests/test_plot_numbers.py",
-      "tests_e2e/e2e_plot_axis_values.py"
-    ],
-    "seen": 1797903297
-  },
   "RAW-EVENTS-CLI": {
     "branch": "claude/project-thread-o5nymg",
     "checkout": "8e2bbd5340ad4b9e94d4af141c5aebd2",
