@@ -177,6 +177,17 @@
     ],
     "seen": 1797954724
   },
+  "LIB-ZSTD-DELIVERY": {
+    "branch": "codex/lib-zstd-resume",
+    "created": 1797956078,
+    "expires": 1797977678,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/download_slim.rs"
+    ],
+    "seen": 1797956078
+  },
   "MS2-FRAGMENT-TRACES": {
     "branch": "claude/fragment-traces",
     "checkout": "63a77c727f4147f8afafe8a6c75cbd89",
