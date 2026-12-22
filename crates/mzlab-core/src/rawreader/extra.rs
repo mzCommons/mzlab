@@ -70,8 +70,8 @@ const SPS_ROUNDING: f64 = 0.006;
 
 /// The precursors of a scan. Several isolated together (MSX, multi-band): one per reaction, each with its own target, window and energy. An MSn
 /// chain, laid out as msconvert does: the SPS ions of the final step from the last the trailer lists to the first, the final step, then the earlier
-/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`); the trailer's selected ion and charge on the first step
-/// only. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
+/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`) and its own width; the trailer's selected ion and charge
+/// on the step they belong to, never on the other SPS ions. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
 /// the list instead, which loses an ion when the list is sorted by m/z). A single step: the trailer's selected ion (`fallback`: the spectrum's own
 /// when the trailer gives none).
 fn precursors(
@@ -104,6 +104,7 @@ fn precursors(
                 out.push(Precursore {
                     selected_mz: Some(mz),
                     iso_target: Some(mz),
+                    charge: None,
                     ..end.clone()
                 });
             }
@@ -202,9 +203,14 @@ pub(super) const DAMAGED_HEADER: &str = "mzLab damaged header";
 /// half of the junk floats of a record, and a record has dozens (`SILENT-DAMAGE-CHECKS`, `tools/recovery_cases.py` case J1).
 const TRAILER_MIN: f64 = 1e-9;
 
-/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN`.
+/// The step of a 64-bit `(a / b - 1) * 1e6` around zero. A Fusion trailer holds such a rounding residue in a ppm correction that is zero.
+const PPM_STEP: f64 = f64::EPSILON / 2.0 * 1e6;
+
+/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN` and no whole number of `PPM_STEP`.
 fn impossible_number(v: f64) -> bool {
-    !v.is_finite() || v.abs() > 1e30 || (v != 0.0 && v.abs() < TRAILER_MIN)
+    !v.is_finite()
+        || v.abs() > 1e30
+        || (v != 0.0 && v.abs() < TRAILER_MIN && (v / PPM_STEP).fract() != 0.0)
 }
 
 /// `impossible_number` of a trailer value written as text (text that is no number is not judged).
@@ -263,12 +269,13 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
 
 /// The cvParams of `<scan>` msconvert writes for a Thermo scan: the resolving power the trailer gives (an FT scan; none for an ion trap), the scan
 /// event of the method (`preset scan configuration`, one-based; none when the scan has no readable event or the index stores 0xFFFF, where msconvert
-/// writes 0 on some files and nothing on others), the injection time and the FAIMS voltage.
+/// writes 0 on some files and nothing on others), the injection time, the FAIMS voltage and the source fragmentation voltage.
 fn scan_terms(
     resolution: Option<i32>,
     event: Option<u16>,
     injection_ms: Option<f64>,
     faims_cv: Option<f64>,
+    source_offset: Option<f64>,
 ) -> Vec<CvPar> {
     let mut out = Vec::new();
     if let Some(r) = resolution.filter(|&r| r > 0) {
@@ -293,6 +300,11 @@ fn scan_terms(
                 .with_unit("UO:0000218", "volt"),
         );
     }
+    if let Some(v) = source_offset {
+        out.push(
+            CvPar::new("MS:1001879", "source offset voltage", v).with_unit("UO:0000218", "volt"),
+        );
+    }
     out
 }
 
@@ -313,15 +325,11 @@ pub(super) fn named_parent(
 /// (checked against its output on ion trap and Orbitrap files, profile and centroid parents).
 const PRECURSOR_SUM_HALF: f64 = 1.5;
 
-/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the selected ion, as msconvert
-/// writes it. The last parent read is kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
-fn precursor_intensity(
-    l: &mut RawReader,
-    j: usize,
-    k: usize,
-    selected: Option<f64>,
-) -> Option<f64> {
-    let mz = selected?;
+/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the isolation `target`,
+/// as msconvert writes it; not of the selected ion, the monoisotopic peak of the trailer, which can lie an isotope or more below. The last parent read is
+/// kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
+fn precursor_intensity(l: &mut RawReader, j: usize, k: usize, target: Option<f64>) -> Option<f64> {
+    let mz = target?;
     if l.indice.get(j)?.livello != 1 || l.indice.get(k)?.livello != 2 || l.damaged.contains(&j) {
         return None;
     }
@@ -331,18 +339,20 @@ fn precursor_intensity(
         l.parent_points = Some((j, x, y));
     }
     let (_, x, y) = l.parent_points.as_ref()?;
-    Some(window_sum(x, y, mz))
+    window_sum(x, y, mz)
 }
 
-/// The intensities of the points of an ascending m/z array within `PRECURSOR_SUM_HALF` of `mz` (both ends included), added.
-fn window_sum(x: &[f64], y: &[f32], mz: f64) -> f64 {
+/// The intensities of the points of an ascending m/z array within `PRECURSOR_SUM_HALF` of `mz` (both ends included), added;
+/// `None` when there is no signal there (the parent shows nothing of the ion), where msconvert writes no peak intensity.
+fn window_sum(x: &[f64], y: &[f32], mz: f64) -> Option<f64> {
     let lo = x.partition_point(|&v| v < mz - PRECURSOR_SUM_HALF);
-    x[lo..]
+    let sum: f64 = x[lo..]
         .iter()
         .zip(&y[lo..])
         .take_while(|(v, _)| **v <= mz + PRECURSOR_SUM_HALF)
         .map(|(_, &i)| f64::from(i))
-        .sum()
+        .sum();
+    (sum > 0.0).then_some(sum)
 }
 
 #[cfg(test)]
@@ -354,9 +364,9 @@ mod window_tests {
         let x = [99.0, 100.0, 101.0, 101.5, 101.75, 150.0];
         let y = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
         // 100.0 and 101.0 and 101.5 lie within 1.5 of 100.0; 98.5 .. 101.5
-        assert_eq!(window_sum(&x, &y, 100.0), 1.0 + 2.0 + 4.0 + 8.0);
-        assert_eq!(window_sum(&x, &y, 120.0), 0.0);
-        assert_eq!(window_sum(&[], &[], 100.0), 0.0);
+        assert_eq!(window_sum(&x, &y, 100.0), Some(1.0 + 2.0 + 4.0 + 8.0));
+        assert_eq!(window_sum(&x, &y, 120.0), None);
+        assert_eq!(window_sum(&[], &[], 100.0), None);
     }
 }
 
@@ -393,6 +403,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         m.has_event.then_some(m.scan_event),
         m.ion_injection_time_ms,
         m.faims_cv,
+        m.source_offset,
     );
     if let Some(p) = &m.precursor {
         let master = params
@@ -403,7 +414,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         let parent = parent_row.map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
         if let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
-            one.intensity = precursor_intensity(l, j, k, one.selected_mz);
+            one.intensity = precursor_intensity(l, j, k, one.iso_target.or(one.selected_mz));
         }
     }
     e.params = user_params(&l.raw, params, &m, row);

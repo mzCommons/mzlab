@@ -61,3 +61,17 @@ fn the_blank_gives_its_ratio_to_the_sample() {
     assert!(blank(&b, None, 400.0, Tol::Ppm(10.0)).is_none());
     assert_eq!(blank(&b, None, 301.1073, Tol::Da(0.5)).unwrap().value, None);
 }
+
+#[test]
+fn an_adduct_is_known_in_every_spelling_or_not_guessed() {
+    let is = |n: &str, pol| adduct_of(n, pol).map(|i| ADDUCTS[i].0);
+    for n in ["[M+Na]+", "M+Na", "[M+Na]1+", " [M+Na]+ "] {
+        assert_eq!(is(n, 1), Some("[M+Na]+"), "{n}");
+    }
+    assert_eq!(is("[M+FA-H]-", -1), Some("[M+HCOO]-"));
+    assert_eq!((is("", 1), is("", -1)), (Some("[M+H]+"), Some("[M-H]-")));
+    // no adduct and no polarity: the ion is not known
+    assert_eq!(is("", 0), None);
+    // another mass than the default ion: nothing to compare, instead of a wrong neutral mass
+    assert_eq!((is("[M-H2O+H]+", 1), is("[M+2Na]2+", 1)), (None, None));
+}

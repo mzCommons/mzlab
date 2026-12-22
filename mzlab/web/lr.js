@@ -6,7 +6,7 @@
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
 const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
-const ACCEPT = /\.(mzml|dam)$/i;
+const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
 // the developer text that Python's UserError carries for the errors of /api/formula (the page translates the key)
 const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => ({
@@ -19,7 +19,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
   "err.iso.adductTooMany": "the adduct removes more atoms than there are",
 }[k] || k);
 
-import { originRoute } from "./lr-origin.js";
+import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
 import { inOrder, mixesResolutions, sessionFiles } from "./lr-sessione.js";
@@ -114,14 +114,14 @@ export function createLr({ rb, notify = () => {} }) {
   };
   const num = v => (v === null || v === undefined || v === "" ? null : Number(v));
 
-  api.reset = async (scope = "all") => { await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store
+  api.reset = async (scope = "all") => { const a = await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); return !JSON.parse(a.info || "{}").stay; }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store. False = the desktop app could not put the last session aside (a full disk): nothing was cleared, the page opens it
 
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));
     const list = JSON.parse(r.info);
     for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) await losses.load();
     for (const f of list) {
-      if (/\.dam$/i.test(f.name)) continue;                                           // a method: read on demand
+      if (METHOD.test(f.name)) continue;                                           // a method: read on demand
       if (!/\.mzml$/i.test(f.name)) continue;
       try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
         if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
@@ -142,18 +142,18 @@ export function createLr({ rb, notify = () => {} }) {
     const n = safeName(name);
     if (!n) return fail("err.file.notAccepted", { name }, `file type not accepted: ${name}`);
     const nat = /** @type {any} */ (blob).mzlabNat || null, gz = !!(/** @type {any} */ (blob).mzlabGz);      // a sample of a maker's file (nativo.js): its members go to the browser storage with it; gz: a .mzML.gz the worker inflates into OPFS (rust-carica.js putGz)
-    if ((nat ? nat.size : blob.size) > 4 * 1024 * 1024 * 1024) return fail("err.memory.over4gb", {}, "file over 4 GB: too big", 500);
     let fase = "copy";                                                 // where it fails, for the diagnosis (diagnosi.js): copy → index → open
     try {                                                              // lr_put and lr_index report how far they have got: the page shows it (event mzlab-index, shell.js upload)
       const hit = nat || gz || !/\.mzml$/i.test(n) ? null : await warmClaim(rpc, n, blob), put = hit || await rpc({ op: "lr_put", name: n, blob, nat, gz, copies: copiesOf(), rank: typeof CONVROWS !== "undefined" ? CONVROWS.rank(name) : -1 }, nat ? p => tellIndex(n, W.copy * p.frac, "read", p) : p => tellIndex(n, mzF(blob.size, "load", p.frac), "load", p));
       if (nat && rb.markNative) rb.markNative(n);
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
-      if (/\.dam$/i.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
-      else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const ix = hit ? { missing: hit.missing, cause: hit.cause } : JSON.parse((await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p))).info || "{}"); fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (had || missing.get(n)) await losses.save(); }
+      if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
+      else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const made = hit || await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p)), ix = hit || JSON.parse(made.info || "{}"); for (const [nm, file] of made.files || []) rb.noteUpload(nm, file);      /* files: the index did not fit beside the copy, the file is read in place */
+        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (had || missing.get(n)) await losses.save(); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)
-      if (key === "err.load.cancelled") { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel»: no half file stays to be indexed at the next start
+      if (key === "err.load.cancelled" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», or no room: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
     return json({ files: sorted(), methods: mr.list() });
@@ -246,7 +246,7 @@ export function createLr({ rb, notify = () => {} }) {
         if (path === "/api/origin") return await originRoute(u.searchParams, { rb, rpc, json, items });
         { const r = await engineRoute(path, u.searchParams, { rb, rpc, items }); if (r !== undefined) return r; }          // maps, composition, sub-formulas: the Rust engine from the indexes (null = unavailable)
         if (path === "/api/notebook") { const v = JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value; return { status: 200, text: v || "{}" }; }
-        if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space" })).info };
+        if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space" })).info };  if (path === "/api/functions") return await functionsGet(rpc, safeName(u.searchParams.get("name") || ""));
         if (path === "/api/mzml_valida") {          // «Validate mzML»: the report of `mzlab-cli file validate --json` (the `valida` module in the browser, the native engine in the app)
           const n = safeName(u.searchParams.get("name") || ""), r = n ? await validaMzml(n, rpc) : null;
           return r === null ? fail("err.file.unknown", { detail: u.searchParams.get("name") || "" }) : { status: 200, text: r };
@@ -264,7 +264,7 @@ export function createLr({ rb, notify = () => {} }) {
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
-      if (path === "/api/meta") return meta(body);
+      if (path === "/api/meta") return meta(body);  if (path === "/api/functions") return await functionsSet(safeName(body.name), String(body.set || ""), { rpc, files, items: () => items, take: next => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } });
       if (path === "/api/remove") return (await mr.removeMeth(body.name, () => json({ files: sorted(), methods: mr.list() }))) || await remove(body);
       if (path === "/api/new") return await fresh(body);
       return null;

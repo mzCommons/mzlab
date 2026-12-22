@@ -42,15 +42,20 @@ fn array(acc: &str, v: &[f64]) -> String {
 
 /// An index whose scans all hold `peaks` (m/z, intensity).
 fn index_of(peaks: &[(f64, f64)]) -> Index<Vec<u8>> {
+    index_by(|_| peaks.to_vec())
+}
+
+/// An index whose scan `i` (at 1 + 0.1 i minutes) holds the peaks `peaks(i)`.
+fn index_by(peaks: impl Fn(usize) -> Vec<(f64, f64)>) -> Index<Vec<u8>> {
     let mut x = String::from(
         r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count=""#,
     );
     x += &format!("{SCANS}\">");
-    let mut sorted = peaks.to_vec();
-    sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mz: Vec<f64> = sorted.iter().map(|p| p.0).collect();
-    let y: Vec<f64> = sorted.iter().map(|p| p.1).collect();
     for i in 0..SCANS {
+        let mut sorted = peaks(i);
+        sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mz: Vec<f64> = sorted.iter().map(|p| p.0).collect();
+        let y: Vec<f64> = sorted.iter().map(|p| p.1).collect();
         let rt = 1.0 + i as f64 * 0.1;
         x += &format!(
             r#"<spectrum index="{i}" id="scan={}" defaultArrayLength="{}"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum"/><cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/><cvParam cvRef="MS" accession="MS:1000512" name="filter string" value="FTMS + p ESI Full ms [50.00-1000.00]"/><scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{rt}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/></scan></scanList><binaryDataArrayList count="2">{}{}</binaryDataArrayList></spectrum>"#,
@@ -353,4 +358,48 @@ fn the_lock_mass_comes_from_the_method_record_under_english_keys() {
     ] {
         assert_eq!(lock_mass(none), None, "{none}");
     }
+}
+
+/// A standard in scans 11 to 13 and one stray scan of it at the start of the run: the ten scans between them hold nothing and add no area.
+#[test]
+fn the_area_of_a_standard_leaves_out_the_empty_scans() {
+    let y = |i: usize| match i {
+        0 => 2e5,
+        11 | 13 => 5e5,
+        12 => 1e6,
+        _ => 0.0,
+    };
+    let mut ix = Some(index_by(|i| {
+        let mut p = vec![(MZ[7], 1e6)];
+        p.extend((y(i) > 0.0).then_some((MZ[0], y(i))));
+        p
+    }));
+    let mut list = refs(1);
+    list[0].role = Role::Istd;
+    let out = massacc::run(
+        &mut |_| Ok(ix.take().unwrap()),
+        &[FileSpec {
+            name: "a.mzML".into(),
+            istd: true,
+            lock_mass: None,
+        }],
+        list,
+        None::<(&mut Slice, u64)>,
+        &Params::default(),
+    )
+    .unwrap();
+    let doc = parse(out.json.as_bytes()).unwrap();
+    let s = &doc.get("files").unwrap().arr()[0]
+        .get("istd")
+        .unwrap()
+        .arr()[0];
+    // 6 s a scan; the stray scan is the first of the run, so it has half of them
+    assert!((num(s, &["area"]) - (2e5 * 3.0 + 2e6 * 6.0)).abs() < 1e3);
+    assert!((num(s, &["fwhm"]) - 0.2).abs() < 1e-3);
+}
+
+#[test]
+fn a_reference_name_guarded_against_formulas_keeps_its_name() {
+    let ions = massacc::refs::from_csv("name,ion,rt\n'-d5 standard,300.1234,5\n").unwrap();
+    assert_eq!(ions[0].name, "-d5 standard");
 }

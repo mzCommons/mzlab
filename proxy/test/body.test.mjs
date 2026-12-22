@@ -123,6 +123,8 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
   const tools = toolsOf("tools-demo-1.json");
   assert.equal(tools.length, 12);
   assert.deepEqual(s.allow.tools, [
+    "e4914e4aab7c63a851a3ca3a4693298482773bb0fe8ec337f28dbc9fbe18850f",
+    "99e683d576579d6ded2bda571aa923496c9354ed3b4fe720339b1ca5fdaaf3ec",
     "68af3f5eced704fc61db92bd1607e7bba1f12bbb1a9b886e6739333abcca6426",
     "026de17758092af33fbaf959bd07b47873e7f51012d2f77534f0df6bcc7f5ae4",
     "a103ecea61a840773319defb6bdccda45291480376dc2c580c9adca58b1719ef",

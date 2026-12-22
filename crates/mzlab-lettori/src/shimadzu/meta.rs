@@ -131,6 +131,10 @@ pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
         "Mass Parameters",
         "Status Curve",
     ] {
+        // the Q-TOF reader takes the events from it; what it leaves is in `not_carried::SHIMADZU_QTOF`
+        if fam == Fam::QTof && s == "Mass Parameters" {
+            continue;
+        }
         if let Some(b) = ole.read(&format!("{g}/{s}")).filter(|b| !b.is_empty()) {
             m.warnings.push(format!("{g}/{s} ({} bytes)", b.len()));
         }
@@ -244,6 +248,10 @@ fn lc(ole: &Ole, m: &mut Meta) {
 fn event_kind(filter: &str) -> &'static str {
     if filter.contains("SIM") {
         "SIM"
+    } else if filter.contains("product ion") {
+        "Product ion scan"
+    } else if filter.starts_with("TOF") {
+        "TOF scan"
     } else {
         "Q1 scan"
     }
@@ -413,6 +421,13 @@ pub(super) fn header(id: (&str, u64, &str), fam: Fam, d: &Data, m: &Meta) -> Hea
     }
     h.components
         .push(("analyzer".into(), "MS:1000081".into(), "quadrupole".into()));
+    if fam == Fam::QTof {
+        h.components.push((
+            "analyzer".into(),
+            "MS:1000084".into(),
+            "time-of-flight".into(),
+        ));
+    }
     h.sources.push(name.to_string());
     h.source_sha1.push(id.2.to_string());
     h.extra_software.push((

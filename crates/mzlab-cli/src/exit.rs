@@ -66,7 +66,9 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.pack.exists",
 ];
 const SELECTOR_KEYS: &[&str] = &[
+    "err.pack.flowTable",
     "err.sample.unknown",
+    "err.function.unknown",
     "err.compare.selector",
     "error.rowNotFound",
     "err.channel.unknown",
@@ -217,6 +219,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.descr.request",
         "error.descr.molfile",
         "error.open.request",
+        "error.fragAtoms.request",
         "error.hilite.request",
         "error.hilite.molfile",
         "error.link.request",

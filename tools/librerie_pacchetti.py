@@ -292,7 +292,7 @@ def load_sources() -> list[dict]:
 
 
 def check_sources(sources: list[dict]) -> list[str]:
-    """Problems of the hand-written list: ids unique and plain, fields present (`description`: the one line the Libraries window shows under the name), `site` only with a free licence, `external` only with a download, `verified` a date."""
+    """Problems of the hand-written list: ids unique and plain, fields present (`description`: the one line the Libraries window shows in the tooltip of the name), `site` only with a free licence, `external` only with a download, `verified` a date."""
     bad, seen = [], set()
     need = ("id", "group", "name", "description", "url", "license", "format", "kind", "tech", "pol", "doi", "verified", "mode", "download", "size", "sha256")
     for f in sources:
@@ -378,7 +378,7 @@ def build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, 
         for q, got in zip(origins, rep["inputs"], strict=True):
             q["kept"] = got["kept"]
         ver = version + "+" + sha256_file(slim)[:16]
-        lib = merged_entry(key, f"{title} · {label}", sign, ver, origins, slim, full, rep, out_dir, profile=tag)
+        lib = merged_entry(key, f"{title} {label}", sign, ver, origins, slim, full, rep, out_dir, profile=tag)
         lib.update(profile=tag, kind="experimental", description="Replicates retained without a peak cap." if tag == "expanded" else title + " with replicates retained.")
         libs.append(lib)
         if transport:
@@ -435,7 +435,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             for q, got in zip(parts, rep["inputs"]):
                 q["kept"] = got["kept"]
             digest = hashlib.sha256(" ".join([ZIP_SHA256, extra.pin(), *(sha256_file(f) for f, _ in inputs)]).encode()).hexdigest()[:8]
-            libs.append(merged_entry(lib_id, f"mzLab · {label}" + ("" if pol == "ei" else " · MS2"), sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
+            libs.append(merged_entry(lib_id, f"mzLab {label}" + ("" if pol == "ei" else " MS2"), sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
             if transport:
                 wire.attach(libs[-1], slim, work, out_dir, example, split, sha256_file)
             for f in (slim, full):
@@ -449,7 +449,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             slim, full, rep = build_package(builder, completer, [(extra_cache / p["file"], None)], work, "mzlab-mona")
             part["kept"] = rep["inputs"][0]["kept"]
             digest = hashlib.sha256(" ".join([ei.pin_lc(), sha256_file(extra_cache / p["file"])]).encode()).hexdigest()[:8]
-            libs.append(merged_entry("mzlab-mona", "mzLab \u00b7 MoNA LC-MS/MS", 0, f"{version}+{digest}", [part], slim, full, rep, out_dir))
+            libs.append(merged_entry("mzlab-mona", "mzLab MoNA LC-MS/MS", 0, f"{version}+{digest}", [part], slim, full, rep, out_dir))
             if transport:
                 wire.attach(libs[-1], slim, work, out_dir, example, split, sha256_file)
             for f in (slim, full):

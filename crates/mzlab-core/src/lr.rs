@@ -6,7 +6,9 @@ use crate::idxread::{Index, ReadAt};
 use crate::iteminfo::{file_parts, item_info, Meta};
 use crate::json::{self, Out, Value};
 use crate::mzmlhead::Mzml;
-use crate::project::{guess_conc, guess_sample};
+use crate::project::{guess_conc, guess_type};
+use crate::readers::label::without_tie;
+use crate::samples::standards::guess_sample;
 use crate::sniff::sniff;
 
 fn base_name(name: &str) -> &str {
@@ -22,7 +24,7 @@ pub fn file_entry<R: ReadAt, M: ReadAt>(
 ) -> Result<String> {
     let (_, t, typ) = guess_sample(name);
     let c = if typ == "standard" {
-        guess_conc(name)
+        guess_conc(&without_tie(name))
     } else {
         None
     };
@@ -89,7 +91,8 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
     name: &str,
     s: &Sample,
 ) -> Result<Vec<OpenItem>> {
-    let (label0, t0, typ0) = guess_sample(base_name(name));
+    let label0 = guess_type(base_name(name)).0;
+    let (_, t0, typ0) = guess_sample(base_name(name));
     let label = s.label.clone().filter(|l| !l.is_empty()).unwrap_or(label0);
     let time = s.time.or(t0);
     let typ = s

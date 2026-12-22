@@ -119,6 +119,20 @@ fn end_absorption_is_skipped_unless_nothing_else_absorbs() {
 }
 
 #[test]
+fn a_ripple_of_the_noise_is_not_a_band() {
+    // the spectrum falls from 200 nm and never rises again but for a ripple of 0.2 mAU at 290 nm
+    let d = synth(
+        100,
+        50.0,
+        |w| gauss(w, 200.0, 12.0, 800.0) + gauss(w, 290.0, 1.5, 0.2),
+        |_| 0.0,
+    );
+    assert!(dad_propose_json(&d, f64::NAN, f64::NAN)
+        .unwrap_or_default()
+        .starts_with("{\"nm\":200,"));
+}
+
+#[test]
 fn a_flat_matrix_proposes_the_middle_and_an_empty_one_nothing() {
     let d = synth(40, 20.0, |_| 0.0, |_| 5.0);
     assert!(dad_propose_json(&d, f64::NAN, f64::NAN)

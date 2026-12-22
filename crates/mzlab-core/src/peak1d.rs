@@ -76,19 +76,54 @@ pub fn smooth(y: &[f64], k: usize) -> Vec<f64> {
         .collect()
 }
 
-/// Baseline and noise of the smoothed trace: median and 1.4826 MAD of the points far from the apex (all of them when fewer than 10).
-fn noise_of(rt: &[f64], ys: &[f64], ia: usize, rt_tol: f64) -> (f64, f64) {
-    let far: Vec<f64> = (0..rt.len())
+/// Raw points in a row above the level of the trace that are a peak, not noise, where the noise is read without the MAD.
+pub(crate) const PEAK_RUN: usize = 5;
+/// The way up and down of one peak is 2 heights; two peaks that touch, or the noise of a small one, make it up to twice that.
+const PEAK_TRAVEL: f64 = 4.0;
+
+/// The items outside the peaks of `y`: a run of at least `run` true ones is a peak when the trace goes up and down in it at most `PEAK_TRAVEL` heights
+/// in all; a burst of noise goes up and down many times. `up[i]` speaks of the point `i` (`lead` 1) or of the step from `i` to `i + 1` (`lead` 0).
+pub(crate) fn outside_peaks(y: &[f64], up: &[bool], run: usize, lead: usize) -> Vec<bool> {
+    let mut keep = vec![true; up.len()];
+    let mut i = 0;
+    for g in up.chunk_by(|a, b| a == b) {
+        let end = i + g.len();
+        let part = &y[i.saturating_sub(lead)..(end + 1).min(y.len())];
+        let travel: f64 = part.windows(2).map(|w| (w[1] - w[0]).abs()).sum();
+        let top = part.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let low = part.iter().copied().fold(f64::INFINITY, f64::min);
+        if g[0] && g.len() >= run && travel <= PEAK_TRAVEL * (top - low) {
+            keep[i..end].fill(false);
+        }
+        i = end;
+    }
+    keep
+}
+
+/// Baseline and noise of `ys` (the raw trace `y` or its smoothed copy): median and 1.4826 MAD of the points far from the apex (all of them when
+/// fewer than 10). Where most points are at the same level (a counting trace that is zero between its peaks) the MAD is 0 and the noise is the SD
+/// of the points outside the other peaks of the trace (`PEAK_RUN`): a tall isomer in the channel is signal, it never hides a smaller peak.
+fn noise_of(rt: &[f64], ys: &[f64], y: &[f64], ia: usize, rt_tol: f64) -> (f64, f64) {
+    let mut far: Vec<usize> = (0..rt.len())
         .filter(|&i| (rt[i] - rt[ia]).abs() > rt_tol.max(0.3))
-        .map(|i| ys[i])
         .collect();
-    let refv = if far.len() >= 10 { far } else { ys.to_vec() };
+    if far.len() < 10 {
+        far = (0..ys.len()).collect();
+    }
+    let refv: Vec<f64> = far.iter().map(|&i| ys[i]).collect();
     let base = median(&refv);
     let mad = median(&refv.iter().map(|v| (v - base).abs()).collect::<Vec<_>>());
     let mut noise = 1.4826 * mad;
     if noise == 0.0 {
-        let m = refv.iter().sum::<f64>() / refv.len() as f64;
-        noise = (refv.iter().map(|v| (v - m).powi(2)).sum::<f64>() / refv.len() as f64).sqrt();
+        let raw: Vec<f64> = far.iter().map(|&i| y[i]).collect();
+        let level = median(&raw);
+        let up: Vec<bool> = raw.iter().map(|v| *v > level).collect();
+        let quiet: Vec<f64> = (refv.iter().zip(outside_peaks(&raw, &up, PEAK_RUN, 1)))
+            .filter_map(|(v, keep)| keep.then_some(*v))
+            .collect();
+        let n = quiet.len().max(1) as f64;
+        let m = quiet.iter().sum::<f64>() / n;
+        noise = (quiet.iter().map(|v| (v - m).powi(2)).sum::<f64>() / n).sqrt();
     }
     (base, if noise == 0.0 { 1.0 } else { noise })
 }
@@ -150,7 +185,8 @@ pub fn area_against(
     base.at(0.0)?;
     let n = rt.len().min(y.len());
     let (l, r) = (near_idx(&rt[..n], f.left), near_idx(&rt[..n], f.right));
-    let v = crate::baseline::integrate(rt, y, l, r, |t| base.at(t).unwrap_or(0.0));
+    let v =
+        crate::baseline::integrate_held(rt, y, l, r, |t| base.at(t).unwrap_or(0.0), base.corner());
     Some((v.area * 60.0, v.below * 60.0))
 }
 
@@ -221,10 +257,10 @@ fn find_in(
     if ys[ia] <= 0.0 {
         return None;
     }
-    let (base, noise) = noise_of(rt, &ys, ia, rt_tol);
+    let (base, noise) = noise_of(rt, &ys, y, ia, rt_tol);
     let height = ys[ia] - base;
     let sn_noise = match basis {
-        SnrBasis::Raw => noise_of(rt, y, ia, rt_tol).1,
+        SnrBasis::Raw => noise_of(rt, y, y, ia, rt_tol).1,
         SnrBasis::Smoothed => noise,
     };
     let thr = base + (0.01 * height).max(noise);

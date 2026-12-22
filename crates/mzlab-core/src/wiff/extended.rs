@@ -23,12 +23,36 @@ fn f64_at(ole: &Ole, stream: &str, at: usize) -> Option<f64> {
     (v.is_finite() && v > 0.0).then_some(v)
 }
 
-/// The detection window of each scheduled MRM experiment (`Experiment::window_s`).
+/// The detection window of each scheduled MRM experiment (`Experiment::window_s`), and when each of its transitions was acquired in this sample.
 pub(crate) fn mark_windows(ole: &Ole, sample: u32, experiments: &mut [super::Experiment]) {
     let no = method_no(ole, sample);
     for (i, e) in experiments.iter_mut().enumerate() {
         e.window_s = crate::method_wiff::scheduled(ole, no, i);
+        if e.window_s.is_some() {
+            e.acquired = acquired(ole, sample, i).unwrap_or_default();
+        }
     }
+}
+
+/// When each transition of experiment `i` was acquired (min), from the streams `sMRMPro_adw<i + 1>` of the sample: `sMRMPro_adw_Info` has the number of
+/// transitions (u32 at +36), `sMRMPro_adw_Times` a 32-byte head, then the start and the end of each (u32, ms). A method that lets the instrument follow a late or wide peak has this stream: the real
+/// end is then after the one of the method. `None` when the two do not agree.
+fn acquired(ole: &Ole, sample: u32, i: usize) -> Option<Vec<[f64; 2]>> {
+    let at = format!(
+        "SampleSubtree/Sample{sample}/SampleDAM/sMRMPro_adw{}/sMRMPro_adw_",
+        i + 1
+    );
+    let info = ole.read(&format!("{at}Info"))?;
+    let n = u32::from_le_bytes(info.get(36..40)?.try_into().ok()?);
+    let d = ole.read(&format!("{at}Times"))?;
+    let ms = |b: &[u8]| Some(f64::from(u32::from_le_bytes(b.try_into().ok()?)));
+    let rows = d.get(32..)?;
+    if rows.len() as u64 != u64::from(n) * 8 {
+        return None;
+    }
+    rows.chunks_exact(8)
+        .map(|r| Some([ms(r.get(..4)?)? / 60e3, ms(r.get(4..)?)? / 60e3]))
+        .collect()
 }
 
 pub(crate) use super::method_no;

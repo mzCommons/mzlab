@@ -71,12 +71,11 @@ fn an_msn_chain_gives_one_precursor_per_step_with_the_trailer_ion_on_the_first()
 /// The layout msconvert gives an SPS-MS3: the SPS ions from the last of the list to the first, the final step, the MS2 precursor.
 #[test]
 fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order() {
+    let mut last = rx(520.3344, Some(33.0), Some(2.0), false);
+    last.charge = Some(1);
     let p = PrecursorInfo {
         target_mz: Some(520.3344),
-        reactions: vec![
-            rx(599.8, Some(27.0), None, false),
-            rx(520.3344, Some(33.0), Some(2.0), false),
-        ],
+        reactions: vec![rx(599.8, Some(27.0), None, false), last],
         // sorted by m/z, as the newer instruments list them: the final target is not the first
         sps_mz: vec![410.2, 520.33, 633.4],
         ..Default::default()
@@ -92,6 +91,9 @@ fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order()
         && q.energy.as_ref().map(|e| e.1) == Some(33.0)
         && q.spectrum_ref.as_deref() == Some("scan=7")));
     assert_eq!(v[0].selected_mz, Some(633.4));
+    // the trailer's charge is of the final target, not of the other SPS ions
+    let charges: Vec<_> = v.iter().map(|q| q.charge).collect();
+    assert_eq!(charges, [None, None, Some(1), None]);
     assert_eq!((v[3].iso_lower, v[3].spectrum_ref.as_deref()), (None, None));
     assert_eq!(v[3].energy.as_ref().map(|e| e.1), Some(27.0));
 }
@@ -185,6 +187,7 @@ fn the_scan_terms_are_those_msconvert_writes() {
         Some(2),
         Some(12.5),
         Some(-45.0),
+        Some(15.0),
     ));
     assert_eq!(
         all,
@@ -193,11 +196,12 @@ fn the_scan_terms_are_those_msconvert_writes() {
             ("MS:1000616".into(), "3".into()),
             ("MS:1000927".into(), "12.5".into()),
             ("MS:1001581".into(), "-45".into()),
+            ("MS:1001879".into(), "15".into()),
         ]
     );
     // an ion-trap scan has no resolving power; an index without the event number, or a scan without an event, has no preset configuration
-    assert!(accs(super::scan_terms(Some(0), Some(u16::MAX), None, None)).is_empty());
-    assert!(accs(super::scan_terms(None, None, None, None)).is_empty());
+    assert!(accs(super::scan_terms(Some(0), Some(u16::MAX), None, None, None)).is_empty());
+    assert!(accs(super::scan_terms(None, None, None, None, None)).is_empty());
 }
 
 #[test]
@@ -266,5 +270,10 @@ fn a_float_read_from_junk_bytes_is_no_trailer_value_but_the_smallest_real_ones_a
     // the smallest nonzero values of real Orbitrap, ion trap and TSQ trailers (4.3e-6, 8.8e-4), zero and a plain negative
     for ok in ["0.0000043", "0.00088", "0", "-0.0908626", "-1", "4.75e7"] {
         assert!(!impossible(ok), "{ok}");
+    }
+    // the rounding residue of a 64-bit ppm correction that is zero: (1 + 2^-52 - 1) * 1e6
+    for steps in [1.0, 2.0, -2.0] {
+        let v = steps * f64::EPSILON / 2.0 * 1e6;
+        assert!(!impossible(&v.to_string()), "{v}");
     }
 }

@@ -9,6 +9,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | `--json` | bool | JSON on stdout |
 | `--cache` | path | index cache dir or MZLAB_CACHE; not db normative |
 | `--max-runtime` | string | time limit: 90s, 20m |
+| `--function` | string | Waters: 2=lock\|ms2 |
 | `--help` | bool | usage, exit 0 |
 
 ## Exit codes
@@ -31,11 +32,11 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Family | Commands | What for |
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
-| [`table`](ref-table.md) | 12 | Work on feature tables. |
+| [`table`](ref-table.md) | 13 | Work on feature tables. |
 | [`quant`](ref-quant.md) | 5 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
-| [`file`](ref-file.md) | 17 | Open, describe, convert and check files. |
+| [`file`](ref-file.md) | 18 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 13 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |
@@ -48,8 +49,8 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 7 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |
-| [`search`](ref-search.md) | 1 | What a typed text is compatible with, as the search box answers it. |
-| [`mol`](ref-mol.md) | 20 | Structures: labels, checks, drawings and searches. |
+| [`search`](ref-search.md) | 2 | What a typed text is compatible with, as the search box answers it. |
+| [`mol`](ref-mol.md) | 21 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |
 | [`commands`](ref-commands.md) | 1 | The list of every command, for people and for AI agents. |

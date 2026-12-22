@@ -238,7 +238,6 @@ fn rebuild(donor: &Wiff, id: u32, first: u64, rows: u64, size: u32) -> Option<Wi
         source_type: donor.source_type.clone(),
         created: donor.created.clone(),
         wiff_sha1: donor.wiff_sha1.clone(),
-        trim_scheduled: false,
         inferred_from: Some(donor.sample),
         scan_len: donor.scan_len,
         unplaced: 0,

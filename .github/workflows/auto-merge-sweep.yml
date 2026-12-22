@@ -1,6 +1,7 @@
 # Keeps green PRs from waiting: every 15 minutes (and after each test run) it turns on squash auto-merge
 # for each open PR that has it off, and lists the PRs it cannot help (conflict, draft) in the job summary.
 # Merge only through GitHub's own auto-merge, so the required checks and main's rules still decide.
+# A merge made in the name of GITHUB_TOKEN starts no `push` run, so the last step starts pages, test and rust itself (SWEEP-NO-PUSH-RUNS).
 name: auto-merge sweep
 on:
   schedule:
@@ -13,6 +14,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write  # to start the runs a bot merge does not start
 
 concurrency:
   group: auto-merge-sweep
@@ -46,5 +48,17 @@ jobs:
               else
                 echo "- #$n auto-merge could not be turned on (already clean or blocked)" >> "$GITHUB_STEP_SUMMARY"
               fi
+            fi
+          done
+      - name: Start the runs on main that a bot merge did not start
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          for wf in pages.yml test.yml rust.yml; do
+            # Any run of main on this commit, or on a newer one, counts; a dispatch made with GITHUB_TOKEN does start a run
+            seen=$(gh api "repos/$GH_REPO/actions/workflows/$wf/runs?branch=main&head_sha=$head&per_page=1" --jq .total_count)
+            if [ "$seen" = 0 ]; then
+              gh api -X POST "repos/$GH_REPO/actions/workflows/$wf/dispatches" -f ref=main
+              echo "- $wf started on main ${head:0:8}" >> "$GITHUB_STEP_SUMMARY"
             fi
           done

@@ -33,7 +33,7 @@ Ctrl on Windows and Linux is ⌘ on a Mac.
 
 | Keys or gesture | Action |
 |---|---|
-| wheel | zoom (Shift: RT only, Alt: m/z only) |
+| Ctrl + wheel | zoom (Shift + wheel: RT only, Alt + wheel: m/z only) |
 | 0, Backspace | whole view |
 | M | sight on or off |
 | L | lock the sight |

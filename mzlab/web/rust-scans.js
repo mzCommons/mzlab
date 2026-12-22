@@ -1,5 +1,5 @@
 // @ts-strict
-// Single scans for rust-bridge.js: those of a PROFILE file come from the index; those of a centroid file, and `api/scan` / `api/scanavg` / `api/dda_window`, from slices
+// Single scans for rust-bridge.js: those of a PROFILE file come from the index (from the file when its peak table is long, scan_window.rs); those of a centroid file, and `api/scan` / `api/scanavg` / `api/dda_window`, from slices
 // of the mzML read by offset in the worker (the table of the scans of the index gives where each <spectrum> starts and ends). A refusal of the engine
 // (a scan outside the file: `{"error_key",..}`) is the answer, with status 400 as the desktop's errors; null = the route is not answered here.
 export const refusal = r => !r.dead && typeof r.error === "string" && r.error.startsWith("{") ? { status: 400, text: r.error } : null;
@@ -9,8 +9,8 @@ async function scanRoute({ slots, rpc, stats }, k, path, query) {
   const s = slots[k];
   await s.opening;
   if (!s.idx || s.bad) return null;
-  let r = path === "/api/spectra" ? await rpc({ op: "route", slot: k, path, query }) : {};
-  if (!r.dead && !r.error && !r.info && s.blob) r = await rpc({ op: "mzmlroute", slot: k, path, query, blob: s.blob });
+  let r = s.blob ? await rpc({ op: "mzmlroute", slot: k, path, query, blob: s.blob }) : {};
+  if (path === "/api/spectra" && !r.dead && !r.info) { const i = await rpc({ op: "route", slot: k, path, query }); if (i.dead || i.info || !r.error) r = i; }
   if (r.error) return refusal(r);
   if (r.dead || !r.info) return null;
   stats.rust++;
@@ -23,7 +23,11 @@ async function bgRoute({ slots, rpc, stats }, k, bgk, query) {
   if (!ks.every(x => Number.isInteger(x) && slots[x])) return null;
   await Promise.all(ks.map(x => slots[x].opening));
   if (!ks.every(x => slots[x].idx && !slots[x].bad)) return null;
-  const r = await rpc({ op: "specbg", slot: k, query });
+  let r = await rpc({ op: "specbg", slot: k, query });
+  if (!r.dead && !r.error && !r.info) {                                  // a high-resolution profile level: the engine reads the spacing of the points from each mzML first ("steps", `mzml_route`)
+    for (const x of new Set(ks)) if (slots[x].blob) await rpc({ op: "mzmlroute", slot: x, path: "steps", query: "", blob: slots[x].blob });
+    r = await rpc({ op: "specbg", slot: k, query });
+  }
   if (r.error) return refusal(r);
   if (r.dead || !r.info) return null;
   stats.rust++;

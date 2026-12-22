@@ -58,14 +58,15 @@ if (!fp.MZLAB_PHONE) {
   }
   };
   // Ketcher focuses its clipboard textarea while it mounts; in a sandboxed frame Chromium reports that without a gesture as a policy violation
-  // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture). It must be in place before
+  // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture), and while the editor loads it never takes the focus from a control in use. It must be in place before
   // the bundle runs: a direct #/draw address starts the frame here, before draw.js exists, so whoever starts the frame calls this on the frame window.
   fp.MZLAB_FOCUS_GUARD = (/** @type {any} */ w) => {
     const P = w && w.HTMLElement && w.HTMLElement.prototype, orig = P && P.focus;
     if (!orig || orig.mzGuard) return;
     const guarded = /** @this {Element} */ function (/** @type {any} */ o) {
       const ua = w.navigator.userActivation;
-      if (ua && !ua.hasBeenActive && this.matches(".cliparea,[data-cliparea]")) return;
+      const host = w.frameElement, busy = host && host.ownerDocument.activeElement;      // the editor still loads and a control of the page is in use (a field: what is typed stays there; a button: a dialog just gave it the focus back). The view switch in #nav does not count: who opens Drawing goes to the editor
+      if (this.matches(".cliparea,[data-cliparea]") && ((ua && !ua.hasBeenActive) || (host && host.classList.contains("kwait") && busy && busy !== host && !busy.matches("body,#nav *")))) return;
       return orig.call(this, o);
     };
     guarded.mzGuard = true; P.focus = guarded;

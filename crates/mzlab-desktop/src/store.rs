@@ -164,27 +164,32 @@ impl Store {
         self.files.get(name).cloned()
     }
 
+    /// The place of the next file in the list: `turn` when the page sent several files together and numbered them, else after all the others.
+    fn place(&mut self, turn: Option<u64>) -> u64 {
+        let seq = turn.unwrap_or(self.seq + 1);
+        self.seq = self.seq.max(seq);
+        seq
+    }
+
     /// Registers (or replaces) the file `name` that lives at `path`.
-    pub fn put(&mut self, name: &str, path: PathBuf) -> Result<Entry> {
+    pub fn put(&mut self, name: &str, path: PathBuf, turn: Option<u64>) -> Result<Entry> {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?; // a damaged files.json was set aside: tell the user once, write nothing
         let name = clean(name)?;
         let (size, mtime) = stamp(&path).ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
-        self.seq += 1;
-        let e = Entry { path, size, mtime, seq: self.seq, nat: None };
+        let e = Entry { path, size, mtime, seq: self.place(turn), nat: None };
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
         Ok(e)
     }
 
     /// Registers (or replaces) the sample `name` of a maker's file: the members stay where they are.
-    pub fn put_nat(&mut self, name: &str, nat: Nat) -> Result<Entry> {
+    pub fn put_nat(&mut self, name: &str, nat: Nat, turn: Option<u64>) -> Result<Entry> {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?;
         let name = clean(name)?;
         let path = nat.members.first().map(|m| m.1.clone()).ok_or_else(|| Error::new("err.file.notAccepted").with("name", name))?;
-        self.seq += 1;
-        let mut e = Entry { path, size: 0, mtime: 0, seq: self.seq, nat: Some(nat) };
+        let mut e = Entry { path, size: 0, mtime: 0, seq: self.place(turn), nat: Some(nat) };
         (e.size, e.mtime) = e.stamp().ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
@@ -246,6 +251,7 @@ impl Store {
                 nb.remove(*k);
             }
             let t = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+            nb.remove("_f"); // the dates of the single fields: from here on every field has the date of the reset
             nb.insert("_t".into(), json!(t));                                    // as the page does: a pending copy older than the reset does not win (nb-pendiente.js)
             self.kv.insert("notebook".into(), Value::Object(nb).to_string());
         }
@@ -395,21 +401,24 @@ fn io_error(e: &std::io::Error) -> Error {
     Error::new("err.file.raw").with("detail", e.to_string())
 }
 
-/// Writes `name` in `dir` whole or not at all: a temp file written and synced, then renamed over the old one. Any failure is the `err.store.write` error.
-fn write_atomic(dir: &Path, name: &str, text: &str) -> Result<()> {
-    let fail = |e: std::io::Error| Error::new("err.store.write").with("name", name).with("detail", e.to_string());
-    std::fs::create_dir_all(dir).map_err(fail)?;
+/// Writes `name` in `dir` whole or not at all: a temp file written and synced, then renamed over the old one.
+pub(crate) fn write_synced(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
     let tmp = dir.join(format!("{name}.part"));
     let done = (|| {
         let mut f = std::fs::File::create(&tmp)?;
-        f.write_all(text.as_bytes())?;
+        f.write_all(bytes)?;
         f.sync_all()?; // on a full disk the data is not there until the sync says so
         std::fs::rename(&tmp, dir.join(name))
     })();
-    done.map_err(|e| {
+    done.inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
-        fail(e)
     })
+}
+
+/// `write_synced` with the `err.store.write` error.
+fn write_atomic(dir: &Path, name: &str, text: &str) -> Result<()> {
+    write_synced(dir, name, text.as_bytes()).map_err(|e| Error::new("err.store.write").with("name", name).with("detail", e.to_string()))
 }
 
 /// No such file, or no folder for it to be in (a path under a regular file): nothing is stored there, which is not a read error.
@@ -454,7 +463,7 @@ mod tests {
         std::fs::write(&f, b"<mzML/>").unwrap();
         let mut s = Store::default();
         s.set_dir(d.path().join("data"));
-        s.put("a.mzML", f.clone()).unwrap();
+        s.put("a.mzML", f.clone(), None).unwrap();
         s.kv_set("notebook", "{\"session\":[]}").unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));

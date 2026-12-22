@@ -232,3 +232,25 @@ fn the_privacy_rule_drops_folder_computer_and_user_from_the_run() {
     // the download (`compression_options`) scrubs, an internal read does not
     assert!(compression_options("standard").unwrap().scrub_origin && !Options::default().scrub_origin);
 }
+
+#[test]
+fn a_spectrum_has_one_type_and_an_unknown_level_says_so_after_its_terms() {
+    let text = |level, sim| {
+        let sp = Spectrum { id: "scan=1".into(), level, ..Spectrum::default() };
+        spectrum_head(0, &sp, &SpectrumExtra { sim, ..SpectrumExtra::default() })
+    };
+    let sim = text(1, true);
+    assert!(sim.contains("MS:1000582") && !sim.contains("MS:1000579"), "{sim}");
+    assert!(text(1, false).contains("MS:1000579"));
+    let unknown = text(0, false);
+    assert!(unknown.contains("MS:1000294") && !unknown.contains("MS:1000511"), "{unknown}");
+    // the schema wants every cvParam of an element before its first userParam
+    let (user, scans) = (unknown.find("<userParam").unwrap(), unknown.find("<scanList").unwrap());
+    assert!(!unknown[user..scans].contains("<cvParam"), "{unknown}");
+}
+
+#[test]
+fn a_run_with_no_model_has_the_parent_term() {
+    let t = head_text(&Header::default(), false, false);
+    assert!(t.contains("<instrumentConfiguration id=\"IC1\"><cvParam cvRef=\"MS\" accession=\"MS:1000031\" name=\"instrument model\""), "{t}");
+}

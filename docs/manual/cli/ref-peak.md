@@ -18,8 +18,8 @@ mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|lin
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
 | `--baseline` | zero\|edges\|line | baseline mode |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min (the old unit) |
@@ -44,8 +44,8 @@ mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
 | `--split` | drop\|valley | split rule |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min |
@@ -143,10 +143,10 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
 | `--baseline` | zero\|edges\|line | baseline mode |
-| `--blank` | string | blank columns/trace |
+| `--blank` | string | blank |
 | `--set` | set | NAME=VALUE |
 
 Output: JSON.
@@ -199,7 +199,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--b` | string | end, min |
 | `--baseline` | zero\|edges\|line | baseline mode |
 | `--split` | string | split rule |
-| `--file` | string | MS2 file name |
+| `--file` | string | file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | valley depth, fraction |
 | `--label` | string | the name of the window (column 4, label, of the table) |
@@ -224,12 +224,12 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | Flag | Type | Meaning |
 |---|---|---|
 | `--traces` | path | traces JSON |
-| `--auto` | bool | engine peaks, JSON |
+| `--auto` | bool | engine peaks |
 | `--windows` | path | windows JSON |
 | `--with-table` | bool | --auto: add table |
-| `--columns` | string | sn,fig,quality,state,auto |
-| `--max-shift` | number | max shift, min |
-| `--rt-ref` | string | RT ref: off, auto, id |
+| `--columns` | string | columns |
+| `--max-shift` | number | shift, min |
+| `--rt-ref` | string | RT reference |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | JSON file roles |

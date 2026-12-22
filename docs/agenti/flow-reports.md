@@ -8,6 +8,60 @@
 - The MCP tool `flow_report` accepts `{"args":["request.json"],"flags":{"inputs":true}}`. Keep the file inside the MCP root. The server retains its sharing policy and size limits. Only tables mode returns the whole document within its size limit.
 - In the lazy `flowtab` module use `new ReportSession()`, call `run(bytes)` for each UTF-8 request and call `free()` when done. Native clients can keep a `flow_reports::Cache`. Both call the same Rust code. The picker is separate.
 
+## Engine boundary
+
+Keep the readiness graph and cache keys in flowtab. The registry declares each
+report once. Native callers can pass the projected inputs and the settings
+for one report to `report_payload(id, inputs, settings)`. A registered stub
+returns null. An unknown ID returns an error. Readiness alone never produces
+a statistical result.
+
+For the browser, load engines on demand in separate modules. Start with one
+entry point per engine behind a build feature. Measure each optimized module
+before grouping related engines. Keep the full dispatcher out of flowtab.
+This base adds no browser binding or new module download.
+
+File metadata can supply method and instrument. Sample columns can supply
+missing values and qc_kind. The projection omits empty fields. The optional
+request object `known_background` maps each row_uid to evidence with a
+nonempty source. Unknown rows fail validation. Engines read this map beside
+`inputs.files`. Never join it by position. Method affects blank and quality
+keys. Instrument and qc_kind affect quality. Background evidence affects blank.
+
+## Browser limits for a dense coverage grid
+
+Run `python3 tools/bench_flow_reports.py --flowreports DIR --chromium PATH --chunked`
+with the optional engine build. Chromium runs offline. The fixture has 1,000 files,
+one detected cell per file and row, and no quantitative calibration. It exercises
+the missing-evidence path. The input is synthetic projected JSON. The experiment
+excludes file reading, readiness, table rendering and other report engines.
+
+One local Chromium 156.0.8078.79 run used the 129,267-byte optimized module
+(SHA-256 `c233a70e8fdb56cec213515717b7ffaa7e5d508dedcc46ce1f1c20a6fd4d7c9f`).
+Each trial starts a fresh worker. Elapsed time covers the bridge call, including
+serialization, without module load. Linear memory is the size after the call.
+It excludes JavaScript strings and browser overhead.
+
+| Rows | Cells | Input characters | Elapsed | Linear memory |
+|---:|---:|---:|---:|---:|
+| 10 | 10,000 | 1,283,833 | 374 ms | 32 MiB |
+| 100 | 100,000 | 11,731,843 | 3,061 ms | 273.75 MiB |
+| 5,000 | 5,000,000 | 580,576,843 | No call | 32 MiB at initialization |
+
+**The single-document path fails at this scale.** Chromium throws
+`RangeError: Invalid string length` while joining the 5,000 rows before
+the engine call. A synthetic split into 50 independent coverage calls of
+100 rows in one worker took 37.33 seconds including input assembly. Peak sampled
+linear memory was 273.75 MiB. The harness discarded each result after checking
+its schema marker. Total output was 2,016,055,640 characters. This measures a
+possible transport strategy only. Reports that need all rows require their own
+aggregation checks. Do not join these outputs into one JavaScript string.
+
+For cancellation, the harness terminates the 100-row worker five milliseconds
+after receiving its call-start message. No result is accepted. A new worker
+processed 10 rows in 121 ms. This tests worker replacement. It does not measure
+the time to reclaim memory or demonstrate cooperative cancellation inside Rust.
+
 ## Request
 
 Send `{"schema":"flow-report-input/1","reports":{}}` for the registry only. Each entry gives an id, version and required inputs. To select nodes, set `reports` to an object such as `{"blank":{},"quality":{},"follow_up":{}}`. Supply these sibling fields.
@@ -33,3 +87,29 @@ The first original injection by order and file key represents each physical samp
 `ready` means that the declared inputs are present. `partial` lists missing prerequisites or marks incomplete measurements. `unavailable` means no usable measurements, no required sample or no available prerequisite. Invalid node settings give `failed` without stopping other nodes. Inspect the cells and file exclusions for the scope. Readiness does not guarantee enough pairs, groups or observations for a particular statistic.
 
 The cache retains one result per node. Keys cover the model and node versions, projected sample and table data, provenance and canonical node settings. Only nodes that use limits depend on quantities. Editing a note or changing the order of object keys leaves the scientific bytes unchanged. The shared projection is rebuilt per request. The cache holds no raw data and runs no integration.
+
+## Check the twelve reports together
+
+Build the CLI and the lazy web module `flowtab` from the same revision. Install Playwright and Chromium. Run this check with the directory containing the generated JavaScript and WebAssembly files. Use `--chromium PATH` for a system browser.
+
+```sh
+python3 tools/parity_flow_reports.py --cli target/debug/mzlab-cli --flowtab wasm-feat/flowtab
+```
+
+The check uses a temporary folder and a synthetic measured zero. No instrument file or live server is needed. It compares the saved CLI bytes with MCP in tables mode and Chromium with one and four workers. Each browser worker keeps a single session for five requests.
+
+1. Load the registry without an attribution table. Expect twelve entries and no selected result.
+2. Select all entries in reverse order. Check the sample, aliquot, file and evidence links. Follow-up has its sample. Blank review lacks a blank. Library comparison lacks both revisions.
+3. Give library comparison an empty revision key. Only that node fails. The other eleven nodes and the shared inputs must stay identical.
+4. Select follow-up alone. Its answer must match the earlier answer.
+5. Restore the original selection. Compare the entire answer byte for byte.
+
+This checks readiness and failure isolation. It does not validate statistical estimates, the desktop interface, the picker or saved run packages. Test each engine with its own reference data before marking it complete.
+
+For builds with analytical engines, also pass `--flowreports PATH` with the
+directory containing the optional WebAssembly bridge. Each worker sends the
+readiness JSON from `ReportSession.run` to `flow_report_payloads`. Read each
+result under `nodes[].payload`. The sixth request uses synthetic blanks,
+quality controls and a calibrated sample. It requires actual blank rows,
+a quality series and a coverage decision. Use matching CLI and browser
+builds with these three engines enabled.

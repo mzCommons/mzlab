@@ -3,19 +3,18 @@ Engine `mzlab_feat::background` (`crates/mzlab-feat/src/background/`); Flow step
 
 ## What it does
 - Input: a `.mzfeat`, an optional `samples/1` (blank files give the blank fold) and the built-in lists (`mzlab/web/contaminanti.json`: Keller 2008, additives, environment; a list marked `background: false`, like the pesticides, is never searched, even when chosen in `lists`; the choices say so).
-- Roles: the blank and sample roles come from the file each table column holds (name, else SHA-256), never from its position in `samples/1`; a column the document does not know is neither, and a document that knows none is `error.badSamples`. The site fetches the same file, the CLI embeds it, so the text is the same on site, app and CLI.
+- Roles: the blank and sample roles come from the file each table column holds (SHA-256, else name), never from its position in `samples/1`; a column the document does not know is neither, and a document that knows none is `error.badSamples`. The site fetches the same file, the CLI embeds it, so the text is the same on site, app and CLI.
 - Output: `background/1`, one entry per row that matches a listed ion: `bg_class`, `bg_ion`, `bg_list`, `bg_ppm`, `bg_da`, `bg_level`, `bg_reason`, and `bg_predicted: true` when the ion is an adduct computed from the formula (the evidence still counts; the reason and the table say it is predicted). A row that matches nothing is not listed. Nothing is removed, reordered or renamed.
 - Polarity: `auto` reads it from the recipe of the table, else both polarities are searched; `pos` and `neg` force it.
 - Levels: `mass` (m/z only, possible), `mass+blank` (blank fold under `blank_fold`, likely), `mass+series` (the ion is one of at least `min_series` members of a homologous series that are all in the table, likely), empty (unit resolution, m/z only: no verdict; 63.6 % of random m/z hit a listed ion at 0.5 Da in positive mode, 0.5 % at 5 ppm).
 - Run it: `mzlab-cli flow run PLAN` with a `table.background@1` step; `--set INSTANCE.NAME=VALUE` sets `ppm`, `da`, `polarity`, `blank_fold`, `min_series`, `lists`.
 
-## Not done yet (#6139 stays open for these)
-- The isobaric guard: a row that also matches a target list or a Level 1-2 identity is shown with both names. The step does not read identities.
-- "Constant across files" as a third reason for `mass+blank`.
-- `mass+spectrum` (#6141).
+## No blank, and rows with a name (#6139)
+- Constant across the files (`background/constant.rs`): a second reason for `mass+blank`. Judged only with no blank file, high resolution, at least 4 sample files and a series that varies (median CV of the complete rows 40 % or more over at least 10 rows). A row is constant when every file has an area and the CV is 20 % or less. Replicates of one sample say nothing. The choices say when it is not judged.
+- Isobaric guard (`background/identity.rs`): the optional port `levels` (`annot/1` of `annot.level`) gives `bg_identity` and `bg_identity_level` to a row with a name at level 1, 2 or 3, beside `bg_ion`. At level 1 or 2 a series or a constant area does not raise the row: it keeps the level of the m/z alone. The same holds for a library hit over the MS2 cut that is not in the set. The blank fold and the spectrum are measures of the row, so they still count.
 
 ## Tests
-`crates/mzlab-feat/tests/background.rs` (levels, unit resolution, refused values, reversed `samples/1` order, a chosen non-background list), `flow_background_tests.rs` (plan = engine called by hand, same bytes twice, optional `samples`). Invented rows only, placed on ions of the lists.
+`crates/mzlab-feat/tests/background.rs` (levels, unit resolution, refused values, reversed `samples/1` order, a chosen non-background list), `background_guard.rs` (constant area, identities), `flow_background_tests.rs` (plan = engine called by hand, same bytes twice, optional `samples`). Invented rows only, placed on ions of the lists.
 
 ## In the feature table (#6140)
 - `FLOW.bgTag(session)` (`flow/lazy/flow-bg-tag.js`) asks the verdict once when the table view opens: `flow_background` of the `flowstat` `.wasm` in the page, `feat/table` `background` (`feat_background.rs`) in the app. No worker: a search per row.

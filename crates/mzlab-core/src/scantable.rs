@@ -1,6 +1,6 @@
 //! The scan table of an mzML: what `mzlab/reader/mzml.py` (`Run._index`, `_read_header`, `_link_parents`) reads from the headers of the
-//! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. The data arrays are never decoded: only the
-//! header of each spectrum (up to `<binaryDataArrayList`) is read. Text is searched as the Python regular expressions do, without a
+//! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. Only the
+//! header of each spectrum (up to `<binaryDataArrayList`) is read; a file that names no analyzer also has a few spectra decoded (`undeclared`). Text is searched as the Python regular expressions do, without a
 //! regex engine (it would cost size in the WASM).
 
 use std::sync::Arc;
@@ -95,7 +95,7 @@ pub struct Row {
     pub profile: bool,
     parent: Option<usize>,
     res: Option<f64>,
-    /// The analyzer: one of `ANALYZERS`, or `?`.
+    /// The analyzer: one of `ANALYZERS`, `FROM_DATA`, or `?`.
     pub an: &'static str,
     /// The native id, the same allocation as the key of `Rows::level_of`.
     pub native: Arc<str>,
@@ -139,6 +139,8 @@ pub struct Table {
     pub window: Option<(f64, f64)>,
     /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
+    /// Where the optical (DAD) spectra of the list start and end: they are not rows.
+    pub optical: Vec<(u64, u64)>,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -242,7 +244,7 @@ fn precursor_of(st: &crate::spechead::Stage, refer: Option<Arc<str>>) -> Prec {
 }
 
 /// `_filter_path`: `(\d+\.\d+)@([a-z]+)(\d+\.\d+)` (case-insensitive) in a Thermo filter string.
-fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
+pub(crate) fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
     if !f.contains('@') {
         return None;
     }
@@ -387,7 +389,7 @@ pub(crate) fn hr_of(rows: &[(&'static str, Option<f64>)]) -> bool {
         }
     }
     match best.0 {
-        "FTMS" | "TOFMS" | "ASTMS" => true,
+        "FTMS" | "TOFMS" | "ASTMS" | FROM_DATA => true,
         "?" => {
             let mut res: Vec<f64> = rows
                 .iter()
@@ -486,21 +488,18 @@ mod listed_check;
 mod rows;
 #[cfg(test)]
 mod tests_activations;
+mod undeclared;
 
 pub use guess::HrGuess;
 pub use json::Columns;
 use rows::Head;
 pub(crate) use rows::Rows;
+pub use undeclared::FROM_DATA;
 
-/// A spectrum of the optical detector (`MS:1000804` or its children emission `MS:1000805` and absorption `MS:1000806`) is not a scan: the DAD reader of `mzml_dad` takes it.
+/// The terms of a spectrum of the optical detector: `MS:1000804` and its children emission and absorption.
+const OPTICAL: [&str; 3] = ["MS:1000804", "MS:1000805", "MS:1000806"];
+
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if [&b"MS:1000804"[..], b"MS:1000805", b"MS:1000806"]
-        .iter()
-        .any(|t| find(h, t).is_some())
-    {
-        rows.optical_spectrum();
-        return;
-    }
     // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
     match std::str::from_utf8(h) {
         Ok(text) => rows.spectrum(a, b, text),
@@ -657,6 +656,16 @@ pub fn read<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
     read_in(r, size, None)
 }
 
+/// `read` as the headers are written, without the two looks at the peaks (`undeclared`): for a reader that only takes the spans and the header fields.
+pub fn read_written<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
+    let mut src = Source {
+        r,
+        size,
+        spare: Vec::new(),
+    };
+    Ok(counted(&mut src, None)?.0)
+}
+
 /// `read` that refuses in order (`error.memoryBudget`, phase `table`) when the rows would not fit in `budget`: the estimate (`stima`) is made from the
 /// count of the spectra in the index of offsets before the first row is kept, or from the progress of the walk when the file has no index.
 pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> Result<Table> {
@@ -676,7 +685,17 @@ pub(crate) fn read_counted<R: ReadAt>(
         size,
         spare: Vec::new(),
     };
-    let mut rows = Rows::with(read_head(&mut src)?);
+    let (mut table, losses) = counted(&mut src, budget)?;
+    undeclared::mark_lock_mass(&mut src, &mut table);
+    undeclared::name_functions(&mut table.rows);
+    undeclared::resolution_from_data(&mut src, &mut table);
+    Ok((table, losses))
+}
+
+/// The table of the headers alone, and what the read lost.
+fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Result<Counted> {
+    let size = src.size;
+    let mut rows = Rows::with(read_head(src)?);
 
     // the spans of the spectra
     let offs = src.offsets()?;
@@ -688,7 +707,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     }
     // each header becomes its row as soon as it is read: keeping the headers of every spectrum (about 1.5 KB each) would hold hundreds of MB
     let listed = match &offs {
-        Some(o) => read_listed(&mut src, o, &mut rows)?,
+        Some(o) => read_listed(src, o, &mut rows)?,
         None => None,
     };
     let last_end = match listed {
@@ -696,9 +715,9 @@ pub(crate) fn read_counted<R: ReadAt>(
         None => {
             // a list set aside (`listed_check`) may have filled rows already
             if offs.is_some() {
-                rows = Rows::with(read_head(&mut src)?);
+                rows = Rows::with(read_head(src)?);
             }
-            read_walked(&mut src, &mut rows, budget)?
+            read_walked(src, &mut rows, budget)?
         }
     };
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
@@ -737,6 +756,8 @@ fn finished(mut t: Table) -> (Table, usize) {
 mod tests_header;
 #[cfg(test)]
 mod tests_listed;
+#[cfg(test)]
+pub(crate) mod tests_undeclared;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]

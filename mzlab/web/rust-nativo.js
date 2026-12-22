@@ -63,19 +63,19 @@ function waitLate(/** @type {SharedArrayBuffer} */ sab) {
   return Atomics.load(i, 0) === 1 ? JSON.parse(new TextDecoder().decode(new Uint8Array(sab, 8, i[1]).slice())) : null;
 }
 
-export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
+export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
   await ext.prepara(j.st.members.map(x => x.name), j.st.members, j.st.mod);
   const sizes = j.files.map(f => f.size), all = sizes.reduce((a, b) => a + b, 0) || 1, high = sizes.map(() => 0);
   const given = prints(j.st.members) || (j.late ? () => waitLate(/** @type {SharedArrayBuffer} */ (j.late)) : undefined), w = given ? { ...W, sha: 0, scans: W.scans + W.sha } : W;          // the fingerprints of the copy, now or once the first pass is done: no phase to read the members again
   const order = ["sha", "open", "scans", "chrom"];
-  let phase = given ? "open" : "sha", last = 0, done = 0, total = 0, from = 0, spilled = 0, back = 0;
+  let phase = given ? "open" : "sha", last = 0, done = 0, total = 0, from = 0, spilled = false;
   const base = () => { let b = w.copy; for (const k of order) { if (k === phase) break; b += w[k]; } return b; };
   // how far the phase has got: the index counts the scans of the sample (step of the engine; the bytes of a .wiff.scan are those of every sample); the chromatograms and the index count
   // the peaks read back from the scratch file when the scans did not fit in the budget, else the scans decoded again, else the bytes of the members read
-  const within = () => phase === "chrom" && spilled ? Math.min(1, back / spilled)
+  const within = () => phase === "chrom" && spill && spilled ? spill.share()
     : phase === "scans" && total || phase === "chrom" && total && done > from ? Math.min(1, (done - from) / total) : Math.min(1, high.reduce((a, b) => a + b, 0) / all);
-  const put = spill ? (/** @type {number} */ o, /** @type {Uint8Array} */ d) => { spilled = Math.max(spilled, o + d.length); spill.put(o, d); } : undefined;
-  const get = spill ? (/** @type {number} */ o, /** @type {number} */ n) => { back += n; tell(false); return spill.get(o, n); } : undefined;
+  const put = spill ? (/** @type {number} */ o, /** @type {Uint8Array} */ d) => { spilled = true; spill.put(o, d); } : undefined;
+  const get = spill ? (/** @type {number} */ o, /** @type {number} */ n) => { tell(false); return spill.get(o, n); } : undefined;
   const tell = (/** @type {boolean} */ force) => {
     const t = performance.now(); if (!force && t - last < TICK) return; last = t;
     progress({ frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: phase === "scans" ? done - from : 0, total: phase === "scans" ? total : 0 });
@@ -265,13 +265,13 @@ async function lateJobDi(/** @type {Map<string, Promise<string[] | null>>} */ ha
 }
 
 /** @param {{ ARCH: any, readerFor: (b: Blob) => (o: number, n: number) => Uint8Array, fileOf: (n: string) => Promise<File>, jerr: (k: string) => never, native_samples: Function, sample_ranges: Function, native_to_mzml: Function, native_srm: Function, native_external: Function, parent_ms2_native?: Function, impronte?: { start: (size: number) => import("./impronta.js").Presa, free?: (size: number, source: Blob) => import("./impronta.js").Libera | null, file?: (file: Blob, onRead?: (n: number) => void) => { sha1: Promise<string | null>, all: Promise<string[] | null> } | null } }} h */
-/** which of `names` are samples of the same files as `members` ([{ name, size, mtime }]: same names, sizes and lastModified, and in OPFS): the same pair given again */
-async function sameDi(/** @type {(n: string) => Promise<Stub | null>} */ stubOf, /** @type {any} */ ARCH, /** @type {{ name: string, size: number, mtime: number }[]} */ members, /** @type {string[]} */ names) {
+/** which of `names` are samples of the same files as `members` ([{ name, size, mtime }]: same names, sizes and lastModified, and in OPFS or read in place in this tab, `posto`): the same pair given again */
+async function sameDi(/** @type {(n: string) => Promise<Stub | null>} */ stubOf, /** @type {any} */ ARCH, /** @type {{ name: string, size: number, mtime: number }[]} */ members, /** @type {string[]} */ names, /** @type {Map<string, Blob>} */ posto) {
   const key = (/** @type {{ name: string, size: number, mtime?: number }[]} */ ms) => JSON.stringify(ms.map(m => [m.name, m.size, m.mtime || 0]).sort());
   const want = key(members), out = [];
   for (const n of names) {
     const st = await stubOf(n).catch(() => null);
-    if (st && st.members.every(m => m.mtime) && key(st.members) === want && (await Promise.all(st.members.map(m => ARCH.get("files", m.store)))).every((f, i) => f && f.size === st.members[i].size)) out.push(n);
+    if (st && st.members.every(m => m.mtime) && key(st.members) === want && (await Promise.all(st.members.map(async m => await ARCH.get("files", m.store) || posto.get(m.store)))).every((f, i) => f && f.size === st.members[i].size)) out.push(n);
   }
   return out;
 }
@@ -298,6 +298,28 @@ async function orphansDi(/** @type {any} */ ARCH, /** @type {(n: string) => Prom
     if (shown.length) out.push(shown.find(n => !/\.scan$/i.test(n)) || shown[0]);
   });
   return out;
+}
+
+/** the members that no stub points to any more go (`pre`: the prefetch, whose copies stay). As in `orphansDi` the stubs are read again under the lock of the dataset: a stub that another tab wrote
+ *  just before the lock was given keeps its members. A builder stopped by «Cancel» holds its members for a moment more: they are tried again for about 5 s. A dataset being copied (its lock is
+ *  held) is left alone: the same file given again uses these copies */
+async function sweepDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promise<Stub | null>} */ stubOf, /** @type {(n: string) => Promise<Stub | null>} */ fresh, /** @type {{ holds: Map<string, string>, unready: (store: string | null) => void }} */ pre) {
+  const L = locks(), used = await usedStores(ARCH, stubOf);      // the candidates only, from the stubs already read
+  let left = (await ARCH.list("files")).map((/** @type {any} */ e) => e.name).filter((/** @type {string} */ n) => n.startsWith(PREFIX) && !used.has(n));
+  for (let i = 0; left.length && i < 10; i++) {
+    if (i) await new Promise(r => setTimeout(r, 50 << Math.min(i, 4)));
+    /** @type {string[]} */ const busy = [];
+    for (const k of new Set(left.map((/** @type {string} */ n) => storeParts(n).key))) {
+      const drop = async (/** @type {any} */ l) => {
+        if (l === null) return;
+        const names = left.filter((/** @type {string} */ n) => storeParts(n).key === k), now = await usedStores(ARCH, fresh).catch(() => null);
+        if (!now) { busy.push(...names); return; }        // a stub went away while it was read: nothing is taken for unused, tried again
+        for (const n of names) if (!now.has(n) && !pre.holds.has(n)) { pre.unready(n); if (!(await ARCH.remove("files", n)) && await ARCH.get("files", n)) busy.push(n); }
+      };
+      await (L ? L.request(LOCK + k, { ifAvailable: true }, drop) : drop(undefined));
+    }
+    left = busy;
+  }
 }
 
 /** runs fn while holding the dataset's shared Web Lock (directly where the browser has none) */
@@ -377,13 +399,6 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     return { st, files: await memberFiles(st) };
   }
 
-  /** the members that no sample points to any more go (`keep`: the names of the stubs left) */
-  async function sweep(/** @type {Iterable<string>} */ keep) {
-    const used = new Set();
-    for (const n of keep) { const st = await stubOf(n); if (st) st.members.forEach(m => used.add(m.store)); }
-    for (const e of await ARCH.list("files")) if (e.name.startsWith(PREFIX) && !used.has(e.name) && !pre.holds.has(e.name)) { pre.unready(e.name); await ARCH.remove("files", e.name); }
-  }
-
   /** «Scarica .mzML»: the mzML of a sample written to a file of OPFS (`dest` in conv/) */
   async function toMzml(/** @type {any} */ m, /** @type {(p: any) => void} */ post) {
     const st = await stubOf(m.name);
@@ -404,5 +419,5 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
 
   const samples = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) => samplesDi(native_samples, ext, members, listing), plan = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {string} */ text) => planDi(sample_ranges, ext, members, text);
   const log = registroDi(stubOf, memberFiles, ext, jerr);
-  return { stubOf, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ m, /** @type {(f: number) => void} */ tell) => { early.start(m); return held(m.nat.key, () => putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); })).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep, orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
+  return { stubOf, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ m, /** @type {(f: number) => void} */ tell) => { early.start(m); return held(m.nat.key, () => putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); })).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
 }

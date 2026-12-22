@@ -84,3 +84,16 @@ fn time_points_in_sample_names() {
     let c = one("S 1 h 30", "");
     assert_eq!((c.time, c.time_unit.as_str()), (Some(90.0), "min"));
 }
+
+/// `t5.mzML` and `t5.wiff.mzML` in one folder: the second keeps the extension of the maker in its name, and its time.
+#[test]
+fn a_time_before_a_maker_extension_is_read() {
+    assert_eq!(one("t5.wiff", "").time_min, Some(5.0));
+    assert_eq!(one("S_t0.RAW", "").time_min, Some(0.0));
+    assert_eq!(one("S_2h.wiff", "").time_min, Some(120.0));
+    assert_eq!(one("S_1h 30.d", "").time_min, Some(90.0));
+    // a fraction is still a fraction, and any other text after the point is no extension
+    assert_eq!(one("t2.5", "").time_min, Some(2.5));
+    assert_eq!(one("S_t5.x", "").time_min, None);
+    assert_eq!(one("S_t5.dose", "").time_min, None);
+}

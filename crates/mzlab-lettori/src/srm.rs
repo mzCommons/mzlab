@@ -301,7 +301,14 @@ impl Reader for SrmFromScans {
     fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
         self.inner.dad_propose(c, rt0, rt1)
     }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+    #[cfg(any(
+        not(target_family = "wasm"),
+        feature = "sciex",
+        feature = "waters",
+        feature = "aperti",
+        feature = "hdf5",
+        feature = "mzpeak"
+    ))]
     fn dad_data(&mut self, c: usize) -> Result<Option<mzlab_core::wiff::dad::DadData>> {
         self.inner.dad_data(c)
     }

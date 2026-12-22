@@ -7,16 +7,9 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress;
+use mzlab_core::numpress::ACCESSIONS;
 use mzlab_core::readers::Limits;
 
-const FULL: [&str; 6] = [
-    "MS:1002312",
-    "MS:1002313",
-    "MS:1002314",
-    "MS:1002746",
-    "MS:1002747",
-    "MS:1002748",
-];
 /// The cvParams of an array that say how it is stored: they are replaced by "64-bit float" and "no compression".
 const SHAPE: [&str; 6] = [
     "MS:1000574",
@@ -26,6 +19,8 @@ const SHAPE: [&str; 6] = [
     "MS:1000519",
     "MS:1000522",
 ];
+
+const CLOSE: &str = "</cvParam>";
 
 fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let key = format!(" {name}=\"");
@@ -86,7 +81,11 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     let Ok(s) = std::str::from_utf8(xml) else {
         return Ok(Cow::Borrowed(xml));
     };
-    if !FULL.iter().chain(&ZSTD_ACCESSIONS).any(|a| s.contains(a)) {
+    if !ACCESSIONS
+        .iter()
+        .chain(&ZSTD_ACCESSIONS)
+        .any(|a| s.contains(a))
+    {
         return Ok(Cow::Borrowed(xml));
     }
     let expected = s
@@ -129,8 +128,16 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     let mut da = 0usize;
     while let Some(rel) = b[da..].find("<cvParam") {
         let a = da + rel;
-        let fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
-        cv.push((a, fine, attribute(&b[a..fine], "accession").unwrap_or("")));
+        let mut fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
+        let acc = attribute(&b[a..fine], "accession").unwrap_or("");
+        // some writers close the term with a tag of its own: it goes with the term
+        if !b[a..fine].ends_with("/>") {
+            let rest = b[fine..].trim_start();
+            if rest.starts_with(CLOSE) {
+                fine = b.len() - rest.len() + CLOSE.len();
+            }
+        }
+        cv.push((a, fine, acc));
         da = fine;
     }
     if let Some((_, _, acc)) = cv.iter().find(|(_, _, a)| ZSTD_ACCESSIONS.contains(a)) {
@@ -169,7 +176,7 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
         if *a >= bin_a {
             break;
         }
-        if FULL.contains(acc) || SHAPE.contains(acc) {
+        if ACCESSIONS.contains(acc) || SHAPE.contains(acc) {
             out.push_str(&b[da..*a]);
             da = *f;
         }
@@ -216,6 +223,10 @@ fn zstd_block<'a>(
         0 => limits.byte,
         n => (n as u64).min(limits.byte),
     };
+    // no points declared and no text: an empty array, with no zstd frame to open
+    if expected == 0 && text.trim().is_empty() {
+        return Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, "")));
+    }
     let packed = base64::Engine::decode(
         &mzlab_core::numarray::BASE64,
         text.split_ascii_whitespace().collect::<String>(),

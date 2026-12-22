@@ -102,6 +102,9 @@ pub(crate) fn answer(
         .collect::<Vec<_>>()
         .join("&");
     let query = mzlab_core::routes::Query::parse(&text);
+    // a single-precision profile level has its spacing in the mzML, not in the index
+    s.routes.prime_steps(&mut s.mzml.r)?;
+    m.sample.routes.prime_steps(&mut m.sample.mzml.r)?;
     let req = s
         .routes
         .diff_request(&query)?

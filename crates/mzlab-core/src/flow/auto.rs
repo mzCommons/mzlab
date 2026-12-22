@@ -37,6 +37,8 @@ pub struct Facts {
     pub samples: u32,
     /// The name of the sample these facts are of, when `name` is `FILE@ID` (one sample of a container with several); else empty.
     pub sample: String,
+    /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
+    pub functions: String,
 }
 
 /// A library file given to the compiler.
@@ -215,6 +217,14 @@ fn pick<'a>(
         return Ok((
             hrms,
             "DIA without valid isolation windows: MS1 only".into(),
+            true,
+        ));
+    }
+    // the reading of the file can be wrong or not what the user wants: named, the full-scan preset takes a DIA file and leaves its MS2 scans out
+    if want == "hrms" && acq == "dia" && res == "hr" {
+        return Ok((
+            def,
+            "preset hrms chosen on a DIA file: MS1 only".into(),
             true,
         ));
     }

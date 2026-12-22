@@ -140,6 +140,7 @@ fn num_at(c: &[char], i: &mut usize) -> Option<u64> {
     })
 }
 
+use crate::formula_any::grammar;
 pub use crate::formula_any::parse_formula_lenient;
 
 /// A term of a delta: `parse_formula`, plus «2D» -> D2 (a count before deuterium only; «2O» stays unreadable, as in the Python reference).
@@ -164,16 +165,12 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
     if s.is_empty() {
         return Err(Error::new("err.formula.empty"));
     }
-    if let Some(r) = crate::formula_any::grammar::hydrate(&s, known) {
-        return r;
-    }
-    if let Some(r) = crate::formula_any::grammar::repeat(&s, known) {
+    if let Some(r) = grammar::hydrate(&s, known).or_else(|| grammar::repeat(&s, known)) {
         return r;
     }
     let c: Vec<char> = s.chars().collect();
     let unreadable = || Error::new("err.formula.unreadable").with("formula", &s);
-    let mut stack: Vec<Formula> = vec![vec![]];
-    let mut i = 0;
+    let (mut stack, mut i): (Vec<Formula>, usize) = (vec![vec![]], 0);
     // a group still open at the end is closed there (`(ZnO` = ZnO, `Ca(OH` = Ca(OH)): the text is being typed
     while i < c.len() || stack.len() > 1 {
         let ch = c.get(i).copied().unwrap_or(')');
@@ -185,6 +182,10 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 i += 1;
             }
             let n = num_at(&c, &mut i).unwrap_or(1);
+            if el == "Ac" && known(&el) {
+                grammar::acetyl(&mut stack, n);
+                continue;
+            }
             if !known(&el) {
                 return Err(Error::new("err.formula.element")
                     .with("element", el)
@@ -192,7 +193,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
             }
             add(stack.last_mut().unwrap(), &el, n);
         } else if ch == '['
-            && let Some((el, n)) = crate::formula_any::grammar::isotope_at(&c, &mut i)
+            && let Some((el, n)) = grammar::isotope_at(&c, &mut i)
         {
             add(stack.last_mut().unwrap(), &el, n);
         } else if ch == '(' {

@@ -76,9 +76,11 @@ pub struct Scan {
 
 /// The scan types as the row of the index names them: the first `SPECIAL` are not a plain full or product-ion scan (a part of their own); the
 /// others only name the SCIEX experiment of a plain scan (`wiff::modi::SCAN_TYPE_PARAM`): an EPI is an MS2 scan like a product-ion one.
-pub const KINDS: [&str; 11] = [
-    "PREC", "NL", "NG", "EMC", "TDF", "ER", "EPI", "PI", "EMS", "Q1", "MS3",
+pub const KINDS: [&str; 12] = [
+    "PREC", "NL", "NG", "EMC", "TDF", "ER", "EPI", "PI", "EMS", "Q1", "MS3", LOCK,
 ];
+/// The scans of a lock-mass function (`scantable::undeclared`): a part of their own, though listed after the plain types (the numbers of the others stay).
+pub const LOCK: &str = "LOCK";
 pub const SPECIAL: usize = 6;
 
 impl Scan {
@@ -103,11 +105,11 @@ impl Scan {
         (self.rt_span > 0.0 && self.rt_span.is_finite()).then(|| self.rt + f64::from(self.rt_span))
     }
 
-    /// `PREC`, `NL`, `NG`, `EMC`, `TDF` or `ER`, `None` for an ordinary scan.
+    /// `PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER` or `LOCK`, `None` for an ordinary scan.
     pub fn kind_name(&self) -> Option<&'static str> {
         usize::from(self.kind)
             .checked_sub(1)
-            .filter(|i| *i < SPECIAL)
+            .filter(|i| *i < SPECIAL || *i == KINDS.len() - 1)
             .and_then(|i| KINDS.get(i).copied())
     }
 
@@ -115,8 +117,13 @@ impl Scan {
     pub fn scan_type(&self) -> Option<&'static str> {
         usize::from(self.kind)
             .checked_sub(1)
-            .filter(|i| *i >= SPECIAL)
+            .filter(|i| (SPECIAL..KINDS.len() - 1).contains(i))
             .and_then(|i| KINDS.get(i).copied())
+    }
+
+    /// A scan of the lock-mass function: a calibration of the instrument, never an MS2 spectrum of the sample.
+    pub fn is_lock(&self) -> bool {
+        usize::from(self.kind) == KINDS.len()
     }
 
     /// The selected ion (the precursor the file states), else the centre of the isolation window, else `none` (the value the callers use for
@@ -138,6 +145,13 @@ impl Scan {
     /// The fixed loss or gain (Da, to 0.0001) of a neutral-loss or gain scan.
     pub fn fixed_shift(&self) -> Option<f64> {
         (self.shift > 0.0).then(|| (f64::from(self.shift) * 1e4).round() / 1e4)
+    }
+
+    /// The isolation window when it is a DIA one (at least `acquisition::DIA_WIDTH` wide: SWATH, SONAR, MSe): every ion in it was fragmented, and its
+    /// centre, which such a file gives as the precursor, is no ion. No neutral loss is counted from it.
+    pub fn wide_window(&self) -> Option<(f64, f64)> {
+        self.iso
+            .filter(|(a, b)| crate::acquisition::dia_wide(b - a))
     }
 
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.
@@ -253,9 +267,9 @@ fn read_span<R: ReadAt>(r: &mut R, off: u64, len: u64) -> Result<Vec<u8>> {
 /// the scan table again (`Index::over`).
 #[derive(PartialEq, Eq)]
 pub struct Head {
-    h: [u8; HEADER],
+    pub(crate) h: [u8; HEADER],
     size: u64,
-    meta: Vec<u8>,
+    pub(crate) meta: Vec<u8>,
     pub(crate) rows: Option<Vec<u8>>,
 }
 

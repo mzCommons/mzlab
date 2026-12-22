@@ -306,3 +306,76 @@ fn detected_only_ignores_a_gap_filled_blank_cell() {
             .detected_only
     );
 }
+
+#[test]
+fn a_qc_that_did_not_measure_the_row_is_left_out_of_the_cv_with_zeros() {
+    // the third QC run ended before the row: 100 and 110 have a CV of 6.7 %; with a 0 for the short run it would be 87 % and the row would go
+    let (mut t, s) = table(
+        &["qc", "qc", "qc", "sample"],
+        &[vec![
+            (100.0, 1.0),
+            (110.0, 1.0),
+            (f64::NAN, 0.0),
+            (1.0, 1.0),
+        ]],
+    );
+    t.state[2] = CELL_NA;
+    let cv = qc_cv_percent(&t, 0, &[0, 1, 2]).unwrap();
+    assert!((cv - 6.734_350).abs() < 1e-4, "{cv}");
+    assert_eq!(
+        filters::apply(&t, &s, &[Rule::QcCvZero(30.0, 3)]).unwrap(),
+        vec![0]
+    );
+    // one QC file left says nothing about the spread
+    t.state[1] = CELL_NA;
+    assert_eq!(qc_cv_percent(&t, 0, &[0, 1, 2]), None);
+}
+
+#[test]
+fn a_replicate_or_a_file_that_did_not_measure_the_row_is_not_a_miss() {
+    // row 0: 2 of 3 replicates measured it and both found it; row 1: all three measured it and one found it
+    let peak = (100.0, 1.0);
+    let (mut t, s) = table(
+        &["sample"; 3],
+        &[
+            vec![peak, peak, (f64::NAN, 0.0)],
+            vec![peak, (0.0, 0.0), (0.0, 0.0)],
+        ],
+    );
+    t.state[2] = CELL_NA;
+    assert_eq!(
+        filters::apply(&t, &s, &[Rule::MinReplicates(1.0)]).unwrap(),
+        vec![0, 1]
+    );
+    let found = mzlab_feat::norm_propose::propose(&t, &s, 0.9, 20);
+    let rates: Vec<(usize, f64)> = found.iter().map(|c| (c.row, c.rate)).collect();
+    assert_eq!(rates, [(0, 1.0)]);
+}
+
+#[test]
+fn replicates_the_blank_takes_to_zero_have_no_cv() {
+    // row 0 is all blank: 0, 0 after the subtraction, so 0 / 0; row 1 keeps 80 and 100 (CV 15.7 %)
+    let (t, s) = table(
+        &["blank", "sample", "sample"],
+        &[
+            vec![(100.0, 1.0), (50.0, 1.0), (60.0, 1.0)],
+            vec![(20.0, 1.0), (100.0, 1.0), (120.0, 1.0)],
+        ],
+    );
+    let spec = br#"{"filter":[{"rule":"blank","value":1,"subtract":true}]}"#;
+    let mut v = view::from_spec(&t, &s, spec).unwrap();
+    v.rows = vec![0, 1];
+    let g = mzlab_feat::qc::groups(&t, &s, Some(&v));
+    let samples = g.iter().find(|g| g.kind == "sample").unwrap();
+    assert_eq!(samples.rows, 1);
+    assert!((samples.cv_median - 0.157_135).abs() < 1e-5);
+}
+
+#[test]
+fn a_pool_counts_as_a_qc_file_and_does_not_make_the_sample_table_invalid() {
+    let mut c = mzlab_core::samples::Sample::new("a.mzML", "", 1);
+    c.kind = "pool".into();
+    let doc = mzlab_core::samples::to_json(&[c]);
+    let s = mzlab_feat::samples::from_json(doc.as_bytes()).unwrap();
+    assert_eq!((s[0].kind.as_str(), s[0].group.as_str()), ("qc", "qc"));
+}

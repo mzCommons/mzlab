@@ -32,6 +32,7 @@ fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
                 name: s("name"),
                 alternatives,
                 polarity: s("polarity"),
+                rivals: Vec::new(),
             },
         ));
     }

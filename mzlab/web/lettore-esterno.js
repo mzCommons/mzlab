@@ -11,8 +11,9 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.mzml$/i.test(names[0])) return "aperti";      // the engine refuses an mzML with numpress arrays; the page makes a dataset of one only for those
   if (names.some(n => /(^|[/\\])_func001\.dat$/i.test(n))) return "waters";   // a MassLynx folder (waters-raw.js): its members are «x.raw/_FUNC001.DAT»…, never a .raw FILE
   if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: the engine has no .wiff reader (core feature `wiff-reader` off), every pair goes to the module
-  // a Bruker timsTOF `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
+  // a Bruker `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
+  if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "brukerbaf";   // Q-TOF before the timsTOF, and FT-ICR
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
@@ -82,7 +83,7 @@ export function createEsterno(native_external) {
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
       // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
       read_report: (/** @type {number} */ c) => (w.read_report ? w.read_report(h, c) : null),
-      // the optical (DAD / PDA) answers of the `sciex` module: JSON or null; `dad_data` the whole matrix as bytes (a module without a detector or of an older build has none)
+      // the optical (DAD / PDA) answers of the `sciex`, `waters` and `thermo` modules: JSON or null; `dad_data` the whole matrix as bytes (a module without a detector or of an older build has none)
       ...(w.dad_map ? {
         dad_map: (/** @type {number} */ c) => w.dad_map(h, c),
         dad_spectrum: (/** @type {number} */ c, /** @type {number} */ a, /** @type {number} */ b) => w.dad_spectrum(h, c, a, b),

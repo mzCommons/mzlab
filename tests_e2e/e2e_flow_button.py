@@ -10,26 +10,40 @@ import lib  # noqa: F401, E402
 WEB = ROOT / "mzlab/web"
 BATCH = """
 const g = {group:"one",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
+const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
+ {id:"42",level:"0",state:"clue",name:"Nominal hit"},
+ {id:"17",level:"L2a",name:"Alpha",rivals:[
+  {name:"Beta <candidate>",entry:"entry-b",score:0.72,failed:["mass","entropy"],why:"gates"},
+  {name:"Gamma",entry:"entry-c",score:0,failed:[],why:"lower_score"}]},
+ ...["no_spectrum","no_library","no_candidate","search_failed","unrated"].map((state,i)=>({id:String(i+1),level:"0",state}))
+]});
 const F = {
  registry:()=>({steps:[]}), goLate(){},
  batch:{
-  fromData:async names=>({files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
+  fromData:async names=>((window.taken ??= []).push(names),{files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
   preflight:async q=>({doc:{groups:q.files.length?[g]:[],left_out:[]},groups:[]}),
   start:async(q,o)=>{
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
-    return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:[]};
+    return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:window.cached?[]:[
+      {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
+      {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()}
  },
- planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",plan:{steps:[]}}),free(){}})},
+ planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{getPool:async()=>({fs:{read:async()=>new Uint8Array()}})}}}
 };
 QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
 TABLE = """
 export default async function init(){}
-export function table_attrib(){
+export function table_attrib(read, size, samples, request){
  const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,area:0,alternatives:[],tp:id===100?"tp":"none"}));
+ const {annot} = JSON.parse(request);
+ if (window.cached === !!annot) throw Error("Wrong group annotations");
+ if (annot) for (const a of JSON.parse(annot).rows) {
+   Object.assign(rows[Number(a.id)], {name:a.name || "Unknown",level:a.level,alternatives:(a.rivals||[]).map(r=>r.name)});
+ }
  return JSON.stringify({schema:"attrib/1",rows,measures:[],review:[]});
 }
 """
@@ -45,7 +59,23 @@ def check_results(modal):
     expect(modal.locator("tbody tr")).to_have_count(101)
     modal.get_by_text("Signal 0", exact=True).click()
     expect(modal).to_contain_text("uid0")
-    modal.get_by_text("Close", exact=True).click()
+    modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
+    detail = modal.locator("td[colspan]")
+    expect(detail).to_contain_text("uid17")
+    expect(detail.locator("li")).to_have_count(2)
+    expect(detail.locator("li").first).to_have_text("Beta <candidate> · entry-b · Score 0.72 · Failed criteria: mass, entropy")
+    expect(detail.locator("li").last).to_have_text("Gamma · entry-c · Score 0 · Lower score")
+    expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
+    expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
+    assert detail.evaluate("cell => cell.scrollWidth <= cell.clientWidth + 1")
+    modal.get_by_role("button", name="Nominal hit").click()
+    expect(detail).to_contain_text("Unit-resolution clue · No confidence level")
+    expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
+    for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
+        modal.locator(f'[data-uid="uid{i}"] button').click()
+        expect(detail).to_contain_text(label)
+        expect(detail.locator("li")).to_have_count(0)
+    modal.get_by_role("button", name="New run").click()
 
 
 def check_tp_option(modal):
@@ -60,6 +90,44 @@ def check_tp_option(modal):
     }""")
     expect(modal.get_by_text("The batch engine cannot run a TP search yet.")).to_be_visible()
     return tp
+
+
+def check_run(pg, page, modal, start):
+    start.click()
+    running = pg.locator("#flow-running")
+    expect(running).to_contain_text("det")
+    # The run goes on in Data; the bar says when it ends and leads back.
+    pg.evaluate("setView('data')")
+    pg.evaluate("window.finish()")
+    expect(running).to_contain_text("Flow has finished")
+    expect(page).to_be_hidden()
+    running.get_by_role("button", name="Show the results").click()
+    expect(running).to_have_count(0)
+    expect(pg.locator("#flow-review-title")).to_be_focused()
+    # Going to Data and back keeps the results.
+    pg.evaluate("setView('data')")
+    pg.locator("#flow-start").click()
+    check_results(modal)
+    pg.evaluate("window.cached = true")
+    start.click()
+    expect(modal.locator("tbody tr")).to_have_count(100)
+    expect(running).to_have_count(0)
+    expect(pg.locator("#flow-review-title")).to_be_focused()
+    modal.get_by_role("button", name="New run").click()
+    expect(start).to_be_visible()
+
+
+def check_slow_download(pg, modal):
+    """The files chosen in Data while the first download runs are the ones that Flow takes."""
+    held = []
+    pg.route("**/flow-button-result.js", lambda route: held.append(route))
+    with pg.expect_request("**/flow-button-result.js"):
+        pg.evaluate("""() => { E.files=[{file:"old"}]; document.dispatchEvent(new Event("filelist")); setView("data");
+          E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}]; document.dispatchEvent(new Event("filelist")); setView("flow"); }""")
+    expect(modal).to_have_count(0)
+    held[0].fallback()
+    expect(modal.locator("fieldset").get_by_role("checkbox")).to_have_count(1)
+    assert pg.evaluate("window.taken") == [["a"]], pg.evaluate("window.taken")
 
 
 def check(browser, desktop, flag, width, height):
@@ -91,33 +159,43 @@ def check(browser, desktop, flag, width, height):
 
     pg.route("**/*", serve)
     pg.goto(f"https://example.test/?flow={flag}")
+    # The page shell is not loaded here: this is the part of it that Flow talks to.
+    pg.evaluate("""() => { window.setView = v => {
+      document.getElementById("v-flow").hidden = v !== "flow";
+      document.dispatchEvent(new CustomEvent("tpview", {detail: {view: v}})); }; }""")
     trigger = pg.locator("#flow-start")
-    expect(trigger).to_be_disabled()
-    pg.evaluate("""() => { E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}];
-      document.dispatchEvent(new Event("filelist")); }""")
-    expect(trigger).to_contain_text("1")
+    expect(trigger).to_be_enabled()
+    trigger.click()
+    page = pg.locator("#flow-page")
+    modal = pg.locator("#flow-review")
+    none = page.get_by_text("No file is selected")
+    expect(none).to_be_visible()
+    expect(modal).to_have_count(0)
+    advanced = page.get_by_role("button", name="Advanced", exact=True)
+    expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
+    check_slow_download(pg, modal)
+    # The files checked in Data are the ones on the page, also when they change while it is open.
+    boxes = modal.locator("fieldset").get_by_role("checkbox")
+    expect(boxes).to_have_count(1)
+    assert pg.evaluate("window.taken") == [["a"]]
     pg.evaluate("""() => {
       window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
       E.files.push({file:"c",vis:true});
       document.dispatchEvent(new Event("filelist"));
     }""")
-    expect(trigger).to_contain_text("2")
-    trigger.click()
-    modal = pg.locator("#flow-review")
+    expect(boxes).to_have_count(2)
     expect(modal).to_contain_text("full scan")
-    expect(modal.locator("fieldset").get_by_role("checkbox")).to_have_count(2)
+    expect(none).to_be_hidden()
+    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
     tp = check_tp_option(modal)
     assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
-    pg.keyboard.press("Escape")
-    expect(trigger).to_be_focused()
     pg.evaluate("""() => {
       ST.files[1].use = false;
       document.dispatchEvent(new Event("change"));
     }""")
-    expect(trigger).to_contain_text("1")
-    trigger.press("Enter")
+    expect(boxes).to_have_count(1)
     start = modal.get_by_role("button", name="Start")
-    modal.locator("fieldset").get_by_role("checkbox").uncheck()
+    boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()
     expect(tp).to_be_disabled()
@@ -126,19 +204,8 @@ def check(browser, desktop, flag, width, height):
         pg.evaluate("document.documentElement.style.zoom = '2'")
         start.scroll_into_view_if_needed()
         expect(start).to_be_in_viewport(ratio=0.99)
-        assert modal.evaluate("d => d.getBoundingClientRect().bottom <= innerHeight")
-    start.click()
-    expect(pg.locator("#flow-running")).to_contain_text("det")
-    pg.evaluate("window.finish()")
-    check_results(modal)
-    expect(trigger).to_be_focused()
-    pg.evaluate("window.cached = true")
-    trigger.click()
-    start.click()
-    expect(modal.locator("tbody tr")).to_have_count(100)
-    expect(modal).to_be_visible()
-    pg.keyboard.press("Escape")
-    expect(trigger).to_be_focused()
+        assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    check_run(pg, page, modal, start)
     assert not errors, errors
     pg.close()
 

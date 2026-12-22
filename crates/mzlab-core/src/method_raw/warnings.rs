@@ -6,7 +6,7 @@ use opentfraw::RawFileReader;
 
 /// The warning that the file has scans but no readable scan trailer.
 pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
-    let missing = raw.version >= 64 && raw.num_scans > 0 && raw.scan_parameters.is_empty();
+    let missing = raw.num_scans > 0 && raw.scan_parameters.is_empty();
     missing
         .then(|| {
             obj(vec![
@@ -103,10 +103,11 @@ pub(super) fn file_warnings(raw: &RawFileReader, notes: &crate::raw::ScanNotes) 
     w
 }
 
-/// What the method blocks lack: the UV 3D field is not decoded, a file with no block has no method.
-pub(super) fn block_warnings(blocks: &[String]) -> Vec<Option<V>> {
+/// What the method blocks lack: a UV 3D field that cannot be read (`field` is `None`) or that the method asks for and the file does not hold (`Some(false)`), and the
+/// method of a file with no block.
+pub(super) fn block_warnings(blocks: &[String], field: Option<bool>) -> Vec<Option<V>> {
     let mut w = Vec::new();
-    if detectors::has_3d_field(blocks) {
+    if field.is_none_or(|read| !read && detectors::has_3d_field(blocks)) {
         w.push(obj(vec![
             ("key", Some(V::s("meta.notDecoded"))),
             ("place", Some(V::s("UV 3D field (PDA spectra)"))),

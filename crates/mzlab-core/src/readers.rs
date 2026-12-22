@@ -258,21 +258,21 @@ pub trait Reader {
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>>;
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram>;
     /// Optical DAD / PDA 2D map JSON for sample `c`, if present.
-    fn dad_map(&mut self, _c: usize) -> Result<Option<String>> {
-        Ok(None)
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
+        optical::map(self, c)
     }
     /// UV spectrum JSON of the DAD / PDA of sample `c` between the times `rt0` and `rt1`, if it has the optical matrix.
-    fn dad_spectrum(&mut self, _c: usize, _rt0: f64, _rt1: f64) -> Result<Option<String>> {
-        Ok(None)
+    fn dad_spectrum(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        optical::spectrum(self, c, rt0, rt1)
     }
     /// Trace of the DAD / PDA of sample `c` at the wavelengths `nm0`..`nm1` (JSON `{rt, y, nm0, nm1, n}`), if it has the optical matrix.
-    fn dad_wavelength(&mut self, _c: usize, _nm0: f64, _nm1: f64) -> Result<Option<String>> {
-        Ok(None)
+    fn dad_wavelength(&mut self, c: usize, nm0: f64, nm1: f64) -> Result<Option<String>> {
+        optical::wavelength(self, c, nm0, nm1)
     }
     /// The XWC band proposed from the DAD / PDA of sample `c` (JSON `{nm, bw, rt, n}`, `wiff::dad_uv::dad_propose_json`), if it has the optical matrix.
-    #[rustfmt::skip]    fn dad_propose(&mut self, _c: usize, _rt0: f64, _rt1: f64) -> Result<Option<String>> { Ok(None) }
+    #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { optical::propose(self, c, rt0, rt1) }
     /// The optical (DAD / PDA) matrix of sample `c` as the reader holds it, for `convert.mzml` with `dad`; `None` when the sample has none.
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, _c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         Ok(None)
     }
@@ -408,6 +408,7 @@ pub fn tic_ms1_rows<I: Iterator<Item = (f64, f64, u8)> + Clone>(rows: I) -> (Vec
 
 pub mod label;
 mod listing;
+mod optical;
 mod outcome;
 pub mod plausible;
 pub mod ranges;

@@ -104,6 +104,52 @@ fn qqq_mrm_gives_srm_chromatograms() {
     }
 }
 
+/// The TIC the instrument wrote is the sum of the transitions of each record, the records at the ceiling of the detector included (their top bit is a mark).
+#[test]
+fn qqq_mrm_adds_up_to_the_tic() {
+    for f in [
+        "lcms8060_mrm_MTBLS7425/MTBLS7425_1_16S_Negative.lcd",
+        "lcms8040_aa_MTBLS14423/MTBLS14423_10-D1.lcd",
+        "lcms8030_lcd_zenodo18256551/1_2024-05-21_2.lcd",
+        "gcms_tq8040_MTBLS5383/MTBLS5383_GC0270_AtD01_20170530_17.qgd",
+    ] {
+        let Some(mut l) = open(f) else { return };
+        let mut sum = std::collections::BTreeMap::<u64, f64>::new();
+        let mut tic = sum.clone();
+        for c in l.chromatograms(0).unwrap() {
+            let to = match c.tipo {
+                ChromKind::Tic => &mut tic,
+                ChromKind::Srm => &mut sum,
+                _ => continue,
+            };
+            let c = l.chromatogram(0, &c.id).unwrap();
+            for (t, y) in c.time.iter().zip(&c.intensity) {
+                *to.entry(t.to_bits()).or_default() += y;
+            }
+        }
+        assert!(!tic.is_empty() && sum == tic, "{f}");
+    }
+}
+
+/// The product-ion scans among the MRM events: the file is read whole, and the TIC the instrument wrote is the sum of the samples from the start of the
+/// method range on (1 m/z after the first sample), which proves the counts and the m/z axis.
+#[test]
+fn qqq_product_ion_scans_add_up_to_the_tic() {
+    let Some(mut l) = open("lcms8040_fia_MTBLS2376/MTBLS2376_53003918.lcd") else {
+        return;
+    };
+    assert_eq!(l.losses(0).unwrap().cause, "");
+    let ix = l.index(0).unwrap().to_vec();
+    assert!(!ix.is_empty());
+    for (k, v) in ix.iter().enumerate() {
+        let s = l.scan(0, k).unwrap();
+        assert!(s.profile && s.level == 2 && s.precursor.is_some());
+        let start = l.extra_mzml(&s).window.unwrap().0 + 1.0;
+        let inside = s.mz.iter().zip(&s.intensity).filter(|p| *p.0 >= start);
+        assert_eq!(inside.map(|p| f64::from(*p.1)).sum::<f64>(), v.tic, "{k}");
+    }
+}
+
 /// The method of every file names Shimadzu, and the document inside the mzML header holds no operator.
 #[test]
 fn the_method_names_the_maker_and_the_mzml_header_has_no_operator() {

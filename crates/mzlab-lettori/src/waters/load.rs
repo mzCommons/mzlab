@@ -62,11 +62,7 @@ impl Loading<'_> {
         self.spent += rows.len() as u64;
         c.limits.ok_entries(self.spent)?;
         let larg = idx::width(&rows, dat_len);
-        let cod = if f.mirato() {
-            None
-        } else {
-            larg.and_then(Encoding::from_width)
-        };
+        let cod = larg.filter(|_| f.scanning()).and_then(Encoding::from_width);
         if !ha_idx && dat_len > 0 {
             let why = format!("{} missing next to {}", name("IDX"), name("DAT"));
             let e = in_file(c, "err.file.folderIncomplete", &name("IDX"));
@@ -77,7 +73,7 @@ impl Loading<'_> {
             return Ok(self.left_out(f, rows.len(), why, cut_idx));
         };
         let k = cut + rows.iter().filter(|r| r.count > 0).count();
-        let lost = self.header_cut && !f.mirato() && dat.is_some();
+        let lost = self.header_cut && f.scanning() && dat.is_some();
         if lost && k > 0 && !self.tars.tarature.contains_key(&n) {
             let why = "no whole Cal Function line in _HEADER.TXT".to_string();
             let e = in_file(c, "err.file.headerCut", "_HEADER.TXT");
@@ -116,7 +112,9 @@ impl Loading<'_> {
             ))
         } else if p.dat.is_none() || p.rows.is_empty() {
             Some(format!("function {n}: no scans"))
-        } else if !f.mirato() && p.cod.is_none() {
+        } else if (f.scanning() && p.cod.is_none())
+            || (f.optical() && p.larg != Some(super::uv::WIDTH))
+        {
             Some(format!("function {n}: record width"))
         } else {
             side_cut(c, &f, &p, &ee, names.len())
@@ -206,7 +204,9 @@ fn side_cut(
         return None;
     }
     let has = |e: &str| c.search(&format!("_FUNC{:03}.{e}", f.indice)).is_some();
-    let energies = ee.as_ref().map_or(0, Table::records);
+    let energies = ee
+        .as_ref()
+        .map_or(0, |t| (0..n).filter(|&k| t.energy(k).is_some()).count());
     let mut v = Vec::new();
     if has("EE") && energies < n {
         v.push(format!(

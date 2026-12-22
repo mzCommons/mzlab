@@ -1,7 +1,7 @@
 """The toolbar of Data on a tablet (emulated, touch). Turning the tablet hides the docked side panel, so the arrows of the file selector stay free; a GC-MS file,
-which adds the MS² search button to the bar, leaves Files free too. A control is free when three points of its width answer to a tap.
+which adds the MS² search button to the bar, leaves Files free too. A box open over a panel comes back inside the narrower page. A control is free when three points of its width answer to a tap.
 Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
-# covers: mzlab/web/barra.js
+# covers: mzlab/web/barra.js, mzlab/web/closable.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -37,6 +37,25 @@ try:
                 assert pg.evaluate(shown), "back in landscape: the side panel returns"
             pg.context.close()
         step("turning the tablet hides the docked side panel and leaves the file arrows free", turn)
+        def popup():
+            """a box open over a panel keeps its place from the wide page: upright it must come back inside"""
+            pg = page(1180, 820, "HRMS-0min.mzML", "HRMS-10min.mzML"); pg.evaluate("document.querySelector('#sb-toggle').click()"); ready(pg)
+            pg.evaluate("document.querySelector('.pnl [data-o=cinfo]').click()"); box = "document.querySelector('.pnl .corrbar:not([hidden])')"
+            pg.evaluate(f"(() => {{ const m = {box}; m.style.left = m.closest('.pnl').clientWidth - m.offsetWidth - 8 + 'px'; }})()")      # where a button at the right end puts it
+            pg.set_viewport_size({"width": 820, "height": 1180})
+            wait_for_js(pg, f"(() => {{ const r = {box}.getBoundingClientRect(); return r.left >= 0 && r.right <= 820 && document.documentElement.scrollWidth <= 820; }})()", 5000)
+            pg.context.close()
+        step("a box open over a panel stays on the page when the tablet turns", popup)
+        def values():
+            """a tap leaves the line and the box of the values on the chart: they stand at a place of the old width"""
+            pg = page(820, 1180, "HRMS-0min.mzML", "HRMS-10min.mzML")
+            x, y = pg.evaluate("(() => { const r = E.panels.find(p => p.type === 'chrom').cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"); pg.touchscreen.tap(x, y)
+            shown = "E.panels.some(p => p.vl && !p.vl.hidden || p.tip && !p.tip.hidden)"
+            wait_for_js(pg, shown, 5000); hold(pg, 400); assert pg.evaluate(shown), "the values stay after the tap"
+            pg.set_viewport_size({"width": 1180, "height": 820}); hold(pg, 600)
+            assert not pg.evaluate(shown), "landscape: the line and the box are still at the old place"
+            pg.context.close()
+        step("the values of a tap leave the chart when the tablet turns", values)
         def gcms(w, h):
             pg = page(w, h, "GC-EI.mzML"); hold(pg, 500)
             assert pg.evaluate(FREE, "#sb-toggle"), f"Files is covered at {w} px"

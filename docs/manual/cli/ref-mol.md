@@ -196,6 +196,26 @@ Output: JSON, schema `highlight/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
+## `mol frag-atoms`
+
+Atoms behind MS2 peaks.
+
+```
+mzlab-cli mol frag-atoms REQUEST.json|-
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `REQUEST.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `frag-atoms/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `mol biot`
 
 BioTransformer hypotheses.
@@ -297,7 +317,7 @@ mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=V
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | see usage line |
+| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | format |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 
@@ -429,7 +449,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sub` | string | substructure query |
+| `--sub` | string | substructure |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--db` | list | catalog CSV |

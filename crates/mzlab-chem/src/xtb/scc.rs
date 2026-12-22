@@ -212,7 +212,7 @@ impl System {
                 .iter()
                 .map(|e| e * super::basis::EV_PER_HARTREE)
                 .collect(),
-            energy: s.energy,
+            energy: s.energy + self.fixed,
             converged,
             iterations,
             guess: Guess { x: s.x },

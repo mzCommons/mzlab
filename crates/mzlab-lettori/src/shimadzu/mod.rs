@@ -1,12 +1,14 @@
 //! The family `shimadzu`: LabSolutions / GCMSsolution files, OLE2 containers read with `mzlab_core::ole`. `.qgd` (GC/MS, `GCMS Raw Data`) and `.lcd` of a single quadrupole (`Mass Raw Data`:
-//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms). The Q-TOF `.lcd` (`QTFL RawData`) is recognised and refused with `err.file.shimadzu`.
+//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms, product-ion scans as MS2 spectra), and of a Q-TOF (`QTFL RawData`, `qtof`).
 //! Written from the files themselves (stream layout in docs/agenti/shimadzu.md); the Apache-2.0 crate `openszraw` was read to learn where the streams are, not copied.
 
 mod dir;
 mod load;
 mod meta;
 mod mrm;
+mod product;
 mod prop;
+mod qtof;
 mod reader;
 mod rec;
 
@@ -127,14 +129,17 @@ fn index_whole(ole: &Ole, fam: Fam, need: u64, m: &mzlab_core::readers::Member) 
     Ok(())
 }
 
+/// The file name without its folder, as the other readers keep it.
+fn base_name(n: &str) -> String {
+    n.rsplit(['/', '\\']).next().unwrap_or(n).to_string()
+}
+
 /// The Q-TOF storage holds spectra (`Profile Data` or `Centroid Data` with bytes), whatever the other storages say.
 fn holds_qtof(ole: &Ole) -> bool {
-    ["Profile Data", "Centroid Data", "MS Raw Data"]
-        .iter()
-        .any(|n| {
-            ole.read(&format!("QTFL RawData/{n}"))
-                .is_some_and(|b| !b.is_empty())
-        })
+    ["Profile Data", "Centroid Data"].iter().any(|n| {
+        ole.read(&format!("QTFL RawData/{n}"))
+            .is_some_and(|b| !b.is_empty())
+    })
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -167,13 +172,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let ole = Ole::open(data, &m.name, limits)?;
     let cut = ole.cut_short();
     let Some(fam) = load::choose(&ole) else {
-        // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`: it is told as Q-TOF, not as "no data"
-        let qtof = matches!(c, Content::QTof) || holds_qtof(&ole);
-        return Err(refusal(if qtof {
-            "Q-TOF data (QTFL RawData) are not read: their m/z could not be checked against a reference"
-        } else {
-            "the file holds no mass spectrometer data"
-        }));
+        // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`
+        if !matches!(c, Content::QTof) && !holds_qtof(&ole) {
+            return Err(refusal("the file holds no mass spectrometer data"));
+        }
+        let r = qtof::open(ole, (base_name(&m.name), m.dim), cut, limits)?;
+        return Ok(Box::new(r));
     };
     if let Some(need) = cut {
         index_whole(&ole, fam, need, &m)?;
@@ -193,13 +197,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             d.records
         ));
     }
-    // the file name without its folder, as the other readers keep it
-    let name = m
-        .name
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(&m.name)
-        .to_string();
+    let name = base_name(&m.name);
     Ok(Box::new(ShimadzuReader {
         samples: vec![Sample {
             id: 0,
