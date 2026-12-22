@@ -78,6 +78,31 @@
     ],
     "seen": 1797904595
   },
+  "FLOW-WIFF-PARITY": {
+    "branch": "claude/flow-map-first-run-17979014745712",
+    "created": 1797904990,
+    "expires": 1797948190,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_base.rs",
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_centroid_vendor_tests.rs",
+      "crates/mzlab-cli/src/flow_write.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/sample_ranges_tests.rs",
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/index.rs",
+      "crates/mzlab-core/src/readers_centroids.rs",
+      "crates/mzlab-core/src/readers_centroids/tests.rs",
+      "crates/mzlab-core/src/wiff/listing.rs",
+      "docs/agenti/wiff-range-copy.md",
+      "flow/lazy/flow-live-jobs.js",
+      "tests_e2e/e2e_flow_centroid_web.py",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1797904990
+  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
