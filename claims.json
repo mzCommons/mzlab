@@ -300,6 +300,7 @@
   },
   "WASM-WEIGHT-TRIM": {
     "branch": "claude/project-thread-vlmsp9",
+    "checkout": "fb0ae54135174046892ff2c7ebf096d0",
     "created": 1797900023,
     "expires": 1797928823,
     "lease": 28800,
