@@ -121,7 +121,7 @@ impl State {
             .store
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .put(name, w.path)?;
+            .put(name, w.path, p["turn"].as_u64())?;
         text(json!({ "hit": true, "size": e.size, "id": self.pick_path(&e.path) }).to_string())
     }
 }
