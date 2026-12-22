@@ -22,7 +22,7 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
 ]});
 const F = {
  registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
- nameOf:id=>[id], effective:()=>({}), defaults:()=>({floor:5}),
+ nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}),
  form:(inst,step,done)=>{
   const box=document.createElement("div");
   box.className="fl-form";

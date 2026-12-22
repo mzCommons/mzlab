@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "err.file.ambiguousTable": "Could not match these names to distinct files. Use the full file names in the table. {list}",
   "err.file.unreadable": "The file could not be opened or read: check that it is there and complete, then try again.",
   "err.file.write": "A file could not be written ({detail}): check that there is room and that the folder can be written to, then try again.",
   "err.file.notWiff": "{name} is not a valid .wiff file.",

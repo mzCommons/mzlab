@@ -3,6 +3,7 @@
 //! TIMS calibration, method properties) keeps the rows read before the damage and is named in `Data::damaged`; the run is read.
 
 use super::calib::MzCal;
+use super::mobility::TimsCal;
 
 use super::sqlite_min::{Sqlite, Val};
 
@@ -96,6 +97,7 @@ impl Data {
             "T1",
             "T2",
             "AccumulationTime",
+            "TimsCalibration",
         ];
         rows(db, limits, "Frames", &c, |r| {
             fr.push(Frame {
@@ -117,6 +119,7 @@ impl Data {
                 t1: n(&r[11]),
                 t2: n(&r[12]),
                 accumulator: n(&r[13]),
+                tims: i(&r[14]),
             })
         })?;
         fr.sort_by_key(|f| f.id);
@@ -158,7 +161,7 @@ impl Data {
             .map(|t| t.colonne.clone())
             .unwrap_or_default();
         let cn: Vec<&str> = cols.iter().map(String::as_str).collect();
-        let mut tims = Vec::new();
+        let (mut tims, mut ramps) = (Vec::new(), HashMap::new());
         let r = rows(db, limits, "TimsCalibration", &cn, |r| {
             if tims.is_empty() {
                 for (k, v) in cn.iter().zip(r) {
@@ -167,9 +170,12 @@ impl Data {
                     }
                 }
             }
+            let (id, law) = TimsCal::of_row(&cn, r);
+            ramps.insert(id, law);
         });
         side(&mut self.damaged, "TimsCalibration", r)?;
         self.tims = tims;
+        self.ramps = ramps;
         Ok(())
     }
 
@@ -181,6 +187,7 @@ impl Data {
             "LargestPeakMz",
             "Charge",
             "Intensity",
+            "ScanNumber",
         ];
         rows(db, limits, "Precursors", &c, |r| {
             let mz = r[1].f64().or_else(|| r[2].f64());
@@ -190,6 +197,7 @@ impl Data {
                     mz,
                     load: r[3].i64(),
                     intensities: r[4].f64(),
+                    scan: r[5].f64(),
                 },
             );
         })?;
@@ -360,6 +368,8 @@ pub struct Frame {
     pub t2: f64,
     /// Ms of ion accumulation: `SummedIntensities` and `MaxIntensity` are normalised to 100 ms, the counts of `tdf_bin` are not.
     pub accumulator: f64,
+    /// Row of `TimsCalibration`.
+    pub tims: i64,
 }
 
 /// An isolation window with the scans of the mobility ramp it covers.
@@ -376,6 +386,8 @@ pub struct Precursor {
     pub mz: Option<f64>,
     pub load: Option<i64>,
     pub intensities: Option<f64>,
+    /// Its place on the mobility ramp, the mean of its scans weighted by intensity.
+    pub scan: Option<f64>,
 }
 
 /// `FrameMsMsInfo` (isolation of a whole frame: MRM and MALDI MS/MS).
@@ -406,6 +418,8 @@ pub struct Data {
     pub log: Vec<(Option<f64>, String)>,
     /// Rows of `TimsCalibration` as `(column, value)`.
     pub tims: Vec<(String, String)>,
+    /// `TimsCalibration` by `Id`: the law of 1/K0.
+    pub ramps: HashMap<i64, TimsCal>,
     /// Side tables found damaged: the rows before the damage are kept.
     pub damaged: Vec<&'static str>,
 }

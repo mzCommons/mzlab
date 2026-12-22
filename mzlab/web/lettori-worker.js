@@ -5,10 +5,10 @@
 import { rawSink } from "./rust-opfs.js";
 import { loadModulo as load, forgetIfTrapped, installZstd } from "./carica-modulo.js";
 
-/** `read(member, offset, length)` over some Blobs, as the bridge wants it */
-function reader(/** @type {Blob[]} */ blobs) {
-  const fr = new FileReaderSync();
-  return (/** @type {number} */ i, /** @type {number} */ o, /** @type {number} */ n) => new Uint8Array(fr.readAsArrayBuffer(blobs[i].slice(o, o + n)));
+/** `read(member, offset, length)` over some Blobs, as the bridge wants it; `told` gets the bytes read so far */
+function reader(/** @type {Blob[]} */ blobs, /** @type {(bytes: number) => void} */ told = () => {}) {
+  const fr = new FileReaderSync(); let sum = 0;
+  return (/** @type {number} */ i, /** @type {number} */ o, /** @type {number} */ n) => { told(sum += n); return new Uint8Array(fr.readAsArrayBuffer(blobs[i].slice(o, o + n))); };
 }
 
 /** the error as the page reads it: the JSON of the bridge, or the key of a module that did not load */
@@ -23,14 +23,21 @@ async function run(m) {
   let sink = null;
   try {
     // a module that did not download (offline, network, a file missing on the server) is told as such, not as an engine that did not load
-    const w = await load(m.op === "toMzml" && (m.fam === "thermo" || m.fam === "sciex") ? m.fam + "-cold" : m.fam).catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: m.fam, detail: String(e && e.message || e) } }); }), names = m.members.map(x => x.name), sizes = Float64Array.from(m.members.map(x => x.blob.size)), read = reader(m.members.map(x => x.blob));
+    const w = await load(m.op === "toMzml" && (m.fam === "thermo" || m.fam === "sciex") ? m.fam + "-cold" : m.fam).catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: m.fam, detail: String(e && e.message || e) } }); }), names = m.members.map(x => x.name), sizes = Float64Array.from(m.members.map(x => x.blob.size));
+    // before the first scan is written a reader reads its files at most about 2.6 times over (an mzXML: to find its scans, for their heads, for its SHA-1): minutes for several GB, so the row says how far it is
+    const most = 2.6 * sizes.reduce((a, b) => a + b, 0); let opening = m.op === "toMzml", toldAt = performance.now();
+    const read = reader(m.members.map(x => x.blob), bytes => {
+      if (!opening) return;
+      const t = performance.now(); if (t - toldAt < 250) return; toldAt = t;
+      post({ progress: { opened: Math.min(99, Math.floor(100 * bytes / most)) } });
+    });
     if (m.op === "valida") return post({ text: w.validate_mzml(names[0], sizes[0], read) });
     if (m.op === "probe") return post({ info: JSON.parse(w.probe(names, sizes, read)) });
     sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);
     const s = sink;
     let written = 0, last = 0, done = 0;
     const sinkOf = (/** @type {Uint8Array} */ p) => { written += p.length; s.write(p); }, tell = (/** @type {number} */ scans, /** @type {number} */ scansTotal) => {
-      done = scans; const t = performance.now(); if (t - last < 100 && scans < scansTotal) return; last = t;
+      opening = false; done = scans; const t = performance.now(); if (t - last < 100 && scans < scansTotal) return; last = t;
       post({ progress: { scans, scansTotal, written } });
     };
     // with a compression: «Download .mzML» (`to_mzml_with`); without: the form of the loading

@@ -25,7 +25,7 @@ sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori"]
+bruker = ["zstd", "mzlab-core/precursori", "mzlab-core/mobility"]
 # `analysis.baf`, the older Q-TOF and FT-ICR runs of the same maker: a module of its own, loaded at the first one
 brukerbaf = ["mzlab-core/precursori", "dep:libm"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
