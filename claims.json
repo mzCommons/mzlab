@@ -246,6 +246,7 @@
   },
   "RAW-PEAK-CHARGE": {
     "branch": "claude/raw-peak-charge-1797966549",
+    "checkout": "da814178c5bb4e948a427f6328dfc91b",
     "created": 1797966713,
     "expires": 1797988313,
     "lease": 21600,
