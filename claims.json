@@ -342,6 +342,7 @@
   },
   "OPEN-READERS": {
     "branch": "codex/readers-wiff-window",
+    "checkout": "434f9d7ad1f344beae1f9c092a261948",
     "created": 1797927552,
     "expires": 1797941952,
     "lease": 14400,
