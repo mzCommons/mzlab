@@ -28,6 +28,8 @@ def exercise(page, touch):
     selected(page, "structure")
     tabs = page.locator("#draw-sections")
     assert tabs.evaluate("t => t.scrollWidth <= t.clientWidth"), tabs.inner_text()
+    # a wider letter (another system font, the font for dyslexia) puts the names on two lines: none goes out of sight
+    assert tabs.evaluate("t => { t.style.letterSpacing = '1.5px'; const all = t.scrollWidth <= t.clientWidth; t.style.letterSpacing = ''; return all; }")
     if touch:
         page.locator("#draw-fragments").tap()
         selected(page, "fragments")
