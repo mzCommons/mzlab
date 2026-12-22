@@ -59,6 +59,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_kmd": {"wasm"},              # the PFAS evidence (`pfas-go`) loads wasm-feat/formula, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
     "e2e24": {"wasm"}, "e2e5": {"wasm"}, "e2e_untarget_ecosar": {"wasm"}, "e2e_disegno_appunti_tocco": {"wasm"}, "e2e_disegno_analisi": {"wasm"}, "e2e_disegno_cip": {"wasm"}, "e2e_disegno_esporta": {"wasm"}, "e2e_disegno_verifica": {"wasm"}, "e2e_meccanismo": {"wasm"}, "e2e_parziali": {"wasm"}, "e2e_parentesi_barra": {"wasm"}, "e2e_variable_bond": {"wasm"}, "e2e_disegno_cdxml": {"wasm"}, "e2e_disegno_cdxml_rdkit": {"wasm"}, "e2e_draw_input": {"wasm"}, "e2e_disegno_evidenza": {"wasm"}, "e2e_disegno_sottostruttura": {"wasm"}, "e2e_radicali": {"wasm"}, "e2e_radicali_ms": {"wasm"},
+    "e2e_disegno_fukui": {"wasm"},      # the Reactivity tab of the whole site: grafo, molkit and chem
     "e2e_reactivity_worker": {"wasm"},  # the Fukui worker loads molkit and chem from static/wasm-feat, built only by the CI jobs
     "e2e_memoria": {"wasm"},  # its formula and mass labels come from the grafo module, which the site of prepara_sito does not build
     "e2e_memoria_riduzioni": {"wasm"}, "e2e_flow_parent_card": {"wasm"},  # the Pipeline steps, the parent card (molkit, parentcard): static/wasm-feat, built only by the CI jobs

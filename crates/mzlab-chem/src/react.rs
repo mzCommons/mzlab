@@ -217,8 +217,13 @@ fn write(
     write_atoms(&mut o, m, r);
     o.raw(",\"hbonds\":[");
     for (k, (h, a)) in hbonds(m, &m.xyz).iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" })
-            .raw(&format!("{{\"donor_h\":{h},\"acceptor\":{a}}}"));
+        o.raw(if k > 0 {
+            ",{\"donor_h\":"
+        } else {
+            "{\"donor_h\":"
+        })
+        .int(*h as i64);
+        o.raw(",\"acceptor\":").int(*a as i64).raw("}");
     }
     o.raw("],\"global\":{\"homo_ev\":")
         .num(round(r.homo_ev, 4))
@@ -226,21 +231,18 @@ fn write(
         .num(round(r.lumo_ev, 4));
     o.raw(",\"gap_ev\":").num(round(r.lumo_ev - r.homo_ev, 4));
     o.raw(",\"ip_ev\":null,\"ea_ev\":null,\"mu_ev\":null,\"eta_ev\":null,\"omega_ev\":null}");
-    o.raw(&format!(
-        ",\"conformers\":{{\"n\":{nconf},\"chosen\":0,\"f_minus_spread\":"
-    ));
+    o.raw(",\"conformers\":{\"n\":").int(nconf as i64);
+    o.raw(",\"chosen\":0,\"f_minus_spread\":");
     o.opt(r.spread.map(|s| round(s, 4))).raw("}");
-    let b = |v: bool| if v { "true" } else { "false" };
-    let (c, it) = (r.converged, r.iterations);
-    o.raw(&format!(
-        ",\"scc\":{{\"converged\":[{},{},{}],\"iterations\":[{},{},{}]}}",
-        b(c[0]),
-        b(c[1]),
-        b(c[2]),
-        it[0],
-        it[1],
-        it[2]
-    ));
+    o.raw(",\"scc\":{\"converged\":[");
+    for (k, c) in r.converged.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).raw(truth(*c));
+    }
+    o.raw("],\"iterations\":[");
+    for (k, n) in r.iterations.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).int(*n as i64);
+    }
+    o.raw("]}");
     write_sites(&mut o, sites);
     o.raw("],\"notes\":[");
     for (k, n) in notes(r, water, prot).iter().enumerate() {
@@ -263,12 +265,16 @@ fn write(
 fn write_protomer(o: &mut Out, p: &Protomer) {
     o.raw(",\"protomer\":{\"ph\":7,\"smiles\":")
         .str(&p.smiles)
-        .raw(&format!(",\"charge\":{},\"changes\":[", p.charge));
+        .raw(",\"charge\":")
+        .int(i64::from(p.charge))
+        .raw(",\"changes\":[");
     for (k, c) in p.changes.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"group\":")
             .str(c.group)
-            .raw(&format!(",\"heavy_index\":{},\"action\":", c.atom))
+            .raw(",\"heavy_index\":")
+            .int(c.atom as i64)
+            .raw(",\"action\":")
             .str(if c.deprotonated {
                 "deprotonated"
             } else {
@@ -295,16 +301,19 @@ fn write_sites(o: &mut Out, sites: &[Site]) {
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"class\":")
             .str(&s.class);
-        o.raw(&format!(
-            ",\"heavy_index\":{},\"n_h\":{},\"f_minus\":",
-            s.heavy_index, s.n_h
-        ))
-        .num(round(s.f_minus, 4));
-        o.raw(&format!(
-            ",\"rank\":{},\"tie_first\":{}}}",
-            s.rank,
-            if s.tie_first { "true" } else { "false" }
-        ));
+        o.raw(",\"heavy_index\":").int(s.heavy_index as i64);
+        o.raw(",\"n_h\":").int(s.n_h as i64);
+        o.raw(",\"f_minus\":").num(round(s.f_minus, 4));
+        o.raw(",\"rank\":").int(s.rank as i64);
+        o.raw(",\"tie_first\":").raw(truth(s.tie_first)).raw("}");
+    }
+}
+
+fn truth(v: bool) -> &'static str {
+    if v {
+        "true"
+    } else {
+        "false"
     }
 }
 
@@ -313,7 +322,9 @@ fn write_atoms(o: &mut Out, m: &Mol3d, r: &Result3) {
     o.raw(",\"atoms\":[");
     for i in 0..m.len() {
         o.raw(if i > 0 { "," } else { "" })
-            .raw(&format!("{{\"i\":{i},\"el\":"))
+            .raw("{\"i\":")
+            .int(i as i64)
+            .raw(",\"el\":")
             .str(symbol(m.el[i]))
             .raw(",\"heavy_index\":");
         match m.heavy_index[i] {
@@ -346,13 +357,14 @@ fn write_atoms(o: &mut Out, m: &Mol3d, r: &Result3) {
     }
     o.raw("],\"bonds\":[");
     for (k, &(a, b, ord)) in m.bonds.iter().enumerate() {
-        let order = if ord == 4 {
-            "1.5".to_string()
+        o.raw(if k > 0 { ",{\"a\":" } else { "{\"a\":" })
+            .int(a as i64);
+        o.raw(",\"b\":").int(b as i64).raw(",\"order\":");
+        if ord == 4 {
+            o.raw("1.5}");
         } else {
-            ord.to_string()
-        };
-        o.raw(if k > 0 { "," } else { "" })
-            .raw(&format!("{{\"a\":{a},\"b\":{b},\"order\":{order}}}"));
+            o.int(i64::from(ord)).raw("}");
+        }
     }
     o.raw("]");
 }
