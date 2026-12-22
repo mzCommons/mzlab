@@ -50,6 +50,11 @@ const HEAD: [(&str, &[&str]); 6] = [
     ),
 ];
 
+/// A cell without its spaces and without the `'` our CSV puts before a text that starts like a formula.
+fn cell(s: &str) -> String {
+    crate::csv_safe::strip_guard(s.trim()).to_string()
+}
+
 fn split(line: &str, sep: char) -> Vec<String> {
     let (mut out, mut cur, mut q) = (Vec::new(), String::new(), false);
     let mut it = line.chars().peekable();
@@ -61,11 +66,11 @@ fn split(line: &str, sep: char) -> Vec<String> {
             }
             (true, '"') => q = false,
             (false, '"') => q = true,
-            (false, c) if c == sep => out.push(std::mem::take(&mut cur).trim().to_string()),
+            (false, c) if c == sep => out.push(cell(&std::mem::take(&mut cur))),
             (_, c) => cur.push(c),
         }
     }
-    out.push(cur.trim().to_string());
+    out.push(cell(&cur));
     out
 }
 

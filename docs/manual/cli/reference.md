@@ -36,7 +36,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
 | [`file`](ref-file.md) | 17 | Open, describe, convert and check files. |
-| [`raw`](ref-raw.md) | 12 | Questions about high-resolution raw data: masses, isotopes, windows. |
+| [`raw`](ref-raw.md) | 13 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
