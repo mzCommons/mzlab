@@ -119,7 +119,12 @@ fn three_libraries_are_the_union_of_the_three_searches() {
 fn more_than_sixteen_libraries_are_refused() {
     let one = synth_set(1, 3, 6);
     let libs: Vec<_> = (0..17).map(|_| open(&one)).collect();
-    assert_eq!(LibSet::new(libs).err().unwrap().key, "lib.err.tooLarge");
+    let e = LibSet::new(libs).err().unwrap();
+    assert_eq!(e.to_string(), "err.lib.tooMany n=17 max=16");
+    // the files are counted before any is opened: these do not exist
+    let paths = vec![std::path::PathBuf::from("none.mzlib"); 17];
+    let e = mzlab_lib::libmatch_req::match_files(&paths, "{}").unwrap_err();
+    assert_eq!(e.to_string(), "err.lib.tooMany n=17 max=16");
 }
 
 #[test]

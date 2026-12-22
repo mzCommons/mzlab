@@ -5,8 +5,7 @@ use std::sync::Arc;
 use mzlab_core::readers::Reader;
 use mzlab_core::{readers_mzml, Error, Result};
 
-use crate::mapped::Held;
-use crate::natives::{open, Dataset, Nativi, Src, OPEN, SHELLS};
+use crate::natives::{Dataset, Nativi, Open, Src, OPEN, SHELLS};
 use crate::store::Nat;
 
 impl Nativi {
@@ -55,7 +54,7 @@ impl Nativi {
     }
 
     /// The open reader of dataset `ds` (opened again when it was closed; the least used ones are closed beyond `OPEN`).
-    fn reader(&mut self, ds: &str) -> Result<&mut dyn Reader> {
+    pub(super) fn reader(&mut self, ds: &str) -> Result<&mut dyn Reader> {
         self.clock += 1;
         let open_now = self.sets.values().filter(|d| d.l.is_some()).count();
         if open_now >= OPEN
@@ -73,11 +72,16 @@ impl Nativi {
             .get_mut(ds)
             .ok_or_else(|| Error::new("error.badIndex"))?;
         d.used = self.clock;
+        // a stick put back or a network disk that answers again: the reader is opened afresh, else the file stays refused until the app is closed
+        let lost = d.l.as_ref().and_then(Open::lost);
+        if lost.is_some() {
+            d.l = None;
+        }
         if d.l.is_none() {
-            d.l = Some(Held(open(&d.members, d.centroid)?));
+            d.l = Some(Open::new(&d.members, d.centroid).map_err(|e| lost.unwrap_or(e))?);
         }
         match d.l.as_mut() {
-            Some(h) => Ok(&mut *h.0),
+            Some(o) => Ok(&mut *o.l.0),
             None => Err(Error::new("error.badIndex")),
         }
     }

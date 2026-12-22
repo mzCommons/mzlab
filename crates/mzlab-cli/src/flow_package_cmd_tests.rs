@@ -31,6 +31,7 @@ fn run(tag: &str) -> PathBuf {
     let mut a = vec!["table", "attrib", p(&table), "--identities", p(&who)];
     a.extend(["--decide", "1", "--level", "L2", "--reason", "RT, checked"]);
     ok(&a);
+    ok(&["table", "tag", p(&table), "--id", "2", "--add", "check"]);
     dir
 }
 
@@ -54,6 +55,7 @@ fn a_run_saved_opened_and_saved_again_gives_the_same_bytes() {
     assert_eq!(v.get("decisions").and_then(Value::f64), Some(1.0));
     for path in [
         "attrib/gap.json",
+        "tags/gap.json",
         "tables/ali.mzfeat",
         "tables/gap.mzfeat",
         "plan.json",
@@ -64,7 +66,13 @@ fn a_run_saved_opened_and_saved_again_gives_the_same_bytes() {
 
     let again = dir.join("again");
     ok(&["flow", "open", p(&a), "--out", p(&again)]);
-    for name in ["plan.json", "prov.json", "report.json", "gap.mzfeat"] {
+    for name in [
+        "plan.json",
+        "prov.json",
+        "report.json",
+        "gap.mzfeat",
+        "gap.tags.json",
+    ] {
         let read = |d: &Path| std::fs::read(d.join(name)).unwrap();
         assert_eq!(read(&out), read(&again), "{name}");
     }

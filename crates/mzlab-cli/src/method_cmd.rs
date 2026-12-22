@@ -20,7 +20,8 @@ usage: mzlab-cli file method FILE [--sample LIST] [--json] [--out PATH]
 
 segments[]: experiment, scan, ms_level, precursor_mz, q3_mz, mz_range, ce_eV, ce_list_eV, ces_eV, dp_V, dwell_ms, fill_time_ms, q1_resolution.
 A parameter the file does not give is null and `unavailable` says why: not_in_method (the method has no such parameter), not_in_file (the format
-has no field for it), unknown (not read for this format, not established that the file holds it), damaged (a damaged method stream, listed in `damaged[]`).
+has no field for it), unknown (not read for this format, not established that the file holds it), damaged (a damaged method stream, listed in `damaged[]`),
+per_scan (fill time only: the instrument sets it for each scan).
 `acquired` is what the scans hold (precursor, CE, scan count).
 `shown`: each number as the screen prints it (two decimals; the full value stays beside it).
 `lc` (pump program held to the end of the run) and `dad`: every value has a `source`, read (stream, field) or inferred; eluents only if the file names them.

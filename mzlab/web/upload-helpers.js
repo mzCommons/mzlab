@@ -27,6 +27,6 @@ function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ 
     if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.name.includes("#")||/\.wiff(\.scan)?$/i.test(f.name)||!used.has(key)){used.add(key);return f}
     const m=/^(.*?)((?:\.[A-Za-z0-9]+)?(?:\.gz)?)$/.exec(f.name)||[f.name,f.name,""];let i=2,n=m[1]+"_2"+m[2];
     while(used.has(n.toLowerCase()))n=m[1]+"_"+(++i)+m[2];used.add(n.toLowerCase());rep.notes.push(I18N.t("load.note.nameClash",{from:f.name,to:n}));
-    return CartCarica.setDir(new File([f],n,{type:f.type,lastModified:f.lastModified}),CartCarica.dir(f))})}
+    return CartCarica.renamed(f,n)})}
 // the members of a file without their names, for the diagnosis: ".wiff 1.2 MB + .wiff.scan 57.0 MB"
 const memDesc=(/** @type {{ name: string, size: number }[]} */ fs)=>fs.map(b=>`${(String(b.name).match(/\.[^./\\]+(\.scan)?$/i)||["?"])[0]} ${(b.size/1048576).toFixed(1)} MB`).join(" + ");

@@ -295,8 +295,8 @@ async function lrIndexOwn(m) {
   }
   await ARCH.promote("idx", part, m.name + ".mzidx"); return lrIndexOpened(m, res.stats, t0);
 }
-async function lrIndexOpened(m, stats, t0, adopted) { const opened = await openStored(() => lrOpen(m.name), async () => { await ARCH.remove("idx", m.name + ".mzidx"); jerr("error.badIndex"); });      // the index is in place, open it: one that does not open (incomplete, damaged) is not kept; one refused for memory is (rust-carica.js)
-  if (!opened) jerr("err.engine.index", { name: m.name }); nativo.early.drop(m.name); return { info: JSON.stringify({ ms: Math.round(performance.now() - t0), missing: (stats && stats.missing) || 0, cause: (stats && stats.cause) || "", adopted: adopted || undefined }) };      // missing: scans the index lists beyond the end of a truncated data file, or lists without their event (`cause`)
+async function lrIndexOpened(m, stats, t0, adopted) { const full = await nativo.settle(m.name); if (full) lrFile.set(m.name, full); const opened = await openStored(() => lrOpen(m.name), async () => { await ARCH.remove("idx", m.name + ".mzidx"); jerr("error.badIndex"); });      // the index is in place, open it: one that does not open (incomplete, damaged) is not kept; one refused for memory is (rust-carica.js)
+  if (!opened) jerr("err.engine.index", { name: m.name }); nativo.early.drop(m.name); return { info: JSON.stringify({ ms: Math.round(performance.now() - t0), missing: (stats && stats.missing) || 0, cause: (stats && stats.cause) || "", adopted: adopted || undefined }), ...(full ? { files: [[m.name, full]] } : {}) };      // missing: scans the index lists beyond the end of a truncated data file, or lists without their event (`cause`)
 }
 let flowCenOps;
 const flowCen = () => flowCenOps || (flowCenOps = createFlowCentroid({ ARCH, infoDi, nuovo, safe, version, lrPut, lrIndex, lrFile, release: n => ARCH.release(n), close: n => { engine.close(slotOf(n)); openGate.drop(slotOf(n)); } }));

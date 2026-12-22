@@ -3,8 +3,8 @@
 // worker (impronta-worker.js) that receives each piece as a Transferable after it was written and hashes it on another core while the copy goes on; without a Worker (or `mode: "qui"`) it hashes in the
 // worker of the copy at each piece. With four cores or more two hash workers share a member (SHA-256 and probe, SHA-1). At most WINDOW pieces wait for a hash worker (the copy waits for it beyond that: the memory never holds the file).
 // The hash worker is started at once, without its .wasm: its script is fetched long before the first file. Until that script has arrived once (`up`) a member
-// is hashed in place: on a slow first visit it queued behind the page's own downloads and held the copy for 10-19 s. `free`: only the SHA-1 keeps pace with the copy (the reader of a .raw
-// needs it to open the file); SHA-256 and probe read the file given at their own rate beside it (two workers) or the copy once it ends (one): the index is built meanwhile. `file`: a member
+// is hashed in place: on a slow first visit it queued behind the page's own downloads and held the copy for 10-19 s. `free`: with two workers all
+// of it goes on beside the copy, read from the file given; with one only the SHA-1 keeps pace with the copy and the rest reads the copy once it ends: the index is built meanwhile. `file`: a member
 // read in place (no copy), read by the workers themselves the same way.
 // A file changed during the upload fails to read (the browser refuses a changed File): no fingerprints, the builder takes them itself.
 const WINDOW = 4;
@@ -12,26 +12,27 @@ const WINDOW = 4;
 const IDLE_MS = 10000;
 
 /** @typedef {{ add: (b: Uint8Array) => Promise<void> | void, end: () => Promise<string[] | null> }} Presa */
-/** @typedef {{ add: (b: Uint8Array) => Promise<void> | void, end: (file: Blob) => { sha1: Promise<string | null>, all: Promise<string[] | null> }, drop: () => void }} Libera */
+/** @typedef {{ add: (b: Uint8Array) => Promise<void> | void, end: (file: Blob) => { sha1: Promise<string | null>, all: Promise<string[] | null>, beside?: boolean }, drop: () => void }} Libera */
 
 // with cores to spare a member is hashed by two workers: SHA-256 and the probe in the first, SHA-1 in the second (a copy of each piece), about 1.4x the rate of one
 const PAIR = () => ((typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2) >= 4;
 
-/** as `start`, the copy waiting only for the SHA-1 (pieces of the copy, in step, in worker `b`); SHA-256 and probe read `source` (the file given) in worker `a` beside the copy,
- *  or the copy once it ends when `a` is `b`. `end(file)` gives the SHA-1 and the promise of [sha256, sha1, probe] (null if one fails)
+/** as `start`, the copy waiting for less. Two workers read `source` (the file given) themselves beside the copy, which waits for neither (`beside`): SHA-1 runs at half the rate of a copy.
+ *  One worker (`a` is `b`): the SHA-1 takes the pieces of the copy in step, SHA-256 and probe read the copy once it ends. `end(file)` gives the SHA-1 and the promise of [sha256, sha1, probe] (null if one fails)
  *  @param {{ a: Worker, b: Worker, job: (x: Worker, size: number, how: object) => { id: number, j: any }, ended: (x: Worker, o: { id: number, j: any }, file?: Blob) => Promise<string[] | null>, gone: () => boolean }} h */
 function freeOf({ a, b, job, ended, gone }, /** @type {number} */ size, /** @type {Blob} */ source) {
-  const s = job(b, size, { onlySha1: true }), k = b === a ? 0 : 1, beside = b !== a ? ended(a, job(a, size, { noSha1: true }), source) : null;
+  if (b !== a) { const r = gone() ? null : fileOf({ a, b, job, ended }, source, undefined), none = Promise.resolve(null); return /** @type {Libera} */ ({ add() {}, drop() {}, end: () => r ? { ...r, beside: true } : { sha1: none, all: none } }); }
+  const s = job(b, size, { onlySha1: true });
   return /** @type {Libera} */ ({
     add(p) {
       if (gone()) return;
-      s.j.open[k]++; b.postMessage({ op: "upd", id: s.id, b: p }, [p.buffer]);
-      if (s.j.open[k] >= WINDOW) return new Promise(r => { s.j.ack = r; });
+      s.j.open[0]++; b.postMessage({ op: "upd", id: s.id, b: p }, [p.buffer]);
+      if (s.j.open[0] >= WINDOW) return new Promise(r => { s.j.ack = r; });
     },
     drop() { if (!gone()) ended(b, s); },
     end(file) {
       if (gone()) return { sha1: Promise.resolve(null), all: Promise.resolve(null) };
-      const sha1 = ended(b, s).then(o => (o && o[1]) || null), rest = beside || ended(a, job(a, file.size, { noSha1: true }), file);
+      const sha1 = ended(b, s).then(o => (o && o[1]) || null), rest = ended(a, job(a, file.size, { noSha1: true }), file);
       return { sha1, all: Promise.all([rest, sha1]).then(([o, x]) => o && x ? [o[0], x, o[2]] : null) };
     },
   });
