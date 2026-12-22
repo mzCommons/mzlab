@@ -53,7 +53,7 @@
 - msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF).
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
-- That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
+- The MS2 scans of a Waters function now carry the collision energy of their `.STS` row, the scan range and beam-type CID, as msconvert (`waters_energy.rs`). In a Fast DDA run their m/z were calibrated twice (index mark 0x5C): fixed, equal to msconvert.
 - Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
 - Open: Agilent All Ions runs, AG-01 again (MTBLS599).
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
@@ -68,6 +68,8 @@ Every Thermo and SCIEX run of the reference library and of `dati/formati` that h
 - The model comes from the InstID strings (the instrument's own name) before the words of the file head (`DeviceFamily::choose`): an LTQ FT was "LTQ". Added: Orbitrap IQ-X and ID-X, Astral Zoom, ISQ, ISQ LT, ISQ 7000, TSQ Quantis, TSQ 8000, TSQ Quantum Access MAX.
 - `peak intensity` (MS:1000042) of a precursor with no signal in its parent scan was "-0": now left out. The source fragmentation voltage (`sid=`) is written as MS:1001879.
 - SCIEX: the scan window (MS:1000501 and MS:1000500) of every scan experiment comes from the method.
+- An LCQ Deca XP (Thermo version 63) opened with no spectra: its scan index says packet type 15, the fixed-point peak list of the version 50 LCQ. The packet type and the bytes per peak decide now, not the version (`opentfraw` `scan_legacy::is_peak_list`).
+- A `.wiff` stores a method again when it is edited and saved under the same name. A sample without a method of its own number takes the nearest one of its name stored before it (`wiff/method_name.rs` `by_name`), as msconvert does. Before, it took the first, so the collision energy could be that of an older revision.
 
 Differences that stay: of equal base peaks mzLab names the last, msconvert the first; an ISQ keeps the last stored point when it lies above the scan range, msconvert drops it; in an MSn chain msconvert gives the charge to the first step and mzLab to the last (RE-5); msconvert's `ms level` array in the TIC and its trailer userParams are its own.
 

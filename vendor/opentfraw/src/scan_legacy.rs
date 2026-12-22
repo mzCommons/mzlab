@@ -1,21 +1,40 @@
-//! The scan records of the oldest files mzLab reads (format version 50, LCQ ion traps): a list of centroid peaks, eight bytes each, no packet header and no
+//! The scan records of the LCQ ion traps (format version 50, the oldest mzLab reads, and version 63 of a Deca XP, whose index names packet type 15): a list of centroid peaks, eight bytes each, no packet header and no
 //! profile. `data_size` of the index entry is the number of peaks and `offset` the start of the record, as in the packet layout.
 //!
 //! Peak: a `u32` whose upper three bytes are the mantissa of the intensity and whose lowest byte is a base-8 exponent (0 in 99.7 % of the peaks, 1 or 2 in the
 //! strongest ones: intensity = mantissa * 8^exponent), then the m/z as two `u16`: the integer part and the fraction in 1/65536. Checked against msconvert on
-//! the 1927 scans of `LCQ6896.RAW` (PXD000211): all 591,922 peaks equal, m/z and intensity.
+//! the 1927 scans of `LCQ6896.RAW` (PXD000211) and on a run of version 63: every peak equal, m/z and intensity.
 
 use std::io::{Read, Seek, SeekFrom};
 
 use crate::error::Result;
 use crate::reader::BinaryReader;
 use crate::scan_data::Peak;
+use crate::scan_index::ScanIndexEntry;
 
 /// The format version this layout belongs to (read with the container layout of 57, `robust::VERIFIED_AS`).
 pub const VERSION: u32 = 50;
 
 /// Bytes of one peak.
 pub const PEAK_BYTES: u64 = 8;
+
+/// The packet type the scan index gives these records in a file newer than `VERSION`.
+pub const PACKET_TYPE: u32 = 15;
+
+/// Whether the records of `index` have this layout: the packet type says so and each record starts where the peaks of the one before end. More than half of the
+/// scans decide, so a damaged entry loses its own scan only.
+pub(crate) fn is_peak_list(index: &[ScanIndexEntry]) -> bool {
+    let end = |e: &ScanIndexEntry| e.offset.checked_add(u64::from(e.data_size) * PEAK_BYTES);
+    let typed = index
+        .iter()
+        .filter(|e| e.packet_type == PACKET_TYPE)
+        .count();
+    let joined = index
+        .windows(2)
+        .filter(|w| end(&w[0]) == Some(w[1].offset))
+        .count();
+    2 * typed > index.len() && 2 * joined + 1 >= index.len()
+}
 
 /// The peaks of the record at `data_addr + offset`, `count` of them.
 pub fn read_fixed_point_peaks<R: Read + Seek>(
@@ -85,6 +104,47 @@ mod tests {
         let big = peak_exp(300, 0, 8, 17);
         let p = read_fixed_point_peaks(&mut Cursor::new(big), 0, 0, 1).unwrap();
         assert_eq!(p[0].abundance, 2f32.powi(54));
+    }
+
+    fn index(rows: &[(u32, u32, u64)]) -> Vec<ScanIndexEntry> {
+        rows.iter()
+            .map(|&(packet_type, data_size, offset)| ScanIndexEntry {
+                index: 0,
+                scan_event: 0,
+                scan_segment: 0,
+                packet_type,
+                data_size,
+                start_time: 0.0,
+                total_current: 0.0,
+                base_intensity: 0.0,
+                base_mz: 0.0,
+                low_mz: 0.0,
+                high_mz: 0.0,
+                offset,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_peak_list_is_told_by_its_packet_type_and_by_the_distance_of_its_records() {
+        // a scan without peaks takes no room
+        assert!(is_peak_list(&index(&[
+            (15, 3, 0),
+            (15, 0, 24),
+            (15, 2, 24)
+        ])));
+        assert!(!is_peak_list(&index(&[(0x12, 3, 0), (0x12, 2, 24)])));
+        // one damaged entry in five
+        assert!(is_peak_list(&index(&[
+            (15, 1, 0),
+            (15, 1, 8),
+            (15, 1, 999),
+            (15, 1, 24),
+            (15, 1, 32),
+            (15, 1, 40)
+        ])));
+        assert!(!is_peak_list(&index(&[(15, 3, 0), (15, 2, 40)])));
+        assert!(!is_peak_list(&[]));
     }
 
     #[test]

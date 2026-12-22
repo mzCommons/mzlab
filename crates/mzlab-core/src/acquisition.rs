@@ -85,11 +85,14 @@ pub fn cycling(sc2: &[&Scan]) -> bool {
             > by.len()
 }
 
-/// `(mode, reason)` of the plain MS2+ scans; `survey` = the file has MS1 scans. `None` when there are no windows to judge (AIF).
+/// `(mode, reason)` of the plain MS2+ scans; `survey` = the file has MS1 scans. `None` when there are no windows to judge (AIF) and the scans are not MSe.
 pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static str)> {
     let wins: Vec<(f64, f64)> = sc2.iter().filter_map(|s| s.iso).collect();
     if wins.is_empty() {
-        return None;
+        // the high-energy function of a Waters folder fragments the whole range at every cycle: no window, but no precursor chosen either
+        let mse = |s: &&Scan| s.filter.split_whitespace().any(|w| w == "MSe");
+        return (survey && !sc2.is_empty() && sc2.iter().all(mse))
+            .then_some(("DIA", "mse_whole_range"));
     }
     let mut widths: Vec<f64> = wins.iter().map(|(lo, hi)| hi - lo).collect();
     let width = crate::iteminfo::median(&mut widths).unwrap_or(0.0);
