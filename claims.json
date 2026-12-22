@@ -66,6 +66,7 @@
   },
   "FIELDS-NAMES": {
     "branch": "claude/fields-names",
+    "checkout": "b6f7d6d9aba14a848ff25bffe6c183bf",
     "created": 1797899829,
     "expires": 1797928629,
     "lease": 28800,
