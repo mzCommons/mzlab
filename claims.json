@@ -1,6 +1,7 @@
 {
   "FLOW-CACHE-SAMPLE": {
     "branch": "claude/bug-hunt-uncovered-3",
+    "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
     "created": 1797964056,
     "expires": 1797978456,
     "lease": 14400,
