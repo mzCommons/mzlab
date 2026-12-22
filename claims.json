@@ -114,6 +114,7 @@
   },
   "DRAW-SMALL-LABELS": {
     "branch": "codex/draw-small-labels",
+    "checkout": "31887ad61d714c419b14b821e9920f03",
     "created": 1797947221,
     "expires": 1797961621,
     "lease": 14400,
