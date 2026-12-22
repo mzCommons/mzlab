@@ -29,8 +29,8 @@ fn enrich(
 
 fn controlled(
     readiness: &str,
-    mut evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
-    mut progress: impl FnMut(usize, usize) -> bool,
+    evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
+    progress: impl FnMut(usize, usize) -> bool,
 ) -> Result<String> {
     let mut doc = parse(readiness.as_bytes())?;
     if key(&doc, "schema")? != VERSION {
@@ -50,6 +50,23 @@ fn controlled(
         return Err(bad());
     };
     let inputs = field(&doc, "inputs")?;
+    let changed = fill(&mut nodes, inputs, evaluate, progress)?;
+    if !changed {
+        return Ok(readiness.to_owned());
+    }
+    let Value::Obj(entries) = &mut doc else {
+        return Err(bad());
+    };
+    entries[index].1 = Value::Arr(nodes);
+    Ok(write(&doc))
+}
+
+fn fill(
+    nodes: &mut [Value],
+    inputs: &Value,
+    mut evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
+    mut progress: impl FnMut(usize, usize) -> bool,
+) -> Result<bool> {
     let mut changed = false;
     let mut cancelled = false;
     let total = nodes.len();
@@ -111,14 +128,7 @@ fn controlled(
     if !cancelled {
         progress(total, total);
     }
-    if !changed {
-        return Ok(readiness.to_owned());
-    }
-    let Value::Obj(entries) = &mut doc else {
-        return Err(bad());
-    };
-    entries[index].1 = Value::Arr(nodes);
-    Ok(write(&doc))
+    Ok(changed)
 }
 
 // A stop ends the batch. Preserve completed reports and readiness failures.
