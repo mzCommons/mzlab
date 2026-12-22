@@ -270,6 +270,26 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     ])
 }
 
+/// A triple-quadrupole `.lcd` of three records with two transitions, the second record at the ceiling of the detector: the instrument sets the top bit of
+/// the counts and the top bit of the TIC.
+pub fn lcd_tlm_marked() -> Vec<u8> {
+    let (mut raw, mut idx) = (Vec::new(), Vec::new());
+    for (i, y) in [900u32, 5000 | 1 << 31, 1100].into_iter().enumerate() {
+        idx.extend(u32s(&[0, i as u32, raw.len() as u32, 0, 0, 0]));
+        raw.extend(tlm_record(
+            1,
+            false,
+            &[(17610, 15910, y), (20050, 10020, 7)],
+        ));
+    }
+    ole(&[
+        ("TLM Raw Data/MS Raw Data", raw),
+        ("TLM Raw Data/Spectrum Index", idx),
+        ("TLM Raw Data/Retention Time", u32s(&[0, 600, 1200])),
+        ("TLM Raw Data/TIC Data", u64s(&[907, 5007 | 1 << 63, 1107])),
+    ])
+}
+
 /// A triple-quadrupole `.lcd` of `n` cycles of three events that measure one transition (300.1 > 150.2): events 1 and 2 positive (event 1 has it twice, at two
 /// collision energies), event 3 negative.
 pub fn lcd_tlm_events(n: usize) -> Vec<u8> {

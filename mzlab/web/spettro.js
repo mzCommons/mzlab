@@ -219,7 +219,7 @@ function drawWindow(p, g, X, d0, f, H) {
     J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
     return;
   }
-  if (j && j.prec > 0) p._prec = j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  if (j && j.prec > 0) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
   if (!j || j.lo == null || j.hi == null) return;
   p._win = j;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
@@ -299,17 +299,18 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
     const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(" · "), up = fo ? 13 * fz() : 0;
     let w = g.measureText(t).width;
     if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
-    if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue;
+    const tx = Math.max(M.l + w / 2 + 2, Math.min(W - M.r - w / 2 - 2, px));      // the text stays inside the plot: at the edge it would cover the numbers of the axis
+    if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - tx) < (u.w + w) / 2 + 8))) continue;
     if (chem && (px - w / 2 < 0 || px + w / 2 > W)) continue;
-    used.push({ x: px, w });
+    used.push({ x: tx, w });
     // the label clears the tallest bar under its own width (a taller neighbour must not cross the text)
-    let yb = Y(y > 0 ? Math.min(y * AK(m), ymax) : y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < px - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= px + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j] * AK(d0.mz[j]), ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
+    let yb = Y(y > 0 ? Math.min(y * AK(m), ymax) : y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < tx - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= tx + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j] * AK(d0.mz[j]), ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
     if (fo) yb = Math.max(yb, 4 + up + 12 * fz());
     const ly = y < 0 ? Y(y) + 15 : yb - 4 - up;
-    if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, px, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
-    g.fillText(t, px, ly);
-    if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, px, yb - 4); g.fillText(fo, px, yb - 4); g.restore(); }
-    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
+    if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, tx, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
+    g.fillText(t, tx, ly);
+    if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, tx, yb - 4); g.fillText(fo, tx, yb - 4); g.restore(); }
+    lbls.push({ m, x: tx - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
   g.font = fpx(12);
   p._a.lblN = [lbls.length, pk.length + pinned.length];                    // shown of candidates: the parameters popup reports it
   return figurePaint;

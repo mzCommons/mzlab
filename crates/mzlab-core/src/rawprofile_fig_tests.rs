@@ -126,3 +126,26 @@ fn no_series_is_a_figure_that_says_so_and_figure_takes_only_one() {
         assert_ne!(tx(k, &[]), k, "no text for {k}");
     }
 }
+
+/// The number under a tick is the time of its point: over an hour 2.5 min was written "3" and 7.5 min "8".
+#[test]
+fn a_tick_names_the_time_of_its_point() {
+    let (mut parts, mut cs) = (Vec::new(), Vec::new());
+    for (k, t) in [0.0, 2.5, 7.5, 60.0].iter().enumerate() {
+        let f = format!("t{k}.mzML");
+        parts.push(format!(r#"{{"file":"{f}","answer":{}}}"#, answer(10.0 + t)));
+        let mut c = Sample::new(&f, "", k as u32 + 1);
+        c.set_time(Some(*t), "min");
+        cs.push(c);
+    }
+    let svg = route_text(
+        &format!("[{}]", parts.join(",")),
+        &crate::samples::to_json(&cs),
+        "figure=1",
+    )
+    .unwrap();
+    for n in ["0", "2.5", "7.5", "60"] {
+        assert!(svg.contains(&format!(">{n}</text>")), "{n}: {svg}");
+    }
+    assert!(!svg.contains(">3</text>") && !svg.contains(">8</text>"));
+}

@@ -9,7 +9,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
-use crate::profspec::peaks_and_line;
+use crate::profspec::{line_decimals, peaks_and_line};
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::specpeaks::merge_unit;
@@ -33,7 +33,7 @@ impl<R: ReadAt> Routes<R> {
         match path {
             "/api/spectrum" => match self.spectrum_exact(q, mzml)? {
                 Some(a) => Ok(Some(a)),
-                None => self.handle(path, q),
+                None => self.spectrum_with_scans(q, mzml),
             },
             "/api/spectra" => match self.spectra_centroids(q, mzml)? {
                 Some(a) => Ok(Some(a)),
@@ -132,13 +132,14 @@ impl<R: ReadAt> Routes<R> {
             Some(p) if p < 0 || p as usize >= scans.len() => return Ok(None),
             p => p,
         };
-        let d = hr_profile(scans, s.level == 1, q.get("hr") != Some("0")).dec + 1;
+        let hr = hr_profile(scans, s.level == 1, q.get("hr") != Some("0"));
+        let (d, line_nd) = (hr.dec + 1, line_decimals(&hr));
         let ((mz, y), mobility) = mzml.spettro_mobilita(s)?;
         let extra = mzml.extra_arrays(s)?;
         // a profile scan answers its peaks and, apart, its line, as `/api/spectrum` does; not where the file gives a value per point
         let per_point = !extra.is_empty() || mobility.as_ref().is_some_and(|m| m.values.is_some());
         let level = s.level;
-        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, 1.0)) } else { None };
+        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, 1.0, line_nd)) } else { None };
         let scans = &self.idx.scans;
         let s = &scans[sid];
         let mut o = Out::default();
@@ -243,7 +244,7 @@ impl<R: ReadAt> Routes<R> {
         if let Some(step) = grid {
             crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits());        // m/z above zero: the bits sort as the numbers
             let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().unzip();
-            o.raw(",").raw(&peaks_and_line(&mz, &y, step, div)).raw("}");
+            o.raw(",").raw(&peaks_and_line(&mz, &y, step, div, line_decimals(&hr))).raw("}");
             return Ok(Some(o.0));
         }
         let (mz, y) = cells.finish(div);

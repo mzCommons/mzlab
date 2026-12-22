@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json spectrum`. Every command also has `--j
 
 ## `spectrum get`
 
-One spectrum as JSON or CSV.
+One spectrum.
 
 ```
 mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]
@@ -25,13 +25,13 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--sum` | bool | sum scans |
 | `--fill-ms` | string | fill time, ms |
-| `--minus` | path | blank to subtract |
+| `--minus` | path | blank file |
 | `--minus-sample` | string | blank sample |
 | `--minus-rt` | string | blank RT, min |
 | `--bin` | string | bins: nominal or 0.1 |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--deconvolve` | bool | z to mass |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 | `--out` | path | output file |
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
@@ -158,7 +158,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | mgf\|msp\|massbank\|sirius | see usage line |
+| `--format` | mgf\|msp\|massbank\|sirius | format |
 | `--rt` | string | min: A,B or A |
 | `--scan` | string | scan number |
 | `--ms-level` | string | MS level (1) |
@@ -190,7 +190,7 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--form
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 | `--out` | path | output file |
 
 Output: JSON, schema `scanlist/1`.

@@ -196,7 +196,12 @@ try:
         def cancel():
             pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
             plan["prova-pos/001.bin"] = lambda n: "hold"
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']")
+            pg.evaluate("LIB.open()")
+            # The installed list above the button and the catalogue load independently.
+            # Finish both before aiming the pointer. Keep the rescan during the press.
+            pg.wait_for_selector("#libdlg[data-auto='recent'] #lib-list > p")
+            pg.wait_for_selector("#libdlg [data-one='prova-pos']")
+            pg.evaluate("document.fonts.ready.then(() => true)")
             # the list is drawn again while the button is held down: the click must not be lost
             pg.hover("#libdlg [data-one='prova-pos']"); pg.mouse.down(); pg.evaluate("document.querySelector('#lib-fscan').onclick()"); frames(pg, 60); pg.mouse.up()
             pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
