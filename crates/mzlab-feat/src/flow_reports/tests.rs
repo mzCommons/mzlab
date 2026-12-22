@@ -204,3 +204,71 @@ fn changing_notes_does_not_change_scientific_bytes() {
     assert_ne!(a, b);
     assert_eq!(result(&a), result(&b));
 }
+
+#[test]
+fn optional_sources_invalidate_only_their_consumers() {
+    fn build(method: &str, instrument: &str, kind: &str, tag: &str) -> String {
+        let mut f = sample("one", "sample", 1);
+        f.file_data = Some(samples::FileData {
+            method: method.into(),
+            instrument: instrument.into(),
+            ..Default::default()
+        });
+        f.set_extra("qc_kind", Cell::Text(kind.into()));
+        let mut req = request(
+            vec![f],
+            &[("detected", "0")],
+            r#"{"blank":{},"quality":{},"mixtures":{}}"#,
+            "{}",
+        );
+        req.pop();
+        format!(r#"{req},"known_background":{{"r":{{"source":"ref","bg_level":"{tag}"}}}}}}"#)
+    }
+    let mut cache = Cache::default();
+    let original = build("M", "I", "pool", "low");
+    let first = cache.run(original.as_bytes()).unwrap();
+    let v = parse(first.as_bytes()).unwrap();
+    let inputs = field(&v, "inputs").unwrap();
+    let f = &array(inputs, "files").unwrap()[0];
+    assert_eq!(key(f, "method").unwrap(), "M");
+    assert_eq!(key(f, "instrument").unwrap(), "I");
+    assert_eq!(key(f, "qc_kind").unwrap(), "pool");
+    assert_eq!(
+        key(
+            field(field(inputs, "known_background").unwrap(), "r").unwrap(),
+            "source"
+        )
+        .unwrap(),
+        "ref"
+    );
+    let before = cache.slots.clone();
+    for (req, blank, quality) in [
+        (build("N", "I", "pool", "low"), true, true),
+        (build("M", "J", "pool", "low"), false, true),
+        (build("M", "I", "spike", "low"), false, true),
+        (build("M", "I", "pool", "high"), true, false),
+    ] {
+        assert_eq!(
+            cache.run(req.as_bytes()).unwrap(),
+            run(req.as_bytes()).unwrap()
+        );
+        assert_eq!(before[0] != cache.slots[0], blank);
+        assert_eq!(before[1] != cache.slots[1], quality);
+        assert_eq!(before[2..], cache.slots[2..]);
+        assert_eq!(cache.run(original.as_bytes()).unwrap(), first);
+    }
+    assert!(run(original
+        .replace(r#""r":{"source""#, r#""unknown":{"source""#)
+        .as_bytes())
+    .is_err());
+    assert!(run(original
+        .replace(r#""source":"ref""#, r#""source":"""#)
+        .as_bytes())
+    .is_err());
+}
+
+#[test]
+fn unknown_engine_is_not_an_empty_report() {
+    let empty = Value::Obj(vec![]);
+    assert!(report_payload("unknown", &empty, &empty).is_err());
+}
