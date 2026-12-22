@@ -6,26 +6,26 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const BRIDGE = "flowplan/2";
+  const BRIDGE = { flowplan: "flowplan/2", flowtp: "flowtp/1" };      // flowtp = the same compiler with the transformation-product chain, used only when a molecule is picked
 
   /** the three URLs of the module (manifest.json of wasm-feat says the files and their hash) */
-  const where = async () => {
+  const where = async (/** @type {"flowplan" | "flowtp"} */ name) => {
     const c = await F.tpCtx("feat-worker.js"), u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href;
     const man = await (await fetch(u("manifest.json"))).json();
-    if (!man.flowplan) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
-    return { js: u(man.flowplan.js), wasm: u(man.flowplan.wasm) };
+    if (!man[name]) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
+    return { js: u(man[name].js), wasm: u(man[name].wasm) };
   };
 
-  /** @type {Promise<any> | null} */ let loading = null;
-  const load = () => {
-    if (!loading) loading = (async () => {
-      const w = await where();
+  /** @type {Record<string, Promise<any>>} */ const loading = {};
+  const load = (/** @type {"flowplan" | "flowtp"} */ name = "flowplan") => {
+    if (!loading[name]) loading[name] = (async () => {
+      const w = await where(name);
       const m = await import(/* webpackIgnore: true */ w.js);
       await m.default({ module_or_path: w.wasm });
-      if (m.version() !== BRIDGE) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
+      if (m.version() !== BRIDGE[name]) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
       return m;
-    })().catch(e => { loading = null; throw e; });
-    return loading;
+    })().catch(e => { delete loading[name]; throw e; });
+    return loading[name];
   };
 
   /** @type {Promise<void> | null} */ let warming = null;
@@ -34,8 +34,10 @@
     if (!warming) warming = new Promise(done => {
       const go = async () => {
         try {
-          const w = await where();
-          await Promise.all([w.js, w.wasm].map(url => fetch(url, /** @type {any} */ ({ priority: "low" })).then(r => r.arrayBuffer())));
+          for (const name of /** @type {const} */ (["flowplan", "flowtp"])) {      // one after the other: the second only when the first is down
+            const w = await where(name);
+            await Promise.all([w.js, w.wasm].map(url => fetch(url, /** @type {any} */ ({ priority: "low" })).then(r => r.arrayBuffer())));
+          }
         } catch (_) { warming = null; }      // a later call tries again; the plan itself loads the module when it needs it
         done(undefined);
       };
@@ -69,6 +71,19 @@
     return m.flow_auto(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps);
   };
 
-  F.planWasm = { warm, plan, facts: factsOf, batch };
+  /**
+   * As `plan`, with the TP option (module `flowtp`): `tp` = `{query, candidates: [{id, name, formula, smiles, synonyms}], adduct, max, confirmed}`; the page looks the molecule up and
+   * passes the records it found, as `mzlab-cli flow auto --tp` does.
+   * @param {{name: string, kind: "mzml" | "raw", bytes: number, info: Uint8Array}[]} files
+   * @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], steps: string}} o
+   * @param {{query: string, candidates?: any[], adduct?: string, max?: number, confirmed?: boolean}} tp
+   * @returns {Promise<string>}
+   */
+  const planTp = async (files, o, tp) => {
+    const m = await load("flowtp"), facts = await Promise.all(files.map(factsOf));
+    return m.flow_auto_tp(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps, JSON.stringify(tp));
+  };
+
+  F.planWasm = { warm, plan, planTp, facts: factsOf, batch };
   warm();      // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle
 })();

@@ -23,6 +23,14 @@ def pkg(tmp_path_factory):
     return d
 
 
+@pytest.fixture(scope="module")
+def pkg_tp(tmp_path_factory):
+    """The module `flowtp`: the same package built with the feature `tp` (the transformation-product chain of the core)."""
+    d = tmp_path_factory.mktemp("flowtp")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-flowplan-wasm", "--features", "tp")))
+    return d
+
+
 def lenient(*a):
     """`flow auto` exits 1 or 3 when nothing is planned or a plan fails the check: the bytes are still the answer."""
     return subprocess.run(a, cwd=ROOT, capture_output=True, encoding="utf-8")
@@ -59,6 +67,28 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout
     assert got == want
     assert want.startswith('{"schema":"flowauto/1"')
+
+
+def candidates_of(query):
+    """The records the page passes with a name: the hits of `mol find` that match it exactly and are not the formula typed (what `flow auto --tp` keeps)."""
+    hits = json.loads(cli("mol", "find", query, "--set", "limit=50", "--json").stdout)["hits"]
+    typed = "".join(query.split())
+    return [{"id": h["id"], "name": h["name"], "formula": h["formula"], "smiles": h["smiles"], "synonyms": [query]} for h in hits if h["score"] == 0 and h["formula"] != typed]
+
+
+@pytest.mark.parametrize("query,adduct,limit,confirmed", [("C10H12N2O2", "", 0, False), ("caffeine", "[M+Na]+", 30, True), ("caffeine", "", 0, False), ("nosuchmolecule", "", 0, False)])
+def test_the_tp_module_and_the_cli_give_the_same_bytes(pkg, pkg_tp, tmp_path, query, adduct, limit, confirmed):
+    names = FULL
+    args = ["flow", "auto", "--json", "--dry-run", "--tp", query, *(["--tp-adduct", adduct] if adduct else []), *(["--tp-max", str(limit)] if limit else []), *(["--tp-confirmed"] if confirmed else []), *[str(EX / n) for n in names]]
+    want = cli(*args, runner=lenient).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": candidates_of(query), "adduct": adduct, "max": limit, "confirmed": confirmed}}), encoding="utf-8")
+    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(job)).stdout
+    if want.startswith('{"schema":"error/1"'):          # an unknown or ambiguous molecule: exit 5, the document of the plan is the `report` of the error
+        assert json.loads(got) == json.loads(want)["report"]
+    else:
+        assert got == want
+    assert '"tp":{"state":' in want
 
 
 ROOM = {"budget_mb": 256, "workers": 2}
