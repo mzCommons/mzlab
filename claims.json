@@ -484,6 +484,18 @@
     ],
     "seen": 1797906089
   },
+  "TABLET-HEADER-COVERED": {
+    "branch": "claude/tablet-header-rotate",
+    "created": 1797906263,
+    "expires": 1797935063,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "tests_e2e/e2e_tablet_turn.py"
+    ],
+    "seen": 1797906263
+  },
   "TRACE-LIT-FOCUS": {
     "branch": "claude/trace-lit-focus-17979060135185",
     "checkout": "227b835a7a2840e6b1d6ee30ec7e9903",
