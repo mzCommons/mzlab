@@ -44,26 +44,6 @@
     ],
     "seen": 1797907031
   },
-  "EI-FRAG-WINDOW": {
-    "branch": "claude/ei-frag-window",
-    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
-    "created": 1797906389,
-    "expires": 1797920789,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/tests/ei_match.rs",
-      "docs/agenti/libraries.md",
-      "mzlab/web/amdis-azione.js",
-      "mzlab/web/ident-ei.js",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/libreria-pick.js",
-      "tests_e2e/e2e_ident_ei.py"
-    ],
-    "seen": 1797906389
-  },
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
