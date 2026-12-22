@@ -1,16 +1,1 @@
-{
-  "OPEN-PANELS": {
-    "branch": "codex/panels-keys",
-    "checkout": "31887ad61d714c419b14b821e9920f03",
-    "created": 1797936153,
-    "expires": 1797950553,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_scan_provvisorio.py"
-    ],
-    "seen": 1797936153
-  }
-}
+{}
