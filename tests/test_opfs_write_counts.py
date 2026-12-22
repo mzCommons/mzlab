@@ -22,6 +22,7 @@ async function exercise(worker, mode) {
   const data = new Uint8Array([9,8,7]), blob = new Blob([data]);
   const ctx = {Uint8Array, TextEncoder, Blob, DOMException, FileReaderSync:class {},
     postMessage:msg=>{reply=msg;}, navigator:{storage:{getDirectory:async()=>dir}},
+    replaceFile:async()=>{},
     load:async()=>({unzip:(_,read,sink)=>{sink.begin("p");sink.write(data);sink.end(true);return '{"files":[{"path":"p"}]}';}})};
   ctx.self=ctx;
   const source=fs.readFileSync(worker+".js","utf8").replace(/^import .*$/mg,"").replace(/^export /mg,"");
