@@ -224,19 +224,6 @@
     ],
     "seen": 1797963989
   },
-  "OPFS-WRITE-COUNT": {
-    "branch": "codex/opfs-tiles",
-    "checkout": "15bd77053828466db7e60ad99484ded2",
-    "created": 1797962137,
-    "expires": 1797983737,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/rust-worker.js",
-      "tests/test_opfs_tiles.py"
-    ],
-    "seen": 1797962137
-  },
   "QUANT-RATIO-VERDICT": {
     "branch": "codex/quant-ratio-verdict",
     "checkout": "5331b5c8801f47b7864f3e7920e55906",
