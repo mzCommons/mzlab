@@ -355,6 +355,25 @@
     ],
     "seen": 1797937696
   },
+  "RED-CHECKS-BLOCK": {
+    "branch": "claude/red-checks-block",
+    "created": 1797939017,
+    "expires": 1797953417,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/sito-rust.yml",
+      ".github/workflows/test.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_inputs.py",
+      "tests/test_ci_pytest_doppi.py",
+      "tests/test_ci_red_blocks_merge.py",
+      "tools/ci_inputs.py",
+      "tools/ci_other_run.py",
+      "tools/ci_pytest_doppi.py"
+    ],
+    "seen": 1797939017
+  },
   "WASM-BUILD-LANES": {
     "branch": "claude/wasm-build-lanes",
     "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
