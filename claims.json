@@ -30,6 +30,19 @@
     ],
     "seen": 1797933747
   },
+  "DRAG-OVERLAY-FLAKY": {
+    "branch": "codex/drag-overlay-flaky",
+    "created": 1797934747,
+    "expires": 1797949147,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/shim/drop-hint.js",
+      "crates/mzlab-desktop/tests/e2e_shim.py",
+      "mzlab/web/drop-unico.js"
+    ],
+    "seen": 1797934747
+  },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
     "checkout": "c0823625be8c4252947fc327d725b233",
