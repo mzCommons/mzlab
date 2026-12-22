@@ -177,19 +177,6 @@
     ],
     "seen": 1797934032
   },
-  "FLOW-RPT-MANUAL": {
-    "branch": "codex/flow-rpt-manual",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797937419,
-    "expires": 1797951819,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "docs/manual/SUMMARY.md",
-      "docs/manual/guides/flow-reports.md"
-    ],
-    "seen": 1797937419
-  },
   "FLOW-RPT-VIEW": {
     "branch": "codex/flow-rpt-view",
     "checkout": "1d4f3d34023948eb8490c96e52a3230b",
