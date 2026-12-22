@@ -21,7 +21,8 @@ agilent = ["lettura", "mzlab-lettori/agilent"]
 sciex = ["lettura", "mzlab-lettori/sciex"]
 # the SCIEX reader again, with the text of the method document (the mzML of a `.wiff` carries it, `mzLab method/1`): the module `sciex-cold` of the page, loaded by lettori-worker.js when «Download .mzML» of a `.wiff` asks. The module `sciex` (the sessions of the engine) leaves the text out
 sciex-cold = ["sciex", "mzlab-core/wiff-method"]
-waters = ["lettura", "mzlab-lettori/waters"]
+# with the matrix of the diode array and its views
+waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti`, `mzpeak` or `hdf5` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); they call it through `globalThis.mzlabZstd`
