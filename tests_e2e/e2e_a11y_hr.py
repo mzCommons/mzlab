@@ -1,7 +1,7 @@
 """Accessibility of the HR bench (WCAG 2.2 AA): axe-core (serious/critical) on the bench, the formula calculator and the information bar, accessible names on
 every control, Tab reaching the visible controls with a visible focus indicator, no keyboard trap, target size >= 24 px (2.5.8) and live regions for dynamic
 updates. Known gaps live in docs/agenti/accessibility.md. Fails (does not skip) when axe is missing: in CI that is a failure."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 
@@ -51,6 +51,24 @@ try:
             pg.fill("#calcin", ""); pg.click("#al-t-adducts")
         step("axe: Adducts & losses with the calculator, on its two tabs", calc)
         step("every visible control of the HR bench has an accessible name", lambda: (lambda bad: (_ for _ in ()).throw(AssertionError(bad[:15])) if bad else None)(pg.evaluate(NAME)))
+        def header_names():
+            sel = "['[data-bf=pin]', '[data-bf=filt]'].flatMap(q => [...document.querySelectorAll('#dpanels ' + q)]).filter(e => e.offsetParent)"
+            got = pg.evaluate(sel + ".map(e => [e.dataset.bf, e.getAttribute('aria-label') || ''])"); assert {k for k, _ in got} == {"pin", "filt"}, got
+            assert all(n for _, n in got), f"named by the tooltip only: {got}"
+            pg.focus("#dpanels [data-bf=pin]"); was = pg.evaluate("document.activeElement.getAttribute('aria-label')"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "document.activeElement.dataset.bf === 'pin' && document.activeElement.getAttribute('aria-label') !== " + json.dumps(was)); pg.keyboard.press("Enter")
+            wait_for_js(pg, "document.activeElement.dataset.bf === 'pin' && document.activeElement.getAttribute('aria-label') === " + json.dumps(was))
+        step("pin and scan filter of a panel have a name of their own; the pin keeps the focus and says its new state", header_names)
+        def said():
+            bad = pg.evaluate("""() => [...document.querySelectorAll('#stbar .tb')].filter(b => b.offsetParent && !b.closest('.tb-split')).map(b => [b.querySelector('.tl')?.textContent.trim() || '', b.getAttribute('aria-label') || ''])
+              .filter(([t, n]) => t && !n.toLowerCase().includes(t.toLowerCase()))""")
+            assert not bad, bad
+        step("toolbar: the accessible name holds the text on the button (WCAG 2.5.3)", said)
+        def corrections():
+            pg.focus("#dpanels .pnl.chrom [data-o=cinfo]"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "document.activeElement.closest('.corrbar[role=dialog]')?.getAttribute('aria-label')")
+            pg.keyboard.press("Escape"); wait_for_js(pg, "document.activeElement.dataset.o === 'cinfo' && ![...document.querySelectorAll('.corrbar')].some(e => e.offsetParent)")
+        step("the summary of the corrections takes the focus when it opens and gives it back on Esc", corrections)
         def tab_reach():
             pg.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0,0)")
             want = pg.evaluate("(" + VISIBLE + ")().length"); seen, bad = set(), []

@@ -186,6 +186,7 @@ const BARRA = (() => {
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
   const lab = (/** @type {Bag} */ c) => t(`cmd.${c.id}.lab`);
   const name = (/** @type {Bag} */ c) => t(`cmd.${c.id}.name`);
+  const said = (/** @type {Bag} */ c) => (name(c).toLowerCase().includes(lab(c).toLowerCase()) ? name(c) : `${lab(c)}: ${name(c)}`);      // the name read aloud holds the text on the button, so voice control finds it
   const tip = (/** @type {Bag} */ c) => {
     const text = t(`cmd.${c.id}.tip`);
     return c.id === "search" && typeof AZIONI !== "undefined" ? text + "  " + AZIONI.keyText({ mod: true, key: "k", where: "view" }) : text;
@@ -558,7 +559,7 @@ const BARRA = (() => {
   // ---------------------------------------------------------------- toolbar
   function btnHtml(/** @type {Bag} */ c, /** @type {string} */ extra = "") {
     const dom = c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : c.dom ? ` id="${c.dom}"` : "";
-    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : name(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
+    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : said(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
   }
   const EHs = (/** @type {unknown} */ s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
