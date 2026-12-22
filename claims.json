@@ -288,6 +288,7 @@
   },
   "UNDO-KEEPS-LINK": {
     "branch": "claude/undo-keeps-link",
+    "checkout": "9fd30a7bd0d541eb9aea9362ad74ca62",
     "created": 1797944097,
     "expires": 1797958497,
     "lease": 14400,
