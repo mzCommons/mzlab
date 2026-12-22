@@ -1258,6 +1258,7 @@ mzlab-cli peak area: the area of a peak between two boundaries, from zero or fro
 usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
+               (rows out of time order are sorted, with a line on stderr)
   --from/--to  the boundaries (each taken to the nearest point of the trace)
   --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
                held at or above 0) or line

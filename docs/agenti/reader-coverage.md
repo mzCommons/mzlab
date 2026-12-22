@@ -87,3 +87,11 @@ The trailer's `MS2 Isolation Width` is the first step's. Its charge is the final
 - Each split item of a file repeats the file chromatogram total, so the tool takes the maximum, not the sum.
 - Old 0.99 files give the MS level as an `msLevel` attribute; the reference tool reads it from there too (an early cause of wrong `NO` rows).
 - Two rows still show `NO`. `MS3_nonHierarchical.mzML`: the tool splits MS2 and MS3 by the item's highest level, so the 215 scans of mixed levels all land in MS3; a tool limit, not a reader gap. `FileFilter_28_input.mzML.gz`: `file info` on the gz gives 0 chromatograms, the same bytes unzipped give 2 (both have empty traces); a real gap, to be filed as an issue.
+
+## Files written by other programs (2026-12-22)
+- 546 public mzML and mzXML files (OpenMS, MZmine, pymzML, pyteomics, ms_deisotope, PSI; `tools/mzml_corpus.py fetch`) against pyteomics: counts, times, levels, precursors and intensities equal. 20 MGF libraries: peaks, precursors and times equal.
+- Fixed there: high resolution of a file that names no analyzer or a lone quadrupole (`scantable/resolution.rs`, #6896), one spectrum of a big-endian draft (`mzml::with_start`, #6897), the energy OpenMS writes as a userParam (#6913).
+- `scantable/resolution.rs` looks at 12 middle scans: close centroids, or the width of profile peaks. Checked on unit-resolution library files (triple quadrupole, ion trap, single quadrupole) with the analyzer removed from their header: none reads as high resolution. A Waters file needs fewer close centroids (msconvert never names its analyzer). A sparse centroid file may stay unit resolution: the look only says yes when the peaks prove it.
+- mzXML: a parent scan that comes out of order keeps its link, and tags inside a CDATA section are text (#6952).
+- Text in ISO-8859-1 or windows-1252 is read by the declaration wherever the first such byte is (`mzml::in_utf8`, #7000). 64-bit values under a 32-bit label in a draft are read at their width (#6999).
+- Open: byte-shuffled and dictionary zstd arrays (#6914).

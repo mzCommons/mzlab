@@ -37,7 +37,7 @@ const BARRA = (() => {
   let _forced = false;              // opened explicitly on the landing or in a narrow workspace
   let _side = "left", _w = 260;
   // false = the width follows the longest file name (never wider than the default); true = set by hand
-  let _wUser = false, _appliedW = 0, _namesW = 0;
+  let _wUser = false, _appliedW = 0, _namesW = 0, /** @type {{ tab: string, w: number, vw: number } | null} */ _hold = null;      // _hold: the width under the first file of a loading: its name never moves the plots already on screen; until the window changes width or «+» asks for more files
   // The empty landing can dock Files from 820 px. After import the chart workspace needs 900 px.
   let _seen = false, /** @type {boolean | undefined} */ _landOpen;
   let /** @type {Record<string, string>} */ _last = { scan: "hdr", form: "cmp" };
@@ -65,17 +65,17 @@ const BARRA = (() => {
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
   const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
-  const inDataOrOpening = () => inData() || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
+  const early = () => typeof E !== "undefined" && !!E.files[0]?._pre, /* the first file of a loading is on screen before the session (tic-provvisorio.js) */ inDataOrOpening = () => inData() || early() && S.view === "data" || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 820 : SHEET;
   const narrower = (/** @type {number} */ w) => matchMedia(`(max-width: ${w - 0.02}px)`).matches, sheet = () => narrower(sheetWidth());      // not innerWidth: while a tablet turns, the old layout overflows and innerWidth gives the width of that content
-  const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? false
+  const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? hold(early())
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
-  const landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
+  const hold = (/** @type {boolean} */ on) => { _hold = on ? { tab: _tab, w: Math.max(_appliedW, defaultW()), vw: innerWidth } : null; return on; }, landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)
   const maxW = () => Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth / 2)));
-  const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
+  const effW = () => { if (_hold && (_hold.vw !== innerWidth || S.adding)) _hold = null; return Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() && _hold?.tab === _tab ? _hold.w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW())); };
   const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles() || id === "idn" && eiFiles())) ;
 
   // ---------------------------------------------------------------- icons
@@ -856,7 +856,7 @@ const BARRA = (() => {
       e.preventDefault();
     };
     handle.ondblclick = () => {
-      _wUser = false; _w = defaultW();
+      _wUser = false; _hold = null; _w = defaultW();
       applyLayout();
       saveState();
     };
@@ -867,7 +867,7 @@ const BARRA = (() => {
       else if (e.key === "ArrowRight") w = effW() + (_side === "right" ? -step : step);
       else if (e.key === "Home") w = MIN_W;
       else if (e.key === "End") w = maxW();
-      else if (e.key === "Enter") { e.preventDefault(); _wUser = false; _w = defaultW(); applyLayout(); saveState(); return; }
+      else if (e.key === "Enter") { e.preventDefault(); _wUser = false; _hold = null; _w = defaultW(); applyLayout(); saveState(); return; }
       if (w == null) return;
       e.preventDefault();
       setWidth(w);

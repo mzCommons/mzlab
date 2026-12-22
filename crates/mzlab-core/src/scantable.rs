@@ -1,6 +1,6 @@
 //! The scan table of an mzML: what `mzlab/reader/mzml.py` (`Run._index`, `_read_header`, `_link_parents`) reads from the headers of the
 //! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. Only the
-//! header of each spectrum (up to `<binaryDataArrayList`) is read; a file that names no analyzer also has a few spectra decoded (`undeclared`). Text is searched as the Python regular expressions do, without a
+//! header of each spectrum (up to `<binaryDataArrayList`) is read; a file that names no analyzer also has a few spectra decoded (`resolution`). Text is searched as the Python regular expressions do, without a
 //! regex engine (it would cost size in the WASM).
 
 use std::sync::Arc;
@@ -11,6 +11,10 @@ use crate::estimate;
 use crate::idxread::ReadAt;
 use crate::readers::Position;
 use head_read::read_head;
+
+mod resolution;
+pub use resolution::FROM_DATA;
+pub(crate) use resolution::{reader_names_it, IMAGE_CURRENT};
 
 const ANALYZERS: [&str; 6] = ["FTMS", "ITMS", "TOFMS", "ASTMS", "TQMS", "SQMS"];
 
@@ -139,6 +143,8 @@ pub struct Table {
     pub window: Option<(f64, f64)>,
     /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
+    /// Where the optical (DAD) spectra of the list start and end: they are not rows.
+    pub optical: Vec<(u64, u64)>,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -344,6 +350,9 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         .map(|n| n.to_ascii_lowercase())
         .collect::<Vec<_>>()
         .join(" ");
+    if names.iter().any(|n| n == FROM_DATA) {
+        return FROM_DATA;
+    }
     let n_q = low.matches("quadrupole").count();
     // an FT-ICR cell (MS:1000079 "fourier transform ion cyclotron resonance mass spectrometer") is high resolution like the Orbitrap,
     // also behind a quadrupole (Q-FT-ICR) or a linear trap
@@ -351,6 +360,8 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         "FTMS"
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS"
+    } else if low.contains(IMAGE_CURRENT) {
+        "FTMS"
     } else if n_q >= 2 {
         "TQMS"
     } else if low.contains("ion trap") {
@@ -492,17 +503,11 @@ pub use guess::HrGuess;
 pub use json::Columns;
 use rows::Head;
 pub(crate) use rows::Rows;
-pub use undeclared::FROM_DATA;
 
-/// A spectrum of the optical detector (`MS:1000804` or its children emission `MS:1000805` and absorption `MS:1000806`) is not a scan: the DAD reader of `mzml_dad` takes it.
+/// The terms of a spectrum of the optical detector: `MS:1000804` and its children emission and absorption.
+const OPTICAL: [&str; 3] = ["MS:1000804", "MS:1000805", "MS:1000806"];
+
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if [&b"MS:1000804"[..], b"MS:1000805", b"MS:1000806"]
-        .iter()
-        .any(|t| find(h, t).is_some())
-    {
-        rows.optical_spectrum();
-        return;
-    }
     // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
     match std::str::from_utf8(h) {
         Ok(text) => rows.spectrum(a, b, text),
@@ -691,7 +696,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     let (mut table, losses) = counted(&mut src, budget)?;
     undeclared::mark_lock_mass(&mut src, &mut table);
     undeclared::name_functions(&mut table.rows);
-    undeclared::resolution_from_data(&mut src, &mut table);
+    resolution::from_data(&mut src, &mut table);
     Ok((table, losses))
 }
 

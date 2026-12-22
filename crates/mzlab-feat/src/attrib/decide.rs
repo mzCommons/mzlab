@@ -59,21 +59,33 @@ impl Decisions {
         Ok(Decisions(out))
     }
 
+    /// Only the user changes a decision of the user (`err.flow.review.user_decision`), as in the review of the Flow and in the Banco.
+    fn may(&self, row_uid: &str, by: Actor) -> Result<()> {
+        match self.of(row_uid) {
+            Some(d) if d.actor == Actor::User && by != Actor::User => {
+                Err(Error::new("err.flow.review.user_decision"))
+            }
+            _ => Ok(()),
+        }
+    }
+
     /// Records `d`; a row has one decision, the last. The level must be one of `LEVELS` (`err.attrib.level`).
     pub fn set(&mut self, d: Decision) -> Result<()> {
         if !LEVELS.contains(&d.level.as_str()) {
             return Err(Error::new("err.attrib.level").with("level", d.level));
         }
+        self.may(&d.row_uid, d.actor)?;
         self.0.retain(|x| x.row_uid != d.row_uid);
         self.0.push(d);
         Ok(())
     }
 
     /// Takes away the decision of `row_uid`; true when there was one.
-    pub fn clear(&mut self, row_uid: &str) -> bool {
+    pub fn clear(&mut self, row_uid: &str, by: Actor) -> Result<bool> {
+        self.may(row_uid, by)?;
         let n = self.0.len();
         self.0.retain(|x| x.row_uid != row_uid);
-        n != self.0.len()
+        Ok(n != self.0.len())
     }
 
     pub fn of(&self, row_uid: &str) -> Option<&Decision> {

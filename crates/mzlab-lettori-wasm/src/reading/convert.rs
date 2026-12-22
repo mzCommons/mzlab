@@ -55,6 +55,12 @@ fn open_sample(
     mzlab_lettori::open(fs, &Limits::sito())
 }
 
+/// The error `key` for the page (one copy: the modules are near their size limit).
+#[inline(never)]
+fn coded(key: &'static str) -> JsValue {
+    error_json(&mzlab_core::Error::new(key))
+}
+
 /// Sample `c` of a dataset as mzML, sent to `sink(Uint8Array)` in pieces of about 64 KB; `progress(done, total)` counts the spectra written. Gives the spectra the file declares beyond the ones read (`Reader::losses`).
 /// Indexed mzML with no processing steps and the optical matrix when the sample has one (the page reads UV spectra and the PDA from this file only):
 /// the form `mzlab-cli file convert --set conv.dad=true` writes (`flow_base.rs` `write_mzml_with`), byte for byte.
@@ -91,13 +97,13 @@ pub fn to_mzml_with(
     centroid: Option<bool>,
 ) -> Result<f64, JsValue> {
     let opz = mzlab_core::mzmlwrite::compression_options(compression)
-        .ok_or_else(|| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
+        .ok_or_else(|| coded("err.file.mzmlWrite"))?;
     let dad_delay = match dad_delay {
         "" => mzlab_core::dad_delay::DadDelay::Off,
         #[cfg(feature = "sciex")]
         v => mzlab_core::dad_delay::parse_param(v).map_err(|e| error_json(&e))?,
         #[cfg(not(feature = "sciex"))]
-        _ => return Err(error_json(&mzlab_core::Error::new("err.route.unavailable"))),
+        _ => return Err(coded("err.route.unavailable")),
     };
     let m = Members::new(names, sizes, read)?;
     let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
@@ -131,8 +137,7 @@ pub fn to_mzml_with(
     };
     conv.write(&mut *l, c as usize, &mut out, &mut tell)
         .map_err(|e| error_json(&e))?;
-    out.flush()
-        .map_err(|_| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
+    out.flush().map_err(|_| coded("err.file.mzmlWrite"))?;
     // asked once the scans are read: the ones whose data did not decode are counted then
     let losses = l.losses(c as usize).map_err(|e| error_json(&e))?;
     let lacking = losses.lost();

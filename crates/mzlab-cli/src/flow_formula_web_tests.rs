@@ -1,7 +1,7 @@
 //! The browser runs `formula.ms1`, `formula.ms2` and `annot.level` with the library functions the CLI wraps (`mzlab_feat::flow_formula_ms1`, `flow_formula_ms2`, `flow_level`). Each test runs the plan
 //! natively on the synthetic caffeine file and calls the function the page calls, with the resolved parameters the page sends, and asks for the same bytes.
 
-use mzlab_core::json::Value;
+use mzlab_core::json::{self, Value};
 use mzlab_feat::flow_formula_ms1::{ms1_join, ms1_rows, ms1_text};
 use mzlab_feat::flow_formula_ms2::{ms2_text, WARN_SUB};
 use mzlab_feat::flow_level::level_text;
@@ -109,6 +109,14 @@ const FORMULAS: &str =
     r#"{"features":[{"id":"F1","result":{"candidates":[{"neutral":"C8H10N4O2"}]}}]}"#;
 
 fn run(alg: &str, max: f64) -> String {
+    run_mgf(alg, max, MGF)
+}
+
+fn run_mgf(alg: &str, max: f64, mgf: &str) -> String {
+    run_with(alg, max, mgf, FORMULAS)
+}
+
+fn run_with(alg: &str, max: f64, mgf: &str, formulas: &str) -> String {
     let p: Vec<(String, Value)> = [
         ("ppm_ion", 5.0),
         ("ppm_frag", 5.0),
@@ -117,7 +125,7 @@ fn run(alg: &str, max: f64) -> String {
     .into_iter()
     .map(|(k, v)| (k.to_string(), Value::Num(v)))
     .collect();
-    ms2_text(alg, &p, ("caf.mgf", MGF.as_bytes()), &[FORMULAS.as_bytes()]).unwrap()
+    ms2_text(alg, &p, ("caf.mgf", mgf.as_bytes()), &[formulas.as_bytes()]).unwrap()
 }
 
 #[test]
@@ -134,4 +142,52 @@ fn a_grid_over_the_limit_is_named_on_the_candidate() {
         assert!(!under.contains("warning"), "{alg}: {under}");
         assert!(!under.contains("\"n_explained\":0"), "{alg}: {under}");
     }
+}
+
+#[test]
+fn a_fragment_without_the_sodium_is_listed_and_not_scored() {
+    // caffeine [M+Na]+ 217.06960: C6H7N3ONa+ keeps the sodium, C6H8N3O+ lost it
+    let mgf = "BEGIN IONS\nTITLE=caf\nPEPMASS=217.06960\nCHARGE=1+\nIONMODE=Positive\n160.04813 1000\n138.06619 1000\nEND IONS\n";
+    for alg in ["subformula", "h_rearrangement"] {
+        let text = run_mgf(alg, 3_000_000.0, mgf);
+        assert!(text.contains("\"adduct\":\"[M+Na]+\""), "{alg}: {text}");
+        assert!(
+            text.contains("\"n_explained\":1,\"frac_explained\":0.5"),
+            "{alg}: {text}"
+        );
+        let (scored, lost) = text
+            .split_once("\"fragments_without_metal\":")
+            .expect(&text);
+        assert!(
+            scored.contains("\"formula\":\"C6H7N3NaO\""),
+            "{alg}: {text}"
+        );
+        assert!(
+            lost.contains("\"formula\":\"C6H8N3O\"") && lost.contains("\"loss\":\"C2H2NNaO\""),
+            "{alg}: {text}"
+        );
+    }
+    assert!(!run("subformula", 3_000_000.0).contains("fragments_without_metal"));
+}
+
+#[test]
+fn of_two_formulas_that_explain_the_same_peaks_the_ms1_score_puts_one_first() {
+    // C2H6N+ and C3H5N2+ are sub-formulas of both ions, which are 2 ppm apart
+    let mgf = "BEGIN IONS\nTITLE=caf\nPEPMASS=195.08765\nCHARGE=1+\nIONMODE=Positive\n44.04948 500\n69.04472 1000\nEND IONS\n";
+    let with = r#"{"features":[{"id":"F1","result":{"candidates":[{"neutral":"C8H10N4O2","score":0.9},{"neutral":"C4H13N5O2P","score":0.4}]}}]}"#;
+    for alg in ["subformula", "h_rearrangement"] {
+        let v = json::parse(run_with(alg, 3_000_000.0, mgf, with).as_bytes()).unwrap();
+        let c = v.get("spectra").unwrap().arr()[0]
+            .get("candidates")
+            .unwrap()
+            .arr();
+        let num = |i: usize, k: &str| c[i].get(k).and_then(Value::f64).unwrap();
+        assert_eq!(c.len(), 2, "{alg}");
+        assert_eq!(num(0, "frac_explained"), num(1, "frac_explained"), "{alg}");
+        assert_eq!(c[0].get("formula").unwrap().str(), Some("C8H10N4O2"));
+        assert_eq!((num(0, "ms1_score"), num(1, "ms1_score")), (0.9, 0.4));
+        assert!(num(0, "score") > num(1, "score"), "{alg}");
+    }
+    // a file without scores has none to show
+    assert!(run("subformula", 3_000_000.0).contains("\"ms1_score\":null"));
 }
