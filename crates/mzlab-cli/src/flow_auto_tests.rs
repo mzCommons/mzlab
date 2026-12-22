@@ -225,7 +225,7 @@ fn the_match_needs_a_library_and_a_missing_one_is_said() {
         .plan
         .steps
         .iter()
-        .any(|s| s.step == "table.match"));
+        .any(|s| s.step == "table.match" || s.step == "annot.level"));
     let opts = Options {
         preset: "auto".into(),
         libraries: vec![Library {
@@ -236,11 +236,11 @@ fn the_match_needs_a_library_and_a_missing_one_is_said() {
         ..Options::default()
     };
     let with = compile(&files, &opts, &crate::flow::steps()).unwrap();
-    assert!(with.groups[0]
-        .plan
-        .steps
-        .iter()
-        .any(|s| s.step == "table.match"));
+    // the hits alone name nothing: the level step turns them into the names of the rows
+    for step in ["table.match", "annot.level"] {
+        let steps = &with.groups[0].plan.steps;
+        assert!(steps.iter().any(|s| s.step == step), "{step}");
+    }
     assert!(
         with.groups[0].problems.is_empty(),
         "{:?}",
