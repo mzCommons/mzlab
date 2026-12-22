@@ -167,24 +167,6 @@
     ],
     "seen": 1797881591
   },
-  "METHOD-LOAD-SCIEX-OTHER": {
-    "branch": "claude/method-sciex-tof-dam",
-    "checkout": "f40c699195d44839a2a8e7029e22d1c7",
-    "created": 1797898747,
-    "expires": 1797927547,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/methodcheck.rs",
-      "crates/mzlab-core/src/methodinfo.rs",
-      "crates/mzlab-core/src/methodinfo/older.rs",
-      "crates/mzlab-core/tests/dam_parity.rs",
-      "docs/agenti/method.md",
-      "mzlab/reader/methodinfo.py",
-      "tools/dam_reference.py"
-    ],
-    "seen": 1797898747
-  },
   "MOL-CORE-BUGS": {
     "branch": "claude/project-thread-di6wul",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
