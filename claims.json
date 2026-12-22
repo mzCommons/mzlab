@@ -1,6 +1,7 @@
 {
   "CLI-OUT-SAFE": {
     "branch": "codex/cli-out-safe",
+    "checkout": "da5739c0dff6485c89206b8af2744e58",
     "created": 1797973613,
     "expires": 1797995213,
     "lease": 21600,
