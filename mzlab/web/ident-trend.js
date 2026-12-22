@@ -13,10 +13,12 @@ const AT_ONCE = 3, PAUSE = 350;
 const memo = new Map();
 let seq = 0;
 
+// a file whose MS1 has a chromatogram: not product ion, MRM or infusion (the registry says which); an unknown type is tried
+const ms1Trace = (/** @type {string} */ kind) => { const e = ESP.voce(kind); return !e || (e.spettri && !e.unico && !e.nodi); };
 /** The files with survey scans in the polarity of the spectrum, in the order of the list: one per sample (its MS2 and MRM entries hold no MS1 trace). */
 export function filesOf(/** @type {any} */ q, /** @type {any[]} */ files) {
   const pol = q.f.polarity, known = (/** @type {string} */ p) => !!p && p !== "unknown";
-  return files.filter(f => f && !f.gone && f.kind !== "ms2" && f.kind !== "mrm" && f.kind !== "infusion" && (!known(pol) || !known(f.polarity) || f.polarity === pol));
+  return files.filter(f => f && !f.gone && ms1Trace(f.kind) && (!known(pol) || !known(f.polarity) || f.polarity === pol));
 }
 
 /** The question asked to every file: the window of the search tolerance around the precursor, and the RT window around the spectrum. */
