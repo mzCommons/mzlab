@@ -114,9 +114,11 @@ fn the_parser_and_the_index_reader_agree_on_every_id() {
         s += &format!("<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"0\">{term}{}<binaryDataArrayList count=\"0\"></binaryDataArrayList></chromatogram>", windows(q1, q3));
     }
     s += "</chromatogramList></run></mzML>";
-    let parsed = crate::mzml::read(s.as_bytes()).unwrap().chromatograms;
+    let parsed = crate::mzml::read(s.as_bytes())
+        .map(|f| f.chromatograms)
+        .unwrap_or_default();
     let mut m = crate::mzmlhead::Mzml::new(s.clone().into_bytes(), s.len() as u64);
-    let listed = m.chromatograms(0).unwrap();
+    let listed = m.chromatograms(0).unwrap_or_default();
     assert_eq!((parsed.len(), listed.len()), (3, 3));
     for ((p, l), (q1, q3)) in parsed.iter().zip(&listed).zip(ions) {
         assert_eq!(
