@@ -35,4 +35,4 @@ The feature table button of the map detects the peaks of the open files, aligns 
 
 ## Comparing two files
 
-"Correction ▸ Subtract file" shows the difference between the file on screen and another: orange where the file shown is more intense, blue where the other is. It is a quick way to see what appears with a treatment. If the two files have very different intensities, normalize them to their maximum first.
+"Subtract file", in the menu of the "Background correction" button, shows the difference between the file on screen and another: orange where the file shown is more intense, blue where the other is. It is a quick way to see what appears with a treatment. If the two files have very different intensities, normalize them to their maximum first.
