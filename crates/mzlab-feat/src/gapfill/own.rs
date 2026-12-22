@@ -157,3 +157,47 @@ pub(super) fn own_apex(
     }
     Some((apex, lo, hi))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Scans every 0.01 min with a peak (time, height) of 0.03 min of sigma each.
+    fn trace(peaks: &[(f64, f64)]) -> (Vec<f64>, Vec<f64>) {
+        let rt: Vec<f64> = (0..200).map(|i| i as f64 * 0.01).collect();
+        let at = |t: f64| {
+            let one = |&(c, h): &(f64, f64)| h * libm::exp(-0.5 * ((t - c) / 0.03).powi(2));
+            peaks.iter().map(one).sum()
+        };
+        (rt.iter().map(|&t| at(t)).collect(), rt)
+    }
+
+    /// The window of a row expected at 1.0 min reaches 0.25 min on both sides.
+    fn own(peaks: &[(f64, f64)], rivals: &[Rival]) -> Option<(usize, usize, usize)> {
+        let (x, rt) = trace(peaks);
+        own_apex(&x, &rt, (75, 126), 1.0, rivals)
+    }
+
+    #[test]
+    fn the_peak_of_a_neighbour_is_not_taken() {
+        for held in [true, false] {
+            assert_eq!(own(&[(1.2, 1e6)], &[Rival { rt: 1.2, held }]), None);
+        }
+        // both present: the own one, up to the valley
+        let both = own(
+            &[(1.0, 1e5), (1.2, 1e6)],
+            &[Rival {
+                rt: 1.2,
+                held: true,
+            }],
+        );
+        let (apex, lo, hi) = both.unwrap();
+        assert_eq!((apex, lo), (100, 0));
+        assert!((105..115).contains(&hi), "{hi}");
+    }
+
+    #[test]
+    fn a_drifted_peak_with_no_rival_is_taken_whole() {
+        assert_eq!(own(&[(1.28, 1e6)], &[]), Some((128, 0, 199)));
+    }
+}
