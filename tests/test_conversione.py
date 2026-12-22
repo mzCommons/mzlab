@@ -224,3 +224,19 @@ def test_cancel_of_the_loading_stops_the_conversion_under_way():
   all.abort();const late=c.ConvUI.group(all.signal);
   console.log(JSON.stringify([first,[g.signal.aborted,two.signal.aborted],late.signal.aborted,c.ConvUI.group().signal.aborted]))""")
     assert got == [[False, True, False], [True, True], True, False]
+
+
+def test_preview_moves_off_cancelled_and_failed_files_before_late_scans_arrive():
+    got = run(LIVE + """
+      const shown = [];
+      globalThis.window = { TICPROV: { sync() {
+        shown.push(R.running()[0]?.name ?? null);
+      } } };
+      for (const name of ['a', 'b', 'c']) R.add(name, 'index');
+      R.finish('a', 'cancel');
+      R.finish('a', 'fail');
+      R.finish('b', 'fail');
+      R.finish('c', 'done');
+      console.log(JSON.stringify(shown));
+    """)
+    assert got == ["b", "c"]

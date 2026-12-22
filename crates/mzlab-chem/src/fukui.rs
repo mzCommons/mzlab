@@ -50,6 +50,16 @@ pub struct Site {
     pub tie_first: bool,
 }
 
+/// "C1, C5": the atoms of a site, numbered as the heavy atoms of the drawing.
+fn names(m: &Mol3d, atoms: &[usize]) -> String {
+    let mut s = String::new();
+    for &i in atoms {
+        s.push_str(if s.is_empty() { "C" } else { ", C" });
+        s.push_str(&(m.heavy_index[i].unwrap_or(i) + 1).to_string());
+    }
+    s
+}
+
 /// Unsaturated carbons bearing hydrogens, grouped by symmetry class, highest mean f(−) first.
 pub fn ch_sites(mol: &Mol, m: &Mol3d, f_minus: &[f64]) -> Vec<Site> {
     let cls = symmetry_classes(mol);
@@ -76,11 +86,7 @@ pub fn ch_sites(mol: &Mol, m: &Mol3d, f_minus: &[f64]) -> Vec<Site> {
     let mut sites: Vec<Site> = groups
         .into_iter()
         .map(|(_, atoms, n_h)| Site {
-            class: atoms
-                .iter()
-                .map(|&i| format!("C{}", m.heavy_index[i].unwrap_or(i) + 1))
-                .collect::<Vec<_>>()
-                .join(", "),
+            class: names(m, &atoms),
             heavy_index: m.heavy_index[atoms[0]].unwrap_or(atoms[0]),
             n_h,
             f_minus: atoms.iter().map(|&i| f_minus[i]).sum::<f64>() / atoms.len() as f64,

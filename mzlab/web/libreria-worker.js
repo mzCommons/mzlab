@@ -84,7 +84,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   /** @type {any} */ let W = null; // the wasm-bindgen module: generated, not in the tree
   /** @type {Promise<void> | undefined} */ let wasmStart;
   let allowWasm = false, migrated = false, engineError = "";
-  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "lib.err.noIndex", "error.memoryBudget"];
+  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "err.lib.tooMany", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "lib.err.noIndex", "error.memoryBudget"];
   const needWasm = () => Object.assign(new Error("the library engine is not available"), { key: "lib.err.needWasm", params: { detail: engineError || "not started" } });
   async function wasm() {
     if (!allowWasm) { engineError = "WebAssembly is not enabled on this page"; return null; }
@@ -357,18 +357,18 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { wIds, pending, byId } = await selection(m);
     if (!wIds.length && !pending) return { rows: m.queries.map((/** @type {LibMsg} */ Q) => rowOf(Q, null)) };
     const w = await wasm(); if (!w) throw needWasm();
-    const libs = []; for (const id of wIds) libs.push({ lib: await wlib(id), name: byId.get(id).name });
-    const rows = [], M = await import("./libreria-match.js"); let last = 0;
+    const libs = []; for (const id of wIds) libs.push({ id, lib: await wlib(id), name: byId.get(id).name });
+    const rows = [], from = /** @type {string[]} */ ([]), M = await import("./libreria-match.js"); let last = 0;
     for (let n = 0; n < m.queries.length; n++) {
-      const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]);
+      const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]); let top = -1; from.push("");
       for (const L of libs) {
         const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag));
-        addHits(found, r, L.name);
+        addHits(found, r, L.name); if (r && r.ent > top) { top = r.ent; from[n] = L.id; }      // the library of the best hit: the first of equals, as the sort of withAlt
       }
       rows.push(rowOf(Q, withAlt(found)));
       if (Date.now() - last > 200) { last = Date.now(); postMessage({ type: "progress", reqId, read: n + 1, total: m.queries.length }); }
     }
-    await M.contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
+    return { rows, contMissed: await M.contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows, from) };
   }
   // one handler per command: (message, request id) -> the fields of the answer
   async function listCmd() {

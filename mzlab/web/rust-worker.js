@@ -19,7 +19,7 @@ import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -300,6 +300,7 @@ async function lrIndexOpened(m, stats, t0, adopted) { const opened = await openS
 }
 let flowCenOps;
 const flowCen = () => flowCenOps || (flowCenOps = createFlowCentroid({ ARCH, infoDi, nuovo, safe, version, lrPut, lrIndex, lrFile, release: n => ARCH.release(n), close: n => { engine.close(slotOf(n)); openGate.drop(slotOf(n)); } }));
+const functions = createFunctions({ ARCH, readerFor, tilesDrop, fail: jerr, closeOf: name => { engine.close(slotOf(name)); openGate.drop(slotOf(name)); for (const [slot, n] of tileName) if (n === name) engine.close(slot); forgetRaw(); } });
 async function lrOp(m) {
   switch (m.op) {
     case "lr_boot": {                                                     // every file in OPFS, with its size, whether it has an index, and the File itself for the bridge
@@ -324,11 +325,12 @@ async function lrOp(m) {
       if (!job) jerr("err.session.fileNotFound");
       const res = await idxPool().build({ name: m.name, nat: { ...job, st: { ...job.st, centroid: true } }, part, cap: BUDGET_MB });
       if (!res.ok) { await ARCH.remove("idx", part); throw JSON.stringify({ error_key: "err.engine.indexWhy", params: { detail: String(res.text || res.reason).slice(0, 200) } }); }
-      await ARCH.promote("idx", part, m.name + ".cen.mzidx");
+      await ARCH.promote("idx", part, m.name + ".cen.mzidx"); await functions.carry(m.name);
       return { info: "{}" };
     } finally { ARCH.release(m.name); }
     case "lr_cen_have": return { info: JSON.stringify({ ...await flowCen().have(m), source: !!await ARCH.get("files", m.name) }) };      // the Flow's centroid copy of a profile mzML (rust-flow-centroid.js)
-    case "lr_cen_adopt": await flowCen().adopt(m); return { info: "{}" };
+    case "lr_functions": return { info: await functions.list(m.name) }; case "lr_functions_set": return { info: await functions.set(m.name, m.set || "") };      // lock mass or MS2, and the correction of the user (rust-functions.js)
+    case "lr_cen_adopt": await flowCen().adopt(m); await functions.carry(m.name); return { info: "{}" };
     case "lr_entry": {
       const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name });
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);

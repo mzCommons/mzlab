@@ -84,3 +84,61 @@ fn the_index_of_long_scans_does_not_read_the_file_a_second_time() {
         byte.len()
     );
 }
+
+/// Track the actual byte ranges requested through the browser/desktop boundary.
+/// A warm index must not fetch peak arrays again, even without header totals.
+struct Ranges(Vec<u8>, Rc<std::cell::RefCell<Vec<(u64, usize)>>>);
+
+impl ReadAt for Ranges {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+        self.1.borrow_mut().push((off, buf.len()));
+        self.0.read_at(off, buf)
+    }
+}
+
+#[test]
+fn first_trace_then_out_of_order_clicks_use_only_the_requested_scans() {
+    use mzlab_core::readers::{tic_ms1, Limits};
+    let mut scans = long_run(90);
+    // Equal times, a stronger product and a second survey at the same time.
+    scans[1].rt_s = scans[0].rt_s;
+    scans[1].it.fill(8192.);
+    scans[2].rt_s = scans[0].rt_s;
+    scans[3].rt_s = scans[0].rt_s;
+    scans[3].pol = "-";
+    let survey: Vec<_> = scans.iter().filter(|s| s.level == 1).collect();
+    for attributes in [true, false] {
+        let bytes = mzxml(&scans, Opz { attributes, ..FLAT });
+        let size = bytes.len();
+        let log = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut fs = common::file_set("synthetic.mzXML", Vec::new());
+        fs.members[0].dim = size as u64;
+        fs.members[0].data = Box::new(Ranges(bytes, log.clone()));
+        let mut reader = mzlab_lettori::open(fs, &Limits::sito()).unwrap();
+        let (times, totals) = tic_ms1(reader.index(0).unwrap());
+        assert_eq!(times.len(), survey.len());
+        for (i, s) in survey.iter().enumerate() {
+            assert!((times[i] - s.rt_s / 60.).abs() < 1e-10);
+            assert!((totals[i] - s.it.iter().sum::<f64>()).abs() < 1e-6);
+        }
+        let cold: usize = log.borrow().iter().map(|r| r.1).sum();
+        log.borrow_mut().clear();
+        assert_eq!(tic_ms1(reader.index(0).unwrap()), (times, totals));
+        assert!(log.borrow().is_empty());
+        let mut clicked = 0;
+        for k in [87, 3, 1, 0, 3] {
+            let s = reader.scan(0, k).unwrap();
+            let reads = log.take();
+            assert_eq!(reads.len(), 1);
+            assert!(reads[0].1 < size / 10);
+            clicked += reads[0].1;
+            assert_eq!(s.level, scans[k].level);
+            assert_eq!(s.polarity, if scans[k].pol == "-" { -1 } else { 1 });
+            assert_eq!(s.mz, scans[k].mz);
+            for (j, &intensity) in scans[k].it.iter().enumerate() {
+                assert_eq!(s.intensity_f64(j), intensity);
+            }
+        }
+        eprintln!("header_totals={attributes} bytes={size} cold={cold} warm=0 clicks={clicked}");
+    }
+}

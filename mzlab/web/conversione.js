@@ -276,6 +276,8 @@ const CONVROWS = {
     const now = Date.now(); r.secs = (now - (r.t0 || now)) / 1000; Object.assign(r, extra || {});
     (r.tr = r.tr || []).push(`${r.secs.toFixed(1)} s ${state}`); r.state = state; r.seen = now;
     if (state === "done") CONVQ.add(name);
+    // A row can finish without repainting the workspace. Retire its pending scans before the next reply.
+    else if ((state === "cancel" || state === "fail") && typeof window !== "undefined") /** @type {any} */ (window).TICPROV?.sync();
     if (r.diag) r.diag.dettagli.trace = this.trace([r]);
     if (this.liveN) this.ready();   // the head is drawn only while something runs: the end of the last file is announced from here
     if (this.running().length) this.fill(r); else this.paint();

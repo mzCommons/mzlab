@@ -102,8 +102,16 @@
   };
 
   /** index.mzidx: the index of the file is the one Data keeps in OPFS (reused), or the one Data is building now (progress from the event mzlab-index), else the job waits for the file */
-  const index = async (/** @type {any} */ x, /** @type {any} */ spec) => {
-    const it = x.item(spec.item), j = job(spec);
+  const index = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
+    const it = x.item(spec.item), j = job(spec), named = it && it.idx ? F.readingsOf(inst.params?.functions, it.input) : "";
+    // the plan reads a function of this file as the user said (lock mass or MS2): the index of Data takes that reading, once for a run
+    if (named && !(x.read ||= new Set()).has(it.input)) {
+      x.read.add(it.input);
+      try { if ((await (await fetch("api/functions?name=" + encodeURIComponent(it.input))).json()).functions.some((/** @type {any} */ f) => `,${named},`.includes(`,${f.function}=${f.read === "lock" ? "ms2" : "lock"},`))) {
+        const r = await (await fetch("api/functions", { method: "POST", body: JSON.stringify({ name: it.input, set: named }) })).json(); if (r.error_key) throw Object.assign(new Error(r.error), { key: r.error_key, params: r.params });
+        E.key = ""; await bootSession(); const now = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name); if (now) it.idx = now; F.live.change();      // the index is another one: the steps after it take new keys
+      } } catch (e) { await x.call("started", { job: j }); await fail(x, spec, inst, e); return {}; }
+    }
     if (it && it.idx) { await x.call("cached", { job: j }); return {}; }
     if (it && x.loading.has(it.stem)) { await x.call("started", { job: j }); x.observing.set(x.jk(spec), spec); return {}; }
     await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec));
