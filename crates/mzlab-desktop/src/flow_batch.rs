@@ -233,7 +233,7 @@ fn read(root: &Path, p: &Value) -> Result<Answer> {
             .components()
             .any(|c| !matches!(c, Component::Normal(_)))
     {
-        return Err(Error::new("err.file.notFound").with("name", name.display()));
+        return Err(Error::new("err.file.unreadable").with("name", name.display()));
     }
     let mut f = std::fs::File::open(root.join(name)).map_err(|e| io_error(&e))?;
     let size = f.metadata().map_err(|e| io_error(&e))?.len();
