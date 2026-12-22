@@ -82,7 +82,8 @@ pub(super) fn shared_names(c: &mut Ctx) {
         known[k] = step_of(c, i).and_then(|s| items(c, i, s, &known));
     }
     let roots = file_roots(plan);
-    // a file and a kept result are two kinds of name: a step called `a.json` does not touch the file `a.json`
+    // a file and a kept result are two kinds of name: a step called `a.json` does not touch the file `a.json`.
+    // Files are compared without case: `a.json` and `A.json` are one file on most Mac and Windows disks
     let mut taken: HashMap<(bool, String), usize> = HashMap::new();
     let mut found: Vec<(usize, usize, String)> = Vec::new();
     for (k, i) in plan.steps.iter().enumerate() {
@@ -108,7 +109,12 @@ pub(super) fn shared_names(c: &mut Ctx) {
             .map(|p| (false, format!("{}.{}", i.id, p.name)));
         let mut first = None;
         for name in files.chain([(false, i.id.clone())]).chain(kept) {
-            let owner = *taken.entry(name.clone()).or_insert(k);
+            let key = if name.0 {
+                name.1.to_ascii_lowercase()
+            } else {
+                name.1.clone()
+            };
+            let owner = *taken.entry((name.0, key)).or_insert(k);
             // two steps with one id already have `err.flow.instance.duplicate`
             if first.is_none() && plan.steps[owner].id != i.id {
                 first = Some((owner, k, name.1));
