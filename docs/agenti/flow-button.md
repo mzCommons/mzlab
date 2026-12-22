@@ -1,6 +1,7 @@
 # Guided Flow
 
-The loader keeps the existing canvas route and creates a guided action next to Drawing.
+The guided action (`#flow-start`) and the canvas tab are both written in `index.html`, next to Drawing, so the header keeps its width
+from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). The loader keeps the existing canvas route and connects the action.
 Data checkboxes select open files. Trace visibility is the fallback for files without a Data checkbox. The action loads the three
 flow-button scripts on demand. The dialog uses native modal focus and Escape.
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
