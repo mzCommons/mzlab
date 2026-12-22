@@ -190,19 +190,6 @@
     ],
     "seen": 1797959782
   },
-  "MZML-ZSTD-SHUFFLE": {
-    "branch": "codex/mzml-zstd-shuffle",
-    "checkout": "bd992ccf0de84679a59f2c1626d655e1",
-    "created": 1797956379,
-    "expires": 1797977979,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/open/np_rewrite.rs",
-      "crates/mzlab-lettori/tests/open_zstd.rs"
-    ],
-    "seen": 1797956379
-  },
   "OPEN-DAMAGED-SILENT": {
     "branch": "claude/damaged-open-files",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
