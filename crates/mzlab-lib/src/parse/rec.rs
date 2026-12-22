@@ -267,7 +267,7 @@ pub(super) fn ri_of(c: &Rec) -> Option<f64> {
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
 }
 
-/// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «electron ionization»).
+/// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «EI+», «GC-EI», «electron ionization»): the word EI by itself.
 pub(super) fn is_ei(c: &Rec) -> bool {
     c.get(&[
         K::Ionization,
@@ -276,8 +276,10 @@ pub(super) fn is_ei(c: &Rec) -> bool {
         K::SpectrumType,
     ])
     .is_some_and(|v| {
-        let v = v.trim().to_ascii_lowercase();
-        v == "ei" || v.starts_with("ei-") || v.starts_with("ei ") || v.contains("electron")
+        let v = v.to_ascii_lowercase();
+        v.contains("electron")
+            || v.split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|w| w == "ei")
     })
 }
 
@@ -328,6 +330,17 @@ fn is_ms1(c: &Rec) -> bool {
     c.get(&[K::SpectrumType])
         .map(str::trim)
         .is_some_and(|v| v.eq_ignore_ascii_case("ms") || v.eq_ignore_ascii_case("ms1"))
+}
+
+/// The record states its molecular ion as the precursor (`[M]+`, `[M]+.`, `M+`) and no MS level: libraries of full EI scans do (`Spectrum_type: Centroid`).
+fn is_molecular_ion(c: &Rec) -> bool {
+    let level = c.get(&[K::SpectrumType]).unwrap_or("").to_ascii_lowercase();
+    !level.contains("ms")
+        && c.get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+            .is_some_and(|a| {
+                let core: String = a.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+                core == "M" && a.contains('+')
+            })
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
@@ -399,7 +412,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
-    let prec = if ei && is_ms1(c) {
+    let prec = if ei && (is_ms1(c) || is_molecular_ion(c)) {
         0.0
     } else if let Some(p) = stated {
         p

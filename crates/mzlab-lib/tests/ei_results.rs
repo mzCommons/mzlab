@@ -104,6 +104,26 @@ fn only_an_msms_record_of_electron_ionisation_keeps_its_precursor() {
     assert_eq!((prec("MS1"), prec("MS"), prec("MS2")), (0.0, 0.0, 200.1));
 }
 
+/// `EI+` is electron ionisation too, and a library that states no MS level but the molecular ion holds full scans; any other precursor stays.
+#[test]
+fn a_library_that_writes_ei_plus_and_the_molecular_ion_is_found_by_the_ei_search() {
+    let rec = |ion: &str, adduct: &str, level: &str| {
+        format!("NAME: x\nPRECURSORMZ: 200.1\nPRECURSORTYPE: {adduct}\nSPECTRUMTYPE: {level}\nIONIZATION: {ion}\nNum Peaks: 1\n51\t100\n\n")
+    };
+    let of = |ion: &str, adduct: &str, level: &str| {
+        let s = read(&rec(ion, adduct, level)).0;
+        (s[0].ei, s[0].prec)
+    };
+    for ion in ["EI+", "EI+ ", "EI", "EI(+)", "GC-EI"] {
+        for adduct in ["[M]+", "[M]+.", "[M]+*", "M+"] {
+            assert_eq!(of(ion, adduct, "Centroid"), (true, 0.0), "{ion} {adduct}");
+        }
+    }
+    assert_eq!(of("EI+", "[M]+", "MS2"), (true, 200.1));
+    assert_eq!(of("EI+", "[M-CH3]+", "Centroid"), (true, 200.1));
+    assert_eq!(of("ESI+", "[M]+", "Centroid"), (false, 200.1));
+}
+
 /// The same rule in the MassBank record format, which names the level `MS_TYPE`; an ESI record keeps its precursor at every level.
 #[test]
 fn a_massbank_record_of_a_full_ei_scan_has_no_precursor() {
