@@ -492,6 +492,27 @@
     ],
     "seen": 1797935375
   },
+  "RAW-PROFILE-REPLICATES": {
+    "branch": "claude/rest-figures-exports",
+    "created": 1797947670,
+    "expires": 1797962070,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_profile_cmd.rs",
+      "crates/mzlab-core/src/rawprofile.rs",
+      "crates/mzlab-core/src/rawprofile_fig.rs",
+      "crates/mzlab-core/src/rawprofile_fig_tests.rs",
+      "crates/mzlab-core/src/rawprofile_match.rs",
+      "crates/mzlab-core/src/rawprofile_shape.rs",
+      "crates/mzlab-core/src/rawprofile_tests.rs",
+      "crates/mzlab-feat/src/attributio/export/schymanski_delta.rs",
+      "docs/agenti/raw-profile.md",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ],
+    "seen": 1797947670
+  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/shimadzu-profile-count",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
