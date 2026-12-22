@@ -219,11 +219,14 @@ try:
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")
             try: pg.wait_for_function("document.querySelector('#cat-b').getAttribute('aria-expanded') === 'true'", timeout=5000)      # the list can show before a render of the menu has settled
             except Exception: raise AssertionError("the catalog button is not expanded: " + str(pg.evaluate("(() => { const b = document.querySelector('#cat-b'), x = document.querySelector('#cat-box'); return [b && b.getAttribute('aria-expanded'), x && x.hidden, x && x.querySelectorAll('.cat-it').length]; })()"))) from None
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")      # a redraw of the panel keeps the open list
+            pg.wait_for_selector("#cat-box .cat-it", timeout=10000); assert pg.evaluate("document.querySelector('#cat-b').getAttribute('aria-expanded')") == "true"
             sites = pg.evaluate("[...document.querySelectorAll('#cat-box a[target=_blank]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert sites and all(x[0] == "noopener noreferrer" and x[1] and x[2].startswith("Open ") and x[2].endswith(" site") for x in sites), sites[:2]
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]
+            pg.focus("#cat-b")      # the redraw replaced the focused button
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#cat-box').hidden") is True
         step("«Libraries ▾» → «Download…»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
         step("nothing left the site (the catalog menu opens no connection)", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
