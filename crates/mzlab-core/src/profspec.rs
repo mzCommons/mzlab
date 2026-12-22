@@ -308,12 +308,12 @@ fn merge_cells(mz: &[f64], y: &[f64], step: f64) -> (Vec<f64>, Vec<f64>) {
     (om, oy)
 }
 
-/// The points of one scan, or of several in the order of m/z (`div`: how many), as `spec_json` writes the peaks and the line of a profile.
-pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, div: f64) -> String {
+/// The points of one scan, or of several in the order of m/z (`div`: how many), m/z to `nd` decimals, as `spec_json` writes the peaks and the line of a profile.
+pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, div: f64, nd: usize) -> String {
     let (mz, mut y) = merge_cells(mz, y, step);
     y.iter_mut().for_each(|v| *v /= div);
     let mut o = Out::default();
-    spec_json(&mut o, &mz, &y, step);
+    spec_json(&mut o, &mz, &y, step, nd);
     o.0
 }
 
@@ -349,7 +349,7 @@ fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, nd: usize) {
 }
 
 /// The decimals of m/z a level is written with, centroid or profile: one more than its resolution needs, 3 when it is not high resolution.
-fn line_decimals(hr: &crate::iteminfo::HrProfile) -> usize {
+pub(crate) fn line_decimals(hr: &crate::iteminfo::HrProfile) -> usize {
     if hr.on { hr.dec + 1 } else { 3 }
 }
 

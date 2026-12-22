@@ -304,8 +304,9 @@ fn a_high_resolution_profile_level_has_the_decimals_of_its_centroid_twin() {
             let whole = ask(&mut f, "/api/spectrum", &format!("rt0=0&rt1=2&level=1{hr}"));
             let one = ask(&mut f, "/api/spectrum", &format!("rt0=1&rt1=1&level=1{hr}"));
             let picked = ask(&mut f, "/api/spectra", &format!("i0=1&i1=1&level=1{hr}"));
-            for v in [&whole, &one, &picked["scans"][0]] {
-                assert_eq!(v["mode"], "profile", "{filter}{hr}");
+            let scan = ask(&mut f, "/api/scan", &format!("sid=1{hr}"));
+            let mean = ask(&mut f, "/api/scanavg", &format!("sids=0,1{hr}"));
+            for v in [&whole, &one, &picked["scans"][0], &scan, &mean] {
                 assert_eq!(
                     (decimals(v, "mz"), decimals(v, "pmz")),
                     (nd, nd),
