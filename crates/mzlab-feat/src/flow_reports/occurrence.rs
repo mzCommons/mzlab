@@ -4,6 +4,7 @@
 //! site and period. Unmapped strata stay empty. Use the shared projection's
 //! original injection and keep controls outside the physical sample count.
 use super::{array, bad, coverage, field, key, Result, Value};
+use crate::sortc::SortC;
 use mzlab_core::jsonb::{opt, text, Obj};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -90,7 +91,7 @@ impl Counts {
         }
     }
     fn summary(mut self) -> Value {
-        self.values.sort_unstable_by(f64::total_cmp);
+        self.values.sortc_by(f64::total_cmp);
         let n = self.values.len();
         let median = (n > 0).then(|| {
             let a = self.values[(n - 1) / 2];
