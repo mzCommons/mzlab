@@ -288,6 +288,20 @@
     ],
     "seen": 1797969786
   },
+  "MRM-REAL-FILES": {
+    "branch": "claude/mrm-real-files-179795915532245",
+    "created": 1797971392,
+    "expires": 1797978592,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/labmethods.rs",
+      "crates/mzlab-core/src/labmethods/lcm.rs",
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/mrm.rs"
+    ],
+    "seen": 1797971392
+  },
   "OPEN-DAMAGED-SILENT": {
     "branch": "claude/damaged-open-files",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
