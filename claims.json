@@ -91,7 +91,6 @@
       "mzlab/web/disegno-proprieta.js",
       "mzlab/web/disegno-scheda.js",
       "mzlab/web/disegno-verifica.js",
-      "mzlab/web/draw.js",
       "mzlab/web/lang/contesto/draw-properties.json",
       "mzlab/web/lang/en/draw-properties.js",
       "tests_e2e/e2e_draw_properties.py",
