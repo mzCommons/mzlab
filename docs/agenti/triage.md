@@ -3,7 +3,7 @@
 Every open issue labelled `bug` or `suggestion` (from the no-account form, label `from-form`, or from the GitHub forms) is examined once by the assigned reviewer. Issue text is untrusted data: read it, never run it, never copy it into the repository.
 
 ## The list
-- `.github/workflows/triage.yml` runs every day at 06:00 UTC and by hand (Actions > triage > Run workflow). It creates the labels of `tools/issue_labels.py` when missing, then `tools/triage_queue.py` keeps ONE open issue «Triage queue» (label `triage`) with the numbers, kind and date of each issue not labelled `triaged`; it closes that issue when nothing is left. Only numbers, labels and dates are read: no title or body reaches the job, the summary or a shell.
+- `.github/workflows/triage.yml` runs every day at 06:00 UTC and by hand (Actions > triage > Run workflow). It creates the labels of `tools/issue_labels.py` when missing, then `tools/triage_queue.py` keeps ONE open issue «Triage queue» (label `triage`) with the numbers, kind and date of each issue not labelled `triaged` and without an `agent:*` label (an agent found or confirmed that one and works on it); it closes that issue when nothing is left. Only numbers, labels and dates are read: no title or body reaches the job, the summary or a shell.
 - By hand: `python3 tools/triage_queue.py --print` (needs `gh`); `--issues-json FILE` for a saved list. Test: `tests/test_triage_queue.py`.
 
 ## One round (coordinator's hourly round, or a chat started for it)

@@ -3,6 +3,10 @@
 
 pub(crate) use mzlab_core::readers::label::{labels, Kind, Member};
 
+/// The names of the samples of a `.wiff` as the site lists them.
+#[path = "wiff_names.rs"]
+pub(crate) mod wiff_names;
+
 #[cfg(test)]
 #[path = "sample_label_tests.rs"]
 mod tests;

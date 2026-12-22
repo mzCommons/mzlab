@@ -2,6 +2,8 @@
 //! ions, neutral losses and CF2 ladders in one MS2 spectrum. Masses come from `mzlab_core::elements`; the fragment and loss lists are data below.
 //! Everything is EVIDENCE for a CANDIDATE (counts and ppm errors): nothing here says what an ion is. Used by `flow_pfas` (CLI, app and `.wasm`).
 
+pub mod label;
+
 use mzlab_core::elements::{mass_of, ELECTRON};
 
 /// A fragment ion often seen in the MS2 of perfluoroalkyl substances; `pol` is the polarity of the ion (+1 or -1).
@@ -41,47 +43,36 @@ pub const FRAGMENTS: [Fragment; 10] = [
     frag("C4F9", &[("C", 4), ("F", 9)], 1),
 ];
 
-pub const LOSSES: [Loss; 8] = [
-    Loss {
-        id: "HF",
-        label: "HF",
-        parts: &[("H", 1), ("F", 1)],
-    },
-    Loss {
-        id: "2HF",
-        label: "2 HF",
-        parts: &[("H", 2), ("F", 2)],
-    },
-    Loss {
-        id: "CO2",
-        label: "CO2",
-        parts: &[("C", 1), ("O", 2)],
-    },
-    Loss {
-        id: "HFCO2",
-        label: "HF + CO2",
-        parts: &[("H", 1), ("F", 1), ("C", 1), ("O", 2)],
-    },
-    Loss {
-        id: "CF2",
-        label: "CF2",
-        parts: &[("C", 1), ("F", 2)],
-    },
-    Loss {
-        id: "C2F4",
-        label: "C2F4",
-        parts: &[("C", 2), ("F", 4)],
-    },
-    Loss {
-        id: "C3F6",
-        label: "C3F6",
-        parts: &[("C", 3), ("F", 6)],
-    },
-    Loss {
-        id: "SO3",
-        label: "SO3",
-        parts: &[("S", 1), ("O", 3)],
-    },
+const fn loss(
+    id: &'static str,
+    label: &'static str,
+    parts: &'static [(&'static str, u32)],
+) -> Loss {
+    Loss { id, label, parts }
+}
+
+/// The losses that only a labelled ion has, each with the unlabelled loss it is compared with.
+pub const LABELLED: [(&str, &str); 2] = [("13CO2", "CO2"), ("HF13CO2", "HFCO2")];
+
+pub const LOSSES: [Loss; 10] = [
+    loss("HF", "HF", &[("H", 1), ("F", 1)]),
+    loss("2HF", "2 HF", &[("H", 2), ("F", 2)]),
+    loss("CO2", "CO2", &[("C", 1), ("O", 2)]),
+    loss(
+        "HFCO2",
+        "HF + CO2",
+        &[("H", 1), ("F", 1), ("C", 1), ("O", 2)],
+    ),
+    loss("CF2", "CF2", &[("C", 1), ("F", 2)]),
+    loss("C2F4", "C2F4", &[("C", 2), ("F", 4)]),
+    loss("C3F6", "C3F6", &[("C", 3), ("F", 6)]),
+    loss("SO3", "SO3", &[("S", 1), ("O", 3)]),
+    loss("13CO2", "13CO2", &[("13C", 1), ("O", 2)]),
+    loss(
+        "HF13CO2",
+        "HF + 13CO2",
+        &[("H", 1), ("F", 1), ("13C", 1), ("O", 2)],
+    ),
 ];
 
 /// Monoisotopic mass of a list of (element, count).
@@ -244,6 +235,14 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
             });
         }
     }
+    // the M+1 of an unlabelled acid loses 13CO2 too, less often than CO2: the loss counts when it is the higher of the two
+    let rel = |id: &str| ev.losses.iter().find(|h| h.id == id).map_or(0.0, |h| h.rel);
+    let out: Vec<&str> = LABELLED
+        .iter()
+        .filter(|(l, u)| rel(l) <= rel(u))
+        .map(|x| x.0)
+        .collect();
+    ev.losses.retain(|h| !out.contains(&h.id));
     // pairs of peaks that differ by CF2: a ladder of perfluoroalkyl fragments
     let step = cf2();
     for i in 0..pk.len() {

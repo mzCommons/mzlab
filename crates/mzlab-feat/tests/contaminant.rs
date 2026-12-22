@@ -134,7 +134,9 @@ fn the_committed_files_are_what_the_engine_writes() {
     }
     let read =
         |n: &str| std::fs::read(dir.join(n)).expect("MZLAB_UPDATE_INCLUSION=1 writes the files");
-    assert_eq!(read("table.mzfeat"), table);
+    // the content of the table, not its bytes: the header names the version of the program that wrote it
+    let content = |b: &[u8]| format!("{:?}", mzlab_feat::store::read_table(b).unwrap().0);
+    assert_eq!(content(&read("table.mzfeat")), content(&table));
     assert_eq!(read("list.csv"), csv.as_bytes());
     let args = BlankArgs {
         table: &read("table.mzfeat"),
@@ -146,4 +148,52 @@ fn the_committed_files_are_what_the_engine_writes() {
         inclusion_csv_of(&read("products.json"), Some("[M+H]+"), 0.5, Some(args)).unwrap(),
         csv
     );
+}
+
+/// The verdict on the contaminant (m/z 317, row 1) and on the clean ion (m/z 333, row 2) under another sample table.
+fn verdicts(samples: &str) -> [(&'static str, Option<f64>); 2] {
+    let c = Check::new(&bytes().0, samples.as_bytes(), DEFAULT_FOLD, 0.0).unwrap();
+    [(317.1642, 6.0), (333.1591, 2.0)].map(|(mz, rt)| {
+        let e = c.judge(mz, rt - 0.5, rt + 0.5);
+        (e.flag, e.fold)
+    })
+}
+
+#[test]
+fn the_blanks_are_found_by_their_file_not_by_their_place_in_the_sample_table() {
+    let text = String::from_utf8(bytes().1).unwrap();
+    let mut s = mzlab_core::samples::from_json(text.as_bytes()).unwrap();
+    let want = [("yes", Some(2.0)), ("no", None)];
+    assert_eq!(verdicts(&text), want);
+    // samples first, blanks last: read by position the two samples were the blanks and the clean ion was a contaminant
+    s.reverse();
+    assert_eq!(verdicts(&mzlab_core::samples::to_json(&s)), want);
+    // a file at time zero is a sample: it holds the largest area
+    for x in s.iter_mut().filter(|x| x.file == "s_1.mzML") {
+        x.kind = "t0".into();
+        x.set_time(Some(0.0), "min");
+    }
+    assert_eq!(verdicts(&mzlab_core::samples::to_json(&s)), want);
+}
+
+#[test]
+fn blanks_that_ended_before_the_ion_say_nothing() {
+    let (table, samples) = bytes();
+    let (mut t, _) = mzlab_feat::store::read_table(&table).unwrap();
+    for k in 0..2 {
+        t.area[4 + k] = f64::NAN;
+        t.state[4 + k] = mzlab_feat::table::CELL_NA;
+    }
+    let files: Vec<(String, String)> = NAMES
+        .iter()
+        .map(|n| (n.to_string(), "00".repeat(32)))
+        .collect();
+    let origin = Origin {
+        inputs: files,
+        ..Origin::default()
+    };
+    let short = write_table(&t, &Recipe::default(), &origin);
+    let c = Check::new(&short, &samples, DEFAULT_FOLD, 0.0).unwrap();
+    let e = c.judge(333.1591, 1.5, 2.5);
+    assert_eq!((e.flag, e.fold), ("unknown", None), "{}", e.rule);
 }

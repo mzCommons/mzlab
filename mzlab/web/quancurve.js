@@ -37,9 +37,19 @@ function analytes(text) {
 const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: { literal: S.istd } } : {}),
   ...(S.exclude.length ? { exclude: S.exclude.map(e => [e.a, e.s, e.why]) } : {}) });
 
+/** The sample table of the open files with the «Dilution factor» column (columns-samples.js) as the free value `dilution` the engine multiplies the amount by. */
+function samplesDoc() {
+  const files = live(), doc = SAMPLES_DOC.doc(files), typed = NB.sampleEx || {};
+  doc.samples.forEach((s, i) => {
+    const v = typed[fileBase(files[i].file)]?.dil;
+    if (v != null && v !== "") s.extra = { dilution: +v };
+  });
+  return doc;
+}
+
 /** The engine's answer for the table chosen: {calibration, concentrations, warnings} or {error_key}. */
 async function ask() {
-  const body = JSON.stringify({ params: params(), responses: tables[S.src], standards: JSON.stringify(SAMPLES_DOC.doc(live())) });
+  const body = JSON.stringify({ params: params(), responses: tables[S.src], standards: JSON.stringify(samplesDoc()) });
   const r = await fetch("api/curve", { method: "POST", body });
   const j = JSON.parse(await r.text());
   return r.ok ? { cal: JSON.parse(j.calibration), csv: j.concentrations, warnings: j.warnings || [] } : { error: j.error_key || "err", params: j.params || {} };
@@ -79,10 +89,14 @@ function caption(c) {
 function results(c, rows, head) {
   const i = n => head.indexOf(n), mine = rows.filter(r => r[i("analyte")] === c.analyte);
   const ex = s => S.exclude.some(e => e.a === c.analyte && e.s === s);
+  const diluted = s => {
+    const l = (last.cal.log || []).find(e => e.reason === "dilution" && e.sample === s && (!e.analyte || e.analyte === c.analyte));
+    return l ? h` <span class="muted sm">${t("qcal.dilution", { n: l.note })}</span>` : "";
+  };
   const trs = mine.map(r => {
     const s = r[i("sample")], std = r[i("role")] === "standard";
     const box = std ? h`<input type="checkbox" data-use="${s}" data-a="${c.analyte}" aria-label="${t("qcal.use.aria", { s })}"${raw(ex(s) ? "" : " checked")}>` : "";
-    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}</td><td>${r[i("unit")]}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td>${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
+    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}${raw(diluted(s))}</td><td>${r[i("unit")]}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td>${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
   }).join("");
   return h`<table class="qq-tab qcal-tab"><thead><tr><th scope="col"><span class="sr-only">${t("qcal.h.use")}</span></th><th scope="col">${t("qcal.h.sample")}</th><th scope="col">${t("qcal.h.role")}</th><th scope="col">${t("qcal.h.signal")}</th><th scope="col" title="${t("qcal.h.resp.tip")}">${t("qcal.h.resp")}</th><th scope="col">${t("qcal.h.conc")}</th><th scope="col">${t("qcal.h.unit")}</th><th scope="col">${t("qcal.h.acc")}</th><th scope="col">${t("qcal.h.note")}</th></tr></thead><tbody>${raw(trs)}</tbody></table>`;
 }

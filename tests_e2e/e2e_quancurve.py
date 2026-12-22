@@ -97,6 +97,19 @@ try:
             for k, f in (("lod_ich", 3.3), ("loq_ich", 10.0)):
                 assert abs(line[k] - f * line["s_yx"] / abs(line["b"])) <= 1e-9 * line[k], (k, line)
         step("the Excel file has the names of the files and the limits of the line", excel)
+        def dilution():
+            pg.keyboard.press("Escape")
+            pg.wait_for_function("!document.querySelector('#qcal-dlg[open]')")
+            # the «Dilution factor» column of the sample table (columns-samples.js) keeps its values here, under the name of the file
+            pg.evaluate("(NB.sampleEx = NB.sampleEx || {})['unknown_1.mzML'] = { dil: 4 }")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+            cell = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="unknown_1").first.locator("td").nth(4).inner_text()
+            assert "×4" in cell, cell
+            assert abs(float(cell.split()[0]) - 4 * want["conc"]) <= 4 * abs(want["conc"]) * 1e-3 + 1e-9, (cell, want)
+            others = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="cal_b").first.locator("td").nth(4).inner_text()
+            assert "×" not in others, others
+        step("the dilution factor of the sample table multiplies the amount and is shown", dilution)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
