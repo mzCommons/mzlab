@@ -2,7 +2,7 @@
 
 ## In the browser
 
-Open [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 50 MB in all, most of it in the background while you work; after that the page also works without internet.
+Open [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 18 MB in all, most of it in the background while you work; after that the page also works without internet.
 
 You can install the site as an app: in Chrome or Edge use "Install" in the address bar, in Safari "Add to Dock" or "Add to Home Screen". On a phone, use a computer or a tablet for the Data, Drawing and Flow views.
 

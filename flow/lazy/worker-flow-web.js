@@ -43,9 +43,9 @@ async function open(paths) {
     const parts = path.split("/").filter(Boolean), name = /** @type {string} */ (parts.pop());
     let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p);
     const fh = await d.getFileHandle(name);
-    for (let i = 0; ; i++) {   // a handle of a worker that has just died is released a moment later
+    for (let i = 0; ; i++) {   // a handle of a worker that has just died is released a moment later (InvalidStateError: WebKit's name for a taken file)
       try { const h = await fh.createSyncAccessHandle(); hs.set(path, { h, size: h.getSize() }); break; }
-      catch (e) { if (i >= 40 || /** @type {any} */ (e).name !== "NoModificationAllowedError") throw e; await new Promise(r => setTimeout(r, 50)); }
+      catch (e) { if (i >= 40 || !/^(NoModificationAllowed|InvalidState)Error$/.test(/** @type {any} */ (e).name)) throw e; await new Promise(r => setTimeout(r, 50)); }
     }
   }
   const read = (/** @type {number} */ k, /** @type {number} */ off, /** @type {number} */ len) => { const b = new Uint8Array(len); hs.get(paths[k]).h.read(b, { at: off }); return b; };
