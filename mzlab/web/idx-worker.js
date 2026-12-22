@@ -88,8 +88,9 @@ async function warm(m) {
       const q = ev.data;
       let buf = null;
       if (q.parent == null) buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
-      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child) {
-        try { const b = w.child(q.parent); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
+      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child &&
+          (q.k == null || (Number.isInteger(q.k) && q.k > q.parent && q.k <= 0x7fffffff))) {
+        try { const b = w.child(q.parent, q.k ?? -1); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
       }
       m.port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
     };
@@ -130,7 +131,7 @@ async function xic(m) {
 
 // One index: the source read in slices, the index and its scratch file written to OPFS; the answer is a "done" or "error" message.
 async function build(m) {
-  let declared = 0, ah = null, ac = null, sh = null, fonte = null, spName = null, fullAt = 0, endAt = 0, dir = null, aiuti = null;
+  let declared = 0, ah = null, ac = null, sh = null, fonte = null, spName = null, fullAt = 0, endAt = 0, dir = null, aiuti = null, spill = null, seen = 0;
   const dropSpill = async () => {                                   // the scratch file is never kept
     if (sh) { try { sh.truncate(0); sh.close(); } catch (_) { /* already closed */ } sh = null; }
     if (spName && dir) { try { await dir.removeEntry(spName); } catch (_) { /* not there */ } spName = null; }
@@ -150,7 +151,7 @@ async function build(m) {
       writeCen = (off, data) => { if (writeFull(ac, data, off) < data.length) { fullAt = off + data.length; throw new Error("storage full"); } };
     }
     const t0 = performance.now();
-    let stats, spill = null;
+    let stats;
     try {
       spName = m.part.replace(/(\.part)?$/, ".sp.part");
       sh = await (await d.getFileHandle(spName, { create: true })).createSyncAccessHandle();
@@ -172,14 +173,12 @@ async function build(m) {
       declared = dec;
       const [levels, pols, rt, tic, rows, source, run, hr1] = ins, total = rt ? rt.byteLength / 8 : 0;      // the scans: rt holds one f64 each
       // the builder reads the file front to back: the offset is the progress, and the share of the scans read; then its rounds read back what it put in the
-      // scratch file (bytes got / bytes put). Stages "read" and "index", each 0..1 (the page weighs them: mzmlFrac, progresso.js)
-      const read = (off, len) => { tick("read", blob.size ? Math.min(1, off / blob.size) : 0, total); return fonte.read(off, len); };
-      let put = 0, got = 0;
-      const spillPut = spill && ((off, data) => { put += data.length; return spill.put(off, data); });
-      const spillGet = spill && ((off, n) => { got += n; tick("index", put ? Math.min(1, got / put) : 0, total); return spill.get(off, n); });
+      // scratch file (idx-spill.js `share`). Stages "read" and "index", each 0..1 (the page weighs them: mzmlFrac, progresso.js)
+      const read = (off, len) => { seen = Math.max(seen, off / blob.size); tick("read", blob.size ? Math.min(1, off / blob.size) : 0, total); return fonte.read(off, len); };
+      const spillGet = spill && ((off, n) => { tick("index", spill.share(), total); return spill.get(off, n); });
       // helpers only where workers can share memory; without them the builder decodes alone (same code, same bytes)
       if (m.aiuti > 0 && self.crossOriginIsolated) aiuti = await creaAiuti(m.aiuti, wasmModule);
-      stats = build_mzidx(blob.size, read, write, levels, pols, rt, tic, rows, source, run, hr1, m.budget, spillPut || undefined, spillGet || undefined, m.cap || 0,
+      stats = build_mzidx(blob.size, read, write, levels, pols, rt, tic, rows, source, run, hr1, m.budget, spill?.put, spillGet || undefined, m.cap || 0,
         aiuti || undefined);
       if (aiuti) { aiuti.chiudi(); aiuti = null; }
     }
@@ -194,6 +193,8 @@ async function build(m) {
     if (declared > st.scans) st.missing = declared - st.scans; noteDamaged(st);      // a truncated mzML: the spectra its list declares beyond the ones it holds
     postMessage({ op: "done", stats: st, ms: Math.round(performance.now() - t0) });
   } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
+    // no room: the browser is asked before the files of this build are emptied, else it reports as free what they held
+    const kept = endAt + (spill ? spill.bytes() : 0), full = fullAt ? await quotaError(Math.max(fullAt, kept, spill ? spill.need(seen || 1) : 0), kept).catch(() => "") : "";
     if (ah) { try { ah.close(); } catch (_) { /* already closed */ } }
     if (ac) { try { ac.close(); } catch (_) { /* already closed */ } }
     if (fonte) fonte.close();
@@ -201,7 +202,7 @@ async function build(m) {
     await dropSpill();
     const busy = e && typeof e === "object" && (e.name === "NoModificationAllowedError" || (!ah && e.name === "InvalidStateError"));      // another tab holds the same OPFS file (InvalidStateError in WebKit): a key for the page, not a fault of this worker
     let text = busy ? JSON.stringify({ error_key: "error.fileInUse", params: { file: m.name } }) : typeof e === "string" ? e : String(e && e.message || e);
-    if (fullAt) text = await quotaError(fullAt, Math.min(endAt, fullAt)).catch(() => text);
+    if (full) text = full;
     // a JSON string {"error_key", "params"} is an error of the builder itself; anything else (RuntimeError: unreachable, out of memory) lost the instance
     postMessage({ op: "error", text, fatal: !busy && !fullAt && !(typeof e === "string" && e.startsWith("{")) });
   }
@@ -222,7 +223,9 @@ function scanTable(m, blob, fonte) {
   if (m.inputs) return { ins: m.inputs, declared: m.declared || 0 };
   const [sha, probe] = m.prep.prints;
   // its reads are the progress of the stage "scan"; its end is told with the early TIC
-  const prepared = Array.from(prepare_upload(blob.size, (off, len) => { tick("scan", blob.size ? Math.min(1, off / blob.size) : 0, 0); return fonte.read(off, len); }, m.name, sha, probe, m.cap || 0));
+  // counted in bytes, not by offset: the list of offsets at the end of the file is read first, and the whole file after it when its hash is not known yet
+  let got = 0;
+  const prepared = Array.from(prepare_upload(blob.size, (off, len) => { got += len; tick("scan", blob.size ? Math.min(1, got / blob.size) : 0, 0); return fonte.read(off, len); }, m.name, sha, probe, m.cap || 0));
   const ins = prepared.slice(0, 8), rows = ins[4];
   const early = earlyTicInputs(ins, k => {
     // Bound the wasm-bindgen copy of the prepared rows. Older engines and unreadable scans keep the TIC alone.

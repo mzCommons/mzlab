@@ -109,13 +109,13 @@ pub(crate) fn report(recipe: &Recipe, idxs: &[PathBuf], files: &[PathBuf], label
         };
         let note = note_of(recipe, &mut index);
         for l in lines(&name, &note) {
-            eprintln!("{l}");
+            crate::said::say(&l);
         }
         notes.push((name, note));
     }
     let names: Vec<String> = notes.iter().map(|(n, _)| n.clone()).collect();
     if let Some(h) = blank_hint(&names) {
-        eprintln!("{h}");
+        crate::said::say(&h);
     }
     let _ = std::fs::write(notes_path(&idxs[0]), notes_text(&notes));
 }

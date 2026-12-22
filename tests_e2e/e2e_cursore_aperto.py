@@ -28,6 +28,12 @@ try:
             assert lit(CH), "moving over the linked spectrum no longer lights the source"
             pg.mouse.move(2, 2); frames(pg, 3); assert not lit(CH)
         step("moving over the linked spectrum still lights the source, leaving clears it", moved)
+        def still():
+            # events with movementX 0, as WebKit sends them: new coordinates are a move, the same ones (a layout under a parked mouse) are not
+            sent = lambda *xy: pg.evaluate(f"xy => {{ for (const [x, y] of xy) {SP}.el.dispatchEvent(new PointerEvent('pointermove', {{clientX: x, clientY: y}})); }}", [list(q) for q in xy])
+            sent((500, 700), (500, 700)); assert not lit(CH), "lit under a parked mouse"
+            sent((506, 703)); assert lit(CH), "a move with movementX 0 does not light the source"
+        step("a move is known by its coordinates when the browser gives no movementX", still)
 finally: r.close()
 bad = [s for s in steps if s[1] != "ok"]
 for s in steps: print(s)

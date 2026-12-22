@@ -31,6 +31,7 @@ impl BrukerHeader {
             sample: m("SampleName"),
             tsf,
             damaged: d.damaged.clone(),
+            log: d.log.clone(),
             ..BrukerHeader::default()
         };
         let mut add = |c: Field, id: bool| {
@@ -100,6 +101,10 @@ impl BrukerHeader {
                 text("TimsCalibration: 1/K0 of each scan (the spectra carry their scan range)"),
             ),
         ]);
+        let log = self
+            .log
+            .iter()
+            .filter_map(|(t, m)| obj(vec![("t_min", method::num(*t)), ("text", text(m))]));
         let doc = obj(vec![
             ("schema", Some(V::s(method::SCHEMA))),
             ("origin", method::origin(&src, self.created.as_deref())),
@@ -119,6 +124,7 @@ impl BrukerHeader {
                 "fields",
                 Some(V::Arr(self.fields.iter().filter_map(Field::json).collect())),
             ),
+            ("log", Some(V::Arr(log.collect()))),
             ("warnings", self.notes(nondec)),
         ]);
         doc.map_or_else(String::new, |d| d.json())
@@ -217,6 +223,8 @@ pub struct BrukerHeader {
     pub user: Option<String>,
     pub sample: Option<String>,
     pub tsf: bool,
+    /// `(minutes, message)` of the error log (`Data::log`).
+    pub log: Vec<(Option<f64>, String)>,
     /// Side tables found damaged (`Data::damaged`): named in `warnings` as `meta.damaged`.
     pub damaged: Vec<&'static str>,
     /// Spectra left out because their frame has no usable `MzCalibration`: counted in `warnings` as `meta.damaged`.

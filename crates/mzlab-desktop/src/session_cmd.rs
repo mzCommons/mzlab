@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mzlab_desktop::recent::Kind;
 use mzlab_desktop::session_last::{Last, View};
-use mzlab_desktop::session_work::has_work;
+use mzlab_desktop::session_work::{has_drawing, has_work};
 use mzlab_desktop::State;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
@@ -25,14 +25,21 @@ pub(crate) struct Seen {
     view: View,
     /// its integrations, notes and panels are kept too
     work: bool,
+    /// the drawing of a run that held no file is kept
+    drawing: bool,
 }
 
 /// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).
 #[tauri::command]
 pub(crate) async fn session_last(app: AppHandle) -> Result<Seen, String> {
-    blocking(move || Seen {
-        view: load(&app).view(&|p: &Path| p.exists()),
-        work: crate::data_dir(&app).is_ok_and(|d| has_work(&d.join("sessione"))),
+    blocking(move || {
+        let kept =
+            |has: fn(&Path) -> bool| crate::data_dir(&app).is_ok_and(|d| has(&d.join("sessione")));
+        Seen {
+            view: load(&app).view(&|p: &Path| p.exists()),
+            work: kept(has_work),
+            drawing: kept(has_drawing),
+        }
     })
     .await
 }

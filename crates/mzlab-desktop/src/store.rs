@@ -235,6 +235,7 @@ impl Store {
                 nb.remove(*k);
             }
             let t = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+            nb.remove("_f"); // the dates of the single fields: from here on every field has the date of the reset
             nb.insert("_t".into(), json!(t));                                    // as the page does: a pending copy older than the reset does not win (nb-pendiente.js)
             self.kv.insert("notebook".into(), Value::Object(nb).to_string());
         }
@@ -385,21 +386,24 @@ fn io_error(e: &std::io::Error) -> Error {
     Error::new("err.file.raw").with("detail", e.to_string())
 }
 
-/// Writes `name` in `dir` whole or not at all: a temp file written and synced, then renamed over the old one. Any failure is the `err.store.write` error.
-fn write_atomic(dir: &Path, name: &str, text: &str) -> Result<()> {
-    let fail = |e: std::io::Error| Error::new("err.store.write").with("name", name).with("detail", e.to_string());
-    std::fs::create_dir_all(dir).map_err(fail)?;
+/// Writes `name` in `dir` whole or not at all: a temp file written and synced, then renamed over the old one.
+pub(crate) fn write_synced(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
     let tmp = dir.join(format!("{name}.part"));
     let done = (|| {
         let mut f = std::fs::File::create(&tmp)?;
-        f.write_all(text.as_bytes())?;
+        f.write_all(bytes)?;
         f.sync_all()?; // on a full disk the data is not there until the sync says so
         std::fs::rename(&tmp, dir.join(name))
     })();
-    done.map_err(|e| {
+    done.inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
-        fail(e)
     })
+}
+
+/// `write_synced` with the `err.store.write` error.
+fn write_atomic(dir: &Path, name: &str, text: &str) -> Result<()> {
+    write_synced(dir, name, text.as_bytes()).map_err(|e| Error::new("err.store.write").with("name", name).with("detail", e.to_string()))
 }
 
 /// No such file, or no folder for it to be in (a path under a regular file): nothing is stored there, which is not a read error.

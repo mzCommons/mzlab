@@ -56,6 +56,7 @@ pub mod filters_nts;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod finder_base;
 pub mod flow_compare;
+pub mod flow_reports;
 pub mod presence_noise;
 pub mod flow_drift;
 pub mod flow_export_annot;

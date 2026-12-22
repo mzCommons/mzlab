@@ -904,7 +904,10 @@ pub fn read_scan_footer_v66<R: Read + Seek>(
     }
     r.seek_to(data_addr.saturating_add(start))?;
     let n = r.block_len(n_bytes / 8, 8)?;
-    con_blocco(&mut r, n, peaks_f32_pairs)
+    let mut peaks = con_blocco(&mut r, n, peaks_f32_pairs)?;
+    // an ISQ stores a few neighbours a few mDa apart in falling order
+    peaks_ascending(&mut peaks, &mut []);
+    Ok(peaks)
 }
 
 /// Read the Q3 isolation window table from an SRM v66 scan record.
@@ -1188,6 +1191,18 @@ mod tests {
         let p = read_scan_footer_v66(&mut Cursor::new(data), 0, at, 50.0, 500.0).unwrap();
         assert_eq!(p.len(), 2);
         assert_eq!((p[1].mz, p[1].abundance), (60.25, 20.0));
+    }
+
+    #[test]
+    fn footer_record_peaks_out_of_order_come_back_ascending() {
+        let data = footer_record(&[(53.5, 10.0), (60.25, 20.0), (60.24, 5.0), (71.0, 1.0)], 0);
+        let at = (data.len() - 56) as u64;
+        let p = read_scan_footer_v66(&mut Cursor::new(data), 0, at, 50.0, 500.0).unwrap();
+        let got: Vec<_> = p.iter().map(|x| (x.mz as f32, x.abundance)).collect();
+        assert_eq!(
+            got,
+            [(53.5, 10.0), (60.24, 5.0), (60.25, 20.0), (71.0, 1.0)]
+        );
     }
 
     #[test]
