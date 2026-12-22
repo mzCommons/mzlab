@@ -134,6 +134,18 @@
     ],
     "seen": 1797944963
   },
+  "LIB-INSTALLED-NAME": {
+    "branch": "codex/lib-installed-name",
+    "created": 1797945015,
+    "expires": 1797959415,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_libreria_scarica.py"
+    ],
+    "seen": 1797945015
+  },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
