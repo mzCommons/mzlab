@@ -263,6 +263,16 @@ MAKERS = {
 }
 
 
+def _same_q3(a, b) -> bool:
+    """Two product masses agree; a SIM ion has none on either side."""
+    return a is b if a is None or b is None else abs(a - b) <= 0.2
+
+
+def _label(t: dict) -> dict:
+    """The label of a transition; of a SIM ion its m/z alone."""
+    return message("chk.ion", q1=f"{t['q1']:g}") if t.get("q3") is None else message("chk.transition", q1=f"{t['q1']:g}", q3=f"{t['q3']:g}")
+
+
 def check_against(data: dict, lab: dict) -> list[dict]:
     """Compare a method (.dam, from read_methods) with what an mzML says about its own acquisition (Item.method()).
 
@@ -285,12 +295,6 @@ def check_against(data: dict, lab: dict) -> list[dict]:
     d_name = {"full": message("chk.type.full"), "ms2": message("chk.type.ms2"), "mrm": "MRM"}.get(kind) or message("chk.type.unknown")
     add(message("chk.type"), m_name, d_name, "ok" if (kind == "mrm") == m_mrm and kind in ("full", "ms2", "mrm") else "diff")
     fmt = lambda v: f"{v:g}"  # noqa: E731
-
-    def same_q3(a, b):  # a SIM ion has none on either side
-        return a is b if a is None or b is None else abs(a - b) <= 0.2
-
-    def label(t):
-        return message("chk.ion", q1=fmt(t["q1"])) if t.get("q3") is None else message("chk.transition", q1=fmt(t["q1"]), q3=fmt(t["q3"]))
     if kind == "mrm" and m_mrm:
         m_tr = [t for e in exps if e["kind"] == "mrm" for t in e["transitions"]]
         d_tr = list(data.get("transitions") or [])
@@ -300,20 +304,20 @@ def check_against(data: dict, lab: dict) -> list[dict]:
             add("MRM", message("chk.notDecodable"), message("chk.presentFile"), "na")
             d_tr = []
         for t in m_tr:
-            hit = next((i for i, x in enumerate(d_tr) if i not in used and x.get("q1") is not None and abs(x["q1"] - t["q1"]) <= 0.2 and same_q3(x.get("q3"), t.get("q3"))), None)
+            hit = next((i for i, x in enumerate(d_tr) if i not in used and x.get("q1") is not None and abs(x["q1"] - t["q1"]) <= 0.2 and _same_q3(x.get("q3"), t.get("q3"))), None)
             mtxt = f"CE {fmt(t['ce'])} eV, dwell {fmt(t['dwell'])} ms" if t.get("ce") is not None else f"dwell {fmt(t['dwell'])} ms"
             if hit is None:
-                add(label(t), mtxt, message("chk.absentFile"), "diff")
+                add(_label(t), mtxt, message("chk.absentFile"), "diff")
                 continue
             used.add(hit)
             x = d_tr[hit]
             dw = x["dwell"] * 1000 if x.get("dwell") is not None and x["dwell"] < 5 else x.get("dwell")
             # the method of a negative-mode run stores the energy with its sign, the data its magnitude
             ok = (x.get("ce") is None or t.get("ce") is None or abs(abs(x["ce"]) - abs(t["ce"])) < 0.5) and (dw is None or abs(dw - t["dwell"]) < 1)
-            add(label(t), mtxt, f"CE {fmt(x['ce'])} eV, dwell {fmt(dw)} ms" if x.get("ce") is not None and dw is not None else f"dwell {fmt(dw)} ms" if t.get("q3") is None and dw is not None and x.get("ce") is None else message("chk.present"), "ok" if ok else "diff")
+            add(_label(t), mtxt, f"CE {fmt(x['ce'])} eV, dwell {fmt(dw)} ms" if x.get("ce") is not None and dw is not None else f"dwell {fmt(dw)} ms" if t.get("q3") is None and dw is not None and x.get("ce") is None else message("chk.present"), "ok" if ok else "diff")
         for i, x in enumerate(d_tr):
             if i not in used and x.get("q1") is not None:
-                add(label(x), message("chk.absentMethod"), message("chk.presentFile"), "diff")
+                add(_label(x), message("chk.absentMethod"), message("chk.presentFile"), "diff")
     elif kind in ("full", "ms2") and not m_mrm:
         rngs = [e.get("range") for e in scans]
         win = data.get("scan_window")

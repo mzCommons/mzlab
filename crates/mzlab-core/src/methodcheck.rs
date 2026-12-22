@@ -1,7 +1,7 @@
 //! `check_against` and `method_kind` of `mzlab/reader/methodinfo.py`: a method (`.dam`, `.meth`, `.EXP`) against what an mzML says about its own acquisition.
 
 use crate::json::{fmt_g, Out, Value};
-use crate::methodinfo::{Experiment, Kind, Method};
+use crate::methodinfo::{Experiment, Kind, Lc, Method};
 
 /// A text of a row: plain, or an i18n message `{"key", "params"}`.
 pub enum Cell {
@@ -118,6 +118,23 @@ fn mrm_rows(rows: &mut Vec<Row>, m_tr: &[&crate::methodinfo::Transition], data: 
     }
 }
 
+/// The run time, and the diode array of a method that describes one.
+fn lc_rows(rows: &mut Vec<Row>, lab: &Method, lc: &Lc, data: &Value) {
+    if let (Some(rt), Some(mx)) = (lc.run_time.filter(|r| *r != 0.0), truthy_num(data.get("rt_max"))) {
+        rows.push(Row {
+            what: msg("chk.runTime"),
+            method: s(fmt_g(rt)),
+            data: Cell::M("chk.reachesTo", vec![("t", Param::S(format!("{mx:.1}")))]),
+            status: if mx <= rt + 0.1 { "ok" } else { "diff" },
+        });
+    }
+    // only a `.dam` describes the LC stack: the run time of another format says nothing about a diode array
+    let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
+    if lab.maker.is_empty() || lc.pda.start.is_some() || !lc.channels.is_empty() {
+        rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
+    }
+}
+
 /// Rows `{what, method, data, status}` (`ok`, `diff`, `na`) comparing the method `lab` with `data`, the `Item.method()` of the file.
 pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
     let mut rows = Vec::new();
@@ -182,19 +199,7 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
         }
     }
     if let Some(lc) = &lab.lc {
-        if let (Some(rt), Some(mx)) = (lc.run_time.filter(|r| *r != 0.0), truthy_num(data.get("rt_max"))) {
-            rows.push(Row {
-                what: msg("chk.runTime"),
-                method: s(fmt_g(rt)),
-                data: Cell::M("chk.reachesTo", vec![("t", Param::S(format!("{mx:.1}")))]),
-                status: if mx <= rt + 0.1 { "ok" } else { "diff" },
-            });
-        }
-        // only a `.dam` describes the LC stack: the run time of another format says nothing about a diode array
-        let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
-        if lab.maker.is_empty() || lc.pda.start.is_some() || !lc.channels.is_empty() {
-            rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
-        }
+        lc_rows(&mut rows, lab, lc, data);
     }
     if let Some(row) = polarity_row(&lab.polarity, data.get("polarity").and_then(Value::str).unwrap_or("")) {
         rows.push(row);

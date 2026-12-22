@@ -7,10 +7,9 @@ import { createMetodoOps } from "./rust-metodo.js";
 import { loadModulo } from "./carica-modulo.js";
 import { dadPurity, dadSubtract, dadUv } from "./rust-dad.js";
 
-const KEPT = /\.(dam|exp)$/i;      // the methods kept in OPFS
-
 export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, jerr }) {
   let sig = null, n = 0;
+  const KEPT = /\.(dam|exp)$/i;      // the methods kept in OPFS
   // name -> order of upload in this session: the files of the same millisecond keep it
   const seq = new Map();
   // Thermo `.meth` methods of this session: name -> { doc: the method/1 document the thermo module read from the file, size }; not kept in OPFS (the file is read once, at the load)
