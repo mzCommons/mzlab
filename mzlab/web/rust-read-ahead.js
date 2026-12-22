@@ -7,7 +7,7 @@ const WINDOW = 1 << 18;
 /** @param {(offset: number, length: number) => Uint8Array} read @param {number} size bytes of the file @param {number} [span] bytes of the window
  * @returns {(offset: number, length: number) => Uint8Array} */
 export function readAhead(read, size, span = WINDOW) {
-  let at = 0, last = -1, win = new Uint8Array(0);
+  let at = 0, last = -1, /** @type {Uint8Array} */ win = new Uint8Array(0);
   return (offset, length) => {
     const near = last >= 0 && offset >= last && offset - last < span;    // the first read, a step back and a jump say nothing about the next one
     last = offset + length;
