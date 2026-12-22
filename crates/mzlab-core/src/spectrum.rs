@@ -9,6 +9,9 @@ use crate::json::{round, Out};
 use crate::routes::{Query, Routes};
 use crate::specpeaks::merge_unit;
 
+#[path = "spectrum_mixed.rs"]
+mod mixed;
+
 impl<R: ReadAt> Routes<R> {
     pub(crate) fn spectrum(&mut self, q: &Query) -> Result<Option<String>> {
         let (Some(rt0), Some(rt1)) = (q.num("rt0")?, q.num("rt1")?) else {
@@ -28,6 +31,9 @@ impl<R: ReadAt> Routes<R> {
         // the mode of the scans of this level (all of them when there is none): only centroids, and not high resolution
         let of_level: Vec<&crate::idxread::Scan> =
             self.idx.scans.iter().filter(|s| s.level == level).collect();
+        if of_level.is_empty() && rebin.is_none() {
+            return Ok(Some(EMPTY.into()));
+        }
         let pool: Vec<&crate::idxread::Scan> = if of_level.is_empty() {
             self.idx.scans.iter().collect()
         } else {
@@ -35,13 +41,27 @@ impl<R: ReadAt> Routes<R> {
         };
         let nprof = pool.iter().filter(|s| s.profile).count();
         let (lo, hi) = (rt0.min(rt1), rt0.max(rt1));
-        if nprof != 0 {
+        let mut mixed = false;
+        if nprof != 0 && nprof != pool.len() {
+            // a level with both kinds of scan: the window decides, a spectrum of one kind is read as that kind
+            match self.kinds_in(level, (lo, hi), precursor, filt)? {
+                (0, _) => {}
+                (_, 0) => {
+                    let Some((_, step)) = self.level_step(level)? else { return Ok(None) };
+                    return Ok(Some(self.profile_spectrum(q, level, (lo, hi), step, rebin.as_ref())?));
+                }
+                _ => mixed = true,
+            }
+        } else if nprof != 0 {
             return match self.profile_level(level)? {
                 Some((_, step)) => Ok(Some(self.profile_spectrum(q, level, (lo, hi), step, rebin.as_ref())?)),
                 None => Ok(None),
             };
         }
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
+        if mixed {
+            return self.mixed_spectrum(level, (lo, hi), (precursor, filt), mixed::Lines { hr: &hr, bin, merge, auto }, rebin.as_ref());
+        }
         if hr.on {
             if rebin.is_some() {
                 return Err(Error::new("err.spectrum.rebin.hr"));
@@ -117,8 +137,9 @@ impl<R: ReadAt> Routes<R> {
             let s = &idx.scans[id];
             fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
         };
-        let only = self.msn.opts.only;
-        let in_window = |j: usize| ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i);
+        let (only, kind) = (self.msn.opts.only, self.msn.opts.kind);
+        let in_window = |j: usize| ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
+            && kind.is_none_or(|p| self.idx.scans[ar.scan_ids[j] as usize].profile == p);
         let ok: Vec<bool> = (0..ar.rt.len())
             .map(|j| in_window(j) && keep(j, &self.idx))
             .collect();

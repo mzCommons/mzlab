@@ -76,7 +76,7 @@ pub(crate) fn answer(
         (None, false) => win,
         (None, true) => {
             let i = scan_index(&mut m.sample, &At::Nearest(win.0), level, None)?
-                .ok_or_else(|| Error::new("err.scan.none"))?;
+                .ok_or_else(|| m.sample.routes.unanswered(level))?;
             let sc = &m.sample.routes.idx.scans[i];
             bg_scan = format!(
                 "{{\"scan_no\":{},\"rt_min\":{}}}",

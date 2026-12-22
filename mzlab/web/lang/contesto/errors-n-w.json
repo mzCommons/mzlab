@@ -24,6 +24,7 @@
   "err.tablediff.table": "Error of the table comparison: one of the two files is not a readable feature table (.mzfeat); {table} = A or B, {detail} = the key of the read error.",
   "err.suspects.param": "Error of tp.suspects: rt, rt_win or rt_end is not a number of minutes, zero or more; {name} = the parameter.",
   "err.session.fileNotFound": "{name} = file name.",
+  "err.spectrum.unread": "CLI error of the spectrum commands: the file has scans but the engine makes no spectrum of the level asked for; {level} = the MS level.",
   "err.scan.level": "CLI error of spectrum get: --ms-level is absent and the file has several MS levels, none of them 1; {levels} = the levels present, {hint} = the flag to give (--ms-level N).",
   "err.scan.unknown": "CLI error: no scan has the number given to --scan; {id} = that number.",
   "err.spectrum.rebin": "Usage error of spectrum get --bin and of rebin= on api/spectrum: the value is neither nominal nor 0.1; {value} = the text given.",

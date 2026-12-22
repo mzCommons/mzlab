@@ -132,13 +132,8 @@ fn answer(
         let (t, e) = super::minus::answer(s, m, pairs, window, single, level)?;
         return Ok((t, format!(",{e}")));
     }
-    // as the site and the app: `mzml_route` first (it reads the spacing of a single-precision HR profile level from the file), then the index alone
-    let q = query(pairs);
-    let t = match s.routes.mzml_route("/api/spectrum", &q, &mut s.mzml.r)? {
-        Some(t) => Some(t),
-        None => s.routes.handle("/api/spectrum", &q)?,
-    };
-    Ok((t.ok_or_else(|| Error::new("err.scan.none"))?, String::new()))
+    // the spacing of a single-precision HR profile level is read from the file
+    Ok((super::answer(s, &query(pairs), level)?, String::new()))
 }
 
 /// One spectrum as bins: the document or CSV, and the lines for the terminal.

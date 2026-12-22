@@ -157,6 +157,15 @@ pub(crate) struct Asked {
     pub sid: Option<usize>,
 }
 
+/// `/api/spectrum` as the site and the app ask it: `mzml_route` first (a high-resolution level is read from the file), then the index alone.
+fn answer(s: &mut Sample, q: &Query, level: u8) -> Result<String> {
+    let t = match s.routes.mzml_route("/api/spectrum", q, &mut s.mzml.r)? {
+        Some(t) => Some(t),
+        None => s.routes.handle("/api/spectrum", q)?,
+    };
+    t.ok_or_else(|| s.routes.unanswered(level))
+}
+
 pub(crate) fn asked(
     s: &mut Sample,
     at: &At,
@@ -241,20 +250,7 @@ fn get_one(
         pairs.push(("profile", "1".into()));
     }
     let (text, minus_ev) = match minus {
-        // as the site and the app: `mzml_route` first (a high-resolution centroid level is read from the file), then the index alone
-        None => (
-            match s
-                .routes
-                .mzml_route("/api/spectrum", &query(&pairs), &mut s.mzml.r)?
-            {
-                Some(t) => t,
-                None => s
-                    .routes
-                    .handle("/api/spectrum", &query(&pairs))?
-                    .ok_or_else(|| Error::new("err.scan.none"))?,
-            },
-            String::new(),
-        ),
+        None => (answer(s, &query(&pairs), level)?, String::new()),
         Some(m) => {
             let single = !matches!(at, At::Window(..));
             let (t, e) = minus::answer(s, m, &pairs, (lo, hi), single, level)?;
@@ -508,3 +504,6 @@ mod sum_tests;
 #[cfg(test)]
 #[path = "spectrum_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "spectrum_unread_tests.rs"]
+mod unread_tests;

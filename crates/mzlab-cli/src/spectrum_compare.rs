@@ -188,10 +188,7 @@ fn side(s: &mut Sample, pk: &Pick, level: u8) -> Result<String> {
     if let Some(o) = &pk.offset {
         pairs.push(("mzoff", o.clone()));
     }
-    let text = s
-        .routes
-        .handle("/api/spectrum", &query(&pairs))?
-        .ok_or_else(|| Error::new("err.scan.none"))?;
+    let text = super::answer(s, &query(&pairs), level)?;
     let (lo, hi) = a.window;
     let want: Option<f64> = pairs
         .iter()

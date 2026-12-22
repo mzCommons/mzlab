@@ -54,10 +54,16 @@ impl<R: ReadAt> Routes<R> {
         };
         let level = q.level();
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
-        if q.some("bgk").is_some() || !hr.on || self.idx.scans.iter().any(|s| s.level == level && s.profile) {
+        if q.some("bgk").is_some() || !hr.on {
             return Ok(None);
         }
-        if q.some("rebin").is_some() {
+        let of_kind = |p: bool| self.idx.scans.iter().any(|s| s.level == level && s.profile == p);
+        let (profile, centroid) = (of_kind(true), of_kind(false));
+        if profile && !centroid {
+            return Ok(None);
+        }
+        let refused = q.some("rebin").is_some();
+        if refused && !profile {
             return Err(crate::error::Error::new("err.spectrum.rebin.hr"));
         }
         let precursor = q.num("precursor")?;
@@ -72,6 +78,13 @@ impl<R: ReadAt> Routes<R> {
         let Some(sc) = self.idx.scans.get(sid) else {
             return Ok(None);
         };
+        // in a level with both kinds of scan, a profile scan is the index's; bins are refused for a centroid scan as in a level of centroids
+        if sc.profile {
+            return Ok(None);
+        }
+        if refused {
+            return Err(crate::error::Error::new("err.spectrum.rebin.hr"));
+        }
         // The index holds every peak of the scan as the mzML parse gives it (`mzidx::add` pushes `mz.len()` peaks, none dropped) and `spettro` returns
         // `min(mz.len, intensity.len)` of the same parse, so "the index has a peak of this scan" is implied by a non-empty `spettro`; the opposite
         // case (peaks in the index, none read) answers the same empty arrays. The index pass is not needed to decide.
@@ -96,7 +109,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The precursor with its tolerance and the log width of a 3 ppm cell.
-    fn hr_cells(level: u8, precursor: Option<f64>, hr: &HrProfile) -> ((Option<f64>, f64), f64) {
+    pub(crate) fn hr_cells(level: u8, precursor: Option<f64>, hr: &HrProfile) -> ((Option<f64>, f64), f64) {
         let tol = match precursor {
             Some(p) if level > 1 && p != 0.0 => (p * hr.ppm * 1e-6).max(1e-3),
             _ => 0.6,
