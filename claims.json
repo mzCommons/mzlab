@@ -70,6 +70,7 @@
   },
   "DRAW-SIDE-SLIDE": {
     "branch": "claude/draw-side-smooth",
+    "checkout": "7beda87f5b2941b5b25c7d6b31446fb2",
     "created": 1797937900,
     "expires": 1797948700,
     "lease": 10800,
