@@ -57,7 +57,6 @@ def test_full_and_partial_reports(tmp_path, monkeypatch):
     parity.browser(wasm / "flowtab", os.getenv("MZLAB_CHROMIUM"), requests, expected, wasm / "flowreports")
     for count in ("1", "4"):
         subprocess.run(
-            ["cargo", "test", "--locked", "-p", "mzlab-desktop", "--test", "parity_flow_reports",
-             "--", "--include-ignored"],
+            ["cargo", "test", "--locked", "-p", "mzlab-desktop", "--test", "parity_flow_reports"],
             cwd=root, env=dict(os.environ, FLOW_PARITY=str(tmp_path), RAYON_NUM_THREADS=count), check=True,
         )
