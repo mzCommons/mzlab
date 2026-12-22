@@ -46,6 +46,8 @@ pub struct FtPacket {
     pub windows: Vec<Window>,
     /// Only the header: peak-list size 0, no peak list, no resolutions, no noise (an MS2 without peaks of an Astral DIA file).
     pub header_only: bool,
+    /// One word per centroid: its position in the low 20 bits, its charge in the top byte. Empty: the packet has no such stream.
+    pub descriptors: Vec<u32>,
     pub resolutions: Vec<f32>,
     /// (m/z, noise, baseline).
     pub noise: Vec<[f32; 3]>,
@@ -99,7 +101,7 @@ impl FtPacket {
             prof_words,
             self.peak_words(),
             layout,
-            0,
+            self.descriptors.len() as u32,
             res_words,
             noise_words,
             0,
@@ -129,6 +131,9 @@ impl FtPacket {
         }
         for w in &self.windows {
             put_cents(&mut b, &w.centroids);
+        }
+        for &d in &self.descriptors {
+            put_u32(&mut b, d);
         }
         put_u32(&mut b, self.resolutions.len() as u32);
         for &r in &self.resolutions {

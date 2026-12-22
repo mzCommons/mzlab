@@ -1,0 +1,43 @@
+# e2e_raw_charge: the charge a Thermo .raw gives each peak of an MS2 reaches the spectrum panel, and «Charge in the labels» writes it where the isotope
+# clusters give none (#4774). Synthetic .raw (crates/mzlab-lettori/examples/thermo_synthetic --charges: 0, 1, 2, 3, 0, ... along the peaks), no laboratory data.
+# Needs the site and cargo: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_raw_charge.py
+# covers: mzlab/web/spec-deconv.js, crates/mzlab-core/src/rawreader/extra.rs
+import os, subprocess, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
+from lib import *
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:700]))
+FILE = Path(tempfile.mkdtemp(prefix="rawz_")) / "charges.raw"
+subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(FILE), "--scans", "40", "--peaks", "60",
+                "--ms2", "3", "--ms2-peaks", "24", "--dda", "--charges"], cwd=str(ROOT), check=True, capture_output=True)
+MS2 = "E.panels.find(p=>p.type==='spec'&&p.level===2&&p._a?.data[0]?.d.scan)"
+r = Run(port=8991, wd="/tmp/wd_raw_charge")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        pg.wait_for_selector("#start:not([hidden])", timeout=60000); wait_for_js(pg, "window.qqReady === true", 60000)
+        pg.set_input_files("#pick", [str(FILE)])
+        wait_for_js(pg, "ST.files.length === 1 && OPENNOW.isOpen(ST.files[0].name) && UPBUSY === 0 && OPENNOW.busy() === 0", 120000)
+        wait_for_js(pg, f"!!({MS2})", 60000); ready(pg)
+        def charges():
+            got = pg.evaluate(f"(d=>({{n:d.mz.length,extra:d.scan.extra}}))(({MS2})._a.data[0].d)")
+            assert got["n"] == 24 and [e["cv"] for e in got["extra"] or []] == ["MS:1000516"], got
+            assert got["extra"][0]["values"] == [k % 4 for k in range(24)], got
+        step("the charges of the file reach the MS2 panel, one per peak", charges)
+        def labels():
+            pg.evaluate(f"(q=>{{q.lblz=true;q.thr=0;draw(q)}})({MS2})")
+            wait_for_js(pg, f"!!window.SPECDC && SPECDC.fields({MS2}) !== null", 30000)
+            pg.evaluate(f"draw({MS2})")
+            wrong = pg.evaluate(f"""(q=>{{const d=q._a.data[0].d,z=SPECDC.fields(q).z,v=d.scan.extra[0].values;
+              return Array.from(d.mz).map((m,i)=>[m,v[i],z.get(m.toFixed(5))]).filter(x=>x[1]&&x[1]!==x[2])}})({MS2})""")
+            assert not wrong, wrong
+            drawn = pg.evaluate(f"({MS2})._a.lbls.map(l=>[l.m,l.formula])")
+            assert any("z=2" in t for _, t in drawn) and any("z=3" in t for _, t in drawn), drawn
+        step("«Charge in the labels» writes the charge of the instrument", labels)
+finally: r.close()
+for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -- " + s))
+bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
+for e in bad: print("ERR", e)
+sys.exit(1 if any(s != "ok" for _, s in steps) or bad else 0)
