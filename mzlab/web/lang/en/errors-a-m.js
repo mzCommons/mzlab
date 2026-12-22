@@ -336,6 +336,7 @@ I18N.add("en", {
   "error.fukui.nonFinite": "A coordinate is not a number.",
   "error.fukui.severalRecords": "The file holds more than one molecule record: send one.",
   "error.fukui.protonation": "Atom {atom} does not have the hydrogens or charge of the neutral molecule (wrong protonation or a zwitterion).",
+  "error.fukui.shape": "mzLab could not build a 3D shape with the stereochemistry of this drawing. Use your own 3D file.",
   "error.fukui.stereo": "The coordinates do not fix the stereochemistry at atom {atom} (flat center or twisted double bond).",
   "error.filterNoBlank": "This filter needs at least one blank: mark one file as a blank.",
   "error.filterNoSummaries": "This filter needs the MS2 scans of the files: build the table with the MS2 data.",
