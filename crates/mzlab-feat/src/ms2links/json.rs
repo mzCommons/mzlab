@@ -3,7 +3,7 @@
 
 use mzlab_core::json::{round, Out};
 
-use super::{apex, ce_key, nominal, r4, same_polarity, Run};
+use super::{apex, ce_key, nominal, r4, same_polarity, Row, Run};
 use crate::sortc::SortC;
 
 fn params(o: &mut Out, r: &Run) {
@@ -60,7 +60,7 @@ fn links(o: &mut Out, r: &Run) {
     o.raw(",\"links\":[");
     for (n, &i) in order.iter().enumerate() {
         let l = &r.links[i];
-        let (f, (id, mz, rt)) = (&r.files[l.file], r.rows[l.row]);
+        let (f, Row { id, mz, rt, .. }) = (&r.files[l.file], r.rows[l.row]);
         let top = apex(f, l);
         // the isotopes of the row, else what the scan declares
         let charge = match r.charges[l.row] {

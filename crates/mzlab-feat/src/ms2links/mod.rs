@@ -1,4 +1,4 @@
-//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT window, one link
+//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT (between the edges of the peak, else inside a window around its apex), one link
 //! per (row, file, collision energy), each with its provenance (file, SHA-256 of its index, scan numbers, CE, apex RT, scan count) and the nitrogen-rule
 //! parity of the precursor. Manual links and unlinks (`decisions`, actor user) are applied after the automatic pass and reported, never silently.
 //! `flow run` (`mzlab-cli`) and the browser (`mzlab-feat-wasm`) call `link_text`, so the `ms2links/1` text is the same bytes.
@@ -25,7 +25,7 @@ pub struct Params {
     pub tol_ppm: f64,
     /// Da on every file when set; else ppm on a high-resolution index and `UNIT_TOL` on a unit-resolution one.
     pub tol_da: Option<f64>,
-    /// Minutes on each side of the row RT within which an MS2 scan may belong to it.
+    /// Minutes on each side of the row RT within which an MS2 scan outside the edges of the peak may belong to it.
     pub rt_window: f64,
 }
 
@@ -109,8 +109,25 @@ impl File {
     }
 }
 
-/// A row of the table: id, m/z, RT (min).
-pub(crate) type Row = (u32, f64, f64);
+/// A row of the table: id, m/z, RT and the edges of its peak, min (the RT twice when the table has none).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Row {
+    pub id: u32,
+    pub mz: f64,
+    pub rt: f64,
+    pub edges: (f64, f64),
+}
+
+impl Row {
+    fn holds(&self, rt: f64) -> bool {
+        (self.edges.0..=self.edges.1).contains(&rt)
+    }
+
+    /// Whether a scan at `rt` can be of the row: inside its peak, or within `window` of its apex.
+    pub fn reaches(&self, rt: f64, window: f64) -> bool {
+        self.holds(rt) || (rt - self.rt).abs() <= window
+    }
+}
 
 /// A link of scans of one file to one row, at one collision energy.
 #[derive(Clone, Debug)]
@@ -182,7 +199,20 @@ fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Vec<u64>, Option<i8>)> {
         })
         .collect();
     Ok((
-        (0..t.len()).map(|r| (t.id(r), t.mz[r], t.rt[r])).collect(),
+        (0..t.len())
+            .map(|r| Row {
+                id: t.id(r),
+                mz: t.mz[r],
+                rt: t.rt[r],
+                edges: match t.meta.is_empty() {
+                    true => (t.rt[r], t.rt[r]),
+                    false => (
+                        f64::from(t.meta.get(r).rt_lo),
+                        f64::from(t.meta.get(r).rt_hi),
+                    ),
+                },
+            })
+            .collect(),
         charges,
         pol,
     ))
@@ -198,20 +228,21 @@ pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     }
 }
 
-/// The closest row to a scan: m/z within the file window and RT within `rt_window`; the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
+/// The closest row to a scan: m/z within the file window and RT inside the peak or within `rt_window` of its apex. A peak that holds the scan comes before one
+/// that does not (isomers have the same m/z, and only the RT tells them apart); then the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
 fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
     let w = f.window(s.prec);
-    let mut best: Option<(f64, f64, usize)> = None;
-    for (k, &(_, mz, rt)) in rows.iter().enumerate() {
-        let (dm, dt) = ((s.prec - mz).abs(), (s.rt - rt).abs());
-        if dm > w || dt > rt_window {
-            continue;
-        }
-        if best.is_none_or(|(bm, bt, _)| dm.total_cmp(&bm).then(dt.total_cmp(&bt)).is_lt()) {
-            best = Some((dm, dt, k));
-        }
-    }
-    best.map(|b| b.2)
+    let near = |r: &Row| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window);
+    let rank = |r: &Row| (!r.holds(s.rt), (s.prec - r.mz).abs(), (s.rt - r.rt).abs());
+    let of_mz = rows.iter().enumerate().filter(|(_, r)| near(r));
+    of_mz
+        .min_by(|a, b| {
+            let (x, y) = (rank(a.1), rank(b.1));
+            (x.0.cmp(&y.0))
+                .then(x.1.total_cmp(&y.1))
+                .then(x.2.total_cmp(&y.2))
+        })
+        .map(|(k, _)| k)
 }
 
 /// The CE of a scan as a group key (0.1 V steps; `None` when the file does not record it).
