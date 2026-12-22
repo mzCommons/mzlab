@@ -345,18 +345,6 @@
     ],
     "seen": 1797907242
   },
-  "OPEN-CHILD-PARITY": {
-    "branch": "codex/child-parity",
-    "checkout": "f8e5b54586144a84b3c73d11ef40cacb",
-    "created": 1797881898,
-    "expires": 1797925098,
-    "lease": 43200,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/tests/raw_first.rs"
-    ],
-    "seen": 1797881898
-  },
   "OPEN-PROGRESS-TABLET": {
     "branch": "codex/progress-tablet",
     "checkout": "ecf177ff82c14a6c8656330ca4a2969a",
