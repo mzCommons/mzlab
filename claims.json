@@ -126,6 +126,7 @@
   },
   "FLOW-WEB-RECORD": {
     "branch": "claude/flow-web-record-1797950618",
+    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
     "created": 1797970965,
     "expires": 1798014165,
     "lease": 43200,
