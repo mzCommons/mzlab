@@ -85,28 +85,34 @@ fn a_counted_table_keeps_an_ion_trap_ms3_chain() {
     );
     let ends =
         |k: usize, tail: &str| assert!(scans[k].filtro.ends_with(tail), "{}", scans[k].filtro);
-    ends(1, " ms2 500.25@cid35.00 [135.00-1010.00]");
-    ends(2, " ms3 500.25@cid35.00 320.50@cid35.00 [85.00-650.00]");
+    ends(1, " ms2 500.2500@cid35.00 [135.0000-1010.0000]");
+    ends(
+        2,
+        " ms3 500.2500@cid35.00 320.5000@cid35.00 [85.0000-650.0000]",
+    );
     assert_eq!(scans[2].precursore, Some(320.5));
 }
 
 #[test]
-fn a_tribrid_table_reads_survey_and_dependent_events_of_two_sizes() {
+fn a_tribrid_table_reads_survey_and_dependent_events_of_three_sizes() {
     let hcd = |mz: f64| {
         let mut e = Event::ftms_ms2(mz, LOW, mz + 10.0, B);
         e.precursors[0].flag = 11;
         e
     };
-    let events = [
-        Event::ftms_full(false, LOW, HIGH, B),
-        hcd(410.5),
-        hcd(620.75),
-    ];
-    let scans = index(file(&events, |_, e| e.v66_tribrid()));
+    // 56 bytes more for the second step of an MS3
+    let mut ms3 = hcd(620.75);
+    ms3.level = 3;
+    ms3.precursors.push(ms3.precursors[0]);
+    ms3.precursors[1].mz = 301.25;
+    let events = [Event::ftms_full(false, LOW, HIGH, B), hcd(410.5), ms3];
+    let sizes = events.each_ref().map(|e| e.v66_counted().len());
+    assert_eq!(sizes, [232, 288, 344]);
+    let scans = index(file(&events, |_, e| e.v66_counted()));
     let levels: Vec<u8> = scans.iter().map(|s| s.livello).collect();
-    assert_eq!(levels, [1, 2, 2]);
+    assert_eq!(levels, [1, 2, 3]);
     assert_eq!(scans[1].precursore, Some(410.5));
-    let tail = " ms2 620.75@hcd30.00 [100.00-630.75]";
+    let tail = " ms3 620.7500@hcd30.00 301.2500@hcd30.00 [100.0000-630.7500]";
     assert!(scans[2].filtro.ends_with(tail), "{}", scans[2].filtro);
 }
 
@@ -134,6 +140,6 @@ fn a_described_table_reads_events_of_several_lengths() {
         scans[0].filtro
     );
     assert_eq!(scans[1].precursore, Some(455.5));
-    let tail = " ms3 455.50@hcd30.00 301.25@hcd30.00 [100.00-470.00]";
+    let tail = " ms3 455.5000@hcd30.00 301.2500@hcd30.00 [100.0000-470.0000]";
     assert!(scans[2].filtro.ends_with(tail), "{}", scans[2].filtro);
 }

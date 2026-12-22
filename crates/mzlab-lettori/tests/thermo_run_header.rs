@@ -13,6 +13,15 @@ const LAST_SCAN: usize = 12;
 const EVENTS: usize = 7376;
 const ERROR_LOG: usize = 7432;
 
+/// The address of the scan index, 64-bit.
+const INDEX: usize = 7408;
+
+/// Where the scan index of the run header at `at` starts.
+fn index_at(b: &[u8], at: usize) -> usize {
+    let at = at + INDEX;
+    u64::from_le_bytes(b[at..at + 8].try_into().unwrap()) as usize
+}
+
 /// A whole file and where its run header starts.
 fn whole(tag: &str) -> (Vec<u8>, usize) {
     let d = common_thermo_hr::folder(tag);
@@ -97,7 +106,7 @@ fn junk_over_the_run_header_reads_every_scan_from_the_index() {
 fn junk_over_the_header_and_an_entry_of_the_index_is_refused() {
     let (b, at) = whole("run_header_index");
     // the start time of the sixth entry (72 bytes of fields before the 64-bit offset; the time is at 24)
-    let entry = at - (SCANS - 5) * 88;
+    let entry = index_at(&b, at) + 5 * 88;
     let bad = put(&b, entry + 24, &f64::NAN.to_le_bytes());
     let (key, detail) = refusal(put(&bad, at + LAST_SCAN, &1u32.to_le_bytes()));
     assert_eq!(key, "err.file.rawDamaged", "{detail}");
@@ -143,7 +152,7 @@ fn zeros_over_entries_of_the_scan_index_count_those_scans_as_damaged() {
         .losses(0)
         .unwrap()
         .partial());
-    let index = at - SCANS * 88;
+    let index = index_at(&b, at);
     for (first, n) in [(SCANS - 1, 1), (SCANS - 3, 3), (4, 2), (0, 2)] {
         let mut l = common_thermo_hr::reader_of(put(&b, index + first * 88, &vec![0; n * 88]));
         for k in 0..SCANS {

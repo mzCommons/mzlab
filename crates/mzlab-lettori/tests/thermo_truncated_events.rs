@@ -217,6 +217,7 @@ fn v64_cut_events_raw() -> Vec<u8> {
             positive: !ms2, // MS1 positive (+1), MS2 negative (-1)
             profile: false,
             level: if ms2 { 2 } else { 1 },
+            scan_type: 0,
             dependent: ms2,
             ionization: 3,
             activation: if ms2 { 4 } else { 0 },
@@ -232,6 +233,7 @@ fn v64_cut_events_raw() -> Vec<u8> {
                 .collect(),
             low: 100.0,
             high: 1500.0,
+            more_windows: Vec::new(),
             coefficients: Vec::new(),
             voltages: Vec::new(),
             source_fragmentation: false,

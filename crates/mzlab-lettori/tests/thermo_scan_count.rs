@@ -33,8 +33,8 @@ fn unsound_index(b: &[u8]) -> Vec<u8> {
 /// bytes after the index as scans. A sound index gives the count (#6372); one that is damaged too is read as far as its times rise.
 #[test]
 fn a_scan_count_the_file_cannot_hold_keeps_only_the_scans_in_order() {
-    let whole = Raw::tsq(63, 400).bytes();
-    let rh = whole.len() - 7408;
+    let raw = Raw::tsq(63, 400);
+    let (whole, rh) = (raw.bytes(), raw.run_header_at());
     for (mut b, sound) in [(whole.clone(), true), (unsound_index(&whole), false)] {
         // last_scan_number is the fourth u32 of the run header
         b[rh + 12..rh + 16].copy_from_slice(&u32::MAX.to_le_bytes());
@@ -66,8 +66,8 @@ fn a_scan_count_the_file_cannot_hold_keeps_only_the_scans_in_order() {
 /// error, so `convert` wrote an mzML without spectra and `channels` said «empty». A sound index under such a header gives its scans back (#6372).
 #[test]
 fn a_run_header_with_no_scan_has_no_finished_run() {
-    let whole = Raw::tsq(63, 20).bytes();
-    let rh = whole.len() - 7408;
+    let raw = Raw::tsq(63, 20);
+    let (whole, rh) = (raw.bytes(), raw.run_header_at());
     let no_scan = |mut b: Vec<u8>| {
         b[rh + 12..rh + 16].copy_from_slice(&0u32.to_le_bytes());
         b

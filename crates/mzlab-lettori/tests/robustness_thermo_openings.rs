@@ -50,7 +50,7 @@ fn a_file_cut_in_its_data_opens_up_to_the_last_whole_scan() {
     raw.layout = Layout::DataLast;
     let whole = raw.bytes();
     let all = open(&whole).unwrap();
-    let record = (raw.peaks * 9) as usize;
+    let record = raw.record_len();
     let data_start = whole.len() - 400 * record;
     for (num, den) in [(1usize, 4usize), (1, 2), (3, 4)] {
         let cut = whole.len() * num / den;
@@ -64,11 +64,13 @@ fn a_file_cut_in_its_data_opens_up_to_the_last_whole_scan() {
             continue;
         }
         let r = open(cut_bytes).unwrap_or_else(|e| panic!("cut at {num}/{den}: {e}"));
-        let expect = (cut - data_start) / record;
+        // a scan is whole when its peaks are: the flags and the segment records after them say nothing the reader shows
+        let after_peaks = record - 8 * raw.peaks as usize;
+        let expect = (cut - data_start + after_peaks) / record;
         assert_eq!(r.num_scans as usize, expect, "cut at {num}/{den}");
         assert_eq!(r.scan_index.len(), expect);
         assert!(
-            matches!(&r.warnings[..], [Warning::Truncated { scans_declared: 400, scans_readable, .. }] if *scans_readable as usize == expect),
+            matches!(&r.warnings[..], [Warning::Truncated { scans_declared: 400, scans_readable, .. }, Warning::HeaderChecksum { .. }] if *scans_readable as usize == expect),
             "{:?}",
             r.warnings
         );
@@ -76,17 +78,29 @@ fn a_file_cut_in_its_data_opens_up_to_the_last_whole_scan() {
             assert_eq!(peaks(cut_bytes, &r, n), peaks(&whole, &all, n), "scan {n}");
         }
     }
-    // cut one byte inside the last record: that scan is out, the others stay
-    let r = open(&whole[..whole.len() - 1]).unwrap();
+    // cut one byte inside the peaks of the last record: that scan is out, the others stay
+    let peaks_end = whole.len() - record + 8 * raw.peaks as usize;
+    let r = open(&whole[..peaks_end - 1]).unwrap();
     assert_eq!(r.num_scans, 399);
 }
 
-/// Cut anywhere in the first three quarters of a file whose data comes first, there is no run header or index left: a refusal that names the structure and the byte.
+/// A file whose data comes first, cut before its index: a refusal that names the structure and the byte. Cut inside the index, which follows the run
+/// header, it opens with the entries that are whole.
 #[test]
 fn a_file_cut_before_its_index_is_refused_with_the_place() {
     let whole = Raw::tsq(63, 400).bytes();
+    let all = open(&whole).unwrap();
+    // the index (72 bytes an entry) and the event count end the file
+    let index = whole.len() - 4 - 400 * 72;
     for k in 1..40 {
         let cut = whole.len() * k / 40;
+        if cut >= index + 72 {
+            let r = open(&whole[..cut]).unwrap_or_else(|e| panic!("cut {k}/40: {e}"));
+            assert_eq!(r.num_scans as usize, (cut - index) / 72, "cut {k}/40");
+            let last = r.num_scans;
+            assert_eq!(peaks(&whole, &r, last), peaks(&whole, &all, last));
+            continue;
+        }
         match open(&whole[..cut]) {
             Err(Error::Truncated {
                 stage,
@@ -108,11 +122,10 @@ fn an_index_cut_in_the_middle_keeps_the_entries_that_are_whole() {
     let mut raw = Raw::tsq(63, 400);
     raw.layout = Layout::DataFirst;
     let whole = raw.bytes();
-    // the run header is at the end: a file that loses only the end has no run header, so cut the index of a data-last file instead
     raw.layout = Layout::DataLast;
     let b = raw.bytes();
     assert!(whole.len() == b.len());
-    let record = (raw.peaks * 9) as usize;
+    let record = raw.record_len();
     let data_start = b.len() - 400 * record;
     let e = refused(&b[..data_start - 100]);
     assert!(
@@ -383,10 +396,10 @@ fn mutated_built_files_never_panic() {
     eprintln!("mutated built files: {done} through the module");
 }
 
-/// Where the RawFileInfo keeps the address of the run header (`b.len() - 7408` in the built file): the controller count is 16 bytes before it, the data
+/// Where the RawFileInfo keeps the address of the run header (`at`): the controller count is 16 bytes before it, the data
 /// address 20.
-fn run_header_slot(b: &[u8]) -> usize {
-    let rh = ((b.len() - 7408) as u32).to_le_bytes();
+fn run_header_slot(b: &[u8], at: usize) -> usize {
+    let rh = (at as u32).to_le_bytes();
     b[..4096]
         .windows(4)
         .position(|w| w == rh)
@@ -398,7 +411,7 @@ fn run_header_slot(b: &[u8]) -> usize {
 #[test]
 fn a_file_with_no_controller_has_no_finished_run() {
     let mut b = Raw::tsq(63, 20).bytes();
-    let at = run_header_slot(&b);
+    let at = run_header_slot(&b, Raw::tsq(63, 20).run_header_at());
     let len = b.len() as u32;
     b[at - 20..at - 16].copy_from_slice(&len.to_le_bytes());
     b[at - 16..at - 12].copy_from_slice(&0u32.to_le_bytes());

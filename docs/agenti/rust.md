@@ -24,7 +24,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 - `mzlab-chem` + `mzlab-chem-wasm`: 3D geometry from SMILES and reactivity (`reatt/1`), administrator mode only.
 - `mzlab-mol`: the `mol/1` structure record (SMILES/CXSMILES, molfile, deterministic JSON, core hash); in no `.wasm` (`mol.md`).
 - `mzlab-target`: target and suspect lists (RFC 4180 CSV). `mzlab-llm` + `-wasm`: the assistant's tool catalog and streams.
-- `mzlab-rawsynth`: the one writer of synthetic Thermo `.raw` files (invented numbers, valid head checksum) for tests and benches; a dev-dependency only, never in the product or a `.wasm` (#5895). Its `set` (example `write_set`) is about ten small files, one per layout; `tools/rawsynth_msconvert.py` compares them with msconvert where Docker runs (#5895 step 3).
+- `mzlab-rawsynth`: the one writer of synthetic Thermo `.raw` files (invented numbers, valid head checksum) for tests and benches; a dev-dependency only, never in the product or a `.wasm` (#5895). Its `set` (example `write_set`) is about ten small files, one per layout; `tools/raw_layout_check.py FILE.raw` walks the blocks of an instrument file or a synthetic one with the same rules (`tests/layout.rs`), `tools/rawsynth_msconvert.py` compares them with msconvert where Docker runs (#5895 step 3).
 - `mzlab-cli`: the native command line and the Flow runner (`flow.rs` registry, one `flow_*.rs` per step; `cli.md`, `cli-passi.md`, `rust-flow.md`, `rust-step.md`). Never in a WASM graph.
 - `mzlab-desktop`: the Tauri v2 app, the page behind `mzlab://` with a native engine (`rust-desktop.md`).
 

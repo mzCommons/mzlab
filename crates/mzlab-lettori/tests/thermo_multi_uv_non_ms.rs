@@ -461,6 +461,8 @@ fn v66_uv_only_controllers_match_head_non_ms_classification() {
     let r0 = RawFileReader::open(Cursor::new(&raw)).unwrap();
     let rh_addr = r0.controllers(&mut Cursor::new(&raw)).unwrap()[0].run_header_addr;
     let mut pat = [0u8; 24];
+    // the data address (none), then the only controller: device type (4 = UV), number, address
+    pat[8] = 4;
     pat[16..24].copy_from_slice(&rh_addr.to_le_bytes());
     let slot = raw.windows(24).position(|w| w == pat).unwrap();
     let uv_data_addr = rh_addr - 3 * 16;

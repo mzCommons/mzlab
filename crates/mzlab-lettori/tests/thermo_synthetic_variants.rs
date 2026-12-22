@@ -41,7 +41,7 @@ fn scans() -> Vec<(FtPacket, Event)> {
         first: CAL.freq(LOW),
         step: -0.2,
         bins: 1_000_000,
-        layout: 1,
+        layout: mzlab_rawsynth::LAYOUT,
         chunks: Vec::new(),
     };
     let shape = vec![10.0, 400.0, 1000.0, 400.0, 10.0];

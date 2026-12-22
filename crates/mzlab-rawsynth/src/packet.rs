@@ -16,7 +16,7 @@ pub struct Profile {
     pub first: f64,
     pub step: f64,
     pub bins: u32,
-    /// The layout word (1: one m/z correction per chunk).
+    /// The layout word ([`LAYOUT`]: one m/z correction per chunk).
     pub layout: u32,
     pub chunks: Vec<ProfileChunk>,
 }
@@ -29,6 +29,8 @@ pub struct Window {
     pub centroids: Vec<(f32, f32)>,
 }
 
+/// The layout word of an Orbitrap packet: every profile chunk has an m/z correction.
+pub const LAYOUT: u32 = 0x80;
 /// The layout bit of centroids with `f64` m/z.
 pub const WIDE_MZ: u32 = 0x1_0000;
 
@@ -83,15 +85,15 @@ impl FtPacket {
                 .map(|c| 3 + c.values.len() as u32)
                 .sum::<u32>()
         });
-        let layout =
-            self.profile.as_ref().map_or(0, |p| p.layout) | if self.wide() { WIDE_MZ } else { 0 };
-        let (res_words, noise_words) = if self.header_only {
-            (0, 0)
+        let layout = self.profile.as_ref().map_or(LAYOUT, |p| p.layout)
+            | if self.wide() { WIDE_MZ } else { 0 };
+        // an ion-trap packet has no labels, resolutions or noise
+        let trap = self.resolutions.is_empty() && self.noise.is_empty();
+        let (labels, res_words, noise_words) = if self.header_only || trap {
+            (0, 0, 0)
         } else {
-            (
-                1 + self.resolutions.len() as u32,
-                3 * self.noise.len() as u32,
-            )
+            let n = self.resolutions.len() as u32;
+            (n, 1 + n, 3 * self.noise.len() as u32)
         };
         let mut b = Vec::new();
         for x in [
@@ -99,12 +101,12 @@ impl FtPacket {
             prof_words,
             self.peak_words(),
             layout,
-            0,
+            labels,
             res_words,
             noise_words,
             0,
         ] {
-            put_u32(&mut b, x); // windows, profile, peak list, layout, descriptors, resolutions, noise, unused
+            put_u32(&mut b, x); // windows, profile, peak list, layout, labels, resolutions, noise, unused
         }
         put_f32(&mut b, self.low);
         put_f32(&mut b, self.high);
@@ -130,7 +132,14 @@ impl FtPacket {
         for w in &self.windows {
             put_cents(&mut b, &w.centroids);
         }
-        put_u32(&mut b, self.resolutions.len() as u32);
+        if trap {
+            return b;
+        }
+        // the label of a peak with no charge and no mark: its number
+        for i in 0..labels {
+            put_u32(&mut b, i);
+        }
+        put_u32(&mut b, labels);
         for &r in &self.resolutions {
             put_f32(&mut b, r);
         }
