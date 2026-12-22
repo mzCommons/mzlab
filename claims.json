@@ -484,26 +484,6 @@
     ],
     "seen": 1797937129
   },
-  "WATERS-6BYTE-EXPONENT": {
-    "branch": "claude/waters-6byte-exponent",
-    "checkout": "c999e4a16a654189b863bb112832fd73",
-    "created": 1797941791,
-    "expires": 1797956191,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/dat.rs",
-      "crates/mzlab-lettori/src/waters/dat_tests.rs",
-      "crates/mzlab-lettori/src/waters/mrm.rs",
-      "crates/mzlab-lettori/src/waters/scans.rs",
-      "crates/mzlab-lettori/src/waters/uv.rs",
-      "crates/mzlab-lettori/tests/waters_six_bytes.rs",
-      "docs/agenti/waters.md",
-      "tests/test_lettori_parita.py",
-      "tools/waters_sintetico.py"
-    ],
-    "seen": 1797941791
-  },
   "WIFF-SMRM-REAL-TIMES": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
