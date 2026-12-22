@@ -77,6 +77,21 @@ try:
             opn(); typ("rt 1.5", "Cursor to RT 1.5 min"); pg.keyboard.press("Enter"); wait_for_js(pg, "E.panels.some(q => q.type === 'chrom' && Math.abs(q.cur - 1.5) < 0.2)")
             opn(); typ("1.5 min", "Cursor to RT 1.5 min"); pg.keyboard.press("Escape")
         step("«m/z 305.2» extracts its XIC, «rt 1.5» and «1.5 min» move the chromatogram cursor", jumps)
+        first = lambda: pg.inner_text("#pal-l li[role=option]")
+        def words_before_numbers():
+            for q, want in (("xic 364", "Extract the ion m/z 364"), ("xic 317.1642", "Extract the ion m/z 317.1642")):
+                opn(); typ(q, want); assert want in first(), (q, txt()); pg.keyboard.press("Escape")
+            opn(); typ("M+H 363", "neutral mass 363"); assert "364" in first() and "[M+H]" in first(), txt(); pg.keyboard.press("Escape")
+        step("«xic 364» extracts that ion and «M+H 363» gives the ion of that neutral mass, as the first row", words_before_numbers)
+        def plain_words():
+            for q, want in (("help", "Help and about"), ("save", "Save figure or data"), ("compare", "Compare files")):
+                opn(); typ(q, want); assert want in first(), (q, txt()); assert not pg.locator("#pal-l li[role=option]").first.get_attribute("aria-disabled") == "true"; pg.keyboard.press("Escape")
+            opn(); typ("save", "Study report"); assert "Save panel layout" in txt(); typ("save", "Save figure"); pg.keyboard.press("Enter")
+            pg.wait_for_selector("#ctx:not([hidden])"); assert "PNG" in pg.inner_text("#ctx") and "CSV" in pg.inner_text("#ctx"), pg.inner_text("#ctx"); pg.keyboard.press("Escape")
+            pg.evaluate("soloFile(E.files[0])"); wait_for_js(pg, "tabFiles().filter(f => f.vis).length === 1")
+            opn(); typ("compare", "Compare files"); pg.keyboard.press("Enter"); wait_for_js(pg, "tabFiles().filter(f => f.vis).length === 2")
+            opn(); typ("help", "Help and about"); pg.keyboard.press("Enter"); pg.wait_for_selector("#helppop:not([hidden])"); pg.keyboard.press("Escape")
+        step("«help», «save» and «compare» give their command first, and Enter runs it", plain_words)
         def xic_formula():
             opn(); typ("C6H12O6", "Extract ions of C6H12O6"); pg.locator("#pal-l li[role=option]", has_text="Extract ions of").first.click()
             wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.length >= 2)")

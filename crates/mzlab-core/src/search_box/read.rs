@@ -1,5 +1,5 @@
-//! How the search box reads a text (`search/1`): a feature ID («feature 12», «#12»), a jump («m/z 305.1», «rt 4.2», «4.2 min»), a number, a
-//! formula (with an adduct written after it or not) or a word. Hand-written readers instead of a regex crate: the `.wasm` of the engine stays small.
+//! How the search box reads a text (`search/1`): a feature ID («feature 12», «#12»), a jump («m/z 305.1», «xic 305.1», «rt 4.2», «4.2 min»), a
+//! neutral mass with an adduct («M+H 304.1»), a number, a formula (with an adduct written after it or not) or a word. Hand-written readers instead of a regex crate: the `.wasm` of the engine stays small.
 
 /// What the text is read as.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -71,10 +71,22 @@ fn whole_number(s: &str) -> Option<f64> {
     number_at(s).filter(|(_, r)| r.is_empty()).map(|(v, _)| v)
 }
 
-/// «m/z 305.1», «mz 305,1» -> m/z; «rt 4.2», «t 4.2», «4.2 min» -> RT; `None` for anything else.
+/// The words typed before an m/z to ask for its chromatogram; the longer one first.
+const XIC_WORDS: [&str; 4] = ["xic", "eic", "extract ion", "extract"];
+
+/// The text after «m/z» or «mz».
+fn after_mz(s: &str) -> Option<&str> {
+    strip_ci(s, "m/z").or_else(|| strip_ci(s, "mz"))
+}
+
+/// «m/z 305.1», «mz 305,1», «xic 305.1», «xic m/z 305.1» -> m/z; «rt 4.2», «t 4.2», «4.2 min» -> RT; `None` for anything else.
 pub fn jump(q: &str) -> Option<Jump> {
     let s = q.trim();
-    if let Some(r) = strip_ci(s, "m/z").or_else(|| strip_ci(s, "mz")) {
+    let asked = XIC_WORDS.iter().find_map(|w| strip_ci(s, w)).map(sep);
+    if let Some(r) = asked
+        .map(|r| after_mz(r).unwrap_or(r))
+        .or_else(|| after_mz(s))
+    {
         return whole_number(sep(r)).map(|mz| Jump {
             mz: Some(mz),
             rt: None,
@@ -191,7 +203,7 @@ pub fn classify(q: &str) -> Kind {
     let s = q.trim();
     if s.is_empty() {
         Kind::Empty
-    } else if jump(s).is_some() {
+    } else if jump(s).is_some() || adduct_mass(s).is_some() {
         Kind::Jump
     } else if number(s).is_some() {
         Kind::Number
@@ -262,4 +274,12 @@ pub fn split_adduct(text: &str) -> Option<(String, &'static str)> {
         return Some((words[..words.len() - 1].join(" "), a));
     }
     adduct_word(words[0]).map(|a| (words[1..].join(" "), a))
+}
+
+/// A neutral mass with an adduct before or after it («M+H 363.07», «363.07 [M+Na]+»): the mass and the adduct as the catalogue writes it.
+pub fn adduct_mass(q: &str) -> Option<(f64, &'static str)> {
+    let (mass, adduct) = split_adduct(q)?;
+    whole_number(&mass)
+        .filter(|m| *m > 0.0)
+        .map(|m| (m, adduct))
 }

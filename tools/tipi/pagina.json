@@ -68,6 +68,7 @@
     "../../mzlab/web/nb-pendiente.js",
     "../../mzlab/web/combobox.js",
     "../../mzlab/web/search-actions.js",
+    "../../mzlab/web/search-commands.js",
     "../../mzlab/web/iso-form.js",
     "../../mzlab/web/iso-overlay.js",
     "../../mzlab/web/profile-view.js",
