@@ -383,6 +383,21 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         scan_index.truncate(whole);
     }
     let num_scans = scan_index.len() as u32;
+    // a scan whose index entry was overwritten (zero bytes, a time that falls back) keeps its row and reads no points: it is counted, never believed
+    let misplaced = robust::misplaced(&scan_index);
+    if !misplaced.is_empty() {
+        warnings.push(Warning::Skipped {
+            stage: "ScanData",
+            offset: run_header.scan_index_addr,
+            detail: format!(
+                "{} of {num_scans} scans have an index entry that is blank or out of time order: left without data",
+                misplaced.len()
+            ),
+        });
+        damaged.extend(misplaced);
+        damaged.sort_unstable();
+        damaged.dedup();
+    }
 
     // 8. Scan event trailer. Without it the scans keep their index (time, size) and lose level, polarity and filter.
     // the first LCQ files (50) share the container of 57 but write their scan events in a layout of their own
