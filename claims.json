@@ -83,36 +83,6 @@
     ],
     "seen": 1797977789
   },
-  "MANUAL-STEPS-CHECK-3": {
-    "branch": "claude/manual-steps-3",
-    "checkout": "c38bb64cb3f3490aa9f295d6fd9f1602",
-    "created": 1797976165,
-    "expires": 1797990565,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/img/draw-check.png",
-      "docs/manual/img/draw-cip.png",
-      "docs/manual/img/draw-cut.png",
-      "docs/manual/img/draw-evidence.png",
-      "docs/manual/img/draw-mech.png",
-      "docs/manual/img/draw-reactivity.png",
-      "docs/manual/img/draw-search.png",
-      "docs/manual/img/draw.png",
-      "docs/manual/start/workspace.md",
-      "docs/manual/tools/draw-check.md",
-      "docs/manual/tools/draw-pieces.md",
-      "docs/manual/tools/draw-reactivity.md",
-      "docs/manual/tools/draw-search.md",
-      "docs/manual/tools/draw.md",
-      "docs/users/flow-button.md",
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_mappa_pda_raw.py",
-      "tools/manual_shots.py",
-      "tools/manual_shots_draw.py"
-    ],
-    "seen": 1797976165
-  },
   "NIGHT-STABLE-PORTS": {
     "branch": "claude/night-ports-6341",
     "checkout": "0b52e51d1d93428eb90ed47673a899f1",
