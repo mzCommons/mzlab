@@ -151,7 +151,7 @@ fn figure_member(fig: Option<&str>, body: &str) -> std::result::Result<String, O
     };
     let svg = mzlab_core::rawprofile_fig::figure_text(&format!("{{{body}}}"))
         .map_err(|e| Outcome::fail_error(&e))?;
-    std::fs::write(path, &svg).map_err(|e| {
+    crate::emit::write_whole(std::path::Path::new(path), svg.as_bytes()).map_err(|e| {
         Outcome::fail_error(
             &Error::new("err.cli.out")
                 .with("path", path)

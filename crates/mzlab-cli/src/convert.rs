@@ -198,12 +198,6 @@ pub(crate) fn workers_for(auto_mb: f64, given: Option<usize>) -> (usize, Option<
     )
 }
 
-/// `to` made from `from` without a second copy of the bytes when the folder allows it.
-fn place(from: &Path, to: &Path) -> std::io::Result<()> {
-    let _ = std::fs::remove_file(to);
-    std::fs::hard_link(from, to).or_else(|_| std::fs::copy(from, to).map(|_| ()))
-}
-
 /// The `--report` item of an entry (its file-name root in the work folder is `root`) after its job `ended` in `run`, with the mzML placed in `out`.
 fn item(
     root: &str,
@@ -234,8 +228,8 @@ fn item(
     let made_file = work.join(convert_file("conv", root));
     // the SHA-256 the writer took while it wrote the file; a file taken from the cache is hashed
     let known = known_sha(&made_file);
-    let made = place(&made_file, &to)
-        .map_err(|err| err.to_string())
+    let made = crate::emit::publish(&made_file, &to)
+        .map_err(|err| crate::emit::output_error(&to, err).to_string())
         .and_then(|_| digest_known(&to, known).map_err(|err| err.to_string()));
     match made {
         Ok((_, sha256)) => {
@@ -364,13 +358,8 @@ fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Optio
 
 /// The work folder `work` (inside `out`), or the usage failure that says `out` cannot be written.
 fn make_work(work: &Path, out: &Path) -> Result<(), Outcome> {
-    std::fs::create_dir_all(work).map_err(|e| {
-        fail(
-            2,
-            &format!("{}: {e}", out.display()),
-            "--out must be a folder that can be written",
-        )
-    })
+    std::fs::create_dir_all(work)
+        .map_err(|e| Outcome::fail_error(&crate::emit::output_error(out, e)))
 }
 
 /// `mzlab-cli file convert ARGS...` (the arguments after `convert`).

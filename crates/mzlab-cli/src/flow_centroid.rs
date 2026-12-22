@@ -103,21 +103,24 @@ pub(crate) fn job_with(
     let src = read.path;
     let mut pace = Pace::new(step);
     let out = crate::flow_out::lock::part_of(&target);
-    let written = File::create(&out).map_err(io).and_then(|f| {
-        let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
-        let used = mzml_to_centroids_with(
-            || {
-                let f = File::open(&src).map_err(io)?;
-                Ok(BufReader::new(Stopping::new(f, stop.clone())))
-            },
-            &mut w,
-            &name,
-            over,
-            &mut |d, t| pace.at(d, t),
-        )?;
-        w.flush().map_err(io)?;
-        Ok(used)
-    });
+    let written = File::create(&out)
+        .map_err(|e| crate::emit::output_error(&target, e))
+        .and_then(|f| {
+            let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
+            let used = mzml_to_centroids_with(
+                || {
+                    let f = File::open(&src).map_err(io)?;
+                    Ok(BufReader::new(Stopping::new(f, stop.clone())))
+                },
+                &mut w,
+                &name,
+                over,
+                &mut |d, t| pace.at(d, t),
+            )?;
+            w.flush()
+                .map_err(|e| crate::emit::output_error(&target, e))?;
+            Ok(used)
+        });
     let written = written.and_then(|used| {
         if used.is_none() {
             std::fs::copy(&src, &out).map_err(io)?;

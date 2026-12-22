@@ -15,15 +15,49 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     if target.exists() && !target.is_file() {
         return std::fs::write(&target, bytes);
     }
-    let name = target
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let part = target.with_file_name(format!(".{name}.{}.part", crate::flow_out::lock::pid()));
-    let done = std::fs::write(&part, bytes).and_then(|_| std::fs::rename(&part, &target));
+    staged(&target, |f| std::io::Write::write_all(f, bytes))
+}
+
+/// Write beside the destination. Only the creator of a part may remove it.
+fn staged(
+    path: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let part = crate::flow_out::lock::part_of(path);
+    let mut file = std::fs::File::create_new(&part)?;
+    let done = write(&mut file).and_then(|_| file.sync_all());
+    drop(file);
+    let done = done.and_then(|_| std::fs::rename(&part, path));
     if done.is_err() {
-        let _ = std::fs::remove_file(&part);
+        let _ = std::fs::remove_file(part);
     }
     done
+}
+
+/// Keep the fast hard-link path. An existing destination or a different
+/// filesystem requires a staged copy, never a truncate of the old output.
+pub(crate) fn publish(from: &Path, to: &Path) -> std::io::Result<()> {
+    if std::fs::hard_link(from, to).is_ok() {
+        return Ok(());
+    }
+    let mut src = std::fs::File::open(from)?;
+    let expected = src.metadata()?.len();
+    staged(to, |file| {
+        if std::io::copy(&mut src, file)? != expected {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        Ok(())
+    })
+}
+
+pub(crate) fn output_error(path: &Path, detail: std::io::Error) -> Error {
+    Error::new("err.cli.out")
+        .with("path", path.display())
+        .with("detail", detail)
+}
+
+pub(crate) fn save(path: &Path, bytes: &[u8]) -> mzlab_core::error::Result<()> {
+    write_whole(path, bytes).map_err(|e| output_error(path, e))
 }
 
 /// The text of a path, or of the standard input for `-`; the error names the path (`<path>: <cause>`).
@@ -41,16 +75,9 @@ pub(crate) fn emit(t: impl Into<Vec<u8>>, out: &Option<PathBuf>) -> Outcome {
     let t: Vec<u8> = t.into();
     match out {
         None => Outcome::ok(t),
-        Some(p) => write_whole(p, &t).map_or_else(
-            |e| {
-                Outcome::fail_error(
-                    &Error::new("err.cli.out")
-                        .with("path", p.display())
-                        .with("detail", e),
-                )
-            },
-            |_| Outcome::ok(Vec::new()),
-        ),
+        Some(p) => {
+            save(p, &t).map_or_else(|e| Outcome::fail_error(&e), |_| Outcome::ok(Vec::new()))
+        }
     }
 }
 

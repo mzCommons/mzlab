@@ -101,24 +101,30 @@ pub(crate) fn write_reader(
     let note = Decided(choice.text(), conv.delay.map(|a| a.json()));
     // The file keeps its profile points: the index of the next step picks the peaks, and the run says so.
     let profile = first.is_some_and(|(p, l)| p && choice.keeps(p, l));
-    let written = File::create(out).map_err(io).and_then(|f| {
-        let sink = BufWriter::new(HashWrite::new(Stopping::new(f, stop.clone())));
-        let (mut w, flagged) =
-            conv.write_counted(&mut *reader, sample, sink, &mut |d, t| pace.at(d, t))?;
-        w.flush().map_err(io)?;
-        let (_, bytes, sha256) = w.into_inner().map_err(|e| io(e.into_error()))?.finish();
-        // the file is read again by the validator: a conversion its own `validate` would call INVALID fails here (a `.wasm` build of the CLI, the
-        // workflow study's harness, has no validator: the site checks through its `valida` module)
-        #[cfg(not(target_family = "wasm"))]
-        mzlab_core::mzml_validate::check_written(std::io::BufReader::new(
-            File::open(out).map_err(io)?,
-        ))?;
-        Ok((bytes, sha256, flagged))
-    });
+    let written = File::create(out)
+        .map_err(|e| crate::emit::output_error(target, e))
+        .and_then(|f| {
+            let sink = BufWriter::new(HashWrite::new(Stopping::new(f, stop.clone())));
+            let (mut w, flagged) =
+                conv.write_counted(&mut *reader, sample, sink, &mut |d, t| pace.at(d, t))?;
+            w.flush()
+                .map_err(|e| crate::emit::output_error(target, e))?;
+            let (_, bytes, sha256) = w
+                .into_inner()
+                .map_err(|e| crate::emit::output_error(target, e.into_error()))?
+                .finish();
+            // the file is read again by the validator: a conversion its own `validate` would call INVALID fails here (a `.wasm` build of the CLI, the
+            // workflow study's harness, has no validator: the site checks through its `valida` module)
+            #[cfg(not(target_family = "wasm"))]
+            mzlab_core::mzml_validate::check_written(std::io::BufReader::new(
+                File::open(out).map_err(io)?,
+            ))?;
+            Ok((bytes, sha256, flagged))
+        });
     match written {
         // asked again once the scans are decoded: a Thermo scan that does not decode is counted only then (`warn.raw.damaged`)
         Ok((bytes, sha256, flagged)) => {
-            std::fs::rename(out, target).map_err(io)?;
+            crate::flow_out::lock::finish_part(out, target, Ok(()))?;
             let after = reader.losses(sample)?;
             match after.report(path) {
                 Some(t) if after != lost => crate::said::say(&t),

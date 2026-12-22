@@ -142,7 +142,8 @@ fn check_pins(
             .cloned()
             .collect();
         sources.set_pins(&known);
-        std::fs::write(&o.sources, sources.to_text()).map_err(|e| NormError::io(&o.sources, &e))?;
+        crate::emit::write_whole(&o.sources, sources.to_text().as_bytes())
+            .map_err(|e| NormError::io(&o.sources, &e))?;
     }
     Ok(seen
         .into_iter()

@@ -48,5 +48,5 @@ pub(crate) fn record(entries: &[Entry], items: &[Item], work: &Path) {
     rows.sort();
     let text: String = rows.iter().map(|(f, k)| format!("{f}\t{k}\n")).collect();
     // a table that cannot be written only means the next run asks for `--fresh`
-    let _ = std::fs::write(work.join(TABLE), text);
+    let _ = crate::emit::write_whole(&work.join(TABLE), text.as_bytes());
 }

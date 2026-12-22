@@ -48,7 +48,7 @@ pub(crate) fn table_by_sha(r: &FileRunner, sha: &str) -> Option<PathBuf> {
 }
 
 /// The file `kind` of the table under the view `spec` (empty: the whole table), written to `out` in pieces as the writer emits them; answers its size
-/// and SHA-256. A failed write stops the output and is `err.flow.io`.
+/// and SHA-256. A failed write stops the output and is `err.cli.out`.
 pub(crate) fn export_file(
     table: &[u8],
     samples: &[u8],
@@ -61,7 +61,9 @@ pub(crate) fn export_file(
     let samples = crate::flow_table::samples_text(samples)?;
     let sha = sha256_hex(table);
     let pol = polarity_of(table, files)?;
-    let mut f = std::io::BufWriter::new(std::fs::File::create(out).map_err(crate::flow::io)?);
+    let mut f = std::io::BufWriter::new(
+        std::fs::File::create(out).map_err(|e| crate::emit::output_error(out, e))?,
+    );
     let mut h = Hashing::new(Discard);
     let (mut failed, mut pos) = (None, 0u64);
     table_file_to(
@@ -82,9 +84,9 @@ pub(crate) fn export_file(
         },
     )?;
     if let Some(e) = failed {
-        return Err(crate::flow::io(e));
+        return Err(crate::emit::output_error(out, e));
     }
-    f.flush().map_err(crate::flow::io)?;
+    f.flush().map_err(|e| crate::emit::output_error(out, e))?;
     let (_, bytes, sha) = h.finish();
     Ok((bytes, sha))
 }

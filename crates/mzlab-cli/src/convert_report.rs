@@ -394,6 +394,17 @@ fn note_lines(items: &[Item]) -> String {
     lines.concat()
 }
 
+fn output_cause(item: &Item) -> Option<&str> {
+    let Item::Failed { cause, .. } = item else {
+        return None;
+    };
+    matches!(
+        cause.split_whitespace().next(),
+        Some("err.cli.out" | "err.file.mzmlWrite")
+    )
+    .then_some(cause.as_str())
+}
+
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     let skipped = items
@@ -437,6 +448,11 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         let causes: String = items
             .iter()
             .filter_map(|i| match i {
+                Item::Failed { cause, .. } if output_cause(i).is_some() => Some(format!(
+                    "error: {}: {}\n",
+                    out.display(),
+                    crate::error_text::human(cause)
+                )),
                 Item::Failed { input, cause, .. } => Some(format!(
                     "error: {input}: {}\n",
                     crate::error_text::human(cause)
@@ -460,6 +476,19 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         );
         failure(&[failed, items.len(), converted, skipped], message, hint)
     });
+    // Preserve the per-input report for mixed batches, but classify an
+    // unwritable destination separately from a data error.
+    let (code, error) = match items.iter().find_map(output_cause) {
+        Some(cause) => {
+            let failure = Outcome::fail_error(
+                &mzlab_core::Error::new("err.cli.out")
+                    .with("path", out.display())
+                    .with("detail", crate::error_text::human(cause)),
+            );
+            (failure.code, failure.error)
+        }
+        None => (code, error),
+    };
     Outcome {
         code,
         stdout: if json {
@@ -494,13 +523,10 @@ pub(crate) fn failure(n: &[usize; 4], message: String, hint: &str) -> Box<crate:
     })
 }
 
-/// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 2) when the file cannot be written.
+/// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 6) when the file cannot be written.
 pub(crate) fn write_report(path: Option<&Path>, items: &[Item], out: &Path) -> Option<Outcome> {
     let path = path?;
-    let e = std::fs::write(path, report(items, out, false)).err()?;
-    Some(fail(
-        2,
-        &format!("{}: {e}", path.display()),
-        "--report must be a file that can be written",
-    ))
+    crate::emit::save(path, report(items, out, false).as_bytes())
+        .err()
+        .map(|e| Outcome::fail_error(&e))
 }

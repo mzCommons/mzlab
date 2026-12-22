@@ -77,7 +77,7 @@ fn stale_json(o: &mut Out, prev: Option<&Value>, id: &str, why: &str) {
 }
 
 fn write_file(p: &PathBuf, t: &str) -> Result<(), NormError> {
-    std::fs::write(p, t).map_err(|e| NormError::io(p, &e))
+    crate::emit::write_whole(p, t.as_bytes()).map_err(|e| NormError::io(p, &e))
 }
 
 /// `provenance.json`: this run's lists, the stale ones from their previous object, the untouched ones as they were.

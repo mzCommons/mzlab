@@ -211,7 +211,7 @@ pub fn summed(docs: &[(String, String)]) -> Result<String, Error> {
 pub fn emit(t: String, out: &Option<PathBuf>) -> Outcome {
     let (stdout, stderr) = match out {
         None => (t.into_bytes(), String::new()),
-        Some(p) => match std::fs::write(p, t) {
+        Some(p) => match crate::emit::write_whole(p, t.as_bytes()) {
             Ok(()) => (vec![], String::new()),
             Err(e) => {
                 return Outcome::fail_error(
