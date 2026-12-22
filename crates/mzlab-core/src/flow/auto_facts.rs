@@ -17,7 +17,39 @@ pub fn facts_of_info(
         .get("files")
         .and_then(|f| f.arr().first())
         .and_then(|f| f.get("samples"));
+    let count = samples.map_or(1, |s| s.arr().len() as u32);
     let sample = samples.and_then(|s| s.arr().first());
+    Ok(facts_of_sample((name, kind, bytes, count), sample))
+}
+
+/// The facts of every sample the document describes in full (`file info --sample LIST`), each under the name a plan gives it, `NAME@ID`.
+pub fn facts_of_samples(name: &str, bytes: Option<u64>, info_json: &[u8]) -> Result<Vec<Facts>> {
+    let doc = json::parse(info_json)?;
+    let samples = doc
+        .get("files")
+        .and_then(|f| f.arr().first())
+        .and_then(|f| f.get("samples"))
+        .map_or(&[][..], |s| s.arr());
+    let read = samples.iter().filter(|s| s.get("items").is_some());
+    Ok(read
+        .map(|s| {
+            let id = s.get("id").and_then(Value::f64).unwrap_or(0.0) as u32;
+            let label = format!("{name}@{id}");
+            let sample = s.get("name").and_then(Value::str).unwrap_or("").to_string();
+            let of = (label.as_str(), "raw", bytes, samples.len() as u32);
+            Facts {
+                sample,
+                ..facts_of_sample(of, Some(s))
+            }
+        })
+        .collect())
+}
+
+/// The facts of one sample of a `file info` document: `of` is the name, the kind and the bytes of its file and how many samples that holds.
+fn facts_of_sample(
+    (name, kind, bytes, count): (&str, &str, Option<u64>, u32),
+    sample: Option<&Value>,
+) -> Facts {
     let items = sample
         .and_then(|s| s.get("items"))
         .and_then(|i| i.get("items"))
@@ -48,7 +80,7 @@ pub fn facts_of_info(
     }
     crate::sortc::any_by(&mut polarity, |a, b| a.cmp(b));
     let hr = matches!(info.and_then(|i| i.get("hr")), Some(Value::Bool(true)));
-    Ok(Facts {
+    Facts {
         name: name.into(),
         sha256: text("sha256"),
         bytes,
@@ -59,6 +91,7 @@ pub fn facts_of_info(
         lc: text("instrument"),
         // a DIA file is recognised from windows that cycle, so a DIA file here has them
         windows_ok: text("mode") == "dia",
-        samples: samples.map_or(1, |s| s.arr().len() as u32),
-    })
+        samples: count,
+        sample: String::new(),
+    }
 }

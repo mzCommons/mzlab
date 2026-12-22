@@ -17,6 +17,8 @@ mod archive_cmd {
 mod flow_auto;
 #[path = "../flow_batch.rs"]
 mod flow_batch;
+#[path = "../flow_facts.rs"]
+mod flow_facts;
 #[path = "../recipe_cmd.rs"]
 mod recipe_cmd;
 use crate::Outcome;
@@ -55,8 +57,8 @@ fn report(args: Vec<String>) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow run", "mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan", |a| crate::flow_run::run(a, None)),
-    Entry::new("flow auto", "mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan", flow_auto::run).schema("flowauto/1").exits(&[0, 1, 2, 3, 4, 6]),
-    Entry::new("flow batch", "mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans", flow_batch::run).schema("flowbatch/1").exits(&[0, 1, 2, 3, 4, 6]),
+    Entry::new("flow auto", "mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan", flow_auto::run).schema("flowauto/1").exits(&[0, 1, 2, 3, 4, 6]),
+    Entry::new("flow batch", "mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans", flow_batch::run).schema("flowbatch/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow check", "mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity", crate::flow_json::check).schema("flowcheck/1"),
     Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps", crate::steps_cmd::run),
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   feature tables of a run", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),

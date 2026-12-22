@@ -18,6 +18,7 @@ pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         lc: "inst".into(),
         windows_ok: false,
         samples: 1,
+        sample: String::new(),
     }
 }
 

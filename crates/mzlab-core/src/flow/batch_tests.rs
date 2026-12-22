@@ -32,6 +32,7 @@ fn file(name: &str, acquisition: &str) -> Facts {
         lc: "inst".into(),
         windows_ok: false,
         samples: 1,
+        sample: String::new(),
     }
 }
 

@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use super::{apply_sets, auto_plan, auto_tp, Plan};
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
+use crate::readers::label::{labels, Member};
 use crate::samples;
 use crate::step::Step;
 
@@ -32,8 +33,10 @@ pub struct Facts {
     pub lc: String,
     /// The DIA isolation windows are known and do not overlap in a broken way.
     pub windows_ok: bool,
-    /// How many samples the container holds (a `.wiff` can hold several; only the first is planned).
+    /// How many samples the container holds. Above 1 with an empty `sample`, only the first is planned and the group says so.
     pub samples: u32,
+    /// The name of the sample these facts are of, when `name` is `FILE@ID` (one sample of a container with several); else empty.
+    pub sample: String,
 }
 
 /// A library file given to the compiler.
@@ -233,22 +236,66 @@ fn pick<'a>(
     Ok((def, why, false))
 }
 
-/// Roles from the file names, never from the position: a name with no role word is a sample, marked doubtful.
+/// The dataset and the sample id of a plan input: `FILE@ID`, else the name alone.
+fn split(name: &str) -> (&str, u32) {
+    name.rsplit_once('@')
+        .and_then(|(n, id)| Some((n, id.parse().ok()?)))
+        .unwrap_or((name, 0))
+}
+
+/// The order of the files of a plan: by dataset, then by sample id as a number, so `@10` follows `@9`.
+fn in_order(files: &mut Vec<&Facts>) {
+    crate::sortc::any_by(files, |a, b| {
+        let key = |f: &Facts| (split(&f.name).0.to_string(), split(&f.name).1);
+        (key(a), &a.name, &a.sha256).cmp(&(key(b), &b.name, &b.sha256))
+    });
+}
+
+/// One sample of a container with several.
+fn is_sample(f: &Facts) -> bool {
+    f.samples > 1 && split(&f.name).1 > 0
+}
+
+/// The name each file has in the tables of the run: the label of its sample (`readers::label`, as `flow run` names the columns), else its own name.
+fn columns(files: &[&Facts]) -> Vec<String> {
+    let members: Vec<Member> = files
+        .iter()
+        .filter(|f| is_sample(f))
+        .map(|f| Member {
+            file: split(&f.name).0,
+            id: split(&f.name).1,
+            sample: &f.sample,
+        })
+        .collect();
+    let mut made = labels(&members).into_iter().map(|(l, _)| l);
+    let mut name = |f: &&Facts| {
+        let label = if is_sample(f) { made.next() } else { None };
+        label.unwrap_or_else(|| f.name.clone())
+    };
+    files.iter().map(&mut name).collect()
+}
+
+/// Roles from the file names (of a container, the names of its samples), never from the position: a name with no role word is a sample, marked doubtful. The samples of
+/// one container share its SHA-256, which tells none of them, so `samples/1` finds them by name alone.
 pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
     let named: Vec<(String, String, String)> = files
         .iter()
-        .map(|f| (f.name.clone(), f.sha256.clone(), String::new()))
+        .zip(columns(files))
+        .map(|(f, column)| {
+            let sha = if is_sample(f) { "" } else { &f.sha256 };
+            (column, sha.to_string(), String::new())
+        })
         .collect();
     let mut list = Vec::new();
     let mut roles = Vec::new();
-    for p in samples::propose_explained(&named) {
+    for (f, p) in files.iter().zip(samples::propose_explained(&named)) {
         let decided = p
             .positions
             .iter()
             .any(|x| matches!(x.field, "kind" | "blank_kind" | "time" | "concentration"));
         let role = p.sample.role().to_string();
         roles.push(Role {
-            file: p.sample.file.clone(),
+            file: f.name.clone(),
             doubtful: role == "sample" && !decided,
             role,
         });
@@ -281,9 +328,14 @@ fn fold_blanks(keyed: &mut BTreeMap<String, Vec<&Facts>>) {
         {
             let at = keyed.entry(host.clone()).or_default();
             at.extend(files);
-            crate::sortc::any_by(at, |a, b| (&a.name, &a.sha256).cmp(&(&b.name, &b.sha256)));
+            in_order(at);
         }
     }
+}
+
+/// Two names of one file: the same bytes and, in a container, the same sample.
+fn same_bytes(a: &Facts, b: &Facts) -> bool {
+    !a.sha256.is_empty() && a.sha256 == b.sha256 && split(&a.name).1 == split(&b.name).1
 }
 
 /// The file that stands for its group (mode, resolution, polarity): a folded blank (mode `full`) never decides it, the first file that is not a full scan does.
@@ -348,16 +400,11 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     }
     check_library_names(&opts.libraries)?;
     let mut sorted: Vec<&Facts> = files.iter().collect();
-    crate::sortc::any_by(&mut sorted, |a, b| {
-        (&a.name, &a.sha256).cmp(&(&b.name, &b.sha256))
-    });
+    in_order(&mut sorted);
     let (mut skipped, mut keyed) = (Vec::new(), BTreeMap::<String, Vec<&Facts>>::new());
     let mut seen: Vec<&Facts> = Vec::new();
     for f in sorted {
-        if let Some(o) = seen
-            .iter()
-            .find(|o| o.name == f.name || (!f.sha256.is_empty() && o.sha256 == f.sha256))
-        {
+        if let Some(o) = seen.iter().find(|o| o.name == f.name || same_bytes(o, f)) {
             let reason = if o.name == f.name {
                 "duplicate_name"
             } else {

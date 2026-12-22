@@ -1,0 +1,140 @@
+//! `flow auto` and `flow batch` on a container with several samples (the invented two-sample MRM `.wiff` of `flow_mrm_vendor_tests.rs`): each sample is an input
+//! and a column, the table is the one of the converted files, `--sample` chooses, an empty or broken sample is left out alone and said.
+
+use std::path::{Path, PathBuf};
+
+use mzlab_core::flow::auto::{compile, Auto, Facts, Options};
+
+use super::read_all;
+use crate::flow_mrm::vendor_tests::{made, to_mzml, TOOLS, VENDOR};
+
+fn args(list: &[&str], d: &Path) -> Vec<String> {
+    let of = |a: &&str| {
+        if a.contains('.') || *a == "out" || *a == "out2" {
+            d.join(a).to_string_lossy().into_owned()
+        } else {
+            a.to_string()
+        }
+    };
+    list.iter().map(of).collect()
+}
+
+fn planned(facts: &[Facts]) -> Auto {
+    compile(facts, &Options::default(), &crate::flow::steps()).unwrap()
+}
+
+/// One sample `id` of a container `run.wiff` of `count`, or a file of its own.
+fn sample(name: &str, sample: &str, count: u32) -> Facts {
+    Facts {
+        name: name.into(),
+        sha256: "ab".repeat(32),
+        kind: "raw".into(),
+        acquisition: "mrm".into(),
+        resolution: "lr".into(),
+        samples: count,
+        sample: sample.into(),
+        ..Facts::default()
+    }
+}
+
+#[test]
+fn a_batch_of_one_container_is_the_batch_of_its_converted_files() {
+    let Some(d) = made("batch_wiff", &["-c", VENDOR, TOOLS]) else {
+        return;
+    };
+    to_mzml(&d, 1);
+    to_mzml(&d, 2);
+    let batch = |list: &[&str]| super::super::flow_batch::run(args(list, &d));
+    let v = batch(&["v.wiff", "--out", "out"]);
+    assert_eq!(v.code, 0, "{}", v.stderr);
+    assert_eq!(batch(&["s1.mzML", "s2.mzML", "--out", "out2"]).code, 0);
+    let table = |out: &str| {
+        let t = std::fs::read(d.join(out).join("g1/run/mrm.mzfeat")).unwrap();
+        mzlab_feat::store::read_table(&t).unwrap().0
+    };
+    let (a, b) = (table("out"), table("out2"));
+    assert_eq!((a.mz.len(), a.area.len()), (2, 4));
+    assert_eq!(
+        (&a.mz, &a.q3, &a.area, &a.state),
+        (&b.mz, &b.q3, &b.area, &b.state)
+    );
+    let one = batch(&["v.wiff", "--sample", "2", "--dry-run", "--json"]);
+    let text = String::from_utf8(one.stdout).unwrap();
+    assert!(
+        text.contains("v.wiff@2") && !text.contains("v.wiff@1"),
+        "{text}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_wrong_choice_of_samples_stops_the_command() {
+    let Some(d) = made("facts_wiff", &["-c", VENDOR, TOOLS]) else {
+        return;
+    };
+    to_mzml(&d, 1);
+    let code = |files: &[&str], ids: &[u32]| {
+        let files: Vec<PathBuf> = files.iter().map(|f| d.join(f)).collect();
+        read_all(&files, Some(ids)).err().map(|o| o.code)
+    };
+    assert_eq!(code(&["v.wiff"], &[9]), Some(crate::exit::SELECTOR));
+    assert_eq!(code(&["s1.mzML"], &[1]), Some(crate::exit::USAGE));
+    assert_eq!(code(&["s1.mzML", "v.wiff"], &[2]), None);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_samples_keep_the_order_of_their_ids_and_the_names_of_the_columns() {
+    let mut files: Vec<Facts> = (1..=11)
+        .rev()
+        .map(|i| sample(&format!("run.wiff@{i}"), &format!("blank_{i}"), 11))
+        .collect();
+    files.push(sample("run.wiff@12", "blank_1", 11));
+    let a = planned(&files);
+    let g = &a.groups[0];
+    assert!(
+        a.skipped.is_empty() && g.notes.is_empty(),
+        "{:?} {:?}",
+        a.skipped,
+        g.notes
+    );
+    assert_eq!(
+        g.files[8..],
+        ["run.wiff@9", "run.wiff@10", "run.wiff@11", "run.wiff@12"]
+    );
+    assert!(g.roles.iter().all(|r| r.role == "blank"), "{:?}", g.roles);
+    for column in [
+        "blank_2.wiff",
+        "blank_1 (run #1).wiff",
+        "blank_1 (run #12).wiff",
+    ] {
+        assert!(
+            g.samples_json.contains(column),
+            "{column}: {}",
+            g.samples_json
+        );
+    }
+}
+
+#[test]
+fn an_empty_sample_is_left_out_alone_and_the_same_sample_twice_counts_once() {
+    let mut empty = sample("run.wiff@1", "", 3);
+    empty.acquisition = "empty".into();
+    let files = [
+        empty,
+        sample("run.wiff@2", "a", 3),
+        sample("run.wiff@3", "b", 3),
+        sample("copy.wiff@2", "a", 3),
+    ];
+    let a = planned(&files);
+    assert_eq!(a.groups[0].files, ["copy.wiff@2", "run.wiff@3"]);
+    let said: Vec<_> = a
+        .skipped
+        .iter()
+        .map(|s| (s.file.as_str(), s.reason))
+        .collect();
+    assert_eq!(
+        said,
+        [("run.wiff@1", "not_lc_ms"), ("run.wiff@2", "duplicate")]
+    );
+}

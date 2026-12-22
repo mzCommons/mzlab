@@ -9,7 +9,7 @@ use mzlab_core::error::Result;
 type Cells = (Vec<f64>, Vec<f64>, Vec<f64>, Vec<u8>);
 
 /// Two samples of one MRM method (invented): `v.wiff` with its `.wiff.scan`, written by the encoder of `tools/wiff_riferimento.py`.
-const VENDOR: &str = "
+pub(crate) const VENDOR: &str = "
 import math, sys
 sys.path.insert(0, sys.argv[1])
 import wiff_riferimento as w
@@ -51,7 +51,7 @@ fn table_of(d: &Path, inputs: &[&str], ty: &str) -> Result<(Cells, String)> {
 }
 
 /// An empty folder with what `python3 ARGS FOLDER` writes; None (told) where python3 is missing.
-fn made(tag: &str, args: &[&str]) -> Option<PathBuf> {
+pub(crate) fn made(tag: &str, args: &[&str]) -> Option<PathBuf> {
     let d = std::env::temp_dir().join(format!("mzlab_cli_mrm_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
@@ -70,10 +70,10 @@ fn made(tag: &str, args: &[&str]) -> Option<PathBuf> {
     None
 }
 
-const TOOLS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools");
+pub(crate) const TOOLS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools");
 
 /// Writes the sample `id` of `v.wiff` in `d` as `sID.mzML`.
-fn to_mzml(d: &Path, id: u32) {
+pub(crate) fn to_mzml(d: &Path, id: u32) {
     let (from, label) = (d.join("v.wiff"), format!("v.wiff@{id}"));
     let to = d.join(format!("s{id}.mzML"));
     crate::flow_base::write_mzml(

@@ -1,0 +1,147 @@
+//! The facts of the files and libraries `flow auto` and `flow batch` plan: what `file info` says of each one, a container with several samples (a `.wiff`) as one
+//! input per sample, `NAME@ID`.
+
+use std::path::{Path, PathBuf};
+
+use mzlab_core::error::Error;
+use mzlab_core::flow::auto::{Facts, Library, Skipped};
+
+use crate::sample_select as select;
+use crate::Outcome;
+
+fn name_of(path: &Path) -> String {
+    path.file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned())
+}
+
+/// The `file info` document of the samples `ids` of `path` (none: the first).
+fn info(path: &Path, ids: &[u32]) -> Result<Vec<u8>, Outcome> {
+    let mut args = vec![path.to_string_lossy().into_owned()];
+    if !ids.is_empty() {
+        let list: Vec<String> = ids.iter().map(u32::to_string).collect();
+        args.extend(["--sample".to_string(), list.join(",")]);
+    }
+    let o = crate::file_info_cmd::run(args);
+    if o.code == 0 {
+        Ok(o.stdout)
+    } else {
+        Err(o)
+    }
+}
+
+/// The facts of a file with one sample.
+fn one(path: &Path) -> Result<Facts, Outcome> {
+    let mzml = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("mzml"));
+    let kind = if mzml { "mzml" } else { "raw" };
+    mzlab_core::flow::facts_of_info(&name_of(path), kind, None, &info(path, &[])?)
+        .map_err(|e| Outcome::fail_error(&e))
+}
+
+/// The facts of the samples `ids` of the container `path`; the ones that acquired nothing (`empty`) are not read, a sample that cannot be read is left out alone.
+fn each(path: &Path, ids: &[u32], empty: &[u32], count: u32) -> (Vec<Facts>, Vec<Skipped>) {
+    let name = name_of(path);
+    let read = |ids: &[u32]| -> Result<Vec<Facts>, Outcome> {
+        mzlab_core::flow::facts_of_samples(&name, None, &info(path, ids)?)
+            .map_err(|e| Outcome::fail_error(&e))
+    };
+    let full: Vec<u32> = ids.iter().filter(|i| !empty.contains(i)).copied().collect();
+    let (mut facts, mut lost) = (Vec::new(), Vec::new());
+    match read(&full) {
+        Ok(all) if !full.is_empty() => facts = all,
+        _ => {
+            for id in &full {
+                match read(&[*id]) {
+                    Ok(f) => facts.extend(f),
+                    Err(o) => lost.push(unreadable(format!("{name}@{id}"), &o)),
+                }
+            }
+        }
+    }
+    facts.extend(ids.iter().filter(|i| empty.contains(i)).map(|id| Facts {
+        name: format!("{name}@{id}"),
+        kind: "raw".into(),
+        acquisition: "empty".into(),
+        samples: count,
+        ..Facts::default()
+    }));
+    (facts, lost)
+}
+
+fn unreadable(file: String, o: &Outcome) -> Skipped {
+    Skipped {
+        file,
+        reason: "unreadable",
+        detail: o.stderr.lines().next().unwrap_or("").to_string(),
+    }
+}
+
+/// The facts of `path`, one per sample (`wanted`: of a container, only these ids), and the samples that cannot be read.
+fn facts_of(path: &Path, wanted: Option<&[u32]>) -> Result<(Vec<Facts>, Vec<Skipped>), Outcome> {
+    let (mut facts, lost) = match select::several(path) {
+        None => (vec![one(path)?], Vec::new()),
+        Some(count) => {
+            let (all, _, empty) = select::sized(path).map_err(|e| Outcome::fail_error(&e))?;
+            let ids = match wanted {
+                Some(w) => select::resolve(path, w).map_err(|e| select::fail(&e))?,
+                None => all,
+            };
+            each(path, &ids, &empty, count as u32)
+        }
+    };
+    // the hash the runner checks: a lone file hashes as its bytes, a dataset of several members (a `.d` folder, a `.wiff` with its scans) as the list of its members
+    if let Ok((bytes, sha)) = crate::flow_set::digest_for(path, false) {
+        for f in &mut facts {
+            (f.bytes, f.sha256) = (Some(bytes), sha.clone());
+        }
+    }
+    Ok((facts, lost))
+}
+
+/// What a command plans: the facts with the file each one is in, and what cannot be read.
+pub(crate) type Read = (Vec<(PathBuf, Facts)>, Vec<Skipped>);
+
+/// The facts of every file; one that cannot be read is left out and said (`unreadable`), and the others are still planned. When none can be read, the failure of the
+/// first is the answer (a missing input is exit 4). A wrong `--sample` stops everything: it is a mistake of the command, not of a file.
+pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read, Outcome> {
+    if wanted.is_some() && !files.iter().any(|f| select::several(f).is_some()) {
+        return Err(Outcome::fail_error(&Error::new("err.cli.usage").with(
+            "message",
+            "--sample is for a file of several samples (.wiff, ...)",
+        )));
+    }
+    let (mut facts, mut out, mut first) = (Vec::new(), Vec::new(), None);
+    for f in files {
+        match facts_of(f, wanted) {
+            Ok((x, lost)) => {
+                facts.extend(x.into_iter().map(|x| (f.clone(), x)));
+                out.extend(lost);
+            }
+            Err(o) if o.code == crate::exit::SELECTOR => return Err(o),
+            Err(o) => {
+                out.push(unreadable(name_of(f), &o));
+                first.get_or_insert(o);
+            }
+        }
+    }
+    match first {
+        Some(o) if facts.is_empty() => Err(o),
+        _ => Ok((facts, out)),
+    }
+}
+
+pub(crate) fn library_of(path: &Path) -> Result<Library, Outcome> {
+    let sha = std::fs::File::open(path)
+        .and_then(mzlab_core::budget::sha256_hex_read)
+        .map_err(|e| Outcome::fail(&format!("{}: {e}", path.display())))?;
+    Ok(Library {
+        name: name_of(path),
+        sha256: sha,
+        bytes: std::fs::metadata(path).ok().map(|m| m.len()),
+    })
+}
+
+#[cfg(test)]
+#[path = "flow_facts_tests.rs"]
+mod tests;

@@ -32,7 +32,7 @@ mod sched_route;
 pub mod states;
 mod write;
 
-pub use auto_facts::facts_of_info;
+pub use auto_facts::{facts_of_info, facts_of_samples};
 pub use auto_json::auto_json;
 pub use batch_json::Room;
 pub use canon::{cache_key, canonical, value_text, Resolved};

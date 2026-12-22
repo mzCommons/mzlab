@@ -363,7 +363,10 @@ pub(super) fn group(
                 .to_string(),
         );
     }
-    if let Some(f) = members.iter().find(|f| f.samples > 1) {
+    if let Some(f) = members
+        .iter()
+        .find(|f| f.samples > 1 && !f.name.contains('@'))
+    {
         notes.push(format!(
             "{} holds {} samples: only the first is planned",
             f.name, f.samples

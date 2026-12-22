@@ -29,6 +29,7 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
             lc: s("lc"),
             windows_ok: v.get("windows_ok").and_then(Value::bool).unwrap_or(false),
             samples: n("samples").map_or(1, |n| n as u32),
+            sample: s("sample"),
         }
     };
     Ok(doc.arr().iter().map(one).collect())
