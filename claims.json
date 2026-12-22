@@ -170,27 +170,5 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1797924584
-  },
-  "RED-CHECKS-BLOCK": {
-    "branch": "claude/red-checks-block",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797925098,
-    "expires": 1797932298,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      ".github/workflows/sito-rust.yml",
-      ".github/workflows/test.yml",
-      "docs/agenti/ci-fast.md",
-      "docs/agenti/ci-selection.md",
-      "tests/test_ci_inputs.py",
-      "tests/test_ci_pytest_doppi.py",
-      "tests/test_ci_red_blocks_merge.py",
-      "tools/ci_inputs.py",
-      "tools/ci_other_run.py",
-      "tools/ci_pytest_doppi.py"
-    ],
-    "seen": 1797925098
   }
 }
