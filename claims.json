@@ -305,6 +305,7 @@
   },
   "KBD-ONLY-PASS": {
     "branch": "claude/project-thread-ozi611",
+    "checkout": "b5e5208940594149970e73ececf1b81a",
     "created": 1797953428,
     "expires": 1797982228,
     "lease": 28800,
