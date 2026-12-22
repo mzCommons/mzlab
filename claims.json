@@ -369,6 +369,7 @@
   },
   "OPEN-READERS-AGILENT": {
     "branch": "codex/open-agilent",
+    "checkout": "5378fb5acafc45b1a18d6cab5fd198c8",
     "created": 1797954551,
     "expires": 1797968951,
     "lease": 14400,
