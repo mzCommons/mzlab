@@ -603,58 +603,43 @@ impl RawFileReader {
                         check: "the error log starts after the scan events".into(),
                     });
                 }
-                // the files of 50, 60 and 62 keep the schema of the trailer after the error log as 64 and later do (checked on a real file of each)
+                // every version keeps the schema of the trailer after the error log (a real file of 50, 57, 60, 62, 63, 64 and 66 read)
+                let scan_distance = run_header.scan_trailer_addr.saturating_sub(after_error_log);
+                let file_size = r.length()?;
+                let tail = file_size.saturating_sub(run_header.scan_params_addr);
+                let expected_record_size = if num_scans > 0 && tail > 0 {
+                    let per_scan = tail / num_scans as u64;
+                    (per_scan >= 4).then_some(per_scan as usize)
+                } else {
+                    None
+                };
                 Ok(
-                    if version >= 64
-                        || crate::robust::trailer_after_error_log(header.found_version)
-                        || crate::robust::trailer_after_error_log(version)
-                    {
-                        let scan_distance =
-                            run_header.scan_trailer_addr.saturating_sub(after_error_log);
-                        let file_size = r.length()?;
-                        let tail = file_size.saturating_sub(run_header.scan_params_addr);
-                        let expected_record_size = if num_scans > 0 && tail > 0 {
-                            let per_scan = tail / num_scans as u64;
-                            (per_scan >= 4).then_some(per_scan as usize)
-                        } else {
-                            None
-                        };
-                        match GenericDataHeader::find_forward(
-                            &mut r,
-                            scan_distance,
-                            expected_record_size,
-                        )? {
-                            Some(hdr)
-                                if !trailer_records_fit(
-                                    tail,
-                                    num_scans,
-                                    hdr.fixed_record_size(),
-                                ) =>
-                            {
-                                (
-                                    GenericDataHeader { fields: Vec::new() },
-                                    GenericRecordStream::empty(),
-                                )
-                            }
-                            Some(hdr) => {
-                                let params = GenericRecordStream::new(
-                                    &mut r,
-                                    &hdr,
-                                    run_header.scan_params_addr,
-                                    num_scans as usize,
-                                )?;
-                                (hdr, params)
-                            }
-                            None => (
+                    match GenericDataHeader::find_forward(
+                        &mut r,
+                        scan_distance,
+                        expected_record_size,
+                    )? {
+                        Some(hdr)
+                            if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) =>
+                        {
+                            (
                                 GenericDataHeader { fields: Vec::new() },
                                 GenericRecordStream::empty(),
-                            ),
+                            )
                         }
-                    } else {
-                        (
+                        Some(hdr) => {
+                            let params = GenericRecordStream::new(
+                                &mut r,
+                                &hdr,
+                                run_header.scan_params_addr,
+                                num_scans as usize,
+                            )?;
+                            (hdr, params)
+                        }
+                        None => (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
-                        )
+                        ),
                     },
                 )
             })();
