@@ -182,6 +182,7 @@
   },
   "GC-SCAN-SIM-TRACE": {
     "branch": "claude/scan-sim-trace",
+    "checkout": "dd8d77dc063c49a68929b5ff09ee7247",
     "created": 1797954724,
     "expires": 1797969124,
     "lease": 14400,
