@@ -283,6 +283,20 @@
     ],
     "seen": 1797908936
   },
+  "PBAR-TABLET-HIDDEN": {
+    "branch": "claude/pbar-end-beside",
+    "created": 1797909506,
+    "expires": 1797938306,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-pbar.css",
+      "mzlab/web/pbar.js",
+      "tests_e2e/e2e_pbar_end.py",
+      "tools/safari_api_ammesse.txt"
+    ],
+    "seen": 1797909506
+  },
   "RING-EZ": {
     "branch": "claude/ring-ez-6352",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
