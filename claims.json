@@ -90,19 +90,6 @@
     ],
     "seen": 1797960023
   },
-  "FLOW-RPT-FINGERPRINT-SPEED": {
-    "branch": "codex/flow-rpt-speed",
-    "checkout": "1e24a9cddc2846039a15423ae6b53946",
-    "created": 1797963364,
-    "expires": 1797992164,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/pca.rs",
-      "crates/mzlab-feat/src/flow_reports/fingerprint.rs"
-    ],
-    "seen": 1797963364
-  },
   "FLOW-RPT-VIEW": {
     "branch": "codex/flow-rpt-parity",
     "checkout": "07865b35de474682b2f7330cdabb08ce",
