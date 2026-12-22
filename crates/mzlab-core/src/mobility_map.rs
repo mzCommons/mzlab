@@ -1,6 +1,9 @@
 //! The ion mobility of a file (`docs/agenti/mobility-map.md`): the map of m/z against mobility over a time window (`mobility-map/1`) and the
 //! mobilogram of one ion (`mobilogram/1`). Site (`mzlab-mobility-wasm`), app and `mzlab-cli trace mobility` run `route`, so the bytes are the same.
 
+#[path = "mobility_rows.rs"]
+mod rows;
+
 use crate::ccs::Gas;
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
@@ -36,7 +39,7 @@ pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     src: &mut S,
 ) -> Result<String> {
     if q.get("ions").is_some() {
-        return crate::mobility_rows::route(r, q, src);
+        return rows::route(r, q, src);
     }
     let rt = (
         q.num("rt0")?.unwrap_or(f64::NEG_INFINITY),

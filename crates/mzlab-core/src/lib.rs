@@ -58,8 +58,6 @@ pub mod ccs;
 mod mobility_axis;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod mobility_map;
-#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
-pub mod mobility_rows;
 pub mod ticbg;
 mod ticbg_base;
 pub mod ticbg_route;

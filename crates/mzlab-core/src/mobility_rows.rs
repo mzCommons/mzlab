@@ -1,12 +1,12 @@
 //! The ion mobility of many ions of a file in one call (`mobility-rows/1`, `docs/agenti/mobility-map.md`): each ion with its own time window, for the
 //! rows of a feature table. The apex, the width and the CCS of an ion are those of its mobilogram (`mobility_map`), whatever the other ions are.
 
+use super::chosen;
 use crate::ccs::Gas;
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
 use crate::json::{round, Out, Value};
 use crate::mobility_axis::{apex, Rows};
-use crate::mobility_map::chosen;
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use std::collections::BTreeMap;
