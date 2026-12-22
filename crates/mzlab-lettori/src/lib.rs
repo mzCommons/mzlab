@@ -21,6 +21,7 @@ pub mod not_carried;
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
+    feature = "mzxml",
     feature = "tutte"
 ))]
 pub mod open;
@@ -28,6 +29,7 @@ pub mod open;
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
+    feature = "mzxml",
     feature = "shimadzu",
     feature = "tutte"
 ))]
@@ -42,6 +44,7 @@ pub mod waters;
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
+    feature = "mzxml",
     feature = "zstd",
     feature = "tutte"
 ))]
@@ -50,11 +53,11 @@ pub mod zstd_hook;
 // The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_NUMPRESS: ReaderEntry = open::mzml_numpress::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "mzxml", feature = "tutte"))]
 static ENTRY_MZDATA: ReaderEntry = open::mzdata::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_XML: ReaderEntry = open::mzml_xml::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "mzxml", feature = "tutte"))]
 static ENTRY_MZXML: ReaderEntry = open::mzxml::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_GZ: ReaderEntry = open::mzml_gz::ENTRY;
@@ -104,6 +107,8 @@ pub fn famiglia() -> &'static str {
         "thermo"
     } else if cfg!(feature = "aperti") {
         "aperti"
+    } else if cfg!(feature = "mzxml") {
+        "mzxml"
     } else if cfg!(feature = "andi") {
         "andi"
     } else if cfg!(feature = "hdf5") {
@@ -128,9 +133,9 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     let entries: &[Option<&'static ReaderEntry>] = &[
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_MZML_NUMPRESS),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "mzxml", feature = "tutte"))]
         Some(&ENTRY_MZXML),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "mzxml", feature = "tutte"))]
         Some(&ENTRY_MZDATA),
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_MZML_XML),

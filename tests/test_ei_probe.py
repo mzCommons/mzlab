@@ -55,3 +55,8 @@ def test_a_file_that_changed_place_is_asked_at_its_new_place():
 def test_the_answer_of_a_removed_file_is_not_given_to_a_new_one_with_the_same_name():
     assert run("""any(); E.files[0].gone = true; index("a.mzML"); E.files = [{ k: 0, file: "a.mzML" }]; any(); await answer(EI); const old = any();
       await answer(ESI); return [old, any(), asked]""") == [False, False, 2]
+
+
+def test_a_header_that_cannot_be_read_yet_leaves_the_file_unknown():
+    assert run("""any(); await answer({ filters: [{ key: "ms1" }] }); index("a.mzML"); open.shift().no(new Error("busy")); await settle();
+      await answer({ filters: [{ key: "ms1" }] }); await answer({ ei: true }); return [any(), asked, open.length]""") == [True, 4, 0]

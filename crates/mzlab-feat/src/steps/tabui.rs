@@ -182,7 +182,7 @@ fn generate() -> Step {
         }],
         ..tabui_step(
             "tp.generate",
-            "Hypotheses of the products",
+            "Hypotheses of products",
             "Lists the ions that the chemistry says could be there, each with the source that proposed it: the parent times the photocatalytic rules (one or two steps), the offline suspect index, the expected members of the families already found, and lists the user typed or imported. One pass, fixed order, byte-identical on every run. A hypothesis is a place to look and what the search finds is graded afterwards.",
             HR_WASM,
             HR_CEILING,

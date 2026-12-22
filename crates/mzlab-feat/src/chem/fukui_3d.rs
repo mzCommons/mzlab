@@ -38,8 +38,17 @@ pub(super) enum Error {
 /// The gate for callers outside the crate: atomic numbers and coordinates (angstrom) of a record that passed every check, or the refusal as an
 /// error key (`error.fukui.*`, the 1-based atom in `atom` where one atom is to blame). The solver gets the geometry as it is.
 pub fn gate(molfile: &str) -> Result<(Vec<u8>, Vec<[f64; 3]>), mzlab_core::error::Error> {
+    let atoms = prepare(molfile).map_err(keyed)?;
+    Ok((
+        atoms.iter().map(|a| a.atomic_number).collect(),
+        atoms.iter().map(|a| a.xyz_angstrom).collect(),
+    ))
+}
+
+/// The refusal as an error key, with the 1-based atom where one atom is to blame.
+pub(super) fn keyed(e: Error) -> mzlab_core::error::Error {
     use mzlab_core::error::Error as E;
-    let atoms = prepare(molfile).map_err(|e| match e {
+    match e {
         Error::Parse => E::new("error.fukui.parse"),
         Error::Mixture => E::new("error.fukui.mixture"),
         Error::NotThreeD => E::new("error.fukui.notThreeD"),
@@ -52,19 +61,19 @@ pub fn gate(molfile: &str) -> Result<(Vec<u8>, Vec<[f64; 3]>), mzlab_core::error
         Error::SeveralRecords => E::new("error.fukui.severalRecords"),
         Error::Protonation(a) => E::new("error.fukui.protonation").with("atom", a),
         Error::StereoAmbiguous(a) => E::new("error.fukui.stereo").with("atom", a),
-    })?;
-    Ok((
-        atoms.iter().map(|a| a.atomic_number).collect(),
-        atoms.iter().map(|a| a.xyz_angstrom).collect(),
-    ))
+    }
 }
 
 /// `fukui-gate/1` of a request `{"molfile": "..."}`: the atomic numbers `el` and the coordinates `xyz` (x, y, z in angstrom per atom, flat) of a record
-/// that passed the gate, as the page hands them to the solver (`.wasm` `chem`, `fukui_fixed`); a refusal is the `error.fukui.*` key of `gate`.
+/// that passed the gate, as the page hands them to the solver (`.wasm` `chem`, `fukui_view`), and its `bonds` for the picture (rows of atom, atom, order); a refusal is the `error.fukui.*` key of `gate`.
+/// A request `{"drawn": "..."}` holds a flat drawing instead: `fukui-drawn/1` (`fukui_drawn`), for `fukui_view`.
 pub fn gate_json(request: &str) -> Result<String, mzlab_core::error::Error> {
     use mzlab_core::json::{self, Out};
     let bad = || mzlab_core::error::Error::new("error.fukui.request");
     let v = json::parse(request.as_bytes()).map_err(|_| bad())?;
+    if let Some(drawn) = v.get("drawn").and_then(json::Value::str) {
+        return super::fukui_drawn::drawn_json(drawn);
+    }
     let molfile = v
         .get("molfile")
         .and_then(json::Value::str)
@@ -79,7 +88,12 @@ pub fn gate_json(request: &str) -> Result<String, mzlab_core::error::Error> {
     for (i, v) in xyz.iter().flatten().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).num(*v);
     }
-    o.raw("]}");
+    o.raw("]");
+    // The bonds are for the picture only: the engine does not read them.
+    let mol = Mol::from_molfile(molfile).map_err(|_| keyed(Error::Parse))?;
+    let bonds = super::fukui_drawn::bond_rows(&mol);
+    super::fukui_drawn::list(&mut o, "bonds", bonds.into_iter());
+    o.raw("}");
     Ok(o.0)
 }
 
