@@ -95,6 +95,11 @@ def run(browser, width, height, touch, theme, contrast):
     page.context.route("**/*", serve)
     page.goto("https://example.test/?flow=1")
     page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
+    if touch:
+        page.evaluate("""() => {
+          HTMLDialogElement.prototype.showModal = HTMLDialogElement.prototype.show;
+          window.setView = view => window.selectedView = view;
+        }""")
     page.locator("#flow-start").click()
     dialog = page.locator("#flow-review")
     summary = dialog.get_by_text("Optional reports", exact=True)
@@ -128,7 +133,12 @@ def run(browser, width, height, touch, theme, contrast):
     dialog.get_by_role("button", name="Cancel", exact=True).click(timeout=4000)
     expect(dialog).to_contain_text("Report run cancelled")
     dialog.get_by_role("button", name="a", exact=True).click()
-    expect(dialog).to_have_count(0)
+    if touch:
+        assert page.evaluate("window.selectedView") == "data"
+        expect(dialog).to_contain_text("Report run cancelled")
+        assert dialog.evaluate("d => d.open")
+    else:
+        expect(dialog).to_have_count(0)
     assert page.evaluate("window.selectedFile") == "a"
     assert not errors and not unexpected, (errors, unexpected)
     page.close()

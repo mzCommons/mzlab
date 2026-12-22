@@ -189,7 +189,10 @@
       if (matches().length === 1 && G.goToFileTab) label.append(button(f.file, () => {
         const live = matches();
         if (live.length !== 1) return;
-        host.closest("dialog")?.close();
+        // Only the legacy modal blocks the Data view. Keep the embedded report alive.
+        const modal = host.closest("dialog");
+        if (modal?.matches(":modal")) modal.close();
+        else setView("data");
         G.goToFileTab(live[0]);
       }));
       else label.textContent = f.file;
