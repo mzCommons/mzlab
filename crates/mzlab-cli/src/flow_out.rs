@@ -91,14 +91,9 @@ pub(crate) fn write_run_kept(
         if let Some(t) = tell {
             run_events(ready, text.as_bytes(), runner, at, &mut |line| t(line))
         } else if st.events {
-            let mut print = |line: &str| {
-                use std::io::Write;
-                if lost.is_none() {
-                    let mut out = std::io::stdout().lock();
-                    lost = writeln!(out, "{line}").and_then(|_| out.flush()).err();
-                }
-            };
-            run_events(ready, text.as_bytes(), runner, at, &mut print)
+            run_events(ready, text.as_bytes(), runner, at, &mut |line| {
+                print(line, &mut lost)
+            })
         } else {
             run_checked(ready, text.as_bytes(), &runner, workers)
         }
@@ -239,6 +234,15 @@ pub fn run_plan_notify(
     };
     let runner = FileRunner::cached(dir, work, meter, fresh).with_done(done);
     run_checked(&plan, text, &runner, workers)
+}
+
+/// Prints an event on stdout. The first line that cannot be written goes to `lost` and ends the lines, not the run: its result is the folder.
+fn print(line: &str, lost: &mut Option<std::io::Error>) {
+    use std::io::Write;
+    if lost.is_none() {
+        let mut out = std::io::stdout().lock();
+        *lost = writeln!(out, "{line}").and_then(|_| out.flush()).err();
+    }
 }
 
 /// Runs the checked plan `ready` like `run_checked` and gives `tell` the `flowlive/1` events, one line each, as they happen (`flow run --events` prints
