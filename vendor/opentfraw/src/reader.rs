@@ -1091,7 +1091,12 @@ impl RawFileReader {
             }
             match self.analog_trace(&mut r, controller, addr) {
                 Ok(Some(t)) => out.push(t),
-                Ok(None) => {}
+                // no trace of a known layout: a detector whose index lies past the end of the file is lost, not absent
+                Ok(None) => {
+                    if let Err(e) = self.optical_index(&mut r, addr) {
+                        skipped(&mut skipped_traces, "AnalogTrace", addr, &e);
+                    }
+                }
                 Err(e) => skipped(&mut skipped_traces, "AnalogTrace", addr, &e),
             }
         }

@@ -3,6 +3,7 @@
 //! was read from files of versions 63 and 66 (Accela PDA, UltiMate 3000 and Vanquish DAD) and gives the numbers of the vendor library to the last bit.
 use std::io::{Read, Seek};
 
+use super::head::SECOND_MS;
 use super::*;
 
 /// Packet types of the index rows.
@@ -263,6 +264,28 @@ impl RawFileReader {
                     .collect(),
             })
             .collect())
+    }
+
+    /// Whether the index of the controller at `addr` can be reached; `Ok` for one that has none (the MS controller, an empty one).
+    pub(super) fn optical_index<R: Read + Seek>(
+        &self,
+        r: &mut BinaryReader<R>,
+        addr: u64,
+    ) -> Result<()> {
+        r.seek_to(addr)?;
+        let rh = RunHeader::read(r, self.version)?;
+        if samples(&rh).is_some() && !self.is_ms_run(&rh) {
+            packet_type(r, &rh)?;
+        }
+        Ok(())
+    }
+
+    /// Controllers whose run header the open could not read (a second MS controller, left unread by choice, is not one).
+    pub fn unread_controllers(&self) -> usize {
+        self.warnings
+            .iter()
+            .filter(|w| matches!(w, Warning::Skipped { stage: "RunHeader", detail, .. } if detail != SECOND_MS))
+            .count()
     }
 
     /// Whether `rh` is the run header of the scans this reader opened.
