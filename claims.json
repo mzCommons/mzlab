@@ -140,24 +140,6 @@
     ],
     "seen": 1797898685
   },
-  "FLOW-CENTROID-VENDOR": {
-    "branch": "claude/project-thread-t4yycv",
-    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
-    "created": 1797897450,
-    "expires": 1797940650,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_centroid.rs",
-      "crates/mzlab-cli/src/flow_centroid_tests.rs",
-      "crates/mzlab-feat/src/flow_level/extra.rs",
-      "crates/mzlab-feat/src/flow_level/state.rs",
-      "crates/mzlab-feat/src/flow_level/text.rs",
-      "crates/mzlab-feat/tests/flow_level_states.rs",
-      "docs/agenti/levels.md"
-    ],
-    "seen": 1797897450
-  },
   "LAYOUT-PILOT": {
     "branch": "claude/project-thread-0svgdg",
     "checkout": "fa02b1878a894c858703768e25f52d98",
