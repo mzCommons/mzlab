@@ -203,6 +203,7 @@
   },
   "FLOW-RPT-MEASURE": {
     "branch": "codex/flow-rpt-measure",
+    "checkout": "b8ed3bbe59cf4d59ab99757f0a513292",
     "created": 1797936852,
     "expires": 1797951252,
     "lease": 14400,
