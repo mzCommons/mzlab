@@ -131,6 +131,7 @@ def conversation(tmp_path, monkeypatch, capsys):
         return json.loads(output) if output else None
 
     monkeypatch.setattr(subprocess, "check_output", read)
+    monkeypatch.setattr(mail, "confirm", lambda *args: None)
     monkeypatch.setattr(mail, "REMOTE", "https://github.com/Freeesta/mzlab-dati.git")
     return stream, check
 
@@ -237,12 +238,34 @@ def test_a_lane_reaches_one_codex_chat(posted, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(mail, "ROOT", tmp_path)
     subprocess.check_call(["git", "init", "-q", str(tmp_path)])
     monkeypatch.setattr(mail, "replies", lambda role: [(1, posted[0][2]), (2, "claude-13-1 Any news? #13")])
-    for lane, number in (("A", "#13"), ("B", "#12")):
+    receipts, run = [], subprocess.run
+
+    def record(command, **kwargs):
+        return receipts.append(command[-3]) if command[0] == "gh" else run(command, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", record)
+    for lane, numbers in (("A", ["#13"]), ("B", ["#12", "#13"]), (None, ["#12", "#13"])):
         mail.inbox("codex", lane=lane)
-        [item] = json.loads(capsys.readouterr().out)["conversation_replies"]
-        assert number in item["mentions"]
-    mail.inbox("codex", lane="C")
-    assert not capsys.readouterr().out
+        shown = json.loads(capsys.readouterr().out)["conversation_replies"]
+        assert [item["mentions"][-1] for item in shown] == numbers
+    path = "repos/Freeesta/mzlab-dati/issues/comments/{}/reactions"
+    assert receipts == [path.format(n) for n in (2, 1, 2, 2)]  # Without a letter, B's message stays unconfirmed.
+
+
+def test_pending_lists_only_unconfirmed_messages(posted, monkeypatch):
+    now = mail.datetime(2027, 1, 2, 12, 0, tzinfo=mail.timezone.utc)
+
+    def row(key, body, hour="11:00", eyes=0):
+        return json.dumps({"id": key, "created_at": f"2027-01-02T{hour}:00Z", "eyes": eyes, "login": "Freeesta", "body": body})
+
+    rows = [row(1, "claude-mailbox-5 [B] Start #5"), row(2, "claude-mailbox-6 Seen", eyes=1),
+            row(3, "claude-mailbox-7 Answered"), row(4, "codex-a-1 read claude-mailbox-7, not claude-mailbox-55"),
+            row(5, "claude-mailbox-8 Too new", "11:50"), row(6, "claude-mailbox-9 Free words"),
+            row(7, "Read claude-mailbox-9, thanks")]
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: "\n".join(rows))
+    [late] = mail.pending("claude", resend=True, now=now)
+    assert (late["key"], late["lane"], late["minutes"]) == ("claude-mailbox-5", "B", 60)
+    assert posted == [("mzCommons/mzlab", 6594, "mailbox-ping: codex B")]
 
 
 def test_ping_workflow_knows_the_tool():
@@ -253,7 +276,7 @@ def test_ping_workflow_knows_the_tool():
 
 
 def test_say_needs_the_senders_key(posted):
-    for text in ("Done", "codex-1-1 text", "claude-x-1 text", "claude-1-1" + "x" * 8000):
+    for text in ("Done", "codex-1-1 text", "claude-x text", "claude-1-1 " + "x" * 8000):
         with pytest.raises(ValueError, match="key"):
             mail.say("claude", text)
     assert not posted
