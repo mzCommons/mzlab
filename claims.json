@@ -50,6 +50,7 @@
   },
   "EXCHANGE-PROGRAMS": {
     "branch": "claude/project-thread-gmix6w",
+    "checkout": "782d4f2d7e9245eaa6d8e1220317bc98",
     "created": 1797925684,
     "expires": 1797954484,
     "lease": 28800,
