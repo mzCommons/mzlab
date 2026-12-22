@@ -306,23 +306,6 @@
     ],
     "seen": 1797935551
   },
-  "OLD-NOTICE-PLAIN": {
-    "branch": "claude/plain-notice",
-    "checkout": "e139d34bd2e94c2fb260a8cff5fa7e8f",
-    "created": 1797935779,
-    "expires": 1797950179,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/export-data.md",
-      "docs/agenti/org-move.md",
-      "mzlab/web/esporta-dati.js",
-      "tests_e2e/e2e_work_copy.py",
-      "tools/moved_stub/404.html",
-      "tools/moved_stub/index.html"
-    ],
-    "seen": 1797935779
-  },
   "PFAS-EVIDENCE-FORMULA": {
     "branch": "claude/pfas-formula-179793194719948",
     "checkout": "90cf7d20ff114120b892a0534713981e",
