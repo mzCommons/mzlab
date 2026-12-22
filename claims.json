@@ -150,6 +150,7 @@
   },
   "FLOW-RPT-08": {
     "branch": "codex/report-fingerprint",
+    "checkout": "31887ad61d714c419b14b821e9920f03",
     "created": 1797937831,
     "expires": 1797952231,
     "lease": 14400,
