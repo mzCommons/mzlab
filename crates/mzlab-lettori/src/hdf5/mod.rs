@@ -84,6 +84,8 @@ pub struct File {
     pub(crate) osz: usize,
     pub(crate) lsz: usize,
     root: u64,
+    /// The file is shorter than its superblock says: a copy cut short.
+    pub(crate) cut: bool,
     pub(crate) limits: Limits,
     /// Global heap collections already read, by address (the strings and lists of a compound table).
     pub(crate) heaps: std::collections::HashMap<u64, Vec<u8>>,
@@ -108,7 +110,7 @@ impl File {
                 return Err(bad("no superblock"));
             }
         };
-        let (osz, lsz, root) = superblock(&head, at)?;
+        let (osz, lsz, root, end) = superblock(&head, at)?;
         let mut f = File {
             src,
             size,
@@ -116,6 +118,7 @@ impl File {
             osz,
             lsz,
             root: 0,
+            cut: end > size,
             limits: *limits,
             heaps: std::collections::HashMap::new(),
         };
@@ -148,12 +151,13 @@ impl File {
     }
 }
 
-/// Offset size, length size and the address of the root object header from the bytes of the superblock.
-fn superblock(h: &[u8], at: u64) -> Result<(usize, usize, u64)> {
+/// Offset size, length size, the address of the root object header and the size the file had when it was closed (its end-of-file address counts from the
+/// start of the file; 0 when undefined) from the bytes of the superblock.
+fn superblock(h: &[u8], at: u64) -> Result<(usize, usize, u64, u64)> {
     let mut c = Cur::new(h);
     c.skip(8)?;
     let version = c.u8()?;
-    let (osz, lsz, root);
+    let (osz, lsz, root, end);
     match version {
         0 | 1 => {
             c.skip(4)?; // free space, root group, reserved, shared header versions
@@ -165,7 +169,8 @@ fn superblock(h: &[u8], at: u64) -> Result<(usize, usize, u64)> {
                 c.skip(4)?;
             }
             let base = c.uint(osz)?;
-            c.skip(osz * 2)?; // free space and end-of-file addresses
+            c.skip(osz)?; // free space address
+            end = c.uint(osz)?;
             c.skip(osz)?; // driver information block
             c.skip(osz)?; // link name offset of the root entry
             root = c.uint(osz)?;
@@ -179,7 +184,8 @@ fn superblock(h: &[u8], at: u64) -> Result<(usize, usize, u64)> {
             check_sizes(osz, lsz)?;
             c.skip(1)?; // consistency flags
             let base = c.uint(osz)?;
-            c.skip(osz * 2)?; // extension and end-of-file addresses
+            c.skip(osz)?; // extension address
+            end = c.uint(osz)?;
             root = c.uint(osz)?;
             if base != 0 && base != at {
                 return Err(bad("base address that is not the superblock"));
@@ -187,7 +193,9 @@ fn superblock(h: &[u8], at: u64) -> Result<(usize, usize, u64)> {
         }
         v => return Err(bad(format!("superblock version {v}"))),
     }
-    Ok((osz, lsz, root))
+    // an undefined address (all ones) says nothing
+    let known = end.trailing_ones() as usize != 8 * osz;
+    Ok((osz, lsz, root, if known { end } else { 0 }))
 }
 
 fn check_sizes(osz: usize, lsz: usize) -> Result<()> {
