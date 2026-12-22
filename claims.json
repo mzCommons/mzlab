@@ -93,21 +93,6 @@
     ],
     "seen": 1797927011
   },
-  "DRAW-SIDEBAR-INFO": {
-    "branch": "codex/draw-sidebar-info",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797939587,
-    "expires": 1797953987,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/chem/descriptors/sidebar.rs",
-      "crates/mzlab-feat/src/chem/descriptors/sidebar_tests.rs",
-      "mzlab/web/disegno-proprieta.js",
-      "tests_e2e/e2e_draw_properties.py"
-    ],
-    "seen": 1797939587
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
