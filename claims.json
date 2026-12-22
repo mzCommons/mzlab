@@ -51,6 +51,23 @@
     ],
     "seen": 1797969249
   },
+  "FLOW-RETURN": {
+    "branch": "claude/flow-return",
+    "created": 1797970167,
+    "expires": 1797984567,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-feat/src/attrib/from_annot.rs",
+      "crates/mzlab-feat/src/attrib/hit_name.rs",
+      "crates/mzlab-feat/src/attrib/mod.rs",
+      "crates/mzlab-feat/src/attrib/returned.rs",
+      "crates/mzlab-feat/src/attributio/readers/gnps.rs",
+      "crates/mzlab-feat/tests/attrib.rs"
+    ],
+    "seen": 1797970167
+  },
   "FLOW-RPT-VIEW": {
     "branch": "codex/flow-rpt-parity",
     "checkout": "07865b35de474682b2f7330cdabb08ce",
