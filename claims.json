@@ -219,19 +219,6 @@
     ],
     "seen": 1797943882
   },
-  "LOCK-MASS-CORRECT": {
-    "branch": "claude/lock-mass-correct",
-    "checkout": "816d32b8385d4d368074895bc819f28b",
-    "created": 1797943752,
-    "expires": 1797950952,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/rpc_functions.rs",
-      "tests/data/llm/demo/body.sha256"
-    ],
-    "seen": 1797943752
-  },
   "MANINT-SUMMARY-DECIMAL": {
     "branch": "claude/manint-summary-decimal",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
