@@ -53,7 +53,7 @@
 - msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF).
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
-- That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
+- The MS2 scans of a Waters function now carry the collision energy of their `.STS` row, the scan range and beam-type CID, as msconvert (`waters_energy.rs`). In a Fast DDA run their m/z were calibrated twice (index mark 0x5C): fixed, equal to msconvert.
 - Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
 - Open: Agilent All Ions runs, AG-01 again (MTBLS599).
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.

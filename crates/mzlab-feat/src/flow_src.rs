@@ -16,6 +16,8 @@ pub(crate) struct Extra {
     /// Isolation window `(low, high)` in Da.
     pub iso: Option<(f64, f64)>,
     pub prec_int: Option<f64>,
+    /// The resolving power the scan declares.
+    pub res: Option<f64>,
     /// The isolation target and its offsets as the file states them, for `isolated_ion_of`.
     pub target: Option<f64>,
     pub offsets: (Option<f64>, Option<f64>),
@@ -132,6 +134,7 @@ fn extra_of(b: &str) -> Extra {
         width: width.map(|(lo, hi)| lo + hi),
         iso,
         prec_int: cv_value(b, "MS:1000042"),
+        res: cv_value(b, "MS:1000800").filter(|r| *r > 0.0),
         target,
         offsets,
     }
