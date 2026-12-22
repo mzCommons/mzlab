@@ -7,7 +7,7 @@
 # (app-main.yml three times a day, the night, and the `app-gate` of pages.yml before every deploy); the
 # Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
 # and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
-# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). No required check of its own: `browser` of test.yml waits for the end of this run and is red with it (tools/ci_other_run.py).
 name: desktop
 
 on:
