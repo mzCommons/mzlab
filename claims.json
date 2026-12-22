@@ -136,30 +136,6 @@
     ],
     "seen": 1797925575
   },
-  "MZML-OUT-TERMS": {
-    "branch": "claude/project-thread-umixbg",
-    "checkout": "2565869c3d994c6194f2b0c6fecab835",
-    "created": 1797925531,
-    "expires": 1797947131,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent_ext",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzml/trace.rs",
-      "crates/mzlab-core/src/mzmlwrite",
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/readers_mzml.rs",
-      "crates/mzlab-core/tests/conv_report.rs",
-      "crates/mzlab-lettori/src/mzpeak",
-      "crates/mzlab-lettori/src/open",
-      "crates/mzlab-lettori/tests",
-      "docs/agenti/cli-convert.md",
-      "docs/agenti/readers-open.md",
-      "tools/mzml_out_validate.py"
-    ],
-    "seen": 1797925531
-  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
