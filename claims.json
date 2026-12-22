@@ -1,4 +1,20 @@
 {
+  "CHART-DATA-TABLE": {
+    "branch": "claude/chart-data-table-179790664025098",
+    "created": 1797907416,
+    "expires": 1797921816,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/grafici.js",
+      "mzlab/web/spettro.js",
+      "mzlab/web/tabella-picchi.js",
+      "mzlab/web/tdati-pannelli.js",
+      "mzlab/web/tdati.js",
+      "tests_e2e/e2e_tabelle_dati.py"
+    ],
+    "seen": 1797907416
+  },
   "CLI-ERROR-ANSWERS": {
     "branch": "claude/cli-error-answers",
     "checkout": "407aeaa537094dc8a147bf9a6a8d752e",
