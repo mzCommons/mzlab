@@ -384,5 +384,17 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "SW-CACHE-TEST-FLAKY": {
+    "branch": "claude/sw-cache-test",
+    "created": 1797908994,
+    "expires": 1797923394,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/sw_cache_node.mjs",
+      "tests/test_sw_cache_node.py"
+    ],
+    "seen": 1797908994
   }
 }
