@@ -1,4 +1,15 @@
 {
+  "CLI-MCP-CATALOG-TEST": {
+    "branch": "claude/mcp-catalog-test",
+    "created": 1797923795,
+    "expires": 1797930995,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/tests_args.rs"
+    ],
+    "seen": 1797923795
+  },
   "COMPARE-NA-ZERO": {
     "branch": "codex/compare-na-zero",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
