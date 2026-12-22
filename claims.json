@@ -411,6 +411,18 @@
     ],
     "seen": 1797942340
   },
+  "OPEN-PANELS": {
+    "branch": "codex/preview-cancel",
+    "created": 1797942676,
+    "expires": 1797957076,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/conversione.js",
+      "tests/test_conversione.py"
+    ],
+    "seen": 1797942676
+  },
   "PORTABLE-WEBVIEW2": {
     "branch": "claude/portable-webview2-5852",
     "checkout": "4e0c6b9733b2492282243a2078812ff9",
