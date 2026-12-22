@@ -255,6 +255,33 @@
     ],
     "seen": 1797926285
   },
+  "SAVED-WORK-MOVE": {
+    "branch": "claude/saved-work-move",
+    "created": 1797926599,
+    "expires": 1797955399,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data.md",
+      "docs/agenti/export-data.md",
+      "docs/agenti/org-move.md",
+      "mzlab/web/esporta-dati-worker.js",
+      "mzlab/web/esporta-dati.js",
+      "mzlab/web/importa-dati.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/settings.json",
+      "mzlab/web/lang/en/settings.js",
+      "mzlab/web/qqq-db.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/zip-open.js",
+      "tests/test_migrazione_qqq.py",
+      "tests_e2e/e2e_work_copy.py",
+      "tools/moved_stub/404.html",
+      "tools/moved_stub/index.html",
+      "tools/verifica.py"
+    ],
+    "seen": 1797926599
+  },
   "SESSION-SLOT-FLAKE": {
     "branch": "codex/session-slot-flake",
     "checkout": "c46d4751e3474b31a9a568aecf5d45dc",
