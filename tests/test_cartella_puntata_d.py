@@ -41,7 +41,8 @@ def tree(tmp_path_factory):
     need_tools()
     r = tmp_path_factory.mktemp("lab")
     for f in ["a.mzML", "notes.txt", "sub/w.wiff", "sub/w.wiff.scan", "sub/.hid/x.mzML", "lc/k.d/analysis.tdf", "lc/k.d/analysis.tdf_bin",
-              "wat/z.raw/_FUNC001.DAT", "wat/z.raw/_extern.inf", "other/q.raw/readme.csv", "a/b/c/d/deep.mzML"]:
+              "wat/z.raw/_FUNC001.DAT", "wat/z.raw/_extern.inf", "other/q.raw/readme.csv", "a/b/c/d/deep.mzML",
+              "maldi/mix/0_B1/1/1SRef/fid", "maldi/mix/0_B2/1/650.5.LIFT/1SRef/fid", "0_C1/1/1SLin/fid", "maldi/none/0_B1/notes.csv", "nmr/1/fid"]:
         p = r / f
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(b"xy")
@@ -67,7 +68,10 @@ def test_site_list_equals_cli_list_on_one_tree(tree):
     assert {"gc/s1.D", "lc/k.d", "empty.D", "wat/z.raw"} <= set(names)       # folder datasets are rows
     assert "other/q.raw/readme.csv" in names and "other/q.raw" not in names   # a .raw folder without _FUNC001.DAT is only a folder
     assert not any(n.startswith("gc/s1.D/") for n in names)                 # a folder dataset is not entered
-    assert dict((p, b) for p, _, b in cli)["wat/z.raw"] == "waters-raw"
+    bundles = dict((p, b) for p, _, b in cli)
+    assert bundles["wat/z.raw"] == "waters-raw"
+    assert bundles["maldi/mix"] == bundles["0_C1"] == "bruker-flex"          # a Bruker flex sample, and a spot on its own
+    assert bundles["maldi/none/0_B1/notes.csv"] is None and "nmr/1" not in bundles
 
 
 def test_a_pointed_gc_d_walks_and_groups_like_a_dropped_one(tree):

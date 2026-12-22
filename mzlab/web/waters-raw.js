@@ -41,10 +41,10 @@ const WatersRaw = (() => {
 
   // page part: each run becomes a native sample (nativo.js): its members are copied into OPFS as they are and the engine reads them through the `waters` module (lettore-esterno.js), no mzML
   // in between; «Download .mzML» writes it on request. Without the engine the module converts it as before (rule R of shell.js). A failure shows its notice in the box of the loading (#up).
-  async function toMzml(/** @type {ReturnType<typeof group>["runs"]} */ runs) {
+  async function toMzml(/** @type {ReturnType<typeof group>["runs"]} */ runs, tell = /** @type {((name: string, msg: string) => void) | null} */ (null)) {
     const M = window.LETTORI_MOD, box = /** @type {HTMLElement} */ (document.getElementById("up")), taken = (ST.files || []).map((/** @type {{ name: string }} */ x) => x.name), out = /** @type {File[]} */ ([]);
     if (!runs.length) return out;
-    const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null, fail = (/** @type {string} */ nm, /** @type {string} */ msg) => { const d = document.createElement("div"); d.className = "fail"; d.textContent = nm + ": " + msg; box.appendChild(d); };
+    const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null, fail = tell || ((/** @type {string} */ nm, /** @type {string} */ msg) => { const d = document.createElement("div"); d.className = "fail"; d.textContent = nm + ": " + msg; box.appendChild(d); });
     for (const r of runs) {
       const mem = r.files.map((/** @type {{ rel: string, file: File }} */ x) => ({ name: r.name + "/" + x.rel, blob: x.file })), nm = mzmlName(r, [...taken, ...out.map(f => f.name)]);
       if (!rb || rb.disabled || !rb.nativeSamples) { if (M) out.push(M.stand(nm, mem, 0, "waters")); else fail(r.name, I18N.t("err.file.wiffLoad")); continue; }

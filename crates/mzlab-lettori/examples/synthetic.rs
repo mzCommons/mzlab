@@ -7,6 +7,8 @@ use std::path::Path;
 mod common;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_flex/mod.rs"]
+mod common_flex;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 
@@ -69,6 +71,12 @@ fn main() {
         "bruker_baf/invented.d/Calibrator.ami",
         common_baf::tof10(c, 0.0, None),
     );
+    // a flex sample: MS (one big endian, one with the high-precision correction) and LIFT spectra
+    for shot in common_flex::plate() {
+        for (name, bytes) in shot.files("bruker_flex/invented") {
+            w(&name, bytes);
+        }
+    }
     // a numpress mzML with its terms in param groups, and the mzML the native reader writes from it (the module must write the same bytes)
     let grouped = common::np_groups::twins(mzlab_core::numpress::Np::Slof, true).1;
     let mut l = common::open(grouped.clone());

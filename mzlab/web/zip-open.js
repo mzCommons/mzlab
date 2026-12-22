@@ -56,7 +56,14 @@ async function expand(files, rep) {
       }
     } catch (e) { fail(f, e); }
   }
-  return out;
+  return runs(out, (name, msg) => { (rep.errs[msg] = rep.errs[msg] || []).push(name); });
+}
+
+/** the folders that are one run (`.D`, `.d`, Waters `.raw`, a Bruker flex sample) become one sample each, as in a picked folder (cartella-carica.js `load`); a run that fails is in the notice of the batch
+ * @param {File[]} files @param {(name: string, msg: string) => void} tell */
+async function runs(files, tell) {
+  const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest);
+  return [...ag.rest, ...await AgilentD.toMzml(ag.runs, tell), ...await WatersRaw.toMzml(wr.runs, tell)];
 }
 
 /** the temporary files of the archives, once nothing is loading any more */
