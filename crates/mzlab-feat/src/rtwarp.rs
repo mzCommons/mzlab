@@ -5,7 +5,7 @@
 //! `series` and `slabs`; no signal is moved, only the RT the grouping reads.
 
 use crate::align::{align_grouped, AlignParams};
-use crate::rtmap::{anchors, nanmedian, residual, RtMap, RtParams};
+use crate::rtmap::{anchors, nanmedian, off_with, residual, RtMap, RtParams};
 use crate::sortc;
 use crate::table::{Aligned, FileFeatures};
 use mzlab_core::error::Result;
@@ -140,7 +140,7 @@ pub fn map_from_table(al: &Aligned, rt: &RtParams, w: &WarpParams) -> RtMap {
     }
     let pick = anchors(al, &rt);
     if pick.len() < MIN_ANCHORS {
-        return empty;
+        return off_with(al, &pick, empty);
     }
     let apex = |r: usize, k: usize| al.apex_rt[r * nf + k] as f64;
     let mut rows: Vec<(f64, usize)> = pick
@@ -150,7 +150,7 @@ pub fn map_from_table(al: &Aligned, rt: &RtParams, w: &WarpParams) -> RtMap {
     sortc::by(&mut rows, |a, b| a.0.total_cmp(&b.0));
     let (lo, hi) = (rows[0].0, rows[rows.len() - 1].0);
     if hi - lo <= 0.0 {
-        return empty;
+        return off_with(al, &pick, empty);
     }
     let grid: Vec<f64> = (0..NODES)
         .map(|j| lo + (hi - lo) * j as f64 / (NODES - 1) as f64)

@@ -73,10 +73,7 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             rows.push((id.clone(), Evidence::default()));
         }
     }
-    let ids: Option<Vec<String>> = inp
-        .spectra
-        .map(|_| rts.iter().map(|(i, _)| i.clone()).collect());
-    let searched = Searched::new(&libs, ids);
+    let searched = Searched::new(&libs, inp.spectra.map(extra::read_ids));
     let snapshot = rows.clone();
     let over = p.overrides();
     let mut out = Out::default();
@@ -99,7 +96,8 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             None
         };
         let st = st.or_else(|| {
-            (a.best.is_none() && matches!(a.why, "empty" | "none")).then(|| searched.of_empty(id))
+            (a.best.is_none() && matches!(a.why, "empty" | "none"))
+                .then(|| searched.of_unnamed(id, e))
         });
         write_row(&mut out, k, id, &a, st);
     }

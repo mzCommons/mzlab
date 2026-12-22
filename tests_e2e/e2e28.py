@@ -113,6 +113,17 @@ try:
                 pg.evaluate("window.fetch = window.__fetch0; 0")
             pg.fill("#lst-q", "63.04"); wait_for_js(pg, "document.querySelectorAll('#lst-tbody tr').length > 0 && document.querySelector('#lst-count').textContent !== 'The lookup failed: boom'", 5000)
         step("Reference lists: a failed lookup clears the table and shows its reason", lists_lookup_failed)
+        def lists_filter_reader():
+            # the reader (read/1) says what the filter holds: a tolerance typed with the m/z wins over the choice, a decimal mark still being typed keeps the search by m/z
+            count = "document.querySelector('#lst-count').textContent"
+            near = "document.querySelectorAll('#lst-tbody tr .pol').length"
+            pg.fill("#lst-q", "63.04 0.0001 da"); wait_for_js(pg, near + " <= 1", 5000)
+            few = pg.evaluate(near)
+            pg.fill("#lst-q", "63.04 0.6 da"); wait_for_js(pg, near + f" > {few}", 5000)
+            pg.fill("#lst-q", "63."); wait_for_js(pg, near + " > 0 && " + count + ".includes('match')", 5000)
+            assert "63." in pg.inner_text("#lst-tbody"), pg.inner_text("#lst-tbody")[:200]
+            pg.fill("#lst-q", "peg"); wait_for_js(pg, "/PEG/.test(document.querySelector('#lst-tbody').textContent)", 5000)
+        step("Reference lists: the filter takes a tolerance with the m/z, and words", lists_filter_reader)
         def ptable():
             pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
             pg.click("#np-pt"); pg.wait_for_timeout(500)

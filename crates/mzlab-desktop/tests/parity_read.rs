@@ -29,6 +29,8 @@ fn bodies() -> Vec<(&'static str, String)> {
     let texts = [
         "305.12",
         "305,12",
+        "305.",
+        ".5",
         "0.5",
         "-18",
         "m/z 305.12",

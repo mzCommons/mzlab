@@ -435,19 +435,15 @@ pub fn link_evidence<I: ReadAt>(
     })
 }
 
-/// BioTransformer by file exchange, one request `{"parent": TEXT}` or `{"read": CSV}` (`hypo::biot`): the first gives the input file of the tool for the parent (a
-/// parent file as `read_parent` reads it that holds a SMILES; its `name` is the ID), the second the `imported/1` list of an output file, with the rows it left out.
+/// BioTransformer by file exchange, one request `{"parent": TEXT}` or `{"read": CSV}` (`hypo::biot`): the first gives the SMILES line the tool takes (of a
+/// parent file as `read_parent` reads it that holds a SMILES), the second the `imported/1` list of an output file, with the rows it left out.
 pub fn biot_text(request: &str) -> Result<String> {
     let v = parse(request.as_bytes())?;
     if let Some(csv) = v.get("read").and_then(Value::str) {
         return Ok(biot::list_json(&biot::read_csv(csv)?));
     }
     let text = v.get("parent").and_then(Value::str).unwrap_or("");
-    let name = parse(text.trim().as_bytes())
-        .ok()
-        .and_then(|j| j.get("name").and_then(Value::str).map(str::to_string))
-        .unwrap_or_default();
-    biot::export_input(&name, &read_parent(text.as_bytes()).smiles)
+    biot::export_input(&read_parent(text.as_bytes()).smiles)
 }
 
 #[cfg(test)]

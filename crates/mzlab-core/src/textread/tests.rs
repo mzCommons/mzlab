@@ -241,6 +241,26 @@ fn a_line_with_a_structure_is_told_from_a_name() {
     assert_eq!(r.get("title").and_then(Value::str), Some("methane"));
 }
 
+/// A number still being typed keeps its reading, so a field that ranks by m/z does not flicker to a text search at the decimal mark.
+#[test]
+fn an_unfinished_decimal_is_the_number_typed_so_far() {
+    for (t, v) in [("305.", 305.0), ("305,", 305.0), (".5", 0.5), (",25", 0.25)] {
+        let r = first(t);
+        assert_eq!(r.get("kind").and_then(Value::str), Some("number"), "{t}");
+        assert_eq!(num(&r, "value"), v, "{t}");
+    }
+    for t in [".", ",", "305.x"] {
+        let a = answer(t, &ctx());
+        let kinds = a.get("readings").unwrap().arr().iter();
+        assert!(
+            !kinds
+                .filter_map(|r| r.get("kind").and_then(Value::str))
+                .any(|k| k == "number" || k == "mz"),
+            "{t}"
+        );
+    }
+}
+
 #[test]
 fn want_keeps_the_kinds_a_field_accepts_and_names_the_others() {
     let c = Ctx {
