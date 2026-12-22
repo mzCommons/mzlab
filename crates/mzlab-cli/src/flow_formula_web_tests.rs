@@ -109,6 +109,10 @@ const FORMULAS: &str =
     r#"{"features":[{"id":"F1","result":{"candidates":[{"neutral":"C8H10N4O2"}]}}]}"#;
 
 fn run(alg: &str, max: f64) -> String {
+    run_mgf(alg, max, MGF)
+}
+
+fn run_mgf(alg: &str, max: f64, mgf: &str) -> String {
     let p: Vec<(String, Value)> = [
         ("ppm_ion", 5.0),
         ("ppm_frag", 5.0),
@@ -117,7 +121,7 @@ fn run(alg: &str, max: f64) -> String {
     .into_iter()
     .map(|(k, v)| (k.to_string(), Value::Num(v)))
     .collect();
-    ms2_text(alg, &p, ("caf.mgf", MGF.as_bytes()), &[FORMULAS.as_bytes()]).unwrap()
+    ms2_text(alg, &p, ("caf.mgf", mgf.as_bytes()), &[FORMULAS.as_bytes()]).unwrap()
 }
 
 #[test]
@@ -134,4 +138,30 @@ fn a_grid_over_the_limit_is_named_on_the_candidate() {
         assert!(!under.contains("warning"), "{alg}: {under}");
         assert!(!under.contains("\"n_explained\":0"), "{alg}: {under}");
     }
+}
+
+#[test]
+fn a_fragment_without_the_sodium_is_listed_and_not_scored() {
+    // caffeine [M+Na]+ 217.06960: C6H7N3ONa+ keeps the sodium, C6H8N3O+ lost it
+    let mgf = "BEGIN IONS\nTITLE=caf\nPEPMASS=217.06960\nCHARGE=1+\nIONMODE=Positive\n160.04813 1000\n138.06619 1000\nEND IONS\n";
+    for alg in ["subformula", "h_rearrangement"] {
+        let text = run_mgf(alg, 3_000_000.0, mgf);
+        assert!(text.contains("\"adduct\":\"[M+Na]+\""), "{alg}: {text}");
+        assert!(
+            text.contains("\"n_explained\":1,\"frac_explained\":0.5"),
+            "{alg}: {text}"
+        );
+        let (scored, lost) = text
+            .split_once("\"fragments_without_metal\":")
+            .expect(&text);
+        assert!(
+            scored.contains("\"formula\":\"C6H7N3NaO\""),
+            "{alg}: {text}"
+        );
+        assert!(
+            lost.contains("\"formula\":\"C6H8N3O\"") && lost.contains("\"loss\":\"C2H2NNaO\""),
+            "{alg}: {text}"
+        );
+    }
+    assert!(!run("subformula", 3_000_000.0).contains("fragments_without_metal"));
 }

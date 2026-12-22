@@ -8,7 +8,8 @@ use mzlab_lib::flowmatch::{query_id, read_spectra, Named};
 
 use crate::attributio::ms2_engine::rearrange::attribute;
 use crate::attributio::review::explain::{
-    explain, fmt_formula, match_adduct, parse_formula, prep_ms2, too_many_subformulas, Formula,
+    explain, fmt_formula, match_adduct, parse_formula, prep_ms2, too_many_subformulas,
+    without_metal, Formula,
 };
 use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
@@ -57,8 +58,12 @@ struct Explained {
     score: f64,
     too_many: bool,
     // m/z and intensity of the peak, formula, theoretical m/z, ppm, loss, hydrogens moved
-    frags: Vec<(f64, f64, String, f64, f64, String, i32)>,
+    frags: Vec<Frag>,
+    no_metal: Vec<Frag>,
 }
+
+/// m/z, intensity, formula, theoretical m/z, ppm, loss, hydrogen shift
+type Frag = (f64, f64, String, f64, f64, String, i32);
 
 /// A candidate whose ion fits but whose sub-formula grid is over `max_subformulas`: kept with no fragment and the warning, as `subformula`
 /// does, never dropped in silence; any other reason `attribute` gives nothing stays a candidate that is not listed.
@@ -76,6 +81,7 @@ fn over_the_limit(fd: &Formula, prec: f64, pol: &str, s: &ReviewSettings) -> Opt
         score: 0.0,
         too_many: true,
         frags: vec![],
+        no_metal: vec![],
     })
 }
 
@@ -120,6 +126,7 @@ fn run_candidate(
             score: a.score,
             too_many: false,
             frags,
+            no_metal: vec![],
         });
     }
     let e = explain(Some(&fd), prec, pol, peaks, s);
@@ -154,6 +161,7 @@ fn run_candidate(
         score: e.frac_expl,
         too_many: e.too_many,
         frags,
+        no_metal: vec![],
     })
 }
 
@@ -180,7 +188,18 @@ fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
         o.raw(",\"warning\":").str(WARN_SUB);
     }
     o.raw(",\"fragments\":[");
-    for (k, f) in x.frags.iter().enumerate() {
+    write_fragments(o, &x.frags);
+    o.raw("]");
+    if !x.no_metal.is_empty() {
+        o.raw(",\"fragments_without_metal\":[");
+        write_fragments(o, &x.no_metal);
+        o.raw("]");
+    }
+    o.raw("}");
+}
+
+fn write_fragments(o: &mut Out, frags: &[Frag]) {
+    for (k, f) in frags.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"mz\":")
             .num(round(f.0, 5))
@@ -198,7 +217,33 @@ fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
             .int(f.6 as i64)
             .raw("}");
     }
-    o.raw("]}");
+}
+
+/// The peaks no fragment explains that fit an ion without the Na or K of the precursor: listed apart, not counted in the score.
+fn add_no_metal(
+    x: &mut Explained,
+    fd: &Formula,
+    prec: f64,
+    pol: &str,
+    peaks: (&[f64], &[f64]),
+    s: &ReviewSettings,
+) {
+    let Some(am) = match_adduct(fd, prec, pol).filter(|_| !x.too_many) else {
+        return;
+    };
+    let (mz, it): (Vec<f64>, Vec<f64>) = peaks
+        .0
+        .iter()
+        .zip(peaks.1)
+        .filter(|(m, _)| !x.frags.iter().any(|f| f.0 == **m))
+        .map(|(m, y)| (*m, *y))
+        .unzip();
+    let hits = without_metal(&am.ion, &am.adduct, &mz, s.ppm_frag, s.max_subformulas);
+    x.no_metal = hits
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, h)| h.map(|h| (mz[i], it[i], h.formula, h.mz_th, h.ppm, h.loss, 0)))
+        .collect();
 }
 
 /// `formula.ms2`: every candidate formula whose ion fits the precursor of a spectrum explains its cleaned peaks with sub-formulas.
@@ -231,7 +276,18 @@ pub fn ms2_text(
         let mut found: Vec<(&Cand, Explained)> = cands
             .iter()
             .filter(|_| !m.is_empty())
-            .filter_map(|c| run_candidate(alg, c, sp.prec, pol, (&m, &y), &s).map(|x| (c, x)))
+            .filter_map(|c| {
+                let mut x = run_candidate(alg, c, sp.prec, pol, (&m, &y), &s)?;
+                add_no_metal(
+                    &mut x,
+                    &parse_formula(&c.formula),
+                    sp.prec,
+                    pol,
+                    (&m, &y),
+                    &s,
+                );
+                Some((c, x))
+            })
             .collect();
         found.sortc_by(|a, b| {
             b.1.score
