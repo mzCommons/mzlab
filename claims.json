@@ -119,6 +119,17 @@
     ],
     "seen": 1797932435
   },
+  "FLOW-RPT-02": {
+    "branch": "codex/report-quality-engine",
+    "created": 1797933568,
+    "expires": 1797947968,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/quality.rs"
+    ],
+    "seen": 1797933568
+  },
   "FLOW-RPT-03": {
     "branch": "codex/flow-rpt-occurrence",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
