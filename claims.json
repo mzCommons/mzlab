@@ -173,29 +173,5 @@
       "tests_e2e/e2e_spettro_perdita.py"
     ],
     "seen": 1797919956
-  },
-  "UNDO-DISPLAY-FIELDS": {
-    "branch": "claude/undo-options",
-    "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
-    "created": 1797919857,
-    "expires": 1797930657,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/actions.md",
-      "mzlab/web/banco.js",
-      "mzlab/web/commands.js",
-      "mzlab/web/dda-elenco.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/spettro.js",
-      "mzlab/web/tic-fondo-ui.js",
-      "mzlab/web/visualizza.js",
-      "tests_e2e/e2e_annulla_azioni.py",
-      "tests_e2e/e2e_dda_attivo.py",
-      "tests_e2e/e2e_undo_display.py"
-    ],
-    "seen": 1797919857
   }
 }
