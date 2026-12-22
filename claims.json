@@ -406,6 +406,7 @@
   },
   "SPECTRUM-TYPE-SPARSE-PROFILE": {
     "branch": "claude/spectrum-type-sparse-1797909249",
+    "checkout": "08576fa5de2b4154a492b862d9552518",
     "created": 1797912269,
     "expires": 1797941069,
     "lease": 28800,
