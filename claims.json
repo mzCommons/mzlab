@@ -1,6 +1,7 @@
 {
   "DRAW-TOUCH-GHOST": {
     "branch": "claude/project-thread-ynnthy",
+    "checkout": "af0b7c30aa3143d29e2f3b849d41b8ec",
     "created": 1797905955,
     "expires": 1797934755,
     "lease": 28800,
