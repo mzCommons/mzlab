@@ -124,6 +124,32 @@ fn a_library_that_writes_ei_plus_and_the_molecular_ion_is_found_by_the_ei_search
     assert_eq!(of("ESI+", "[M]+", "Centroid"), (false, 200.1));
 }
 
+/// The level can stand in a field of its own (`MSLEVEL`, the word of the MGF libraries): 2 keeps the precursor, 1 is a full scan whatever the adduct.
+#[test]
+fn an_ms_level_field_counts_as_the_spectrum_type_does() {
+    let of = |adduct: &str, level: &str| {
+        let text = format!("NAME: x\nPRECURSORMZ: 200.1\nPRECURSORTYPE: {adduct}\nIONIZATION: EI+\n{level}Num Peaks: 1\n51\t100\n\n");
+        read(&text).0[0].prec
+    };
+    for level in [
+        "MSLEVEL: 2\n",
+        "MS_level: MS2\n",
+        "SPECTRUMTYPE: Centroid\nMSLEVEL: 2\n",
+    ] {
+        assert_eq!(of("[M]+", level), 200.1, "{level}");
+    }
+    for level in ["", "MSLEVEL: 1\n", "MSLEVEL: N/A\n"] {
+        assert_eq!(of("[M]+", level), 0.0, "{level}");
+    }
+    assert_eq!(
+        (of("[M-CH3]+", "MSLEVEL: 1\n"), of("[M-CH3]+", "")),
+        (0.0, 200.1)
+    );
+    // an MS/MS record of a catalogue that lost its precursor is not a GC-EI entry
+    let (s, dropped) = read("NAME: x\nMW: 200\nMSLEVEL: 2\nNum Peaks: 1\n51\t100\n\n");
+    assert_eq!((s.len(), dropped), (0, 1));
+}
+
 /// The same rule in the MassBank record format, which names the level `MS_TYPE`; an ESI record keeps its precursor at every level.
 #[test]
 fn a_massbank_record_of_a_full_ei_scan_has_no_precursor() {

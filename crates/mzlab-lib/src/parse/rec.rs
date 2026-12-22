@@ -29,7 +29,7 @@ keys! {
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
     KovatsRetentionIndex = "kovatsretentionindex",
-    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype",
+    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype", MsLevel = "mslevel",
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
@@ -314,10 +314,7 @@ fn is_plain_ei(c: &Rec) -> bool {
             K::IonizationType,
             K::Ionisation,
         ])
-        && (c
-            .get(&[K::SpectrumType])
-            .is_none_or(|v| v.trim().is_empty())
-            || is_ms1(c))
+        && full_scan(c).unwrap_or(!said(&[K::SpectrumType]))
         && !["LC", "ESI", "APCI", "APPI", "MALDI"]
             .iter()
             .any(|w| instrument.contains(w))
@@ -325,22 +322,26 @@ fn is_plain_ei(c: &Rec) -> bool {
         && adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
 }
 
-/// The record says it is a full scan (`Spectrum_type: MS1`), not the fragments of a chosen ion.
-fn is_ms1(c: &Rec) -> bool {
-    c.get(&[K::SpectrumType])
-        .map(str::trim)
-        .is_some_and(|v| v.eq_ignore_ascii_case("ms") || v.eq_ignore_ascii_case("ms1"))
+/// Whether the record says it is a full scan (`Spectrum_type: MS1`, `MSLEVEL: 1`) or the fragments of a chosen ion (`MS2`, `MSLEVEL: 2`); `None` when it
+/// states no MS level (`Spectrum_type: Centroid`).
+fn full_scan(c: &Rec) -> Option<bool> {
+    let text = |k| c.get(&[k]).unwrap_or("").trim().to_ascii_lowercase();
+    let kind = text(K::SpectrumType);
+    if kind.contains("ms") {
+        return Some(kind == "ms" || kind == "ms1");
+    }
+    let level = text(K::MsLevel);
+    let level = level.strip_prefix("ms").unwrap_or(&level);
+    (!is_placeholder(level)).then_some(level == "1")
 }
 
-/// The record states its molecular ion as the precursor (`[M]+`, `[M]+.`, `M+`) and no MS level: libraries of full EI scans do (`Spectrum_type: Centroid`).
+/// The record states its molecular ion as the precursor (`[M]+`, `[M]+.`, `M+`): with no MS level it is a full EI scan.
 fn is_molecular_ion(c: &Rec) -> bool {
-    let level = c.get(&[K::SpectrumType]).unwrap_or("").to_ascii_lowercase();
-    !level.contains("ms")
-        && c.get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
-            .is_some_and(|a| {
-                let core: String = a.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-                core == "M" && a.contains('+')
-            })
+    c.get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+        .is_some_and(|a| {
+            let core: String = a.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+            core == "M" && a.contains('+')
+        })
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
@@ -412,7 +413,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
-    let prec = if ei && (is_ms1(c) || is_molecular_ion(c)) {
+    let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
     } else if let Some(p) = stated {
         p
