@@ -215,6 +215,27 @@
     ],
     "seen": 1797904467
   },
+  "NEWUSER-CLEAR-FIXES": {
+    "branch": "claude/project-thread-g4efab",
+    "created": 1797904628,
+    "expires": 1797933428,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peak_labels.rs",
+      "crates/mzlab-core/tests/peak_labels.rs",
+      "docs/agenti/data-tools.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/disegno-cerca.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/shell.js",
+      "tests/test_conversione.py",
+      "tests_e2e/e2e_browse_accept.py",
+      "tests_e2e/e2e_draw_input.py"
+    ],
+    "seen": 1797904628
+  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
