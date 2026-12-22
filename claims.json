@@ -92,6 +92,7 @@
   },
   "DRAW-SIDEBAR-MOCKS": {
     "branch": "codex/draw-sidebar-info",
+    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797939225,
     "expires": 1797953625,
     "lease": 14400,
