@@ -223,6 +223,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/night-follow-up",
+    "checkout": "213399f4d0804cd187269c9a0046fa50",
     "created": 1797913276,
     "expires": 1797942076,
     "lease": 28800,
