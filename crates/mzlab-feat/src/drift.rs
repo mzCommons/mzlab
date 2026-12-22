@@ -3,11 +3,12 @@
 //! weights); a cell's factor is the reference level of the row over the curve at the injection of its file. The `.mzfeat` and the measured areas are never changed.
 //!
 //! The correction is refused, with a reason and no number, when a batch has fewer than `MIN_QC` QC files or when the first or the last injected file of a batch
-//! (blanks and dark files apart) is not a QC: a curve that is extrapolated at either end is not a correction. A row with too few QC peaks in a batch has NaN
-//! factors there (no guess). Sums run in a fixed order, so equal inputs give equal bytes. Reference: `tools/drift_reference.py` (golden `deriva.json`).
+//! (blanks and dark files apart) is not a QC: a curve that is extrapolated at either end is not a correction. The same rule holds for every row: a file
+//! injected before the first or after the last QC peak of the row in its batch has a NaN factor, and so has a row with too few QC peaks there (no guess).
+//! Sums run in a fixed order, so equal inputs give equal bytes. Reference: `tools/drift_reference.py` (golden `deriva.json`).
 
 use crate::sortc::SortC;
-use mzlab_core::design::{Design, DEFAULT_BATCH};
+use mzlab_core::design::{batch_of, Design};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out};
 
@@ -99,18 +100,13 @@ impl Drift {
     }
 }
 
-/// The batch of every file: the one the design gives (by SHA-256 when known, else by name), else the default batch.
+/// The batch of every file: the one the design gives (by SHA-256 when both are known, else by name), else the default batch.
 pub fn batches_of(samples: &[Sample], d: &Design) -> Vec<String> {
     samples
         .iter()
         .map(|s| {
-            d.batches
-                .iter()
-                .find(|b| {
-                    (!s.sha256.is_empty() && b.sha256 == s.sha256)
-                        || (b.sha256.is_empty() && b.file == s.file)
-                })
-                .map_or_else(|| DEFAULT_BATCH.to_string(), |b| b.batch.clone())
+            // one rule with the check of the design
+            batch_of(d, &s.file, &s.sha256).to_string()
         })
         .collect()
 }
@@ -296,6 +292,10 @@ fn fit_row(c: &Ctx, r: usize, out: &mut Drift) {
         let (x, y): (Vec<f64>, Vec<f64>) = pts.into_iter().unzip();
         for k in (0..n).filter(|&k| c.batch[k] == *c.labels[bi]) {
             let at = f64::from(c.samples[k].order);
+            // `x` is in the order of injection
+            if at < x[0] || at > x[x.len() - 1] {
+                continue;
+            }
             let curve = match c.method {
                 Method::Linear => line_at(&x, &y, at),
                 Method::Loess(span) => loess_at(&x, &y, span, at),
