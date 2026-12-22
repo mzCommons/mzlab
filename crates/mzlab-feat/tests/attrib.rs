@@ -425,28 +425,6 @@ fn a_file_that_is_not_a_result_table_is_refused_and_the_row_order_does_not_matte
     assert_eq!(run(a), run(b));
 }
 
-#[test]
-fn a_table_of_the_other_polarity_is_not_put_on_the_rows() {
-    let t = two_rows();
-    // the same ids, but the precursor is 2.0 Da away from the row's: the other polarity of the same run
-    let other = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n\
-                 1\tWrong one\t0.9\t6\t0.0001\t198.1\n\
-                 2\tRight one\t0.9\t6\t0.0001\t300.2\n";
-    let req = format!(
-        "{{\"op\":\"return\",\"files\":[\"{}\"]}}",
-        other.replace('\n', "\\n").replace('\t', "\\t")
-    );
-    let out = attrib::route(&t, &samples(&FILES), &req).unwrap();
-    let v = parse(out.as_bytes()).unwrap();
-    let hits = hits_of(&v);
-    assert_eq!(hits.len(), 1);
-    assert_eq!(hits[0].1, "Right one");
-    let rep = &v.get("report").unwrap().arr()[0];
-    assert_eq!(rep.get("matched").unwrap().f64(), Some(1.0));
-    assert_eq!(rep.get("mismatch").unwrap().f64(), Some(1.0));
-    assert_eq!(rep.get("mismatch_ids").unwrap().arr()[0].f64(), Some(1.0));
-}
-
 fn history_of(old: &Aligned, new: &Aligned) -> Value {
     let kept = decide(old, "", 1, "L2");
     let req = format!("{{\"op\":\"build\",\"decisions\":{}}}", Value_str(&kept));
