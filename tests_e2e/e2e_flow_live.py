@@ -223,6 +223,11 @@ try:
               const word = document.querySelector(c + ' .fln-lw');
               return word && /2 of 3 files ready \(1 centroided earlier, 1 already centroided\)/.test(word.title || word.dataset.tip || '');
             }""", CARD % cen)
+            # the tooltip follows the files also when the words of the card stay the same, before and after a hover moved it to data-tip
+            tips = pg.evaluate("""([c, id]) => { const was = FLOW.live.centroidNote, w = document.querySelector(c + ' .fln-lw'), e = FLOW.liveView.node(id), out = [], tip = () => w.title || w.dataset.tip || '';
+              const paint = async (note) => { FLOW.live.centroidNote = () => note; FLOW.liveView.ingest([{ ...e }]); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); out.push([w.textContent, tip().includes(note)]); };
+              return (async () => { try { await paint('1 of 3 files ready (x)'); await paint('1 of 3 files ready (y)'); w.dataset.tip = w.title; w.removeAttribute('title'); await paint('1 of 3 files ready (z)'); } finally { FLOW.live.centroidNote = was; FLOW.liveView.ingest([e]); } return out; })(); }""", [CARD % cen, cen])
+            assert all(t[1] for t in tips) and len({t[0] for t in tips}) == 1, tips
             # the profile file without a centroid index stays with the computer: its detection does not run, the other two are detected
             jobs_until(pg, det, "j.filter(x => x[1] === 'done' || x[1] === 'reused').length >= 2")
             states = dict(pg.evaluate(JOBS, det))
