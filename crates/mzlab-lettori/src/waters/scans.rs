@@ -13,6 +13,9 @@ use std::collections::BTreeMap;
 /// How far the ion counts of a scan of 6-byte records may lie from the TIC of the index, as a part of it: their rounding is below 1e-4.
 const TIC_PART: f64 = 1e-3;
 
+/// The scans of one function of 6-byte records: place in `map`, and sum of the counts with the TIC of the index.
+type Sums = (Vec<usize>, Vec<(f64, f32)>);
+
 /// The experiment as MassLynx names it, after the function number in the filter (`scanname.rs` reads it); an unknown kind adds nothing.
 fn mode_name(m: Mode) -> &'static str {
     match m {
@@ -86,8 +89,7 @@ impl WatersReader {
         }
         let mut keep = Vec::with_capacity(self.map.len());
         let mut per: BTreeMap<u32, usize> = BTreeMap::new();
-        // per function, the scans of 6-byte records: place in `map`, and sum with the TIC of the index
-        let mut sums: BTreeMap<usize, (Vec<usize>, Vec<(f64, f32)>)> = BTreeMap::new();
+        let mut sums: BTreeMap<usize, Sums> = BTreeMap::new();
         for &(i, r) in &self.map {
             let f = &self.funs[i];
             let ok = match (f.cod, f.dat) {
