@@ -41,6 +41,7 @@
   },
   "LIB-FLAGS-POLARITY": {
     "branch": "claude/match-flags-pol-179795180825830",
+    "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
     "created": 1797951889,
     "expires": 1797966289,
     "lease": 14400,
