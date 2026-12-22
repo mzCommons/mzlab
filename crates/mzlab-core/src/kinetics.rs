@@ -6,7 +6,7 @@ use crate::json::Value;
 use crate::jsonb::{floats, int, msg, Obj};
 use crate::rng::Pcg64;
 use crate::stats::{kendall_tau, perm_pvalue, psum, theil_sen, wspearman, Stat};
-use crate::tracestat::{argmin, geomspace, linspace, percentile};
+use crate::tracestat::{argmin, geomspace, percentile};
 
 fn sum_sq(a: impl Iterator<Item = f64>) -> f64 {
     psum(&a.map(|v| v * v).collect::<Vec<_>>())
@@ -47,10 +47,54 @@ fn grid_rows(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64, &mut Vec<f64>), clamp0:
     argmin(&wk.sse)
 }
 
-/// Best `(scale, parameter, sse)` over a grid of decay constants for the profiles `shape(k)` (closed-form scale per k).
-fn best_on_grid(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64, &mut Vec<f64>), clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
+/// Writes a profile, or its derivative with the constant, over the buffer.
+type Shape<'a> = &'a dyn Fn(f64, &mut Vec<f64>);
+
+/// Best `(scale, constant, sse)` for the profiles `shape(k)` with the closed-form scale per k: the best of the grid `ks`, then the zero of the
+/// slope of the sse between its two neighbours (`slope(k)` is the derivative of the profile with k). A grid alone gives k in steps, and a bootstrap
+/// of small residuals then falls on one point: an interval of zero width (#6943).
+fn solve(ks: &[f64], yy: &[f64], shape: Shape, slope: Shape, clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
     let i = grid_rows(ks, yy, shape, clamp0, wk);
-    (wk.scale[i], ks[i], wk.sse[i])
+    let best = (wk.scale[i], ks[i], wk.sse[i]);
+    let (mut lo, mut hi) = (ks[i.saturating_sub(1)], ks[(i + 1).min(ks.len() - 1)]);
+    let mut d = Vec::new();
+    // half the derivative of the sse: rising after the minimum
+    let mut rise = |k: f64, wk: &mut Work| {
+        grid_rows(&[k], yy, shape, clamp0, wk);
+        slope(k, &mut d);
+        let a = wk.scale[0];
+        let (e, w) = (&wk.e, &mut wk.w);
+        psum_of(w, yy.iter().zip(e).zip(&d).map(|((y, v), d)| -a * (y - a * v) * d))
+    };
+    if !(rise(lo, wk) < 0.0 && rise(hi, wk) > 0.0) {
+        return best;
+    }
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if hi - lo <= 1e-13 * hi {
+            break;
+        }
+        if rise(mid, wk) < 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let k = 0.5 * (lo + hi);
+    grid_rows(&[k], yy, shape, clamp0, wk);
+    if wk.sse[0] <= best.2 {
+        (wk.scale[0], k, wk.sse[0])
+    } else {
+        best
+    }
+}
+
+/// The precision of a solved constant that the intervals allow for, as a share of it: exact data have residuals of rounding only.
+const SOLVED: f64 = 1e-9;
+
+/// The 95 % interval of the constants of a bootstrap.
+fn interval(ks: &[f64]) -> Value {
+    floats(&[percentile(ks, 2.5) * (1.0 - SOLVED), percentile(ks, 97.5) * (1.0 + SOLVED)])
 }
 
 /// The falls `k dt` over the shortest interval between two times that the grids must reach: under 1 % is left after it.
@@ -73,7 +117,7 @@ fn rate_grid(t: &[f64], n: usize) -> Vec<f64> {
     ks
 }
 
-/// The first grid of `solve_decay`: it depends on the times only, so the bootstrap of a fit shares it.
+/// The grid of `solve_decay`: it depends on the times only, so the bootstrap of a fit shares it.
 fn decay_grid(t: &[f64]) -> Vec<f64> {
     let mut ks = vec![0.0];
     ks.extend(rate_grid(t, 160));
@@ -85,16 +129,11 @@ fn solve_decay(t: &[f64], yy: &[f64], first: &[f64], wk: &mut Work) -> (f64, f64
         e.clear();
         e.extend(t.iter().map(|x| libm::exp(-k * x)));
     };
-    let mut ks = first.to_vec();
-    for _ in 0..2 {
-        let i = grid_rows(&ks, yy, &shape, false, wk);
-        ks = linspace(ks[i.saturating_sub(1)], ks[(i + 1).min(ks.len() - 1)], 60);
-        ks.retain(|&k| k >= 0.0);
-        if ks.is_empty() {
-            ks = vec![0.0];
-        }
-    }
-    best_on_grid(&ks, yy, &shape, false, wk)
+    let slope = |k: f64, d: &mut Vec<f64>| {
+        d.clear();
+        d.extend(t.iter().map(|x| -x * libm::exp(-k * x)));
+    };
+    solve(first, yy, &shape, &slope, false, wk)
 }
 
 /// Residual bootstrap: what `solve` returns for `n_boot` resamples of the residuals of `fit` against `y` (one copy for every model).
@@ -154,23 +193,39 @@ pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
         .n("half_life", if k > 0.0 { std::f64::consts::LN_2 / k } else { f64::INFINITY })
         .i("n", t.len() as i64)
         .b("reliable", t.len() >= 5)
-        .put("k_ci", floats(&[percentile(&ks, 2.5), percentile(&ks, 97.5)]));
+        .put("k_ci", interval(&ks));
     with_zero(o, zero).done()
 }
 
-/// `k1 / (k2 - k1) (e^{-k1 t} - e^{-k2 t})` (the limit `k1 t e^{-k1 t}` when `k2 ~ k1`), written over `e`.
+/// `k1 / (k2 - k1) (e^{-k1 t} - e^{-k2 t})` (`k1 t e^{-k1 t}` when `k2 = k1`), written over `e`; the difference goes through `expm1`, so it keeps
+/// its digits when the two constants are close.
 fn consecutive_shape(t: &[f64], k1: f64, k2: f64, e: &mut Vec<f64>) {
     let d = k2 - k1;
     e.clear();
-    if d.abs() < 1e-6 * k1.max(1e-9) {
+    if d == 0.0 {
         e.extend(t.iter().map(|x| k1 * x * libm::exp(-k1 * x)));
     } else {
-        e.extend(t.iter().map(|x| k1 / d * (libm::exp(-k1 * x) - libm::exp(-k2 * x))));
+        let slow = k1.min(k2);
+        e.extend(t.iter().map(|x| -k1 / d.abs() * libm::exp(-slow * x) * libm::expm1(-d.abs() * x)));
     }
 }
 
+/// The derivative of `consecutive_shape` with `k2`: `k1 t^2 e^{-k1 t} g(u)` with `u = (k2 - k1) t` and `g(u) = (e^{-u} (1 + u) - 1) / u^2`, a series near 0.
+fn consecutive_slope(t: &[f64], k1: f64, k2: f64, d: &mut Vec<f64>) {
+    d.clear();
+    d.extend(t.iter().map(|x| {
+        let u = (k2 - k1) * x;
+        let end = libm::exp(-k1 * x);
+        if u.abs() < 1e-3 {
+            k1 * x * x * end * (-0.5 + u / 3.0 - u * u / 8.0)
+        } else {
+            k1 * x * x * (libm::exp(-k2 * x) * (1.0 + u) - end) / (u * u)
+        }
+    }));
+}
+
 fn solve_consecutive(t: &[f64], k1: f64, k2s: &[f64], yy: &[f64], wk: &mut Work) -> (f64, f64, f64) {
-    best_on_grid(k2s, yy, &|k2, e| consecutive_shape(t, k1, k2, e), true, wk)
+    solve(k2s, yy, &|k2, e| consecutive_shape(t, k1, k2, e), &|k2, d| consecutive_slope(t, k1, k2, d), true, wk)
 }
 
 /// Formation-decay of an intermediate B in A -> B -> C with `k1` known (the decay of the parent), scale and `k2` free.
@@ -191,7 +246,7 @@ pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) 
         .n("s", s)
         .n("k2", k2)
         .n("sse", sse)
-        .put("k2_ci", floats(&[percentile(&kk, 2.5), percentile(&kk, 97.5)]))
+        .put("k2_ci", interval(&kk))
         .i("n", t.len() as i64)
         .n("t_max", zero + t_max);
     (with_zero(o, zero), sse)

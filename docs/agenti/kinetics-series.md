@@ -8,7 +8,7 @@ One step for the three manual jobs of a kinetic campaign: the areas of fixed RT 
 - **uv** (optional, `chrom.uv_peaks`): the UV peak of a reference, one per file. Factor of a file = its UV area / the median UV area; `uv_mode=normalise` divides the areas by it, `check` reports the factors and leaves the areas alone. No `uv` wired = no division.
 - **UV caveat**: the reference must not react. In a photolysis series the parent decays, so its UV peak is not an injection check; use an internal reference or the parent of a dark control (`uv_rt` picks the apex). A reference that itself trends (|Spearman rho| of its UV area against time >= 0.8, reported as `uv.time_spearman`) gives `warn.flow.kinetics.uvTrend`.
 
-- **Rate grid**: `kinetics::rate_grid` searches k from 0.001/span to 50/span, and on to 5/(shortest interval) when the times are uneven (minutes, then a day). The fit runs on times counted from the first one, `A` is given at time 0.
+- **Rate grid**: `kinetics::rate_grid` searches k from 0.001/span to 50/span, and on to 5/(shortest interval) when the times are uneven (minutes, then a day). Then `kinetics::solve` takes the zero of the slope of the sse beside the best point, for the fit and every resample: a grid alone gives k in steps. The intervals add 1e-9 of k, the precision of the solve. The fit runs on times counted from the first one, `A` is given at time 0.
 - **Late start** (`kinetics::zero_of`): when k x first time is above ln(1e10) = 23, time 0 is not the start of the reaction. The fit and the product fit (with its k1) then count from the first time: key `t_zero` (absent otherwise), `A` is the value there, `t_max` stays on the axis of the times, warning `lateStart`.
 
 ## Formation-decay of a product (opt-in)
