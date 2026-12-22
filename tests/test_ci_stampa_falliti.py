@@ -36,3 +36,16 @@ def test_a_mac_crash_report_gives_the_cause_and_the_failed_thread(tmp_path):
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     assert "crash reports: 2" in out and "EXC_BREAKPOINT" in out and "thread 1 worker" in out and "JavaScriptCore  grow" in out and "0xff" in out
     assert "not readable" in out and "NOT-PRINTED" not in out
+
+
+def test_a_crashed_page_gives_the_system_log_of_its_minutes(tmp_path):
+    (tmp_path / "e2e_a.log").write_text("Error: Page crashed\n", encoding="utf-8")
+    (tmp_path / "e2e_b.log").write_text("ok\n", encoding="utf-8")
+    code = f"""import sys, pathlib, subprocess; sys.path.insert(0, {str(SCRIPT.parent)!r}); import ci_stampa_falliti as c
+def fake(cmd, **k):
+    print(cmd[0], cmd[1], cmd[2], cmd[4]); assert "jetsam" in cmd[-1]
+    return subprocess.CompletedProcess(cmd, 0, "WebContent ended: memory limit", "")
+def absent(cmd, **k): raise FileNotFoundError("log")
+for f in c.crashed_logs(pathlib.Path({str(tmp_path)!r})): c.system_log(f, fake); c.system_log(f, absent)"""
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    assert "log show --start --end" in out and "system log of e2e_a" in out and "memory limit" in out and "not readable" in out and "e2e_b" not in out

@@ -2,7 +2,7 @@
 # (Actions > webkit-mac > Run workflow). `probe` = WebAssembly.Memory shapes in page and workers; the `site` variants build the site with the
 # link flags of the variant (RUSTFLAGS here, NOT committed: .cargo/config.toml is untouched) and look whether the engine starts.
 # With `only` (names of e2e, comma separated) it repeats those tests `times` times instead, to catch a page that crashes once in many runs, and prints
-# the crash reports of the system (tools/ci_stampa_falliti.py) in the log.
+# the crash reports and the system log of those minutes (tools/ci_stampa_falliti.py). A round takes about 1 minute after a first build of 25.
 # Output: the PROBE / SITE lines of tests_e2e/webkit_sonda.py in the log, the crash reports and the system log of WebContent as artifact.
 name: webkit-mac
 
@@ -23,7 +23,7 @@ jobs:
   repeat:
     if: inputs.only != ''
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -52,16 +52,10 @@ jobs:
           TIMES: ${{ inputs.times }}
         run: |
           red=0; ready=""
-          # a page can end with no crash report (killed for its memory, or closed by the browser): then the system log says who ended it
-          system_log() {
-            echo "===== newest reports of the system"; ls -lt ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | head -20
-            echo "===== system log"
-            log show --last 2m --style compact --predicate '(process CONTAINS "WebKit" OR process CONTAINS "WebContent" OR process CONTAINS "Playwright" OR process == "kernel" OR process == "ReportCrash") AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "invalid message")' 2>/dev/null | cut -c1-400 | tail -n 80
-          }
           for i in $(seq "$TIMES"); do
             echo "=== round $i"
             # a round that fails prints its logs at once: the next one writes over them
-            python tools/verifica.py --browser webkit --smoke --only "$ONLY" $ready > round.txt 2>&1 || { red=$((red + 1)); tail -n 5 round.txt; sleep 20; python tools/ci_stampa_falliti.py; system_log; }
+            python tools/verifica.py --browser webkit --smoke --only "$ONLY" $ready > round.txt 2>&1 || { red=$((red + 1)); tail -n 5 round.txt; sleep 20; python tools/ci_stampa_falliti.py; }
             ready="--site-ready"
           done
           echo "=== $red red of $TIMES rounds"

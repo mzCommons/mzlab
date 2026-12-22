@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Prints, in the job log, the report of the run and the last 60 lines of the log of every FAIL (notte.yml): the cause is readable without downloading the artifact.
 A FAIL that is not an e2e (the site build `prepara_sito`, `precompila`, pytest, prova_hr) prints the tail of the log of that stage only.
-On a Mac it also prints the crash reports of the system for WebKit: "Page crashed" in a test log says nothing of the cause."""
+On a Mac it also prints the crash reports of the system for WebKit, and the system log of the minutes when a page crashed: "Page crashed" in a test log
+says nothing of the cause, and a page killed for its memory or closed by the browser leaves no report."""
 import json
 import re
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 OUT = Path(".verifica")
@@ -46,6 +49,27 @@ def crashes(folder: Path = REPORTS, most: int = 5) -> None:
         except (ValueError, KeyError, TypeError, AttributeError) as e: print(f"--- {f.name}: not readable ({e})")
 
 
+WHO = " OR ".join(f'process CONTAINS "{p}"' for p in ("WebKit", "WebContent", "Playwright")) + ' OR process == "kernel" OR process == "ReportCrash"'
+WHAT = " OR ".join(f'eventMessage CONTAINS[c] "{w}"' for w in ("terminat", "crash", "jetsam", "memorystatus", "memory limit", "unresponsive", "invalid message"))
+
+
+def crashed_logs(folder: Path) -> list[Path]:
+    """The test logs that tell of a crashed page."""
+    return [f for f in sorted(folder.glob("*.log")) if "page crashed" in f.read_text(encoding="utf-8", errors="replace").lower()] if folder.is_dir() else []
+
+
+def system_log(f: Path, run=subprocess.run, most: int = 80) -> None:
+    """The system log of the Mac in the 3 minutes before the end of the test that wrote `f`: who ended the page, and why."""
+    end = f.stat().st_mtime
+    at = lambda t: time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+    print(f"===== system log of {f.stem}, {at(end - 180)} to {at(end + 20)}")
+    try:
+        r = run(["log", "show", "--start", at(end - 180), "--end", at(end + 20), "--style", "compact", "--predicate", f"({WHO}) AND ({WHAT})"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as e: print(f"(not readable: {e})"); return
+    print("\n".join(line[:400] for line in r.stdout.splitlines()[-most:]) or f"(empty) {r.stderr[:400]}")
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # the Windows console is cp1252
     reports = [OUT / "ultimo-parte.md", OUT / "ultimo.md"]
@@ -69,6 +93,8 @@ def main() -> int:
                     if st not in seen and (OUT / "log" / f"{st}.log").exists():
                         seen.add(st); tail(st)
     crashes()
+    if sys.platform == "darwin":
+        for f in crashed_logs(OUT / "log")[:5]: system_log(f)
     return 0
 
 
