@@ -29,7 +29,7 @@
     const mk = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
     const bar = mk("div", "flx-sk-bar", "");
     bar.append(mk("h2", "", "Flow"));
-    for (const t of ["Canvas", "List", "Templates", "Add step", "Simple", "Advanced", "Undo", "Redo", "Fit", "Auto-run", "Run", "Terminal"]) { const b = /** @type {HTMLButtonElement} */ (mk("button", "", t)); b.type = "button"; b.disabled = true; bar.append(b); }
+    for (const t of ["Canvas", "List", "Templates", "Add step", "Main steps", "All steps", "Undo", "Redo", "Fit", "Auto-run", "Run", "Terminal"]) { const b = /** @type {HTMLButtonElement} */ (mk("button", "", t)); b.type = "button"; b.disabled = true; bar.append(b); }
     const body = mk("div", "flx-sk-body", ""); body.append(mk("div", "flx-sk-cv", ""), mk("div", "flx-sk-side", ""));
     const root = mk("div", "flx-sk", ""); root.id = "flx-sk"; root.setAttribute("aria-busy", "true"); root.append(bar, body);
     sec.replaceChildren(root);

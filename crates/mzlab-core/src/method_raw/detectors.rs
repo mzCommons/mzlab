@@ -65,7 +65,7 @@ pub fn section(blocks: &[String]) -> Option<V> {
     (!all.is_empty()).then_some(V::Arr(all))
 }
 
-/// True when the method has a 3D field (PDA spectra): the spectra are in a controller that is not decoded, so the caller warns.
+/// True when the method has a 3D field (PDA spectra): the caller warns when the file does not hold them.
 pub fn has_3d_field(blocks: &[String]) -> bool {
     first(blocks, "3DFIELD.MinWavelength").is_some()
 }

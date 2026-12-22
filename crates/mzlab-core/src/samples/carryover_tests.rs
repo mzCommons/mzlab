@@ -280,3 +280,19 @@ fn rows_without_a_file_or_an_ion_are_counted_not_dropped_silently() {
     assert_eq!(r.skipped, 3);
     assert!(r.json().ends_with("\"skipped\":3}\n"));
 }
+
+/// Our own CSV puts a `'` before a name that starts like a formula: the injection is still found.
+#[test]
+fn a_name_that_starts_like_a_formula_is_found_in_the_table() {
+    let doc = read("samples.json").replace("S1.mzML", "-S1.mzML");
+    let s = from_json(doc.as_bytes()).unwrap();
+    let plain = read("areas.csv").replace("S1.mzML", "-S1.mzML");
+    let guarded = plain.replace("-S1.mzML", "'-S1.mzML");
+    let (a, b) = (
+        carryover(&s, &plain, None).unwrap(),
+        carryover(&s, &guarded, None).unwrap(),
+    );
+    assert!(b.unmatched.is_empty(), "{:?}", b.unmatched);
+    assert_eq!(a.csv(), b.csv());
+    assert_eq!(b.rows[0].previous.as_deref(), Some("-S1.mzML"));
+}

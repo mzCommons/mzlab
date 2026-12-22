@@ -1,11 +1,13 @@
-//! The text of the PFAS evidence (`pfas/1`): for each feature of a table its candidate formula (the composition search, the formula with fluorine and the smallest
-//! error), MD/C and m/C, and the diagnostic fragments, neutral losses and CF2 ladder of the best MS2 scan of the files that isolated it. Every automatic choice
-//! (the formula among the candidates, the scan among the scans) is in the output with its evidence; nothing says what an ion is.
+//! The text of the PFAS evidence (`pfas/1`): for each feature of a table its candidate formula (the composition search, the formula with fluorine, a small
+//! error and few double bonds), MD/C and m/C, and the diagnostic fragments, neutral losses and CF2 ladder of the best MS2 scan of the files that isolated it. Every automatic choice
+//! (the formula among the candidates, the scan among the scans) is in the output with its evidence; nothing says what an ion is. An ion that may be a standard labelled with 13C
+//! has `labelled` and no formula (`pfas::label`).
 //! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_read`: the same bytes.
 
 use crate::flow_ms2::{read_table, Data, Named, Table};
 use crate::flow_pfas_scans::scans_of;
-use crate::pfas::{atoms, mdc, pick_formula, search, Evidence, Hit};
+use crate::pfas::label::{self, Partners};
+use crate::pfas::{atoms, mdc, pick_formula, search, Candidate, Evidence, Hit, LABELLED};
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
@@ -128,7 +130,7 @@ fn feature(t: &Table, n: usize) -> (String, f64, f64) {
     (cell(t, n, t.id).to_string(), num(t.mz), num(t.rt))
 }
 
-fn candidates(p: &Params, mz: f64) -> Result<Vec<(String, f64)>> {
+fn candidates(p: &Params, mz: f64) -> Result<Vec<Candidate>> {
     let o = Opts {
         elements: Some(parse_elements(&p.elements)?),
         ion: &p.ion,
@@ -142,13 +144,16 @@ fn candidates(p: &Params, mz: f64) -> Result<Vec<(String, f64)>> {
         .unwrap_or(&[])
         .iter()
         .map(|x| {
-            (
-                x.get("formula")
+            let num = |k: &str| x.get(k).and_then(Value::f64).unwrap_or(0.0);
+            Candidate {
+                formula: x
+                    .get("formula")
                     .and_then(Value::str)
                     .unwrap_or("")
                     .to_string(),
-                x.get("delta_ppm").and_then(Value::f64).unwrap_or(0.0),
-            )
+                ppm: num("delta_ppm"),
+                rdb: num("rdb"),
+            }
         })
         .collect())
 }
@@ -156,6 +161,9 @@ fn candidates(p: &Params, mz: f64) -> Result<Vec<(String, f64)>> {
 /// The objects of the features looked at (`examined`), without their MS2 part, in table order; the formula and its evidence are in them.
 pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<String>> {
     let (p, t) = (Params::from_params(params), read_table(table)?);
+    let partners = Partners::new(&t);
+    let pick = |mz: f64| pick_formula(&candidates(&p, mz).ok()?, p.min_f, p.tol_ppm);
+    let formula_at = |mz: f64| pick(mz).map(|c| c.0.formula);
     examined(&t, p.max_features)
         .into_iter()
         .map(|n| {
@@ -167,14 +175,32 @@ pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<Str
                 .num(mz)
                 .raw(",\"rt\":")
                 .num(rt);
+            let native = partners.native((n, mz, rt), p.tol_ppm, &formula_at);
             match candidates(&p, mz) {
-                Ok(c) => match pick_formula(&c, p.min_f) {
-                    Some((f, ppm, k)) => {
+                Ok(c) if native.is_some() => {
+                    let own = pick_formula(&c, p.min_f, p.tol_ppm);
+                    let native = native.as_ref().map(|x| {
+                        let (id, mz, _) = feature(&t, x.row);
+                        (x, id, mz)
+                    });
+                    label::fields(
+                        &mut o,
+                        native.as_ref().map(|x| (x.0, x.1.as_str(), x.2)),
+                        false,
+                        own.as_ref().map(|c| c.0.formula.as_str()),
+                        own.as_ref().map_or(0, |c| c.1 as i64),
+                    );
+                }
+                Ok(c) => match pick_formula(&c, p.min_f, p.tol_ppm) {
+                    Some((c, k)) => {
+                        let f = c.formula;
                         let m = mdc(mz, atoms(&f, "C"));
                         o.raw(",\"formula\":")
                             .str(&f)
                             .raw(",\"formula_ppm\":")
-                            .num(ppm);
+                            .num(c.ppm)
+                            .raw(",\"rdb\":")
+                            .num(c.rdb);
                         o.raw(",\"candidates\":")
                             .int(k as i64)
                             .raw(",\"carbons\":")
@@ -207,6 +233,32 @@ pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<Str
             Ok(o.0)
         })
         .collect()
+}
+
+/// The object of a feature whose MS2 scan `ms2` lost 13CO2: a possible labelled standard, so its unlabelled formula is no longer the choice.
+fn with_loss<'a>(f: &'a str, ms2: &str) -> Cow<'a, str> {
+    let lost = LABELLED
+        .iter()
+        .any(|(id, _)| ms2.contains(&format!("{{\"id\":\"{id}\"")));
+    let Some((head, _)) = f.split_once(",\"formula\":").filter(|_| lost) else {
+        return Cow::Borrowed(f);
+    };
+    if f.contains(",\"labelled\":{") {
+        let (one, both) = ("[\"native\"]", "[\"native\",\"loss_13CO2\"]");
+        return Cow::Owned(f.replacen(one, both, 1));
+    }
+    let v = json::parse(f.as_bytes()).unwrap_or(Value::Null);
+    let mut o = Out::default();
+    o.raw(head);
+    label::fields(
+        &mut o,
+        None,
+        true,
+        v.get("formula").and_then(Value::str),
+        v.get("candidates").and_then(Value::f64).unwrap_or(0.0) as i64,
+    );
+    o.raw("}");
+    Cow::Owned(o.0)
 }
 
 fn hits(out: &mut Out, key: &str, h: &[Hit], loss: bool) {
@@ -325,7 +377,8 @@ pub fn pfas_join(
     let mut o = Out::default();
     o.raw("{\"format\":\"pfas/1\",\"algorithm\":\"pfas_evidence\",\"params\":");
     p.json(&mut o);
-    o.raw(",\"choices\":[\"formula: the candidate with the smallest |ppm| among those with at least min_f fluorines and one carbon (the first on a tie)\",");
+    o.raw(",\"choices\":[\"formula: among the candidates with at least min_f fluorines and one carbon, the smallest (3 ppm / tol_ppm)^2 + rings and double bonds (the first on a tie)\",");
+    o.raw("\"labelled: an ion within 0.1 min of an ion with a formula, 2 to 14 times 13C - 12C heavier within tol_ppm and over 5 times its natural isotope in a sample, or an ion that loses more 13CO2 than CO2 in the MS2, is a possible labelled standard; its unlabelled formula is in instead_of, not in formula\",");
     o.raw("\"scan: among the MS2 scans of each file that selected the ion within prec_tol (a window over 5 m/z, as in DIA: that holds it) and rt_tol, the scans nearest in RT are searched and the one with the most evidence wins (the first on a tie)\",");
     o.raw("\"features: a table with more than max_features rows keeps those with the largest area in any sample (the first rows when it has no area)\",");
     o.raw(
@@ -337,8 +390,9 @@ pub fn pfas_join(
         .int(t.rows.len() as i64)
         .raw(",\"features\":[");
     for (i, f) in features.iter().enumerate() {
+        let f = with_loss(f, best[i].map_or("", |b| b.1));
         o.raw(if i > 0 { "," } else { "" })
-            .raw(f.strip_suffix('}').unwrap_or(f));
+            .raw(f.strip_suffix('}').unwrap_or(&f));
         o.raw(",\"ms2\":")
             .raw(best[i].map_or("null", |b| b.1))
             .raw("}");

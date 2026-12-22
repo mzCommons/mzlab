@@ -54,4 +54,7 @@ fn isotope_fine_like_python() {
         isotope_fine_route("?n=Xx:3").is_err(),
         "an element without isotope data is an error with a key"
     );
+    for w in ["r200=0", "da=-1", "ppm=x"] {
+        assert!(isotope_fine_route(&format!("?n=C:3&{w}")).is_err(), "{w}");
+    }
 }

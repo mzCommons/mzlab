@@ -32,6 +32,8 @@ pub(crate) mod mol_ecosar_cmd;
 pub(crate) mod mol_export_cmd;
 #[path = "mol_find_cmd.rs"]
 pub(crate) mod mol_find_cmd;
+#[path = "mol_frag_atoms_cmd.rs"]
+pub(crate) mod mol_frag_atoms_cmd;
 #[path = "mol_fukui_cmd.rs"]
 pub(crate) mod mol_fukui_cmd;
 #[path = "mol_hilite_cmd.rs"]
@@ -72,6 +74,8 @@ pub(crate) mod ref_list_builtin;
 pub(crate) mod ref_list_cmd;
 #[path = "search_cmd.rs"]
 pub(crate) mod search_cmd;
+#[path = "search_commands_cmd.rs"]
+pub(crate) mod search_commands_cmd;
 
 #[cfg(test)]
 #[path = "plain_tests.rs"]

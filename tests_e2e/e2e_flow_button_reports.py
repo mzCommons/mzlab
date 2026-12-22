@@ -28,6 +28,9 @@ export function flow_report_payloads(readiness) {
  const result = JSON.parse(readiness);
  for (const n of result.nodes) if (n.status !== "failed")
    n.payload = {detected:1,eligible:2,method:"median"};
+ const evidence = "SUMMARY";
+ if (evidence) result.nodes.find(n => n.id === "blank").summary = {ran:true, evidence,
+   guidance:evidence === "complete" ? [] : [{code:"missing_order", action:"Check injection order.",batch:"B1"}]};
  return JSON.stringify(result);
 }
 """
@@ -50,7 +53,7 @@ def check_evidence(dialog, page):
     assert exported["scope"]["included"] == 1 and exported["rows"][0]["cells"][0]["area"] == 0
 
 
-def run(browser, width, height, touch, theme, contrast):
+def run(browser, width, height, touch, theme, contrast, evidence, heading):
     page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
                             color_scheme=theme, forced_colors=contrast)
     errors, requests, unexpected = [], [], []
@@ -84,7 +87,7 @@ def run(browser, width, height, touch, theme, contrast):
             return route.fulfill(body=b"payload", content_type="application/wasm")
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
-        scripts = {"engine.js": BATCH, "table.js": TABLE, "report.js": MODULE, "payload.js": PAYLOAD}
+        scripts = {"engine.js": BATCH, "table.js": TABLE, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
         if name == "report.js" and requests.count("report.js") > 1:
             scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
@@ -95,11 +98,10 @@ def run(browser, width, height, touch, theme, contrast):
     page.context.route("**/*", serve)
     page.goto("https://example.test/?flow=1")
     page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
-    if touch:
-        page.evaluate("""() => {
-          HTMLDialogElement.prototype.showModal = HTMLDialogElement.prototype.show;
-          window.setView = view => window.selectedView = view;
-        }""")
+    page.evaluate("""() => { window.setView = v => {
+      window.selectedView = v;
+      document.getElementById("v-flow").hidden = v !== "flow";
+      document.dispatchEvent(new CustomEvent("tpview", {detail: {view: v}})); }; }""")
     page.locator("#flow-start").click()
     dialog = page.locator("#flow-review")
     summary = dialog.get_by_text("Optional reports", exact=True)
@@ -119,7 +121,11 @@ def run(browser, width, height, touch, theme, contrast):
     page.evaluate("window.finish()")
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=12000)
     expect(dialog).to_contain_text("Batch quality · Report unavailable")
-    expect(dialog).to_contain_text("Blanks and carry-over · Partial")
+    expect(dialog.get_by_role("heading", name="Blanks and carry-over · " + heading, exact=True)).to_be_visible()
+    if evidence in ("partial", "missing"):
+        dialog.get_by_text("Check injection order.", exact=True).click()
+        expect(dialog).to_contain_text("batch · B1")
+        expect(dialog).to_contain_text("code · missing_order")
     dialog.get_by_text("Supply input · order").click()
     expect(dialog).to_contain_text("unique injection order")
     dialog.get_by_text("Results and methods").click()
@@ -133,12 +139,10 @@ def run(browser, width, height, touch, theme, contrast):
     dialog.get_by_role("button", name="Cancel", exact=True).click(timeout=4000)
     expect(dialog).to_contain_text("Report run cancelled")
     dialog.get_by_role("button", name="a", exact=True).click()
-    if touch:
-        assert page.evaluate("window.selectedView") == "data"
-        expect(dialog).to_contain_text("Report run cancelled")
-        assert dialog.evaluate("d => d.open")
-    else:
-        expect(dialog).to_have_count(0)
+    assert page.evaluate("window.selectedView") == "data"
+    assert dialog.evaluate("d => d.open")
+    page.locator("#flow-start").click()
+    expect(dialog).to_contain_text("Report run cancelled")
     assert page.evaluate("window.selectedFile") == "a"
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
@@ -147,8 +151,9 @@ def run(browser, width, height, touch, theme, contrast):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for config in [(1280, 800, False, "light", "none"), (1440, 900, False, "dark", "none"),
-                       (820, 1180, True, "light", "active"), (1180, 820, True, "dark", "none")]:
+        for config in [(1280, 800, False, "light", "none", "", "Partial"),
+                       (1440, 900, False, "dark", "none", "complete", "Complete evidence"),
+                       (820, 1180, True, "light", "active", "missing", "No usable evidence"),
+                       (1180, 820, True, "dark", "none", "partial", "Partial evidence")]:
             run(browser, *config)
             print("OK", config)
-        browser.close()

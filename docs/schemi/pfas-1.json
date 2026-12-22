@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "pfas/1",
   "title": "pfas/1: PFAS evidence per feature",
-  "description": "The answer of `mzlab-cli table pfas` and the text the PFAS panel of the page draws, byte for byte. Per feature of a table (all of them, or the max_features with the largest area in any sample, in table order): the candidate formula (the smallest |ppm| among those with at least min_f fluorines and one carbon, the first on a tie), m/C, MD/C and the best MS2 scan of the files given (diagnostic fragments, neutral losses with ppm error and the CF2 ladder; evidence = fragments + losses + 1 with a CF2 ladder). Everything is evidence for a CANDIDATE, never a statement of identity; every automatic choice is listed in `choices`. Code: crates/mzlab-feat/src/pfas.rs, flow_pfas.rs.",
+  "description": "The answer of `mzlab-cli table pfas` and the text the PFAS panel of the page draws, byte for byte. Per feature of a table (all of them, or the max_features with the largest area in any sample, in table order): the candidate formula (among those with at least min_f fluorines and one carbon, the smallest (3 ppm / tol_ppm)^2 + rings and double bonds, the first on a tie), m/C, MD/C and the best MS2 scan of the files given (diagnostic fragments, neutral losses with ppm error and the CF2 ladder; evidence = fragments + losses + 1 with a CF2 ladder). Everything is evidence for a CANDIDATE, never a statement of identity; every automatic choice is listed in `choices`. Code: crates/mzlab-feat/src/pfas.rs, flow_pfas.rs.",
   "type": "object",
   "required": ["format", "algorithm", "params", "choices", "ms2_files", "table_features", "features"],
   "properties": {
@@ -38,9 +38,22 @@
           "id": {"type": "string"},
           "mz": {"type": "number"},
           "rt": {"type": "number"},
-          "formula": {"type": ["string", "null"], "description": "The candidate formula; null when no formula passes."},
+          "formula": {"type": ["string", "null"], "description": "The candidate formula; null when no formula passes or the ion may be a labelled standard."},
           "formula_ppm": {"type": "number"},
+          "rdb": {"type": "number", "description": "Rings and double bonds of the candidate formula."},
           "candidates": {"type": "integer", "description": "How many formulas passed the filter."},
+          "labelled": {
+            "type": "object",
+            "description": "Present when the ion may be an internal standard labelled with 13C; `formula` is then null.",
+            "required": ["evidence", "instead_of"],
+            "properties": {
+              "evidence": {"type": "array", "minItems": 1, "items": {"enum": ["native", "loss_13CO2"]}, "description": "native: the unlabelled compound is at the same RT. loss_13CO2: the MS2 loses more 13CO2 than CO2."},
+              "n13c": {"type": "integer", "description": "How many 13C make the difference from the unlabelled compound."},
+              "formula": {"type": "string", "description": "The formula of the unlabelled compound with those 13C, such as [13C]4C4F15O2."},
+              "native": {"type": "object", "required": ["id", "mz", "formula"], "properties": {"id": {"type": "string"}, "mz": {"type": "number"}, "formula": {"type": "string"}}},
+              "instead_of": {"type": ["string", "null"], "description": "The unlabelled formula the search gives to this m/z, not used."}
+            }
+          },
           "carbons": {"type": "integer"},
           "mc": {"type": "number", "description": "Mass per carbon."},
           "mdc": {"type": "number", "description": "Mass defect per carbon."},

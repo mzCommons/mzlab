@@ -12,15 +12,16 @@ JS = FILES / "feat-worker.js"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 PRELUDE = f"""
-import {{ createFeatPool, budgetOf }} from {JS.as_uri()!r};
+import {{ createFeatPool, budgetOf, holdOf }} from {JS.as_uri()!r};
 import {{ runFeatPipeline }} from {(FILES / 'feat-run.js').as_uri()!r};
-const seen = [];
+const seen = [], held = [];
 // the fake worker: `align` is refused with error.featMemory when its budget is under `need` MB
 const fake = need => class {{
   postMessage(m) {{
     setTimeout(() => {{
       if (m.op === "init" || m.op === "alias") return this.onmessage({{ data: {{ id: m.id, ok: true, crate: "x" }} }});
       if (m.op === "file_key" || m.op === "check_stored" || m.op.startsWith("fs.")) return this.onmessage({{ data: {{ id: m.id, ok: true, text: "" }} }});   // the cache of the detections is not under test here
+      if (m.op === "detect") held.push(m.holdMb);
       if (m.op === "detect") return this.onmessage({{ data: {{ id: m.id, ok: true, bytes: new Uint8Array(1), mem: 1048576 }} }});
       seen.push(m.budgetMb);
       if ((m.budgetMb || 192) < need) return this.onmessage({{ data: {{ id: m.id, error: {{ key: "error.featMemory", params: {{ fase: "align", stima_mb: String(need), budget_mb: String(m.budgetMb || 192), libero_mb: "100" }} }} }} }});
@@ -126,3 +127,19 @@ def test_a_shared_budget_never_drops_under_64_mb_nor_rises_over_the_budget():
     assert run("""
 import { shareOf } from %r;
 console.log(JSON.stringify([shareOf(1024, 1), shareOf(1024, 4), shareOf(192, 4), shareOf(48, 4), shareOf(0, 4)]));""" % JS.as_uri()) == [1024, 256, 64, 48, 0]
+
+
+def test_the_detections_at_once_keep_at_most_a_quarter_of_the_budget_of_the_page():
+    got = run("""
+const at = mb => [1, 2, 4].map(n => holdOf(mb, n));
+const files = n => Array.from({ length: n }, (_, i) => ({ name: "f" + i, path: "f" + i }));
+globalThis.MZLAB_RUST = { choice: { mb: 512, high_mb: 1024 } };
+await out(async () => {
+  await pool(0, { size: 4 }).detectAll(files(6), "{}");
+  const many = held.splice(0);
+  await pool(0, { size: 4 }).detectAll(files(1), "{}", 1024);              // the high budget the user agreed to is for the step, not for the copy
+  return { levels: [0, 96, 512, 1024, 2048].map(at), many, one: held };
+});""")
+    assert got["levels"] == [[48, 24, 12], [24, 12, 6], [64, 64, 32], [64, 64, 64], [64, 64, 64]]
+    assert len(got["many"]) == 6 and got["many"][:4] == [32] * 4 and max(got["many"]) <= 64
+    assert got["one"] == [64]

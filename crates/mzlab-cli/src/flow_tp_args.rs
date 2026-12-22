@@ -1,0 +1,76 @@
+//! The TP option shared by `flow auto` and `flow batch`: the flags `--tp`, `--tp-adduct`, `--tp-max`, `--tp-confirmed` and the look-up of the molecule in the local
+//! catalog (no network). The records go into `Options`, so the core compiles the same plan for both commands.
+
+use mzlab_core::error::Error;
+use mzlab_core::flow::auto::Options;
+use mzlab_core::flow::auto_tp::{Candidate, TpRequest};
+use mzlab_core::json::{self, Value};
+
+use crate::Outcome;
+
+fn tp_mut(o: &mut Options) -> &mut TpRequest {
+    o.tp.get_or_insert_with(TpRequest::default)
+}
+
+/// A `--tp*` flag: `None` when `flag` is not one; else the result of reading it (`value` gives the word after the flag, when the flag has one).
+pub(super) fn flag(
+    o: &mut Options,
+    flag: &str,
+    value: impl FnOnce() -> Result<String, String>,
+) -> Option<Result<(), String>> {
+    Some(match flag {
+        "--tp" => value().map(|v| tp_mut(o).query = v),
+        "--tp-adduct" => value().map(|v| tp_mut(o).adduct = v),
+        "--tp-max" => value().and_then(|v| {
+            let n = v.parse::<u32>().ok().filter(|n| (1..=1000).contains(n));
+            n.map(|n| tp_mut(o).max_per_generation = n)
+                .ok_or_else(|| "--tp-max needs a whole number from 1 to 1000".to_string())
+        }),
+        "--tp-confirmed" => {
+            tp_mut(o).roles_confirmed = true;
+            Ok(())
+        }
+        _ => return None,
+    })
+}
+
+/// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.
+fn candidates_of(query: &str) -> Result<Vec<Candidate>, Outcome> {
+    let o = crate::plain::mol_find_cmd::run(vec![query.into(), "--set".into(), "limit=50".into()]);
+    if o.code != 0 {
+        return Err(o);
+    }
+    let doc = json::parse(&o.stdout).map_err(|e| Outcome::fail_error(&e))?;
+    let text = |h: &Value, k: &str| h.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
+    let typed: String = query.chars().filter(|c| !c.is_whitespace()).collect();
+    Ok(doc
+        .get("hits")
+        .map(|h| h.arr())
+        .unwrap_or_default()
+        .iter()
+        .filter(|h| matches!(h.get("score"), Some(Value::Num(n)) if *n == 0.0))
+        .filter(|h| text(h, "formula") != typed)
+        .map(|h| Candidate {
+            id: text(h, "id"),
+            name: text(h, "name"),
+            formula: text(h, "formula"),
+            smiles: text(h, "smiles"),
+            synonyms: vec![query.to_string()],
+        })
+        .collect())
+}
+
+/// Puts the records of the typed molecule into the option (nothing without `--tp`).
+pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
+    let Some(t) = o.tp.as_mut() else {
+        return Ok(());
+    };
+    if t.query.is_empty() {
+        return Err(Outcome::fail_error(&Error::new("err.cli.usage").with(
+            "message",
+            "--tp needs the molecule: name, synonym or formula",
+        )));
+    }
+    t.candidates = candidates_of(&t.query)?;
+    Ok(())
+}

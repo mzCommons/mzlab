@@ -218,13 +218,17 @@ def test_the_site_sources_that_name_the_app_are_known():
     assert named == SITE_NAMES_APP
 
 
-def test_the_shim_runs_on_a_pull_request_only_for_the_app_itself():
+def test_the_shim_runs_on_a_pull_request_for_the_app_and_the_scripts_its_tests_read():
     def shim(*f):
         return ci.shim_flags(list(f), True)["shim"] == "true"
     for f in ("crates/mzlab-desktop/src/main.rs", "crates/mzlab-desktop/shim/x.js", "crates/mzlab-desktop/tests/e2e_shim.py", "crates/mzlab-desktop/tauri.conf.json",
               ".github/workflows/desktop.yml", "tools/ci_inputs.py"):
         assert shim(f, "docs/agenti/ci-fast.md"), f
     assert not shim("crates/mzlab-core/src/lib.rs", "crates/mzlab-cli/src/main.rs", "mzlab/web/nativo.js", "tests_e2e/lib.py", "Cargo.lock", "docs/agenti/ci-fast.md")
+    # shim_first_window.py reads TICPROV and OPENNOW: a change of the script that makes them passed a pull request and turned main red
+    for f in ("mzlab/web/tic-provvisorio.js", "mzlab/web/open-now.js"):
+        assert f in ci.shim_scripts() and shim(f), f
+    assert len(ci.shim_scripts()) < 25  # a pattern that catches every script would run the 10 minute job on every pull request
     assert ci.shim_flags(["docs/agenti/ci-fast.md"], False) == {"shim": "true"}  # called by a release, app-main or the night: always
     wf = (WORKFLOWS / "desktop.yml").read_text(encoding="utf-8")
     assert "python3 tools/ci_inputs.py shim HEAD^1 HEAD" in wf

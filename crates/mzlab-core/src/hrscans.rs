@@ -1,13 +1,15 @@
 //! Single scans of CENTROID files read from their source (`source::Scansioni`: the mzML by offset, the scan table of the index giving `start..end`
 //! of each `<spectrum>`, or a vendor reader; the whole file is never held): `/api/spectra` (`App.spectra`: the scans `i0..=i1` of a level, each with its own centroids in high resolution, binned and
 //! optionally merged by nominal mass otherwise), `/api/scan` (`Item.scan`: one scan as the file has it, with its parent and activation) and
-//! `/api/scanavg` (`Item.scan_avg`: the mean of up to 200 scans on cells of 3 ppm or 0.1 Da). `Ok(None)` = not answered here (profile scans, a
+//! `/api/scanavg` (`Item.scan_avg`: the mean of up to 200 scans on cells of 3 ppm or 0.1 Da); both give the peaks of a PROFILE scan and its line
+//! apart (`pmz`, `py`), never the points as peaks. `Ok(None)` = not answered here (`/api/spectra` of profile scans, a
 //! scan the index does not know); a request the file cannot satisfy (a scan outside it, too many scans) is an error with the key of `App`.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
+use crate::profspec::peaks_and_line;
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::specpeaks::merge_unit;
@@ -31,7 +33,7 @@ impl<R: ReadAt> Routes<R> {
         match path {
             "/api/spectrum" => match self.spectrum_exact(q, mzml)? {
                 Some(a) => Ok(Some(a)),
-                None => self.handle(path, q),
+                None => self.spectrum_with_scans(q, mzml),
             },
             "/api/spectra" => match self.spectra_centroids(q, mzml)? {
                 Some(a) => Ok(Some(a)),
@@ -132,13 +134,24 @@ impl<R: ReadAt> Routes<R> {
         };
         let d = hr_profile(scans, s.level == 1, q.get("hr") != Some("0")).dec + 1;
         let ((mz, y), mobility) = mzml.spettro_mobilita(s)?;
+        let extra = mzml.extra_arrays(s)?;
+        // a profile scan answers its peaks and, apart, its line, as `/api/spectrum` does; not where the file gives a value per point
+        let per_point = !extra.is_empty() || mobility.as_ref().is_some_and(|m| m.values.is_some());
+        let level = s.level;
+        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, 1.0)) } else { None };
+        let scans = &self.idx.scans;
+        let s = &scans[sid];
         let mut o = Out::default();
         o.raw("{\"sid\":").int(sid as i64).raw(",\"no\":").int(s.number(sid)).raw(",\"parent_no\":");
         match parent {
             Some(p) => o.int(scans[p as usize].number(p as usize)),
             None => o.raw("null"),
         };
-        o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64).raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").rounded(&y, 1);
+        o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64);
+        match &picked {
+            Some(p) => o.raw(",").raw(p),
+            None => o.raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").rounded(&y, 1),
+        };
         // `profile=1`: the points the reader keeps apart from the peaks above (the profile of a Thermo scan whose peaks are the maker's centroids)
         let apart = if q.get("profile") == Some("1") && !s.profile { mzml.profile_points(s)? } else { None };
         if let Some((pm, py)) = apart {
@@ -147,6 +160,10 @@ impl<R: ReadAt> Routes<R> {
         let at = |v: f64| round(v, d);
         let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
         o.raw(",\"prec\":").opt(prec).raw(",\"lo\":").opt(s.iso.map(|i| at(i.0))).raw(",\"hi\":").opt(s.iso.map(|i| at(i.1)));
+        // the ion a library search takes, only when it is not the value above
+        if let Some(ion) = s.isolated_ion().map(at).filter(|m| Some(*m) != prec) {
+            o.raw(",\"ion\":").num(ion);
+        }
         o.raw(",\"act\":");
         match &s.act {
             Some(a) => o.str(a),
@@ -177,15 +194,7 @@ impl<R: ReadAt> Routes<R> {
                 o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
             }
         }
-        // extra per-peak arrays (charge, signal-to-noise, named), only for a scan that has them: `extra` = [{cv, name, values}]
-        let extra = mzml.extra_arrays(s)?;
-        if !extra.is_empty() {
-            o.raw(",\"extra\":[");
-            for (k, e) in extra.iter().enumerate() {
-                o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" }).str(&e.cv).raw(",\"name\":").str(&e.name).raw(",\"values\":").floats(&e.values).raw("}");
-            }
-            o.raw("]");
-        }
+        write_extra(&mut o, &extra);
         o.raw("}");
         Ok(Some(o.0))
     }
@@ -207,24 +216,37 @@ impl<R: ReadAt> Routes<R> {
         let level = self.idx.scans[first as usize].level;
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
         let cell = Cell::of(&hr);
+        let n = sids.len() as f64;
+        let div = if self.msn.opts.sum { 1.0 } else { n };
+        // a level of profile scans: the points of all the scans on one grid, then the peaks, as `/api/spectrum` averages a window
+        let grid = self.profile_level(level)?.map(|(_, step)| step);
+        let mut points: Vec<(f64, f64)> = Vec::new();
         // sums in the order of the concatenated arrays (np.bincount), the cells ordered (np.unique)
         let mut cells = Cells::default();
         for &sid in &sids {
             let (mz, y) = mzml.spettro(&self.idx.scans[sid as usize])?;
+            if grid.is_some() {
+                points.extend(mz.into_iter().zip(y));
+                continue;
+            }
             for (m, v) in mz.iter().zip(&y) {
                 cells.add(cell.at(*m), *v, *m);
             }
         }
-        let n = sids.len() as f64;
         let rt = sids.iter().map(|&s| self.idx.scans[s as usize].rt).sum::<f64>() / n;
-        let div = if self.msn.opts.sum { 1.0 } else { n };
-        let (mz, y) = cells.finish(div);
         let mut o = Out::default();
         o.raw("{\"sids\":[");
         for (k, s) in sids.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" }).int(*s);
         }
         o.raw("],\"level\":").int(level as i64).raw(",\"n\":").int(sids.len() as i64).raw(",\"rt\":").num(round(rt, 4));
+        if let Some(step) = grid {
+            crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits());        // m/z above zero: the bits sort as the numbers
+            let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().unzip();
+            o.raw(",").raw(&peaks_and_line(&mz, &y, step, div)).raw("}");
+            return Ok(Some(o.0));
+        }
+        let (mz, y) = cells.finish(div);
         o.raw(",\"mz\":").rounded(&mz, hr.dec + 1).raw(",\"y\":").rounded(&y, 1).raw("}");
         Ok(Some(o.0))
     }
@@ -322,6 +344,17 @@ impl Cells {
             y.push(a.sy / div);
         }
         (mz, y)
+    }
+}
+
+/// The arrays of a scan with one value per peak that are not m/z or intensity: `extra` = [{cv, name, values}], only when it has some.
+fn write_extra(o: &mut Out, extra: &[crate::mzml::Extra]) {
+    if !extra.is_empty() {
+        o.raw(",\"extra\":[");
+        for (k, e) in extra.iter().enumerate() {
+            o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" }).str(&e.cv).raw(",\"name\":").str(&e.name).raw(",\"values\":").floats(&e.values).raw("}");
+        }
+        o.raw("]");
     }
 }
 

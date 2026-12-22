@@ -105,7 +105,19 @@
       button(t("manifest"), () => save("run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
     for (const report of result.nodes) {
       const block = node("section");
-      block.append(node("h4", t(report.id) + " · " + t(report.status)));
+      const summary = report.summary, level = summary?.evidence;
+      const known = ["complete", "partial", "missing"].includes(level);
+      block.append(node("h4", t(report.id) + " · " + t(known ? "evidence." + level : report.status)));
+      if (known && Array.isArray(summary.guidance)) {
+        for (const note of summary.guidance) {
+          if (!note || typeof note.action !== "string") continue;
+          const { action, ...context } = note;
+          const details = node("details"), body = node("div");
+          details.append(node("summary", action), body);
+          details.ontoggle = () => { if (details.open && !body.childNodes.length) fields(body, context); };
+          block.append(details);
+        }
+      }
       for (const need of report.missing || []) {
         const help = node("details");
         help.append(node("summary", t("missing") + need), node("p", t("supply." + need)), button(t("supply"), () => file.click()));
@@ -189,10 +201,7 @@
       if (matches().length === 1 && G.goToFileTab) label.append(button(f.file, () => {
         const live = matches();
         if (live.length !== 1) return;
-        // Only the legacy modal blocks the Data view. Keep the embedded report alive.
-        const modal = host.closest("dialog");
-        if (modal?.matches(":modal")) modal.close();
-        else setView("data");
+        setView("data");
         G.goToFileTab(live[0]);
       }));
       else label.textContent = f.file;

@@ -79,12 +79,28 @@ pub struct Analog<'a> {
     pub mass: (f64, f64),
 }
 
+/// A diode-array controller: one spectrum per instant, `rows` in counts (`COUNTS_PER_AU` per absorbance unit) over `nm` (first, last, step).
+pub struct Pda<'a> {
+    pub times: &'a [f64],
+    pub nm: (f64, f64, f64),
+    pub rows: &'a [Vec<i32>],
+}
+
+/// The counts per absorbance unit the instruments write.
+pub const COUNTS_PER_AU: f64 = 1e6;
+
+/// The device words of the file info.
+const DEVICE_PDA: u32 = 3;
+const DEVICE_UV: u32 = 4;
+
 /// The writer of one file.
 pub struct RawWriter<W: Write + Seek> {
     w: BufWriter<W>,
     pos: u64,
     version: u32,
     controllers: Vec<u64>,
+    /// The device word of the optical controllers, by run-header address (the others say 0).
+    devices: Vec<(u64, u32)>,
     first_data: Option<u64>,
 }
 
@@ -108,10 +124,11 @@ impl<W: Read + Write + Seek> RawWriter<W> {
             pos: 0,
             version,
             controllers: Vec::new(),
+            devices: Vec::new(),
             first_data: None,
         };
         me.put(&header(version, tag))?;
-        me.put(&file_info(version, 0, &[]))?;
+        me.put(&file_info(version, 0, &[], &[]))?;
         Ok(me)
     }
 
@@ -175,6 +192,112 @@ impl<W: Read + Write + Seek> RawWriter<W> {
         Ok(rh)
     }
 
+    /// Writes a diode-array controller; its run-header address.
+    pub fn pda(&mut self, p: &Pda<'_>) -> std::io::Result<u64> {
+        let (lo, hi, step) = p.nm;
+        let (mut data, mut index) = (Vec::new(), Vec::new());
+        for (k, (&t, row)) in p.times.iter().zip(p.rows).enumerate() {
+            let start = data.len() as u64;
+            for v in row {
+                data.extend(v.to_le_bytes());
+            }
+            index.push(OpticalRow {
+                number: k as u32 + 1,
+                kind: 10,
+                channels: 1,
+                t,
+                nm: (lo, hi),
+                total: row.iter().map(|&v| f64::from(v)).sum(),
+                offset: data.len() as u64,
+            });
+            for x in [1, lo as u32, hi as u32, 0] {
+                put_u32(&mut data, x);
+            }
+            for x in [lo, hi, step, lo, 0.0, COUNTS_PER_AU] {
+                put_f64(&mut data, x);
+            }
+            put_u32(&mut data, row.len() as u32);
+            put_u32(&mut data, 0);
+            put_u64(&mut data, start);
+        }
+        let device = Instrument::Analog([
+            "",
+            "Dionex",
+            "Master Device",
+            "",
+            "",
+            "",
+            "",
+            "Wavelength",
+            "",
+        ]);
+        self.optical(&data, &index, DEVICE_PDA, &device)
+    }
+
+    /// Writes a UV detector that puts several channels in one sample: `points` are a time and one value (millionths of an absorbance unit) per channel.
+    pub fn uv_channels(&mut self, points: &[(f64, Vec<f64>)]) -> std::io::Result<u64> {
+        let (mut data, mut index) = (Vec::new(), Vec::new());
+        for (k, (t, values)) in points.iter().enumerate() {
+            index.push(OpticalRow {
+                number: k as u32 + 1,
+                kind: 12,
+                channels: values.len() as u32,
+                t: *t,
+                nm: (520.0, 520.0),
+                total: 0.0,
+                offset: data.len() as u64,
+            });
+            for &v in values {
+                put_f64(&mut data, v);
+            }
+        }
+        let device = Instrument::Analog([
+            "",
+            "Thermo",
+            "Accela PDA Detector",
+            "",
+            "",
+            "",
+            "",
+            "Wavelength",
+            "",
+        ]);
+        self.optical(&data, &index, DEVICE_UV, &device)
+    }
+
+    fn optical(
+        &mut self,
+        data: &[u8],
+        rows: &[OpticalRow],
+        device: u32,
+        instrument: &Instrument<'_>,
+    ) -> std::io::Result<u64> {
+        let at = self.put(data)?;
+        let rh = self.pos;
+        let inst = instrument.bytes();
+        let ends = |k: Option<&OpticalRow>| k.map_or(0.0, |r| r.t);
+        let head = |index: u64| {
+            let nm = rows.first().map_or((0.0, 0.0), |r| r.nm);
+            let a = [index, at, 0, 0, 0, 0, rh];
+            run_header(
+                rows.len() as u32,
+                0,
+                nm,
+                (ends(rows.first()), ends(rows.last())),
+                a,
+            )
+        };
+        let index = rh + (head(0).len() + inst.len()) as u64;
+        self.put(&head(index))?;
+        self.put(&inst)?;
+        for r in rows {
+            self.put(&r.bytes())?;
+        }
+        self.controllers.push(rh);
+        self.devices.push((rh, device));
+        Ok(rh)
+    }
+
     /// Writes the file info, listing `listed` (default: the controllers in file order), and stores the head checksum.
     pub fn finish(self, listed: Option<&[u64]>, sum: Checksum) -> std::io::Result<W> {
         let mut w = self
@@ -185,11 +308,37 @@ impl<W: Read + Write + Seek> RawWriter<W> {
             self.version,
             self.first_data.unwrap_or(0),
             listed.unwrap_or(&self.controllers),
+            &self.devices,
         );
         w.seek(SeekFrom::Start(HEADER_LEN as u64))?;
         w.write_all(&info)?;
         seal_stream(&mut w, sum)?;
         Ok(w)
+    }
+}
+
+/// A row of the index of an optical controller (versions 64 and 66: 72 bytes).
+struct OpticalRow {
+    number: u32,
+    kind: u32,
+    channels: u32,
+    t: f64,
+    nm: (f64, f64),
+    total: f64,
+    offset: u64,
+}
+
+impl OpticalRow {
+    fn bytes(&self) -> Vec<u8> {
+        let mut b = Vec::with_capacity(72);
+        for x in [0, self.number, self.kind, self.channels, 1, 1] {
+            put_u32(&mut b, x);
+        }
+        for x in [1.0, self.t, self.nm.0, self.nm.1, self.total] {
+            put_f64(&mut b, x);
+        }
+        put_u64(&mut b, self.offset);
+        b
     }
 }
 

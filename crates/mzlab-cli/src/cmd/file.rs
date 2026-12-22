@@ -31,7 +31,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw log", "mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw", crate::raw_cmd::log::run) .schema("raw-log/1") .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw events", "mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument warnings, errors, run states", crate::raw_cmd::events::run) .schema("raw-events/1"),
+    Entry::new("raw events", "mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument warnings, errors, states", crate::raw_cmd::events::run) .schema("raw-events/1"),
     Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time", crate::raw_xic_cmd::xic_run)
         .schema("raw-xic/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
@@ -56,7 +56,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("sample design canonical", "mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256", |a| crate::design_cmd::run(pre("canonical", a)))
         .schema("design_canonical/1")
         .exits(&[0, 2, 3, 4, 6]),
-    Entry::new("trace chrom", "mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV", crate::trace_cmd::chrom)
+    Entry::new("trace chrom", "mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace", crate::trace_cmd::chrom)
         .schema("trace/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("trace xic", "mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists", crate::trace_xic::xic)
@@ -70,7 +70,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD-to-MS delay", |a| crate::dad_cmd::run(pre("delay", a))).schema("dad-delay/1"),
     Entry::new("dad peaks", "mzlab-cli dad peaks FILE ...   UV peaks", |a| crate::dad_cmd::run(pre("peaks", a))),
     Entry::new("dad purity", "mzlab-cli dad purity FILE --rt START,END ...   UV peak purity", |a| crate::dad_cmd::run(pre("purity", a))).schema("dad-purity/1"),
-    Entry::new("spectrum get", "mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV", crate::spectrum_cmd::get)
+    Entry::new("spectrum get", "mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum", crate::spectrum_cmd::get)
         .schema("spectrum/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),

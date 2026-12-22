@@ -297,11 +297,11 @@ def _hr_head(kind: str, broken: bool, stem: str) -> str:
             f'<run id="{stem}" defaultInstrumentConfigurationRef="IC1">')
 
 
-def hr_dda(path: Path, rng, kind: str = "exploris", broken: bool = False, profile: bool = False) -> dict:
+def hr_dda(path: Path, rng, kind: str = "exploris", broken: bool = False, profile: bool | str = False) -> dict:
     """Thermo-like Orbitrap DDA file (all numbers invented). kind = "exploris" (HCD NCE 30, MS2 in the Orbitrap, isolation +-0.75, 4 decimals)
     or "fusion" (CID 35 in the ion trap, MS2 with 2 decimals and no resolution, isolation +-1.5, +3 ppm systematic error on the MS1);
     broken=True removes everything an HR reader might rely on (spectrumRef, isolation window, resolution, known model, normal filter string).
-    profile=True writes the survey scans as PROFILE (every centroid becomes a Gaussian of nine points 0.004 Da apart; the MS2 stay centroids).
+    profile=True writes the survey scans as PROFILE (every centroid becomes a Gaussian of nine points 0.004 Da apart; the MS2 stay centroids), profile="all" the MS2 too.
 
     Cycle every 0.03 min: one Full Scan (centroids, ~150 noise peaks) + the top-3 ions above 5e4 with 0.3 min dynamic exclusion.
     Ground truth (masses are invented, m/z of the parent from its formula):
@@ -340,7 +340,7 @@ def hr_dda(path: Path, rng, kind: str = "exploris", broken: bool = False, profil
     specs, tic, rts_ms1, i, n_ms2 = [], [], [], 0, 0
 
     def build(idx, rt, level_, mz, it, extra_scan="", extra_prec=""):
-        prof = profile and level_ == 1
+        prof = profile == "all" or (profile and level_ == 1)
         if prof:
             mz = np.asarray(mz, float); it = np.asarray(it, float)
             off = np.arange(-4, 5) * 0.004
