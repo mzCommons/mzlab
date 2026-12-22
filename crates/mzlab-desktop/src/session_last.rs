@@ -1,10 +1,11 @@
 //! The last session (`last-session.json` of the data folder): the paths the app held when a new run started, in the order they were registered. The start page shows
-//! «Reopen last session (N files)» from it. Pure rules and a small file, no window system. Never results or edits (the quit question covers unsaved work), never a path for the page.
+//! «Reopen last session (N files)» from it. Pure rules and a small file, no window system. The work of that run (integrations, notes, panels, drawing) waits in the same file
+//! (`session_work.rs`). Never a path for the page.
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-const FILE: &str = "last-session.json";
+pub(crate) const FILE: &str = "last-session.json";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Last {
@@ -29,15 +30,8 @@ impl Last {
         l
     }
 
-    /// Written whole or not at all (a temp file renamed over the old one).
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
-        std::fs::create_dir_all(dir)?;
-        let tmp = dir.join(format!("{FILE}.tmp"));
-        std::fs::write(
-            &tmp,
-            serde_json::to_vec(self).map_err(std::io::Error::other)?,
-        )?;
-        std::fs::rename(&tmp, dir.join(FILE))
+        write_whole(dir, FILE, self)
     }
 
     /// A run that held files becomes the last session; a run that held none leaves the earlier one (an empty run must not erase it).
@@ -48,20 +42,23 @@ impl Last {
         Last { paths }.save(dir)
     }
 
-    /// Like `keep`, but a run whose files are all gone from the disk does not replace an earlier session that still has files there: the start page would
-    /// hide its button and offer nothing to reopen. `exists` is the disk test.
+    /// Whether a run that held `paths` becomes the last session: not a run that held none, nor one whose files are all gone from the disk while the earlier
+    /// session still has files there (the start page would hide its button and offer nothing to reopen). `exists` is the disk test.
+    pub fn replaced_by(dir: &Path, paths: &[PathBuf], exists: &dyn Fn(&Path) -> bool) -> bool {
+        !paths.is_empty()
+            && (paths.iter().any(|p| exists(p)) || !Last::load(dir).paths.iter().any(|p| exists(p)))
+    }
+
+    /// Like `keep`, under the rule of `replaced_by`.
     pub fn keep_reopenable(
         dir: &Path,
         paths: Vec<PathBuf>,
         exists: &dyn Fn(&Path) -> bool,
     ) -> std::io::Result<()> {
-        if !paths.is_empty()
-            && !paths.iter().any(|p| exists(p))
-            && Last::load(dir).paths.iter().any(|p| exists(p))
-        {
-            return Ok(());
+        if Last::replaced_by(dir, &paths, exists) {
+            return Last::keep(dir, paths);
         }
-        Last::keep(dir, paths)
+        Ok(())
     }
 
     /// The count of files still on the disk and the names of the missing ones, for the button.
@@ -77,6 +74,17 @@ impl Last {
     pub fn present(&self, exists: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
         self.paths.iter().filter(|p| exists(p)).cloned().collect()
     }
+}
+
+/// Written whole or not at all (a temp file renamed over the old one).
+pub(crate) fn write_whole(dir: &Path, name: &str, what: &impl Serialize) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let tmp = dir.join(format!("{name}.tmp"));
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec(what).map_err(std::io::Error::other)?,
+    )?;
+    std::fs::rename(&tmp, dir.join(name))
 }
 
 fn name(p: &Path) -> String {
@@ -153,6 +161,8 @@ impl crate::engine::State {
         };
         // from the entries as registered: `list` prunes the files already gone, which would drop them from the «missing» notice
         let paths = paths_of(st.entries_kept(), &own);
-        let _ = Last::keep_reopenable(&dir, paths, &|p| p.exists());
+        if Last::replaced_by(&dir, &paths, &|p| p.exists()) {
+            let _ = crate::session_work::keep(&dir, &paths);
+        }
     }
 }

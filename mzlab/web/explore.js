@@ -223,33 +223,44 @@ function nbClean(/** @type {Bag} */ j) {
 function nbMerge(/** @type {Bag} */ remote) {
   const out = { ...nbClean(remote) }, same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => a === b || JSON.stringify(a) === JSON.stringify(b);
   for (const k of new Set([...Object.keys(NB), ...Object.keys(nbBase)])) {
-    if (same(NB[k], nbBase[k])) continue;
+    if (same(NB[k], nbBase[k]) || nbHeld && (k === "ui" || k === "session")) continue;
     if (NB[k] === undefined) delete out[k]; else out[k] = NB[k];
   }
   out._v = NB_V; out._t = Date.now(); return out;
 }
 function nbSave(now = false) {
   clearTimeout(/** @type {number} */ (nbTimer)); if (window.QQ_RESETTING) return;      // a reset clears the storage: the closing page must not write its old notebook back
+  if (nbUnread) { if (JSON.stringify(NB) !== nbLast) NBP.lost(JSON.stringify(nbMerge(nbBase))); return; }
   const go = async (/** @type {number} */ gen) => {
     // not read yet (a save would erase the stored notebook), or nothing changed: no request (fewer aborted saves on reload)
     if (window.QQ_RESETTING || gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
     let remote = nbRemote;
-    if (!now) { await nbFlight; try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
+    if (!now) { await nbFlight; try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) remote = j; } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
     nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
     return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
       if (post !== nbPost || window.QQ_RESETTING) return;
       if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
-      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body);
+      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body); nbOther?.postMessage(1);
     });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
 let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open or removed), read by restoreRows (shell.js)
+let nbHeld = false;        // another tab saved other work: ui and session are not written until the user chooses (nb-tabs.js)
+const nbOther = typeof BroadcastChannel === "function" ? new BroadcastChannel("mzlab-notebook") : null; if (nbOther) nbOther.onmessage = () => nbSync();
+let nbUnread = false;      // the stored notebook could not be read: nothing is written over it (nb-non-salvato.js says so and tries again)
+/** The stored notebook; null = the store did not answer, three times. */
+async function nbRead() {
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) return nbClean(j); } catch (_) { /* asked again */ }
+    await new Promise(ok => setTimeout(ok, 200 * (i + 1)));
+  }
+  return null;
+}
 async function nbLoad() {
-  ++nbGen; ++nbPost; let j = {};
-  try { j = nbClean(await (await fetch("api/notebook")).json()); } catch (_) { /* first time, or the storage is not answering */ }
-  const stored = JSON.stringify(j), again = NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
+  ++nbGen; ++nbPost; const read = await nbRead(); let j = read || {}; nbUnread = !read;
+  const stored = JSON.stringify(j), again = nbUnread ? null : NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
   // Migrate slots before recording the baseline. Persist them on the next real edit.
   await NBP.legacySlots(NB);
   const snap = JSON.stringify(NB); nbBase = JSON.parse(again ? stored : snap); nbRemote = j; nbLast = snap;
@@ -258,13 +269,14 @@ async function nbLoad() {
   document.dispatchEvent(new Event("nbloaded"));
 }
 // back in the tab (after another tab or the browser was closed) the fields it did not change are refreshed from the stored notebook: the next save never undoes the other tab
-async function nbSync() {
-  if (!nbEverLoaded) return;
-  try {
-    const post = nbPost; await nbFlight;
-    const r = nbClean(await (await fetch("api/notebook")).json()); if (post !== nbPost || window.QQ_RESETTING) return; nbRemote = r;
-    for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
-  } catch (_) { /* offline engine: nothing to refresh */ }
+async function nbSync(again = false) {
+  if (!nbEverLoaded || nbUnread && !again) return;
+  const post = nbPost; await nbFlight;
+  const r = await nbRead(); if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false;      // null = offline engine: nothing to refresh
+  for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
+  if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
+  const m = await import("./nb-tabs.js"); if (nbHeld || post !== nbPost || m.work(r) === m.work(nbBase)) return;
+  nbHeld = true; m.ask({ keep: () => { nbHeld = false; nbBase.ui = nbBase.session = null; nbLast = ""; uiSave(true); } });
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") nbSync(); });
 // the Disegno tab can be opened before any data file is loaded: the notebook (with the drawing) must be read first, otherwise the first save
@@ -281,7 +293,7 @@ function panelRec(p, notebook = false) {
     type: p.type, tab: p.tab, title: p.title, x: p.x, y: p.y, w: p.w, h: p.h, full: !!p.full, riga: p.full ? p.riga : undefined, quota: p.quota ?? undefined, kind: p.kind, smooth: p.smooth, area: window.SIMUI ? SIMUI.areaOf(p) : undefined, tol: p.tol,
     traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, obs: t.obs || undefined, channel: t.channel || undefined })),
     channels: p.channels && p.channels.length ? p.channels : undefined,
-    k: E.files[p.k]?.file ?? null, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
+    k: E.files[p.k]?.file ?? null, names: notebook ? undefined : E.files.map((/** @type {FileAperto} */ f) => f.file), away: p.away?.length ? p.away : undefined, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
     link: p.link ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.link) : -1, src: p.src ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.src) : -1,
     dda: p.dda != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dda) : undefined, dock: p.dock != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dock) : undefined, duo: p.duo != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.duo) : undefined, extra: p.extra || undefined, sid: p.sid ?? undefined, ion: p.ion ?? undefined, avg: p.avg || undefined, imode: p.imode || null, intf: p.intf || "",
     averageWindow: p.type === "spec" && !p.uv && p.r0 < p.r1 && p.averageWindow?.[0] === p.r0 && p.averageWindow?.[1] === p.r1 ? [p.r0, p.r1] : undefined,
@@ -319,7 +331,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true))
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save()
     };
     nbSave(now);
   };
@@ -430,6 +442,8 @@ async function methodWarn(diff = null) {
   } catch (_) { /* no session or no method: nothing to say */ }
 }
 async function bootSession() { await bootSession0(); methodWarn(); window.TOUR && TOUR.offri(); }
+let AWAY = /** @type {typeof import("./session-away.js") | null} */ (null);      // the part of the saved work whose files are not here
+const awayFiles = (/** @type {Bag} */ u) => (u.files || []).filter((/** @type {Bag} */ sf) => !sf.gone && !E.files.some((/** @type {FileAperto} */ f) => f.file === sf.file));
 const PEND = new WeakMap();      // object -> { key: { k: placeholder index, name: file name } }
 /** A file index follows its file name; a file not back yet (list reopened file by file) keeps its name in PEND and is found at a later step.
  *  @param {any} o @param {string} key @param {any} none value while the file is missing @param {string[]} oldNames @param {{file: string}[]} files */
@@ -455,7 +469,7 @@ async function bootSession0() {
   E.files.forEach((/** @type {FileAperto} */ f) => { mem[f.file] = f; });
   const oldVis = mem;
   E.key = key;
-  if (!(oldNames.length && oldNames.length < j.session.length && oldNames.every((/** @type {string} */ n, /** @type {number} */ i) => j.session[i].file === n))) { CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }  // answers are keyed by k: files only appended at the end keep every old k (else N files → N² requests)
+  if (!(oldNames.length && oldNames.length < j.session.length && oldNames.every((/** @type {string} */ n, /** @type {number} */ i) => j.session[i].file === n))) FILEIDX.forget();  // answers are keyed by k: files only appended at the end keep every old k (else N files → N² requests)
   // seq: a list opened file by file, this is not its first step
   const seq = !!E._seq, waiting = !!(E.pending && E.pending.some((/** @type {Pendiente} */ x) => x.state === "wait"));
   E._seq = waiting; E._mem = waiting ? mem : null;
@@ -469,12 +483,8 @@ async function bootSession0() {
   }); uniqueLabels(E.files);
   paintFiles(); if (window.SIMUI) SIMUI.mark(E.files);
   if (window.HR) HR.notice(E.files);
-  // a file index follows its file name; a file not back yet (list reopened file by file) keeps its name in PEND and is found at a later step
-  const remap = (/** @type {any} */ o, /** @type {string} */ key, /** @type {any} */ none) => remapFileIndex(o, key, none, oldNames, E.files);
   if (E.panels.length && oldNames.length) {                // later load: the panels stay
-    E.panels.forEach((/** @type {Bag} */ p) => { remap(p, "k", 0); remap(p, "ref", 0); remap(p, "bk", ""); if (p.bg !== "w" && p.bg !== "x") remap(p, "bg", ""); });
-    remap(E, "cur", 0);
-    if (S.ref.k !== "auto") remap(S.ref, "k", 0);
+    FILEIDX.follow(oldNames, E.files, true); AWAY?.back();
     STATO.file(Math.min(E.cur, E.files.length - 1), "reload");
     if (isFirstLoad && E.files[E.cur] && isBlankFile(E.files[E.cur]) && !isBlankFile(E.files[first])) activeFile(first);
     renderFileList();
@@ -488,7 +498,13 @@ async function bootSession0() {
   const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
-  const u = NB.ui, files = E.files;
+  const files = E.files; AWAY?.clear();
+  if (NB.ui && (NB.ui.away || awayFiles(NB.ui).length)) {      // some files of the saved work are not here: their part waits aside (session-away.js)
+    readingBatch.add(files);
+    try { const m = await import("./session-away.js"); if (E.files !== files) return; AWAY = m; m.part(); }
+    catch (e) { console.error(e); } finally { readingBatch.delete(files); }
+  }
+  const u = NB.ui;
   const batch = u?.panels?.flatMap((/** @type {Bag} */ sp) => Array.isArray(sp.ints) ? sp.ints.filter(batchTarget) : []);
   let resolved = new Map();
   if (batch?.length) {
@@ -537,12 +553,16 @@ function fitWidth() {
   // Full Scan and MS2 of a DDA file side by side only when the page is wide enough
   if (rows || window.DDA && E.panels.some((/** @type {Bag} */ q) => q.dock != null)) { relayout(); if (window.DDA) DDA.sync(); }
 }
-/** Opens a panel from its notebook record (restoreUi, and the Undo of a closed panel); the links to other panels are set by the caller. @param {any} sp */
-function reopenPanel(sp) {
-  const kof = (/** @type {string} */ n) => { const i = E.files.findIndex((/** @type {FileAperto} */ f) => f.file === n); return i < 0 ? 0 : i; };
-  return addPanel(sp.type, {
-    ...sp, intExclusions: savedExclusions(sp.intExclusions), ks: sp.ks ? sp.ks.map(kof) : undefined, tab: sp.tab || (sp.type === "mrm" ? "mrm" : E.files[kof(sp.k)]?.kind === "ms2" ? "ms2" : "full"), k: sp.k ? kof(sp.k) : undefined, ref: sp.ref ? kof(sp.ref) : "", bk: sp.bk ? kof(sp.bk) : "", bg: sp.bg === "w" || sp.bg === "x" ? sp.bg : sp.bg ? kof(sp.bg) : "", traces: (sp.traces || []).map((/** @type {any} */ t) => ({ id: E.seq++, ...t })), link: null, ints: sp.ints || [], anns: sp.anns || []
+/** Opens a panel from its notebook record (restoreUi, and the Undo of a closed panel); the links to other panels are set by the caller. A file that is not here: the panel goes to
+ *  the first one, a background or reference is empty until it is back. @param {any} sp @param {string[]} [names] the files at the places of the record @param {Set<string>} [gone] (FILEIDX.load) */
+function reopenPanel(sp, names = sp.names || [], gone = undefined) {
+  const kof = (/** @type {string} */ n, /** @type {any} */ none = 0) => { const i = E.files.findIndex((/** @type {FileAperto} */ f) => f.file === n); return i < 0 ? none : i; };
+  const own = FILEIDX.load(sp, names, gone), p = addPanel(sp.type, {
+    ...sp, names: undefined, hid: own.hid, intf: own.intf, intExclusions: savedExclusions(sp.intExclusions), ks: sp.ks ? sp.ks.map((/** @type {string} */ n) => kof(n, -1)).filter((/** @type {number} */ k) => k >= 0) : undefined, tab: sp.tab || (sp.type === "mrm" ? "mrm" : E.files[kof(sp.k)]?.kind === "ms2" ? "ms2" : "full"), k: sp.k ? kof(sp.k) : undefined, ref: sp.ref ? kof(sp.ref, "") : "", bk: sp.bk ? kof(sp.bk, "") : "", bg: sp.bg === "w" || sp.bg === "x" ? sp.bg : sp.bg ? kof(sp.bg, "") : "", traces: (sp.traces || []).map((/** @type {any} */ t) => ({ id: E.seq++, ...t })), link: null, ints: own.ints, anns: sp.anns || []
   });
+  for (const key of ["ref", "bk", "bg"]) if (sp[key] && p[key] === "") PEND.set(p, { ...(PEND.get(p) || {}), [key]: { k: "", name: sp[key] } });
+  if (own.away.length) p.away = own.away;
+  return p;
 }
 function restoreUi(resolved = new Map()) {
   const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; FOLDERS.load(u.folders); if (u.rowOrder) { ST.order = u.rowOrder; sortFiles(); renderFiles(); } }
@@ -554,14 +574,14 @@ function restoreUi(resolved = new Map()) {
   const names = new Set(E.files.map((/** @type {FileAperto} */ f) => f.file));
   const saved = u.files.filter((/** @type {Bag} */ sf) => !sf.gone || names.has(sf.file));  // a removed file's entry only records the removal: it must not make the restore fail
   if (!saved.every((/** @type {FileAperto} */ f) => names.has(f.file))) return false;
-  if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (f && sf.ugrp && !sf.gone) f.ugrp = sf.ugrp; }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
+  if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (!f || sf.gone) return; f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (/^#[0-9a-f]{6}$/i.test(sf.color || "")) { f.color = sf.color; f.colorSet = true; } }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
   saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; f.vis = sf.vis !== false; if (typeof sf.color === "string" && /^#[0-9a-f]{6}$/i.test(sf.color)) { f.color = sf.color; f.colorSet = true; } if (sf.gone) { f.gone = true; f.vis = false; } });
   if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved));
-  STATO.file(Math.min(u.cur || 0, E.files.length - 1), "notebook"); migrateBrowse(u); STATO.scheda(pickTab(u.tab), "notebook");
-  const kof = (/** @type {string} */ n) => { const i = E.files.findIndex((/** @type {FileAperto} */ f) => f.file === n); return i < 0 ? 0 : i; };
+  const order = u.files.map((/** @type {Bag} */ f) => f.file), gone = new Set(u.files.filter((/** @type {Bag} */ f) => f.gone).map((/** @type {Bag} */ f) => f.file));      // the places of the saved records are the ones of this list
+  STATO.file(Math.max(0, E.files.findIndex((/** @type {FileAperto} */ f) => f.file === order[u.cur || 0])), "notebook"); migrateBrowse(u); STATO.scheda(pickTab(u.tab), "notebook");
   if (u.ref) { const r = u.ref, i = r.k === "auto" ? -1 : E.files.findIndex((/** @type {FileAperto} */ f) => f.file === r.k); S.ref = { ...S.ref, ...r, k: i < 0 ? "auto" : i, on: { ...(r.on || {}) } }; }
   const made = u.panels.map((/** @type {Bag} */ sp) => {
-    if (!sp.ints?.some(batchTarget)) return reopenPanel(NBP.restoreSpectrum(sp));
+    if (!sp.ints?.some(batchTarget)) return reopenPanel(NBP.restoreSpectrum(sp), sp.names || order, gone);
     const offline = /** @type {Bag[]} */ ([]), ints = /** @type {Bag[]} */ ([]);
     for (const it of sp.ints) {
       if (!batchTarget(it)) { ints.push(it); continue; }
@@ -569,13 +589,14 @@ function restoreUi(resolved = new Map()) {
       if (!file || file.gone || file.excluded) offline.push(it);
       else ints.push(next);
     }
-    const panel = reopenPanel(NBP.restoreSpectrum({ ...sp, ints }));
+    const panel = reopenPanel(NBP.restoreSpectrum({ ...sp, ints }), sp.names || order, gone);
     if (offline.length) offlineBatch.set(panel, offline);
     return panel;
   });
   u.panels.forEach((/** @type {Bag} */ sp, /** @type {number} */ i) => { if (sp.link >= 0 && made[sp.link]) made[i].link = made[sp.link].id; if (sp.src >= 0 && made[sp.src]) made[i].src = made[sp.src].id; });
   // DDA trio: Full Scan / MS2 side by side (dda.js)
   u.panels.forEach((/** @type {Bag} */ sp, /** @type {number} */ i) => { for (const k of ["dda", "dock", "duo"]) if (sp[k] != null) made[i][k] = sp[k] >= 0 && made[sp[k]] ? made[sp[k]].id : null; });
+  AWAY?.bind(made);
   if (window.DDA) DDA.restored(made);
   // one live spectrum per chromatogram, even in an old notebook
   made.forEach((/** @type {Pannello} */ q) => { if (q.type === "spec" && q.link) ctl(q); });
@@ -625,48 +646,6 @@ function resetColors() { E.files.forEach((/** @type {FileAperto} */ f) => { f.co
 function goToFileTab(/** @type {FileAperto} */ f) {
   setTab(f.kind); STATO.file(f.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f.kind);
 }
-const reorderFiles = (/** @type {number} */ fromK, /** @type {number} */ toK, /** @type {boolean | undefined} */ isBefore) => fileViewDo(() => reorderFilesRaw(fromK, toK, isBefore));
-function reorderFilesRaw(/** @type {number} */ fromK, /** @type {number} */ toK, /** @type {boolean | undefined} */ isBefore) {
-  if (fromK == null || toK == null || fromK === toK) return;
-  const srcIdx = E.files.findIndex((/** @type {FileAperto} */ f) => f.k === fromK);
-  const dstIdx = E.files.findIndex((/** @type {FileAperto} */ f) => f.k === toK);
-  if (srcIdx < 0 || dstIdx < 0) return;
-  const [src] = E.files.splice(srcIdx, 1);
-  let insertAt = E.files.findIndex((/** @type {FileAperto} */ f) => f.k === toK);
-  if (!isBefore) insertAt++;
-  E.files.splice(insertAt, 0, src);
-
-  const oldKToNewK = new Map();
-  E.files.forEach((/** @type {FileAperto} */ f, /** @type {number} */ newIdx) => {
-    oldKToNewK.set(f.k, newIdx);
-    f.k = newIdx;
-  });
-
-  if (oldKToNewK.has(E.cur)) STATO.file(oldKToNewK.get(E.cur), "order");
-  if (S.ref.k !== "auto") S.ref.k = oldKToNewK.has(S.ref.k) ? oldKToNewK.get(S.ref.k) : "auto";
-  if (E.curBy) {
-    for (const t in E.curBy) {
-      if (oldKToNewK.has(E.curBy[t])) E.curBy[t] = oldKToNewK.get(E.curBy[t]);
-    }
-  }
-
-  E.panels.forEach((/** @type {Bag} */ p) => {
-    if (p.k != null && oldKToNewK.has(p.k)) p.k = oldKToNewK.get(p.k);
-    if (p.ref !== "" && p.ref != null && oldKToNewK.has(+p.ref)) p.ref = oldKToNewK.get(+p.ref);
-    if (p.bk !== "" && p.bk != null && oldKToNewK.has(+p.bk)) p.bk = oldKToNewK.get(+p.bk);
-    if (p.bg !== "" && p.bg != null && p.bg !== "w" && p.bg !== "x" && oldKToNewK.has(+p.bg)) p.bg = oldKToNewK.get(+p.bg);
-    if (Array.isArray(p.traces)) {
-      p.traces.forEach((/** @type {Bag} */ tr) => {
-        if (tr.k != null && oldKToNewK.has(tr.k)) tr.k = oldKToNewK.get(tr.k);
-      });
-    }
-  });
-
-  renderFileList();
-  redrawAll();
-  uiSave();
-}
-
 const flCompact = () => !!(/** @type {any} */ (window).matchMedia && matchMedia("(pointer:coarse), (max-width:1100px)").matches);
 function flGrpGet() { return lsObj(NOMI.KEY("flgrp")); }
 function flGrpSet(/** @type {Bag} */ m) { E._flgrp = m; try { localStorage.setItem(NOMI.KEY("flgrp"), JSON.stringify(m)); } catch (_) { /* no storage */ } }
@@ -749,7 +728,7 @@ const typeTag = (/** @type {boolean} */ blank) => `<abbr class="ftag" title="${b
 // While files are still being read or opened, renders are throttled to one per interval (files arrive one every ~150 ms, so one frame merges nothing); the trailing render always runs. Outside loading the call is synchronous; renderFileList.now() always renders at once.
 const FLQ = { tm: 0, force: false }; renderFileList.now = () => { FLQ.tm = 0; FLQ.force = true; try { renderFileList(); } finally { FLQ.force = false; } };
 // a long file name is cut in the MIDDLE, never at the end: the start and the last characters (replicate, time point, polarity...) stay readable; the full name is the tooltip of the row. Two spans: the first shrinks with an ellipsis, the tail never does, so the cut follows the width of the list with no measuring. The text of .nm stays the whole name
-const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || ""); if (s.length <= 16) return EH(s); let t = 9; for (let j = 7; j <= 12; j++) if (/[_\-. ]/.test(s[s.length - j - 1])) { t = j + 1; break; }
+const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || ""); if (s.length <= 16) return `<span class="nm-a">${EH(s)}</span>`; let t = 9; for (let j = 7; j <= 12; j++) if (/[_\-. ]/.test(s[s.length - j - 1])) { t = j + 1; break; }
   return `<span class="nm-a">${EH(s.slice(0, s.length - t))}</span><span class="nm-b">${EH(s.slice(s.length - t))}</span>`;
 };
 function renderFileList() {

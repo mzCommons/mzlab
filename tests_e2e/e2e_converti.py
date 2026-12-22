@@ -79,10 +79,10 @@ try:
             pg.set_input_files("#pick", [blob("k1.wiff2"), blob("k2.lcdx"), blob("k3.baf"), blob("u1.xyz"), blob("u2.docx"), blob("s_t0.mzML", mzbuf)])
             pg.wait_for_function("!document.querySelector('#unopen').hidden", timeout=10000)
             ps = pg.locator("#unopen p").all_inner_texts()
-            known = [x for x in ps if "recognised" in x]
+            known = [x for x in ps if "recognized" in x]
             assert len(known) == 3 and any("SCIEX .wiff2" in x for x in known) and any("Shimadzu .lcdx" in x for x in known) and any("Bruker .baf" in x for x in known), ps
             unk = [x for x in ps if "ignored" in x]
-            assert len(unk) == 1 and "2 files" in unk[0] and "u1.xyz" in unk[0] and "k1.wiff2" not in unk[0] and "recognised" not in unk[0], ps
+            assert len(unk) == 1 and "2 files" in unk[0] and "u1.xyz" in unk[0] and "k1.wiff2" not in unk[0] and "recognized" not in unk[0], ps
             assert pg.locator("#unopen[aria-live=polite]").count() == 1 and pg.locator("#unopen [data-help=convert]").count() == 1
         step("mixed drop: wiff2 + lcdx + baf named by vendor and format, unknown files in their own line, one notice", known_vs_unknown)
         def more():
@@ -95,9 +95,9 @@ try:
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
             pg.set_input_files("#pick", [blob(f"e{i}.lcdx") for i in range(5)])
             pg.wait_for_function("!document.querySelector('#unopen').hidden", timeout=10000)
-            t = pg.inner_text("#unopen"); assert "5 Shimadzu .lcdx files: recognised, not supported yet" in t, t
+            t = pg.inner_text("#unopen"); assert "5 Shimadzu .lcdx files: recognized, not supported yet" in t, t
             pg.set_input_files("#pick", [blob("w.wiff2"), blob("w.xyz")]); pg.wait_for_function("document.querySelector('#unopen').innerText.includes('SCIEX .wiff2')", timeout=10000)
-            t = pg.inner_text("#unopen"); assert "SCIEX .wiff2 file: recognised, not supported yet" in t and "ignored, not a mass-spectrometry file we know: w.xyz" in t, t
+            t = pg.inner_text("#unopen"); assert "SCIEX .wiff2 file: recognized, not supported yet" in t and "ignored, not a mass-spectrometry file we know: w.xyz" in t, t
         step("English text", en)
         def zips():
             # a .zip is opened (zip-open.js): one that cannot be read, or holds nothing we read, says so in its own words and is not «not a mass-spectrometry file»

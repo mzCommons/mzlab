@@ -761,7 +761,8 @@ pub(crate) fn facts_with<M: ReadAt>(
         ..Default::default()
     };
     if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
-        let (t, _) = m.chromatogram(c)?;
+        let mut t = Vec::new();
+        m.chromatograms_times(&[c], |x| t = x)?;
         if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
             f.pda_rt = Some((round(a, 4), round(b, 4), t.len() as i64));
         }

@@ -51,8 +51,11 @@ pub(super) fn apply_layers(r: &mut Recipe, layers: &[Layer]) -> Result<()> {
 }
 
 use levels::recipe_of_layers_levels;
+#[cfg(feature = "detect")]
+pub(crate) use levels::written_polarity;
 pub use levels::{
-    recipe_for, recipe_for_estimated, recipe_for_fixed, recipe_of_layers, recipe_of_layers_fixed,
+    recipe_for, recipe_for_detection, recipe_for_estimated, recipe_for_fixed, recipe_of_layers,
+    recipe_of_layers_fixed,
 };
 pub use meta::{with_file_floors, with_file_floors_fixed};
 /// The parameters one feature step writes: its id and the (name, value) pairs (`mzlab_core::flow::lineage`).
@@ -201,6 +204,7 @@ pub fn align<R: ReadAt>(
         facts: facts_of(feats.len(), &mut open)?,
         ..origin.clone()
     };
+    let r = &mzlab_feat::mztol::resolved_tables(feats, r)?;
     let (table, _) = align_and_fill(feats, r, open)?;
     Ok(write_table_with_evid(&table, r, &origin, &[]))
 }
@@ -255,6 +259,7 @@ pub fn align_to_spilling<R: ReadAt, W: WriteAt>(
         Some(f) => f,
         None => facts_of(src.count(), &mut open)?,
     };
+    let r = &mzlab_feat::mztol::resolved(src, r.clone())?;
     let (table, _) = align_and_fill_progress(src, budget, r, open, spill, fill, progress)?;
     write_table_to(sink, &table, r, &origin, &mut (&[][..]))
 }

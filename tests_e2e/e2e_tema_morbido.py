@@ -28,6 +28,19 @@ try:
             bg = pg.evaluate("getComputedStyle(document.body).backgroundColor"); assert bg != "rgb(255, 255, 255)", bg
             c.close()
         step("motion allowed: the switch goes through one view transition and ends dark", vt)
+        def during():
+            c, pg = opened(b, "no-preference", SPY_VT); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); ready(pg)
+            at = {}
+            for v in ("dark", "sage", "sky"):
+                q = pg.locator(f"#uipset input[value={v}]").bounding_box(); at[v] = (q["x"] + q["width"] / 2, q["y"] + q["height"] / 2)
+            for v in ("dark", "sage", "sky"):      # each click falls inside the fade of the one before
+                pg.mouse.click(*at[v]); wait_for_js(pg, f"document.querySelector('#uipset input[value={v}]').checked", 3000)
+            pg.evaluate("for (const v of ['light', 'dark', 'light']) document.querySelector(`#uipset input[name=uip-th][value=${v}]`).click()")
+            pg.wait_for_function("!TEMASOFT.busy()", timeout=10000); frames(pg, 3)
+            assert pg.evaluate("[document.documentElement.getAttribute('data-theme'), !!document.querySelector('#uipset').offsetWidth]") == ["light", True]
+            assert not errs, errs
+            c.close()
+        step("clicks during the fade count, quick changes report no error", during)
         def fallback():
             c, pg = opened(b, "no-preference", NO_VT)
             pg.check("input[name=uip-th][value=dark]", force=True)

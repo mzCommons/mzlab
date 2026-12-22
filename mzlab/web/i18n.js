@@ -116,6 +116,12 @@
     return Object.assign(new Error(msg), { key: j.error_key, params: j.params });
   }
 
+  // a script, module or .wasm that did not arrive (connection lost, site updated meanwhile): each browser has its own words for it, none for the user
+  const LOAD = /^script not loaded: |dynamically imported module|importing a module script failed|^failed to fetch$|^load failed$|^networkerror when/i;
+  const notLoaded = e => LOAD.test(String((e && e.message) || e || ""));
+  // the text of an error for the user: one sentence when a part of the program did not download, else the error's own message
+  const why = e => (notLoaded(e) ? t("errori.load") : String((e && e.message) || e));
+
   // static HTML: the English text stays in the page (works before JS); tools/controlla_i18n.py checks that it matches lang/en
   const ATTRS = [["data-i18n-title", "title"], ["data-i18n-placeholder", "placeholder"], ["data-i18n-aria-label", "aria-label"]];
   function apply(rootEl) {
@@ -185,7 +191,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   }
 
-  const I18N = { add, t, apply, num, fix, dash, sci, sciE, err, format, lang, LANGS, missing, late, awaitRest, done, get rest() { return rest; } };
+  const I18N = { add, t, apply, num, fix, dash, sci, sciE, err, why, notLoaded, format, lang, LANGS, missing, late, awaitRest, done, get rest() { return rest; } };
   /** @type {any} */ (root).I18N = I18N;
   if (typeof module !== "undefined" && module.exports) module.exports = I18N;
 })(typeof window !== "undefined" ? window : globalThis);

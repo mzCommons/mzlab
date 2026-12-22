@@ -93,6 +93,9 @@
     return detached(x, spec, inst, async () => {
       if (native) await rb.nativeCentroidIndex(it.input);
       else await rb.flowCentroid(it.input, it.size || 0, "");
+      // detection starts as soon as this job ends and must find the new index: without the Flow page (the map's «Feature table») `F.live.change` does not read the files again
+      const made = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name), now = x.item(spec.item);
+      if (made && now) now.cen = made.cen;
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
       F.live.change();
     });

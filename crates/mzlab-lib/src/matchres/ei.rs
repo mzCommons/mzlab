@@ -3,9 +3,10 @@
 //! `stein_cosine`. Called by `libmatch_req` with `"ei": true`, so the site, the app and the CLI share it.
 
 use super::*;
+use crate::libset::SetHit;
 use crate::read::Library;
 use crate::scores::{pair_scores, Spec};
-use crate::stein::{stein_cosine, SteinOpts};
+use crate::stein::{ri_factor, stein_cosine, SteinOpts};
 
 /// What an EI search asks: fragment window, libraries, how many compounds, the query's retention index and an optional window around it.
 #[derive(Debug, Clone)]
@@ -21,19 +22,36 @@ pub struct EiParams {
     pub lib_names: Vec<String>,
 }
 
+/// The retention index behind the score of an EI hit: the entry's, the query's minus it (when both state one) and the score of the spectrum alone.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RiEvidence {
+    pub library: Option<f64>,
+    pub delta: Option<f64>,
+    pub spectrum_score: f64,
+}
+
 struct Cand {
     score: f64,
     lib: u16,
     index: u32,
 }
 
-/// Best `top_compounds * 3` entries by score over the EI entries of the libraries of `p.mask`, grouped by compound; `q` must have been made with precursor 0.
+/// Best `top_compounds * 3` entries by score over the EI entries of the libraries of `p.mask`, plus the best ones of the compounds they leave out
+/// (`group::missing`), grouped by compound; `q` must have been made with precursor 0.
 pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<MatchResult> {
     let top = p.top_compounds.max(1);
     let opts = SteinOpts::default();
     let mut found = Vec::new();
-    let (cands, skipped) = scan(set, q, p, top * 3, &opts)?;
-    for c in cands {
+    let (cands, skipped) = scan(set, q, p, top * 3 * group::WIDER, &opts)?;
+    let hits = cands.into_iter().map(|c| SetHit {
+        lib: c.lib,
+        index: c.index,
+        libs: 1 << c.lib,
+        group: None,
+        hit: c,
+    });
+    for h in group::missing(set, hits.collect(), top * 3, top)? {
+        let c = h.hit;
         let lib = set
             .lib(c.lib as usize)
             .ok_or_else(|| crate::error::Error::corrupt("library"))?;
@@ -151,17 +169,17 @@ fn describe<S: Source>(
 ) -> Result<SpectrumMatch> {
     let (mz, it) = lib.peaks(c.index)?;
     let spec = Spec { mz, it, prec: 0.0 };
-    let st = stein_cosine(
-        &q.spec,
-        &spec,
-        p.frag,
-        opts,
-        p.ri,
-        lib.rec(c.index)?.ri_val(),
-    );
+    let st = stein_cosine(&q.spec, &spec, p.frag, opts, None, None);
+    let l_ri = lib.rec(c.index)?.ri_val();
+    let delta = p.ri.zip(l_ri).map(|(a, b)| a - b);
     let ps = pair_scores(&q.spec, &spec, p.frag);
     let mut m = spectrum_of(c.lib, c.index, 1 << c.lib, meta);
-    m.score = st.score;
+    m.score = st.score * delta.map_or(1.0, |d| ri_factor(d, opts.ri_sigma));
+    m.ri = Some(RiEvidence {
+        library: l_ri,
+        delta,
+        spectrum_score: st.score,
+    });
     m.score_kind = "stein_cosine";
     m.reverse = st.reverse;
     m.entropy = ps.entropy;

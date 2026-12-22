@@ -1,4 +1,4 @@
-pause-until 2026-12-13
+off
 # Switch of the nightly automatic release (.github/workflows/release-auto.yml, tools/release_auto.py). The first line decides:
 #   on                       a release every night when main and the night run are green and PRs were merged since the last tag
 #   off                      no automatic release until this line changes

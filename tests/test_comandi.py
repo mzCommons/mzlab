@@ -65,7 +65,7 @@ def test_no_field_registered_outside_its_files():
             continue
         pat = re.compile(r"\b(?:p|q|xp|s1|c\.p|panel)\.(" + "|".join(map(re.escape, r["fields"])) + r")\s*(?:=(?!=)|\.push\()")
         for f in SOURCES:
-            if f.name in r["where"] or f.name in ("explore.js",):          # explore.js restores a saved session
+            if f.name in r["where"] or f.name in ("explore.js", "file-index.js"):          # explore.js restores a saved session, file-index.js gives every record the new place of its file
                 continue
             for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
                 if pat.search(line) and not line.lstrip().startswith("//"):
