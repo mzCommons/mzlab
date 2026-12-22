@@ -30,6 +30,7 @@
       "crates/mzlab-cli/src/quant_targets_cmd.rs",
       "crates/mzlab-cli/src/raw_iso_fig_cmd.rs",
       "crates/mzlab-cli/src/raw_profile_cmd.rs",
+      "crates/mzlab-cli/src/table_pair_cmd.rs",
       "tests/test_cli_output_safety.py"
     ],
     "seen": 1797959187
