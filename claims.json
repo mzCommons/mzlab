@@ -323,23 +323,6 @@
     ],
     "seen": 1797935779
   },
-  "OPEN-TRIO": {
-    "branch": "codex/trio-level",
-    "checkout": "31887ad61d714c419b14b821e9920f03",
-    "created": 1797935222,
-    "expires": 1797949622,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra-spettro.js",
-      "mzlab/web/dda.js",
-      "mzlab/web/titoli.js",
-      "tests/test_titoli.py",
-      "tests_e2e/e2e_hr_dda.py",
-      "tests_e2e/e2e_hr_vista.py"
-    ],
-    "seen": 1797935222
-  },
   "PFAS-EVIDENCE-FORMULA": {
     "branch": "claude/pfas-formula-179793194719948",
     "checkout": "90cf7d20ff114120b892a0534713981e",
