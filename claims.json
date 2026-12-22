@@ -467,6 +467,31 @@
     ],
     "seen": 1797904573
   },
+  "SEARCH-XIC-WORDS": {
+    "branch": "claude/search-xic-number",
+    "created": 1797907641,
+    "expires": 1797936441,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/formula.rs",
+      "crates/mzlab-core/src/search_box/read.rs",
+      "crates/mzlab-core/src/search_box/tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "docs/agenti/search-actions.md",
+      "docs/manual/tools/search.md",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/paletta.js",
+      "mzlab/web/ricerca.js",
+      "mzlab/web/search-commands.js",
+      "tests_e2e/e2e_ricerca.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797907641
+  },
   "SEL-ELEMENTS": {
     "branch": "claude/sel-elements-6354",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
