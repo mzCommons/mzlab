@@ -48,7 +48,11 @@ fn sample_ids(p: &Path, sel: Option<&[u32]>) -> Result<(Vec<Row>, Option<String>
         // one calm line per dataset, never per sample
         let (found, skipped) = l.unindexed();
         if let Some(n) = crate::convert::unindexed_sections(found, skipped) {
-            eprintln!("note: {} ({})", crate::error_text::warning(&n), p.display());
+            crate::said::say(&format!(
+                "note: {} ({})",
+                crate::error_text::warning(&n),
+                p.display()
+            ));
         }
         let wiff = l.format() == Format::SciexWiff;
         let ids: Vec<(u32, u32, usize, String)> = l

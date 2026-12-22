@@ -244,6 +244,19 @@ const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layo
 
 /// The page and the app open a `.zip` themselves; the commands read the files it holds.
 const ZIP_HINT: &str = "unzip it first: `mzlab-cli file unzip FILE.zip --out FOLDER` writes the mass-spectrometry files it holds; then give those files";
+/// Files of everyday programs: refused like any other, but nobody should be asked to publish them.
+const NOT_MS: [&str; 23] = [
+    "jpg", "jpeg", "png", "gif", "svg", "tif", "tiff", "pdf", "doc", "docx", "xls", "xlsx", "ods",
+    "ppt", "pptx", "txt", "md", "csv", "tsv", "json", "html", "mp4", "py",
+];
+
+/// Whether the file an error names can be instrument data worth offering: true unless its extension belongs to an everyday program.
+fn may_be_ms_data(e: &mzlab_core::Error) -> bool {
+    let name = e.params.iter().find(|(k, _)| *k == "name");
+    let ext = name.and_then(|(_, n)| n.rsplit_once('.')).map(|(_, x)| x);
+    e.key != "err.file.notAccepted"
+        || !ext.is_some_and(|x| NOT_MS.contains(&x.to_ascii_lowercase().as_str()))
+}
 
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
@@ -253,7 +266,11 @@ impl crate::Outcome {
             && e.params
                 .iter()
                 .any(|(k, v)| *k == "name" && v.to_ascii_lowercase().ends_with(".zip"));
-        let hint = if zip { ZIP_HINT } else { default_hint(e.key) };
+        let hint = match default_hint(e.key) {
+            _ if zip => ZIP_HINT,
+            OFFER_HINT if !may_be_ms_data(e) => "",
+            h => h,
+        };
         Self::fail_plain(e).with_hint(hint)
     }
 

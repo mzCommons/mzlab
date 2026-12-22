@@ -55,7 +55,7 @@ pub(crate) fn write_mzml_with(
     let sample = crate::flow_set::sample_index(label.unwrap_or(""), &ids)?;
     let lost = reader.losses(sample)?;
     if let Some(t) = lost.report(path) {
-        eprintln!("{t}");
+        crate::said::say(&t);
     }
     let mut conv = Conversion {
         peaks,
@@ -98,7 +98,7 @@ pub(crate) fn write_mzml_with(
             std::fs::rename(out, target).map_err(io)?;
             let after = reader.losses(sample)?;
             match after.report(path) {
-                Some(t) if after != lost => eprintln!("{t}"),
+                Some(t) if after != lost => crate::said::say(&t),
                 _ => {}
             }
             Ok((profile, bytes, sha256, after, flagged, note))

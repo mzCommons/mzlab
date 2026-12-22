@@ -60,9 +60,14 @@ fn initialize(params: &Value) -> Value {
 
 /// The result of `tools/call` from a reply: its text, `isError`, and the metadata (exit code, size, SHA-256, level, `data`).
 fn call_result(server: &Server, r: &Reply) -> Value {
-    let block = Obj::new()
-        .put("type", text("text"))
-        .put("text", text(&r.text));
+    let block = |t: &str| {
+        Obj::new()
+            .put("type", text("text"))
+            .put("text", text(t))
+            .done()
+    };
+    // the answer first, then what the command said beside it
+    let content = std::iter::once(&r.text).chain(&r.notes).map(|t| block(t));
     let mut meta = Obj::new()
         .put("exit_code", int(i64::from(r.exit)))
         .put("share", text(server.share.name()))
@@ -71,7 +76,7 @@ fn call_result(server: &Server, r: &Reply) -> Value {
         meta.set("review_id", text(id));
     }
     Obj::new()
-        .put("content", Value::Arr(vec![block.done()]))
+        .put("content", Value::Arr(content.collect()))
         .put("isError", Value::Bool(r.is_error))
         .put("_meta", Obj::new().put("mzlab", meta.done()).done())
         .done()
@@ -89,9 +94,13 @@ fn call(server: &mut Server, params: &Value) -> Result<Value, (i64, String)> {
     }
     server.log.call(name, &write(args));
     let reply = tools::call(server, name, args).ok_or((-32602, format!("unknown tool {name}")))?;
+    let sent = match &reply.notes {
+        Some(n) => format!("{}\n{n}", reply.text),
+        None => reply.text.clone(),
+    };
     server
         .log
-        .payload(name, reply.exit, &reply.text, server.share.name());
+        .payload(name, reply.exit, &sent, server.share.name());
     Ok(call_result(server, &reply))
 }
 

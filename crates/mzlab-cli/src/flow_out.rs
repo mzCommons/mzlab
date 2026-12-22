@@ -60,7 +60,7 @@ pub(crate) fn write_run_kept(
     let _lock = match lock::RunLock::take(&out) {
         Ok((l, left)) => {
             if let Some(n) = left {
-                eprintln!("note: {n}");
+                crate::said::say(&format!("note: {n}"));
             }
             l
         }

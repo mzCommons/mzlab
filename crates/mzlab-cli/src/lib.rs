@@ -267,6 +267,7 @@ mod raw_xic_cmd;
 mod raw_xic_ions;
 mod renamed;
 pub mod repeat_hint;
+mod said;
 mod sample_label;
 mod sample_select;
 mod samples_check;

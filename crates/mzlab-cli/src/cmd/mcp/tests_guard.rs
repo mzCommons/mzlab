@@ -1,6 +1,8 @@
 //! Hardening found in the security review: the server's own files cannot be written by a tool, a flag value that is a path is kept inside the
 //! root even when the usage line does not declare it, and a line that is not UTF-8 does not end the server.
 
+use mzlab_core::json::Value;
+
 use super::tests::{call, server, text_of};
 use super::{serve, Share};
 
@@ -266,4 +268,44 @@ fn a_plan_or_a_manifest_that_names_a_file_out_of_the_root_does_not_reach_it() {
         text_of(&r)
     );
     std::fs::remove_dir_all(&out).unwrap();
+}
+
+/// The blocks of an answer after the first one.
+fn after_first(r: &Value) -> Vec<String> {
+    let c = r.get("content").unwrap().arr();
+    c.iter()
+        .skip(1)
+        .map(|b| b.get("text").and_then(Value::str).unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn what_a_command_says_beside_its_answer_reaches_the_client() {
+    let mrm = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../mzlab/web/esempi/MRM-Sample-0min.mzML"
+    );
+    for (tag, share) in [("said", Share::Summary), ("said_none", Share::None)] {
+        let mut s = server(tag, share);
+        std::fs::copy(mrm, s.root.join("secretname.mzML")).unwrap();
+        let r = call(&mut s, "features", r#"{"args":["secretname.mzML"]}"#);
+        assert_eq!(r.get("isError"), Some(&Value::Bool(false)), "{r:?}");
+        let b = after_first(&r);
+        assert_eq!(b.len(), 1, "{r:?}");
+        if share == Share::None {
+            assert!(
+                b[0].contains("not shown") && !b[0].contains("secretname"),
+                "{}",
+                b[0]
+            );
+        } else {
+            assert!(b[0].contains("no MS1 scan"), "{}", b[0]);
+            assert!(b[0].contains("no feature was found"), "{}", b[0]);
+            assert!(b[0].lines().all(|l| !l.starts_with("recipe")), "{}", b[0]);
+        }
+        // a command with nothing to say answers as before, and a failure is one `error/1`
+        assert!(after_first(&call(&mut s, "commands", "{}")).is_empty());
+        let bad = call(&mut s, "file_info", r#"{"args":["absent.mzML"]}"#);
+        assert!(after_first(&bad).is_empty(), "{bad:?}");
+    }
 }

@@ -118,7 +118,7 @@ impl Cache {
     pub fn open(work: &Path, fresh: bool) -> Cache {
         let (cache, note) = Cache::open_noting(work, fresh);
         if let Some(n) = note {
-            eprintln!("note: {n}");
+            crate::said::say(&format!("note: {n}"));
         }
         cache
     }
@@ -185,10 +185,10 @@ impl Cache {
         let a: Artifact = r.keep(self.work.join(&e.file), e.ty).ok()?;
         if a.sha256 != e.sha256 {
             // the file is not the one the key was made for (changed by hand, or half written by a run that died): the step runs again
-            eprintln!(
+            crate::said::say(&format!(
                 "note: {} is not the file the cache made (SHA-256 differs); {} runs again",
                 e.file, job.instance.id
-            );
+            ));
             return None;
         }
         // the alignment and the gap filling read the weak candidates of a detection: without them the detection is made again
@@ -264,7 +264,7 @@ impl Cache {
             .push((key, e));
         // kept after each step: a run that is cancelled or killed keeps what it finished
         if let Err(e) = self.checkpoint() {
-            eprintln!("note: the cache index was not saved: {e}");
+            crate::said::say(&format!("note: the cache index was not saved: {e}"));
         }
     }
 

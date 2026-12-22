@@ -14,10 +14,14 @@ pub(crate) const HEAD_ROWS: usize = 10;
 const STR_CAP: usize = 300;
 
 fn cap_str(s: &str) -> String {
-    if s.chars().count() <= STR_CAP {
+    cap_to(s, STR_CAP)
+}
+
+fn cap_to(s: &str, cap: usize) -> String {
+    if s.chars().count() <= cap {
         return s.to_string();
     }
-    let mut t: String = s.chars().take(STR_CAP).collect();
+    let mut t: String = s.chars().take(cap).collect();
     t.push('…');
     t
 }
@@ -172,4 +176,29 @@ pub(crate) fn filter_rows(share: Share, body: &[u8], rows: usize) -> String {
         None if bytes <= cap && body.len() <= TABLES_CAP => shown.trim_end().to_string(),
         None => text_digest(&shown, share, bytes, &sha, rows),
     }
+}
+
+/// The lines a command said beside its answer. They name files and carry their numbers, so `none` gets only how many there are; the other levels get
+/// them capped, the first `NOTE_LINES`.
+pub(crate) fn notes(share: Share, lines: &[String]) -> Option<String> {
+    const NOTE_LINES: usize = 20;
+    const NOTE_CAP: usize = 600;
+    if lines.is_empty() {
+        return None;
+    }
+    if share == Share::None {
+        return Some(format!(
+            "{} warnings, notes or hints not shown at this sharing level",
+            lines.len()
+        ));
+    }
+    let mut out: Vec<String> = lines
+        .iter()
+        .take(NOTE_LINES)
+        .map(|l| cap_to(l, NOTE_CAP))
+        .collect();
+    if lines.len() > NOTE_LINES {
+        out.push(format!("… and {} more", lines.len() - NOTE_LINES));
+    }
+    Some(out.join("\n"))
 }

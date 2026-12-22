@@ -41,10 +41,10 @@ fn annotations_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     };
     let made = export_made(&Params::from_params(&job.resolved.params), &inputs)?;
     if made.unjoined > 0 {
-        eprintln!(
+        crate::said::say(&format!(
             "warning: export.annotations: {} rows could not be joined to a feature (empty feature_id, query id in source_file)",
             made.unjoined
-        );
+        ));
     }
     let out = r.work.join(format!("{}.csv", job.instance.id));
     crate::flow_out::lock::put(&out, made.csv)?;

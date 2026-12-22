@@ -460,7 +460,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     let text = plan_json(&plan);
     let (workers, note) = workers_for(mzlab_core::budget_auto::native_auto_mb(), a.workers);
     if let Some(n) = note.filter(|_| list.len() > workers) {
-        eprintln!("{n}");
+        crate::said::say(&n);
     }
     let run = match run_checked(&ready, text.as_bytes(), &runner, workers) {
         Ok((run, _)) => run,
