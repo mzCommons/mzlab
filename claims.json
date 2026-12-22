@@ -1,4 +1,19 @@
 {
+  "CONV-SOURCE-CHANGED": {
+    "branch": "codex/conv-source-changed",
+    "created": 1797965262,
+    "expires": 1797986862,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/exit.rs",
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_source_guard.rs",
+      "crates/mzlab-cli/src/flow_write.rs",
+      "tests/test_conv_source_changed.py"
+    ],
+    "seen": 1797965262
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797960023,
