@@ -242,9 +242,17 @@ impl Rows {
         // the last MS1 row of each polarity (-1, 0, 1)
         let mut last: [Option<usize>; 3] = [None; 3];
         let sign = |p: i8| (p.signum() + 1) as usize;
+        let aside = super::surveys::beside_the_survey(&rows);
+        let is_aside = |s: &Row| {
+            crate::functions::of_native(&s.native)
+                .is_some_and(|f| aside.contains(&(f, s.polarity)))
+        };
         let mut last_path: HashMap<PathKey, usize> = HashMap::new();
         for (i, s) in rows.iter().enumerate() {
             if s.level == 1 {
+                if !aside.is_empty() && is_aside(s) {
+                    continue;
+                }
                 last[sign(s.polarity)] = Some(i);
                 continue;
             }
