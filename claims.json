@@ -11,21 +11,6 @@
     ],
     "seen": 1797912856
   },
-  "MZML-CUT-NOTICE": {
-    "branch": "claude/project-thread-f7f5y6",
-    "checkout": "f3f846fd3cee498cad172e137856a6ea",
-    "created": 1797912328,
-    "expires": 1797941128,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lista-file.js",
-      "mzlab/web/lr.js",
-      "tests_e2e/e2e_cut_copy.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797912328
-  },
   "VENDOR-SILENT-LOSSES": {
     "branch": "claude/project-thread-zw1fy2",
     "checkout": "888d2f21d8e84a75907689fe8f84b8a1",
