@@ -308,33 +308,6 @@
     ],
     "seen": 1797948985
   },
-  "GC-SCAN-SIM-TRACE": {
-    "branch": "claude/scan-sim-trace",
-    "checkout": "dd8d77dc063c49a68929b5ff09ee7247",
-    "created": 1797948499,
-    "expires": 1797962899,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/trace_cmd.rs",
-      "crates/mzlab-cli/src/trace_xic.rs",
-      "crates/mzlab-cli/src/trace_xic_channel_tests.rs",
-      "crates/mzlab-cli/src/trace_xic_help.rs",
-      "crates/mzlab-core/src/channels/routes.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/readerxic.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/routes/chrom.rs",
-      "crates/mzlab-core/src/routes_sweep.rs",
-      "crates/mzlab-core/src/routes_xicbin.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/scanturn.rs",
-      "crates/mzlab-core/tests/scan_sim_trace.rs",
-      "crates/mzlab-feat/src/quant_targets/run.rs",
-      "docs/agenti/xic-before-index.md"
-    ],
-    "seen": 1797948499
-  },
   "LIB-LIST-LIGHT": {
     "branch": "claude/project-thread-s382rx",
     "checkout": "e2a9f8ebd1b84b84ba8f651071c7a7c6",
