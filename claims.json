@@ -236,6 +236,7 @@
   },
   "GZIP-CUT-SIZE": {
     "branch": "codex/gzip-cut-size",
+    "checkout": "ec661f97f5cd45bda144d956f49aca91",
     "created": 1797971702,
     "expires": 1797993302,
     "lease": 21600,
