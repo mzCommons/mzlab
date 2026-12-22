@@ -1,6 +1,7 @@
 //! The work of the last session, kept beside its paths in `last-session.json`: what the store held when the run ended (`files.json` and `kv.json`: names, the notebook with
 //! integrations, notes, panels and drawing). A cold start empties the store and keeps this; «Reopen last session» puts it back (`lr_session_back`) and the page loads again,
 //! so the session opens as after a reload. A drawing made in the new run wins over the kept one.
+//! The drawing of a run that held no file is kept apart (`drawing`), beside the earlier session, and `lr_drawing_back` gives it back.
 
 use std::path::Path;
 
@@ -12,6 +13,8 @@ use crate::session_last::{write_whole, FILE};
 
 const FILES: &str = "files.json";
 const KV: &str = "kv.json";
+/// The field of the last session for the drawing of a run without files.
+const LONE: &str = "drawing";
 /// The fields of the notebook that belong to the drawing.
 const DRAWING: [&str; 7] = [
     "ket", "drawName", "drawIon", "labA", "labF", "labM", "labDec",
@@ -31,6 +34,32 @@ pub(crate) fn keep(dir: &Path, paths: &[std::path::PathBuf]) -> std::io::Result<
         FILE,
         &json!({ "paths": paths, "files": object(dir, FILES), "kv": object(dir, KV) }),
     )
+}
+
+/// The drawing of a run that held no file: put in the last session beside what is there, which stays. A run without a drawing changes nothing.
+pub(crate) fn keep_drawing(dir: &Path) -> std::io::Result<()> {
+    let now = object(dir, KV);
+    let now: Value = now
+        .get("notebook")
+        .and_then(Value::as_str)
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or(Value::Null);
+    if !drawn(&now) {
+        return Ok(());
+    }
+    let mine: Map<String, Value> = DRAWING
+        .iter()
+        .filter_map(|k| Some((k.to_string(), now.get(k)?.clone())))
+        .collect();
+    let mut last = object(dir, FILE);
+    last.entry("paths").or_insert(json!([]));
+    last.insert(LONE.into(), Value::Object(mine));
+    write_whole(dir, FILE, &last)
+}
+
+/// Whether a drawing of a run without files waits in the last session of `dir`.
+pub fn has_drawing(dir: &Path) -> bool {
+    object(dir, FILE).get(LONE).is_some_and(drawn)
 }
 
 /// Whether the last session of `dir` holds work: the versions before 1.3 kept only the paths.
@@ -73,11 +102,20 @@ fn notebook(kept: &str, now: &str, t: u64) -> String {
             };
         }
     }
+    out.remove("_f"); // the dates of the single fields: every field has the new one
     out.insert("_t".into(), json!(t));
     Value::Object(out).to_string()
 }
 
 impl State {
+    /// `lr_drawing_back`: the drawing of the last run without files, `{drawing}` = its fields of the notebook (empty when there is none). The page writes them in its notebook.
+    pub(crate) fn drawing_back(&self) -> mzlab_core::Result<String> {
+        let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = st.data_dir()?;
+        let kept = object(&dir, FILE).remove(LONE).unwrap_or(json!({}));
+        Ok(json!({ "drawing": kept }).to_string())
+    }
+
     /// `lr_session_back`: the store of the last session again, `{n}` = its files still on the disk. Zero when the file is of a version that kept only the paths: nothing is
     /// touched and the page opens those paths. `pending`: see `later`.
     pub(crate) fn session_back(&self, pending: &str) -> mzlab_core::Result<String> {
