@@ -393,23 +393,5 @@
       "tests_e2e/e2e_whatis_scan.py"
     ],
     "seen": 1797966175
-  },
-  "WORKER-ERROR-END": {
-    "branch": "claude/worker-error-end",
-    "checkout": "aa2c2d8a88f6452fa19ecf6a52a25eaa",
-    "created": 1797962547,
-    "expires": 1797973347,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/export-pezzi.js",
-      "mzlab/web/lettori-modulo.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/qualita.js",
-      "mzlab/web/reactivity.js",
-      "tests/test_bridge_node.py",
-      "tests/worker_error_end_node.mjs"
-    ],
-    "seen": 1797962547
   }
 }
