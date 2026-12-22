@@ -32,6 +32,7 @@
   },
   "DRAG-OVERLAY-FLAKY": {
     "branch": "codex/drag-overlay-flaky",
+    "checkout": "31887ad61d714c419b14b821e9920f03",
     "created": 1797934747,
     "expires": 1797949147,
     "lease": 14400,
