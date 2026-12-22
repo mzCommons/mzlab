@@ -264,25 +264,23 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         if matches!(
             tag(&report, "status"),
             "new" | "recurring" | "persistent" | "rising"
-        ) {
-            if let Some(h) = hits
-                .values()
-                .rev()
-                .find(|h| tag(h.cell, "signal") == "detected")
-            {
-                let mut target = Obj::new().put("track_id", text(id));
-                for k in [
-                    "row_uid",
-                    "file_uid",
-                    "mz",
-                    "aligned_rt_min",
-                    "spectrum_ref",
-                    "spectrum",
-                ] {
-                    target.set(k, h.mapping.get(k).cloned().unwrap_or(Value::Null));
-                }
-                candidates.push(target.done());
+        ) && let Some(h) = hits
+            .values()
+            .rev()
+            .find(|h| tag(h.cell, "signal") == "detected")
+        {
+            let mut target = Obj::new().put("track_id", text(id));
+            for k in [
+                "row_uid",
+                "file_uid",
+                "mz",
+                "aligned_rt_min",
+                "spectrum_ref",
+                "spectrum",
+            ] {
+                target.set(k, h.mapping.get(k).cloned().unwrap_or(Value::Null));
             }
+            candidates.push(target.done());
         }
         reports.push(report);
     }
