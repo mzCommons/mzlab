@@ -91,7 +91,6 @@ I18N.add("en", {
   "load.modenote": "Profile and centroid spectra are both present. Their intensities are not directly comparable.",
   "load.table.file": "File",
   "load.table.size": "Size",
-  "load.table.remove": "Remove (moves to the _cestino folder)",
   "load.table.experiment": "Experiment",
   "load.table.type": "Role",
   "load.table.time": "Time (min)",

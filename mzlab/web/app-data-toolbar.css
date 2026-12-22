@@ -108,7 +108,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw aside [role=tabpanel]>.card{padding:0;border:0}
 #v-draw aside [role=tabpanel] .rq-b{padding:0 6px 10px}
 #v-draw #draw-sections{margin-bottom:10px}
-#v-draw #draw-sections button{min-height:36px;font-size:13px}
+#v-draw #draw-sections button{min-height:36px;font-size:13px;padding-inline:4px}
 #v-draw :is(#ds-copy,#ds-status,#ds-adducts,#draw-editor,#sub-open,[data-draw-tool="electrons"]){color:var(--accent);background:none;border:0;display:inline-flex;align-items:center;gap:6px;padding:4px;min-height:32px;flex-shrink:0}
 #v-draw #ds-status{min-width:24px}
 #v-draw #ds-status[data-state=check]{display:none}   /* «not checked yet» says nothing: the icon appears with the result of a check */
@@ -152,7 +152,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 @media(min-width:960px) and (max-width:1250px){
  #v-draw:not(.noside){grid-template-columns:284px minmax(0,1fr)}
  #v-draw:not(.noside) aside{position:sticky;top:var(--hh,48px);height:calc(100svh - var(--hh,48px));order:-1;border-right:1px solid var(--line)}
- #v-draw #draw-sections button{padding-inline:3px;font-size:12px}
+ #v-draw #draw-sections{gap:0}#v-draw #draw-sections button{padding-inline:1px;font-size:12px}
  #v-draw #draw-footer :is(#draw-editor,#ex-open){padding-inline:3px}
 }
 @media(min-width:1251px) and (pointer:coarse){
