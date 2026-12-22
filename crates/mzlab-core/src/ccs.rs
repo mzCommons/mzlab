@@ -58,8 +58,8 @@ impl Gas {
         let z = f64::from(z);
         let ion = mz * z;
         let mu = ion * self.mass / (ion + self.mass) * DALTON;
-        let si = 3.0 / 16.0 * (2.0 * std::f64::consts::PI / (mu * KB * self.kelvin)).sqrt() * z * E
-            / N0;
+        let si =
+            3.0 / 16.0 * (2.0 * std::f64::consts::PI / (mu * KB * self.kelvin)).sqrt() * z * E / N0;
         // m2 to A2 is 1e20, m2/(V s) to cm2/(V s) is 1e4
         si * 1e24
     }

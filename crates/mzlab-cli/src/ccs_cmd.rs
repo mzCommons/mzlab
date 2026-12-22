@@ -63,7 +63,9 @@ mod tests {
 
     #[test]
     fn prints_the_answer_of_the_route() {
-        let o = run(&["ion", "ccs", "500", "--set", "z=1,k0=1", "--set", "temp=300"]);
+        let o = run(&[
+            "ion", "ccs", "500", "--set", "z=1,k0=1", "--set", "temp=300",
+        ]);
         let q = mzlab_core::routes::Query::parse("mz=500&z=1&k0=1&temp=300");
         let want = mzlab_core::ccs::route(&q).unwrap() + "\n";
         assert_eq!((o.code, String::from_utf8(o.stdout).unwrap()), (0, want));
@@ -71,7 +73,13 @@ mod tests {
 
     #[test]
     fn a_wrong_request_is_usage() {
-        for set in ["z=1", "z=1,k0=1,ccs=200", "k0=1", "z=0,k0=1", "z=1,k0=1,x=2"] {
+        for set in [
+            "z=1",
+            "z=1,k0=1,ccs=200",
+            "k0=1",
+            "z=0,k0=1",
+            "z=1,k0=1,x=2",
+        ] {
             assert_eq!(run(&["ion", "ccs", "500", "--set", set]).code, 2, "{set}");
         }
         assert_eq!(run(&["ion", "ccs", "--set", "z=1,k0=1"]).code, 2);

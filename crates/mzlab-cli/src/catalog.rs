@@ -197,7 +197,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--template", "one-step plan"),
     ("--replay", "recordings"),
     ("--against", "sources"),
-    ("--params", "Pipeline numbers"),
+    ("--params", "numbers"),
     ("--ref", "ref columns"),
     ("--blank", "blank"),
     ("--quantity", "area or height"),
