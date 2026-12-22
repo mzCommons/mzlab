@@ -99,61 +99,6 @@ fn a_bundle_with_other_top_level_entries_is_left_to_the_plugin() {
     assert_eq!(binary(&a), "old");
 }
 
-#[test]
-fn restore_puts_the_copy_back_in_the_same_folder() {
-    let t = tempfile::tempdir().unwrap();
-    let a = app(t.path(), "io.example.mz", "old");
-    let copy = app(&t.path().join("prev"), "io.example.mz", "old");
-    install(&a, &archive("io.example.mz", "broken", &[]), &mut no_note).unwrap();
-    let id = dir_id(&a);
-    restore(&a, &copy).unwrap();
-    assert_eq!(binary(&a), "old");
-    assert_eq!(dir_id(&a), id);
-}
-
-#[test]
-fn without_an_atomic_exchange_two_renames_do_the_same() {
-    fn no_exchange(_: &Path, _: &Path) -> io::Result<()> {
-        Err(io::Error::from(io::ErrorKind::Unsupported))
-    }
-    let t = tempfile::tempdir().unwrap();
-    let a = app(t.path(), "io.example.mz", "old");
-    let staged = app(&t.path().join("stage"), "io.example.mz", "new");
-    let before = dir_id(&a);
-    swap_with(&a, &staged, no_exchange).unwrap();
-    assert_eq!(binary(&a), "new");
-    assert_eq!(dir_id(&a), before);
-    assert!(
-        staged.join(OLD).is_dir(),
-        "the old contents wait in the scratch folder"
-    );
-}
-
-#[test]
-fn a_failed_second_rename_puts_the_old_contents_back() {
-    fn no_exchange(_: &Path, _: &Path) -> io::Result<()> {
-        Err(io::Error::from(io::ErrorKind::Unsupported))
-    }
-    let t = tempfile::tempdir().unwrap();
-    let a = app(t.path(), "io.example.mz", "old");
-    let staged = t.path().join("stage"); // no Contents/ in it: the second rename fails
-    fs::create_dir_all(&staged).unwrap();
-    assert!(swap_with(&a, &staged, no_exchange).is_err());
-    assert_eq!(binary(&a), "old");
-}
-
-#[test]
-fn the_scratch_folder_goes_away() {
-    let t = tempfile::tempdir().unwrap();
-    let a = app(t.path(), "io.example.mz", "old");
-    let path = {
-        let s = Staging::new(&a).unwrap();
-        assert!(s.path().is_dir());
-        s.path().to_path_buf()
-    };
-    assert!(!path.exists());
-}
-
 /// An update archive with one more entry of type `kind` at `path` (its link target `to`), then the files of `after`.
 fn archive_with(kind: tar::EntryType, path: &str, to: &str, after: &[(&str, &str)]) -> Vec<u8> {
     let enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
@@ -235,4 +180,59 @@ fn the_mac_bundle_asks_for_no_framework() {
         conf["bundle"]["macOS"]["frameworks"],
         serde_json::Value::Null
     );
+}
+
+#[test]
+fn restore_puts_the_copy_back_in_the_same_folder() {
+    let t = tempfile::tempdir().unwrap();
+    let a = app(t.path(), "io.example.mz", "old");
+    let copy = app(&t.path().join("prev"), "io.example.mz", "old");
+    install(&a, &archive("io.example.mz", "broken", &[]), &mut no_note).unwrap();
+    let id = dir_id(&a);
+    restore(&a, &copy).unwrap();
+    assert_eq!(binary(&a), "old");
+    assert_eq!(dir_id(&a), id);
+}
+
+#[test]
+fn without_an_atomic_exchange_two_renames_do_the_same() {
+    fn no_exchange(_: &Path, _: &Path) -> io::Result<()> {
+        Err(io::Error::from(io::ErrorKind::Unsupported))
+    }
+    let t = tempfile::tempdir().unwrap();
+    let a = app(t.path(), "io.example.mz", "old");
+    let staged = app(&t.path().join("stage"), "io.example.mz", "new");
+    let before = dir_id(&a);
+    swap_with(&a, &staged, no_exchange).unwrap();
+    assert_eq!(binary(&a), "new");
+    assert_eq!(dir_id(&a), before);
+    assert!(
+        staged.join(OLD).is_dir(),
+        "the old contents wait in the scratch folder"
+    );
+}
+
+#[test]
+fn a_failed_second_rename_puts_the_old_contents_back() {
+    fn no_exchange(_: &Path, _: &Path) -> io::Result<()> {
+        Err(io::Error::from(io::ErrorKind::Unsupported))
+    }
+    let t = tempfile::tempdir().unwrap();
+    let a = app(t.path(), "io.example.mz", "old");
+    let staged = t.path().join("stage"); // no Contents/ in it: the second rename fails
+    fs::create_dir_all(&staged).unwrap();
+    assert!(swap_with(&a, &staged, no_exchange).is_err());
+    assert_eq!(binary(&a), "old");
+}
+
+#[test]
+fn the_scratch_folder_goes_away() {
+    let t = tempfile::tempdir().unwrap();
+    let a = app(t.path(), "io.example.mz", "old");
+    let path = {
+        let s = Staging::new(&a).unwrap();
+        assert!(s.path().is_dir());
+        s.path().to_path_buf()
+    };
+    assert!(!path.exists());
 }
