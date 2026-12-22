@@ -220,6 +220,11 @@ try:
             assert second and second[0][1] == "centroid" and "already centroided" in second[0][2], rows
         step("a mixed series: the card says why it waits and its tooltip says 2 of 3 files ready (1 centroided earlier, 1 already centroided), the file table says the mode, the profile file waits", mixed)
 
+        def blocked_run():
+            r = pg.evaluate("async () => { const S = document.querySelector('.flx-list').__flow; try { await FLOW.runners.web.run(S); return null; } catch (e) { return { key: e.key, params: e.params, text: FLOW.message(e) }; } }")
+            assert r and r["key"] == "err.flow.blocked" and r["params"]["blocked_by"] == "input.missing" and inputs[2] in r["text"], r
+        step("a run that ends with a blocked step says which step waits and for which file, not that the engine could not start", blocked_run)
+
         def old_plan():
             # a plan from before the node (the node taken out, the index reads the files): Issues offers the two remedies, nothing is inserted, and the detection of the profile files waits
             pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow, c = S.plan.steps.find(s => String(s.step).split('@')[0] === 'spectra.centroid'), i = S.plan.steps.find(s => String(s.step).split('@')[0] === 'index.mzidx'), took = c.in.source;

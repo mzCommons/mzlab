@@ -299,6 +299,13 @@
   /** the record of the run of `x` (prov/1, run-report/2) for the plans of the base chain; a failure of it never fails the run @param {any} x */
   const recordOf = async (/** @type {any} */ x) => F.webProv ? F.webProv.record(x, /** @type {any[]} */ (await call(x, "jobs"))).catch((/** @type {any} */ e) => { console.warn("record of the run:", e && e.key || e && e.message || e); return null; }) : null;
   const refused = (/** @type {any} */ x, /** @type {string} */ instance) => x.errors.get(instance) || Object.assign(new Error("error.featMemory"), { key: "error.featMemory", params: {} });
+  /** the error of a run that ended without its table: the first step of the plan that is blocked, and why @param {any} x */
+  const notMade = x => {
+    const inst = x.plan.steps.find((/** @type {any} */ i) => x.nodes.get(i.id)?.state === "blocked"), e = inst && x.nodes.get(inst.id);
+    if (!inst) return Object.assign(new Error("err.flow.blocked"), { key: "err.flow.blocked", params: {} });
+    const jobs = view().jobsOf(inst.id).filter((/** @type {any} */ j) => j.state === "blocked"), files = jobs.filter((/** @type {any} */ j) => j.item).map((/** @type {any} */ j) => j.item), by = (jobs[0] || e).blocked_by || "";
+    return Object.assign(new Error("err.flow.blocked"), { key: "err.flow.blocked", params: { step: F.nameOf(base(inst))[0], file: files.join(", "), blocked_by: by, why: by === "input.missing" ? "" : view().look(jobs[0] || e).title } });
+  };
   /** the page asks to use more memory for the blocked alignments, detections and groupings; the user answers once per phase, and only here (never in the middle of an edit) @param {any} x @param {any} o */
   const answerAsks = async (x, o) => {
     /** @type {Map<string, boolean>} */ const answers = new Map();   // one answer per phase for the jobs blocked together (the detections of several files)
@@ -380,7 +387,10 @@
     live.logFrom = live.log.length;
     // the table of the first alignment, or of its first gap filling when only fillings read it
     const al = S.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), key = al && live.tableKey(live.onlyFilled(al) ? live.fillers(al)[0] : al);
-    const table = key ? await (await kit().getPool()).fs.read(F.liveJobs.DIR + key + ".mzfeat") : null;
+    const pool = key ? await kit().getPool() : null, path = F.liveJobs.DIR + key + ".mzfeat";
+    // the table was not made: a step before it waits for something outside the run, and that is the cause to tell
+    if (pool && !await F.liveJobs.has(pool, path)) { await recordOf(live); throw notMade(live); }
+    const table = pool ? await pool.fs.read(path) : null;
     const record = await recordOf(live);
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
     return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(filesByKey, live, i.id)), llm: S.llmRef || null };

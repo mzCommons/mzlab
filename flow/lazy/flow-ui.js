@@ -132,6 +132,7 @@
       "err.flow.check": `The plan has problems: ${q.problems}.`,
       "err.flow.read.big": `${q.name} is too big to show here.`,
       "err.flow.run": "The run could not start.",
+      "err.flow.blocked": !q.step ? "The table was not made: a step before it did not run." : `The table was not made: «${q.step}» waits${q.file ? ` (${q.file})` : ""}. ${q.why || "The file it reads is not open or not ready: open it in the Data tab, then run again"}.`.replace(/\.\.$/, "."),
       "err.scan.outside": "The file has no scan the step can read. Open an MSn infusion (MS2 or deeper) in the Data tab, wait until it is read, then run again.",
       "err.flow.compare.few": "A comparison needs at least two variants.",
       "error.featFailed": "The Tabui engine could not start (its rules or its structure module are missing). Reload the page and run again.",
