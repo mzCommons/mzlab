@@ -86,6 +86,34 @@
     ],
     "seen": 1797941940
   },
+  "FLOW-MATCH-OWN-ION": {
+    "branch": "claude/project-thread-h3wx54",
+    "created": 1797943592,
+    "expires": 1797957992,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/36_feature_qc.js",
+      "TP_Mine/js/37_feature_table.js",
+      "crates/mzlab-core/src/isolated_ion.rs",
+      "crates/mzlab-feat/src/attributio/from_untargeted.rs",
+      "crates/mzlab-feat/src/card/section.rs",
+      "crates/mzlab-feat/src/card/tests.rs",
+      "crates/mzlab-feat/src/export_ms.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/ms2own.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/tests/export.rs",
+      "crates/mzlab-feat/tests/export_cells.rs",
+      "crates/mzlab-feat/tests/ms2own.rs",
+      "crates/mzlab-feat/tests/ms2spec_opts.rs",
+      "crates/mzlab-ops/src/run/table/core.rs",
+      "docs/schemi/row_traces-2.json",
+      "tests_e2e/e2e_specchio.py"
+    ],
+    "seen": 1797943592
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
