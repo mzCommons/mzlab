@@ -3,7 +3,7 @@
 //! noise of a tail never splits it and a shoulder (no minimum between two maxima) is never split. The parts share the baseline and the split
 //! points, so their areas add up to the area of the whole window (`manint`, `mzlab-cli peak split`).
 
-use crate::baseline::integrate_held;
+use crate::baseline::{integrate_held, Baseline};
 
 /// The default depth: the smaller peak rises above the valley by a tenth of the highest point.
 pub const DEPTH: f64 = 0.1;
@@ -79,6 +79,19 @@ pub struct Part {
     pub height: f64,
     pub apex: usize,
     pub pv: Option<f64>,
+}
+
+/// `parts` against a baseline of the user (`Baseline::at` and its corner).
+pub fn parts_on(
+    t: &[f64],
+    y: &[f64],
+    lo: usize,
+    hi: usize,
+    cuts: &[usize],
+    base: Baseline,
+) -> Vec<Part> {
+    let line = |x: f64| base.at(x).unwrap_or(0.0);
+    parts(t, y, lo, hi, cuts, line, base.corner())
 }
 
 /// The parts of the window `lo..=hi` cut at `cuts` (points inside it; the others ignored), all against the same `line` (`corner`: `Baseline::corner`). Hp/Hv of a part: its height
