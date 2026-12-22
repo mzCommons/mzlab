@@ -107,6 +107,7 @@
   },
   "FLOW-MRM-VENDOR": {
     "branch": "claude/flow-mrm-vendor-17979021096872",
+    "checkout": "430bb1524958451fbe16e15a5152a242",
     "created": 1797905582,
     "expires": 1797934382,
     "lease": 28800,
