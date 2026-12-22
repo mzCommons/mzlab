@@ -146,3 +146,62 @@ fn a_mixed_spectrum_or_a_decoy_like_hit_is_not_promoted() {
     let r = run(&Params::default(), &h, &["q1"], None);
     assert!(!["1", "2a", "2b"].contains(&r[0].1.as_str()), "{r:?}");
 }
+
+#[test]
+fn a_spectrum_without_rt_is_still_a_spectrum() {
+    let mgf = "BEGIN IONS\nFEATURE_ID=q1\n100 10\nEND IONS\n";
+    let r = run(&Params::default(), &cands("", &[]), &["q1"], Some(mgf));
+    assert_eq!(r[0].3.as_deref(), Some("no_candidate"));
+}
+
+#[test]
+fn candidates_the_rule_cannot_rate_are_not_told_as_no_candidate() {
+    let of = |algorithm: &str, score: f64, delta: f64| {
+        let h = format!(
+            "{{\"query\":\"q1\",\"name\":\"X\",\"inchikey\":\"{A}\",\"algorithm\":\"{algorithm}\",\"score\":{score},\"precursor_delta\":{delta},\"shared\":8}}"
+        );
+        run(&Params::default(), &cands("", &[h]), &["q1"], None)[0].clone()
+    };
+    for r in [of("cosine", 0.9, 0.0), of("modified_cosine", 0.2, 14.0)] {
+        assert_eq!((r.1.as_str(), r.3.as_deref()), ("5", Some("unrated")));
+    }
+}
+
+#[test]
+fn one_library_that_was_searched_is_enough() {
+    let none = cands(",\"status\":\"no_library\"", &[]);
+    let searched = cands("", &[]);
+    let f = formulas(&["q1"]);
+    for hits in [
+        [none.as_bytes(), searched.as_bytes()],
+        [searched.as_bytes(), none.as_bytes()],
+    ] {
+        let inputs = Inputs {
+            hits: &hits,
+            formulas: &[f.as_bytes()],
+            ..Inputs::default()
+        };
+        let text = level_text_with(&Params::default(), &inputs).unwrap();
+        assert!(text.contains("\"state\":\"no_candidate\""), "{text}");
+    }
+}
+
+#[test]
+fn the_order_of_the_standards_does_not_change_the_level() {
+    let h = cands("", &[hit("q1", "Alpha", A, 0.9, 9, 0.95)]);
+    let mgf = "BEGIN IONS\nFEATURE_ID=q1\nRTINSECONDS=300\n100 10\nEND IONS\n";
+    let rows = [format!("Alpha,{A},2.0"), format!("Alpha,{A},5.0")];
+    let text = |a: &str, b: &str| {
+        let std = format!("name,inchikey,rt\n{a}\n{b}\n");
+        let inputs = Inputs {
+            hits: &[h.as_bytes()],
+            standards: Some(std.as_bytes()),
+            spectra: Some(mgf.as_bytes()),
+            ..Inputs::default()
+        };
+        level_text_with(&Params::default(), &inputs).unwrap()
+    };
+    let one = text(&rows[0], &rows[1]);
+    assert!(one.contains("\"level\":\"1\""), "{one}");
+    assert_eq!(one, text(&rows[1], &rows[0]));
+}

@@ -235,3 +235,113 @@ fn blanks_do_not_count_for_the_presence_of_an_anchor() {
     assert_eq!(state, "applied");
     assert!(why.contains("per file"), "{why}");
 }
+
+/// `n` compounds of height 5e6 in `FILES` files, file `k` moved by `da(k)` Da and `min * k` minutes; `at` gives (m/z, RT) of a compound.
+fn plain_series(
+    n: usize,
+    at: impl Fn(usize) -> (f64, f64),
+    da: fn(usize) -> f64,
+    min: f64,
+) -> Vec<FileFeatures> {
+    (0..FILES)
+        .map(|k| {
+            let mut ions: Vec<(f64, f64)> = (0..n).map(&at).collect();
+            ions.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut f = FileFeatures::default();
+            for (m, rt) in ions {
+                let rt = (rt + min * k as f64) as f32;
+                f.mz.push(m + da(k));
+                f.rt.push(rt);
+                f.left.push(rt - 0.05);
+                f.right.push(rt + 0.05);
+                f.area.push(1e7);
+                f.height.push(5e6);
+                f.flags.push(FLAG_GOOD);
+                f.role.push(0);
+                f.charge.push(1);
+                f.family_id.push(0);
+            }
+            f
+        })
+        .collect()
+}
+
+#[test]
+fn a_map_that_is_off_keeps_the_anchors_it_found() {
+    let map = |files: &[FileFeatures], m: Method| {
+        let refs: Vec<&FileFeatures> = files.iter().collect();
+        let p = params(m);
+        warp_map(&refs, &p.ion, &RtParams::default(), &p.warp).unwrap()
+    };
+    let two = plain_series(
+        2,
+        |c| (300.0 + 50.0 * c as f64, 2.0 + c as f64),
+        |_| 0.0,
+        0.02,
+    );
+    for m in [Method::Piecewise, Method::Loess, Method::Ransac] {
+        let off = map(&two, m);
+        assert!(!off.ok() && !off.flat(), "{m:?}");
+        assert_eq!((off.n_anchors, off.per_file), (2, vec![2; FILES]), "{m:?}");
+    }
+    // enough anchors, but all at one RT: a curve over the RT has nothing to follow
+    let one_rt = plain_series(4, |c| (300.0 + 50.0 * c as f64, 2.0), |_| 0.0, 0.02);
+    for m in [Method::Loess, Method::Ransac] {
+        let off = map(&one_rt, m);
+        assert!(!off.ok() && off.flat(), "{m:?}");
+        assert_eq!(off.n_anchors, 4, "{m:?}");
+        assert!(off.evidence().1.contains("all at one RT"), "{m:?}");
+    }
+}
+
+struct Held(Vec<Vec<u8>>);
+
+impl mzlab_feat::slabs::Stored for Held {
+    fn count(&self) -> usize {
+        self.0.len()
+    }
+    fn bytes(&mut self, k: usize) -> mzlab_core::error::Result<Vec<u8>> {
+        Ok(self.0[k].clone())
+    }
+}
+
+/// At unit resolution an alignment in memory recentres the m/z of the files first. The map read again from the stored peaks is the one of the recentred
+/// files: two compounds 0.6 Da apart, which the drift of the m/z mixes, count as two anchors.
+#[test]
+fn the_map_of_the_stored_peaks_is_the_one_of_the_recentred_files() {
+    use mzlab_core::budget::MemBudget;
+    use mzlab_feat::recipe::Recipe;
+    use mzlab_feat::store::{write_file, Origin};
+    let at = |c: usize| match c {
+        0..20 => (200.0 + 7.0 * c as f64, 1.0 + 0.5 * c as f64),
+        _ => (400.0 + 0.6 * (c - 20) as f64, 5.0),
+    };
+    let files = plain_series(22, at, |k| if k < FILES / 2 { 0.0 } else { 0.34 }, 0.01);
+    let mut r = Recipe::lr(0.0, 1e3, 1e4);
+    r.align.warp = params(Method::Loess).warp;
+    let mut held = Held(
+        files
+            .iter()
+            .map(|f| write_file(f, &r, &Origin::default()))
+            .collect(),
+    );
+    let refs: Vec<&FileFeatures> = files.iter().collect();
+    let shifts = mzlab_feat::lrscreen_recenter::shifts(&refs, &r).unwrap();
+    assert!(shifts.iter().any(|s| s.applied));
+    let mut moved = files.clone();
+    for (f, s) in moved.iter_mut().zip(&shifts).filter(|(_, s)| s.applied) {
+        f.mz.iter_mut().for_each(|m| *m -= s.mz_da);
+    }
+    let of = |files: &[FileFeatures]| {
+        let refs: Vec<&FileFeatures> = files.iter().collect();
+        warp_map(&refs, &r.align.ion, &r.rt, &r.align.warp).unwrap()
+    };
+    let (run, raw) = (of(&moved), of(&files));
+    assert_eq!(run.n_anchors, 22);
+    assert_ne!(run, raw, "the drift of the m/z changes the map");
+    let budget = MemBudget::mb(256.0);
+    let note = mzlab_feat::slabs::warp_map_stored(&mut held, &budget, &r)
+        .unwrap()
+        .unwrap();
+    assert_eq!(note, run);
+}

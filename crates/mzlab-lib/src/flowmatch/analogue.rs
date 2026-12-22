@@ -46,6 +46,7 @@ pub(super) fn analogues(
                 .filter_map(|&(i, _, _)| h.mc.a_top.mz.get(i).copied())
                 .collect(),
             explained_share: None,
+            entropy_denoised: None,
             matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
             terms: terms.then(|| mod_terms(&h.mc)),
         })
