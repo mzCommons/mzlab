@@ -210,6 +210,22 @@
     ],
     "seen": 1797977879
   },
+  "RAW-NO-ROOM-WORDS": {
+    "branch": "claude/raw-no-room-words-1797980412",
+    "created": 1797981304,
+    "expires": 1797995704,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-loading.md",
+      "mzlab/web/archivio.js",
+      "mzlab/web/rust-worker.js",
+      "tests/test_archivio.py",
+      "tests_e2e/e2e_raw_recovery.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797981304
+  },
   "SEMI-UNIT-LENGTH": {
     "branch": "codex/semi-unit-length",
     "checkout": "ddfdf60554434c1fb809b4a10bcf255d",
