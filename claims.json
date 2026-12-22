@@ -132,6 +132,7 @@
   },
   "MZML-DAMAGE-LOCAL": {
     "branch": "claude/project-thread-f7f5y6",
+    "checkout": "f3f846fd3cee498cad172e137856a6ea",
     "created": 1797904755,
     "expires": 1797933555,
     "lease": 28800,
