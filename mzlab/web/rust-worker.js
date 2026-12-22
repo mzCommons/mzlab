@@ -16,7 +16,7 @@ import { createNativo } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
 import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
-import { rawSink } from "./rust-opfs.js";
+import { rawSink } from "./rust-opfs.js"; import { readAhead } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
 import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
@@ -186,13 +186,13 @@ async function lrFreeDerived() {                                         // ever
 }
 // Operations on single scans (`scans.rs` of the engine): the scans of a centroid file come from the mzML by offset, a background comes from the indexes.
 function scanOp({ op, id, slot, path, query, blob }) {
-  const q = query || "";
+  const q = query || "", rd = op === "specbg" ? null : readAhead(readerFor(blob), blob.size);
   if (op === "scanbin") {
-    const b = engine.scanbin(slot, q, readerFor(blob));
+    const b = engine.scanbin(slot, q, rd);
     postMessage({ id, op, n: b.length, info: null, buf: b.length ? b.buffer : null, len: b.length }, b.length ? [b.buffer] : []);
     return;
   }
-  const info = op === "specbg" ? engine.spectrum_bg(slot, q) : engine.mzml_route(slot, path, q, readerFor(blob));
+  const info = op === "specbg" ? engine.spectrum_bg(slot, q) : engine.mzml_route(slot, path, q, rd);
   postMessage({ id, op, n: 0, info, buf: null, len: 0 });
 }
 

@@ -1,4 +1,4 @@
-"""Loading helpers of the Rust engine (rust-centroidi.js, rust-xicbin.js, rust-recycle.js) against fake bridge handles (tests/rust_loading_node.mjs)."""
+"""Loading helpers of the Rust engine (rust-centroidi.js, rust-xicbin.js, rust-recycle.js, rust-read-ahead.js, the packed queries of libreria-tutti.js) against fake bridge handles (tests/rust_loading_node.mjs)."""
 import json
 import shutil
 import subprocess
@@ -49,3 +49,18 @@ def test_recycler_now_clears_the_timer_and_honours_disabled(out):
 
 def test_recycler_gives_the_memory_back_when_half_of_the_files_are_gone(out):
     assert out["recyclerFreed"] == {"open": 0, "most": 0, "half": 1, "afterHalf": 1, "again": -1, "small": -1}
+
+
+def test_read_ahead_gives_the_same_bytes_with_fewer_reads(out):
+    a = out["ahead"]
+    assert a["mixed"] is True
+    assert a["walk"] == {"same": True, "reads": 6}, "one plain read, then windows of 512 bytes"
+    assert a["one"] == {"same": True, "reads": 1} and a["far"] == {"same": True, "reads": 3} and a["large"] == {"same": True, "reads": 3}
+    assert a["end"]["same"] is True
+
+
+def test_identify_all_sends_two_arrays_and_keeps_the_pairs_for_the_exports(out):
+    p = out["packed"]
+    assert p["queries"] == [{"key": 4, "prec": 200.5}, {"key": 5, "prec": 300.5}, {"key": 6, "prec": 400.5}], "no peaks in the small objects"
+    assert (p["mz"], p["it"], p["off"]) == ([50.1, 60.2, 70.3], [3, 0, 9], [0, 2, 2, 3])
+    assert p["pairs"] == [[[50.1, 3], [60.2, 0]], [], [[70.3, 9]]]

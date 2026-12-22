@@ -282,6 +282,7 @@
     "../../mzlab/web/rust-sequence.js",
     "../../mzlab/web/rust-metodo.js",
     "../../mzlab/web/rust-opfs.js",
+    "../../mzlab/web/rust-read-ahead.js",
     "../../mzlab/web/libreria-match.js",
     "../../mzlab/web/libreria-find.js",
     "../../mzlab/web/libreria-flow.js",

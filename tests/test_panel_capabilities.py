@@ -150,7 +150,7 @@ def test_identify_all_reads_the_matching_product_and_passes_its_sign_to_search()
     const empty = () => "", W_ = window, t = key => key, raw = empty, h = empty, head = empty;
     const dialog = () => ({open: true, querySelector: () => ({})});
     const thrHtml = empty, loadScript = empty, noLibrary = () => false;
-    window.LIBALL = {intensities: empty, dockBtn: empty, is: empty};
+    window.LIBALL = {query: q => q, pack: queries => ({queries}), intensities: empty, dockBtn: empty, is: empty};
     const requests = [], queries = [], messages = [];
     const info = text => messages.push(text);
     const LIB = () => ({profOf: () => ({v: 5}), call(op, payload) {

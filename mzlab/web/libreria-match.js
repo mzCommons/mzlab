@@ -35,11 +35,12 @@ async function contRowsRun(/** @type {any} */ m, /** @type {any} */ h, /** @type
   const readers = blobs.map((b, k) => (h.CARTELLA.isFolderId(wIds[k]) ? h.FOLD.dir.reader(b) : h.blobReader(b)));
   const set = w.MatchSet.open(readers, Float64Array.from(blobs, b => b.size), w.total_cache_budget(h.smallDevice()) / Math.max(1, wIds.length));
   try {
+    const at = new Map(); m.queries.forEach((/** @type {any} */ q, /** @type {number} */ i) => { if (!at.has(q.key)) at.set(q.key, i); });
     for (const r of todo) {
-      const Q = m.queries.find((/** @type {any} */ q) => q.key === r.key); if (!Q) continue;
-      const [mz, it] = h.arrays(Q.peaks), ik = String(r.ik).slice(0, 14).toUpperCase();
+      const i = at.get(r.key); if (i === undefined) continue;
+      const Q = m.queries[i], [mz, it] = h.peaksAt(m, i), ik = String(r.ik).slice(0, 14).toUpperCase();
       const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
-        contaminants: cont, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) })));
+        contaminants: cont.filter((/** @type {any} */ e) => e[0] === ik), contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) })));
       const c = (doc.compounds || []).find((/** @type {any} */ x) => String(x.inchikey14 || "").toUpperCase() === ik && x.contaminant);
       if (c) r.cont = c.contaminant;
     }

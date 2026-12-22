@@ -1,9 +1,10 @@
-// Node checks of the loading helpers of the Rust engine (rust-centroidi.js, rust-xicbin.js, rust-recycle.js) against fake bridge handles; prints one JSON object. See tests/test_rust_loading.py.
+// Node checks of the loading helpers of the Rust engine (rust-centroidi.js, rust-xicbin.js, rust-recycle.js, rust-read-ahead.js) and the packed queries of «Identify all» (libreria-tutti.js) against fake bridge handles; prints one JSON object. See tests/test_rust_loading.py.
 globalThis.self = globalThis;
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { storage: { estimate: async () => ({ quota: 1, usage: 0 }), getDirectory: async () => { throw new Error("no OPFS"); } } } });
 const { makeConvertCentroids } = await import("../mzlab/web/rust-centroidi.js");
 const { indexXicBin } = await import("../mzlab/web/rust-xicbin.js");
 const { makeRecycler, FREED_MB } = await import("../mzlab/web/rust-recycle.js");
+const { readAhead } = await import("../mzlab/web/rust-read-ahead.js");
 const out = {};
 const outcome = p => p.then(v => ({ ok: true, v }), e => ({ ok: false, cancelled: !!e.cancelled, key: e.json && e.json.error, msg: e.message }));
 
@@ -92,5 +93,20 @@ const url = q => new URL("http://x/api/xicbin?" + q);
   files = 0; r.seen(FREED_MB * 1048576); const small = live() - half;
   globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear;
   out.recyclerFreed = { open, most, half, afterHalf, again, small };
+}
+// readAhead: the bytes of every read are those of the plain reader (walk with gaps, steps back, jumps, large reads, the end of the file, reads outside it), with fewer reads
+{
+  const file = Uint8Array.from({ length: 5000 }, (_, i) => (i * 31 + (i >> 8)) & 255); let reads = 0, seed = 7;
+  const plain = (o, n) => { reads++; return file.slice(o, o + n); }, rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  const run = (/** @type {number[][]} */ asks) => { const r = readAhead(plain, file.length, 512); reads = 0; const same = asks.every(([o, n]) => { const a = r(o, n), b = file.slice(o, o + n); return a.length === b.length && a.every((v, i) => v === b[i]); }); return { same, reads }; };
+  const mixed = []; let at = 0; for (let i = 0; i < 4000; i++) { const n = 1 + rnd(rnd(9) ? 90 : 700); at = rnd(12) ? at + rnd(40) : rnd(5200); if (at > 4990) at = rnd(300); mixed.push([at, n]); at += n; }
+  out.ahead = { mixed: run(mixed).same, walk: run(Array.from({ length: 50 }, (_, i) => [i * 50, 50])), one: run([[100, 50]]), far: run([[0, 50], [2000, 50], [100, 50]]), large: run([[0, 300], [300, 300], [600, 300]]), end: run([[4900, 40], [4940, 40], [4980, 20], [4990, 60]]) };
+}
+// «Identify all»: the message has the peaks of all queries in two arrays, and the pairs come back the same for an export
+{
+  globalThis.window = globalThis; globalThis.I18N = { t: k => k };
+  await import("../mzlab/web/libreria-tutti.js");
+  const L = globalThis.LIBALL, qs = [L.query({ key: 4, prec: 200.5 }, [50.1, 60.2], [3, 0]), L.query({ key: 5, prec: 300.5 }, [], []), L.query({ key: 6, prec: 400.5 }, [70.3], [9])], m = structuredClone(L.pack(qs));
+  out.packed = { queries: m.queries, mz: [...m.mz], it: [...m.it], off: [...m.off], pairs: qs.map(q => q.peaks) };
 }
 console.log(JSON.stringify(out));
