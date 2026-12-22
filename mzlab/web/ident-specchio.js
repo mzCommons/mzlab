@@ -86,7 +86,7 @@ export const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {s
   const d = r.dprec != null ? deltaText(r.dprec, unit) + " " + unit : "–";
   const prec = m.q.prec > 0 ? [t("bn.idn.mx.prec", { mz: Number(m.q.prec).toFixed(4) })] : [], ei = r.score != null ? [`${t("bn.idn.ei.score")} ${r.score.toFixed(2)}`, `${t("bn.idn.ei.rev")} ${r.rev.toFixed(2)}`] : [];
   return [
-    [bare, r.formula, r.type, r.lib].filter(Boolean).join(" · "),
+    [bare, r.formula, r.type, r.lib].filter(Boolean).join(", "),
     [...prec, ...ei, `${t("lib.col.entropy")} ${r.ent.toFixed(2)}`, `${t("lib.col.cosine")} ${r.cos.toFixed(2)}`, `${r.shared}/${m.q.mz.length}`, ...(ei.length ? [] : [`Δ ${d}`])].join(" · "),
   ];
 };
