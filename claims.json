@@ -1,4 +1,38 @@
 {
+  "CLI-OUT-SAFE": {
+    "branch": "codex/cli-out-safe",
+    "created": 1797971050,
+    "expires": 1797992650,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/doc.rs",
+      "crates/mzlab-cli/src/cmd/mcp/plan.rs",
+      "crates/mzlab-cli/src/convert.rs",
+      "crates/mzlab-cli/src/convert_names.rs",
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-cli/src/emit.rs",
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_export.rs",
+      "crates/mzlab-cli/src/flow_export_tests.rs",
+      "crates/mzlab-cli/src/flow_lock.rs",
+      "crates/mzlab-cli/src/flow_mzrun.rs",
+      "crates/mzlab-cli/src/flow_write.rs",
+      "crates/mzlab-cli/src/insilico_pack.rs",
+      "crates/mzlab-cli/src/layout_render.rs",
+      "crates/mzlab-cli/src/msn_lib.rs",
+      "crates/mzlab-cli/src/msn_outputs.rs",
+      "crates/mzlab-cli/src/msn_rules/sum.rs",
+      "crates/mzlab-cli/src/normative/build.rs",
+      "crates/mzlab-cli/src/normative/build_out.rs",
+      "crates/mzlab-cli/src/normative/import_official.rs",
+      "crates/mzlab-cli/src/normative/pack.rs",
+      "crates/mzlab-cli/src/quant_union_cmd.rs",
+      "crates/mzlab-cli/src/table_pair_cmd.rs",
+      "tests/test_cli_output_safety.py"
+    ],
+    "seen": 1797971050
+  },
   "COMPAT-WRITE-SAFE": {
     "branch": "claude/compat-write-safe",
     "checkout": "9e8393812dde42c3ac6531b37dca45b0",
