@@ -351,6 +351,27 @@
     ],
     "seen": 1797941341
   },
+  "NIGHT-REDS-22DEC-B": {
+    "branch": "claude/nightly-reds-22dec-b",
+    "created": 1797941405,
+    "expires": 1797955805,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/notte.yml",
+      "mzlab/web/aggiorna.js",
+      "mzlab/web/azioni.js",
+      "mzlab/web/explore.js",
+      "pyproject.toml",
+      "tests/test_ci_hang_named.py",
+      "tests/test_mzml_official_wasm.py",
+      "tests_e2e/e2e_aggiorna.py",
+      "tests_e2e/e2e_area_lavoro_misure.py",
+      "tests_e2e/e2e_flow_web_group.py",
+      "tests_e2e/e2e_predefinito.py"
+    ],
+    "seen": 1797941405
+  },
   "PORTABLE-WEBVIEW2": {
     "branch": "claude/portable-webview2-5852",
     "checkout": "4e0c6b9733b2492282243a2078812ff9",
