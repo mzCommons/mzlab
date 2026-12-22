@@ -6,7 +6,7 @@ use crate::compound::{id_of, same, Id};
 use crate::libset::SetHit;
 
 /// How much further a search looks when the spectra of a few compounds fill the shortlist.
-const WIDER: usize = 8;
+pub(super) const WIDER: usize = 8;
 /// Spectra listed of a compound that only the wider search found.
 const PER_MISSING: usize = 3;
 
@@ -17,7 +17,7 @@ fn is_analog(m: &SpectrumMatch) -> bool {
 
 /// The first `per` of `hits` (best first) and, when they are fewer than `top` compounds, the best spectra of the next compounds: the collision energies of
 /// one compound can fill the shortlist and leave out the rival that says the match is not distinct.
-fn missing<S: Source, T>(
+pub(super) fn missing<S: Source, T>(
     set: &LibSet<S>,
     mut hits: Vec<SetHit<T>>,
     per: usize,

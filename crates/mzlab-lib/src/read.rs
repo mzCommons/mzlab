@@ -555,7 +555,12 @@ impl<S: Source> Library<S> {
         let mut pos = *offs
             .get((i % RECORDS_PER_META_CHUNK) as usize)
             .ok_or_else(|| Error::corrupt("meta"))? as usize;
-        read_meta_record(&raw, &mut pos)
+        let mut m = read_meta_record(&raw, &mut pos)?;
+        // packages built before the parser refused it: one key would make one compound of all of them
+        if crate::inchikey::is_empty_key(&m.inchikey) {
+            m.inchikey.clear();
+        }
+        Ok(m)
     }
 
     /// Where each record of a metadata chunk starts, found by one pass over the chunk the first time it is asked for. A chunk that ends

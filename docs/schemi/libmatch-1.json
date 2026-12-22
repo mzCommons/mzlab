@@ -164,6 +164,17 @@
         "library_mz": {"type": "array", "items": {"type": "number"}},
         "library_it": {"type": "array", "items": {"type": "number", "minimum": 0}},
         "drt": {"type": ["number", "null"], "description": "Query retention time minus the library spectrum's, in minutes; only when rt_hint of its library is comparable and the spectrum has a retention time. Never used to filter or order."},
+        "ri": {
+         "type": "object",
+         "description": "Only in an EI search: the retention index behind the score. The score is spectrum_score times a Gaussian factor of delta (sigma 10); an entry with no index keeps spectrum_score.",
+         "additionalProperties": false,
+         "required": ["library", "delta", "spectrum_score"],
+         "properties": {
+          "library": {"type": ["number", "null"], "description": "Retention index of the library spectrum."},
+          "delta": {"type": ["number", "null"], "description": "Index of the query minus that of the library spectrum; null when one of them has none."},
+          "spectrum_score": {"type": "number", "minimum": 0}
+         }
+        },
         "pairs": {
          "type": "array",
          "items": {
