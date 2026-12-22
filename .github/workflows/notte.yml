@@ -157,6 +157,13 @@ jobs:
           pattern: ${{ runner.os == 'Linux' && 'prebuilt-*' || 'prebuilt-wasm-*' }}
           merge-multiple: true
           path: ${{ runner.temp }}/prebuilt
+      # the official mzML samples (tests/data/mzml_official/manifest.json, checked by SHA-256): kept between nights, because their hosts are sometimes down for hours
+      - id: samples
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/mzml-official
+          key: mzml-official-${{ hashFiles('tests/data/mzml_official/manifest.json') }}
+          enableCrossOsArchive: true
       # --dist loadfile keeps the tests of one file in one worker (their fixtures build the .wasm once)
       - name: Unit tests
         shell: bash
@@ -178,6 +185,24 @@ jobs:
             ~/.cargo/bin/wasm-bindgen
             ~/.cargo/bin/wasm-bindgen.exe
           key: ${{ steps.cache0.outputs.cache-primary-key }}
+      # only the whole set is worth keeping: a cache is never written twice under one key
+      - id: whole
+        name: Are all the official samples here
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.samples.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib
+          m = json.loads(pathlib.Path("tests/data/mzml_official/manifest.json").read_text(encoding="utf-8"))
+          print("ok=" + str(all((pathlib.Path("target/mzml-official") / f["name"]).is_file() for f in m["files"])).lower())
+          PY
+      - name: Save the official samples (main only)
+        if: ${{ !cancelled() && steps.whole.outputs.ok == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/mzml-official
+          key: ${{ steps.samples.outputs.cache-primary-key }}
+          enableCrossOsArchive: true
 
   browser:
     needs: plan
