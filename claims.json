@@ -19,6 +19,7 @@
   },
   "RELEASE-AUTO-OFF": {
     "branch": "claude/release-auto-off",
+    "checkout": "eb6acd36e4ca4d558e2703655755ffb2",
     "created": 1797907546,
     "expires": 1797921946,
     "lease": 14400,
