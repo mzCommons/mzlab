@@ -317,6 +317,21 @@
     ],
     "seen": 1797881597
   },
+  "TOUCH-REDS-22DEC": {
+    "branch": "claude/project-thread-2xn6w8",
+    "created": 1797901570,
+    "expires": 1797930370,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-spectrum.css",
+      "mzlab/web/grafici.js",
+      "mzlab/web/panel-header.js",
+      "tests_e2e/e2e_back_to_work.py",
+      "tests_e2e/e2e_lista_tocco.py"
+    ],
+    "seen": 1797901570
+  },
   "VENDOR-SILENT-LOSSES": {
     "branch": "claude/project-thread-zw1fy2",
     "checkout": "888d2f21d8e84a75907689fe8f84b8a1",
