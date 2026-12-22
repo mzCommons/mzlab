@@ -290,20 +290,6 @@
     ],
     "seen": 1797881898
   },
-  "OPEN-MANY-LOG-ONCE": {
-    "branch": "claude/open-many-method-once",
-    "checkout": "1c6eb0c83f7a455d87408f16fa54189f",
-    "created": 1797899084,
-    "expires": 1797913484,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/registro-serie.js",
-      "tests/instrument_log_once_node.mjs",
-      "tests/test_instrument_log_once.py"
-    ],
-    "seen": 1797899084
-  },
   "OPEN-PROGRESS-TABLET": {
     "branch": "codex/progress-tablet",
     "checkout": "ecf177ff82c14a6c8656330ca4a2969a",
