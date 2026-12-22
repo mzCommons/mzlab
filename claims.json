@@ -30,6 +30,22 @@
     ],
     "seen": 1797933747
   },
+  "CWT-NOISE-SPLIT": {
+    "branch": "claude/centwave-split-6753",
+    "created": 1797935691,
+    "expires": 1797950091,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-feat/src/centwave.rs",
+      "crates/mzlab-feat/src/centwave/before.rs",
+      "crates/mzlab-feat/src/centwave/known.rs",
+      "crates/mzlab-feat/src/massacc/istd_tests.rs",
+      "docs/agenti/mzfeat.md"
+    ],
+    "seen": 1797935691
+  },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
     "checkout": "c0823625be8c4252947fc327d725b233",
