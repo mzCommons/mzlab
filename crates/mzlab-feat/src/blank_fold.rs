@@ -7,16 +7,16 @@ use crate::norm::measured;
 use crate::samples::{columns, samples_of};
 use mzlab_core::error::{Error, Result};
 
-/// The blank columns, the sample columns and the number of columns the samples do not know. A column takes its role from the file it holds (its name, else its
-/// SHA-256, as everywhere in the statistics), never from its position: the order of the files in `samples/1` does not change the verdict. `inputs` are the
-/// `(name, SHA-256)` of the table columns; a document that knows none of them is `error.badSamples`.
+/// The blank columns, the sample columns and the number of columns the samples do not know. A column takes its role from the file it holds (its SHA-256, else its
+/// name, as everywhere in the statistics), never from its position: the order of the files in `samples/1` does not change the verdict. `inputs` are the
+/// `(name, SHA-256)` of the table columns; a document that knows none of them, or contradicts one, is `error.badSamples`.
 pub fn roles(
     samples: &[u8],
     inputs: &[(String, String)],
 ) -> Result<(Vec<usize>, Vec<usize>, usize)> {
     let bad = || Error::new("error.badSamples");
     let all = samples_of(samples).map_err(|_| bad())?;
-    let cols = columns(inputs, &all);
+    let cols = columns(inputs, &all)?;
     let unknown = cols.iter().filter(|c| c.kind == "other").count();
     if inputs.is_empty() || unknown == cols.len() {
         return Err(bad());

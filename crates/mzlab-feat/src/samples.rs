@@ -193,8 +193,73 @@ pub fn samples_of(bytes: &[u8]) -> Result<Vec<Sample>> {
         .collect())
 }
 
-/// The sample of each column of the table (`inputs` of its meta), by name else by SHA-256; a column the samples do not know is no condition and no blank.
-pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Vec<Sample> {
+/// Why a column has no sure row in the samples.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Doubt {
+    /// The row with its name is of a file with another SHA-256: the file was replaced, or the names were exchanged.
+    Replaced,
+    /// Several rows fit it and give different roles, times or conditions.
+    Ambiguous,
+}
+
+/// The rows of the file `name` with SHA-256 `sha` (empty when unknown), by the rule of `samples::relink`: the SHA-256 decides, the name only when a side does
+/// not know its SHA-256. `id` gives the name and the SHA-256 of a row. No row is an empty list.
+pub(crate) fn rows_of<'a, T>(
+    all: &'a [T],
+    id: impl Fn(&T) -> (&str, &str),
+    name: &str,
+    sha: &str,
+) -> std::result::Result<Vec<&'a T>, Doubt> {
+    // a table made without a SHA-256 can hold the name in its place
+    let sha = if sha == name { "" } else { sha };
+    let named: Vec<&T> = all.iter().filter(|s| id(s).0 == name).collect();
+    if !sha.is_empty() {
+        let same = |s: &&T| id(s).1 == sha;
+        let both: Vec<&T> = named.iter().copied().filter(|s| same(&s)).collect();
+        if !both.is_empty() {
+            return Ok(both);
+        }
+        let same: Vec<&T> = all.iter().filter(same).collect();
+        if !same.is_empty() {
+            return Ok(same);
+        }
+    }
+    if named.is_empty() {
+        return Ok(named);
+    }
+    let free: Vec<&T> = named
+        .into_iter()
+        .filter(|s| sha.is_empty() || id(s).1.is_empty())
+        .collect();
+    if free.is_empty() {
+        Err(Doubt::Replaced)
+    } else {
+        Ok(free)
+    }
+}
+
+/// The one row of a file by `rows_of`. `like` finds the rows whose name is the same but for the extension (a converted file, so another SHA-256 is no
+/// contradiction), asked last.
+pub fn row_of<'a>(
+    all: &'a [Sample],
+    name: &str,
+    sha: &str,
+    like: impl Fn(&Sample) -> bool,
+) -> std::result::Result<Option<&'a Sample>, Doubt> {
+    let mut rows = rows_of(all, |s| (&s.file, &s.sha256), name, sha)?;
+    if rows.is_empty() {
+        rows = all.iter().filter(|s| like(s)).collect();
+    }
+    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc);
+    if rows.iter().any(|s| what(s) != what(rows[0])) {
+        return Err(Doubt::Ambiguous);
+    }
+    Ok(rows.first().copied())
+}
+
+/// The sample of each column of the table (`inputs` of its meta) by `row_of`; a column the samples do not know is no condition and no blank, one they
+/// contradict is `error.badSamples` with its name in `file`.
+pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Result<Vec<Sample>> {
     let unknown = |file: &str, sha256: &str| Sample {
         file: file.to_string(),
         sha256: sha256.to_string(),
@@ -213,11 +278,9 @@ pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Vec<Sample> {
     inputs
         .iter()
         .map(|(name, sha)| {
-            let found = all
-                .iter()
-                .find(|s| s.file == *name)
-                .or_else(|| all.iter().find(|s| !sha.is_empty() && s.sha256 == *sha));
-            found.cloned().unwrap_or_else(|| unknown(name, sha))
+            let row = row_of(all, name, sha, |_| false);
+            let row = row.map_err(|_| bad().with("file", name.clone()))?;
+            Ok(row.cloned().unwrap_or_else(|| unknown(name, sha)))
         })
         .collect()
 }

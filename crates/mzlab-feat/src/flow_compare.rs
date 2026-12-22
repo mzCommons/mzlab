@@ -5,7 +5,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 use crate::import::read_full;
 use crate::import::strip_mzml;
-use crate::samples::samples_of;
+use crate::samples::{row_of, samples_of, Doubt};
 use crate::store::{origin_from_meta, read_table};
 use crate::value_state::{area_states, counts, unscaled_files};
 use mzlab_core::budget::sha256_hex;
@@ -177,27 +177,35 @@ fn without_extension(file: &str) -> &str {
         .map_or(file, |(head, _)| head)
 }
 
-/// The sample row of each column from a `samples/1` document, by name (with or without `.mzML`, or its last extension), else by SHA-256.
+/// The sample row of each column from a `samples/1` document (`samples::row_of`): by SHA-256, else by name, then without `.mzML` or the last extension (a CSV
+/// names a column `NAME` for `NAME.wiff`, `NAME.raw`, ...). A row the document contradicts is an error with the name of the file.
 pub(crate) fn sample_rows(
     l: &Loaded,
     samples: &[u8],
 ) -> Result<Vec<Option<crate::samples::Sample>>> {
     let all = samples_of(samples).map_err(|e| unreadable(e.key))?;
-    Ok((0..l.names.len())
-        .map(|i| {
-            let by_sha =
-                |s: &&crate::samples::Sample| !l.shas[i].is_empty() && s.sha256 == l.shas[i];
-            all.iter()
-                .find(|s| s.file == l.given[i] || strip_mzml(&s.file) == l.names[i])
-                // a CSV names a column without the extension of its file (`NAME` for `NAME.wiff`, `NAME.raw`, ...): the samples row has it
-                .or_else(|| {
-                    all.iter()
-                        .find(|s| without_extension(&s.file) == l.names[i])
-                })
-                .or_else(|| all.iter().find(by_sha))
-                .cloned()
+    let row = |i: usize| {
+        let name = &l.names[i];
+        let bare = all.iter().any(|s| strip_mzml(&s.file) == *name);
+        row_of(&all, &l.given[i], &l.shas[i], |s| {
+            if bare {
+                strip_mzml(&s.file) == *name
+            } else {
+                without_extension(&s.file) == name
+            }
         })
-        .collect())
+        .map(Option::<&_>::cloned)
+        .map_err(|e| {
+            let file = &l.given[i];
+            unreadable(&match e {
+                Doubt::Replaced => {
+                    format!("the samples file has another SHA-256 for '{file}': the file was replaced or its name was exchanged")
+                }
+                Doubt::Ambiguous => format!("the samples file has several different rows for '{file}'"),
+            })
+        })
+    };
+    (0..l.names.len()).map(row).collect()
 }
 
 /// The role and time of each column from a `samples/1` document.

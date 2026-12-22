@@ -259,22 +259,21 @@ pub(crate) fn area_warning(batch: &[IstdBatch], p: &Params) -> bool {
         .any(|b| b.rsd.is_some_and(|x| x > p.warn_is_area_rsd))
 }
 
-/// The `istd` flag of each file of `names` (name, SHA-256) from the samples document (`samples/1`): matched by file name, else by SHA-256; no document means every file may hold standards; a document without the file means none.
+/// The `istd` flag of each file of `names` (name, SHA-256) from the samples document (`samples/1`): matched by SHA-256, else by file name (`samples::rows_of`; a file the document contradicts is `error.badSamples`); no document means every file may hold standards; a document without the file means none.
 pub fn istd_flags(samples: Option<&[u8]>, names: &[(String, String)]) -> Result<Vec<bool>> {
     let Some(bytes) = samples else {
         return Ok(vec![true; names.len()]);
     };
-    let rows: Vec<(String, String, bool)> = mzlab_core::samples::from_json(bytes)?
-        .into_iter()
-        .map(|c| (c.file, c.sha256, c.istd))
-        .collect();
-    Ok(names
+    let all = mzlab_core::samples::from_json(bytes)?;
+    names
         .iter()
         .map(|(name, sha)| {
-            rows.iter()
-                .find(|r| r.0 == *name)
-                .or_else(|| rows.iter().find(|r| !sha.is_empty() && r.1 == *sha))
-                .is_some_and(|r| r.2)
+            match crate::samples::rows_of(&all, |c| (&c.file, &c.sha256), name, sha) {
+                Ok(rows) if rows.iter().all(|c| c.istd == rows[0].istd) => {
+                    Ok(rows.first().is_some_and(|c| c.istd))
+                }
+                _ => Err(Error::new("error.badSamples").with("file", name.clone())),
+            }
         })
-        .collect())
+        .collect()
 }
