@@ -41,6 +41,7 @@ impl<R: ReadAt> Routes<R> {
             "/api/scanavg" => self.scanavg_route(q, mzml),
             "/api/msntree" => self.msntree_route(q, mzml),
             "/api/dda_window" => self.dda_window_src(q, mzml),
+            // `steps`, asked by `rust-scans.js` for the two files of a background subtraction: nothing more than `prime_steps` above
             _ => Ok(None),
         }
     }
@@ -229,7 +230,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The `nce` flag of the run (`Run.nce`), as `/api/dda` has it.
-    fn nce(&self) -> bool {
+    pub fn nce(&self) -> bool {
         self.idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false)
     }
 }
@@ -329,7 +330,7 @@ fn int(q: &Query, k: &str) -> Option<i64> {
 }
 
 /// The peaks of one scan merged per bin of `bin` Da (`Item.scans`), m/z weighted by intensity.
-fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
     if let Some(out) = crate::analysis::bin_ascending(mz, y, bin) {
         return out;
     }

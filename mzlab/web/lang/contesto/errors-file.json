@@ -75,6 +75,7 @@
   "err.file.mzmlCompression": "{term} = accession of the array compression term of the mzML (for example MS:1003781).",
   "err.file.mzmlLengths": "mzML engine error message; {scan} = id or number; {a} and {b} = lengths of the two arrays (m/z and intensity, or time and intensity).",
   "err.file.mzmlNoItems": "mzML engine error message; {count} = spectra and chromatograms declared by the file's lists.",
+  "err.file.gzHuge": "Error shown when a .gz unpacks to far more than its size can hold (a damaged file or one made to fill the disk); {gb} = the limit in GB.",
   "err.file.zlib": "Engine error message; {detail} = technical detail.",
   "err.file.diskFull": "App and CLI: the temp file for a .gz inflate cannot be written; {detail} = needed and free space, or the system error.",
   "err.pack.manifest": "{detail} = what is wrong with the pack manifest (not JSON, wrong schema, inconsistent offsets, bad hash).",
@@ -98,5 +99,8 @@
   "err.zip.bad": "Not a zip, cut short or with a bad directory; {detail} = what, in English.",
   "err.pack.growing": "{path} = the input whose size changed while it was read.",
   "warn.file.nameMz": "Warning of file items and file method (CLI, site, app): a mass in a sample or file name differs from every precursor the file holds. {name} = the name, {name_mz} = the nearest mass in it, {precursor} = the nearest precursor m/z, {delta} = precursor minus name mass; a notice, never a blocked result.",
-  "err.file.write": "Engine error message; {detail} = technical detail."
+  "err.file.write": "Engine error message; {detail} = technical detail.",
+  "note.cli.fileChecking": "CLI progress line while a large file is read for its fingerprint (SHA-256), after 5 seconds. {name} = file name, {pct} = percent read.",
+  "note.cli.indexReading": "CLI progress line while the index of a large file is built, after 5 seconds. {name} = file name, {pct} = percent of the file read.",
+  "note.cli.indexWriting": "CLI progress line once a large file is read and its index is being written. {name} = file name."
 }

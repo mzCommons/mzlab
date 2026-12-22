@@ -14,7 +14,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def mgf() -> str:
-    rec = lambda feature, inten, scan: (f"BEGIN IONS\nTITLE=a.{scan}\nPEPMASS=150.1 {inten:.1f}\nRTINSECONDS=60.000\nSCANS={scan}\nMSLEVEL=2\nFEATURE_ID={feature}\n100.00000 5.0\nEND IONS\n")
+    rec = lambda feature, inten, scan: (f"BEGIN IONS\nTITLE=a.{scan}\nPEPMASS=150.1\nRTINSECONDS=60.000\nSCANS={scan}\nMSLEVEL=2\nPRECURSOR_INTENSITY={inten:.1f}\nFEATURE_ID={feature}\n100.00000 5.0\nEND IONS\n")
     return "".join(rec(f, i, s) for f, i, s in [(1, 10, 5), (1, 40, 6), (2, 7, 8), (3, 9, 12), (99999, 1, 13)])
 
 
@@ -42,5 +42,5 @@ def test_wasm_and_cli_write_the_same_three_files(pkg, tmp_path):
     assert page["mgf"] == read("fb.fbmn.mgf")
     assert page["pairs"] == read("fb.fbmn.pairs.csv")
     assert page["quant"].startswith("row ID,row m/z,row retention time,")
-    assert "SCANS=1\n" in page["mgf"] and "PEPMASS=150.1 40.0" in page["mgf"] and "99999" not in page["mgf"]
+    assert "SCANS=1\n" in page["mgf"] and "PEPMASS=150.1\n" in page["mgf"] and "PRECURSOR_INTENSITY=40.0" in page["mgf"] and "99999" not in page["mgf"]
     assert page["pairs"].startswith("ID1,ID2,EdgeType,Score,Annotation\n")

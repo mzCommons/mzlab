@@ -67,12 +67,11 @@ export function createLettore(ring, blob, tick) {
  * @param {any} m @param {{ spill: any, write: Function, tick: (stage: string, frac: number, total: number) => void, aiuti: () => Promise<any>, build: Function }} h */
 export async function buildStreamed(m, { spill, write, tick, aiuti, build }) {
   const r = createLettore(m.ring, m.blob, f => tick("read", f, 0));
-  let put = 0, got = 0, a = null;
-  const spillPut = spill && ((/** @type {number} */ off, /** @type {Uint8Array} */ d) => { put += d.length; return spill.put(off, d); });
-  const spillGet = spill && ((/** @type {number} */ off, /** @type {number} */ n) => { got += n; tick("index", put ? Math.min(1, got / put) : 0, 0); return spill.get(off, n); });
+  let a = null;
+  const spillGet = spill && ((/** @type {number} */ off, /** @type {number} */ n) => { tick("index", spill.share(), 0); return spill.get(off, n); });
   try {
     a = await aiuti();
-    const stats = build(m.blob.size, r.next, r.again, r.table, write, m.budget, spillPut || undefined, spillGet || undefined, m.cap || 0, a || undefined);
+    const stats = build(m.blob.size, r.next, r.again, r.table, write, m.budget, spill?.put, spillGet || undefined, m.cap || 0, a || undefined);
     return { stats: JSON.stringify({ ...JSON.parse(stats), from_file: r.fromFile() }), declared: r.declared() };
   } finally { if (a) a.chiudi(); }
 }

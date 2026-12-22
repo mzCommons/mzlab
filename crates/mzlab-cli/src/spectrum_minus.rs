@@ -76,7 +76,7 @@ pub(crate) fn answer(
         (None, false) => win,
         (None, true) => {
             let i = scan_index(&mut m.sample, &At::Nearest(win.0), level, None)?
-                .ok_or_else(|| Error::new("err.scan.none"))?;
+                .ok_or_else(|| m.sample.routes.unanswered(level))?;
             let sc = &m.sample.routes.idx.scans[i];
             bg_scan = format!(
                 "{{\"scan_no\":{},\"rt_min\":{}}}",
@@ -102,6 +102,9 @@ pub(crate) fn answer(
         .collect::<Vec<_>>()
         .join("&");
     let query = mzlab_core::routes::Query::parse(&text);
+    // a single-precision profile level has its spacing in the mzML, not in the index
+    s.routes.prime_steps(&mut s.mzml.r)?;
+    m.sample.routes.prime_steps(&mut m.sample.mzml.r)?;
     let req = s
         .routes
         .diff_request(&query)?

@@ -478,3 +478,6 @@ fn a_gzip_mzml_gives_the_centroids_of_the_plain_file() {
     assert_eq!(of("p.mzML", "plain"), of("z.mzML.gz", "gz"));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[path = "flow_centroid_zeros_tests.rs"]
+mod zeros;

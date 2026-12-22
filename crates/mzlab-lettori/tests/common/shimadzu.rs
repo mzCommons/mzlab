@@ -229,9 +229,12 @@ pub fn lcd2020(n: usize) -> Vec<u8> {
     ])
 }
 
-fn tlm_record(neg: bool, pts: &[(u32, u32, u32)]) -> Vec<u8> {
+fn tlm_record(event: u32, neg: bool, pts: &[(u32, u32, u32)]) -> Vec<u8> {
     let mut r = vec![0u8; 44];
-    r[33] = if neg { 0xc0 } else { 0 };
+    r[8..12].copy_from_slice(&event.to_le_bytes());
+    // the byte at 33 is set on both polarities in some files
+    r[33] = 0xc0;
+    r[36] = u8::from(neg);
     r[40..44].copy_from_slice(&(pts.len() as u32).to_le_bytes());
     for (a, b, y) in pts {
         r.extend(u32s(&[*a, *b, *y]));
@@ -251,6 +254,7 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     for i in 0..n {
         idx.extend(u32s(&[0, i as u32, raw.len() as u32, 0, 0, 0]));
         raw.extend(tlm_record(
+            1,
             false,
             &[(17610, 15910, 50 + i as u32), (20050, 10020, 7)],
         ));
@@ -266,11 +270,129 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     ])
 }
 
+/// A triple-quadrupole `.lcd` of `n` cycles of three events that measure one transition (300.1 > 150.2): events 1 and 2 positive (event 1 has it twice, at two
+/// collision energies), event 3 negative.
+pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
+    let mut raw = Vec::new();
+    let mut idx = Vec::new();
+    for i in 0..n as u32 {
+        let y = |k: u32| 1000 * k + i;
+        let one = |k: u32| (30010, 15020, y(k));
+        let cycle = [
+            tlm_record(1, false, &[one(1), one(2)]),
+            tlm_record(2, false, &[one(3)]),
+            tlm_record(3, true, &[one(4)]),
+        ];
+        for r in cycle {
+            idx.extend(u32s(&[0, i, raw.len() as u32, 0, 0, 0]));
+            raw.extend(r);
+        }
+    }
+    let m = 3 * n;
+    ole(&[
+        ("TLM Raw Data/MS Raw Data", raw),
+        ("TLM Raw Data/Spectrum Index", idx),
+        (
+            "TLM Raw Data/Retention Time",
+            u32s(&(0..m as u32).map(|i| 200 * i).collect::<Vec<_>>()),
+        ),
+        ("TLM Raw Data/TIC Data", u64s(&vec![9u64; m])),
+    ])
+}
+
+/// An LCMS-2020 `.lcd` of four records: a positive scan, a negative one, one whose intensities need 4 bytes (width code 1), and a profile scan.
+pub fn lcd2020_kinds() -> Vec<u8> {
+    let head = |flags: u8, code: u16, npk: u16, bytes: u32| {
+        let mut r = vec![0u8; 64];
+        r[44] = flags;
+        r[52..54].copy_from_slice(&code.to_le_bytes());
+        r[54..56].copy_from_slice(&npk.to_le_bytes());
+        r[60..64].copy_from_slice(&bytes.to_le_bytes());
+        r
+    };
+    let mut raw = Vec::new();
+    let mut off = Vec::new();
+    for (flags, code, y) in [
+        (0x41u8, 2u16, 700u32),
+        (0x45, 2, 800),
+        (0x41, 1, 90_000_000),
+    ] {
+        off.push(raw.len() as u32);
+        raw.extend(head(flags, code, 2, 0));
+        for mz in [4000u16, 5000] {
+            raw.extend(u16s(&[mz]));
+            raw.extend(&y.to_le_bytes()[..if code == 1 { 4 } else { 2 }]);
+        }
+    }
+    off.push(raw.len() as u32);
+    raw.extend(head(0x51, 0, 0, 200));
+    raw.extend(vec![1u8; 200]);
+    ole(&[
+        ("Mass Raw Data/MS Raw Data", raw),
+        ("Mass Raw Data/Spectrum Index", u32s(&off)),
+        ("Mass Raw Data/Retention Time", u32s(&[0, 300, 600, 900])),
+        (
+            "Mass Raw Data/TIC Data",
+            u64s(&[1400, 1600, 180_000_000, 257]),
+        ),
+    ])
+}
+
+/// The decompressed body `r` as a record of `TLM Raw Data`.
+fn tlm_packed(r: &[u8]) -> Vec<u8> {
+    let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    e.write_all(r).unwrap();
+    let z = e.finish().unwrap();
+    let mut out = u32s(&[0xffff_ffff, r.len() as u32, z.len() as u32]);
+    out.extend(z);
+    out
+}
+
+/// A triple-quadrupole `.lcd` of `n` cycles, each an MRM record and a scan record of type `kind` (14: product ions of m/z 300.5, Q3 from 49.0 to 50.0, 10 samples).
+pub fn lcd_tlm_product(n: usize, kind: u16) -> Vec<u8> {
+    let (mut raw, mut idx) = (Vec::new(), Vec::new());
+    for i in 0..2 * n as u32 {
+        idx.extend(u32s(&[0, i + 1, raw.len() as u32, 0, 0, 0]));
+        if i % 2 == 0 {
+            raw.extend(tlm_record(1, false, &[(17610, 15910, 50 + i)]));
+            continue;
+        }
+        let mut r = u32s(&[
+            0,
+            0,
+            2,
+            i / 2 + 1,
+            i,
+            0x1_0000 | u32::from(kind),
+            0,
+            0,
+            0,
+            1,
+        ]);
+        r.extend(u32s(&[10, 30050, 30050, 4900, 5000]));
+        r.extend(u32s(&[0, 0, 3, 40 + i, 3, 0, 0, 0, 0, 0]));
+        raw.extend(tlm_packed(&r));
+    }
+    let n = 2 * n as u32;
+    ole(&[
+        ("TLM Raw Data/MS Raw Data", raw),
+        ("TLM Raw Data/Spectrum Index", idx),
+        (
+            "TLM Raw Data/Retention Time",
+            u32s(&(0..n).map(|i| 600 * i).collect::<Vec<_>>()),
+        ),
+        (
+            "TLM Raw Data/TIC Data",
+            u64s(&(0..n).map(|i| u64::from(46 + i)).collect::<Vec<_>>()),
+        ),
+    ])
+}
+
 /// A triple-quadrupole `.lcd` of `n` index entries: entry 0 has a record of its own after the shared one, every other entry names the same record at offset 0.
 pub fn lcd_tlm_shared(n: usize) -> Vec<u8> {
-    let mut raw = tlm_record(false, &[(17610, 15910, 7)]);
+    let mut raw = tlm_record(1, false, &[(17610, 15910, 7)]);
     let own = raw.len() as u32;
-    raw.extend(tlm_record(false, &[(17610, 15910, 50)]));
+    raw.extend(tlm_record(1, false, &[(17610, 15910, 50)]));
     let mut idx = u32s(&[0, 0, own, 0, 0, 0]);
     for i in 1..n {
         idx.extend(u32s(&[0, i as u32, 0, 0, 0, 0]));

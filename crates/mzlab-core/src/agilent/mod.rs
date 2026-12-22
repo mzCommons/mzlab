@@ -3,6 +3,7 @@
 //! mobility, negative polarity) is written in `docs/agenti/agilent.md`. The folder is given as bytes of the small files and a reader of `MSPeak.bin`,
 //! so the same code serves the browser (files picked from a folder) and the desktop.
 
+mod audit;
 mod datams;
 mod doc;
 pub mod info;
@@ -92,7 +93,7 @@ impl AgilentD {
             None => scan::Layout::builtin(),
         };
         let (records, missing, damaged) =
-            scan::parse(f.ms_scan, &layout, f.ms_peak_len, announced)?;
+            scan::parse(f.ms_scan, &layout, |_| f.ms_peak_len, announced)?;
         if records.is_empty() {
             // An index with no spectrum file behind it is not a cut copy: name the empty file.
             return Err(if missing > 0 && f.ms_peak_len == 0 {

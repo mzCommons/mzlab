@@ -122,3 +122,14 @@ export function beside(st) {
   const b = st.getCoordBoundingBox();
   return { position: { x: b.max.x + 2, y: -b.min.y } };   // the API of Ketcher counts y upwards
 }
+
+/** `addFragment` with a position, as one step of the history. Ketcher adds a placed structure without writing it in the undo history (`update(action, true)`), so Ctrl+Z
+ * would undo the step before it: the whole drawing. @param {any} K @param {string} text @param {any} at the answer of `beside` */
+export async function addUndoable(K, text, at) {
+  const ed = K.editor;
+  /** @this {any} @param {any[]} a */ ed.structToAddFragment = function (...a) {
+    this.update = (/** @type {any} */ action) => Object.getPrototypeOf(this).update.call(this, action);
+    try { return Object.getPrototypeOf(this).structToAddFragment.apply(this, a); } finally { delete this.update; }
+  };
+  try { await K.addFragment(text, at); } finally { delete ed.structToAddFragment; }
+}
