@@ -184,7 +184,9 @@ impl Rec {
         }
         let v: Option<Vec<f64>> = seg.split_whitespace().map(|w| w.parse().ok()).collect();
         for p in v.unwrap_or_default().chunks_exact(2).skip(1) {
-            self.beside.push((p[0], p[1]));
+            if let [m, i] = *p {
+                self.beside.push((m, i));
+            }
         }
     }
 
