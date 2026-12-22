@@ -386,21 +386,6 @@
     ],
     "seen": 1797955162
   },
-  "WEBKIT-WASM-TIERUP": {
-    "branch": "claude/webkit-wasm-own-module",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797955124,
-    "expires": 1797969524,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/idxpool.js",
-      "mzlab/web/rust-bridge.js",
-      "mzlab/web/rust-supervisor.js",
-      "tests/test_modulo_condiviso.py"
-    ],
-    "seen": 1797955124
-  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
