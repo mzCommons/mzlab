@@ -9,12 +9,22 @@ self.onmessage = async (/** @type {MessageEvent} */ e) => {
     for (const s of path.slice(0, -1)) d = await d.getDirectoryHandle(s);
     const fh = await d.getFileHandle(path[path.length - 1], { create: true });
     const a = await /** @type {any} */ (fh).createSyncAccessHandle();
+    let incomplete = false;
     try {
       await a.truncate(0);
+      incomplete = true;
       const CH = 8 << 20;
-      for (let o = 0; o < blob.size; o += CH) await a.write(new Uint8Array(await blob.slice(o, o + CH).arrayBuffer()), { at: o });
+      for (let o = 0; o < blob.size; o += CH) {
+        const chunk = new Uint8Array(await blob.slice(o, o + CH).arrayBuffer());
+        if (await a.write(chunk, { at: o }) !== chunk.length) throw new DOMException("storage full", "QuotaExceededError");
+      }
       await a.flush();
-    } finally { await a.close(); }
+      if (await a.getSize() !== blob.size) throw new DOMException("storage full", "QuotaExceededError");
+      incomplete = false;
+    } finally {
+      await a.close();
+      if (incomplete) await d.removeEntry(fh.name).catch(() => {});
+    }
     postMessage({ id, ok: true });
   } catch (err_) {
     const err = /** @type {any} */ (err_);

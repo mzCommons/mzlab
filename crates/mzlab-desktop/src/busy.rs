@@ -1,6 +1,8 @@
 //! Which long jobs the app is running right now, so that an update never cuts one (`selfupdate_app.rs` asks before it installs).
 //! Flow runs and feature detections hold a guard while they work; conversions and index builds are counted where they already are.
 
+pub mod quit_hold;
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{json, Value};
