@@ -104,6 +104,15 @@ for (reply of [{level:1},{parent:1},{polarity:-1},{parentSource:"nearest"},{prec
 const changed = askScan(2); await Promise.resolve();
 pre.cur = 3; release(product(2)); await changed;
 assert.equal(child,null);
+// A mouse click writes the cursor in mouseup, after the panel's pointerup.
+lastCur = pre.cur;
+frame = null;
+follow();
+pre.cur = 4;
+frame();
+await Promise.resolve();
+assert.equal(chosen,4);
+assert.equal(scan.h.k,4);
 const closing = askScan(2); await Promise.resolve();
 chosen = lastCur = 3; pre.cur = 4; follow();
 const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:12, ms1:6, ms2:6};
