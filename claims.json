@@ -161,6 +161,7 @@
   },
   "FIRST-WINDOW-GATE": {
     "branch": "claude/first-window-gate",
+    "checkout": "7adbf1817891455aa1fe63ea68375468",
     "created": 1797928515,
     "expires": 1797942915,
     "lease": 14400,
