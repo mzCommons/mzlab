@@ -26,7 +26,7 @@ function look(k) {
 /** The bar of the editor can lose or gain a row two frames after a new width: the middle of the view stays, unless the view moved meanwhile. @param {any} r @param {number} n frames */
 function settle(r, n = 4) {
   const a = r.viewBox;
-  requestAnimationFrame(() => {
+  FRAME.next(() => {
     const b = r.viewBox;
     if (b.minX !== a.minX || b.minY !== a.minY) return;
     if (b.width !== a.width || b.height !== a.height) r.setViewBox({ ...b, minX: a.minX + (a.width - b.width) / 2, minY: a.minY + (a.height - b.height) / 2 });
