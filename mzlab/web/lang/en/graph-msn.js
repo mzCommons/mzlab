@@ -10,7 +10,7 @@ I18N.add("en", {
   "msngrafo.go": "Show graph",
   "msngrafo.flow": "Run MSn workflow",
   "msngrafo.int.title": "Neutral loss to this ion",
-  "msngrafo.int.line": "{name} ({f}) · {mass} Da · {ppm} · {conf} confidence · {act}",
+  "msngrafo.int.line": "{name} ({f}), {mass} Da, {ppm}, {conf} confidence, {act}",
   "msngrafo.int.alt": "other possible: {list}",
   "msngrafo.int.unnamed": "loss with no known name",
   "msngrafo.int.high": "high",
