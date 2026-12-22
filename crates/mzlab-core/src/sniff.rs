@@ -21,7 +21,7 @@ pub fn hint(file_name: &str) -> Option<&'static str> {
         Some(i) if i > 0 && i + 1 < base.len() => &base[..i],
         _ => base,
     };
-    let n = stem.to_lowercase();
+    let n = stem.to_ascii_lowercase();
     let has = |ws: &[&str]| ws.iter().any(|w| n.contains(w));
     if has(&["infus", "fia", "direct", "syringe"]) {
         Some("infusion")
@@ -48,7 +48,7 @@ fn hr_profile<R: ReadAt, M: Scansioni + ?Sized>(
     if !s.profile {
         return Ok(false);
     }
-    let up = s.filter.to_uppercase();
+    let up = s.filter.to_ascii_uppercase();
     if up.starts_with("FTMS") || up.starts_with("TOFMS") || up.starts_with("ASTMS") {
         return Ok(true);
     }
@@ -59,7 +59,7 @@ fn hr_profile<R: ReadAt, M: Scansioni + ?Sized>(
     {
         return Ok(true);
     }
-    let low = instrument.to_lowercase();
+    let low = instrument.to_ascii_lowercase();
     Ok([
         "orbitrap", "exploris", "exactive", "astral", "tof", "ft-icr", "ltq ft",
     ]

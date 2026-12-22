@@ -57,6 +57,50 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
     })
 }
 
+/// The TP option of the dialog (`flow_auto_tp`).
+#[cfg(feature = "tp")]
+pub fn tp_request(tp_json: &str) -> Result<mzlab_core::flow::auto_tp::TpRequest> {
+    use mzlab_core::flow::auto_tp::{Candidate, TpRequest};
+    let doc = json::parse(tp_json.as_bytes())?;
+    let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
+    let candidates = doc
+        .get("candidates")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .map(|c| Candidate {
+            id: text(c, "id"),
+            name: text(c, "name"),
+            formula: text(c, "formula"),
+            smiles: text(c, "smiles"),
+            synonyms: c
+                .get("synonyms")
+                .map_or(&[][..], Value::arr)
+                .iter()
+                .filter_map(|s| s.str().map(String::from))
+                .collect(),
+        })
+        .collect();
+    if text(&doc, "query").trim().is_empty() {
+        return Err(Error::new("err.cli.usage").with(
+            "message",
+            "the TP option needs the molecule: name, synonym or formula",
+        ));
+    }
+    let max = doc.get("max").and_then(Value::f64).unwrap_or(0.0);
+    if !(0.0..=1000.0).contains(&max) {
+        return Err(
+            Error::new("err.cli.usage").with("message", "max needs a whole number from 1 to 1000")
+        );
+    }
+    Ok(TpRequest {
+        query: text(&doc, "query"),
+        candidates,
+        adduct: text(&doc, "adduct"),
+        max_per_generation: max as u32,
+        roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
+    })
+}
+
 /// The step registry of the page (`registry_json`).
 pub fn registry(steps_json: &str) -> Result<Vec<Step>> {
     registry_from_value(&json::parse(steps_json.as_bytes())?)

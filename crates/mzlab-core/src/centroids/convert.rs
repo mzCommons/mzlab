@@ -3,7 +3,7 @@
 
 use std::io::{Read, Write};
 
-use super::{centroids, estimate, Buf, Estimate, MERGED, SATURATED};
+use super::{centroids, estimate, Buf, Estimate, Params, MERGED, SATURATED};
 use crate::error::Result;
 use crate::mzml::{self, Item};
 use crate::mzmlwrite::{Header, MzmlWriter, Options};
@@ -73,6 +73,18 @@ pub struct Over {
     pub threshold: Option<f64>,
 }
 
+impl Over {
+    /// Writes the given values into the estimated parameters `p`.
+    pub fn apply(&self, p: &mut Params) {
+        if let Some(w) = self.fwhm {
+            // a width given in the plan holds for every m/z
+            p.w = w;
+            p.wm = None;
+        }
+        p.k = self.threshold.unwrap_or(p.k);
+    }
+}
+
 /// Writes `name` as a centroid mzML. `open()` gives the file from its start (called twice: parameters and count, then the spectra); `progress(done, total)` after every few spectra, `total` = spectra of the file.
 /// Returns false when the file has no profile spectrum (nothing was written).
 pub fn mzml_to_centroids<R: Read, W: Write>(
@@ -111,12 +123,7 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     let Some(mut e) = e else {
         return Ok(None);
     };
-    if let Some(w) = over.fwhm {
-        // a width given in the plan holds for every m/z
-        e.params.w = w;
-        e.params.wm = None;
-    }
-    e.params.k = over.threshold.unwrap_or(e.params.k);
+    over.apply(&mut e.params);
     let p = &e.params;
     let mut flagged = (0, 0);
     // indexed, like every converted file: offsets of each spectrum and chromatogram and the SHA-1 of the file

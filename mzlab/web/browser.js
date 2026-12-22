@@ -18,9 +18,12 @@
   // at the first moment with no work going on (no open file). The session guard prevents loops; ?cap-off=isolamento turns it off.
   // After a reset the guard of the earlier page can come back (Chrome restores the sessionStorage of a page whose worker was unregistered, even after clear()):
   // such a page uses the reset's nonce as its own guard, so the stale "1" does not stop the one reload that isolates it.
+  // WebKit is never isolated (NOMI.ISOLATES): there only the reload after a reset is left. It gives the page its worker, and with it the files of the
+  // version on the server: the browser's own HTTP cache can still hand the page without a worker a file of the version before.
   function isolateOnce() {
     try {
-      if (window.crossOriginIsolated || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
+      // the desktop app has a native engine and gains nothing: there the reload lost the files of a double click that the page had just taken
+      if (window.MZLAB_DESKTOP || window.crossOriginIsolated || (!NOMI.ISOLATES && !RESET_NONCE) || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
       // no open file and nothing being copied, indexed or converted (those are not in E.files until «Load data»)
       const idle = () => (typeof E === "undefined" || !Array.isArray(E.files) || !E.files.some((/** @type {any} */ f) => f && !f.gone))
         && !(typeof UPBUSY !== "undefined" && UPBUSY > 0)
@@ -70,7 +73,7 @@
   // the .wasm download starts with the module graph, not after it: its fetch() in rust-supervisor.js takes this response (same URL, cors)
   // only a hint: if it cannot be added, the engine still starts and fetches the .wasm itself
   const wasmEarly = () => { try { const l = document.createElement("link"); l.rel = "preload"; l.as = "fetch"; l.crossOrigin = "anonymous"; l.href = new URL("wasm/mzlab_wasm_bg.wasm", SRC).href; document.head.appendChild(l); } catch (_) { /* no preload */ } };
-  const rustReady = modern && !window.MZLAB_PHONE
+  const rustReady = modern && !window.MZLAB_PHONE && !window.QQ_RESETTING
     ? parsed().then(() => { wasmEarly(); return import(new URL("rust-bridge.js", SRC).href); }).then(m => { const b = m.createBridge({ workerUrl: new URL("rust-worker.js", SRC), notify: notice, onBlocked: () => phase({ key: "load.blocked", pct: null }) }); b.start(); window.MZLAB_RUST = b; return b; })
         .catch(e => { window.MZLAB_RUST_ERR = String(e && e.message || e); console.debug("[mzLab] Rust engine not available", e); return null; })
     : Promise.resolve(null);
@@ -88,6 +91,8 @@
   let lr = null;
   const lrInit = async () => {
     if (window.MZLAB_PHONE) throw new Error("phone: engine not started");
+    // ?reset=...: the page is being wiped and reloads by itself. An engine started here would hold the files and its loss would call the recovery reload
+    if (window.QQ_RESETTING) return new Promise(() => {});
     if (!modern) { fail("load.err.oldBrowser"); throw new Error("this browser is too old"); }
     // the module of the loading and the count of the stored files start with the engine, not after it
     const lrModule = import(new URL("lr.js", SRC).href);
