@@ -374,6 +374,13 @@ async function copySvg(d, copy, output, blob) {
   setTimeout(() => { if (d.open) output.textContent = shown; }, 3000);
 }
 
+/** @param {Awaited<ReturnType<typeof renderFigure>>} result @param {string} key */
+function sizeText(result, key) {
+  const {width, height, dpi} = result, mm = (/** @type {number} */ px) => Math.round(px * 254 / dpi) / 10;
+  if ("pdf" in result && result.pdf) return t("pdfSize", {w: mm(width), h: mm(height)});
+  return t("enlarged" in result && result.enlarged ? "tiffEnlarged" : key, {w: width, h: height, dpi});
+}
+
 // 300 dpi is for the TIFF alone and comes first with it.
 /** @param {HTMLElement} scale @param {boolean} tiff */
 function printScale(scale, tiff) {
@@ -433,10 +440,7 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
       img.alt = [t(pdf ? "pdfPreview" : tiff ? "tiffPreview" : vector ? "svgPreview" : "preview"), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
       paper.classList.toggle("alpha", bg.value === "transparent");
-      output.textContent = "enlarged" in result && result.enlarged ? t("tiffEnlarged", {w: result.width, h: result.height, dpi: result.dpi})
-        : "pdf" in result && result.pdf
-        ? t("pdfSize", {w: Math.round(result.width*254/result.dpi)/10, h: Math.round(result.height*254/result.dpi)/10})
-        : t(tiff ? "tiffSize" : vector ? "svgSize" : "size", { w: result.width, h: result.height, dpi: result.dpi });
+      output.textContent = sizeText(result, tiff ? "tiffSize" : vector ? "svgSize" : "size");
       save.disabled = false;
       copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
