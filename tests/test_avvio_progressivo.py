@@ -364,6 +364,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     const GORD = {{ full: 0 }};
     const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}} }};
     function fail() {{}}
+    const filesFreed = async () => {{}};      // lista-file.js: no removed file is being freed here
     const IDLE = [];
     const processed = [];
     async function upload0(files, into, box, signal) {{

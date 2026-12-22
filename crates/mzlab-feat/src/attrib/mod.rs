@@ -48,6 +48,17 @@ pub(crate) struct Ident {
     pub(crate) name: String,
     pub(crate) alternatives: Vec<String>,
     pub(crate) polarity: String,
+    /// The rival compounds of the best hit and why each lost (`rivals` of `annot/1`), as the step wrote them.
+    pub(crate) rivals: Vec<Rival>,
+}
+
+/// One rival: its name, score, the gates it fails and the reason (`lower_score` or `gates`).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Rival {
+    pub(crate) name: String,
+    pub(crate) score: Option<f64>,
+    pub(crate) failed: Vec<String>,
+    pub(crate) why: String,
 }
 
 fn tp_word(code: u8) -> &'static str {
@@ -272,6 +283,26 @@ impl Views<'_> {
         }
     }
 
+    /// The rivals of the best hit of a row and why each lost.
+    fn rivals(&self, r: usize, o: &mut Out) {
+        o.raw(",\"rivals\":[");
+        for (i, v) in self.ident_of(r).rivals.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"name\":")
+                .str(&v.name)
+                .raw(",\"score\":")
+                .opt(v.score)
+                .raw(",\"why\":")
+                .str(&v.why)
+                .raw(",\"failed\":[");
+            for (k, g) in v.failed.iter().enumerate() {
+                o.raw(if k > 0 { "," } else { "" }).str(g);
+            }
+            o.raw("]}");
+        }
+        o.raw("]");
+    }
+
     /// The Evidence of each row.
     fn evidence(&self, o: &mut Out) {
         let t = self.t;
@@ -297,6 +328,7 @@ impl Views<'_> {
                     .num(f64::from(m.iso_m1))
                     .raw("}");
             }
+            self.rivals(r, o);
             o.raw(",\"detected_by_peak_finding\":")
                 .raw(
                     if t.ident

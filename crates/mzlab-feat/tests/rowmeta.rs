@@ -110,3 +110,27 @@ fn stored_files_give_the_summaries_of_the_files_in_memory() {
     assert_eq!(meta.get("version").and_then(|v| v.f64()), Some(2.0));
     assert!(back.is_id_ordered());
 }
+
+/// At m/z 60 the 0.0015 Da of the join are 25 ppm: a file that far from the mean of its row still gives its summary. So does a file whose apex RT comes
+/// back from the `rt_ref` frame one rounding step away.
+#[cfg(feature = "untargeted")]
+#[test]
+fn the_join_at_low_mz_and_a_rounded_rt_keep_the_summary() {
+    let files: Vec<FileFeatures> = (0..2)
+        .map(|k| {
+            let mut f = file(0);
+            f.mz[0] = 60.0 + 0.0012 * k as f64;
+            f.area[0] = if k == 0 { 1e9 } else { 1e6 };
+            f.shape[0] = [0.9, 0.5][k];
+            f
+        })
+        .collect();
+    let r = Recipe { join: Some(Default::default()), ..recipe() };
+    let (mut t, _) = align_and_fill(&files, &r, open).unwrap();
+    let a = row(&t, 60.0);
+    assert!((t.meta.q_shape[a] - 0.7).abs() < 1e-6, "{}", t.meta.q_shape[a]);
+    let c = t.cell(a, 0);
+    t.apex_rt[c] = f32::from_bits(t.apex_rt[c].to_bits() + 1);
+    mzlab_feat::rowmeta::compute(&mut t, &mut |k, _| Ok(files[k].clone())).unwrap();
+    assert!((t.meta.q_shape[a] - 0.9).abs() < 1e-6, "{}", t.meta.q_shape[a]);
+}
