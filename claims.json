@@ -373,6 +373,7 @@
   },
   "REAL-WIFF-PI-TEST": {
     "branch": "claude/wiff-scan-type-check",
+    "checkout": "f40c699195d44839a2a8e7029e22d1c7",
     "created": 1797903868,
     "expires": 1797918268,
     "lease": 14400,
