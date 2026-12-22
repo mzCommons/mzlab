@@ -265,8 +265,9 @@ pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
         selfupdate::abandon(&d);
         return Err(format!("watcher: {e}"));
     }
-    pending::discard(&d, &u.version); // in memory now, and on Windows this process ends inside `install`
-                                      // macOS: swap only `Contents/` inside the installed `.app`, so the Dock keeps its icon for the folder; on a failure the plugin installs, unless the archive itself was refused
+    // in memory now, and on Windows this process ends inside `install`
+    pending::discard(&d, &u.version);
+    // macOS: swap only `Contents/` inside the installed `.app`, so the Dock keeps its icon for the folder; on a failure the plugin installs, unless the archive itself was refused
     #[cfg(target_os = "macos")]
     let in_place = selfupdate::swap::try_install(&d, &t.unit, &bytes);
     #[cfg(not(target_os = "macos"))]
