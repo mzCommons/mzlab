@@ -787,6 +787,18 @@
     ],
     "seen": 1797944508
   },
+  "SWEEP-NO-PUSH-RUNS": {
+    "branch": "claude/sweep-dispatch",
+    "created": 1797951097,
+    "expires": 1797961897,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/auto-merge-sweep.yml",
+      "tests/test_sweep_dispatch.py"
+    ],
+    "seen": 1797951097
+  },
   "UV-PEAKS-GRADIENT": {
     "branch": "claude/project-thread-wc93ur",
     "checkout": "fa2b4dc6b9cf4c0898b1320aec4db3d4",
