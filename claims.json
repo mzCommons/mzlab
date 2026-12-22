@@ -123,18 +123,6 @@
     ],
     "seen": 1797938194
   },
-  "FLOW-RPT-08": {
-    "branch": "codex/report-fingerprint",
-    "checkout": "31887ad61d714c419b14b821e9920f03",
-    "created": 1797937831,
-    "expires": 1797952231,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/flow_reports/fingerprint.rs"
-    ],
-    "seen": 1797937831
-  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
