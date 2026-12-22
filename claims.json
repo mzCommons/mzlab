@@ -30,22 +30,6 @@
     ],
     "seen": 1797890993
   },
-  "CLOSED-PANEL-MEMORY": {
-    "branch": "claude/closed-panel-memory",
-    "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
-    "created": 1797899755,
-    "expires": 1797914155,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/history.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/panel-kind.js",
-      "mzlab/web/panels-undo.js",
-      "tests_e2e/e2e_annulla.py"
-    ],
-    "seen": 1797899755
-  },
   "EXPORT-VALUES-CHECK": {
     "branch": "claude/project-thread-8e28g1",
     "checkout": "72ca9b0b7d90493aa12c304335abce8a",
