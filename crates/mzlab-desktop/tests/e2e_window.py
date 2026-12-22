@@ -9,6 +9,7 @@ window buttons drawn by the page (no system title bar on Linux and Windows) are 
 Needs Linux, the app built with `--features app`, `tauri-driver`, WebKitWebDriver (package webkit2gtk-driver), xvfb-run and, for the maximise check, a
 window manager (package openbox; started here under xvfb, without one the maximise state cannot change and that one check is skipped with a note). Exit 0 ok, 1 failed, 2 missing tool."""
 import argparse
+import json
 import os
 import shutil
 import signal
@@ -190,6 +191,29 @@ def check_folders(d, paths: list[Path], timeout: float) -> list[str]:
     return []
 
 
+def write_pointed(tmp: Path, home: Path) -> None:
+    """The remembered folder («Open folder») of this run, as the app keeps it: a .D one level down."""
+    import agilent_sintetico
+    agilent_sintetico.write(tmp / "pointed" / "series", "run2.D")
+    settings = home / "data" / "io.github.freeesta.mzlab"
+    settings.mkdir(parents=True)
+    (settings / "config.json").write_text(json.dumps({"dati": str(tmp / "pointed")}), encoding="utf-8")
+
+
+def check_pointed(d, timeout: float) -> list[str]:
+    """A .D of the remembered folder opens as one run, not as one of its members."""
+    row = "[...document.querySelectorAll('#cartbody .cprow')].find(e => e.textContent.includes('run2.D'))"
+    try:
+        d.js("STATO.aggiunta(true, 'test'); applyView()")
+        d.wait(row, 20)
+        d.js(row + ".click()")
+        d.wait("UPBUSY === 0 && ST.files.some(f => f.name === 'run2.mzML' && f.size > 0)", timeout)
+    except TimeoutError:
+        seen = d.js("return [document.getElementById('cartbody')?.innerText, document.getElementById('cartinfo')?.innerText, document.getElementById('unopen')?.innerText]")
+        return [f"a .D of the remembered folder did not open: rows {d.js(NAMES)}, list {seen}"]
+    return []
+
+
 def run(app: str, driver: str, timeout: float) -> list[str]:
     """The failures, empty when the window passed."""
     with tempfile.TemporaryDirectory(prefix="mzlab-window-") as tmp:
@@ -198,6 +222,7 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
         write_lr(lr)
         folders = write_folders(tmp)
         home = tmp / "home"
+        write_pointed(tmp, home)
         env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"), MZLAB_OPEN_LOG=str(tmp / "opened.log"), MZLAB_TEST_DROPPED=os.pathsep.join(map(str, [lr, *folders])))
         log = open(tmp / "driver.log", "w+b")
         drv = subprocess.Popen([driver, "--port", str(DRIVER_PORT)], env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
@@ -226,6 +251,8 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
                 fails.append(f"the LR file did not open with its TIC in {timeout:.0f} s: {d.js(STATE)}")
             if not fails:
                 fails += check_folders(d, folders, min(timeout, 60))
+            if not fails:
+                fails += check_pointed(d, min(timeout, 60))
             if not fails:
                 fails += check_draw(d, timeout)
             if not fails:

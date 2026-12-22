@@ -195,6 +195,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--identities", "identities JSON"),
     ("--kind", "which file"),
     ("--tsv", "tabs"),
+    ("--annot", "annot.level output"),
+    ("--hits", "library hits"),
     ("--template", "one-step plan"),
     ("--replay", "recordings"),
     ("--against", "sources"),
