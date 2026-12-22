@@ -241,10 +241,10 @@ pub const BRUKER_NO_CALIBRATION: &str = "warn.bruker.noCalibration";
 /// Cause of the scans a run lists without their scan event: the table of events was refused, the scans are read with level and polarity unknown.
 pub const EVENTS_REFUSED: &str = "warn.raw.eventsRefused";
 
-/// Cause of the scans of a Waters scanning function whose `_FUNCnnn.DAT` is not in the folder.
+/// Cause of the scans of a Waters function whose `_FUNCnnn.DAT` is not in the folder.
 pub const MEMBER_MISSING: &str = "warn.file.memberMissing";
 
-/// Cause of the scans of a Waters scanning function whose DAT record width is none of the decoded ones.
+/// Cause of the scans of a Waters function whose DAT record width is none of the decoded ones.
 pub const RECORD_WIDTH: &str = "warn.file.recordWidth";
 
 /// Cause of the Waters scans left out as damaged: a record no acquisition writes, an index that does not match its DAT, a function the list or the
