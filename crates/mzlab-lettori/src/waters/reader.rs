@@ -225,7 +225,7 @@ impl Reader for WatersReader {
 
 /// The collision energy of scan `r` in eV: the one its `.STS` row holds, else the one the method gives the function.
 fn energy(f: &Fun, r: usize) -> Option<f64> {
-    let row = f.sts.as_ref().and_then(|t| t.value("Collision Energy", r));
+    let row = f.sts.as_ref().and_then(|t| t.energy(r));
     row.filter(|&x| x > 0.0).or(f.ext.ce)
 }
 
@@ -301,7 +301,7 @@ pub struct WatersReader {
     pub(super) testata: WatersHeader,
     pub(super) ext: Extern,
     pub(super) inlet: Option<Inlet>,
-    pub(super) analogiche: Vec<super::chroms::Analog>,
+    pub(super) analogiche: Vec<super::analog::Analog>,
     pub(super) samples: Vec<Sample>,
     pub(super) indice: Vec<ScanEntry>,
     /// For each row of `indice`: (function, row of its IDX).
@@ -442,7 +442,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         funs[i].livello = level_of(&funs, i);
     }
     warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
-    let (analogiche, a) = super::chroms::analog(&mut c);
+    let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);
     }

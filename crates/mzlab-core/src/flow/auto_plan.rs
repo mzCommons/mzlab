@@ -81,6 +81,21 @@ fn wanted(when: Option<&str>, acq: &str, has_library: bool) -> bool {
     }
 }
 
+/// The readings of Waters functions the user set in these files: said once when every file has the same, else each with the name of its file.
+fn functions_of(members: &[&Facts]) -> String {
+    let first = members.first().map_or("", |f| f.functions.as_str());
+    if members.iter().all(|f| f.functions == first) {
+        return first.to_string();
+    }
+    let one = |f: &&Facts| {
+        let mut list = crate::functions::parse(&f.functions).unwrap_or_default();
+        list.iter_mut().for_each(|c| c.file = Some(f.name.clone()));
+        crate::functions::text(&list)
+    };
+    let all: Vec<String> = members.iter().map(one).filter(|t| !t.is_empty()).collect();
+    all.join(",")
+}
+
 /// The `mzflow/2` text of the preset for these files.
 fn plan_text(
     def: &PresetDef,
@@ -125,7 +140,13 @@ fn plan_text(
             o.raw("]");
         }
         o.raw("}");
-        if let Some(Value::Obj(ps)) = s.get("params") {
+        let readings = match g("step").starts_with("index.mzidx@") {
+            true => functions_of(members),
+            false => String::new(),
+        };
+        if !readings.is_empty() {
+            o.raw(",\"params\":{\"functions\":").str(&readings).raw("}");
+        } else if let Some(Value::Obj(ps)) = s.get("params") {
             o.raw(",\"params\":{");
             for (k, (name, v)) in ps.iter().enumerate() {
                 let v = if v.str() == Some("@polarity") {
@@ -208,13 +229,14 @@ fn instance_decisions(
         {
             continue;
         }
-        let (origin, reason) = if edited(name) {
-            ("edit", "set by the user".to_string())
-        } else if name == "polarity" {
-            ("group", "polarity of the files of the group".to_string())
-        } else {
-            ("recipe", format!("preset {} of flow auto", def.id))
-        };
+        let (origin, reason) =
+            if edited(name) || (inst.step == "index.mzidx" && name == "functions") {
+                ("edit", "set by the user".to_string())
+            } else if name == "polarity" {
+                ("group", "polarity of the files of the group".to_string())
+            } else {
+                ("recipe", format!("preset {} of flow auto", def.id))
+            };
         out.push(decision(
             &inst.id,
             name,

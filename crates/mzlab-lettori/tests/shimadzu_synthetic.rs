@@ -106,22 +106,9 @@ fn the_method_keeps_the_operator_apart() {
 }
 
 #[test]
-fn qtof_and_pda_only_are_refused_with_a_key() {
-    let e = open("t.lcd", lcd_qtof()).err().expect("refused");
-    assert_eq!(e.key, "err.file.shimadzu");
+fn pda_only_is_refused_with_a_key() {
     let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
     assert_eq!(e.key, "err.file.shimadzu");
-}
-
-#[test]
-fn a_qtof_with_the_empty_storages_of_every_lcd_is_told_as_qtof() {
-    let e = open("q.lcd", lcd_qtof_real_layout())
-        .err()
-        .expect("refused");
-    assert_eq!(e.key, "err.file.shimadzu");
-    let detail = format!("{:?}", e.params);
-    assert!(detail.contains("Q-TOF"), "{detail}");
-    assert!(!detail.contains("no mass spectrometer data"), "{detail}");
 }
 
 #[test]

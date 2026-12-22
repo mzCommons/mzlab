@@ -209,6 +209,8 @@ document.addEventListener("keydown", e => {
   if (!E.files.length || typingNow() || e.ctrlKey || e.metaKey || e.altKey) return;
   // the arrows on a divider between side-by-side panels resize them
   if (/** @type {Element} */ (e.target).closest?.(".arrange-sep")) return;
+  // the two toolbars walk their buttons with the arrows; a key already used by its control is not a scan step
+  if (e.key !== " " && (e.defaultPrevented || /** @type {Element} */ (e.target).closest?.("#stbar, #pbar"))) return;
   // a table box that scrolls sideways (.qq-scroll, focusable) keeps the arrows: they scroll it
   if (/** @type {Element} */ (e.target).closest?.(".qq-scroll")) return;
   if (e.key === " ") {
