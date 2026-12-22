@@ -179,7 +179,7 @@ async function lrFree() {                                                 // the
   for (const e of await safe(() => ARCH.list("idx")) || []) if (!files.has(ARCH.idxOwner(e.name))) await ARCH.remove("idx", e.name);
   await tilesDrop(null, files);
 }
-let tidyT = /** @type {any} */ (0); const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(async () => { await safe(lrFree); await safe(async () => nativo.sweep((await ARCH.list("files")).filter(e => /\.mzml$/i.test(e.name)).map(e => e.name))); }, 300); };      // after removals ONE pass drops the orphan indexes and the members of a maker's file no sample uses: both list every file (getFile each), and 200 removals ran 200 passes side by side (the last answered 46 s after the first)
+const natSweep = () => safe(async () => nativo.sweep((await ARCH.list("files")).filter(e => /\.mzml$/i.test(e.name)).map(e => e.name))); let tidyT = /** @type {any} */ (0); const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(async () => { await safe(lrFree); await natSweep(); }, 300); };      // after removals ONE pass drops the orphan indexes and the members of a maker's file no sample uses: both list every file (getFile each), and 200 removals ran 200 passes side by side (the last answered 46 s after the first)
 async function lrFreeDerived() {                                         // every index and pipeline file can be made again from the sources: all of them go
   for (const kind of ["idx", "feat"]) for (const e of await safe(() => ARCH.list(kind)) || []) await safe(() => ARCH.remove(kind, e.name));
   await tilesDrop(null, null);
@@ -247,7 +247,7 @@ async function lrPut(m) {                                              // an upl
   let f;
   if (m.nat) {                                                        // a sample of a maker's file: its members go to OPFS (the progress is the copy), the file of the program is the stub
     try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }); }      // «Cancel» of the page: the copy stops at the next piece
-    catch (e) { ARCH.release(m.name); throw e; }
+    catch (e) { ARCH.release(m.name); natSweep(); throw e; }      // a member copied whole before the stop (the .wiff of a pair) has no stub: the sweep takes it
     lrFile.set(m.name, f);
     await ARCH.persistOnce();
     return { info: JSON.stringify({ size: f.size }), files: [[m.name, f]] };

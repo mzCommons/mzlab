@@ -31,7 +31,7 @@ function nativo() {
   const prefetch = () => n.pre({ op: "natprefetch", id: 1, key: "k", sid: 2, members: nat.members, ranges: {}, tag: "2" }, copies, () => "cancelled", () => {});
   const x = () => n.pre({ op: "natunprefetch", key: "k", sids: null, end: true }, copies, () => "cancelled", () => {});
   const open = async name => { seen.gets.length = 0; seen.lists = 0; const c0 = { ...n.counts }; await n.put({ name, nat }, () => {}); return { stub: await files.get(name).text(), gets: [...seen.gets], lists: seen.lists, checked: n.counts.checked - c0.checked, ready: n.counts.ready - c0.ready }; };
-  return { n, nat, files, prefetch, x, open };
+  return { n, nat, files, ARCH, prefetch, x, open };
 }
 const stores = [PREFIX + "k~a.wiff", PREFIX + "k~a.wiff.scan"];
 let before;
@@ -62,6 +62,16 @@ let before;
   const a = await w.open("s.mzML"); assert.strictEqual(a.checked, 2); assert.strictEqual(a.stub, before.stub);
   w.files.delete("s.mzML"); await w.prefetch(); assert.strictEqual(w.n.ready(w.nat), true);
   const b = await w.open("s.mzML"); assert.strictEqual(b.checked, 0); assert.strictEqual(b.stub, before.stub);
+}
+{ // the sweep after «Cancel»: a member the stopped builder still holds is tried again until it goes; one that a stub takes meanwhile, or whose dataset is being copied, stays
+  const w = nativo(), [wiff, scan] = stores, rm = w.ARCH.remove; let refused = 0;
+  w.ARCH.remove = async (k, n) => n === scan && refused < 2 ? (refused++, false) : rm(k, n);
+  await w.n.sweep(["old.mzML"]); assert.strictEqual(refused, 2); assert.ok(!w.files.has(scan) && w.files.has(wiff));
+  w.files.set(scan, { size: 20 }); refused = 0;
+  w.ARCH.remove = async (k, n) => { refused++; await w.open("s.mzML"); return false; };
+  await w.n.sweep(["old.mzML"]); assert.strictEqual(refused, 1); assert.ok(w.files.has(scan), "the new stub keeps it");
+  const v = nativo(), request = navigator.locks.request; navigator.locks.request = async (_n, _o, fn) => fn(null);
+  await v.n.sweep([]); navigator.locks.request = request; assert.ok(v.files.has(wiff) && v.files.has(scan));
 }
 { // a new session (forgetAll) or the boot clean-up forgets what was ready
   const w = nativo(); await w.prefetch(); w.n.forgetAll(); assert.strictEqual(w.n.ready(w.nat), false);
