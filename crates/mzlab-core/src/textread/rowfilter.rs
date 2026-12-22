@@ -199,7 +199,9 @@ fn condition(c: &mut Cur, cols: &[String]) -> std::result::Result<Option<Term>, 
     let col = column(c, cols);
     c.ws();
     let cmp = comparison(c);
-    if cmp.is_none() && col.is_some() && (c.eat("=") || c.eat(":")) {}
+    if cmp.is_none() && col.is_some() {
+        let _ = c.eat("=") || c.eat(":"); // `mz = 300` and `mz: 300` say no more than `mz 300`
+    }
     c.ws();
     let Some((v, half)) = number(c) else {
         if cmp.is_some() || (col.is_some() && c.at_end()) {

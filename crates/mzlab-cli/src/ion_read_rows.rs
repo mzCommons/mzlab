@@ -81,9 +81,15 @@ impl Sheet<'_> {
     fn find(&self, given: Option<&str>, known: &[&str], what: &str) -> Result<Option<usize>> {
         let at = |w: &str| self.head.iter().position(|h| h.eq_ignore_ascii_case(w));
         match given {
-            Some(g) => at(g)
-                .map(Some)
-                .ok_or_else(|| Error::new("err.cli.usage").with("message", format!("--set {what}={g}: the table has no such column (columns: {})", self.head.join(", ")))),
+            Some(g) => at(g).map(Some).ok_or_else(|| {
+                Error::new("err.cli.usage").with(
+                    "message",
+                    format!(
+                        "--set {what}={g}: the table has no such column (columns: {})",
+                        self.head.join(", ")
+                    ),
+                )
+            }),
             None => Ok(known.iter().find_map(|w| at(w))),
         }
     }
@@ -154,12 +160,8 @@ pub(super) fn answer(typed: &str, ask: &Ask) -> Result<(String, bool)> {
     let raw = crate::argv::read_input(&ask.file).map_err(|e| bad(e.to_string()))?;
     let raw = String::from_utf8(raw).map_err(|e| bad(e.to_string()))?;
     let s = sheet(&raw).ok_or_else(|| bad("the table is empty".to_string()))?;
-    let doc = mzlab_core::textread::route(&request(
-        typed,
-        &s,
-        ask.mz.as_deref(),
-        ask.rt.as_deref(),
-    )?)?;
+    let doc =
+        mzlab_core::textread::route(&request(typed, &s, ask.mz.as_deref(), ask.rt.as_deref())?)?;
     let v = mzlab_core::json::parse(doc.as_bytes())?;
     let unfinished = v.get("error").is_some();
     if !ask.csv {

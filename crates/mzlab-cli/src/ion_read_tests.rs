@@ -81,7 +81,9 @@ fn rows_of_a_table_are_filtered_by_the_rule_of_the_page() {
     assert_eq!(keep("nothing"), "[]");
     let o = run(&["ion", "read", "mz >", "--rows", &f]);
     assert_eq!(o.code, 2);
-    assert!(String::from_utf8(o.stdout).unwrap().contains("\"keep\":[0,1,2,3]"));
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains("\"keep\":[0,1,2,3]"));
     std::fs::remove_file(&f).unwrap();
 }
 
@@ -94,8 +96,18 @@ fn format_csv_gives_back_the_lines_of_the_file() {
     assert_eq!(String::from_utf8(o.stdout).unwrap(), want);
     // a column named by hand; one that is not there is a usage error that lists the columns
     let o = run(&["ion", "read", "mz > 1000", "--rows", &f, "--set", "mz=area"]);
-    assert!(String::from_utf8(o.stdout).unwrap().contains("\"keep\":[1,3]"));
-    let o = run(&["ion", "read", "mz > 1000", "--rows", &f, "--set", "mz=height"]);
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains("\"keep\":[1,3]"));
+    let o = run(&[
+        "ion",
+        "read",
+        "mz > 1000",
+        "--rows",
+        &f,
+        "--set",
+        "mz=height",
+    ]);
     assert_eq!(o.code, 2, "{}", o.stderr);
     std::fs::remove_file(&f).unwrap();
     assert_eq!(run(&["ion", "read", "a", "--rows", &f]).code, 4);

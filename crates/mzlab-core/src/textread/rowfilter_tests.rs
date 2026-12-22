@@ -109,9 +109,11 @@ fn an_unfinished_condition_is_left_out_and_named() {
 
 #[test]
 fn words_that_look_like_conditions_stay_words() {
-    let body = r#"{"text":"1,2-dichloro","rows":["1,2-Dichlorobenzene","2,1"],"cols":{"mz":[145.9,2]}}"#;
+    let body =
+        r#"{"text":"1,2-dichloro","rows":["1,2-Dichlorobenzene","2,1"],"cols":{"mz":[145.9,2]}}"#;
     assert!(route_counted(body).unwrap().0.contains("\"keep\":[0]"));
-    let body = r#"{"text":"mzxml rtx","rows":["file.mzXML rtx","mz"],"cols":{"mz":[1,2],"rt":[1,2]}}"#;
+    let body =
+        r#"{"text":"mzxml rtx","rows":["file.mzXML rtx","mz"],"cols":{"mz":[1,2],"rt":[1,2]}}"#;
     assert!(route_counted(body).unwrap().0.contains("\"keep\":[0]"));
     // a list without numeric columns: every term is a word
     let body = r#"{"text":"300-310 mz","rows":["mz 300-310","300"]}"#;
