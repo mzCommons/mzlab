@@ -16,7 +16,7 @@ import { createNativo } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
 import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
-import { rawSink } from "./rust-opfs.js"; import { readAhead } from "./rust-read-ahead.js";
+import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
 import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
@@ -75,8 +75,8 @@ const rdStat = { ms: 0, n: 0, bytes: 0, hand: 0 };
 rdStat.ops = [];
 const opDone = (/** @type {any} */ m) => { const o = rdStat.ops; if (m.__t0 === undefined) return rdStat; if (o.length >= 300) o.shift(); o.push([m.op, m.path || m.name || "", Math.round(performance.now() - m.__t0), Math.round(rdStat.ms - m.__ms), rdStat.n - m.__n]); return rdStat; };
 const frSync = new FileReaderSync();   // one reader for every file: it holds no state between reads
-function readerFor(blob, held) {
-  const fr = frSync;
+function readerFor(blob, held) { const read = plainReader(blob, held); return held && blob.size > 0 ? readIndex(read, blob.size) : read; }      // an index: its columns are read ahead (rust-read-ahead.js)
+function plainReader(blob, held) { const fr = frSync;
   let buf = held ? new Uint8Array(0) : null;   // grown to the block the WASM asks for (BLOCK in mzlab-wasm)
   return (offset, length) => {
     const t = performance.now();
@@ -496,5 +496,5 @@ async function handle(ev) {
     // a JSON string {"error_key", "params"} is an error of the engine itself (the file is not readable, memory budget); anything else
     const fatal = !(typeof e === "string" && e.startsWith("{"));
     postMessage({ id, op: m.op, error: text, fatal, mem: wasmMem ? wasmMem.buffer.byteLength : 0, panic: fatal ? (globalThis.__mzlabPanic || null) : null });      // the panic message (set by the engine before the abort) and the memory it had: the supervisor tells a lack of memory from another fault
-  }
+  } finally { closeWindows(); }
 }
