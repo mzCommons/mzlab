@@ -120,6 +120,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let Some(root) = root else {
         return usage("mcp needs --root FOLDER (or --list-tools)".into());
     };
+    let given = root.clone();
     let root = match std::fs::create_dir_all(&root).and_then(|_| std::fs::canonicalize(&root)) {
         Ok(r) => r,
         Err(e) => {
@@ -129,6 +130,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             return Outcome::fail_error(&e);
         }
     };
+    // a relative name in any value, also one no usage line calls a path, is read from the root
+    if let Err(e) = std::env::set_current_dir(&given) {
+        let e = Error::new("err.cli.out")
+            .with("path", &given)
+            .with("detail", e);
+        return Outcome::fail_error(&e);
+    }
     let mut server = Server {
         log: log::McpLog::new(&root),
         root,

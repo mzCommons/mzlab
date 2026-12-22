@@ -73,7 +73,7 @@ pub type Formula = Vec<(String, u64)>;
 
 pub(crate) fn add(f: &mut Formula, el: &str, n: u64) {
     match f.iter_mut().find(|(e, _)| e == el) {
-        Some(x) => x.1 += n,
+        Some(x) => x.1 = x.1.saturating_add(n),
         None => f.push((el.to_string(), n)),
     }
 }
@@ -200,7 +200,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 return Err(Error::new("err.formula.parens").with("formula", &s));
             }
             for (el, n) in stack.pop().unwrap() {
-                add(stack.last_mut().unwrap(), &el, n * k);
+                add(stack.last_mut().unwrap(), &el, n.saturating_mul(k));
             }
         } else {
             return Err(unreadable());

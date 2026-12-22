@@ -178,12 +178,46 @@ pub(crate) fn bad(what: &str) -> Error {
     Error::new("err.cli.usage").with("message", what)
 }
 
-/// A value that is no path: only a lone `-` is refused (it would read the stream the client talks on).
-fn plain(s: &str) -> Result<String, Error> {
+/// Whether a value that no usage line calls a path still names a place out of `root`. A command may read a name, a SMILES or a list as a file
+/// when a file of that name is there, so each part of the value (`NAME=PART`, `PART,PART`, `@PART`) is looked up as the command would.
+fn leads_out(root: &Path, s: &str) -> bool {
+    std::iter::once(s).chain(s.split(['=', ','])).any(|part| {
+        let part = part.trim();
+        let part = part.strip_prefix('@').unwrap_or(part);
+        let p = Path::new(part);
+        if part.is_empty() {
+            return false;
+        }
+        // a network share would be contacted by the lookup itself
+        if part.starts_with("//") || part.starts_with("\\\\") {
+            return true;
+        }
+        if part.split(['/', '\\']).any(|c| c == "..") {
+            return true;
+        }
+        // a file to be made counts by its folder; the root of the disk is no folder to protect (`/C=C/Cl` is a SMILES)
+        let there = p.exists()
+            || p.has_root()
+                && p.parent()
+                    .is_some_and(|d| d.parent().is_some() && d.exists());
+        there
+            && inside(
+                root,
+                &p.canonicalize().unwrap_or(p.into()).to_string_lossy(),
+            )
+            .is_err()
+    })
+}
+
+/// A value that is no path: a lone `-` is refused (it would read the stream the client talks on), and so is a place out of the root.
+fn plain(root: &Path, s: &str) -> Result<String, Error> {
     if s == "-" {
         return Err(bad(
             "a lone - (standard input) is not available through MCP",
         ));
+    }
+    if leads_out(root, s) {
+        return Err(Error::new("err.mcp.path.outside").with("path", s));
     }
     Ok(s.to_string())
 }
@@ -256,7 +290,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
         let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
         // the arguments of `commands` and `schema` are command and schema names
         v.push(if k == "value" || matches!(e.name, "commands" | "schema") {
-            plain(&s)?
+            plain(root, &s)?
         } else {
             inside(root, &s)?
         });
@@ -288,7 +322,11 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
                         }
                     };
                     v.push(flag.clone());
-                    let value = if path { inside(root, &s)? } else { plain(&s)? };
+                    let value = if path {
+                        inside(root, &s)?
+                    } else {
+                        plain(root, &s)?
+                    };
                     if path && flag == "--names" {
                         names_list(&value)?;
                     }
@@ -305,6 +343,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
 
 /// Runs the command line `argv` and turns its outcome into a reply at the server's sharing level.
 pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
+    let _fence = crate::fence::enter(&server.root);
     let o = crate::execute(argv);
     let body = if o.stdout.is_empty() {
         o.stderr.trim_end().as_bytes().to_vec()
