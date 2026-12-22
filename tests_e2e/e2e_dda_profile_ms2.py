@@ -20,7 +20,9 @@ r = Run(port=8983, wd="/tmp/wdddaprof")
 try:
     with sync_playwright() as p:
         pg = r.page(p); load(pg, [f], 4000, 2)
-        wait_for_js(pg, f"(()=>{{const p={PANEL};return p&&p._a&&p._a.data&&p._scan}})()", 60000); ready(pg)
+        # no MS2 starts from the survey scan shown at first: one is opened, as a click on its flag does
+        pg.evaluate("(async()=>{const s=E.panels.find(p=>p.duo!=null),D=await DDA.get(s.k);await DDA.selectMs2(E.panels.find(p=>p.id===s.duo),D.sid[20])})()")
+        wait_for_js(pg, f"(()=>{{const p={PANEL};return !!(p&&p._a&&p._a.data&&p._scan)}})()", 60000); ready(pg)
         got = pg.evaluate(f"(()=>{{const p={PANEL},d=p._a.data[0].d;return {{no:p._scan.no,mode:d.mode,n:d.mz.length,line:(d.pmz||[]).length,q:LIB.queryOf(p).peaks.length}}}})()"); print(got)
         def panel():
             # 12 peaks at most a scan (4 fragments and 8 of noise, more with a co-isolated ion), nine points each
