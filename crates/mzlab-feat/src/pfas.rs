@@ -132,18 +132,27 @@ pub fn atoms(formula: &str, el: &str) -> u32 {
     0
 }
 
-/// The candidate formula of an ion among the results of the composition search: the smallest |ppm| among those with at least `min_f` fluorines and one carbon
-/// (the first on a tie). `results` are (formula, ppm); the answer has the number of candidates that passed.
-pub fn pick_formula(results: &[(String, f64)], min_f: u32) -> Option<(String, f64, usize)> {
-    let ok: Vec<&(String, f64)> = results
-        .iter()
-        .filter(|r| atoms(&r.0, "F") >= min_f && atoms(&r.0, "C") > 0)
-        .collect();
-    let best = ok.iter().fold(None::<&&(String, f64)>, |b, r| match b {
-        Some(x) if x.1.abs() <= r.1.abs() => b,
-        _ => Some(r),
-    })?;
-    Some((best.0.clone(), best.1, ok.len()))
+/// A formula of the composition search: its text, its error in ppm and its rings plus double bonds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Candidate {
+    pub formula: String,
+    pub ppm: f64,
+    pub rdb: f64,
+}
+
+/// The candidate formula of an ion among the results of the composition search, for those with at least `min_f` fluorines and one carbon: the smallest
+/// `(3 ppm / tol_ppm)^2 + rdb` (the first on a tie), with the number that passed. Inside the tolerance the error alone cannot choose: eight H and F against
+/// five C and one O move the mass by less than 2 ppm. A perfluoroalkyl chain is saturated, so each ring or double bond costs as much as the error of one sigma.
+pub fn pick_formula(results: &[Candidate], min_f: u32, tol_ppm: f64) -> Option<(Candidate, usize)> {
+    let sigma = if tol_ppm > 0.0 { tol_ppm / 3.0 } else { 1.0 };
+    let cost = |r: &Candidate| (r.ppm / sigma).powi(2) + r.rdb;
+    let ok = || {
+        results
+            .iter()
+            .filter(|r| atoms(&r.formula, "F") >= min_f && atoms(&r.formula, "C") > 0)
+    };
+    let best = ok().reduce(|b, r| if cost(b) <= cost(r) { b } else { r })?;
+    Some((best.clone(), ok().count()))
 }
 
 /// Mass per carbon, mass defect (m/z minus its nearest integer) and mass defect per carbon of an ion with `c` carbons; None without carbons.

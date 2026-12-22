@@ -99,6 +99,12 @@ function showScan() {
   }
   host.style.minHeight = bottom + 16 + "px";
 }
+function childKey(/** @type {KeyboardEvent} */ e) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  if (childBox?.querySelector("canvas") !== e.currentTarget) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!e.repeat) stepChild(e.key === "ArrowRight" ? 1 : -1);
+}
 function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null} */ box,
   /** @type {ReturnType<typeof parse>} */ d, /** @type {string} */ id, /** @type {number} */ top, /** @type {number} */ hs) {
   if (!box) {
@@ -112,11 +118,7 @@ function showRow(/** @type {HTMLElement} */ host, /** @type {HTMLElement | null}
       cv.tabIndex = 0;
       cv.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
       cv.title = "← MS² →";
-      cv.addEventListener("keydown", e => {
-        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-        e.preventDefault(); e.stopPropagation();
-        if (!e.repeat && childBox?.querySelector("canvas") === cv) stepChild(e.key === "ArrowRight" ? 1 : -1);
-      });
+      cv.addEventListener("keydown", childKey);
     }
   }
   if (!box.isConnected) host.appendChild(box);
@@ -335,6 +337,11 @@ const earlyCanvases = new WeakMap();
 function releaseCanvas(box) {
   const cv = box?.querySelector("canvas");
   if (!cv) return;
+  if (box === childBox) {
+    cv.removeEventListener("keydown", childKey);
+    cv.removeAttribute("aria-keyshortcuts");
+    cv.removeAttribute("title");
+  }
   cv.removeAttribute("tabindex");
   cv.removeAttribute("style");
   // The early data button and description belong to the outgoing section.
