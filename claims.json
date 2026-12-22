@@ -144,22 +144,6 @@
     ],
     "seen": 1797906690
   },
-  "LIB-FIRST-USE-FIXES": {
-    "branch": "claude/lib-first-use-6548",
-    "checkout": "cd6ab75cfa674f049c260075a9ebe225",
-    "created": 1797908884,
-    "expires": 1797937684,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/ident-specchio.js",
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_ident_header.py",
-      "tests_e2e/e2e_libreria_scarica.py"
-    ],
-    "seen": 1797908884
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
