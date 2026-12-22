@@ -258,30 +258,6 @@
     ],
     "seen": 1797980781
   },
-  "NIGHT-1957-REDS": {
-    "branch": "claude/night-1957-reds",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797980627,
-    "expires": 1797995027,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-fix.js",
-      "flow/lazy/flow-live.js",
-      "flow/lazy/flow-meta-grid.js",
-      "flow/lazy/flow-raw-files.js",
-      "flow/lazy/flow-samples.js",
-      "flow/lazy/flow-web-msn.js",
-      "flow/lazy/flow-web-run.js",
-      "mzlab/web/rapporto-corpo.js",
-      "tests_e2e/e2e_asse.py",
-      "tests_e2e/e2e_frammenti.py",
-      "tests_e2e/e2e_parziali.py",
-      "tests_e2e/e2e_tabella_picchi.py",
-      "tests_e2e/e2e_tour_hr.py"
-    ],
-    "seen": 1797980627
-  },
   "OPEN-MZML-MS2": {
     "branch": "claude/open-mzml-ms2-1797971582114",
     "checkout": "896af0f7537544e5a31beea189f6cf2a",
