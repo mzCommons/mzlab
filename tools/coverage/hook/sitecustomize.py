@@ -13,7 +13,7 @@ def _install():
     import subprocess
     from pathlib import Path
 
-    from playwright.sync_api import Browser, BrowserContext, BrowserType, Page
+    from playwright.sync_api import Browser, BrowserContext, BrowserType, Page, PlaywrightContextManager
 
     name, collect, running = Path(_SCRIPT).stem, Path(__file__).resolve().parents[1] / "collect.mjs", []
 
@@ -54,6 +54,7 @@ def _install():
     BrowserType.launch, BrowserType.launch_persistent_context = starter(BrowserType.launch), starter(BrowserType.launch_persistent_context)
     for c in (Page, BrowserContext, Browser):
         c.close = flushed(c.close)
+    PlaywrightContextManager.__exit__ = flushed(PlaywrightContextManager.__exit__)      # a test may leave without closing its browser
     import atexit
     atexit.register(flush)
 
