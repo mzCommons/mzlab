@@ -66,23 +66,19 @@ def check_links(state: dict, log: Path) -> list[str]:
     return fails
 
 
-def window_file(app: Path, home: Path) -> Path | None:
-    """`window.json` of the first start: in the throwaway HOME on macOS; on Windows in `data/` beside a portable program
-    (src/portable.rs), else in the app's folder of the runner."""
-    if sys.platform == "darwin":
-        return next(iter(home.rglob("window.json")), None)
+def data_folder(app: Path, home: Path) -> Path:
+    """Where the app keeps its settings: `data/` beside a portable program (src/portable.rs), else the app's folder: in the throwaway HOME, on Windows of the runner."""
     if (app.parent / "portable").is_file():
-        f = app.parent / "data" / "window.json"
-    else:
-        ident = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text(encoding="utf-8"))["identifier"]
-        f = Path(os.environ["APPDATA"]) / ident / "window.json"
-    return f if f.exists() else None
+        return app.parent / "data"
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"]) / IDENT
+    return home / ("Library/Application Support" if sys.platform == "darwin" else "data") / IDENT
 
 
 def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
     """A second start with a smaller normal window written in `window.json`: the page has that size."""
-    f = window_file(app, home)
-    if not f:
+    f = data_folder(app, home) / "window.json"
+    if not f.exists():
         return ["the first start wrote no window.json"]
     saved = json.loads(f.read_text(encoding="utf-8"))
     print(f"window.json after the first start: {json.dumps(saved)}", file=sys.stderr)
@@ -179,8 +175,7 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             return [] if site else ["the report carries no links check"]
         fails = check_links(state, tmp / "open.log")
         if not site:          # that gate runs the published binary, which may be older than the note
-            base = Path(os.environ["APPDATA"]) if sys.platform == "win32" else home / ("Library/Application Support" if sys.platform == "darwin" else "data")
-            fails += check_recent(base / IDENT, lrs)
+            fails += check_recent(data_folder(app, home), lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
             fails += check_window(app, lrs[0], env, home, report, timeout)
         return fails
