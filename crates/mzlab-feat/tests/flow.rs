@@ -45,7 +45,7 @@ fn paper_block_a_mzmine() {
         "imp|files|err.flow.port.missing|port=files",
         "md1||err.flow.step.unknown|step=spectra.centroid",
         "md2||err.flow.step.unknown|step=spectra.centroid",
-        "eic||err.flow.param.unknown|param=mz_tol",
+        "eic||err.flow.param.type|param=mz_tol",
         "res||err.flow.step.unknown|step=features.resolve",
         "iso||err.flow.step.unknown|step=features.isotopes",
         "aln||err.flow.param.unknown|param=mz_tol",
@@ -62,7 +62,7 @@ fn paper_block_b_openms() {
     // the files of the sketch are not declared in `inputs`; features.align has no `rtmap` port
     let want = [
         "ffm||err.flow.param.unknown|param=noise_floor",
-        "ffm||err.flow.param.unknown|param=mz_tol",
+        "ffm||err.flow.param.type|param=mz_tol",
         "ffm||err.flow.param.unknown|param=min_trace_s",
         "ffm||err.flow.param.unknown|param=snr_min",
         "ffm||err.flow.param.unknown|param=fwhm_s",

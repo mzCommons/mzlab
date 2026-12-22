@@ -148,6 +148,16 @@ try:
             pg2.evaluate("o => { window.__open = o; }", {"files": files, "ask": False})
             pg2.evaluate("DESKDEF.take()"); pg2.wait_for_function("window.__calls.includes('take_opened')")
         step("«Open with»: the files appear in the side list, the drop area stays usable and a second file is queued", opened_files_reach_the_side_list)
+        def after_load():
+            # the app's own webview can fire «load» before the loader has put this script in: the files of a double click must not stay in the queue
+            pg3 = ctx.new_page(); pg3.on("pageerror", lambda e: r.errs.append(("pageerror", str(e)))); pg3.add_init_script(FAKE)
+            pg3.goto(f"http://127.0.0.1:{r.port}/"); pg3.wait_for_function("window.DESKDEF && typeof window.upload === 'function' && document.readyState === 'complete' && window.__calls.includes('take_opened')", timeout=20000)
+            pg3.evaluate("""f => { window.upload = (files, into) => { window.__ups.push([files.map(x => x.fake), into]); }; window.__open = { files: f, ask: false };
+                const s = document.createElement('script'); s.src = 'static/predefinito.js?late'; document.body.appendChild(s); }""", F("late.mzML"))
+            pg3.wait_for_function("window.__ups.length === 1", timeout=10000)
+            assert pg3.evaluate("window.__ups") == [[["late.mzML"], "data"]]
+            pg3.close()
+        step("a script that runs after the load event still takes the files of the queue", after_load)
         def lang_en():
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_function("window.DESKDEF", timeout=20000)
             pg.evaluate("DESKDEF.ask()"); pg.wait_for_selector("#predefdlg[open]")

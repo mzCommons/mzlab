@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use mzlab_core::routes::Query;
 
+use crate::plain::peaks_in;
 use crate::Outcome;
 
 /// The names `--set` takes: the query keys of the route.
@@ -20,7 +21,8 @@ pub const HELP: &str = "mzlab-cli ion formula: the elemental compositions that f
 usage: mzlab-cli ion formula MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VALUE...] [--json] [--out PATH]
 
   MZ             the exact m/z of the ion
-  --spectrum F   the RAW spectrum around the ion, one `mz intensity` pair per line (- = standard input); the engine centroids and cuts it, reads
+  --spectrum F   the RAW spectrum around the ion, one `mz intensity` pair per line or the spectrum/1 JSON of `mzlab-cli spectrum
+                 get` (- = standard input); the engine centroids and cuts it, reads
                  the isotope peaks (-0.5 to +6.5 m/z) for the isotope score and measures M+1/M and M+2/M
   --ms2 FILE     the MS2 spectrum of the ion, same format: the fragment constraint (the S/N cut applies to it too)
   --set NAME=V   ion (default [M+H]+), z, tol (5), unit (ppm|mda), max (10), n (none|even|odd), rdb (-1,100), elements (C:0-60,...), rules (HC,NC,...),
@@ -34,13 +36,20 @@ The answer is {mz, charge, tol, unit, ion, n_candidates, results: [...], prep}: 
 multiplied by, minfit, otol, n_raw, n_centroid, n_kept, n_obs, m1, m2, iso_check, n_ms2, n_ms2_kept, ms2_noise); it appears only
 when a spectrum or a preparation setting is given; with minfit above 0 the answer also has n_dropped_minfit. Exit codes: 2 a bad option, number or request; 4 a spectrum file that cannot be read; 6 --out.";
 
+/// The text the route reads: a spectrum document becomes its `mz intensity` lines, plain text goes as it is. A text with no peak in it is
+/// refused: the route would answer as if no spectrum had been given.
 fn read(path: &str) -> Result<String, Outcome> {
-    let r = if path == "-" {
-        std::io::read_to_string(crate::argv::stdin())
-    } else {
-        std::fs::read_to_string(path)
-    };
-    r.map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, e)))
+    let t = peaks_in::text(path)?;
+    if let Some(p) = peaks_in::of_json(&t) {
+        return Ok(p?.iter().map(|(m, y)| format!("{m} {y}\n")).collect());
+    }
+    if t.trim().is_empty()
+        || t.lines()
+            .any(|l| peaks_in::peaks(l).is_ok_and(|p| !p.is_empty()))
+    {
+        return Ok(t);
+    }
+    peaks_in::peaks(&t).map(|_| t)
 }
 
 /// The options as (query pairs, m/z text, `--out`); `Err` is the outcome to return at once.
