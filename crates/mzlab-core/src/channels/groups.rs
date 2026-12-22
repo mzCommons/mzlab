@@ -143,13 +143,21 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
     if let Some(v) = cv {
         label += &format!(" CV {v}");
     }
+    // the MS1 functions of a Waters file: one channel each, named like the voltages
+    let function = crate::scanname::ms1_function(s);
+    if let Some(n) = function {
+        label += &format!(" function {n}");
+    }
     let group = format!(
         "ms|{}|{masse}|{act}|{}|{}|{}",
         s.level,
         ce_int.map(|c| c.to_string()).unwrap_or_default(),
         sigla.unwrap_or(""),
         pol_label(s.polarity)
-    ) + &cv.map(|v| format!("|cv{v}")).unwrap_or_default();
+    ) + &cv.map(|v| format!("|cv{v}")).unwrap_or_default()
+        + &function
+            .map(|n| format!("|function {n}"))
+            .unwrap_or_default();
     Group {
         id,
         level: s.level,

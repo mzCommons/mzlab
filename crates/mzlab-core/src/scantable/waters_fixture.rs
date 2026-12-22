@@ -53,7 +53,7 @@ impl Waters {
             .collect();
         let y: Vec<f64> = (0..mz.len())
             .map(|i| {
-                let top = if function == 2 && !self.reference {
+                let top = if function > 1 && !self.reference {
                     7 * scan % 60
                 } else {
                     40
@@ -61,7 +61,7 @@ impl Waters {
                 1000.0 + (i * 37 % 500) as f64 + if i == 3 * top { 9000.0 } else { 0.0 }
             })
             .collect();
-        let (level, extra) = if function == 1 {
+        let (level, extra) = if function != 2 {
             (1, String::new())
         } else {
             let energy = self.energy.map_or(String::new(), |e| format!("<cvParam cvRef=\"MS\" accession=\"MS:1000045\" name=\"collision energy\" value=\"{e}\"/>"));
@@ -71,13 +71,24 @@ impl Waters {
             array(&mz, "MS:1000514", "m/z array"), array(&y, "MS:1000515", "intensity array"), n = mz.len())
     }
 
+    /// Six functions as msconvert writes them: function 2 as MS2, the others as MS1. Functions 1 to 5 take turns; function 6 runs once every `every` turns.
+    pub fn six_functions(&self) -> Vec<u8> {
+        let mut spectra: Vec<String> = Vec::new();
+        for i in 0..self.surveys {
+            for f in 1..=5u8 {
+                let minutes = 0.01 * i as f64 + 0.001 * f64::from(f);
+                spectra.push(self.spectrum(spectra.len(), f, i + 1, minutes));
+            }
+            if i % self.every == 0 {
+                let (index, minutes) = (spectra.len(), 0.01 * i as f64 + 0.008);
+                spectra.push(self.spectrum(index, 6, i / self.every + 1, minutes));
+            }
+        }
+        self.file(&spectra)
+    }
+
     /// The file: all the scans of function 1, then the ones of function 2, as msconvert orders them by function.
     pub fn mzml(&self) -> Vec<u8> {
-        let analyzer = if self.declared {
-            "<componentList count=\"1\"><analyzer order=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000084\" name=\"time-of-flight\" value=\"\"/></analyzer></componentList>"
-        } else {
-            ""
-        };
         let mut spectra: Vec<String> = (0..self.surveys)
             .map(|i| self.spectrum(i, 1, i + 1, 0.01 * i as f64))
             .collect();
@@ -87,6 +98,15 @@ impl Waters {
                 spectra.push(self.spectrum(index, 2, k + 1, 0.01 * i as f64 + 0.005));
             }
         }
+        self.file(&spectra)
+    }
+
+    fn file(&self, spectra: &[String]) -> Vec<u8> {
+        let analyzer = if self.declared {
+            "<componentList count=\"1\"><analyzer order=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000084\" name=\"time-of-flight\" value=\"\"/></analyzer></componentList>"
+        } else {
+            ""
+        };
         format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\"><cvParam cvRef=\"MS\" accession=\"MS:1000126\" name=\"Waters instrument model\" value=\"\"/>{analyzer}</instrumentConfiguration></instrumentConfigurationList><run id=\"r\" defaultInstrumentConfigurationRef=\"IC1\"><spectrumList count=\"{}\">\n{}</spectrumList></run></mzML>\n", spectra.len(), spectra.concat()).into_bytes()
     }
 }

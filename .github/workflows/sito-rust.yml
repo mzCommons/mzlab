@@ -437,21 +437,21 @@ jobs:
           path: |
             ~/.cargo/bin/wasm-bindgen
           key: ${{ steps.cache3.outputs.cache-primary-key }}
-  # Short summary of the three .wasm builds and their size gate (5% tolerance): it needs no e2e, so it ends minutes before `sito` and is stable enough to be a
-  # REQUIRED check of main (ruleset step in docs/agenti/ci-selection.md). Without it, auto-merge waits only for the checks of test.yml and rust.yml and a PR with a module over its cap is merged (#5156).
+  # Summary of the three .wasm builds, their size gate (5% tolerance) and `sito-e2e`: a REQUIRED check of main (docs/agenti/ci-selection.md). Without it, auto-merge waits only
+  # for the checks of test.yml and rust.yml and merges a PR with a module over its cap (#5156) or with a red site e2e (22 Dec 2026).
   sito-wasm:
     if: always()
-    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b]
+    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b, sito-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The three .wasm builds passed their caps (or were skipped because no path of the filter changed)
+      - name: The three .wasm builds passed their caps and the site e2e are green (or were skipped because no path of the filter changed)
         run: |
-          echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}"
+          echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}, sito-e2e: ${{ needs.sito-e2e.result }}"
           test "${{ needs.sito-changes.result }}" = success
-          # the filter must have said so: an empty output (the tool failed) is no reason to accept three skipped builds
+          # the filter must have said so: an empty output (the tool failed) is no reason to accept skipped jobs
           case "${{ needs.sito-changes.outputs.run }}" in true) want=success ;; false) want=skipped ;; *) echo "sito-changes gave no run decision"; exit 1 ;; esac
-          for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}"; do test "$r" = "$want"; done
+          for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}" "${{ needs.sito-e2e.result }}"; do test "$r" = "$want"; done
 
   sito:
     if: always()

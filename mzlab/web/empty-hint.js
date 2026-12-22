@@ -84,12 +84,13 @@ export function sync(p, spec) {
   const q = (/** @type {string} */ sel) => /** @type {any} */ (root.querySelector(sel));
   const go = /** @type {HTMLElement} */ (q(".eh-go"));
   go.addEventListener("click", () => { const t = target(p), a = /** @type {State} */ (p._eh).spec.act; if (a) a(t); else if (t) /** @type {HTMLElement} */ (t).click(); });
-  p._ac?.signal.addEventListener("abort", () => clear(p), { once: true });      // the panel closed: nothing of the page may keep it
   p.el.appendChild(root);
   const redo = () => { if (s) { FRAME.cancel(s.raf); s.raf = FRAME.next(() => layout(p)); } };
   const mo = new MutationObserver(redo);
   s = p._eh = { spec, root, box: q(".eh-box"), go, tx: q(".eh-tx"), ln: q(".eh-ln"), hd: q(".eh-hd"), fx: null, stops: [], mo, raf: 0 };
   s.stops = [p.el, p.cv, go, ...[".hd", ".ttl", ".ctl"].map(q => p.el.querySelector(q))].map(e => FRAME.ro(e, redo));
+  const sig = p._ac?.signal, off = () => clear(p);      // the panel closed: nothing of the page may keep it. Taken off with the hint: a panel shows and hides hundreds of them while the user walks the scans
+  if (sig) { sig.addEventListener("abort", off, { once: true }); s.stops.push(() => sig.removeEventListener("abort", off)); }
   if (spec.out) {      // a control outside the panel moves with the page (scroll, side bar opened or resized, list re-rendered), not with the panel
     s.stops.push(FRAME.ro(outEl(spec), redo));
     for (const ev of ["resize", "scroll"]) { window.addEventListener(ev, redo, { capture: true, passive: true }); s.stops.push(() => window.removeEventListener(ev, redo, { capture: true })); }

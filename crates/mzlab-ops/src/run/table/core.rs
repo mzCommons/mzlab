@@ -401,7 +401,7 @@ pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
     let (opts, blanks) = ms2_options(spec, kind, &s);
     let (sp, info) = ms2spec::spectra_with(&c, &mut { open }, &opts, &blanks)?;
-    let mut first = !info.bg.is_empty();
+    let mut first = !info.bg.is_empty() || info.coisolated > 0;
     let mut put = |p: &str| {
         if first {
             first = false;
@@ -434,13 +434,25 @@ pub(super) fn ms2_options(spec: &str, kind: &str, samples: &[Sample]) -> (ms2spe
     (opts, blanks)
 }
 
-/// A `#` line after the header of the file that says what the background step did; nothing when it was off.
+/// The `#` lines after the header of the file: the rows left out because their scans isolated a neighbour, and what the background step did.
 fn ms2_note(text: String, info: &ms2spec::SpecInfo) -> String {
-    if info.bg.is_empty() {
+    let mut note = String::new();
+    if info.coisolated > 0 {
+        note = format!(
+            "# MS2 of a co-isolated ion, not written: {} rows\n",
+            info.coisolated
+        );
+    }
+    if !info.bg.is_empty() {
+        let lost: u32 = info.lost.iter().sum();
+        note.push_str(&format!(
+            "# MS2 background: {}, {} peaks removed\n",
+            info.bg, lost
+        ));
+    }
+    if note.is_empty() {
         return text;
     }
-    let lost: u32 = info.lost.iter().sum();
-    let note = format!("# MS2 background: {}, {} peaks removed\n", info.bg, lost);
     let at = text
         .split_inclusive('\n')
         .take_while(|l| l.starts_with('#'))
