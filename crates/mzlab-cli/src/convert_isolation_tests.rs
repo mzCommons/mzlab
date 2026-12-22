@@ -168,3 +168,18 @@ fn manual_table_lists_a_sample_at_position_zero_of_the_table() {
     assert_eq!(files.matches("{\"name\":").count(), 2, "{files}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_conversion_that_wrote_nothing_says_the_sentence_and_not_the_key() {
+    let d = std::env::temp_dir().join(format!("mzlab_convert_text_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join("photo.jpg");
+    std::fs::write(&f, b"not a run").unwrap();
+    let o = convert(&[p(&f), "--out", p(&d.join("out"))]);
+    assert_eq!(o.code, 1, "{}", o.stderr);
+    let said = |t: &str| o.stderr.contains(t);
+    assert!(said("photo.jpg: File type not accepted"), "{}", o.stderr);
+    assert!(!said("name=photo.jpg"), "{}", o.stderr);
+    assert!(!said("the other files are written"), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(d);
+}

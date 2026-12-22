@@ -242,29 +242,11 @@ const OFFER_KEYS: [&str; 12] = [
 ];
 const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml (attach the file, zipped, or paste a download link: it becomes public under CC0; terms in docs/users/send-files.md)";
 
-/// Files of everyday programs: refused like any other, but nobody should be asked to publish them.
-const NOT_MS: [&str; 24] = [
-    "jpg", "jpeg", "png", "gif", "svg", "tif", "tiff", "pdf", "doc", "docx", "xls", "xlsx", "ods",
-    "ppt", "pptx", "txt", "md", "csv", "tsv", "json", "html", "zip", "mp4", "py",
-];
-
-/// Whether the file an error names can be instrument data worth offering: true unless its extension belongs to an everyday program.
-fn may_be_ms_data(e: &mzlab_core::Error) -> bool {
-    let name = e.params.iter().find(|(k, _)| *k == "name");
-    let ext = name.and_then(|(_, n)| n.rsplit_once('.')).map(|(_, x)| x);
-    e.key != "err.file.notAccepted"
-        || !ext.is_some_and(|x| NOT_MS.contains(&x.to_ascii_lowercase().as_str()))
-}
-
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
     /// and its key and parameters for `error/1`.
     pub(crate) fn fail_error(e: &mzlab_core::Error) -> Self {
-        let hint = match default_hint(e.key) {
-            OFFER_HINT if !may_be_ms_data(e) => "",
-            h => h,
-        };
-        Self::fail_plain(e).with_hint(hint)
+        Self::fail_plain(e).with_hint(default_hint(e.key))
     }
 
     fn fail_plain(e: &mzlab_core::Error) -> Self {

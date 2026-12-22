@@ -92,7 +92,7 @@ pub(crate) fn outcome(list: &[Entry], left: &[PathBuf], out: &Path, json: bool) 
     let mut stderr = String::new();
     for i in &items {
         if let Item::Failed { input, cause, .. } = i {
-            stderr += &format!("error: {input}: {}\n", crate::error_text::human(cause));
+            stderr += &format!("error: {input}: {cause}\n");
         }
     }
     let to = out.display();
@@ -139,9 +139,7 @@ fn dry_text(items: &[Item]) -> String {
                 info.reader.unwrap_or("no reader"),
                 info.input_bytes
             ),
-            Item::Failed { input, cause, .. } => {
-                format!("{input} -> fails ({})\n", crate::error_text::human(cause))
-            }
+            Item::Failed { input, cause, .. } => format!("{input} -> fails ({cause})\n"),
             Item::Left { input, reason } => format!("{input} -> left aside ({reason})\n"),
             Item::Done { .. } => String::new(),
         })
