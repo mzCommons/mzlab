@@ -82,15 +82,8 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
 }
 
-/// The bytes of member `i`, counted against what is left of `Limiti::byte`.
-fn read_all(fs: &mut FileSet, i: usize, left: &mut u64, limits: &Limits) -> Result<Vec<u8>> {
-    let m = &mut fs.members[i];
-    limits.fits_in(m.dim, *left)?;
-    *left -= m.dim;
-    let mut b = vec![0u8; m.dim as usize];
-    m.data.read_at(0, &mut b)?;
-    Ok(b)
-}
+#[path = "open_member.rs"]
+mod open_member;
 
 fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>) -> Field {
     Field {
@@ -248,8 +241,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     {
         let Some(i) = find(&fs, n) else { continue };
         // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        match read_all(&mut fs, i, &mut left, limits) {
+        match open_member::read_all(&mut fs, i, &mut left, limits) {
             Ok(b) => small.push((n, b)),
+            Err(e) if open_member::cancelled(&e) => return Err(e),
             Err(_) if ![SCAN, XSD, DATA_MS].contains(&n) => {
                 unread.push(format!("{n}: could not be read"))
             }
