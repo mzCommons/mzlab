@@ -335,6 +335,7 @@ impl Reader for SrmFromScans {
     #[cfg(any(
         not(target_family = "wasm"),
         feature = "sciex",
+        feature = "thermo-cold",
         feature = "waters",
         feature = "aperti",
         feature = "hdf5",

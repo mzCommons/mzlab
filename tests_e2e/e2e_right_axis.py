@@ -53,6 +53,7 @@ try:
         wait_for_js(pg, "_tic.overlay === 'an:Column oven' && _tic._a.press === true")
         assert pg.evaluate("_tic._a.W - _tic._a.X(_tic._a.x1)") > edge                      # room for the axis
         assert "40" in pg.evaluate("(() => { _tic.cur = 3; cursorLine(_tic); return GRADIENTE.cursorText(_tic); })()")
+        assert pg.evaluate("CANALI.unit(E.files[0].analog.find(a => a.id === 'Column oven').unit)") == "°C"          # the symbol, or the axis title is cut
         print("a temperature on the right axis, its value at the cursor OK")
 
         pick(pg, "Drift")

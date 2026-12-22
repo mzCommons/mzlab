@@ -34,9 +34,11 @@ dad-analisi = ["mappa-dad"]
 # the mzML validator (`mzmlvalida`) in a `.wasm`: the `aperti` readers module turns it on (native builds always have it)
 valida = []
 # what only the SCIEX readers module needs beyond `estesi` and the other families must not carry (their .wasm is under a size limit): the `variante` method of the `Lettore` trait and the `cv:` parameters of the mzML writer
-sciex = ["estesi", "wiff-reader", "uv-out"]
+sciex = ["estesi", "wiff-reader", "uv-out", "dad-delay"]
 # the optical matrix in the mzML that a readers module writes (`readers_mzml`): the families that hold UV spectra turn it on
 uv-out = []
+# the UV detector delay of a conversion (`dad_delay.rs`): the modules that write a `.wiff` or a `.raw`
+dad-delay = []
 # the read-only `.wiff` inventory and verify (`wiff/inventory.rs`, `ole/inventory.rs`) of `mzlab-cli file inventory` and of the `wiffwrite` readers module; the engine and the other readers modules leave it off
 wiffwrite = ["estesi"]
 # the indexed mzML (offsets and SHA-1 checksum) in the `.wasm` build too: the readers modules and the engine (mzlab-wasm, «Download .mzML» of `native_to_mzml`) turn it on, to write the same mzML as `mzlab-cli file convert`

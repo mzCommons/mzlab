@@ -122,7 +122,7 @@ function pressEnsure(/** @type {Bag} */ p) {
   }));
 }
 /** The unit of the first pressure curve: "bar" when the file declares a pressure unit, otherwise the unit the file gives. */
-const pressUnit = (/** @type {Bag[]} */ cs) => (cs[0] && cs[0].d.unit) || "";
+const pressUnit = (/** @type {Bag[]} */ cs) => CANALI.unit(cs[0] && cs[0].d.unit);
 const PRESS_W = [1.6, 2.6, 1, 3.4];   // widths of the pump traces of a file (never dashes)
 /** @returns {{ f: FileAperto, d: Bag, n: number, many: boolean }[]} n = index of the trace in its file, many = the file has more than one */
 const pressCurves = (/** @type {Bag} */ p) => filesOf(p).flatMap((/** @type {FileAperto} */ f) => {
