@@ -1,5 +1,6 @@
 //! The points of a spectrum before they were added over the ion mobility (`SpectrumExtra::frame`): what the mzML holds in place of the added points.
 
+use super::SpectrumExtra;
 use crate::mzml::Spectrum;
 
 /// One point per m/z and mobility, sorted by m/z (equal m/z in the order of the mobility ramp). The three arrays have one length.
@@ -9,6 +10,11 @@ pub struct Frame {
     pub intensity: Vec<f32>,
     /// Inverse reduced ion mobility, 1/K0 in V·s/cm².
     pub mobility: Vec<f32>,
+}
+
+/// The frame of `extra` when it is the one of `sp`: what the writer puts in place of its points.
+pub(super) fn of<'a>(sp: &Spectrum, extra: &'a SpectrumExtra) -> Option<&'a Frame> {
+    extra.frame.as_ref().filter(|f| f.belongs(sp))
 }
 
 impl Frame {

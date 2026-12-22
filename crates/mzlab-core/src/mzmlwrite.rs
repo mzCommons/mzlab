@@ -257,6 +257,7 @@ pub struct SpectrumExtra {
     /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
     pub arrays: Vec<crate::mzml::Extra>,
     /// The points of the spectrum before they were added over the ion mobility: written, with their mobility array, in place of its own (`Frame::belongs`).
+    #[cfg(feature = "mobility")]
     pub frame: Option<Frame>,
 }
 
@@ -428,7 +429,9 @@ mod index;
 mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
+#[cfg(feature = "mobility")]
 mod frame;
+#[cfg(feature = "mobility")]
 pub use frame::Frame;
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};

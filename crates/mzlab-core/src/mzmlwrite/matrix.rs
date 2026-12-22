@@ -6,7 +6,9 @@ use base64::Engine;
 
 use super::encoding::{Data, Encoding};
 use super::text::esc;
-use super::{spectrum_head_into, Frame, SpectrumExtra};
+#[cfg(feature = "mobility")]
+use super::Frame;
+use super::{spectrum_head_into, SpectrumExtra};
 use crate::error::Result;
 use crate::mzml::Spectrum;
 use crate::numpress::{self, Np};
@@ -20,9 +22,9 @@ impl Encoding {
         extra: &SpectrumExtra,
         s: &mut String,
     ) -> Result<()> {
-        let frame = extra.frame.as_ref().filter(|f| f.belongs(sp));
         spectrum_head_into(s, index, sp, extra);
-        if let Some(f) = frame {
+        #[cfg(feature = "mobility")]
+        if let Some(f) = super::frame::of(sp, extra) {
             return self.frame(s, f);
         }
         // an extra array of another length than the peaks does not belong to them
@@ -48,6 +50,7 @@ impl Encoding {
         res
     }
 
+    #[cfg(feature = "mobility")]
     /// The arrays of a frame: its m/z and intensities, then the mobility of each point.
     fn frame(&mut self, s: &mut String, f: &Frame) -> Result<()> {
         *s += "<binaryDataArrayList count=\"3\">\n";
@@ -187,6 +190,7 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "nm" => ("UO:0000018", "nanometer"),
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
+        #[cfg(feature = "mobility")]
         "k0" => ("MS:1002814", "volt-second per square centimeter"),
         _ => ("MS:1000131", "number of detector counts"),
     }
@@ -199,6 +203,7 @@ fn kind_term(kind: &str) -> (&'static str, &'static str) {
         "mz" => ("MS:1000514", "m/z array"),
         "wavelength" => ("MS:1000617", "wavelength array"),
         "pressure" => ("MS:1000821", "pressure array"),
+        #[cfg(feature = "mobility")]
         "mobility" => ("MS:1003008", "raw inverse reduced ion mobility array"),
         _ => ("MS:1000515", "intensity array"),
     }

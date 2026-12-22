@@ -40,11 +40,14 @@ pub(super) fn totals(sp: &Spectrum, extra: &SpectrumExtra) -> (f64, Option<(f64,
 }
 
 /// How many points the spectrum is written with: those of its frame (`SpectrumExtra::frame`) when it has one.
+#[cfg(feature = "mobility")]
 pub(super) fn points(sp: &Spectrum, extra: &SpectrumExtra) -> usize {
-    match &extra.frame {
-        Some(f) if f.belongs(sp) => f.mz.len(),
-        _ => sp.mz.len(),
-    }
+    super::frame::of(sp, extra).map_or(sp.mz.len(), |f| f.mz.len())
+}
+
+#[cfg(not(feature = "mobility"))]
+pub(super) fn points(sp: &Spectrum, _: &SpectrumExtra) -> usize {
+    sp.mz.len()
 }
 
 /// Room for the header of `sp`: the fixed elements, the filter and about 130 bytes for each parameter the reader gave.

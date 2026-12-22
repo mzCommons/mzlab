@@ -178,6 +178,15 @@ fn all<T: Copy>(v: &[T], ok: impl Fn(T) -> bool) -> bool {
     v.iter().fold(true, |a, &x| a & ok(x))
 }
 
+/// The values of `v` whose flag in `keep` is set.
+pub(super) fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
+    v.iter()
+        .zip(keep)
+        .filter(|(_, k)| **k)
+        .map(|(x, _)| *x)
+        .collect()
+}
+
 /// The extra arrays of spectrum `index` as items: the key is `accession<TAB>name`.
 fn named_extras(index: usize, extra: Vec<(String, Vec<f64>)>) -> Vec<Extra> {
     extra
@@ -247,13 +256,6 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
                     && extra.iter().all(|(_, v)| fin(v, i))
             })
             .collect();
-        fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
-            v.iter()
-                .zip(keep)
-                .filter(|(_, k)| **k)
-                .map(|(x, _)| *x)
-                .collect()
-        }
         (
             pick(&mz, &keep),
             pick(&it, &keep),
@@ -268,7 +270,15 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     let damaged = !sani || rt_bad || s.odd;
     // one m/z seen at several mobilities is one peak of the spectrum, as in the readers of the makers' files
     let mut points = (mz, it, wide, extra);
+    #[cfg_attr(feature = "mobility", allow(unused_mut))]
+    let mut mob = mob;
     let apart = mob.as_ref().and_then(|_| added(&mut points));
+    // a build that does not keep the points has no mobility per peak either
+    #[cfg(not(feature = "mobility"))]
+    let apart = {
+        mob = mob.filter(|_| apart.is_none());
+        None
+    };
     let (mz, it, wide, extra) = points;
     let mobility = (mob.is_some() || s.mobility_scan.is_some()).then_some(Mobility {
         index: s.index,

@@ -1,6 +1,8 @@
 //! The points of a spectrum with an ion mobility array: an ion seen at several mobilities has one m/z many times. The spectrum the engine works on
 //! holds each m/z once, with the intensities added, as the reader of a maker's folder gives it; the points stay with the mobility (`Mobility::apart`).
 
+use super::peaks::pick;
+
 /// m/z, intensity, its wide copy, extra arrays.
 pub(super) type Points = (
     Vec<f64>,
@@ -13,36 +15,37 @@ pub(super) type Points = (
 /// intensity of the points as they were; `None`, with `p` untouched, when no m/z repeats.
 pub(super) fn added(p: &mut Points) -> Option<(Vec<f64>, Vec<f64>)> {
     let (mz, it, wide, extra) = p;
-    if mz.windows(2).all(|w| w[0] != w[1]) {
+    // the first point of each m/z
+    let mut last = f64::NAN;
+    let mut keep = Vec::with_capacity(mz.len());
+    for m in mz.iter() {
+        keep.push(*m != last);
+        last = *m;
+    }
+    if keep.iter().all(|k| *k) {
         return None;
     }
     let y = match wide.take() {
         Some(w) => w,
-        None => it.iter().map(|&v| f64::from(v)).collect(),
+        None => it.iter().map(|v| f64::from(*v)).collect(),
     };
-    let (mut out, mut sums): (Vec<f64>, Vec<f64>) = Default::default();
-    let mut first = Vec::new();
-    for (i, (&m, &v)) in mz.iter().zip(&y).enumerate() {
-        match sums.last_mut() {
-            Some(s) if out.last() == Some(&m) => *s += v,
-            _ => {
-                out.push(m);
-                sums.push(v);
-                first.push(i);
-            }
-        }
+    // the sum of each m/z on its first point, from the last one back
+    let mut sums = y.clone();
+    let mut rest = 0.0;
+    for (s, first) in sums.iter_mut().zip(&keep).rev() {
+        *s += rest;
+        rest = if *first { 0.0 } else { *s };
     }
+    let sums = pick(&sums, &keep);
     for (_, v) in extra.iter_mut() {
-        *v = first.iter().map(|&i| v[i]).collect();
+        *v = pick(v, &keep);
     }
-    *it = sums.iter().map(|&v| v as f32).collect();
+    *it = sums.iter().map(|v| *v as f32).collect();
     // the wide copy only where 32 bits do not hold every sum
-    *wide = sums
-        .iter()
-        .zip(it.iter())
-        .any(|(s, v)| f64::from(*v) != *s)
-        .then_some(sums);
-    Some((std::mem::replace(mz, out), y))
+    let exact = sums.iter().zip(&*it).all(|(s, f)| f64::from(*f) == *s);
+    *wide = (!exact).then_some(sums);
+    let peaks = pick(mz, &keep);
+    Some((std::mem::replace(mz, peaks), y))
 }
 
 #[cfg(test)]
