@@ -144,3 +144,14 @@ fn msn_complete_is_the_core_completion() {
         );
     }
 }
+
+#[test]
+fn the_atoms_behind_the_peaks_are_those_of_the_site_and_the_command_line() {
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/data/frag_atoms/analog.json")).unwrap();
+    let Ok(Answer::Text(t)) = frag_atoms(&json!({ "request": fx["request"].to_string() })) else {
+        panic!("text expected")
+    };
+    assert_eq!(t, fx["answer"].as_str().unwrap());
+    assert!(frag_atoms(&json!({ "request": "{" })).is_err());
+}

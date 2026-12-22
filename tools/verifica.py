@@ -55,6 +55,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_menu_copia": {"wasm"},  # formula and mass use the selection engine, just like the link menu
     "e2e_draw_summary": {"wasm"},     # the summary of a molecule uses the drawing engine grafo
     "e2e_infusione_grafo": {"wasm"},  # the real cut table needs the msngrafo module
+    "e2e_ident_atoms": {"wasm"},      # the atoms behind the peaks come from the msngrafo module
     "e2e_kmd": {"wasm"},              # the PFAS evidence (`pfas-go`) loads wasm-feat/formula, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
     "e2e24": {"wasm"}, "e2e5": {"wasm"}, "e2e_untarget_ecosar": {"wasm"}, "e2e_disegno_appunti_tocco": {"wasm"}, "e2e_disegno_analisi": {"wasm"}, "e2e_disegno_cip": {"wasm"}, "e2e_disegno_esporta": {"wasm"}, "e2e_disegno_verifica": {"wasm"}, "e2e_meccanismo": {"wasm"}, "e2e_parziali": {"wasm"}, "e2e_parentesi_barra": {"wasm"}, "e2e_variable_bond": {"wasm"}, "e2e_disegno_cdxml": {"wasm"}, "e2e_disegno_cdxml_rdkit": {"wasm"}, "e2e_draw_input": {"wasm"}, "e2e_disegno_evidenza": {"wasm"}, "e2e_disegno_sottostruttura": {"wasm"}, "e2e_radicali": {"wasm"}, "e2e_radicali_ms": {"wasm"},
