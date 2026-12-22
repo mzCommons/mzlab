@@ -1,6 +1,7 @@
 {
   "CAP-LIVE-CONTROLS": {
     "branch": "codex/cap-live-controls",
+    "checkout": "aa9738b0b8194198bf520b639ecf3fee",
     "created": 1797972136,
     "expires": 1797986536,
     "lease": 14400,
