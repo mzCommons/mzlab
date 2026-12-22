@@ -67,6 +67,8 @@ def test_the_index_of_sparse_blocks_comes_from_the_module(work):
 
 
 def test_a_window_for_each_transition_is_read_by_the_module_too(work):
+    mod, cli = module_and_cli(work, "programmati_prolungati")
+    assert mod == cli
     mod, cli = module_and_cli(work, "programmati_finestre")
     assert mod == cli
     assert b" rt=0.5468 window=40 " in cli and b" rt=1.5312 window=130 " in cli

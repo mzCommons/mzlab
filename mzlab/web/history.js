@@ -1,6 +1,6 @@
 // @ts-strict
 // @ts-check
-// One undo / redo stack for the Data view: Ctrl/Cmd+Z undoes the last action of the visible tab, Shift+Ctrl/Cmd+Z or Ctrl+Y does it again.
+// One undo / redo stack for the Data view: Ctrl/Cmd+Z undoes the last action, Shift+Ctrl/Cmd+Z or Ctrl+Y does it again.
 // Classic script, loaded after picchi.js. An entry = { n, p, kind, label, before, after }: a small snapshot of the touched part only
 // (zoom, the JSON of p.ints, the correction fields), never traces, spectra or p._a. No persistence: reload empties it.
 // order of the undoable actions (also used by arrange.js)
@@ -45,11 +45,10 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     a.textContent = ""; setTimeout(() => { /** @type {HTMLElement} */ (a).textContent = m; }, 30);
   };
   const fullscreen = () => E.panels.find((/** @type {any} */ q) => q.el && q.el.classList.contains("max"));
-  /** Visible now: the panel is open, in the visible tab, and in full screen only that panel. @param {any} e */
-  // a removed file or closed panel belongs to a tab (remove-all to none), not to a live panel
-  const visible = e => { if (e.kind === "removed" && e.p === undefined) return !fullscreen() && (e.tab === undefined || e.tab === E.tab);
+  /** Visible now: the panel is open, and in full screen only that panel. The panels of every experiment type share one page, so the type in use (E.tab) does not matter. @param {any} e */
+  const visible = e => { if (e.kind === "removed" && e.p === undefined) return !fullscreen();
     if (e.p && e.p.global) return !fullscreen();
-    if (!E.panels.includes(e.p)) return false; const m = fullscreen(); return m ? e.p === m : (e.p.tab || E.tab) === E.tab; };
+    if (!E.panels.includes(e.p)) return false; const m = fullscreen(); return !m || e.p === m; };
   /** @param {any} p @param {string} kind @param {any} [snap] */
   const capture = (p, kind, snap) => kind === "int" ? (snap ?? intSnap(p))
     : kind === "fields" ? JSON.stringify(Object.fromEntries(KEYS.filter(k => p[k] !== undefined).map(k => [k, p[k]])))

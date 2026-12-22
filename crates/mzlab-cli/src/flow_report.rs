@@ -76,7 +76,8 @@ pub fn run(args: Vec<String>) -> Outcome {
         let path = Path::new(&dir);
         let answer = std::fs::read(path)
             .map_err(io(path))
-            .and_then(|bytes| mzlab_feat::flow_reports::run(&bytes));
+            .and_then(|bytes| mzlab_feat::flow_reports::run(&bytes))
+            .and_then(|doc| mzlab_feat::flow_reports::with_payloads(&doc));
         return match answer {
             Ok(text) => crate::emit(text, &out),
             Err(e) => Outcome::fail_error(&e),
