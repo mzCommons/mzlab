@@ -1,4 +1,17 @@
 {
+  "CAP-LIVE-COVERS-START": {
+    "branch": "codex/cap-live-controls",
+    "created": 1797958235,
+    "expires": 1797972635,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/avviso-capacita.js",
+      "tests_e2e/e2e_cap_live_controls.py",
+      "tests_e2e/e2e_capacita.py"
+    ],
+    "seen": 1797958235
+  },
   "CURVE-SAMPLE-DILUTION": {
     "branch": "claude/mrm-batch-quant",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
