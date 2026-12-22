@@ -18,7 +18,8 @@ use mzlab_core::readers::{
 use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
 
-use super::mzml_header::{extra_di, header_from, param_list};
+use super::mzml_extra::{by_id, extra_di, known_parents, param_list};
+use super::mzml_header::header_from;
 use super::np_rewrite::{self, closed, root_tag};
 
 /// The accessions that make an array numpress (the three codecs, alone and followed by zlib).
@@ -71,6 +72,8 @@ pub struct NumpressReader {
     /// The file does not end with its closing tag: a TIC lost with the cut is built from the whole scans.
     cut: bool,
     indice: Vec<ScanEntry>,
+    /// The positions of `indice` sorted by id, built at the first scan with a precursor.
+    by_id: Option<Vec<u32>>,
     traces: Option<Vec<Chrom>>,
     /// SHA-1 of the file, read the first time the header of the mzML is asked for (`Some(None)`: it could not be read).
     sha1: Option<Option<String>>,
@@ -269,6 +272,10 @@ impl NumpressReader {
             s.id = self.indice[k].id.clone();
         }
         let mut extra = extra_di(&byte);
+        if !extra.precursors.is_empty() {
+            let ids = self.by_id.get_or_insert_with(|| by_id(&self.indice));
+            known_parents(&mut extra.precursors, &self.indice, ids);
+        }
         crate::order::sort_points(&mut s, &mut arrays);
         extra.arrays = arrays;
         *self.last.borrow_mut() = Some((k, extra));
@@ -427,7 +434,7 @@ pub(crate) fn open_data(
     limits: &Limits,
     external: Option<(Box<dyn np_rewrite::Externals>, &'static str)>,
 ) -> Result<Box<dyn Reader>> {
-    let table = scantable::read(&mut data, dim)?;
+    let table = scantable::read_written(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
     for (k, r) in table.rows.iter().enumerate() {
@@ -479,6 +486,7 @@ pub(crate) fn open_data(
         cut,
         rows: table.rows,
         indice: index,
+        by_id: None,
         traces: None,
         sha1: None,
         last: RefCell::new(None),

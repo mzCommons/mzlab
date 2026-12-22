@@ -10,7 +10,7 @@ pub struct Part {
     pub mode: &'static str, // "ms1" | "ms2" | "mrm"
     pub pol: Option<i8>,
     pub tag: String,
-    /// The scan type of the MS2 scans of this part (`PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER`), `None` for the ordinary ones.
+    /// The scan type of the MS2 scans of this part (`PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER`, `LOCK`), `None` for the ordinary ones.
     pub kind: Option<&'static str>,
     /// The MSn level of this part when the file holds product scans of more than one level (MS2 and MS3 apart), `None` otherwise.
     pub level: Option<u8>,
@@ -38,13 +38,14 @@ pub(crate) fn shift_of(s: &Scan) -> Option<f64> {
 }
 
 /// The scan types in the order they are listed, with the name shown for each.
-pub(super) const KINDS: [(&str, &str); 6] = [
+pub(super) const KINDS: [(&str, &str); 7] = [
     ("PREC", "Precursor ion"),
     ("NL", "Neutral loss"),
     ("NG", "Neutral gain"),
     ("EMC", "EMC"),
     ("TDF", "TDF"),
     ("ER", "ER"),
+    (crate::idxread::LOCK, "Lock mass"),
 ];
 
 fn kind_name(k: &str) -> &'static str {

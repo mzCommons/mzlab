@@ -26,6 +26,7 @@ ALLOWED = {
     "normative-importa.js": "libreria-normative.js uses the normative/* routes of the app",
     "feat-manifesto.js": "helper; every caller branches on MZLAB_DESKTOP",
     "carica-modulo.js": "readers modules (LETTORI_MOD); the app opens vendor files with its native readers",
+    "sw.js": "the service worker of the site (decoder of the offline packs); the app has no service worker and its files are local",
 }
 
 

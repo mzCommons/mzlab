@@ -65,7 +65,16 @@ window.CLOSABLE = (() => {
     const done = () => { removeEventListener("pointerup", done, true); removeEventListener("pointercancel", done, true); setTimeout(() => { if (open.includes(v)) v.close(); }, 0); };
     addEventListener("pointerup", done, true); addEventListener("pointercancel", done, true);
   }
+  /** A narrower window (a tablet turned upright): what is open over a panel keeps the place it got on opening, so it moves back inside, or its buttons cannot be reached. */
+  function inside() {
+    const w = document.documentElement.clientWidth, over = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".pnl .corrbar:not([hidden]), .pnl .sp-pop:not([hidden])"));
+    for (const el of over) {
+      const r = el.getBoundingClientRect(), out = Math.min(r.right - w + 8, r.left - 4);
+      if (el.style.left && r.width && r.right > w && out > 0) el.style.left = parseFloat(el.style.left) - out + "px";
+    }
+  }
   if (typeof document !== "undefined") {
+    let tm = 0; addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(inside, 120); });      // after the panels have taken their new width
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown, true);
     // every native dialog that opens joins the list

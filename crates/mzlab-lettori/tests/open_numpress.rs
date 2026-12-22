@@ -125,7 +125,8 @@ fn rewritten_as_zlib_mzml_without_numpress_equals_its_twin() {
     assert_eq!(run.chromatograms[0].time.len(), scan.len());
     // the scan window and the collision energy of the MS2 survive
     assert!(text.contains("scan window lower limit"));
-    assert!(text.contains("MS:1000045 collision energy"));
+    let energy = r#"accession="MS:1000045" name="collision energy""#;
+    assert!(text.contains(energy), "a term of the activation");
 }
 
 #[test]

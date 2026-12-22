@@ -1,7 +1,8 @@
 #!/bin/sh
 # Installs mzlab-cli from a GitHub release of mzCommons/mzlab: picks the binary of this OS and CPU, checks it
-# against the release's SHA256SUMS and copies it into a user-writable folder (no sudo). No telemetry: the only
-# requests are the binary and SHA256SUMS. POSIX sh; tested by tests/test_install_sh.py against a local server.
+# against the release's SHA256SUMS and copies it into a user-writable folder (no sudo). It takes the compressed file
+# (NAME.gz, less than half the download) when the release has one and gzip is here, and checks it before and after
+# unpacking. No telemetry: the only requests are SHA256SUMS and the binary. POSIX sh; tested by tests/test_install_sh.py against a local server.
 #   curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh
 #   sh install.sh [--version X.Y.Z] [--dir DIR] [--dry-run]
 # Exit codes: 0 installed, 2 wrong usage, 3 unsupported platform, 4 no curl/wget or no SHA-256 tool,
@@ -83,6 +84,20 @@ sha256() {
 	fi
 }
 
+# listed NAME: the SHA-256 that SHA256SUMS gives for NAME, or nothing.
+listed() {
+	awk -v n="$1" '{ f = $2; sub(/^\*/, "", f) } f == n { print tolower($1); exit }' "$tmp/SHA256SUMS"
+}
+
+# verify NAME: exit 7 unless the downloaded or unpacked file has the SHA-256 of its line in SHA256SUMS.
+verify() {
+	want=$(listed "$1")
+	[ -n "$want" ] || die 7 "SHA256SUMS does not list $1: nothing installed"
+	got=$(sha256 "$tmp/$1" | tr 'A-F' 'a-f')
+	[ "$got" = "$want" ] || die 7 "checksum differs for $1: SHA256SUMS says $want, the file is $got; nothing installed"
+	say "$1: SHA-256 $got matches SHA256SUMS"
+}
+
 main() {
 	version=${MZLAB_VERSION:-}
 	dir=${MZLAB_INSTALL_DIR:-}
@@ -130,18 +145,20 @@ main() {
 	trap 'rm -rf "$tmp"' EXIT
 	trap 'exit 130' INT TERM
 
-	code=$(fetch "$base/$asset" "$tmp/$asset")
-	[ "$code" != 404 ] || die 5 "the release has no asset $asset ($base/$asset: HTTP 404); a draft or unpublished release is not reachable at releases/latest; $FALLBACK"
-	failed "$code" "$base/$asset"
-	code=$(fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS")
-	[ "$code" != 404 ] || die 7 "the release has no SHA256SUMS ($base/SHA256SUMS: HTTP 404): $asset cannot be verified, nothing installed"
-	failed "$code" "$base/SHA256SUMS"
-
-	want=$(awk -v n="$asset" '{ f = $2; sub(/^\*/, "", f) } f == n { print tolower($1); exit }' "$tmp/SHA256SUMS")
-	[ -n "$want" ] || die 7 "SHA256SUMS does not list $asset: nothing installed"
-	got=$(sha256 "$tmp/$asset" | tr 'A-F' 'a-f')
-	[ "$got" = "$want" ] || die 7 "checksum differs for $asset: SHA256SUMS says $want, the download is $got; nothing installed"
-	say "SHA-256 $got matches SHA256SUMS"
+	# SHA256SUMS first: it says whether this release has the compressed file (older ones do not).
+	sums=$(fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS")
+	[ "$sums" = 404 ] || failed "$sums" "$base/SHA256SUMS"
+	file=$asset
+	if [ "$sums" = 200 ] && [ -n "$(listed "$asset.gz")" ] && command -v gzip >/dev/null 2>&1; then file=$asset.gz; fi
+	code=$(fetch "$base/$file" "$tmp/$file")
+	[ "$code" != 404 ] || die 5 "the release has no asset $file ($base/$file: HTTP 404); a draft or unpublished release is not reachable at releases/latest; $FALLBACK"
+	failed "$code" "$base/$file"
+	[ "$sums" != 404 ] || die 7 "the release has no SHA256SUMS ($base/SHA256SUMS: HTTP 404): $asset cannot be verified, nothing installed"
+	verify "$file"
+	if [ "$file" != "$asset" ]; then
+		gzip -dc <"$tmp/$file" >"$tmp/$asset" 2>"$tmp/err" || die 8 "cannot unpack $file: $(head -n 1 "$tmp/err")"
+		verify "$asset"
+	fi
 
 	chmod 755 "$tmp/$asset"
 	ver=$("$tmp/$asset" --version 2>&1) || die 8 "the downloaded $asset does not run on this machine: $ver"

@@ -2,8 +2,31 @@
 //! precision. Standard Helvetica is resolved by the reader, so glyph metrics
 //! can vary. No font files, raster layers, external resources or timestamps.
 
-use super::{Primitive, Rgb, Scene, SceneError};
+use super::{Anchor, Primitive, Rgb, Scene, SceneError};
 use std::fmt::{self, Write};
+
+// Standard Helvetica advances for printable ASCII, in thousandths of an em.
+// The PDF uses a single Tj operation without kerning or extra spacing.
+fn origin(x: f64, anchor: Anchor, text: &str, size: f64) -> f64 {
+    const WIDTHS: [u16; 95] = [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556,
+        556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722,
+        722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722,
+        667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556,
+        556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500,
+        500, 334, 260, 334, 584,
+    ];
+    let factor = match anchor {
+        Anchor::Start => return x,
+        Anchor::Middle => 0.5,
+        Anchor::End => 1.0,
+    };
+    let units: u32 = text
+        .bytes()
+        .map(|b| u32::from(WIDTHS[usize::from(b - b' ')]))
+        .sum();
+    x - factor * size * f64::from(units) / 1000.0
+}
 
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 
@@ -49,10 +72,12 @@ fn paint(out: &mut String, scene: &Scene<'_>) -> fmt::Result {
             }
             Primitive::Label {
                 at: (x, y),
+                anchor,
                 text,
                 size,
                 color: ink,
             } => {
+                let x = origin(x, anchor, text, size);
                 color(out, ink, "rg")?;
                 // Counter the page flip for upright glyphs. Hex data cannot end
                 // the string or introduce PDF operators, even for hostile labels.
@@ -116,7 +141,8 @@ pub fn encode(scene: &Scene<'_>, dpi: u32) -> Result<Vec<u8>, PdfError> {
         }
     }
     for item in scene.primitives {
-        if matches!(item, Primitive::Label { text, .. } if !text.is_ascii()) {
+        if matches!(item, Primitive::Label { text, .. } if !text.bytes().all(|b| (32..=126).contains(&b)))
+        {
             return Err(PdfError::UnsupportedText);
         }
     }
