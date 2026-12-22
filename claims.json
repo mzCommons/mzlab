@@ -185,6 +185,7 @@
   },
   "FLOW-BATCH-TP-JS": {
     "branch": "claude/flow-batch-tp-js",
+    "checkout": "89bfcc53c5d34100860cd79511bbcf02",
     "created": 1797932435,
     "expires": 1797946835,
     "lease": 14400,
