@@ -143,6 +143,7 @@
           "required": [
             "file",
             "prec",
+            "own",
             "mz",
             "y"
           ],
@@ -152,7 +153,11 @@
             },
             "prec": {
               "type": "number",
-              "description": "Precursor m/z."
+              "description": "m/z of the ion the scan isolated."
+            },
+            "own": {
+              "type": "boolean",
+              "description": "false: no scan isolated the ion of the row; this one isolated a neighbour in the same window. The exports leave it out."
             },
             "mz": {
               "type": "array",

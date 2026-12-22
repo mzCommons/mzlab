@@ -322,6 +322,7 @@ I18N.add("en", {
   "err.raw.profile.param": "The value «{value}» of {name} cannot be used: see the range in the help of raw profile.",
   "err.raw.profile.oneMass": "The answer for {file} holds more than one mass: raw profile follows one mass at a time.",
   "warn.raw.profile.notInSamples": "{file} is not in the samples document, so it has no series or time and was left out of the profile.",
+  "warn.raw.profile.sameName": "{file} was left out of the profile: its name fits several files or samples, and their checksums do not say which is which. Give the files different names, or make the samples document again from these files.",
   "warn.raw.labelMismatch": "{file}: the scans are labelled {label}, but their points read as {data} ({runs_share} of the points in runs): a tool that trusts the label may smooth single ion counts or take a profile for peaks.",
   "warn.raw.isotopes.formulaMismatch": "{file}: the formula gives an ion at m/z {formula_mz}, which is not the mass {mz} asked; the counts are of the mass asked.",
   "warn.raw.isotopes.interference": "{file}: M+1 follows M with a correlation of {r} over the peak (below {min_r}): a co-eluting ion may add to M+1.",

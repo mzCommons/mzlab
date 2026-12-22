@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 F, ELECTRON, PREC = 18.99840316273, 0.000548579909, 412.9664
-TABLE = "id,mz,rt\n1,412.9664,5.0\n2,301.1234,3.0\n"
+TABLE = "id,mz,rt\n1,412.9664,5.0\n2,301.1234,3.0\n3,416.97982,5.0\n"      # 3: the ion 1 with four 13C
 
 
 def anion(n):

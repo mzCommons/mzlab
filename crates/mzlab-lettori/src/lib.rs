@@ -8,6 +8,8 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 pub mod andi;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod bruker;
+#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+pub mod brukerbaf;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
@@ -85,6 +87,8 @@ static ENTRY_THERMO_METH: ReaderEntry = mzlab_core::methreader::ENTRY;
 static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
+#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -112,6 +116,8 @@ pub fn famiglia() -> &'static str {
         "shimadzu"
     } else if cfg!(feature = "bruker") {
         "bruker"
+    } else if cfg!(feature = "brukerbaf") {
+        "brukerbaf"
     } else {
         ""
     }
@@ -158,6 +164,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_BRUKER_TDF),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TSF),
+        #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+        Some(&ENTRY_BRUKER_BAF),
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];

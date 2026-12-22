@@ -33,6 +33,14 @@ try:
             pg.evaluate("new Promise(f => setTimeout(f, 50))")
         now = pg.evaluate("[document.activeElement.id, Q('#calcin').value]")
         if now != ["calcin", "C" * typed]: fail.append(f"the editor took the focus from the calculator: {now}, {typed} letters typed")
+        # the calculator closed while the editor still loads: its toolbar button keeps the focus it got back
+        for how in ("Escape", "#calcx"):
+            pg.close(); pg = r.page(p); pg.click("#nav [data-v=draw]"); pg.click("#np-calc2"); pg.wait_for_selector("#calcin:focus")
+            pg.keyboard.press(how) if how == "Escape" else pg.click(how)
+            if pg.evaluate("TPDraw.ready()"): fail.append(f"the editor was ready before the calculator closed ({how}): nothing is tested")
+            pg.wait_for_function("TPDraw.ready() && !document.querySelector('#kframe').classList.contains('kwait')", timeout=60000)
+            now = pg.evaluate("document.activeElement.id")
+            if now != "np-calc2": fail.append(f"the editor took the focus from the calculator button ({how}): {now}")
         box = pg.locator("#kframe").bounding_box(); pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.8)
         if not pg.evaluate(T): fail.append("after the calculator the clipboard textarea cannot be focused with a click in the frame")
 finally:
