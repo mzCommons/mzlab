@@ -72,9 +72,10 @@ fn lib_names(v: &Value) -> Vec<String> {
 }
 
 /// `adduct` of the request: the spectrum's ion is this adduct, so it is searched as the polarity's default one (the engine's adduct table, `flow` build only).
-fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<f64> {
+/// Gives the precursor and the polarity to search: a request that states none has the one of its adduct.
+fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<(f64, i8)> {
     match v.get("adduct").and_then(Value::as_str) {
-        None => Ok(prec),
+        None => Ok((prec, pol)),
         Some(_) if ei => Err(bad("adduct")),
         #[cfg(feature = "flow")]
         Some(a) => {
@@ -104,7 +105,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         _ => 0,
     };
     let observed = prec;
-    let prec = read_as_adduct(&v, prec, pol, ei)?;
+    let (prec, pol) = read_as_adduct(&v, prec, pol, ei)?;
     // the precursor seen and, when it is read as another adduct, the one searched
     let ion = (observed, v.get("adduct").map(|_| prec));
     let tol = num(&v, "tol", 10.0)?;
@@ -216,7 +217,7 @@ fn polymer_tag(r: &mut crate::matchres::MatchResult, v: &Value) {
     }
 }
 
-/// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. At most 16 (`libset::MAX_LIBS`) are kept by the set itself.
+/// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. `match_files` refuses more than `libset::MAX_LIBS`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn library_files(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::PathBuf>> {
     let mut out = Vec::new();
@@ -250,8 +251,9 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     if files.is_empty() {
         return Err(bad("lib"));
     }
-    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
-    // declared before `libs`, so the libraries are closed before their files are removed
+    crate::libset::at_most(files.len())?; // before a slim file is completed
+                                          // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
+                                          // declared before `libs`, so the libraries are closed before their files are removed
     let mut copies = Copies(Vec::new());
     let mut libs = Vec::with_capacity(files.len());
     for (n, f) in files.iter().enumerate() {

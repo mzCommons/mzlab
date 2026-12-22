@@ -51,9 +51,13 @@
     return more.length ? `${head}; ${more.join("; ")}` : head;
   };
 
-  /** the fitted curve at time t, with k (k2) replaced by `kk` for the band; null when the fit has no curve @param {any} f @param {number} t @param {number} [kk] */
-  const curveAt = (f, t, kk) => {
-    if (f.error) return null;
+  /** the time the curve counts from: 0, or the first time of a series that starts late @param {any} f @returns {number} */
+  const zeroOf = f => Number(f.t_zero) || 0;
+
+  /** the fitted curve at time t, with k (k2) replaced by `kk` for the band; null when the fit has no curve @param {any} f @param {number} at @param {number} [kk] */
+  const curveAt = (f, at, kk) => {
+    const t = at - zeroOf(f);
+    if (f.error || t < 0) return null;
     if (f.model === "formation_decay") { const k1 = f.k1, k2 = kk ?? f.k2; return Math.abs(k2 - k1) < 1e-12 ? f.s * k1 * t * Math.exp(-k1 * t) : f.s * k1 / (k2 - k1) * (Math.exp(-k1 * t) - Math.exp(-k2 * t)); }
     return Number.isFinite(f.A) && Number.isFinite(f.k) ? f.A * Math.exp(-(kk ?? f.k) * t) : null;
   };
@@ -72,8 +76,8 @@
 
   /** the line of the curve (or of one end of the band) through 80 times @param {any} f @param {(t: number) => number} x @param {(v: number) => number} y @param {number} hi @param {number} [kk] */
   const path = (f, x, y, hi, kk) => {
-    const out = [];
-    for (let i = 0; i <= 80; i++) { const t = hi * i / 80, v = curveAt(f, t, kk); if (v !== null && Number.isFinite(v)) out.push(`${x(t).toFixed(1)},${y(v).toFixed(1)}`); }
+    const out = [], from = zeroOf(f);
+    for (let i = 0; i <= 80; i++) { const t = from + (hi - from) * i / 80, v = curveAt(f, t, kk); if (v !== null && Number.isFinite(v)) out.push(`${x(t).toFixed(1)},${y(v).toFixed(1)}`); }
     return out;
   };
 
@@ -82,7 +86,7 @@
     const { el } = F, f = panel.fit, W = 640, L = 64, R = 12, T0 = 12, PH = 220, SH = uv && panel.strip.length ? 34 : 0, B = 40, H = T0 + PH + B + SH, caption = F.kineticsCaption(f);
     const times = panel.points.map((/** @type {any} */ p) => Number(p.time_min) || 0), hi = Math.max(1, ...times) * 1.04;
     const vals = panel.points.filter((/** @type {any} */ p) => p.value !== null).map((/** @type {any} */ p) => Number(p.value));
-    const top = Math.max(1, ...vals, curveAt(f, 0) || 0, ...(f.model === "formation_decay" && f.t_max ? [curveAt(f, f.t_max) || 0] : [])) * 1.1;
+    const top = Math.max(1, ...vals, curveAt(f, zeroOf(f)) || 0, ...(f.model === "formation_decay" && f.t_max ? [curveAt(f, f.t_max) || 0] : [])) * 1.1;
     const x = (/** @type {number} */ t) => L + t / hi * (W - L - R), y = (/** @type {number} */ v) => T0 + (1 - v / top) * PH, base = T0 + PH;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "flx-sticks", role: "img", "aria-label": caption, "data-kin": "chart" });
     svg.append(sv("line", { x1: L, y1: base, x2: W - R, y2: base, class: "flx-ax" }), sv("line", { x1: L, y1: T0, x2: L, y2: base, class: "flx-ax" }));

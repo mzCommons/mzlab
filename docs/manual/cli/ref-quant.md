@@ -18,11 +18,11 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--targets` | path | targets CSV or JSON |
-| `--da` | string | tolerance, Da |
+| `--targets` | path | CSV or JSON |
+| `--da` | string | Da |
 | `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
-| `--blank-pattern` | string | blank name globs |
+| `--blank-pattern` | string | blank globs |
 | `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
@@ -55,12 +55,12 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--rt-tol` | string | RT window, min |
 | `--rt-warp` | off\|piecewise | RT map |
-| `--rt-gap` | string | max RT gap, min |
+| `--rt-gap` | string | RT gap, min |
 | `--min-series` | string | in >=N series |
-| `--pad` | string | widen windows, min |
+| `--pad` | string | widen, min |
 | `--polarity` | string | + or - |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |

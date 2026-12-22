@@ -16,7 +16,7 @@ HOLD = """async () => { const rb = await window.MZLAB_RUST_READY, rpc = rb.rpc; 
 # the TIC of the panel, its first highest point, and the scan shown
 STATE = """() => { const p = TICPROV.panel(), s = p && p._a && p._a.sr && p._a.sr[0], h = TICPROV.scan(); if (!s || !h) return null;
   let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
-  return { rt: Array.from(s.x), apex: s.x[b], h, sess: !!S.sess, held: window.__held, box: !!document.querySelector('#scanprov canvas') }; }"""
+  return { rt: Array.from(s.x), apex: s.x[b], h, sess: !!S.sess, held: window.__held, box: TICPROV.panels()[1]._a?.data?.[0]?.d.mz.length }; }"""
 def apex_then_cursor():
     r = Run(port=8859, wd="/tmp/wd_scan_provvisorio")
     try:
@@ -31,8 +31,8 @@ def apex_then_cursor():
             pg.set_input_files("#pick", [f])
             # The worker may deliver the apex before the provisional panel has painted its first series.
             wait_for_js(pg, """() => {
-              const canvas = document.querySelector('#scanprov canvas[aria-label]');
-              return !!window.TICPROV && !!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length &&
+              const canvas = window.TICPROV && TICPROV.panels()[1]?.cv;
+              return !!canvas && !!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length && !!TICPROV.panels()[1]._a?.data &&
                 !!canvas?.clientWidth && !!canvas.clientHeight && getComputedStyle(canvas).visibility === 'visible';
             }""", 120000)
             # The early scan can arrive while lr_put is still copying. Observe the
@@ -45,32 +45,32 @@ def apex_then_cursor():
             assert h["rt"] == st["apex"], f"the first scan shown is the one at the apex of the TIC: {h['rt']} vs {st['apex']}"
             # Rebuilding the loading list can move the drawn cursor without a gesture.
             # A replacement panel must still start at the apex, not inherit that drift.
-            rebuilt = pg.evaluate("""() => {
+            pg.evaluate("""() => {
               const old = TICPROV.panel(), xs = old._a.sr[0].x;
               old.cur = xs[0] === old.cur ? xs[xs.length - 1] : xs[0];
               TICPROV.drop();
               TICPROV.sync();
-              const next = TICPROV.panel();
-              return next && next !== old ? next.cur : null;
+              window.__old = old;
             }""")
+            wait_for_js(pg, "!!TICPROV.scan() && TICPROV.panel() !== window.__old && !!TICPROV.panel()?._a?.sr?.[0]?.x.length")
+            rebuilt = pg.evaluate("TICPROV.panel().cur")
             assert rebuilt == st["apex"], (rebuilt, st["apex"])
-            wait_for_js(pg, "!!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length")
             # the cursor at another time of the trace: the scan nearest to it, still with no index
             far = st["rt"][len(st["rt"]) // 5] + 1e-4
-            pg.evaluate(f"() => {{ const p = TICPROV.panel(); p.cur = {far}; p.el.dispatchEvent(new Event('keyup')); }}")
+            at = pg.evaluate(f"() => {{ const p = TICPROV.panel(), r = p.cv.getBoundingClientRect(); return [r.left + p._a.X({far}), r.top + r.height / 2]; }}")
+            pg.mouse.click(*at)
             wait_for_js(pg, f"!!TICPROV.scan() && TICPROV.scan().rt !== {st['apex']}", 60000)
             h2 = pg.evaluate("TICPROV.scan()")
-            near = min(st["rt"], key=lambda t: abs(t - far))
+            near = min(st["rt"], key=lambda t: abs(t - pg.evaluate("TICPROV.panel().cur")))
             assert h2["rt"] == near and h2["level"] == 1 and h2["n"] > 0, f"the cursor reads the survey scan nearest to its time: {h2} vs {near}"
             assert not pg.evaluate("!!S.sess") and pg.evaluate("window.__held"), "the file opened although its index was held back"
-            cv = pg.locator("#scanprov canvas")
-            rect = cv.bounding_box()
+            rect = pg.evaluate("(() => { const r = TICPROV.panels()[1].cv.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()")
             y = rect["y"] + rect["height"] * 0.4
             pg.mouse.move(rect["x"] + rect["width"] * 0.3, y)
             pg.mouse.down()
             pg.mouse.move(rect["x"] + rect["width"] * 0.7, y, steps=4)
             pg.mouse.up()
-            pg.evaluate("window.__tic = TICPROV.panel().cv; window.__survey = document.querySelector('#scanprov canvas'); window.__go()")
+            pg.evaluate("window.__tic = TICPROV.panel().cv; window.__survey = TICPROV.panels()[1].cv; window.__go()")
             open_first(pg); ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
             assert pg.evaluate("E.panels.some(p => p.type === 'spec' && p.cv === window.__survey)"), "the indexed survey must reuse the preview canvas"

@@ -93,5 +93,6 @@ fn facts_of_sample(
         windows_ok: text("mode") == "dia",
         samples: count,
         sample: String::new(),
+        functions: text("functions"),
     }
 }

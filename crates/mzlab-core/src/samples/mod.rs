@@ -10,6 +10,7 @@ mod carryover_tests;
 mod columns;
 mod csv;
 mod csv_fields;
+mod csv_over;
 #[cfg(test)]
 mod csv_tests;
 mod facts;
@@ -47,7 +48,9 @@ mod variables;
 
 pub use columns::{Cell, Column, ColumnType, FileData, Table};
 pub use csv::{csv_read, csv_write};
+pub use csv_over::csv_over;
 pub use file_names::{clean_sample_name, default_names, mzml_names, Item as NameItem, Named};
+pub(crate) use from_file::filter_range;
 pub use from_file::{from_file, summary_from_scans, FileSummary};
 pub use import::import;
 pub use json::{digest, from_json, from_value, to_json};
@@ -320,7 +323,7 @@ pub fn route_finder(op: &str, input: &str) -> Result<String> {
     }
 }
 
-/// The operations that read the names and the files (`model`, `from_file`, `csv_read`, `csv_write`) and everything `route` does: the engine of the Data view
+/// The operations that read the names and the files (`model`, `from_file`, `csv_read`, `csv_write`, `csv_over`) and everything `route` does: the engine of the Data view
 /// serves this one. `route_finder` is what mzFinder links (its .wasm has a cap: the name models, the CSV and the rarer operations are not its business).
 pub fn route_all(op: &str, input: &str) -> Result<String> {
     match op {
@@ -328,6 +331,7 @@ pub fn route_all(op: &str, input: &str) -> Result<String> {
         "model" => apply_model(input),
         "csv_read" => csv_read(input),
         "csv_write" => csv_write(input),
+        "csv_over" => csv_over(input),
         "import" => import(input),
         "mzml_names" => file_names::route(input),
         "variables" => variables::route_variables(input),

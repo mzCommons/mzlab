@@ -4,25 +4,35 @@
 use crate::aligned::Aligned;
 use crate::filters_blank::{blank_level, BlankOpts};
 use crate::norm::measured;
-use crate::samples::{columns, samples_of};
+use crate::samples::{columns, samples_of, taken_by_name};
 use mzlab_core::error::{Error, Result};
 
-/// The blank columns, the sample columns and the number of columns the samples do not know. A column takes its role from the file it holds (its name, else its
-/// SHA-256, as everywhere in the statistics), never from its position: the order of the files in `samples/1` does not change the verdict. `inputs` are the
-/// `(name, SHA-256)` of the table columns; a document that knows none of them is `error.badSamples`.
+/// The blank columns, the sample columns and the number of columns the samples do not know. A column takes its role from the file it holds (its SHA-256, else its
+/// name, as everywhere in the statistics), never from its position: the order of the files in `samples/1` does not change the verdict. `inputs` are the
+/// `(name, SHA-256)` of the table columns; a document that knows none of them, or gives one the SHA-256 of another, is `error.badSamples`.
 pub fn roles(
     samples: &[u8],
     inputs: &[(String, String)],
 ) -> Result<(Vec<usize>, Vec<usize>, usize)> {
     let bad = || Error::new("error.badSamples");
     let all = samples_of(samples).map_err(|_| bad())?;
-    let cols = columns(inputs, &all);
+    let cols = columns(inputs, &all)?;
     let unknown = cols.iter().filter(|c| c.kind == "other").count();
     if inputs.is_empty() || unknown == cols.len() {
         return Err(bad());
     }
     let of = |kind: &str| (0..cols.len()).filter(|&k| cols[k].kind == kind).collect();
-    Ok((of("blank"), of("sample"), unknown))
+    // a file at time zero is a sample too: the parent compound is strongest there
+    let sample = (0..cols.len())
+        .filter(|&k| matches!(cols[k].kind.as_str(), "sample" | "t0"))
+        .collect();
+    Ok((of("blank"), sample, unknown))
+}
+
+/// How many columns took their role by name although the samples give another SHA-256: a converted copy, or a file that was replaced.
+pub fn by_name(samples: &[u8], inputs: &[(String, String)]) -> Result<usize> {
+    let cols = columns(inputs, &samples_of(samples)?)?;
+    Ok(taken_by_name(inputs, &cols).len())
 }
 
 /// The blank and sample columns of a table that has blank files.

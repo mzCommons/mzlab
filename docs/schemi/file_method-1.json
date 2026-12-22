@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "file_method/1",
   "title": "file_method/1: tandem-MS method parameters per scan segment, `mzlab-cli file method`",
-  "description": "One document per sample. A parameter the file does not give is null and `unavailable` names the reason: not_in_method (the method has no such parameter), not_in_file (the format has no field for it), unknown (mzLab does not read it for this format and it is not established that the file holds it), damaged (a stream of the method that holds it is damaged and was not read; listed in `damaged`). `warnings` lists a mass in the file or sample name that is not within 1 m/z of any precursor: a notice, never a blocked result. Code: crates/mzlab-core/src/filemethod.rs, crates/mzlab-cli/src/method_cmd.rs.",
+  "description": "One document per sample. A parameter the file does not give is null and `unavailable` names the reason: not_in_method (the method has no such parameter), not_in_file (the format has no field for it), unknown (mzLab does not read it for this format and it is not established that the file holds it), damaged (a stream of the method that holds it is damaged and was not read; listed in `damaged`), per_scan (fill time only: the instrument sets it for each scan; the mzML has it as ion injection time). `warnings` lists a mass in the file or sample name that is not within 1 m/z of any precursor: a notice, never a blocked result. Code: crates/mzlab-core/src/filemethod.rs, crates/mzlab-cli/src/method_cmd.rs.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -278,6 +278,7 @@
           "enum": [
             "not_in_method",
             "not_in_file",
+            "per_scan",
             "unknown",
             "damaged"
           ]

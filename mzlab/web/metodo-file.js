@@ -19,6 +19,7 @@ const WITH_UNIT = /** @type {Record<string, (v: string) => string>} */ ({ ce_eV:
 const NA = { code: () => t("method.file.code.na"), legend: () => t("method.file.code.na.legend") }, NR = { code: () => t("method.file.code.nr"), legend: () => t("method.file.code.nr.legend") };
 const REASON = /** @type {Record<string, { c: typeof NA, long: () => string }>} */ ({
   not_in_method: { c: NA, long: () => t("method.file.why.not_in_method") }, not_in_file: { c: NA, long: () => t("method.file.why.not_in_file") },
+  per_scan: { c: NA, long: () => t("method.file.why.per_scan") },
   unknown: { c: NR, long: () => t("method.file.why.unknown") }, damaged: { c: NR, long: () => t("method.file.why.damaged") } });
 
 /** the cell of a parameter: its value, or a short code with the reason (`used` collects the codes shown, for the legend) */

@@ -422,13 +422,18 @@ fn channels_lists_the_sim_channels_of_the_wiff() {
 #[test]
 fn a_lone_unnamed_sample_is_named_after_its_file_in_any_case() {
     // the reader names it «<file> #<number>» with the extension as the file has it (an upper-case .WIFF, a container number other than 1)
-    use super::wiff_name;
-    assert_eq!(wiff_name("U", "U.WIFF #1", &[]), "U.mzML");
-    assert_eq!(wiff_name("x", "x.wiff #3", &[]), "x.mzML");
-    assert_eq!(wiff_name("x", "x.wiff #3a", &[]), "x.wiff #3a.mzML");
+    use crate::sample_label::wiff_names::wiff_name;
+    assert_eq!(wiff_name("U", "U.WIFF #1", None, &[]), "U.mzML");
+    assert_eq!(wiff_name("x", "x.wiff #3", None, &[]), "x.mzML");
+    assert_eq!(wiff_name("x", "x.wiff #3a", None, &[]), "x.wiff #3a.mzML");
     assert_eq!(
-        wiff_name("x", "Named", &["named.mzML".into()]),
+        wiff_name("x", "Named", None, &["named.mzML".into()]),
         "Named.wiff.mzML"
+    );
+    // two samples of one name: the column label, as the page names their mzML
+    assert_eq!(
+        wiff_name("Run", "S", Some("S (Run #7).wiff"), &[]),
+        "S (Run _7).mzML"
     );
 }
 

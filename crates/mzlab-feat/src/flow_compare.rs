@@ -5,7 +5,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 use crate::import::read_full;
 use crate::import::strip_mzml;
-use crate::samples::samples_of;
+use crate::samples::{by_name_only, row_of, samples_of, Doubt, Sample};
 use crate::store::{origin_from_meta, read_table};
 use crate::value_state::{area_states, counts, unscaled_files};
 use mzlab_core::budget::sha256_hex;
@@ -27,18 +27,29 @@ pub(crate) struct Loaded {
     shas: Vec<String>,
     /// The files of the table with no area to read (`value_state::unscaled_files`): they have no column here.
     unscaled: Vec<String>,
+    /// The choice that names the files taken by name (`note_by_name`).
+    by_name: Option<Value>,
 }
 
 impl Loaded {
-    /// One entry of `choices` for every file left out.
+    /// Notes the files that take their role from `samples` by name against their SHA-256.
+    pub(crate) fn note_by_name(&mut self, samples: Option<&[u8]>) -> Result<()> {
+        if let Some(bytes) = samples {
+            self.by_name = by_name_choice(self, &sample_rows(self, bytes)?);
+        }
+        Ok(())
+    }
+
+    /// The entries of `choices` about the files: one for every file left out, one for those taken by name.
     pub(crate) fn left_out(&self) -> impl Iterator<Item = Value> + '_ {
-        self.unscaled.iter().map(|n| {
+        let left = self.unscaled.iter().map(|n| {
             Obj::new()
                 .put("key", text("file_left_out"))
                 .put("value", text(n))
                 .put("reason", text("the file has no normalisation factor (or nothing was measured in it): its areas are not known, so it is not read as a file where every feature is absent"))
                 .done()
-        })
+        });
+        left.chain(self.by_name.clone())
     }
 }
 
@@ -122,6 +133,7 @@ pub(crate) fn load(
         let inputs: Vec<(String, String)> = used.iter().map(|&f| inputs[f].clone()).collect();
         return Ok(Loaded {
             unscaled,
+            by_name: None,
             ids: (1..=t.len()).map(|i| i.to_string()).collect(),
             mz: t.mz.clone(),
             rt: t.rt.clone(),
@@ -170,6 +182,7 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
     });
     Ok(Loaded {
         unscaled: Vec::new(),
+        by_name: None,
         ids: t.features.iter().map(|f| f.id.clone()).collect(),
         mz: t.features.iter().map(|f| f.mz).collect(),
         rt: t.features.iter().map(|f| f.rt).collect(),
@@ -187,33 +200,61 @@ fn without_extension(file: &str) -> &str {
         .map_or(file, |(head, _)| head)
 }
 
-/// The sample row of each column from a `samples/1` document, by name (with or without `.mzML`, or its last extension), else by SHA-256.
-pub(crate) fn sample_rows(
-    l: &Loaded,
-    samples: &[u8],
-) -> Result<Vec<Option<crate::samples::Sample>>> {
+/// The sample row of each column from a `samples/1` document (`samples::row_of`): by SHA-256, else by name, then without `.mzML` or the last extension (a CSV
+/// names a column `NAME` for `NAME.wiff`, `NAME.raw`, ...). A row the document contradicts is an error with the name of the file.
+pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sample>>> {
     let all = samples_of(samples).map_err(|e| unreadable(e.key))?;
-    Ok((0..l.names.len())
-        .map(|i| {
-            let by_sha =
-                |s: &&crate::samples::Sample| !l.shas[i].is_empty() && s.sha256 == l.shas[i];
-            all.iter()
-                .find(|s| s.file == l.given[i] || strip_mzml(&s.file) == l.names[i])
-                // a CSV names a column without the extension of its file (`NAME` for `NAME.wiff`, `NAME.raw`, ...): the samples row has it
-                .or_else(|| {
-                    all.iter()
-                        .find(|s| without_extension(&s.file) == l.names[i])
-                })
-                .or_else(|| all.iter().find(by_sha))
-                .cloned()
+    let inputs: Vec<(String, String)> = l
+        .given
+        .iter()
+        .cloned()
+        .zip(l.shas.iter().cloned())
+        .collect();
+    let row = |i: usize| {
+        let name = &l.names[i];
+        let bare = all.iter().any(|s| strip_mzml(&s.file) == *name);
+        row_of(&all, &inputs, i, |s| {
+            if bare {
+                strip_mzml(&s.file) == *name
+            } else {
+                without_extension(&s.file) == name
+            }
         })
-        .collect())
+        .map(Option::<&_>::cloned)
+        .map_err(|e| {
+            let file = &l.given[i];
+            unreadable(&match e {
+                Doubt::Exchanged => {
+                    format!("the samples file gives '{file}' the SHA-256 of another file of the table: their names were exchanged")
+                }
+                Doubt::Ambiguous => format!("the samples file has several different rows for '{file}'"),
+            })
+        })
+    };
+    (0..l.names.len()).map(row).collect()
 }
 
-/// The role and time of each column from a `samples/1` document.
-fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
-    Ok(sample_rows(l, samples)?
-        .into_iter()
+/// The entry of `choices` for the files `sample_rows` took by name against their SHA-256; none when there is no such file.
+fn by_name_choice(l: &Loaded, rows: &[Option<Sample>]) -> Option<Value> {
+    let files: Vec<&str> = (0..rows.len())
+        .filter(|&i| {
+            let s = rows[i].as_ref();
+            s.is_some_and(|s| by_name_only((&l.given[i], &l.shas[i]), (&s.file, &s.sha256)))
+        })
+        .map(|i| l.given[i].as_str())
+        .collect();
+    (!files.is_empty()).then(|| {
+        Obj::new()
+            .put("key", text("files_by_name"))
+            .put("value", text(&files.join(", ")))
+            .put("reason", text("the SHA-256 of these files is not in the samples file, so they were matched by name: a converted copy, or a file that was replaced"))
+            .done()
+    })
+}
+
+/// The role and time of each column from its row in the samples.
+fn meta_of(l: &Loaded, rows: Vec<Option<Sample>>) -> Vec<Option<CmpCol>> {
+    rows.into_iter()
         .zip(&l.names)
         .map(|(s, name)| {
             s.map(|s| CmpCol {
@@ -222,7 +263,7 @@ fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
                 time: s.time_min,
             })
         })
-        .collect())
+        .collect()
 }
 
 /// The table, the samples and the options of a call, as the engine takes them (`left_out` gets the choices of `Loaded::left_out`): `go` runs on them (`compare`, `plan`, or the choice of the noise rule).
@@ -258,9 +299,11 @@ fn with_inputs<T>(
             format!("--states: {w:?} is not an accepted state"),
         )
     })?;
-    let l = load(table, name, &q, states)?;
+    let mut l = load(table, name, &q, states)?;
+    let rows = samples.map(|s| sample_rows(&l, s)).transpose()?;
+    l.by_name = rows.as_deref().and_then(|r| by_name_choice(&l, r));
     left_out.extend(l.left_out());
-    let meta = samples.map(|s| meta_of(&l, s)).transpose()?;
+    let meta = rows.map(|r| meta_of(&l, r));
     let sha = sha256_hex(table);
     let inp = CmpIn {
         path: name,

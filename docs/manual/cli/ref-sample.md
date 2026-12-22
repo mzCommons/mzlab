@@ -53,7 +53,7 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 | `--role` | set | role words |
 | `--text` | bool | text table |
 | `--out` | path | output file |
-| `--names` | path | names, one a line |
+| `--names` | path | one a line |
 
 Output: JSON.
 
@@ -75,7 +75,7 @@ mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--names` | path | names, one a line |
+| `--names` | path | one a line |
 | `--candidates` | bool | add unvalidated |
 
 Output: JSON.
@@ -96,7 +96,7 @@ mzlab-cli sample preview (NAME... | --names FILE|-)
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--names` | path | names, one a line |
+| `--names` | path | one a line |
 
 Output: JSON.
 
