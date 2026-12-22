@@ -160,22 +160,6 @@
     ],
     "seen": 1797940949
   },
-  "LIB-FIRST-USE-LOOK": {
-    "branch": "codex/lib-first-use-look",
-    "checkout": "e3ef0ed4bab542d4a8776598872353f1",
-    "created": 1797940652,
-    "expires": 1797955052,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/libreria-worker.js",
-      "mzlab/web/libreria.js",
-      "tests_e2e/e2e_ident_librerie.py"
-    ],
-    "seen": 1797940652
-  },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
