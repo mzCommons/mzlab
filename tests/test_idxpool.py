@@ -248,6 +248,21 @@ console.log(JSON.stringify({ la: a.length, lb: b.length, lc: c.length, b0: b[0],
     assert json.loads(r.stdout) == {"la": 10, "lb": 4, "lc": 50, "b0": 10, "same": True, "grew": True}
 
 
+def test_spill_share_counts_a_piece_read_again_once():
+    # a dense range of m/z is read again by each of its rounds: the bar must not stand at the end of the stage half way
+    code = """
+import { makeSpill } from %r;
+const sh = { read: b => b.length };
+const s = makeSpill(sh, () => {}, (_, d) => d.length), out = [s.share()];
+for (let k = 0; k < 4; k++) s.put(k * 10, new Uint8Array(10));
+for (const off of [0, 10, 10, 20, 30]) { s.get(off, 10); out.push(s.share()); }
+console.log(JSON.stringify(out));
+""" % (JS.with_name("idx-spill.js").as_uri(),)
+    r = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [0, 0.25, 0.5, 0.5, 0.75, 1]
+
+
 def test_write_full_turns_silent_loss_of_written_bytes_into_a_short_write():
     # a handle that accepts every write but keeps only the first 1000 bytes of the file (an ephemeral window past its real limit)
     code = """

@@ -199,3 +199,25 @@ def test_identify_all_reads_the_matching_product_and_passes_its_sign_to_search()
     })().catch(error => { console.error(error); process.exitCode = 1; });
     }
     """)
+
+
+def test_identify_all_searches_the_isolated_ion():
+    check("""
+    {
+    const src = require("node:fs").readFileSync("libreria-finestra.js", "utf8");
+    const W_ = {LIBALL: {query: q => q}}, t = key => key;
+    let dda;
+    const J = url => url.startsWith("api/dda") ? dda :
+        {n: 1, scans: [0, 1].map(i => ({sid: i + 1, rt: 1, mz: [23], y: [3]}))};
+    const read = eval(src.slice(src.indexOf("async function readQueries("),
+        src.indexOf("function gotoScan(")) + "; readQueries");
+    const precursors = async d => { dda = {sid: [1, 2], ...d}; return (await read(() => 0, 1, () => {})).map(q => q.prec); };
+    (async () => {
+        // the second scan isolated an isotope peak: its ion is searched, not the centre of the window
+        const tgt = [402.1391, 501.2534], prec = [400.1234, 500.25];
+        assert.deepEqual(await precursors({tgt, prec, ion: [402.1391, 500.25]}), [402.1391, 500.25]);
+        assert.deepEqual(await precursors({tgt, prec}), prec);
+        assert.deepEqual(await precursors({tgt, prec: [null, 500.25]}), [402.1391, 500.25]);
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    }
+    """)

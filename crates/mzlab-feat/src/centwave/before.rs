@@ -1,6 +1,7 @@
-//! Verbatim copy of the pre-optimisation Ricker response and peak picking, kept only so the unit tests can prove the new code is bit-identical.
+//! Copy of the pre-optimisation Ricker response and peak picking, kept only so the unit tests can prove the new code is bit-identical. It is verbatim but for
+//! the width of a peak, which both take from `width_at` (`known.rs` checks it on known areas).
 
-use super::{filled, resolve, valley, Result, Wavelet, REACH};
+use super::{filled, resolve, valley, width_at, Result, Wavelet, REACH};
 use crate::sortc::SortC;
 /// Responses of the Ricker wavelet `w` over `y`.
 pub(super) fn response(y: &[f64], w: &Wavelet) -> Result<Vec<f64>> {
@@ -63,7 +64,8 @@ pub(super) fn peaks(
     let n = y.len();
     let found = resolve(y, apexes(y, wavelets)?);
     let mut out: Vec<(usize, usize, usize)> = Vec::new();
-    for (k, &(apex, s)) in found.iter().enumerate() {
+    for (k, &(apex, _)) in found.iter().enumerate() {
+        let s = width_at(y, apex, wavelets);
         let reach = libm::ceil(REACH * s) as usize;
         let mut lo = apex.saturating_sub(reach);
         let mut hi = (apex + reach).min(n - 1);
