@@ -200,14 +200,14 @@ fn push(out: &mut Vec<Warning>, code: &'static str, severity: &'static str, name
 }
 
 /// The batch of a file: the one the design says (by SHA-256 when both are known, else by name), else the default.
-fn batch_of<'a>(d: &'a Design, c: &Sample) -> &'a str {
+pub fn batch_of<'a>(d: &'a Design, file: &str, sha256: &str) -> &'a str {
     d.batches
         .iter()
         .find(|l| {
-            if !l.sha256.is_empty() && !c.sha256.is_empty() {
-                l.sha256 == c.sha256
+            if !l.sha256.is_empty() && !sha256.is_empty() {
+                l.sha256 == sha256
             } else {
-                l.file == c.file
+                l.file == file
             }
         })
         .map_or(DEFAULT_BATCH, |l| l.batch.as_str())
@@ -238,13 +238,16 @@ pub fn validate(d: &Design, cs: &[Sample]) -> Vec<Warning> {
     }
     let mut names: Vec<&str> = Vec::new();
     for c in cs {
-        let b = batch_of(d, c);
+        let b = batch_of(d, &c.file, &c.sha256);
         if !names.contains(&b) {
             names.push(b);
         }
     }
     for b in names {
-        let mut files: Vec<&Sample> = cs.iter().filter(|c| batch_of(d, c) == b).collect();
+        let mut files: Vec<&Sample> = cs
+            .iter()
+            .filter(|c| batch_of(d, &c.file, &c.sha256) == b)
+            .collect();
         crate::sortc::slice_by(&mut files, |x, y| {
             (x.order, &x.file).cmp(&(y.order, &y.file))
         });

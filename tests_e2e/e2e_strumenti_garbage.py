@@ -77,10 +77,12 @@ try:
         def msn_list():
             pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())"); pg.click("#hrbar [data-hb=tree]")
             wait_for_js(pg, "document.querySelectorAll('#mt-pexp .msnl-b .msnl-r').length > 0", 60000)
-            n = "document.querySelectorAll('#mt-pexp .msnl-r').length"
-            assert sweep(pg, "#mt-pexp .msnl-f", n) == 4
-            typed(pg, "#mt-pexp [data-f=mz0]", "100,5"); assert pg.get_attribute("#mt-pexp [data-f=mz0]", "aria-invalid") is None
-        step("MSn list: the m/z and RT filters refuse garbage; «100,5» is taken", msn_list)
+            n = "document.querySelectorAll('#mt-pexp .msnl-b .msnl-r').length"; every = pg.evaluate(n)
+            pg.fill("#mt-pexp [data-f=q]", "zzqq"); wait_for_js(pg, n + " === 0")
+            pg.fill("#mt-pexp [data-f=q]", "mz >"); wait_for_js(pg, n + f" === {every}")          # a condition still being typed hides nothing
+            pg.fill("#mt-pexp [data-f=q]", "mz > 100,5"); wait_for_js(pg, n + f" === {every}")
+            pg.fill("#mt-pexp [data-f=q]", "mz < 100,5"); wait_for_js(pg, n + " === 0")
+        step("MSn list: words that match nothing give an empty list, «mz > 100,5» is taken, an unfinished condition hides nothing", msn_list)
         def map3d():
             pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); setTab('full', true)"); ready(pg)
             pg.evaluate("reveal(addPanel('map', { k: E.files.find(f => f.kind === 'full').k }))"); ready(pg)

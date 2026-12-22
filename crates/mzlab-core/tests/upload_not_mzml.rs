@@ -14,8 +14,8 @@ fn text_without_mzml_is_refused_with_its_name() {
 }
 
 #[test]
-fn empty_input_is_refused_too() {
+fn empty_input_is_said_to_be_empty() {
     let mut bytes: Vec<u8> = Vec::new();
     let e = prepare(&mut bytes, 0, "vuoto.mzML").err().expect("refused");
-    assert_eq!(e.key, "err.file.notMzml");
+    assert_eq!(e.key, "err.file.empty");
 }

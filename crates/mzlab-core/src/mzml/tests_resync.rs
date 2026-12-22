@@ -89,10 +89,19 @@ fn a_broken_trace_is_counted_and_the_spectra_stay() {
 }
 
 #[test]
-fn a_break_outside_the_items_still_refuses_the_file() {
+fn a_break_outside_the_items_is_told_and_costs_no_spectrum() {
     let s = String::from_utf8(file(Bad::Whole, false)).unwrap();
     let b = s.replacen("<run>", "<run><cvList></bin####></cvList>", 1);
-    assert!(super::read(b.as_bytes()).is_err());
+    let r = super::read(b.as_bytes()).unwrap();
+    assert!(r.spectra.iter().all(|s| s.mz.len() == 5));
+    assert_eq!(
+        (r.losses.declared, r.losses.read, r.losses.traces),
+        (6, 6, 1)
+    );
+    assert_eq!(r.losses.cause, SPECTRUM_DAMAGED);
+    // with nothing to open the break is the answer
+    let none = "<mzML><run></bin####></run></mzML>";
+    assert!(super::read(none.as_bytes()).is_err());
 }
 
 #[test]

@@ -251,10 +251,11 @@ impl Decode for Sent<'_> {
         }
         // only the jobs that go out take a number: those out are always the last `out` numbers
         let seq = self.next;
-        // a spectrum with extra arrays is decoded here: the helpers' answer carries only m/z, intensity and mobility
-        let extras = s.arrays.iter().any(|a| a.kind == ArrayKind::Extra);
+        // decoded here: a spectrum with extra arrays (the helpers' answer carries only m/z, intensity and mobility) and one already known to be broken,
+        // which a helper would answer as a sound spectrum with no points
+        let here = s.unreadable || s.arrays.iter().any(|a| a.kind == ArrayKind::Extra);
         if window > 0
-            && !extras
+            && !here
             && write_job(&s).is_some_and(|(job, bound)| self.c.send(seq, &job, bound))
         {
             self.next += 1;

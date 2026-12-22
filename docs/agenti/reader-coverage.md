@@ -8,6 +8,7 @@
 - `python3 tools/external_reference.py --json WORK/reference.json` adds the comparison with the mzML of an independent converter (msconvert or the depositor) for the datasets of `tools/external_reference.json`.
 - `python3 tools/reader_coverage.py references` (`tools/reference_tree.py`, tests in `tests/test_reference_tree.py`) compares every `.wiff` and Thermo `.raw` input that has an msconvert mzML in `dati/riferimenti_msconvert/formati` of the data repository (a mirror of `dati/formati`; one mzML per sample of a SCIEX file, found by the sample name, and for Thermo a second file with the vendor centroids); it keeps one line per pair in `WORK/reference_tree.jsonl`, the checks that differ and nothing read from the data.
 - The references are written on the owner's computer with the ProteoWizard Docker image, no filter (the command is in the LEGGIMI.md of that folder); the vendor licences are his to accept, never an agent's.
+- `python3 tools/reader_coverage.py matrix --write` rebuilds the maker by experiment table of the page from its own rows, no data needed (`table --write` does it too; a test compares the two).
 - `python3 tools/reader_coverage.py table --write` joins them into `docs/reader-coverage.md`: accession, instrument name as the file states it, outcome, proof. No value read from the data, and the owner's own files (`privati/`) never appear.
 - The cloud containers cannot reach Zenodo, PRIDE, MetaboLights or Metabolomics Workbench (egress policy): new public files are added to the data repository from the owner's computer, then the sweep is run again.
 
@@ -15,6 +16,13 @@
 - Outcome: `reads`, `partial` (loss stated, exit 3), `refused` (keys of `UNSUPPORTED`: a format or instrument the program says it does not read), `input not whole` (keys of `NOT_WHOLE`: the deposit is cut, unfinished or lacks its data), `fails` (any other error), `crash` (panic or timeout: never seen).
 - Proof, strongest first: `reference (msconvert), N samples: equal | data equal, headers differ in <checks> | K differ in <checks>` (data = count, level, time, points, m/z, intensity, traces; headers = what a spectrum or trace says about itself), `reference: equal | differs in <checks>`, `second reader agrees | differs: <first difference>`, `none`. A run of chromatograms only (MRM) cannot be compared with the second reader, which writes spectra: its proof is `none` unless a reference exists.
 - «second reader differs» is a question, not a verdict. Triage of 2026-12-07: Shimadzu `.qgd`/`.lcd`, its m/z are twice ours and ours match the method range and the alkane fragments (its defect); Agilent Q-TOF, it writes the scans with no peaks and we omit them without a count (ours, open); Thermo FT, it writes the profile where we write the vendor centroids (a stated choice, RE-4); Bruker TDF, same summed intensities, points merged differently, m/z within a few ppm (its fallback calibration); SCIEX, it declares its own m/z unreliable.
+
+## State on 2026-12-22 (225 public inputs, whole sweep on `main` after 1.2.0)
+- 198 read with no error, 3 in part, 15 refused, 9 inputs not whole, 0 fails, 0 crashes. No input that was read before fails now. The 20 datasets of `external_reference.py`: all as the manifest expects.
+- The whole sweep runs in a cloud container that has the data repository and its LFS files: sweep with `--second` about 20 min, `references` about 10 min.
+- Two Shimadzu MRM files moved from `reads` to `partial`: the reader now states the few records it does not decode. Open: decode them.
+- Agilent Q-TOF: the second reader now agrees on the three runs that had another number of spectra.
+- SCIEX TOF: the second reader calls every spectrum MS2 and skips some, so its three `unsettled` runs (5600 IDA, 6600 and ZenoTOF SWATH) need an msconvert reference.
 
 ## State on 2026-12-07 (225 public inputs)
 - 192 read with no error, 2 in part, 20 refused, 9 inputs not whole, 1 fails, 0 crashes.
