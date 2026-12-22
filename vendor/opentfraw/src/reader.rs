@@ -706,8 +706,7 @@ impl RawFileReader {
         } else {
             Vec::new()
         };
-        // Only needed when the metadata window names no model (#59); a failed
-        // read just leaves the model undetected, as before.
+        // A failed read leaves the model to the metadata window.
         // Layout confirmed on v57, v64, and v66 files.
         let inst_id_strings = if version >= 57 {
             read_inst_id_strings(&mut r, run_header_end, 12)
@@ -728,11 +727,10 @@ impl RawFileReader {
             &seq_row.inst_method,
             first_analyzer,
         );
-        let detected = match detected.model {
-            Some(_) => detected,
-            None => crate::device::DeviceFamily::detect_from_model_strings(&inst_id_models)
-                .unwrap_or(detected),
-        };
+        let detected = crate::device::DeviceFamily::choose(
+            detected,
+            crate::device::DeviceFamily::detect_from_model_strings(&inst_id_models),
+        );
         let device_family = detected.family;
         let instrument_model = detected.model;
 
@@ -752,7 +750,10 @@ impl RawFileReader {
         //   Q3_center ± Q3_width/2.
         let (srm_q1_by_event, srm_q3_windows, srm_ce_by_event) = {
             use crate::scan_format::ScanDataFormat;
-            match (flat_peaks, scan_format) {
+            // a single quadrupole has no transitions: a match in its header would be chance
+            let transitions =
+                flat_peaks && device_family != crate::device::DeviceFamily::SingleQuad;
+            match (transitions, scan_format) {
                 (true, ScanDataFormat::FlatV66) if metadata_window.len() >= 24 => {
                     // --- v66 Q1 extraction: anchor on scan_index.high_mz ---
                     let mut event_q3_hi: HashMap<u16, f64> = HashMap::new();
@@ -1542,6 +1543,30 @@ impl RawFileReader {
         self.scan_filter_of(idx, None, params)
     }
 
+    /// Whether a flat-peak run measures transitions. A v66 run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) does not, nor
+    /// does an older one that says it scans: its method text holds one full scan, or its instrument is a single quadrupole. An older TSQ run without
+    /// a readable transition table stays SRM.
+    pub fn srm_run(&self) -> bool {
+        if self.version >= 66 {
+            !self.srm_q1_by_event.is_empty()
+        } else {
+            self.method_scan.is_none()
+                && self.device_family != crate::device::DeviceFamily::SingleQuad
+        }
+    }
+
+    /// The filter of a scan without an event, from the method text ([`Self::method_scan`]).
+    pub(crate) fn method_scan_filter(&self, entry: &ScanIndexEntry) -> Option<String> {
+        let m = self.method_scan.as_ref()?;
+        Some(
+            if self.device_family == crate::device::DeviceFamily::SingleQuad {
+                m.single_quad_filter(entry.scan_segment, entry.scan_event)
+            } else {
+                m.filter()
+            },
+        )
+    }
+
     /// The filter of scan `idx`, from its event when the caller already holds it (`scan_metadata_with`: one copy of the event per scan, not two).
     pub(crate) fn scan_filter_of(
         &self,
@@ -1553,9 +1578,13 @@ impl RawFileReader {
 
         // An SRM scan's own event holds its Q1 and product ranges; the transition table found in the method is the source only for a run without events.
         if self.flat_peaks {
-            return self
+            let srm = self
                 .srm_event_filter(idx)
                 .or_else(|| self.srm_filters.get(&entry.scan_event).cloned());
+            // a full scan of a triple quadrupole has an ordinary event, and the ordinary filter
+            if srm.is_some() || crate::mzml::scan_level(true, self.srm_run(), event).0 {
+                return srm;
+            }
         }
 
         let owned;
