@@ -14,8 +14,10 @@ const RESET = (function () {
   const KEEP_IDB = ["mzlab-libs", "mzlab-libdir"];                    // ... and their databases
   const KNOWN_IDB = [NOMI.DB, NOMI.DB_OLD, "mzlab-libs", "mzlab-libdir"];
   // "cold" (the desktop app, first page of a new run): the files and the session like "files", plus the working state kept in localStorage (map, peak and list
-  // choices, sidebar layout...); what the user set on purpose stays: language, theme and settings, reading aids, the update notice, library settings, seen hints
-  const KEEP_LS = /^((mzlab|qqq)\.(lang|prefs|a11y|set\.a11y|upd\.|build\.|reset\.note|lib\.|tour\.|telefono|logo\.)|(mzlab|qqq)-(theme|labels))/;
+  // choices, sidebar layout...); what the user set on purpose stays: language, theme and settings, reading aids, the update notice, library settings, seen hints,
+  // and what the user wrote: own contaminant rows and lists, the levels and tags given to features (each under its own series), names. The rest of a run that held files goes to LAST_KEY, for «Reopen last session» (session-last.js)
+  const LAST_KEY = "mzlab.last.choices";
+  const KEEP_LS = /^((mzlab|qqq)\.(lang|prefs|a11y|set\.a11y|upd\.|build\.|reset\.note|lib\.|tour\.|telefono|logo\.|contaminants|lists\.active|tabui\.decisions|tags\.|attributio\.reviewer|fair|last\.choices)|(mzlab|qqq)-(theme|labels))/;
   // sessionStorage: present while this run of the app lives (a reload keeps it, a new start does not)
   const RUN_KEY = NOMI.KEY("run");
   const MODES = { 1: "all", all: "all", files: "files", cold: "cold", engine: "engine" };
@@ -51,11 +53,11 @@ const RESET = (function () {
     } catch (_) { /* storage unavailable */ }
   }
   async function idb(mode, rep) {
-    // "files" keeps what the user made in the main database (drawing and notebook, saved lists, molecules): only files, manifest, open-files list and sample roles go (qqq-db.js)
+    // "files" and "cold" keep what the user made in the main database (drawing and notebook, saved lists, molecules): only files, manifest, open-files list and sample roles go (qqq-db.js)
     let keepMain = false;
     // the unconfirmed notebook flush (nb-pendiente.js) is a copy of the whole notebook: the next load would merge its file list back
     if (mode === "files") try { const raw = localStorage.getItem("mzlab.nbpending"), q = raw ? JSON.parse(raw) : null; if (q && typeof q === "object") { ["session", "ui", "sampleCols", "sampleEx"].forEach(k => { delete q[k]; }); localStorage.setItem("mzlab.nbpending", JSON.stringify(q)); } } catch (_) { /* none */ }
-    if (mode === "files") keepMain = !!(await wait(import("./qqq-db.js").then(m => m.clearFilesKeepWork()).catch(() => false), 5000));
+    if (mode === "files" || mode === "cold") keepMain = !!(await wait(import("./qqq-db.js").then(m => m.clearFilesKeepWork()).catch(() => false), 5000));
     if (keepMain) rep.idb.push(NOMI.DB + " (files only)");
     let names = KNOWN_IDB.slice();
     try { if (indexedDB.databases) names = [...new Set([...names, ...(await indexedDB.databases()).map(d => /** @type {string} */ (d.name))])]; } catch (e) { /* the fixed names only */ }
@@ -93,13 +95,14 @@ const RESET = (function () {
       } catch (e) { rep.errors.push("storage"); }
     } else {
       try {
-        const sk = NOMI.KEY("session");
+        const sk = NOMI.KEY("session"), held = !!localStorage.getItem(sk), last = /** @type {Record<string, string | null>} */ ({});
         try { localStorage.removeItem(sk); } catch (_) {}
         // the manual experiment type is kept per file name (tipo-file.js): files that leave take it with them
-        try { localStorage.removeItem(NOMI.KEY("filekind")); } catch (_) {}
+        if (mode === "files") try { localStorage.removeItem(NOMI.KEY("filekind")); } catch (_) {}
         if (mode === "cold") {
           const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^(qqq|mzlab)/i.test(k) && !KEEP_LS.test(k)) ks.push(k); }
-          ks.forEach(k => localStorage.removeItem(k)); rep.keys = ks.length;
+          ks.forEach(k => { last[k] = localStorage.getItem(k); localStorage.removeItem(k); }); rep.keys = ks.length;
+          if (held) localStorage.setItem(LAST_KEY, JSON.stringify(last));
         }
         sessionStorage.clear();
       } catch (e) { rep.errors.push("storage"); }

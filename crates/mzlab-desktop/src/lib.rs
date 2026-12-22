@@ -95,6 +95,7 @@ mod rpc_warm;
 pub mod selfupdate;
 pub mod selfupdate_pending;
 pub mod session_last;
+pub mod session_work;
 #[cfg(test)]
 mod session_last_tests;
 pub mod store;
