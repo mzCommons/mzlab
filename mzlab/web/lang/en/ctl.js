@@ -111,6 +111,7 @@ I18N.add("en", {
   "ctl.spec.overlay": "Overlay files",
   "ctl.spec.rt": "Retention time",
   "ctl.spec.lv": "MS level {n}",
+  "ctl.spec.levelLab": "MS level",
   "ctl.spec.levelMs2": "In the MS2 block the spectrum is always that of the product ions (MS2 level).",
   "ctl.map.scale.gamma": "gamma",
   "ctl.map.colors": "Colors…",

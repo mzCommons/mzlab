@@ -4,23 +4,29 @@ You integrate on an XIC or an MRM trace. The TIC, the BPC and PDA traces cannot 
 
 ## Automatic
 
-Click the automatic integration icon in the panel bar, or right click and choose "Integrate: automatic". First choose the file in the menu next to the icons: the trace you clicked, all files, or one file. mzLab proposes the edges of the peak; drag the bars to move them.
+Click the automatic integration icon in the panel bar, or right click and choose "More panel actions ▸ Integrate: automatic". A menu appears next to the icons: the trace you click, all traces, or one file. Then click the peak. mzLab proposes the edges; drag the bars to move them.
 
 ![An XIC peak integrated: the two edge bars and the area above the peak](../img/integration.png)
 
 ## Manual
 
-Choose the manual integration icon and drag over the interval. In MRM panels a drag integrates every visible file in the same window.
+Choose the manual integration icon and drag over the interval. In MRM panels no icon is needed: a drag integrates one transition in every visible file, in the same window ([MRM transitions](mrm.md)).
 
 ## Signal-to-noise
 
-S/N is the peak height above the baseline divided by the standard deviation of the residuals around a straight line fitted in a noise zone you choose. Drag a zone without peaks on the plot: the noise is marked once per trace and applies to every file, and the S/N column appears by itself. A drift is not counted as noise.
+The table always has an "S/N" column, with the noise measured on the whole trace. To measure it on a stretch you choose:
+
+1. Tick "S/N" above the table. The column "S/N (noise zone)" appears.
+2. Press "choose the noise zone" on a row, then drag over a stretch without peaks on the plot. A gray band marks it.
+3. The zone belongs to that file. To use it for all, right click on the integrated peak and choose "More panel actions ▸ Share noise region across trace files".
+
+This S/N is the peak height above the baseline divided by the standard deviation of the residuals around a straight line fitted in the zone, so a drift is not counted as noise.
 
 This is not the peak-to-peak definition. Compare S/N values only when they use the same definition, and state the one you used in your report.
 
 ## The table of areas
 
-After the first integration the "Manual integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. "Download xlsx" saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
+After the first integration the "Manual integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
 
 ## Calibration line
 

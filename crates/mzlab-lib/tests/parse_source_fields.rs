@@ -98,3 +98,43 @@ END IONS
     assert_eq!(out[1].pol, -1);
     assert_eq!(out[1].meta.inchikey, "");
 }
+
+#[test]
+fn the_library_files_of_mzmine_and_ms_dial_keep_key_energy_and_adduct() {
+    // mzmine: the key in `INCHIAUX`, the energies as a list
+    let mgf = "BEGIN IONS
+NAME=Fictacin A
+INCHIAUX=AAAAAAAAAAAAAA-BBBBBBBBBB-N
+INCHI=InChI=1S/C8H10N4O2/c1-10-4-9-6-5(10)7(13)12(3)8(14)11(6)2/h4H,1-3H3
+ADDUCT=[M+H]+
+PEPMASS=251.1234
+COLLISION_ENERGY=[20.0,40.0]
+Num peaks=1
+100.05 5000
+END IONS
+BEGIN IONS
+NAME=Fictacin B
+INCHIAUX=see the notes
+PEPMASS=251.1234
+COLLISION_ENERGY=[30.0]
+100.05 5000
+END IONS
+";
+    let (out, _) = parse_all(Format::Mgf, mgf.as_bytes());
+    assert_eq!(out[0].meta.inchikey, "AAAAAAAAAAAAAA-BBBBBBBBBB-N");
+    assert_eq!(out[0].meta.ce, "20.0,40.0");
+    assert_eq!(
+        (out[1].meta.inchikey.as_str(), out[1].meta.ce.as_str()),
+        ("", "30.0")
+    );
+    let json = r#"{"compound_name":"Fictacin A","precursor_mz":251.1234,"collision_energy":[20.0,40.0],"peaks":[[100.05,5000.0]]}"#;
+    let (out, _) = parse_all(Format::Json, json.as_bytes());
+    assert_eq!(out[0].meta.ce, "20.0, 40.0");
+    // MS-DIAL: the adduct in `ION`
+    let msdial = "BEGIN IONS\nTITLE=Unknown|ID=4\nPEPMASS=251.1234\nION=[M+Na]+\nCHARGE=1+\nRTINMINUTES=3.5\n100.05 5000\nEND IONS\n";
+    let (out, _) = parse_all(Format::Mgf, msdial.as_bytes());
+    assert_eq!(
+        (out[0].meta.adduct.as_str(), out[0].rt),
+        ("[M+Na]+", Some(3.5))
+    );
+}

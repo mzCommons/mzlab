@@ -34,10 +34,10 @@ try:
             # Compare the keyboard path with the visual order, including after a command leaves the bar and returns.
             gear = pg.locator("#np-set")
             stops = pg.locator('#stbar button[tabindex="0"]:visible')
-            for w, h in ((1440, 900), (500, 800), (820, 1180), (1180, 820), (1280, 900)):
+            for w, h, cap in ((1440, 900, 0), (500, 800, 0), (820, 1180, 0), (820, 1180, 200), (1180, 820, 0), (1280, 900, 0)):      # cap: a tablet bar one step tighter, whatever the fonts
                 pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
                 # Exercise a constrained bar even if the browser frees a whole row at 500 px.
-                pg.evaluate("w => { Q('#stbar').style.maxWidth = w === 500 ? '156px' : ''; BARRA.fit(); }", w)
+                pg.evaluate("([w, cap]) => { Q('#stbar').style.maxWidth = cap ? cap + 'px' : w === 500 ? '156px' : ''; BARRA.fit(); }", [w, cap])
                 # the Scan menu of a scanned file is a split button (data-cmd-main/-car, covered by e2e_barra_split): the order below is of the plain buttons, the arrow keys also visit its two parts
                 ids = pg.locator("#stbar button[data-cmd]:visible").evaluate_all("""bs => bs
                     .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
@@ -45,8 +45,12 @@ try:
                 wide = ["file", "libraries", "addloss", "ptable", "search"]
                 compact = ["file", "libraries", "chemistry", "search"]
                 assert ids[:2] == ["file", "libraries"] and ids[-1] == "search", (w, ids)
-                assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"], ["more"]), (w, ids)
+                # the third step of toolbar-groups.js: Scan goes to «More» while the chemistry menu is still whole (1 px of a font decides at 820 px)
+                assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"], ["chemistry", "more"], ["more"]), (w, ids)
+                dropped = pg.evaluate("Q('#stbar').dataset.dropped").split(",")
+                if ids[2:-1] == ["chemistry", "more"]: assert dropped == ["addloss", "ptable", "scan"], (w, ids, dropped)
                 if w >= 1180: assert ids == wide, (w, ids)
+                if cap: assert ids[2:-1] == ["chemistry", "more"], (w, cap, ids)
                 if w == 500: assert ids in (compact, ["file", "libraries", "more", "search"]), (w, ids)      # a scanned file adds the Scan menu: it folds into «More» with the rest
                 assert gear.locator("svg").is_visible() and not gear.inner_text().strip() and gear.get_attribute("aria-label") == "Settings", w
                 pg.keyboard.press("Alt+0")

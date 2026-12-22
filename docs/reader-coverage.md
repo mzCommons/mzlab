@@ -14,7 +14,7 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | Agilent | 10 read: 8 equal, 2 unchecked | 3 read: 3 equal | not tested | 6 read: 3 equal, 3 unchecked | not tested | not tested | not tested | 0 |
 | Bruker | 14 read: 5 unsettled, 9 unchecked | 83 read (1 in part): 1 equal, 1 different, 5 unsettled, 76 unchecked | not tested | not tested | not tested | not tested | not tested | 0 |
 | SCIEX | 8 read: 4 equal, 1 different, 3 unsettled | 8 read: 3 equal, 2 different, 3 unsettled | not tested | 20 read: 15 equal, 4 different, 1 unchecked | not tested | 2 read: 2 equal | 2 read: 2 equal | 7 |
-| Shimadzu | 6 read: 3 unsettled, 3 unchecked | not tested | not tested | 6 read (2 in part): 6 unchecked | not tested | not tested | not tested | 2 |
+| Shimadzu | 6 read: 3 unsettled, 3 unchecked | not tested | not tested | 6 read: 6 unchecked | not tested | not tested | not tested | 2 |
 | Thermo | 11 read: 10 equal, 1 unsettled | 17 read: 15 equal, 1 different, 1 unsettled | 3 read: 3 equal | 10 read: 9 equal, 1 different | 2 read: 1 equal, 1 different | not tested | not tested | 0 |
 | Waters | 6 read: 4 equal, 1 different, 1 unchecked | 6 read: 3 equal, 1 different, 2 unchecked | not tested | 6 read: 1 equal, 5 unchecked | not tested | not tested | not tested | 0 |
 | Any maker (ANDI-MS export) | 3 read: 3 unchecked | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
@@ -100,14 +100,14 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | sciex-wiff | instrument model | mrm, MRM | Zenodo 22116234 | 1 | reads | reference (msconvert), 1 sample: equal |
 | shimadzu | GCMS-QP2010 | full | ST004089 | 2 | reads | none |
 | shimadzu | GCMS-QP2010 | full | Zenodo 8312045 | 2 | reads | second reader differs: m/z |
-| shimadzu | GCMS-TQ8040 | mrm, MRM | MTBLS5383 | 1 | partial | none |
+| shimadzu | GCMS-TQ8040 | mrm, MRM | MTBLS5383 | 1 | reads | none |
 | shimadzu | LCMS-2020 | full | MTBLS1960 | 1 | reads | second reader differs: m/z |
 | shimadzu | LCMS-8060NX | mrm, MRM | MTBLS7425 | 1 | reads | none |
 | shimadzu | Shimadzu | full | MTBLS13996 | 1 | reads | none |
 | shimadzu | Shimadzu | mrm, MRM | MTBLS14089 | 1 | reads | none |
 | shimadzu | Shimadzu | mrm, MRM | MTBLS14423 | 1 | reads | none |
-| shimadzu | Shimadzu | mrm, MRM | MTBLS2376 | 1 | partial | none |
 | shimadzu | Shimadzu | mrm, MRM | Zenodo 18256551 | 1 | reads | none |
+| shimadzu | Shimadzu | ms2, MS2, MRM | MTBLS2376 | 1 | reads | none |
 | thermo-raw | LTQ | full, MS2, HR | ThermoRawFileParser test data | 1 | reads | reference (msconvert), 1 sample: data equal, headers differ in representation, scan_terms |
 | thermo-raw | LTQ | full, MS2, HR | public deposit | 1 | reads | second reader differs: number of points |
 | thermo-raw | LTQ Orbitrap Velos | full, MS2, HR | ThermoRawFileParser test data | 1 | reads | reference (msconvert), 1 sample: data equal, headers differ in representation |
@@ -166,9 +166,8 @@ Counted from the rows below, so only from real public files. **equal**: the data
 |---|---|---|
 | input not whole | none | 8 |
 | input not whole | reference (msconvert): no MS scan there either | 1 |
-| partial | none | 2 |
 | partial | reference | 1 |
-| reads | none | 109 |
+| reads | none | 111 |
 | reads | reference | 17 |
 | reads | reference (msconvert): data differ | 7 |
 | reads | reference (msconvert): equal | 17 |
