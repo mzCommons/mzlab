@@ -337,21 +337,6 @@
     ],
     "seen": 1797905405
   },
-  "REPORT-STUDY-TRUTH": {
-    "branch": "claude/report-study-truth",
-    "checkout": "479087a1ac804454bc761a66dace97a8",
-    "created": 1797906156,
-    "expires": 1797934956,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/rapporto-corpo.js",
-      "mzlab/web/rust-bridge-info.js",
-      "mzlab/web/workflow.js",
-      "tests_e2e/e2e_report_study.py"
-    ],
-    "seen": 1797906156
-  },
   "RING-EZ": {
     "branch": "claude/ring-ez-6352",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
