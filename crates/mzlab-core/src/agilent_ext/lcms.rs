@@ -284,10 +284,10 @@ impl Srm {
             return key;
         }
         let (q1, q3, method, pol) = key;
+        // a damaged Q3 can lie at the end of the integers
+        let (lo, hi) = (q3.saturating_sub(Q3_JITTER), q3.saturating_add(Q3_JITTER));
         self.traces
-            .range(
-                (q1, q3 - Q3_JITTER, i32::MIN, i8::MIN)..=(q1, q3 + Q3_JITTER, i32::MAX, i8::MAX),
-            )
+            .range((q1, lo, i32::MIN, i8::MIN)..=(q1, hi, i32::MAX, i8::MAX))
             .filter(|(k, (t, _))| {
                 (k.2, k.3) == (method, pol) && t.last().is_some_and(|l| *l < time)
             })

@@ -227,3 +227,12 @@ fn a_transition_whose_stored_q3_moves_a_little_stays_one_trace() {
         ]
     );
 }
+
+#[test]
+fn a_damaged_q3_at_the_end_of_the_numbers_is_a_trace_and_not_a_panic() {
+    let mut s = super::Srm::default();
+    for (k, q3) in [1e300, -1e300, 1e300].into_iter().enumerate() {
+        s.add(&visit(400.0, 1, k as f64), 1, &[q3], &[1.0]);
+    }
+    assert_eq!(s.finish(0).len(), 2);
+}
