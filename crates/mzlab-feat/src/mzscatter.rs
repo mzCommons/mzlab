@@ -21,8 +21,9 @@ const SCANS: usize = 5;
 const SHARE: f64 = 0.2;
 const MIN_CENTROIDS: usize = 4;
 const OVER_FLOOR: f64 = 10.0;
-/// Ions needed to say something.
-const MIN_IONS: usize = 10;
+/// Ions and centroids needed to say something: the robust sigma of 40 values is known within about a fifth.
+const MIN_IONS: usize = 5;
+const MIN_USED: usize = 40;
 
 /// The robust sigma of one centroid around the m/z of its ion (ppm) and the centroids it comes from; `None` with too few strong ions.
 pub fn measure<R: ReadAt>(
@@ -72,7 +73,7 @@ pub fn measure<R: ReadAt>(
         ions += 1;
     }
     let used = errors.len();
-    Ok((ions >= MIN_IONS).then(|| (1.4826 * median(&mut errors), used)))
+    Ok((ions >= MIN_IONS && used >= MIN_USED).then(|| (1.4826 * median(&mut errors), used)))
 }
 
 #[cfg(test)]

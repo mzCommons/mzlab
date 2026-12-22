@@ -71,7 +71,7 @@ fn the_scatter_of_the_file_comes_back() {
     for want in [0.5, 3.0, 6.0] {
         let (got, n) = sigma_of(120, want).unwrap();
         assert!((got / want - 1.0).abs() < 0.15, "{got} for {want}");
-        assert!(n >= MIN_IONS * MIN_CENTROIDS);
+        assert!(n >= MIN_USED);
     }
 }
 
