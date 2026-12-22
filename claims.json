@@ -245,9 +245,8 @@
     "paths": [
       "crates/mzlab-desktop/tests/download_slim.rs",
       "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-selezione.js",
-      "tests/test_library_selection.py"
+      "mzlab/web/libreria-pick.js",
+      "tests/test_libreria_scarica.py"
     ],
     "seen": 1797958964
   },
