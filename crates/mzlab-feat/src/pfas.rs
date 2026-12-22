@@ -43,60 +43,36 @@ pub const FRAGMENTS: [Fragment; 10] = [
     frag("C4F9", &[("C", 4), ("F", 9)], 1),
 ];
 
+const fn loss(
+    id: &'static str,
+    label: &'static str,
+    parts: &'static [(&'static str, u32)],
+) -> Loss {
+    Loss { id, label, parts }
+}
+
 /// The losses that only a labelled ion has, each with the unlabelled loss it is compared with.
 pub const LABELLED: [(&str, &str); 2] = [("13CO2", "CO2"), ("HF13CO2", "HFCO2")];
 
 pub const LOSSES: [Loss; 10] = [
-    Loss {
-        id: "HF",
-        label: "HF",
-        parts: &[("H", 1), ("F", 1)],
-    },
-    Loss {
-        id: "2HF",
-        label: "2 HF",
-        parts: &[("H", 2), ("F", 2)],
-    },
-    Loss {
-        id: "CO2",
-        label: "CO2",
-        parts: &[("C", 1), ("O", 2)],
-    },
-    Loss {
-        id: "HFCO2",
-        label: "HF + CO2",
-        parts: &[("H", 1), ("F", 1), ("C", 1), ("O", 2)],
-    },
-    Loss {
-        id: "CF2",
-        label: "CF2",
-        parts: &[("C", 1), ("F", 2)],
-    },
-    Loss {
-        id: "C2F4",
-        label: "C2F4",
-        parts: &[("C", 2), ("F", 4)],
-    },
-    Loss {
-        id: "C3F6",
-        label: "C3F6",
-        parts: &[("C", 3), ("F", 6)],
-    },
-    Loss {
-        id: "SO3",
-        label: "SO3",
-        parts: &[("S", 1), ("O", 3)],
-    },
-    Loss {
-        id: "13CO2",
-        label: "13CO2",
-        parts: &[("13C", 1), ("O", 2)],
-    },
-    Loss {
-        id: "HF13CO2",
-        label: "HF + 13CO2",
-        parts: &[("H", 1), ("F", 1), ("13C", 1), ("O", 2)],
-    },
+    loss("HF", "HF", &[("H", 1), ("F", 1)]),
+    loss("2HF", "2 HF", &[("H", 2), ("F", 2)]),
+    loss("CO2", "CO2", &[("C", 1), ("O", 2)]),
+    loss(
+        "HFCO2",
+        "HF + CO2",
+        &[("H", 1), ("F", 1), ("C", 1), ("O", 2)],
+    ),
+    loss("CF2", "CF2", &[("C", 1), ("F", 2)]),
+    loss("C2F4", "C2F4", &[("C", 2), ("F", 4)]),
+    loss("C3F6", "C3F6", &[("C", 3), ("F", 6)]),
+    loss("SO3", "SO3", &[("S", 1), ("O", 3)]),
+    loss("13CO2", "13CO2", &[("13C", 1), ("O", 2)]),
+    loss(
+        "HF13CO2",
+        "HF + 13CO2",
+        &[("H", 1), ("F", 1), ("13C", 1), ("O", 2)],
+    ),
 ];
 
 /// Monoisotopic mass of a list of (element, count).
