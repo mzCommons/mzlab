@@ -355,32 +355,6 @@
     ],
     "seen": 1797961099
   },
-  "SEQUENCE-100-FILES": {
-    "branch": "claude/sequence-100",
-    "checkout": "ae4077e857994c128fa851b51bc973c7",
-    "created": 1797961386,
-    "expires": 1797975786,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/calibration.md",
-      "docs/agenti/transitions.md",
-      "docs/manual/guides/quantify-mrm.md",
-      "mzlab/web/integra-base.js",
-      "mzlab/web/integra-originale.js",
-      "mzlab/web/integra-tutti.js",
-      "mzlab/web/integrazioni-campione.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/lang/contesto/qcal.json",
-      "mzlab/web/lang/en/qcal.js",
-      "mzlab/web/qqq-db.js",
-      "mzlab/web/quancurve.js",
-      "mzlab/web/reset.js",
-      "tests_e2e/e2e_integrazione_auto.py",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1797961386
-  },
   "WATERS-MSE-CE": {
     "branch": "claude/waters-mse-energy",
     "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
