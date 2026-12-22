@@ -25,7 +25,13 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
-  T.guided = { node, button, save };
+  /** An error in words. A full disk comes as the text of the browser, wherever the write was. @param {any} error an error, or the key of one @param {any} [params] */
+  function reason(error, params) {
+    const raw = String(error?.message || error), key = error?.key || raw;
+    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space");
+    return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
+  }
+  T.guided = { node, button, save, reason };
 
   /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
    * The box is a dialog that is never modal: the settings and the results read its `open`, `close()` and "close" event.
@@ -59,9 +65,16 @@
       d.close();
       await closed; // Drain this close event before reusing the dialog for a cached result.
       body.oninput = null;
-      await run(guide, d, title, body, again, F, choice);
+      for (;;) {
+        await run(guide, d, title, body, again, F, choice);
+        let retry = false;
+        const omitted = body.querySelectorAll(".flow-omitted");
+        omitted[omitted.length - 1]?.after(button(I18N.t("flow.page.retry"), () => { retry = true; d.close(); }));
+        await new Promise(resolve => d.onclose = resolve);
+        if (!retry) return;
+      }
     } catch (error) {
-      body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + String(error)));
+      body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + T.guided.reason(error)));
       d.append(again);
       d.open = true;
       guide.phase("results");
@@ -72,7 +85,9 @@
   /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
   async function run(guide, d, title, body, again, F, choice) {
     guide.phase("run");
-    const wait = node("p", I18N.t("flow.page.running"));
+    const wait = node("div"), steps = T.guided.steps.progress(F, choice.plans, choice.request.files.length);
+    wait.className = "flow-wait";
+    wait.append(node("p", I18N.t("flow.page.running")), steps.box);
     guide.host.append(wait);
     const bar = node("aside");
     bar.id = "flow-running";
@@ -93,6 +108,7 @@
       const result = await F.batch.start(choice.request, {
         /** @param {any} ev */
         onEvent(ev) {
+          steps.event(ev);
           if (stop.disabled) return;
           const plan = choice.plans.find((/** @type {any} */ p) => p.id === ev.group);
           const step = plan?.plan.steps.find((/** @type {any} */ s) => s.id === ev.passo);

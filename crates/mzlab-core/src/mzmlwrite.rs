@@ -242,6 +242,8 @@ pub struct SpectrumExtra {
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
+    pub fill_ms: Option<f64>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
@@ -255,6 +257,9 @@ pub struct SpectrumExtra {
     pub cv_params: Vec<CvPar>,
     /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
     pub arrays: Vec<crate::mzml::Extra>,
+    /// The points of the spectrum before they were added over the ion mobility: written, with their mobility array, in place of its own (`Frame::belongs`).
+    #[cfg(feature = "mobility")]
+    pub frame: Option<Frame>,
 }
 
 /// The start tag of an indexed file (PSI `mzML1.1.2_idx.xsd`), on its own line.
@@ -415,6 +420,10 @@ fn scan_into(s: &mut String, extra: &SpectrumExtra) {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
     }
+    if let Some(v) = extra.fill_ms {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000927\" name=\"ion injection time\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\" unitName=\"millisecond\"/>");
+    }
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);
 }
@@ -425,6 +434,10 @@ mod index;
 mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
+#[cfg(feature = "mobility")]
+mod frame;
+#[cfg(feature = "mobility")]
+pub use frame::Frame;
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused

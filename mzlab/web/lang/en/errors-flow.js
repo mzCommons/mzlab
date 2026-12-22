@@ -1,4 +1,7 @@
 I18N.add("en", {
+  "err.flow.report.duplicateFile": "Duplicate file name “{file}”. Use a unique name in both the sample list and the attribution table.",
+  "err.flow.report.unknown": "Unknown report “{report}”. Choose an id from the report registry.",
+  "err.flow.report.setting": "Unknown setting “{setting}” for report “{report}”. Valid settings are {valid}.",
   "err.flow.compare.few": "Compare algorithms needs at least two variants to compare.",
   "err.flow.compare.sameVariant": "Two variants have the same algorithm, preset and parameters: change one of them.",
   "err.flow.compare.step": "The step “{step}” to compare is not a known step written as name@version.",
@@ -162,6 +165,7 @@ I18N.add("en", {
   "warn.flow.kinetics.forced": "Some areas come from peaks the table calls forced: they are used and counted in the fit.",
   "warn.flow.kinetics.missing": "Some files have no peak for an ion: they are left out or taken as zero as the parameter says, the points list shows which.",
   "warn.flow.kinetics.noDecay": "An ion shows no first-order decay: its k is 0 and its half-life has no value.",
+  "warn.flow.kinetics.lateStart": "A series starts so late that, at its own rate, the ion would have been gone before the first sample. Time 0 is not the start of the reaction: the curve counts from the first sample (t_zero).",
   "warn.flow.kinetics.notFitted": "An ion has too few times or no signal to be fitted: the fit says why.",
   "warn.flow.kinetics.unmatched": "Some files of the areas are not in the samples: they were left out, the choices say which.",
   "warn.flow.kinetics.uvMissing": "Some files have no UV peak at the reference time: they are left out of the normalized fit, the files list says which.",
@@ -171,6 +175,7 @@ I18N.add("en", {
   "warn.flow.quant.noRow": "A calibration curve has no matching row in the table: it was not applied.",
   "warn.flow.quant.range": "Some concentrations fall outside the range of their curve: they are flagged.",
   "warn.flow.quant.sharedRow": "Two curves match the same table row: both were applied, check the m/z and retention time.",
+  "warn.flow.ms2.none": "The files gave no MS2 spectrum with a precursor, so the library search has nothing to compare. An acquisition without isolation, such as MSe, names no precursor.",
   "warn.flow.quant.unlisted": "Some samples are not listed in the sample table and were left out of the quantification.",
   "warn.stats.nothingCompared": "No comparison was made: the design has one group (or none). Set the factor column of the samples file (or the condition of each file) so that the files fall into two or more conditions, then run again."
 });

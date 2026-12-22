@@ -67,6 +67,8 @@ pub struct Experiment {
     pub kind: Kind,
     /// The streams of the experiment that are damaged and so were not read (`DAMAGED_*`): counted and reported in `method/1`, never dropped silently.
     pub damaged: Vec<&'static str>,
+    /// How the linear ion trap is filled, for a scan of the trap (EMS, EPI) whose method says it.
+    pub fill: Option<fill::Fill>,
 }
 
 pub const DAMAGED_HEADER: &str = "experiment_header";
@@ -305,6 +307,7 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
             index: i,
             kind,
             damaged,
+            fill: fill::read(ole, base, i, scan_code(ole, base, i)),
         });
     }
     older::drop_placeholders(ole, base, &mut out);
@@ -375,6 +378,9 @@ fn guessed(d: &[u8], is_mrm: bool) -> Kind {
 
 #[path = "methodinfo/mass_range.rs"]
 pub mod mass_range;
+
+#[path = "methodinfo/fill.rs"]
+pub mod fill;
 
 #[path = "methodinfo/older.rs"]
 mod older;

@@ -10,10 +10,11 @@ use mzlab_core::method::{self, obj, sha1_hex, text, Source, SrcFile, V};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{activation_from_name, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO,
+    losses_if_cut, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Position,
+    Reader, ReaderEntry, Sample, ScanEntry, CONTRATTO,
 };
 
+use super::cut_end::unclosed;
 use super::mzdata_head::{cabin, Cabin};
 use super::mzdata_pass::{pass, Row};
 use super::mzdata_scan::{self as sc, Desc};
@@ -61,6 +62,8 @@ pub struct MzdataReader {
     bpi: Vec<f64>,
     summed: bool,
     dropped: usize,
+    /// The file ends before its root element closes.
+    cut: bool,
     declared: usize,
     cabin: Cabin,
     /// The positions of `indice` sorted by id.
@@ -238,6 +241,10 @@ impl Reader for MzdataReader {
         self.declared
             .saturating_sub(self.indice.len())
             .max(self.dropped)
+    }
+
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        losses_if_cut(self.cut, self, c)
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -446,6 +453,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .to_string();
     let dim = m.dim;
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+    let cut = unclosed(&mut *data, dim, "mzData")?;
     let (rows, dropped) = pass(&mut data, dim, limits)?;
     if rows.is_empty() {
         return Err(Error::new("err.file.xml").with("detail", "no spectra"));
@@ -483,6 +491,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         bpi,
         summed: false,
         dropped,
+        cut,
         declared,
         cabin: cabin(&head),
         sha1: None,

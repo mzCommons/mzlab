@@ -137,7 +137,7 @@ pub(crate) fn json(s: &Stopped) -> String {
 }
 
 thread_local! {
-    /// The limit of the command running on this thread (`--max-runtime` / `MZLAB_MAX_RUNTIME` of the commands other than `flow run`).
+    /// The limit of the command running on this thread (`--max-runtime` / `MZLAB_MAX_RUNTIME` of the commands other than `flow run` and `flow batch`).
     static LIMIT: RefCell<Option<Arc<Limit>>> = const { RefCell::new(None) };
 }
 
@@ -150,9 +150,9 @@ pub(crate) fn set(l: Option<Arc<Limit>>) {
     LIMIT.with(|c| *c.borrow_mut() = l);
 }
 
-/// The limit of the command `name`; `flow run` reads its own `--max-runtime`.
+/// The limit of the command `name`; `flow run` and `flow batch` read their own `--max-runtime`.
 pub(crate) fn start(name: &str, args: &mut Vec<String>) -> Result<(), String> {
-    if name == "flow run" {
+    if matches!(name, "flow run" | "flow batch") {
         set(None);
         return Ok(());
     }

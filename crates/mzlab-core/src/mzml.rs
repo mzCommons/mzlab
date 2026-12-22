@@ -11,6 +11,7 @@ mod mend;
 mod trace;
 use trace::{finish_chromatogram, trace_points};
 mod peaks;
+mod peaks_mobility;
 #[cfg(test)]
 pub(crate) mod tests_damaged;
 #[cfg(test)]
@@ -24,7 +25,7 @@ mod tests_width;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
-pub use mend::in_value;
+pub use mend::{in_utf8, in_value, windows_1252};
 use std::borrow::Cow;
 use std::io::Read;
 
@@ -125,8 +126,11 @@ pub enum Item {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Mobility {
     pub index: usize,
-    /// One value per peak, only when the array has as many values as the spectrum has peaks.
+    /// One value per point as the file has them, only when the array has as many values as the spectrum has points: per peak of the spectrum, or per
+    /// point of `apart`.
     pub values: Option<Vec<f64>>,
+    /// The m/z and the intensity of each point of the file, when points of equal m/z were added to give the spectrum (`peaks_mobility.rs`).
+    pub apart: Option<(Vec<f64>, Vec<f64>)>,
     pub unit: &'static str,
     /// The mobility of the whole scan (`MS:1002815` or `MS:1002476`) and its unit.
     pub scan: Option<(f64, &'static str)>,
@@ -287,6 +291,31 @@ pub fn parse_counted<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Los
 /// `parse_counted` of one `<spectrum>` already in memory, decoded on the calling thread: starting the helper threads costs more than one spectrum's arrays.
 pub fn parse_one(spectrum: &[u8], mut f: impl FnMut(Item)) -> Result<Losses> {
     help::parse_with(spectrum, &mut f, &mut help::Plain(Inflate::new()))
+}
+
+/// The bytes of one spectrum for `parse_one`, with what only the start of the file says of them: the text in UTF-8 (`in_utf8`) and, for a draft
+/// before 1.0 (`<spectrumDescription>`: its arrays are big-endian), inside the root of the file. The start is read with `head` (the first bytes
+/// of the file, all before `start`). Any other spectrum is given back as it is, with no read.
+pub(crate) fn with_start(
+    spectrum: Vec<u8>,
+    start: u64,
+    head: impl FnOnce(&mut [u8]) -> Result<()>,
+) -> Result<Vec<u8>> {
+    const HEAD: usize = 4096;
+    let find = |b: &[u8], what: &[u8]| b.windows(what.len()).position(|w| w == what);
+    let near = spectrum.get(..HEAD).unwrap_or(&spectrum);
+    let draft = find(near, b"<spectrumDescription").is_some();
+    if !draft && std::str::from_utf8(&spectrum).is_ok() {
+        return Ok(spectrum);
+    }
+    let mut first = vec![0; usize::try_from(start).map_or(HEAD, |s| s.min(HEAD))];
+    head(&mut first)?;
+    let spectrum = in_utf8(spectrum, &first);
+    let root = find(&first, b"<mzML ").and_then(|a| first.get(a..));
+    match root.and_then(|r| r.get(..=find(r, b">")?)) {
+        Some(root) if draft => Ok([root, &spectrum, b"</mzML>"].concat()),
+        _ => Ok(spectrum),
+    }
 }
 
 /// `parse` with the arrays decoded by another instance through `c` (the browser's helper workers, `help::corriere`): the same items in the same order.

@@ -12,16 +12,17 @@ use mzlab_core::mzml::{self, ChromKind, Chromatogram, Extra, Item, Spectrum};
 use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry, Sample,
-    ScanEntry, CONTRATTO,
+    losses_if_cut, ChromatogramEntry, Field, FileSet, Format, Limits, Losses, Position, Reader,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO,
 };
 use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
 use mzlab_core::wiff::dad::DadData;
 
+use super::cut_end::cut_mzml;
 use super::mzml_extra::{by_id, extra_di, known_parents, param_list};
 use super::mzml_header::header_from;
-use super::np_rewrite::{self, closed, root_tag};
+use super::np_rewrite::{self, root_tag};
 
 #[path = "np_recognize.rs"]
 mod np_recognize;
@@ -91,7 +92,8 @@ impl NumpressReader {
 
     /// The bytes `a..b` of the file, one spectrum, with the terms of its param groups and its external arrays in place.
     pub(super) fn element(&mut self, a: u64, b: u64) -> Result<Vec<u8>> {
-        let xml = np_rewrite::expand(self.raw(a, b)?, &self.groups);
+        let raw = mzml::in_utf8(self.raw(a, b)?, self.groups.as_bytes());
+        let xml = np_rewrite::expand(raw, &self.groups);
         self.filled(xml)
     }
 
@@ -178,7 +180,7 @@ impl NumpressReader {
         let mut piece =
             vec![0u8; usize::try_from(t.end - t.start).map_err(|_| Error::memory_budget())?];
         self.data.read_at(t.start, &mut piece)?;
-        let piece = np_rewrite::expand(piece, &self.groups);
+        let piece = np_rewrite::expand(mzml::in_utf8(piece, self.groups.as_bytes()), &self.groups);
         let piece = self.filled(piece)?;
         let simple = np_rewrite::rewrite(&piece, &self.limits)?.into_owned();
         let length = simple.len() as u64;
@@ -325,6 +327,10 @@ impl Reader for NumpressReader {
         self.declared.saturating_sub(self.rows.len())
     }
 
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        losses_if_cut(self.cut, self, c)
+    }
+
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
         Ok(&self.indice)
@@ -398,13 +404,14 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
     open_data(name, data, dim, limits, None)
 }
 
-/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb).
+/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb), with the format of the file that holds
+/// them and whether that file is cut short.
 pub(crate) fn open_data(
     name: String,
     mut data: Box<dyn ReadAt>,
     dim: u64,
     limits: &Limits,
-    external: Option<(Box<dyn np_rewrite::Externals>, &'static str)>,
+    external: Option<(Box<dyn np_rewrite::Externals>, &'static str, bool)>,
 ) -> Result<Box<dyn Reader>> {
     let table = scantable::read_written(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
@@ -438,7 +445,7 @@ pub(crate) fn open_data(
         .rsplit_once('.')
         .map_or(name.as_str(), |(s, _)| s)
         .to_string();
-    let cut = !closed(&mut *data, dim);
+    let cut = cut_mzml(&mut *data, dim)? || external.as_ref().is_some_and(|e| e.2);
     let groups = Mzml::new(Loan(&mut *data), dim)
         .run_head(0)
         .unwrap_or_default();
