@@ -19,7 +19,7 @@ export const cleanName = (/** @type {string | undefined} */ n) => String(n || ""
 export function allRow(/** @type {any} */ x, /** @type {number} */ i, /** @type {number} */ sel, /** @type {number} */ top, /** @type {boolean} */ hasK, /** @type {boolean} */ dock, dec = "") {
   const b = x.g.best, smi = String(b.smiles || ""), f2 = (/** @type {number | null} */ v) => (v != null ? v.toFixed(2) : "");
   const st = smi ? h`<td class="st"><button type="button" class="lw-th" data-smi="${smi}" aria-label="${t("lw.th.aria", { name: b.name || "" })}"><span aria-hidden="true">…</span></button></td>` : h`<td class="st">–</td>`;
-  const sub = h`<span class="lw-sub">${raw([b.formula ? fmtFormula(b.formula) : "", EHt(b.type || ""), EHt(b.lib || "")].filter(Boolean).join(" · "))}</span>`;
+  const sub = h`<span class="lw-sub">${raw([b.formula ? fmtFormula(b.formula) : "", EHt(b.type || ""), EHt(b.lib || "")].filter(Boolean).join(", "))}</span>`;
   const w = x.int != null && top > 0 ? Math.max(2, Math.round(100 * x.int / top)) : 0;
   const fd = x.fold, badge = fd && fd.n > 1 && !fd.follow ? h`<button type="button" class="lw-fold" data-fold="${fd.key}" aria-expanded="${fd.open}" title="${t("lw.fold.tip", { n: fd.n, rts: fd.rts })}">×${fd.n}</button>` : "";
   const ms1 = x.int != null ? h`<td class="num lw-int" style="--w:${w}%">${W_.LIBALL.fInt(x.int)}</td>` : h`<td class="num">–</td>`;
