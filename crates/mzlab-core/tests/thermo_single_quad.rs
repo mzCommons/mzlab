@@ -2,7 +2,7 @@
 //! The flat runs of a GC-MS single quadrupole (ISQ): full scans of level 1, never the SRM of a triple quadrupole, whose files share the layout; and
 //! the model named by the instrument's own strings (InstID). Invented numbers.
 
-use mzlab_core::readers::{FileSet, Limits, Member};
+use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_rawsynth::checksum::{seal, Checksum};
 use mzlab_rawsynth::tsq::Raw;
 
@@ -30,7 +30,7 @@ fn set(bytes: &[u8]) -> FileSet {
 }
 
 fn levels(bytes: &[u8]) -> Vec<u8> {
-    let mut r = mzlab_lettori::open_bare(set(bytes), &Limits::sito()).expect("opens");
+    let mut r = readers::open(set(bytes), &Limits::sito()).expect("opens");
     let index = r.index(0).expect("index");
     index.iter().map(|s| s.livello).collect()
 }
@@ -64,7 +64,7 @@ fn the_model_is_the_one_the_instrument_writes_of_itself() {
 fn the_early_tic_is_the_one_of_the_index() {
     for name in ["ISQ", "TSQ Vantage"] {
         let b = run(name);
-        let mut r = mzlab_lettori::open_bare(set(&b), &Limits::sito()).expect("opens");
+        let mut r = readers::open(set(&b), &Limits::sito()).expect("opens");
         let whole = mzlab_core::readers::tic_ms1(r.index(0).expect("index"));
         let early = mzlab_core::rawreader::early_tic(&mut set(&b)).expect("early");
         assert_eq!(early, whole, "{name}");
