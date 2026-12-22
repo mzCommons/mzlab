@@ -334,159 +334,159 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mzlab_core::json::parse;
-
-    fn json(s: &str) -> Value {
-        parse(s.as_bytes()).unwrap()
-    }
-    fn fixture(entries: &[(&str, u32, &str, &str, Option<f64>)]) -> Value {
-        let mut files = vec![];
-        let mut cells = vec![];
-        for (i, &(kind, order, method, batch, area)) in entries.iter().enumerate() {
-            let uid = text(&format!("f{i}"));
-            files.push(obj([
-                ("file_uid", uid.clone()),
-                (
-                    "role",
-                    text(if kind == "sample" { "sample" } else { "blank" }),
-                ),
-                ("order", Value::Num(order.into())),
-                ("method", text(method)),
-                ("batch", text(batch)),
-                ("sample_exclusion", text("")),
-                ("blank_kind", text(kind)),
-            ]));
-            cells.push(obj([
-                ("file_uid", uid),
-                (
-                    "signal",
-                    text(if area.is_some() { "detected" } else { "absent" }),
-                ),
-                ("acquisition", text("acquired")),
-                ("area", number(area)),
-                ("detection_exclusion", text("")),
-            ]));
-        }
-        obj([
-            ("files", Value::Arr(files)),
+fn json(s: &str) -> Value {
+    super::parse(s.as_bytes()).unwrap()
+}
+#[cfg(test)]
+fn fixture(entries: &[(&str, u32, &str, &str, Option<f64>)]) -> Value {
+    let mut files = vec![];
+    let mut cells = vec![];
+    for (i, &(kind, order, method, batch, area)) in entries.iter().enumerate() {
+        let uid = text(&format!("f{i}"));
+        files.push(obj([
+            ("file_uid", uid.clone()),
             (
-                "rows",
-                Value::Arr(vec![obj([
-                    ("row_uid", text("r")),
-                    ("cells", Value::Arr(cells)),
-                ])]),
+                "role",
+                text(if kind == "sample" { "sample" } else { "blank" }),
             ),
+            ("order", Value::Num(order.into())),
+            ("method", text(method)),
+            ("batch", text(batch)),
+            ("sample_exclusion", text("")),
+            ("blank_kind", text(kind)),
+        ]));
+        cells.push(obj([
+            ("file_uid", uid),
             (
-                "known_background",
-                json(r#"{"r":{"source":"list","uncertain":true}}"#),
+                "signal",
+                text(if area.is_some() { "detected" } else { "absent" }),
             ),
-        ])
+            ("acquisition", text("acquired")),
+            ("area", number(area)),
+            ("detection_exclusion", text("")),
+        ]));
     }
-    fn at<'a>(mut v: &'a Value, path: &str) -> &'a Value {
-        for k in path.split('.') {
-            v = v.get(k).or_else(|| v.at(k.parse().ok()?)).unwrap();
-        }
-        v
+    obj([
+        ("files", Value::Arr(files)),
+        (
+            "rows",
+            Value::Arr(vec![obj([
+                ("row_uid", text("r")),
+                ("cells", Value::Arr(cells)),
+            ])]),
+        ),
+        (
+            "known_background",
+            json(r#"{"r":{"source":"list","uncertain":true}}"#),
+        ),
+    ])
+}
+#[cfg(test)]
+fn at<'a>(mut v: &'a Value, path: &str) -> &'a Value {
+    for k in path.split('.') {
+        v = v.get(k).or_else(|| v.at(k.parse().ok()?)).unwrap();
     }
+    v
+}
 
-    #[test]
-    fn preparation_and_sample_coexist_without_correction() {
-        let input = fixture(&[
-            ("procedure", 3, "m", "b", Some(2.)),
-            ("sample", 1, "m", "b", Some(40.)),
-            ("procedure", 2, "m", "b", Some(4.)),
-            ("solvent", 4, "m", "b", None),
-            ("", 5, "m", "b", None),
-        ]);
-        let before = input.clone();
-        let settings = json(r#"{"blank_types":{"f4":"field"}}"#);
-        let result = super::super::report_payload("blank", &input, &settings).unwrap();
-        assert_eq!(input, before);
+#[test]
+#[cfg(test)]
+fn preparation_and_sample_coexist_without_correction() {
+    let input = fixture(&[
+        ("procedure", 3, "m", "b", Some(2.)),
+        ("sample", 1, "m", "b", Some(40.)),
+        ("procedure", 2, "m", "b", Some(4.)),
+        ("solvent", 4, "m", "b", None),
+        ("", 5, "m", "b", None),
+    ]);
+    let before = input.clone();
+    let settings = json(r#"{"blank_types":{"f4":"field"}}"#);
+    let result = super::report_payload("blank", &input, &settings).unwrap();
+    assert_eq!(input, before);
+    assert_eq!(
+        at(&result, "rows.0.known_background"),
+        at(&input, "known_background.r")
+    );
+    let g = at(&result, "rows.0.groups.0");
+    assert_eq!(
+        at(g, "blanks.preparation.counts"),
+        &json(r#"{"detected":2,"eligible":2,"area":3}"#)
+    );
+    assert_eq!(
+        at(g, "blanks.preparation.sample_to_blank"),
+        &Value::Num(40. / 3.)
+    );
+    for k in ["field", "solvent"] {
         assert_eq!(
-            at(&result, "rows.0.known_background"),
-            at(&input, "known_background.r")
+            at(g, &format!("blanks.{k}.counts")),
+            &json(r#"{"detected":0,"eligible":1,"area":null}"#)
         );
-        let g = at(&result, "rows.0.groups.0");
-        assert_eq!(
-            at(g, "blanks.preparation.counts"),
-            &json(r#"{"detected":2,"eligible":2,"area":3}"#)
-        );
-        assert_eq!(
-            at(g, "blanks.preparation.sample_to_blank"),
-            &Value::Num(40. / 3.)
-        );
-        for k in ["field", "solvent"] {
-            assert_eq!(
-                at(g, &format!("blanks.{k}.counts")),
-                &json(r#"{"detected":0,"eligible":1,"area":null}"#)
-            );
-        }
-        assert_eq!(at(g, "carryover.0.carryover_pct"), &Value::Num(10.));
-        assert_eq!(at(g, "carryover.1.carryover_pct"), &Value::Num(5.));
-        assert_eq!(at(g, "carryover.1.previous_file_uid"), &text("f1"));
-        assert_eq!(at(g, "carryover.1.position"), &Value::Num(2.));
-        assert!(evaluate(&input, &json(r#"{"blank_types":{"f0":"field"}}"#)).is_err());
     }
+    assert_eq!(at(g, "carryover.0.carryover_pct"), &Value::Num(10.));
+    assert_eq!(at(g, "carryover.1.carryover_pct"), &Value::Num(5.));
+    assert_eq!(at(g, "carryover.1.previous_file_uid"), &text("f1"));
+    assert_eq!(at(g, "carryover.1.position"), &Value::Num(2.));
+    assert!(evaluate(&input, &json(r#"{"blank_types":{"f0":"field"}}"#)).is_err());
+}
 
-    #[test]
-    fn sequence_and_denominator_must_be_known() {
-        for n in [0, 1, 3] {
-            let input = fixture(&[
-                ("sample", 1, "m", "b", Some(9.)),
-                ("solvent", n, "m", "b", Some(1.)),
-            ]);
-            assert_eq!(
-                at(
-                    &evaluate(&input, &json("{}")).unwrap(),
-                    "rows.0.groups.0.carryover.0.previous_file_uid"
-                ),
-                &Value::Null
-            );
-        }
+#[test]
+#[cfg(test)]
+fn sequence_and_denominator_must_be_known() {
+    for n in [0, 1, 3] {
         let input = fixture(&[
-            ("sample", 1, "a", "b", Some(0.)),
-            ("solvent", 2, "a", "b", Some(0.)),
-            ("solvent", 3, "b", "b", Some(2.)),
-            ("sample", 1, "a", "c", Some(5.)),
+            ("sample", 1, "m", "b", Some(9.)),
+            ("solvent", n, "m", "b", Some(1.)),
         ]);
-        let result = evaluate(&input, &json("{}")).unwrap();
-        let groups = at(&result, "rows.0.groups");
-        assert_eq!(at(groups, "0.blanks.solvent.reason"), &text("blank_zero"));
-        assert_eq!(at(groups, "0.carryover.0.reason"), &text("previous_zero"));
-        assert_eq!(at(groups, "1.carryover.0.previous_file_uid"), &Value::Null);
         assert_eq!(
-            at(groups, "2.blanks.solvent.reason"),
-            &text("no_eligible_blank")
+            at(
+                &evaluate(&input, &json("{}")).unwrap(),
+                "rows.0.groups.0.carryover.0.previous_file_uid"
+            ),
+            &Value::Null
         );
     }
+    let input = fixture(&[
+        ("sample", 1, "a", "b", Some(0.)),
+        ("solvent", 2, "a", "b", Some(0.)),
+        ("solvent", 3, "b", "b", Some(2.)),
+        ("sample", 1, "a", "c", Some(5.)),
+    ]);
+    let result = evaluate(&input, &json("{}")).unwrap();
+    let groups = at(&result, "rows.0.groups");
+    assert_eq!(at(groups, "0.blanks.solvent.reason"), &text("blank_zero"));
+    assert_eq!(at(groups, "0.carryover.0.reason"), &text("previous_zero"));
+    assert_eq!(at(groups, "1.carryover.0.previous_file_uid"), &Value::Null);
+    assert_eq!(
+        at(groups, "2.blanks.solvent.reason"),
+        &text("no_eligible_blank")
+    );
+}
 
-    #[test]
-    fn exclusions_and_statistic() {
-        let input = fixture(&[
-            ("sample", 1, "a", "b", Some(6.)),
-            ("solvent", 2, "a", "b", Some(1.)),
-            ("solvent", 3, "a", "b", Some(1.)),
-            ("solvent", 4, "a", "b", Some(7.)),
-        ]);
-        for (settings, expected) in [("{}", 6.), (r#"{"statistic":"mean"}"#, 2.)] {
-            let result = evaluate(&input, &json(settings)).unwrap();
-            assert_eq!(
-                at(&result, "rows.0.groups.0.blanks.solvent.sample_to_blank"),
-                &Value::Num(expected)
-            );
-        }
-        let mut counts = Counts::default();
-        for state in ["filled", "targeted", "missing", "not_acquired"] {
-            counts.add(&obj([
-                ("signal", text(state)),
-                ("acquisition", text("acquired")),
-                ("area", Value::Num(5.)),
-                ("detection_exclusion", text(state)),
-            ]));
-        }
-        assert_eq!(counts.eligible, 0);
-        assert!(evaluate(&input, &json(r#"{"statistic":"unknown"}"#)).is_err());
+#[test]
+#[cfg(test)]
+fn exclusions_and_statistic() {
+    let input = fixture(&[
+        ("sample", 1, "a", "b", Some(6.)),
+        ("solvent", 2, "a", "b", Some(1.)),
+        ("solvent", 3, "a", "b", Some(1.)),
+        ("solvent", 4, "a", "b", Some(7.)),
+    ]);
+    for (settings, expected) in [("{}", 6.), (r#"{"statistic":"mean"}"#, 2.)] {
+        let result = evaluate(&input, &json(settings)).unwrap();
+        assert_eq!(
+            at(&result, "rows.0.groups.0.blanks.solvent.sample_to_blank"),
+            &Value::Num(expected)
+        );
     }
+    let mut counts = Counts::default();
+    for state in ["filled", "targeted", "missing", "not_acquired"] {
+        counts.add(&obj([
+            ("signal", text(state)),
+            ("acquisition", text("acquired")),
+            ("area", Value::Num(5.)),
+            ("detection_exclusion", text(state)),
+        ]));
+    }
+    assert_eq!(counts.eligible, 0);
+    assert!(evaluate(&input, &json(r#"{"statistic":"unknown"}"#)).is_err());
 }
