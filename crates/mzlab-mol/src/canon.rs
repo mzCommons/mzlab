@@ -105,7 +105,7 @@ impl Mol {
 }
 
 impl<'a> Search<'a> {
-    fn new(mol: &'a Mol) -> Search<'a> {
+    pub(crate) fn new(mol: &'a Mol) -> Search<'a> {
         let mut adj = vec![Vec::new(); mol.atoms.len()];
         for b in &mol.bonds {
             adj[b.a as usize].push((b.b as usize, b.o));
@@ -127,7 +127,7 @@ impl<'a> Search<'a> {
     /// searched alone (equal writings once). Two units the refinement ties (the same classes) but with different canonical records
     /// (equal constitution, different stereo) make the search try every interleaving of them; past `SEARCH_SIZE` leaves the order is
     /// then the units sorted by canonical record, each in its own order, one after the other. Otherwise the whole search runs.
-    fn by_units(&self, cls: &[usize]) -> Units {
+    pub(crate) fn by_units(&self, cls: &[usize]) -> Units {
         let (label, count) = self.units();
         if count < 2 {
             return Units::Autos(self.component_autos(None));
@@ -299,7 +299,7 @@ impl<'a> Search<'a> {
     }
 
     /// Ranks of the atom invariants (element, isotope, charge, radical, hydrogens, degree).
-    fn initial(&self) -> Vec<usize> {
+    pub(crate) fn initial(&self) -> Vec<usize> {
         let key = |i: usize| {
             let a = &self.mol.atoms[i];
             (a.el.clone(), a.iso, a.chg, a.rad, a.h, self.adj[i].len())
@@ -309,7 +309,7 @@ impl<'a> Search<'a> {
     }
 
     /// Equitable refinement: classes split by the multiset of (neighbour class, bond order) until no class splits any more.
-    fn refine(&self, mut cls: Vec<usize>) -> Vec<usize> {
+    pub(crate) fn refine(&self, mut cls: Vec<usize>) -> Vec<usize> {
         let n = cls.len();
         let mut count = {
             let mut d = cls.clone();
@@ -354,7 +354,7 @@ impl<'a> Search<'a> {
     }
 
     /// Visits the tree of individualisations; at a discrete partition the renumbered core JSON is the certificate.
-    fn explore(&mut self, cls: Vec<usize>, prefix: &mut Vec<usize>) {
+    pub(crate) fn explore(&mut self, cls: Vec<usize>, prefix: &mut Vec<usize>) {
         let n = cls.len();
         let mut size = vec![0usize; n];
         for &c in &cls {
@@ -418,18 +418,18 @@ type Piece = (String, Vec<u32>, Vec<Vec<usize>>, u64);
 type Searched = (Vec<Vec<usize>>, Vec<String>, HashMap<String, Piece>);
 
 /// The order of the whole record from its units alone, or the automorphisms they seed the whole search with.
-enum Units {
+pub(crate) enum Units {
     Order(Vec<u32>),
     Autos(Vec<Vec<usize>>),
 }
 
-struct Search<'a> {
+pub(crate) struct Search<'a> {
     mol: &'a Mol,
     adj: Vec<Vec<(usize, u8)>>,
     /// Certificate (core JSON) of every leaf seen, with its labelling.
     leaves: HashMap<String, Vec<u32>>,
     best: Option<(String, Vec<u32>)>,
-    autos: Vec<Vec<usize>>,
+    pub(crate) autos: Vec<Vec<usize>>,
     visited: usize,
     work: Cell<u64>,
     /// Work past which the search stops (the caller then has no order).

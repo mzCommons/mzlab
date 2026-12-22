@@ -60,7 +60,7 @@ try:
         def method_m():
             pg.evaluate("""CartCarica.load([CartCarica.setDir(new File(['x'], 'Acq.RTP.xml'), 'GC/Geosmin and MIB method for scan.m/'),
               CartCarica.setDir(new File(['x'], '7890Method.bin'), 'GC/Geosmin and MIB method for scan.m/'), CartCarica.setDir(new File(['x'], '.DS_Store'), 'GC/Geosmin and MIB method for scan.m/')], 'GC')""")
-            pg.wait_for_function("document.getElementById('cartinfo').textContent.includes('recognised')", timeout=30000)
+            pg.wait_for_function("document.getElementById('cartinfo').textContent.includes('recognized')", timeout=30000)
             t = pg.inner_text("#cartinfo"); assert "Geosmin and MIB method for scan.m" in t and "no compatible file" not in t and "ignored" not in t, t
             assert pg.evaluate("AgilentD.held.length") == 1 and pg.evaluate("AgilentD.held[0].files.length") == 2
         step("a .m method folder is recognised: neither «ignored» nor «no compatible file», its files are held", method_m)

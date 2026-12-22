@@ -7,14 +7,14 @@ const t = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a);
 export const EI_FRAG = 0.5;
 
 /** @type {WeakMap<object, boolean>} */ const SEEN = new WeakMap();
-/** Whether the file is electron ionisation: its scan filters say so (`EI_FILES.of`, amdis-azione.js). A file not indexed yet has no filters: asked again at the next draw. */
+/** Whether the file is electron ionisation: its scan filters or its header say so (`EI_FILES.ask`, amdis-azione.js). A file not indexed yet is asked again at the next draw. */
 async function isEiFile(/** @type {any} */ f) {
   if (!f || f.k == null) return false;
   const known = SEEN.get(f); if (known !== undefined) return known;
   try {
-    const l = (await J(`api/filters?k=${f.k}`)).filters || [], ei = !!(/** @type {any} */ (window)).EI_FILES?.of(l);
-    if (l.length) SEEN.set(f, ei);
-    return ei;
+    const ei = await (/** @type {any} */ (window)).EI_FILES?.ask(f.k);
+    if (typeof ei === "boolean") SEEN.set(f, ei);
+    return !!ei;
   } catch (_) { return false; }
 }
 /** The query of a full scan of an EI file (`ei: true`, no precursor), or null for every other spectrum. */

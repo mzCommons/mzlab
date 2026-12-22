@@ -218,6 +218,7 @@ embed!(
     "uvband-1.json",
     "verify-1.json",
     "licenses-1.json",
+    "serve-1.json",
     "report-1.json",
     "version-1.json",
     "xicplan-1.json",
