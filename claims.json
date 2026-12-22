@@ -223,34 +223,6 @@
     ],
     "seen": 1797902448
   },
-  "NOISE-TALL-PEAK": {
-    "branch": "claude/project-thread-wbb75q",
-    "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
-    "created": 1797900318,
-    "expires": 1797914718,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/manint_edges.rs",
-      "crates/mzlab-core/src/manint_fig.rs",
-      "crates/mzlab-core/src/manint_fig_tests.rs",
-      "crates/mzlab-core/src/peak1d.rs",
-      "crates/mzlab-core/src/peakq_auto.rs",
-      "crates/mzlab-core/src/peakq_auto_test.rs",
-      "crates/mzlab-core/src/peakq_lrauto.rs",
-      "crates/mzlab-core/tests/tall_neighbour.rs",
-      "crates/mzlab-feat/src/transitions/mod.rs",
-      "crates/mzlab-feat/src/transitions/text.rs",
-      "crates/mzlab-feat/src/transitions/window_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_state_tests.rs",
-      "crates/mzlab-ops/src/run/table/quant.rs",
-      "crates/mzlab-picchi/src/signal.rs",
-      "docs/agenti/data-integration.md",
-      "docs/agenti/transitions.md",
-      "docs/agenti/value-states.md"
-    ],
-    "seen": 1797900318
-  },
   "OPEN-CHILD-PARITY": {
     "branch": "codex/child-parity",
     "checkout": "f8e5b54586144a84b3c73d11ef40cacb",
