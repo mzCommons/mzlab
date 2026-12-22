@@ -574,7 +574,13 @@ Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => 
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = closeAllPanels;
-Q("#addf").onclick = async () => { if (!S.sess) { Q("#drop").click(); return; } STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
+// the page opens at its final place in the same turn as the click; the methods come after
+Q("#addf").onclick = async () => {
+  if (!S.sess) { Q("#drop").click(); return; }
+  const w = /** @type {any} */ (window), fresh = w.workState() === "panels";
+  STATO.aggiunta(true, "add-files"); applyView(); if (w.tableToView) w.tableToView(fresh);
+  try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ }
+};
 let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 

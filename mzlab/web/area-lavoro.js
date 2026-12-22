@@ -127,7 +127,8 @@ workQ("#flst").addEventListener("click", (/** @type {MouseEvent} */ e) => {
 }, true);
 // «Sample table» of the side panel: the drop area and the table are one page. From the panels the button opens that page (the scroll of the panels is kept for «Back to work!»);
 // on the page it only scrolls the table under the header (smooth, instant with reduced motion) and puts the focus on its heading: nothing is re-rendered or switched.
-function tableToView() {
+// `opened`: «+» has just opened the page from the panels (its state is already "add", so it cannot be read here).
+function tableToView(opened = false) {
   const t = workQ("#wtable"), h = /** @type {HTMLElement | null} */ (t.querySelector(".samphead b")) || t;
   if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
   // from the panels the page is new: it is drawn already at the table (instant), a smooth scroll there would move the whole page up just after it appears
@@ -135,16 +136,14 @@ function tableToView() {
     t.hidden = false;
     if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   }
-  const fresh = S.sess && workState() === "panels";
-  if (fresh) {
-    STATO.aggiunta(true, "sample-table");
-    applyView(); window.scrollTo(0, 0);
-  }
+  const fresh = opened || (S.sess && workState() === "panels");
+  if (fresh && !opened) { STATO.aggiunta(true, "sample-table"); applyView(); }
+  if (fresh) window.scrollTo(0, 0);
   h.tabIndex = -1;
   t.scrollIntoView({ behavior: fresh ? "auto" : FRAME.behavior(), block: "start" });
   h.focus({ preventScroll: true });
 }
-workQ("#samptab").onclick = tableToView;
+workQ("#samptab").onclick = () => tableToView();
 // «+» opens the same page the same way (eventi.js): one path, so both land at the same height
 /** @type {any} */ (window).tableToView = tableToView;
 // a click on a file (side list or name in the table) leaves the one page for the panels: the file's own handler shows it, the state follows
