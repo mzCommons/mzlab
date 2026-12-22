@@ -87,5 +87,6 @@
   };
 
   F.planWasm = { warm, plan, planTp, facts: factsOf, batch };
-  warm();      // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle
+  // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle. The app holds no wasm-feat/: its plans come from the native engine
+  if (!(/** @type {any} */ (globalThis)).MZLAB_DESKTOP) warm();
 })();
