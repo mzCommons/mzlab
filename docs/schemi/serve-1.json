@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "serve/1",
+  "title": "serve/1: the site served on this computer, `mzlab-cli serve SITE_FOLDER --json`",
+  "description": "One line on stdout as soon as the port is open; the command then runs until it is stopped. With --check nothing is opened: `listening` is false, `url` is empty and `port` is 0. Code: crates/mzlab-cli/src/cmd/serve.rs.",
+  "type": "object",
+  "required": ["schema", "url", "port", "root", "files", "listening"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "serve/1" },
+    "url": { "type": "string", "description": "http://127.0.0.1:PORT/, empty with --check." },
+    "port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+    "root": { "type": "string", "description": "The folder served, as an absolute path." },
+    "files": { "type": "integer", "minimum": 0, "description": "Files in the folder, subfolders included." },
+    "listening": { "type": "boolean" }
+  }
+}

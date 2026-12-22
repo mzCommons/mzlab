@@ -80,6 +80,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [sample](cli/ref-sample.md)
 - [schema](cli/ref-schema.md)
 - [search](cli/ref-search.md)
+- [serve](cli/ref-serve.md)
 - [spectrum](cli/ref-spectrum.md)
 - [table](cli/ref-table.md)
 - [trace](cli/ref-trace.md)

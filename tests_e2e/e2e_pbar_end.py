@@ -33,13 +33,14 @@ try:
             every, seen, e = pg.evaluate(ALL), set(pg.evaluate(SEEN)), pg.evaluate(END)
             assert "xic" in every and "xic" not in seen, f"the row must be too long here for this test: {seen}"
             assert e and e["w"] >= 44 and e["h"] >= 44 and e["right"] <= w, f"the button is whole and 44 px: {e}"
-            for _ in range(4):
+            assert pg.evaluate("document.querySelector('#pbar .pbrow').getBoundingClientRect().right") <= e["x"] - e["w"] / 2, "the button is beside the tools, not over them"
+            for _ in range(6):
                 if pg.evaluate(END)["d"] == "-1": break
                 e = pg.evaluate(END); pg.touchscreen.tap(e["x"], e["y"]); hold(pg, 250); seen |= set(pg.evaluate(SEEN))
             assert seen == set(every), f"tools never in view: {set(every) - seen}"
             e = pg.evaluate(END); assert e["d"] == "-1", "at the end the button points back"
             pg.touchscreen.tap(e["x"], e["y"]); hold(pg, 250)
-            assert pg.evaluate("document.querySelector('#pbar').scrollLeft") == 0 and pg.evaluate(END)["d"] == "1", "and goes back to the first tools"
+            assert pg.evaluate("document.querySelector('#pbar .pbrow').scrollLeft") == 0 and pg.evaluate(END)["d"] == "1", "and goes back to the first tools"
             pg.context.close()
         for w, h in ((1180, 820), (820, 1180), (1024, 768), (768, 1024)): step(f"{w}x{h}: every tool can be reached with taps", lambda: reach(w, h))
         def keys():

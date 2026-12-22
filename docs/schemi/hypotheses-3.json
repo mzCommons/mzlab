@@ -38,6 +38,10 @@
       "type": "integer",
       "description": "Suspect hits left out by the `max_suspects` cap."
     },
+    "impossible": {
+      "type": "integer",
+      "description": "Present only when not 0: formulas of the rules that no molecule can have (negative ring and double bond count), not searched."
+    },
     "filter": {
       "type": "object",
       "description": "Present only with the optional formula filter of tp.generate (`formula_filter`, off by default): the settings used and where each candidate went. seen = kept + unreachable + m2_off. `unchecked` (no formula) and `structural` (cleavage products of the structure, no reachability test) are kept and counted.",
@@ -161,7 +165,7 @@
           },
           "adduct": {
             "type": "string",
-            "description": "The adduct of the polarity, e.g. `[M+H]+`."
+            "description": "The adduct the product is searched as, e.g. `[M+H]+`; `[M]+` or `[M]-` when the parent is an ion and the product keeps its charge."
           },
           "steps": {
             "type": "integer",

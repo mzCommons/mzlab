@@ -27,7 +27,7 @@ try:
             if pg: r.b.close()
             pg = r.page(p); pg.set_viewport_size({"width": 1400, "height": 1000}); pg.set_input_files("#pick", [str(D / name)])
             wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1"); pg.click("text=Load data"); wait_for_js(pg, f"E.files.length>={n}"); ready(pg)
-            pg.evaluate(f"(()=>{{const p={SPEC};p.r0=14.25;p.r1=14.35;return draw(p)}})()"); ready(pg)
+            pg.evaluate(f"(()=>{{const p={SPEC};p.si=null;p.r0=14.25;p.r1=14.35;return draw(p)}})()"); ready(pg)      # the average of the window, also when the page opened on one exact scan
         def put(formula, more=""):
             pg.evaluate(f"(async()=>{{await loadScript('iso-overlay.js');await ISOOVER.set({SPEC},{{formula:'{formula}',ad:'[M+H]+'{more}}})}})()"); ready(pg)
         def picture(hr):
