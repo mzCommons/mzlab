@@ -29,7 +29,7 @@ def main():
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    rnd, w = random.Random(a.seed), wr.Writer()
+    rnd, w = random.Random(a.seed), wr.Writer(joined=True)
     method = {"Experiment0/ExperimentHeader": wr.header(15, 30.0), "Experiment0/IonSourceParamsTable/Parameter0/ParameterData": wr.ion_spray(5500.0)}
     for n in range(1, a.samples + 1):
         blocks = []

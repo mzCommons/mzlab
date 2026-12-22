@@ -95,20 +95,22 @@ def ion_spray(volts) -> bytes:
 
 
 class Writer:
-    def __init__(self):
+    def __init__(self, joined=False):
+        self.joined = joined  # as in a real file: a section follows the last block of the one before with nothing between. False: 20 empty bytes before each section (the pinned pairs)
         self.scan, self.streams, self.table, self.expect = bytearray(), {}, [], {}
 
     def sample(self, n, blocks, method=None, log=None, dad=None, data_name=None):
         """blocks: [("scan", points, time_ms, tic[, version]) | ("mrm", values, time_ms, tic)] in file order; `log`: the model of the Log; `dad`: (times in min, first nm, step nm, rows of absorbance in mAU) for the optical detector; a method path that starts with `Period` is taken whole."""
+        self.scan += bytes(0 if self.joined and self.scan else 20)
         start = len(self.scan)
-        self.scan += bytes(44)
+        self.scan += bytes(24)
         idx, off = bytearray(32), 0
         for kind, content, t, tic, *ver in blocks:
             block = scan_block(content, *ver) if kind == "scan" else struct.pack(f"<{len(content)}f", *content)
             idx += idx_row(off, len(block), t, tic, len(content) if kind == "scan" else 0)
             self.scan += block
             off += len(block)
-        self.table.append((n, start + 20))
+        self.table.append((n, start))
         self.streams[f"SampleSubtree/Sample{n}/Idx"] = bytes(idx)
         if data_name is not None:
             enc = data_name.encode("utf-16le")

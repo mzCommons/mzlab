@@ -80,6 +80,8 @@ mod flow_cache;
 mod flow_centroid;
 #[cfg(test)]
 mod flow_centroid_tests;
+#[cfg(test)]
+mod flow_centroid_vendor_tests;
 mod flow_chimeric;
 #[cfg(test)]
 mod flow_chimeric_tests;

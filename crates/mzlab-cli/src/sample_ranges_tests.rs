@@ -1,5 +1,6 @@
 //! `sample select --ranges`: the byte ranges a chosen sample needs, on a synthetic `.wiff` of four samples (`tools/wiff_grande.py`). The proof is the copy itself: a
-//! `.wiff.scan` that holds only those ranges (zeros elsewhere) converts the chosen samples to the very bytes of the whole pair. python3 is part of the test.
+//! `.wiff.scan` that holds only those ranges (zeros elsewhere) converts the chosen samples to the very bytes of the whole pair, last scan included (the last block of
+//! a sample ends 20 bytes past the start the index gives for the next one). python3 is part of the test.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

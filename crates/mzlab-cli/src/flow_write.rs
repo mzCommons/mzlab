@@ -7,9 +7,9 @@ use std::path::Path;
 use mzlab_core::error::Result;
 use mzlab_core::hashio::HashWrite;
 use mzlab_core::mzmlwrite::Options;
-use mzlab_core::readers::{Limits, Losses};
+use mzlab_core::readers::{Limits, Losses, Reader};
 use mzlab_core::readers_mzml::{Conversion, Peaks};
-use mzlab_core::spectrum_type::SpectrumType;
+use mzlab_core::spectrum_type::{SpectrumType, TypeChoice};
 
 use crate::convert::delay::Decided;
 use crate::flow::io;
@@ -38,7 +38,34 @@ pub(crate) fn write_mzml_with(
     path: &Path,
     label: Option<&str>,
     target: &Path,
-    (peaks, opz, spectrum): (Peaks, Options, SpectrumType),
+    how: (Peaks, Options, SpectrumType),
+    step: &mut dyn FnMut(usize, usize),
+    stop: &Stop,
+) -> Result<Written> {
+    let (mut reader, sample) = open_label(path, label)?;
+    write_reader(&mut *reader, sample, path, target, (how, None), step, stop)
+}
+
+/// The reader of the dataset at `path` and the place of the sample `label` names (`ID` of a `NAME@ID` input; the first when empty).
+pub(crate) fn open_label(path: &Path, label: Option<&str>) -> Result<(Box<dyn Reader>, usize)> {
+    let label = label.unwrap_or("");
+    let reader = mzlab_lettori::open_sample(
+        crate::flow_set::file_set(path)?,
+        &Limits::desktop(),
+        crate::flow_set::split_sample(label).1,
+    )?;
+    let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
+    let sample = crate::flow_set::sample_index(label, &ids)?;
+    Ok((reader, sample))
+}
+
+/// `write_mzml_with` of a sample of an open reader of `path`. `fixed`: the spectrum-type term already decided, the points are then not looked at.
+pub(crate) fn write_reader(
+    reader: &mut dyn Reader,
+    sample: usize,
+    path: &Path,
+    target: &Path,
+    ((peaks, opz, spectrum), fixed): ((Peaks, Options, SpectrumType), Option<TypeChoice>),
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
 ) -> Result<Written> {
@@ -46,13 +73,6 @@ pub(crate) fn write_mzml_with(
     let out_buf = crate::flow_out::lock::part_of(target);
     let out = out_buf.as_path();
     let mut pace = mzlab_core::pace::Pace::new(step);
-    let mut reader = mzlab_lettori::open_sample(
-        crate::flow_set::file_set(path)?,
-        &Limits::desktop(),
-        crate::flow_set::split_sample(label.unwrap_or("")).1,
-    )?;
-    let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
-    let sample = crate::flow_set::sample_index(label.unwrap_or(""), &ids)?;
     let lost = reader.losses(sample)?;
     if let Some(t) = lost.report(path) {
         eprintln!("{t}");
@@ -64,7 +84,10 @@ pub(crate) fn write_mzml_with(
         spectrum,
         ..Conversion::default()
     };
-    let choice = conv.type_choice(&mut *reader, sample)?;
+    let choice = match fixed {
+        Some(c) => c,
+        None => conv.type_choice(&mut *reader, sample)?,
+    };
     conv.decided = Some(choice);
     crate::convert::delay::decide(&mut conv, path, &mut *reader, sample)?;
     // the flag of the first scan as the reader gives it (a scan that does not read counts as centroid: the writer reports it)

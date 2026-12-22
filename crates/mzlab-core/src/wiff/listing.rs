@@ -114,15 +114,14 @@ fn summary(w: &Wiff, method: Option<String>) -> Summary {
     }
 }
 
-/// Where the data the index knows end in the `.wiff.scan`: the last block any row of any sample places (refused samples included: their rows are still the
-/// index's), or the head of the last section when no row places a block. Bytes after it are sections the index lacks (a copy made while acquiring) or padding.
-fn indexed_end(ole: &crate::ole::Ole) -> u64 {
+/// `(id, start, end)` of every section of the index: `start` as the index gives it (`None`: nothing acquired), `end` the end of the last block its rows place (0:
+/// no row places one). Samples the reader refuses are included: their rows are still the index's.
+fn blocks_of(ole: &crate::ole::Ole) -> Vec<(u32, Option<u64>, u64)> {
     let table = ole
         .read(&format!("{}SampleIdxTable", super::SAMPLES))
         .map(|t| super::idx::sections(&t))
         .unwrap_or_default();
-    let end = |(id, at): &(u32, Option<u64>)| {
-        let at = (*at)?;
+    let end = |id: u32, at: u64| {
         let rows = ole
             .read(&format!("{}Sample{id}/Idx", super::SAMPLES))
             .map(|b| super::idx::parse(&b))
@@ -131,28 +130,41 @@ fn indexed_end(ole: &crate::ole::Ole) -> u64 {
             .iter()
             .filter(|e| !e.zeroed())
             .map(|e| at + u64::from(e.offset) + super::scan::PAYLOAD_SKIP + u64::from(e.size));
-        Some(blocks.max().unwrap_or(0).max(at + 20 + 24))
+        blocks.max().unwrap_or(0)
     };
-    table.iter().filter_map(end).max().unwrap_or(0)
+    table
+        .iter()
+        .map(|&(id, at)| (id, at, at.map_or(0, |a| end(id, a))))
+        .collect()
+}
+
+/// Where the data the index knows end in the `.wiff.scan`: the last block of any section, or the head of the last section when no row places a block. Bytes
+/// after it are sections the index lacks (a copy made while acquiring) or padding.
+fn indexed_end(blocks: &[(u32, Option<u64>, u64)]) -> u64 {
+    let end = |b: &(u32, Option<u64>, u64)| Some(b.2.max(b.1? + 20 + 24));
+    blocks.iter().filter_map(end).max().unwrap_or(0)
 }
 
 /// `(id, start, end)` of every sample's section in a `.wiff.scan` of `scan_len` bytes, ascending by start: a section runs to the start of the next one, the last
-/// to `end_of_index`. A sample with no section (nothing acquired) gets an empty range at 0.
-fn section_ranges(ole: &crate::ole::Ole, scan_len: u64, end_of_index: u64) -> Vec<(u32, u64, u64)> {
-    let table = ole
-        .read(&format!("{}SampleIdxTable", super::SAMPLES))
-        .map(|t| super::idx::sections(&t))
-        .unwrap_or_default();
-    let mut starts: Vec<(u64, u32)> = table
+/// to `end_of_index`, and never ends before its own last block: the start of a section lies a few bytes before its header, inside the last block of the section
+/// before it. A sample with no section (nothing acquired) gets an empty range at 0.
+fn section_ranges(
+    blocks: &[(u32, Option<u64>, u64)],
+    scan_len: u64,
+    end_of_index: u64,
+) -> Vec<(u32, u64, u64)> {
+    let mut starts: Vec<(u64, u32)> = blocks
         .iter()
-        .map(|(id, at)| (at.map_or(0, |a| a.min(scan_len)), *id))
+        .map(|(id, at, _)| (at.map_or(0, |a| a.min(scan_len)), *id))
         .collect();
     crate::sortc::slice_ord(&mut starts);
     let mut out = Vec::with_capacity(starts.len());
     for (i, (at, id)) in starts.iter().enumerate() {
-        let none = table.iter().any(|(t, a)| t == id && a.is_none());
+        let own = blocks.iter().find(|b| b.0 == *id);
+        let none = own.is_none_or(|b| b.1.is_none());
         let next = starts.iter().skip(i + 1).map(|x| x.0).find(|n| n > at);
-        let end = next.unwrap_or_else(|| end_of_index.min(scan_len)).max(*at);
+        let end = next.unwrap_or(end_of_index).max(own.map_or(0, |b| b.2));
+        let end = end.min(scan_len).max(*at);
         out.push((*id, *at, if none { *at } else { end }));
     }
     out
@@ -160,12 +172,13 @@ fn section_ranges(ole: &crate::ole::Ole, scan_len: u64, end_of_index: u64) -> Ve
 
 impl WiffReader {
     pub(super) fn listing_of(&self) -> Listing {
-        let end = indexed_end(&self.ole);
+        let blocks = blocks_of(&self.ole);
+        let end = indexed_end(&blocks);
         let sections = self.parts.iter().map(|p| &p.w).collect::<Vec<_>>();
         Listing {
             bytes: self.ole.byte_len() + self.scan_len,
             scan: Some((self.scan_len, end)),
-            sections: section_ranges(&self.ole, self.scan_len, end),
+            sections: section_ranges(&blocks, self.scan_len, end),
             samples: sections
                 .iter()
                 .map(|w| summary(w, super::method_name::dam_of(&self.ole, w.sample)))

@@ -1,6 +1,7 @@
 //! The native executor of `spectra.centroid@1`: an mzML with profile scans becomes an mzML with one point per peak (`mzlab_core::centroids`, the
 //! conversion of the archive), the step before `index.mzidx` for a profile file. An mzML with no profile scan goes through byte for byte.
-//! A vendor file, a `.mzML.gz` or any other dataset of the readers is first written as mzML, as `convert.mzml` does.
+//! The profile scans of a vendor file are reduced while they are read (`Centroidato`, the centroid index of the site and the app). Any other dataset of the
+//! readers (a `.mzML.gz`, a vendor file of centroids) is first written as mzML with the spectrum type its reader gives.
 
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
@@ -12,9 +13,10 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
 use mzlab_core::mzmlwrite::Options;
 use mzlab_core::pace::Pace;
-use mzlab_core::readers::Losses;
+use mzlab_core::readers::{Format, Losses};
+use mzlab_core::readers_centroids::Centroidato;
 use mzlab_core::readers_mzml::Peaks;
-use mzlab_core::spectrum_type::SpectrumType;
+use mzlab_core::spectrum_type::{Basis, SpectrumType, TypeChoice};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
 use crate::flow::{io, FileRunner, Lineage, Made};
@@ -87,6 +89,16 @@ pub(crate) fn job_with(
         threshold: number(job, "threshold"),
     };
     let target = out;
+    if let Some((used, lost)) = vendor(
+        &r.path(input),
+        input.label.as_deref(),
+        &target,
+        over,
+        step,
+        stop,
+    )? {
+        return made(r, job, target, name, used, Some(lost));
+    }
     let read = as_mzml(&r.path(input), input.label.as_deref(), &target, step, stop)?;
     let src = read.path;
     let mut pace = Pace::new(step);
@@ -123,7 +135,18 @@ pub(crate) fn job_with(
         }
     };
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
-    let out = target;
+    made(r, job, target, name, used, read.lost)
+}
+
+/// The record of the centroid mzML `out` of the file `name`.
+fn made(
+    r: &FileRunner,
+    job: &Job,
+    out: PathBuf,
+    name: String,
+    used: Option<Estimate>,
+    lost: Option<Losses>,
+) -> Result<Made> {
     let a = r.keep(out, DataType::Mzml)?;
     r.trace(
         &a,
@@ -136,13 +159,52 @@ pub(crate) fn job_with(
     );
     let mut made = made_of(job, a, used);
     // the counts stay beside what the step says of the centroids: the note of the losses alone would replace it
-    if let Some(lost) = read.lost.filter(|l| l.partial()) {
+    if let Some(lost) = lost.filter(|l| l.partial()) {
         made.warnings.push(lost.cause.into());
         if let Some(Value::Obj(file)) = &mut made.file {
             file.push(("lost".into(), lost.note()));
         }
     }
     Ok(made)
+}
+
+/// How `convert.mzml` writes the points of a reader with the spectrum type the reader gives. The automatic type is not for this step: it may call noisy
+/// profile scans of a triple quad centroids, and the step would then leave every point as a peak.
+fn as_the_reader() -> ((Peaks, Options, SpectrumType), Option<TypeChoice>) {
+    let keep = TypeChoice::keep(SpectrumType::Auto, Basis::Reader);
+    (
+        (Peaks::File, Options::default(), SpectrumType::Auto),
+        Some(keep),
+    )
+}
+
+/// The centroid mzML of a vendor file with profile scans, reduced while they are read, at `target`; `None` for any other file (nothing is written).
+fn vendor(
+    path: &Path,
+    label: Option<&str>,
+    target: &Path,
+    over: Over,
+    step: &mut dyn FnMut(usize, usize),
+    stop: &Stop,
+) -> Result<Option<(Option<Estimate>, Losses)>> {
+    if crate::flow_pace::reads_as_mzml(path) {
+        return Ok(None);
+    }
+    let (reader, sample) = crate::flow_base::open_label(path, label)?;
+    if matches!(
+        reader.format(),
+        Format::Mzml | Format::Altro("mzml-numpress" | "mzxml" | "mzdata")
+    ) {
+        return Ok(None);
+    }
+    let mut reader = Centroidato::with(reader, over);
+    if !reader.has_profile(sample)? {
+        return Ok(None);
+    }
+    let how = as_the_reader();
+    let written =
+        crate::flow_base::write_reader(&mut reader, sample, path, target, how, step, stop)?;
+    Ok(Some((reader.used(sample).cloned(), written.3)))
 }
 
 /// The mzML text the centroider reads: the file itself, or a temporary copy written from another dataset (`lost`: what that read left out).
@@ -167,8 +229,10 @@ fn as_mzml(
         });
     }
     let copy = target.with_extension("source.mzML");
-    let how = (Peaks::File, Options::default(), SpectrumType::Auto);
-    let written = crate::flow_base::write_mzml_with(path, label, &copy, how, step, stop)?;
+    let (mut reader, sample) = crate::flow_base::open_label(path, label)?;
+    let how = as_the_reader();
+    let written =
+        crate::flow_base::write_reader(&mut *reader, sample, path, &copy, how, step, stop)?;
     Ok(Source {
         path: copy,
         lost: Some(written.3),

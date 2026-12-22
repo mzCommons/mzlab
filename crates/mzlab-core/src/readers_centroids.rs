@@ -2,7 +2,7 @@
 //! does (`wiff::Wiff::to_mzml_progress`): the parameters of each sample come from at most 64 equally spaced scans of its index (`centroids::estimate`).
 //! Everything else is the reader's.
 
-use crate::centroids::{self, Buf, Params};
+use crate::centroids::{self, Buf, Estimate, Over, Params};
 use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
@@ -10,7 +10,11 @@ use crate::readers::{damages_one, ChromatogramEntry, Field, Format, Reader, Samp
 
 pub struct Centroidato {
     l: Box<dyn Reader>,
-    params: Vec<Option<Params>>,
+    params: Vec<Option<Estimate>>,
+    /// Values given in place of the estimate.
+    over: Over,
+    /// Per sample the scan after the last one whose flagged centroids were counted: a scan read again is not counted twice.
+    counted: Vec<usize>,
     buf: Buf,
     /// The scan last given by `grezza`, kept for the `scansione` that asks for the same one (the two versions of an index from one decoding).
     last: Option<(usize, usize, Spectrum)>,
@@ -22,9 +26,39 @@ impl Centroidato {
         Centroidato {
             l,
             params: vec![None; n],
+            over: Over::default(),
+            counted: vec![0; n],
             buf: Buf::default(),
             last: None,
         }
+    }
+
+    /// `nuovo` with the values of `over` in place of what the estimate finds.
+    pub fn with(l: Box<dyn Reader>, over: Over) -> Centroidato {
+        Centroidato {
+            over,
+            ..Centroidato::nuovo(l)
+        }
+    }
+
+    /// Does one of at most 64 equally spaced scans of sample `c` come as profile from the reader? The centroids of the maker are not profile, also when the
+    /// file keeps the profile points beside them.
+    pub fn has_profile(&mut self, c: usize) -> Result<bool> {
+        let len = self.l.index_without_tic(c)?.len();
+        let n = len.min(64);
+        for i in 0..n {
+            match self.l.scan(c, i * len / n) {
+                Ok(s) if s.profile => return Ok(true),
+                Err(e) if !damages_one(&e) => return Err(e),
+                _ => {}
+            }
+        }
+        Ok(false)
+    }
+
+    /// The parameters the scans of sample `c` read so far were reduced with and their flagged centroids; `None` when none was profile.
+    pub fn used(&self, c: usize) -> Option<&Estimate> {
+        self.params.get(c)?.as_ref()
     }
 
     /// The reader underneath: the one of the version with the scans as the file has them (profile stays profile).
@@ -41,11 +75,13 @@ impl Centroidato {
 
     fn params(&mut self, c: usize) -> Result<Params> {
         if let Some(Some(p)) = self.params.get(c) {
-            return Ok(p.clone());
+            return Ok(p.params.clone());
         }
-        let p = stima(&mut *self.l, c)?.params;
+        let mut e = stima(&mut *self.l, c)?;
+        self.over.apply(&mut e.params);
+        let p = e.params.clone();
         if let Some(slot) = self.params.get_mut(c) {
-            *slot = Some(p.clone());
+            *slot = Some(e);
         }
         Ok(p)
     }
@@ -180,7 +216,14 @@ impl Reader for Centroidato {
         };
         if s.profile {
             let p = self.params(c)?;
-            picchi(&mut s, &p, &mut self.buf);
+            let (merged, saturated) = picchi(&mut s, &p, &mut self.buf);
+            if let (Some(next), Some(Some(e))) = (self.counted.get_mut(c), self.params.get_mut(c))
+                && k >= *next
+            {
+                *next = k + 1;
+                e.merged += merged;
+                e.saturated += saturated;
+            }
         }
         Ok(s)
     }
