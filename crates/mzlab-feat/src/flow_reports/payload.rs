@@ -12,6 +12,20 @@ pub fn with_payloads(readiness: &str) -> Result<String> {
     enrich(readiness, report_payload, None)
 }
 
+fn take_nodes(doc: &mut Value) -> Result<(usize, Vec<Value>)> {
+    let Value::Obj(entries) = doc else {
+        return Err(bad());
+    };
+    let index = entries
+        .iter()
+        .position(|(k, _)| k == "nodes")
+        .ok_or_else(bad)?;
+    let Value::Arr(nodes) = std::mem::replace(&mut entries[index].1, Value::Null) else {
+        return Err(bad());
+    };
+    Ok((index, nodes))
+}
+
 fn enrich(
     readiness: &str,
     mut evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
@@ -24,16 +38,7 @@ fn enrich(
     if array(&doc, "nodes")?.is_empty() {
         return Ok(readiness.to_owned());
     }
-    let Value::Obj(entries) = &mut doc else {
-        return Err(bad());
-    };
-    let index = entries
-        .iter()
-        .position(|(k, _)| k == "nodes")
-        .ok_or_else(bad)?;
-    let Value::Arr(mut nodes) = std::mem::replace(&mut entries[index].1, Value::Null) else {
-        return Err(bad());
-    };
+    let (index, mut nodes) = take_nodes(&mut doc)?;
     let inputs = field(&doc, "inputs")?;
     if let Some(session) = cache.as_deref_mut() {
         session.prepare(inputs);
