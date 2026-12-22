@@ -48,7 +48,9 @@ const OPENNOW = /** @type {any} */ ((() => {
     if (autoShown) return;
     const f = E.files[firstOpenK(S.sess)];
     if (!f || f.gone || isBlankFile(f)) return;
-    autoShown = batchShown = true; soloFile(f);
+    autoShown = batchShown = true;
+    const last = HISTORY?.stack.v.at(-1); soloFile(f);
+    const own = HISTORY?.stack.v.at(-1); if (own && own !== last) { HISTORY.stack.drop(own); HISTORY.sync(); }      // nobody asked for it: not a step to undo
     // until the student acts, the files that arrive do not move the view to their tab (bootSession0)
     const done = () => { batchShown = false; ["pointerdown", "keydown"].forEach(t => document.removeEventListener(t, done, true)); };
     ["pointerdown", "keydown"].forEach(t => document.addEventListener(t, done, true));

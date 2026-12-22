@@ -81,6 +81,7 @@ try:
         def reload():
             pg.evaluate("removeFile(E.files[E.files.findIndex(f => !f.gone && f.kind === 'full')])"); wait_for_js(pg, "HISTORY.stack.v.length > 0")
             pg.reload(); wait_for_js(pg, "typeof HISTORY !== 'undefined' && HISTORY !== null")
+            wait_for_js(pg, "E.panels.some(q => !q._pre)"); ready(pg)      # the first file that comes back opens by itself: not a step either
             assert pg.evaluate("HISTORY.stack.v.length") == 0 and pg.evaluate("HISTORY.stack.r.length") == 0, "a reload empties the stack"
         step("a reload empties the stack", reload)
 finally:
