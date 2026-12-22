@@ -592,7 +592,7 @@ class App:
     def scan(self, k: int, sid: int, hr: bool = True) -> dict:
         it = self._item(k)
         ans = it.scan(sid, hr)
-        return {**ans, **self._profile_json(it, ans["level"], [sid])} if ans["profile"] else ans
+        return {**ans, **self._profile_json(it, ans["level"], [sid])} if ans["profile"] and it._step(ans["level"]) else ans
 
     @staticmethod
     def _profile_json(item, level: int, sids: list[int]) -> dict:
@@ -614,7 +614,7 @@ class App:
             raise UserError("err.scan.maxAverage", {"n": 200}, "at most 200 scans per average")
         it = self._item(k)
         ans = it.scan_avg(sids, hr)
-        return {**ans, **self._profile_json(it, ans["level"], ans["sids"])} if it.spectrum_mode(ans["level"]) == "profile" else ans
+        return {**ans, **self._profile_json(it, ans["level"], ans["sids"])} if it.spectrum_mode(ans["level"]) == "profile" and it._step(ans["level"]) else ans
 
     def reset(self, fresh: bool = False):
         with self.lock:
