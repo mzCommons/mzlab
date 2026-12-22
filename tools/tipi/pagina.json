@@ -107,6 +107,7 @@
     "../../mzlab/web/panel-names.js",
     "../../mzlab/web/xic-bordi.js",
     "../../mzlab/web/panels-undo.js",
+    "../../mzlab/web/hidden-panels.js",
     "../../mzlab/web/arrange.js",
     "../../mzlab/web/arrange-tasti.js",
     "../../mzlab/web/arrange-edge.js",

@@ -26,6 +26,7 @@ const CartPuntDesk = (() => {
   // a stub File carrying its number in `type`, as the shim makes it for the system dialog
   async function fileOf(x) {
     const f = await T().invoke("data_register", { path: x.path });
+    if (f.err) throw new Error(I18N.err(JSON.parse(f.err)).message);        // moved, or its disk is away: said beside the list (openMany)
     const file = new File([], f.name, { type: "application/x-mzlab-file;id=" + f.id });
     Object.defineProperty(file, "size", { value: f.size });
     return file;

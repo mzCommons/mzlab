@@ -491,6 +491,8 @@ pub fn analyzer_from_components(names: &[String]) -> String {
         "FTMS".into()
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS".into()
+    } else if low.contains(crate::scantable::IMAGE_CURRENT) {
+        "FTMS".into()
     } else if n_q >= 2 {
         "TQMS".into()
     } else if low.contains("ion trap") {

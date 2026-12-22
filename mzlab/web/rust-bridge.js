@@ -16,7 +16,7 @@ import { makeNativo } from "./rust-nativo-pagina.js";
 import { makeRecycler } from "./rust-recycle.js";
 import { indexXicBin } from "./rust-xicbin.js";
 import { ha, stato, nota, serve } from "./capacita.js";
-import { compileOnce, ordered, cancelJob, judgeDeath, forgetFaults, stepDown, takeDown, lowerTo, off } from "./rust-supervisor.js";
+import { SHARES_MODULE, compileOnce, ordered, cancelJob, judgeDeath, forgetFaults, stepDown, takeDown, lowerTo, off } from "./rust-supervisor.js";
 import * as BUD from "./rust-budget.js";
 
 // plain Array from doubles (the answer is stringified next): the loop beats Array.from on a typed array
@@ -39,7 +39,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const recycler = api.recycler = makeRecycler({ pending, worker: () => worker, recycleNow: () => { stop(worker, { dead: true }); stats.recycled = (stats.recycled || 0) + 1; respawn(); }, disabled: () => api.disabled, limitMb: () => api.budgetMb || (api.choice && api.choice.mb) || 0, files: () => slots.filter(Boolean).length });
   let upOk = (/** @type {boolean} */ ok) => {}; api.up = new Promise(r => { upOk = ok => r(ok); }); const wasmModule = compileOnce(new URL("wasm/mzlab_wasm_bg.wasm", workerUrl));      // up: true once the .wasm is compiled or a worker has its engine, false when the download failed; browser.js times the reopening of the stored files from it
   function spawn() {
-    const w = /** @type {Worker & { send?: any }} */ (new Worker(workerUrl, { type: "module" })); peakMem = 0; wasmModule().then(m => upOk(!!m)); w.send = ordered(w, wasmModule, () => api.budgetMb, () => ++seq, BUD.policy, BUD.whenProbed, () => takeDown(api));
+    const w = /** @type {Worker & { send?: any }} */ (new Worker(workerUrl, { type: "module" })); peakMem = 0; wasmModule().then(m => { if (m || SHARES_MODULE) upOk(!!m); }); w.send = ordered(w, wasmModule, () => api.budgetMb, () => ++seq, BUD.policy, BUD.whenProbed, () => takeDown(api));
     w.onmessage = ev => {
       const m = ev.data;
       if (m.op === "ready") { upOk(true); if (m.cap) { nota(m.cap); if (stato("motore") === "no") off(api, slots, notify, "cap.engine"); } return; } if (m.op === "blocked") { onBlocked(); return; }                                                     // the saved files are held by another tab
@@ -152,7 +152,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   async function indexRoute(s, k, path, u, t0) {
     let r = path === "/api/spectrum" && s.blob ? await rpc({ op: "specexact", slot: k, query: u.search, blob: s.blob }) : null;   // the op with the file too: one scan of a centroid HR file (exact peaks), the spacing of a single-precision profile level, a short window of a very long index (scan_window.rs); when it cannot be read, the index alone
     if (!r || (!r.dead && !r.info)) r = await rpc(path === "/api/channels" && s.blob ? { op: "canali", slot: k, name: base(s.name).split("#")[0], blob: s.blob } : { op: "route", slot: k, path, query: u.search });      // the channels also read the chromatograms of the mzML (SRM, UV)
-    if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (path === "/api/rawchecks" && r.error) ? refusal(r) : null;   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
+    if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (/^\/api\/raw(checks|ms2)$/.test(path) && r.error) ? refusal(r) : null;   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
     stats.rust++;
     return { status: 200, text: r.info, ms: performance.now() - t0 };
   }

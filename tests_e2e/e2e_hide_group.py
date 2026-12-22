@@ -1,0 +1,67 @@
+"""Hiding a group of files and showing it again gives back its panels with their integrations, zoom and links (hidden-panels.js, #6963); so do undo, redo and a reload while the group is hidden.
+A file that is removed, not hidden, still closes its panels."""
+# covers: mzlab/web/hidden-panels.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+EX = ROOT / "mzlab" / "web" / "esempi"
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hide_group.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:400]))
+r = Run(port=8967, wd="/tmp/wd_hide_group")
+# what the user made, panel by panel from the top: type, tab, place, zoom, traces, integrations, the panel it follows
+SHAPE = """(() => { const l = [...E.panels].sort(LAYOUT.ordine), at = id => l.findIndex(q => q.id === id);
+  return l.map(q => [q.type, q.tab, Math.round(q.y), Math.round(q.h), (q.zoom || []).join(), (q.traces || []).map(t => t.mz).join(), (q.ints || []).map(i => [i.a, i.b].join('-')).join(), at(q.link)].join('|')); })()"""
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})
+        def box(kind, on):
+            for g in pg.evaluate("t => [...new Set(E.files.filter(f => f.kind === t && !f.gone).map(f => grpOf(f)))]", kind):
+                pg.locator(f"#flst .gall[data-g='{g}']").first.set_checked(on); ready(pg)
+        def tabs(): return pg.evaluate("[...new Set(E.panels.map(q => q.tab))].sort()")
+        def same(want, what):
+            got = pg.evaluate(SHAPE); assert got == want, f"{what}: {want} -> {got}"
+        pg.set_input_files("#pick", [str(EX / n) for n in ("FullScan-0min.mzML", "FullScan-30min.mzML", "MRM-Std-2.4ppm.mzML", "MRM-Std-18ppm.mzML")]); pg.click("#opbtn"); ready(pg); wait_for_js(pg, "E.files.length === 4 && E.panels.some(q => q.el)")
+        for kind in ("full", "mrm"): box(kind, True)      # only the first type is ticked at the start
+        wait_for_js(pg, "['full','mrm'].every(t => E.panels.some(q => q.tab === t && q.el)) && E.panels.some(q => q.type === 'spec' && q._a)"); ready(pg)
+        def make():
+            pg.evaluate("intAll(E.panels.find(q => q.tab === 'mrm' && q.type !== 'spec'))")
+            wait_for_js(pg, "E.panels.find(q => q.tab === 'mrm' && q.type !== 'spec').ints.length > 0"); ready(pg)
+            pg.evaluate("""(() => { const c = E.panels.find(q => q.tab === 'full' && q.type === 'chrom'); c.zoom = [2, 6]; draw(c);
+              c.ints.push({ ...E.panels.find(q => q.tab === 'mrm' && q.ints.length).ints[0], a: 3, b: 4, k: 0, file: E.files[0].file, key: 'c|0|' });
+              addPanel('xic', { tab: 'full', traces: [{ id: E.seq++, mz: 300.1, w: .5, label: 'a' }] }); addPanel('spec', { tab: 'full', k: 1, r0: 3, r1: 3.2, level: 1, link: null }); relayout(); fitHost(); redrawAll(); })()""")
+            wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.el)"); ready(pg)
+        make(); want = pg.evaluate(SHAPE)
+        def hide_show():
+            for kind in ("mrm", "full"):
+                box(kind, False); assert kind not in tabs(), "the hidden group has no panel"
+                box(kind, True); same(want, kind)
+        step("hide a group and show it: panels, integrations, zoom, place and links as before", hide_show)
+        def undo_redo():
+            pg.evaluate("HISTORY.clear()"); box("mrm", False); hid = pg.evaluate(SHAPE); box("mrm", True)
+            for go, exp in (("undo", hid), ("undo", want), ("redo", hid), ("redo", want), ("undo", hid)):
+                pg.evaluate(f"HISTORY.{go}()"); ready(pg); same(exp, go)
+            box("mrm", True); same(want, "shown after an undo")
+        step("undo and redo of the ticks, and a show after them: one copy of each panel", undo_redo)
+        def solo():
+            k = pg.evaluate("E.files.find(f => f.kind === 'full').k"); pg.evaluate("k => soloFile(E.files[k])", k); ready(pg); assert tabs() == ["full"]
+            box("mrm", True); box("full", True)
+            ints = pg.evaluate("E.panels.filter(q => q.tab === 'mrm').map(q => q.ints.length)"); assert sum(ints) > 0 and len(ints) == sum("|mrm|" in s for s in want), ints
+        step("«only this file», then the group shown again", solo)
+        def reload():
+            pg.evaluate("E.panels.sort(LAYOUT.ordine)"); before = [s.split("|")[4:] for s in pg.evaluate(SHAPE) if "|mrm|" in s]
+            box("mrm", False); pg.evaluate("uiSave(true)"); ready(pg); pg.reload(); ready(pg)
+            wait_for_js(pg, "E.panels.some(q => q.tab === 'full' && q.el)"); ready(pg)
+            assert tabs() == ["full"], tabs(); box("mrm", True)
+            after = [s.split("|")[4:] for s in pg.evaluate(SHAPE) if "|mrm|" in s]
+            assert [s[:3] for s in after] == [s[:3] for s in before], f"{before} -> {after}"
+        step("a reload while the group is hidden keeps its work", reload)
+        def removed():
+            pg.evaluate("E.files.filter(f => f.kind === 'mrm').forEach(f => removeFile(f))"); ready(pg)
+            assert tabs() == ["full"], "a removed file closes its panels"; assert pg.evaluate("HIDDEN.save()") is None, "nothing waits for a removed file"
+        step("a removed file still closes its panels", removed)
+finally:
+    r.close(); r.report()
+print("\nSTEPS"); [print(" ", s) for s in steps]

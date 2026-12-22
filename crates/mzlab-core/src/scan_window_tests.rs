@@ -21,7 +21,13 @@ enum Kind {
 }
 
 fn file(kind: Kind) -> Vec<u8> {
-    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    let mut h = Header::default();
+    if kind == Kind::UnitProfile {
+        // the analyzer is named: the invented points are as close as those of a sharp peak, and a file that names none is judged by them
+        let q = || ("analyzer".into(), "MS:1000081".into(), "quadrupole".into());
+        h.components = vec![q(), q(), q()];
+    }
+    let mut w = MzmlWriter::new(Vec::new(), &h).unwrap();
     w.open_spectra(400).unwrap();
     for k in 0..400usize {
         let level = if kind == Kind::Unit {

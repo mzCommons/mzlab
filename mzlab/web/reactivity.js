@@ -50,6 +50,7 @@ function start() {
   };
   w.onerror = () => {
     if (pending) { pending.done({ ok: false, key: "error.featWorker", params: {} }); pending = null; }
+    w.terminate();
     if (worker === w) worker = null;
   };
   return w;

@@ -79,6 +79,11 @@ fn one_pass(points: fn(usize) -> Vec<(f64, f64)>, n: usize) -> u64 {
     read_items.get()
 }
 
+/// A file that names no analyzer has 12 scans looked at for its resolution (`scantable::resolution`), whatever its length.
+fn look(pass: u64, n: usize) -> u64 {
+    12 * pass / n as u64
+}
+
 fn bits(v: &[f64]) -> Vec<u64> {
     v.iter().map(|x| x.to_bits()).collect()
 }
@@ -91,7 +96,8 @@ fn index_and_bpc_decode_each_scan_once() {
     let (mut l, read_items) = counted(points, n, true);
     let (read_one, _) = index_and_bpc(&mut *l, &read_items);
     assert_eq!(
-        read_one, pass,
+        read_one,
+        pass + look(pass, n),
         "bytes of points read: {read_one}, one pass: {pass}"
     );
     // asked again: still nothing read
@@ -107,7 +113,7 @@ fn without_total_intensity_the_index_tic_also_leaves_the_bpc() {
     let (mut l, read_items) = counted(points, n, false);
     let (read_one, _) = index_and_bpc(&mut *l, &read_items);
     // one pass sums the TIC of the index, one builds the rows; the BPC reads nothing more
-    assert_eq!(read_one, 2 * passata);
+    assert_eq!(read_one, 2 * passata + look(passata, n));
 }
 
 /// Ties, all-zero, empty, negative and NaN points; m/z out of order every fifth scan.
