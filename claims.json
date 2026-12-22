@@ -194,6 +194,22 @@
     ],
     "seen": 1797981749
   },
+  "INDEX-SUM-FAST": {
+    "branch": "claude/index-sum-fast-1797982003",
+    "created": 1797982023,
+    "expires": 1798010823,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/idx_cache.rs",
+      "crates/mzlab-cli/src/idx_sum.rs",
+      "crates/mzlab-cli/src/idx_sum_tests.rs",
+      "crates/mzlab-core/src/hashio.rs",
+      "docs/agenti/cli-index-cache.md",
+      "docs/agenti/measurements-speed.md"
+    ],
+    "seen": 1797982023
+  },
   "INFUSION-IONS": {
     "branch": "claude/project-thread-tf4qi3",
     "created": 1797980817,
