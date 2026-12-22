@@ -158,6 +158,6 @@ window.DESKUPD = (() => {
     setTimeout(() => release(false), 6000);
     setTimeout(() => build(false), 7000);
   }
-  addEventListener("load", auto);
+  if (document.readyState === "complete") auto(); else addEventListener("load", auto, { once: true });      // the load event can come before this script (carica.js, slices)
   return { row, bind, check, release, build, state };
 })();
