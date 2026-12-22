@@ -148,7 +148,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     crate::argv::keep_stdin_for_requests();
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
     let lost = serve(&mut server, stdin.lock(), &mut stdout.lock()).err();
-    crate::error_text::after_lines(Outcome::ok(Vec::new()), lost)
+    crate::stderr::after_lines(Outcome::ok(Vec::new()), lost)
 }
 
 /// The longest request line read: a call is a few KB; a longer line is refused instead of held in memory.

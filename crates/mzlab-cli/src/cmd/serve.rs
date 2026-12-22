@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use mzlab_core::error::Error;
 
-use crate::error_text::after_lines;
+use crate::stderr::after_lines;
 use crate::Outcome;
 
 pub(crate) const HELP: &str = "mzlab-cli serve: the mzLab site on this PC only, for a browser that cannot open the page from a file.

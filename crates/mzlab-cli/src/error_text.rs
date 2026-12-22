@@ -371,7 +371,6 @@ pub fn not_utf8_outcome(args: &[String], at: usize) -> crate::Outcome {
 
 #[path = "stdout.rs"]
 mod stdout;
-pub(crate) use stdout::after_lines;
 pub use stdout::write_stdout;
 
 #[cfg(test)]

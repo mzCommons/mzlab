@@ -115,7 +115,7 @@ pub(crate) fn write_run_kept(
         let plan_sha = sha256_hex(text.as_bytes());
         o.stdout = crate::flow_json::run_json(o.code, &out, &plan_sha, &run, &blank).into_bytes();
     }
-    (crate::error_text::after_lines(o, lost), Some(run))
+    (crate::stderr::after_lines(o, lost), Some(run))
 }
 
 /// The exit code and the last lines on stderr: every step done, or the ones that failed or did not run.
