@@ -65,6 +65,16 @@ try:
                 if left <= 1: break
             assert left <= 1, f"{left} of 5 closed panels still in memory"      # the last one can be held by the page for a while (last key, last drag)
         step("a panel open during a garbage collection is freed when it closes", collected)
+        def came_back():
+            """a file picked while the engine starts, that the saved session brings back at the same time: its waiting row goes (same name and size: nothing to load, and the row stayed for good)"""
+            rows = pg.evaluate("""async () => { const all = ST.files, f = all[0], get = Object.getOwnPropertyDescriptor(AVVIO, "stato"), pr = AVVIO.pronto, seen = [];
+              const state = () => CONVROWS.rows.filter(r => r.name === f.name).map(r => r.state).join() || "none";
+              CONVROWS.clearDone(); ST.files = all.slice(1); Object.defineProperty(AVVIO, "stato", { configurable: true, value: "pending" });
+              AVVIO.pronto = async () => { seen.push(state()); ST.files = all; return true; };
+              try { await upload([new File([new Uint8Array(f.size)], f.name)]); } finally { Object.defineProperty(AVVIO, "stato", get); AVVIO.pronto = pr; ST.files = all; }
+              return seen.concat(state()); }""")
+            assert rows == ["engine", "none"], rows
+        step("a file picked at the start that the saved session also brings back leaves no waiting row", came_back)
         def watched():
             """an element taken off the page while hidden gets no resize event: FRAME.ro must not keep it (the scan list of closed spectra stayed)"""
             pg.evaluate("window.__gone = Array.from({length: 5}, () => { const d = document.createElement('div'); d.hidden = true; document.body.append(d); FRAME.ro(d, () => d.id); d.remove(); return new WeakRef(d); })")
