@@ -427,6 +427,7 @@
   },
   "UNDO-OTHER-TYPE": {
     "branch": "claude/ui-hunt-22b",
+    "checkout": "bc0619955006423dbf3f52bb44948ec9",
     "created": 1797941478,
     "expires": 1797955878,
     "lease": 14400,
