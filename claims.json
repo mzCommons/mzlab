@@ -107,6 +107,7 @@
   },
   "LIB-TREND-SPARK": {
     "branch": "claude/trend-spark",
+    "checkout": "0ca03d9c2c6c438a8fb8763d15fa5dab",
     "created": 1797902050,
     "expires": 1797916450,
     "lease": 14400,
