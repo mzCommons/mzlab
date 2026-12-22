@@ -141,6 +141,19 @@
     ],
     "seen": 1797976165
   },
+  "MZDATA-INVALID-FIELDS": {
+    "branch": "ag/mzdata-invalid-fields",
+    "created": 1797977101,
+    "expires": 1797991501,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-lettori/src/open/mzdata.rs",
+      "crates/mzlab-lettori/src/open/mzdata_scan.rs",
+      "crates/mzlab-lettori/tests/open_mzdata.rs"
+    ],
+    "seen": 1797977101
+  },
   "NIGHT-1957-REDS": {
     "branch": "claude/night-1957-reds",
     "checkout": "e3a6bc6f70a848719642c52e7953bd17",
