@@ -6,28 +6,30 @@ from lib import *
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:1400]))
 STUB = "window.__prints=0;window.print=()=>{window.__prints++};0"
 PIX = "E.panels.filter(p=>p.el&&p.el.offsetWidth).map(p=>[...p.el.querySelectorAll('canvas')].map(c=>c.width?c.toDataURL():'').join())"
 STATE = "[document.documentElement.className,document.documentElement.dataset.theme,EXPORTING]"
-# the plots kept by name, and what is different between now and then: "" or the size of the canvas, or the share of the pixels that changed. The edge of a line can
-# change by a shade when the browser moves a canvas from the graphics card to the memory after it was read, so a small share is the same plot
-KEEP = """window.__keep = {}; window.__shots = () => E.panels.filter(p => p.el && p.el.offsetWidth).flatMap(p => [...p.el.querySelectorAll('canvas')].filter(c => c.width && c.height).map((c, i) =>
-    ({ n: p.num + '/' + i, w: c.width, h: c.height, d: c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data })));
+# the plots kept by name, and what is different between now and then ("" for nothing). Compared are the mean colours of squares of 4 x 4 pixels: the browser draws a canvas
+# with the graphics card or, once it was read, in the memory, and the edges of thin lines get other shades; a colour, a label or a line somewhere else still counts
+KEEP = """window.__keep = {}; window.__shots = () => E.panels.filter(p => p.el && p.el.offsetWidth).flatMap(p => [...p.el.querySelectorAll('canvas')].filter(c => c.width && c.height).map((c, i) => {
+    const w = c.width, h = c.height, W = Math.ceil(w / 4), d = c.getContext('2d').getImageData(0, 0, w, h).data, m = new Float32Array(W * Math.ceil(h / 4) * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let q = 0; q < 4; q++) m[((y >> 2) * W + (x >> 2)) * 4 + q] += d[(y * w + x) * 4 + q] / 16;
+    return { n: p.num + '/' + i, w, h, W, m }; }));
+  window.__draw = () => Promise.all(E.panels.filter(p => p.el && p.el.offsetWidth).map(p => draw(p)));
   window.__diff = (name) => { const a = __keep[name], b = __shots(); if (a.length !== b.length) return `${a.length} plots, now ${b.length}`;
     for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (x.n !== y.n || x.w !== y.w || x.h !== y.h) return `plot ${x.n} ${x.w}x${x.h}, now ${y.n} ${y.w}x${y.h}`;
-      let k = 0; const at = Array.from({ length: 12 }, () => Array(72).fill('.'));
-      for (let j = 0; j < x.d.length; j += 4) if (Math.abs(x.d[j] - y.d[j]) + Math.abs(x.d[j + 1] - y.d[j + 1]) + Math.abs(x.d[j + 2] - y.d[j + 2]) + Math.abs(x.d[j + 3] - y.d[j + 3]) > 48) { k++; const q = j / 4; at[Math.floor(12 * Math.floor(q / x.w) / x.h)][Math.floor(72 * (q % x.w) / x.w)] = '#'; }
-      if (k > x.w * x.h * 0.002) return `plot ${x.n}: ${(400 * k / x.d.length).toFixed(2)} % of the pixels changed, ${x.w}x${x.h}, here:\\n` + at.map(l => l.join('')).join('\\n'); }
+      const H = x.m.length / 4 / x.W, at = Array.from({ length: 10 }, () => Array(72).fill('.')); let k = 0, top = 0;
+      for (let j = 0; j < x.m.length; j += 4) { const e = [0, 1, 2, 3].reduce((t, q) => t + Math.abs(x.m[j + q] - y.m[j + q]), 0); if (e <= 60) continue;
+        k++; top = Math.max(top, e); at[Math.floor(10 * Math.floor(j / 4 / x.W) / H)][Math.floor(72 * (j / 4 % x.W) / x.W)] = '#'; }
+      if (k > x.W * H * 0.002) return `plot ${x.n}: ${(100 * k / x.W / H).toFixed(2)} % changed, at most by ${Math.round(top)}, ${x.w}x${x.h}: ` + at.map(l => l.join('')).join(' | '); }
     return ''; }; 0"""
 def keep(pg, name):
-    """Keeps the plots once nothing changes any more: two looks half a second apart are the same."""
+    """Keeps the plots once nothing changes any more: two drawings half a second apart are the same."""
     pg.mouse.move(2, 2)      # no plot under the pointer: what it lights up is not in a print, and the layout of the fonts decides what is there
-    pg.evaluate("async n => { await Promise.all(E.panels.filter(p => p.el && p.el.offsetWidth).map(p => draw(p))); __keep[n] = __shots(); }", name)      # drawn again as after a print: whatever arrived late is in it
-    for _ in range(40):
-        pg.evaluate("new Promise(f => setTimeout(f, 500))")
-        if not pg.evaluate("n => __diff(n)", name): return
-        pg.evaluate("n => { __keep[n] = __shots(); }", name)
+    for i in range(40):      # drawn again each time, as after a print: whatever arrived late is in it
+        if i and not pg.evaluate("async n => { await __draw(); return __diff(n); }", name): return
+        pg.evaluate("async n => { await __draw(); __keep[n] = __shots(); await new Promise(f => setTimeout(f, 500)); }", name)
     raise AssertionError("the plots never stop changing")
 def same_plots(pg, name):
     """The plots are the kept ones, at the latest after 15 s: the page draws them again after the print."""
@@ -35,7 +37,8 @@ def same_plots(pg, name):
         d = pg.evaluate("n => __diff(n)", name)
         if not d: return
         pg.evaluate("new Promise(f => setTimeout(f, 200))")
-    raise AssertionError("not the plots of before: " + d)
+    again = pg.evaluate("async n => { await __draw(); return __diff(n); }", name)
+    raise AssertionError("not the plots of before" + ("" if again else " (they are after one more drawing)") + ": " + d)
 SHOWN = """(() => { const v = x => x.offsetWidth > 0 && x.offsetHeight > 0;
   return { extra: [...document.querySelectorAll('header,#dfiles,#tools,#pbar,#tour-invito,.pnl .hd>*,.pnl .cl,.pgrip')].filter(v).map(x => x.id || x.className || x.tagName),
     pnl: E.panels.filter(p => v(p.el)).sort((a, b) => a.num - b.num).map(p => { const r = p.el.getBoundingClientRect(), s = getComputedStyle(p.el); return [r.top, r.width, r.height, s.breakInside, p.el.querySelector('.hd').dataset.print]; }),
