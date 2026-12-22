@@ -43,6 +43,8 @@ window.TAVOLA = (() => {
 .pt-c{font:inherit;color:var(--ink);text-align:inherit;border:1px solid var(--line);border-radius:4px;padding:2px 3px;background:var(--panel);cursor:pointer;line-height:1.1;height:46px;min-width:24px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center}
 .pt-t{display:flex;justify-content:space-between;align-items:baseline;width:100%;min-width:0;font-size:calc(8px*var(--tz,1));color:var(--ink)}.pt-c b{font-size:calc(15px*var(--tz,1));line-height:1.05}.pt-c small{font-size:calc(9px*var(--tz,1));color:var(--ink)}
 .pt-m{font-style:normal;font-size:calc(8px*var(--tz,1));font-weight:600;color:var(--ink);opacity:0;white-space:nowrap}.pt-m::after{content:attr(data-m)}
+/* a narrow cell (tablet in portrait, 200% zoom) cut the mass and showed another number (12.0000 as 2.000): one decimal there, none where that does not fit */
+.pt-c{container-type:inline-size}@container (max-width:2.5em){.pt-c small{font-size:0}.pt-c small::after{content:attr(data-m);font-size:calc(9px*var(--tz,1))}}@container (max-width:1.65em){.pt-c small{display:none}}
 .pt-c:hover .pt-m,.pt-c:focus-visible .pt-m,.pt-c.pin .pt-m{opacity:1}
 .pt-c.org{box-shadow:inset 0 0 0 2px var(--accent)}.pt-c.org b{font-weight:800}
 .pt-c:hover,.pt-c.pin{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.pt-c:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
@@ -196,7 +198,7 @@ ${classCss}
         // The marker is drawn by CSS (data-m), so it is not part of the text of the button; it shows on hover, focus and pin.
         const mark = e.m2_rel != null ? "+2" : e.mono_only ? "1" : "";
         return `<button type="button" class="pt-c${ORGANIC.has(e.symbol) ? " org" : ""}${e.mono == null ? " nd" : ""}" data-s="${e.symbol}" data-k="${e.class}" data-r="${r}" data-c="${c}" tabindex="${e.z === 1 ? 0 : -1}" aria-label="${EH(label + (note ? ". " + note : ""))}" title="${EH(t("tbl.pt.tip.cell", p))}" style="grid-row:${r};grid-column:${c}">` +
-          `<span class="pt-t"><span>${e.z}</span>${mark ? `<i class="pt-m" data-m="${mark}" aria-hidden="true"></i>` : ""}</span> <b>${e.symbol}</b> <small>${shown}</small></button>`;   // the spaces keep the words apart for axe (Label in Name); a flex container ignores them
+          `<span class="pt-t"><span>${e.z}</span>${mark ? `<i class="pt-m" data-m="${mark}" aria-hidden="true"></i>` : ""}</span> <b>${e.symbol}</b> <small data-m="${e.mono == null ? "" : e.mono.toFixed(1)}">${shown}</small></button>`;   // the spaces keep the words apart for axe (Label in Name); a flex container ignores them
       }).join("");
       const keys = classes.map(c => `<button type="button" class="pt-key" data-k="${c.key}" aria-pressed="false" title="${EH(t("tbl.pt.tip.class"))}"><span class="pt-sw" data-k="${c.key}" aria-hidden="true"></span>${EH(c.name)}</button>`).join("");
       // «Build a formula»: the toggle, the formula (typed or clicked), the ion and the m/z of the whole ion when the formula is only a part of it
