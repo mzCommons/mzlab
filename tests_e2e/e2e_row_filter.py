@@ -46,6 +46,8 @@ try:
             assert pg.locator(".pnl.map .mztab tr.mzgr:visible").count() == 0, "a group without rows keeps its line"
             pg.click(".pnl.map .mztab th[data-c=mz]"); wait_for_js(pg, "/[▲▼]/.test(document.querySelector('.pnl.map .mztab th[data-c=mz]').textContent)")     # the table is drawn again: the text and its effect stay
             assert pg.input_value(Q) == "mz < 400"; wait_for_js(pg, shown + " === '0'")
+            pg.focus(Q); pg.evaluate(f"window.__q = document.querySelector('{Q}'); window.__q.setSelectionRange(2, 2); window.__th = document.querySelector('.pnl.map .mztab th[data-c=mz]'); window.__th.click()")
+            wait_for_js(pg, "!window.__th.isConnected"); assert pg.evaluate("document.activeElement === window.__q && window.__q.isConnected && window.__q.selectionStart === 2"), "a redraw took the field away from who is typing"
             pg.fill(Q, ""); wait_for_js(pg, shown + ".split(',').length === 3")
         step("map points table: a condition hides rows and empty groups, stays through a redraw, an empty field shows all", map_table)
         def sizes():
