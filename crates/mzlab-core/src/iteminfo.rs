@@ -6,6 +6,11 @@ use crate::error::Result;
 use crate::idxread::{Index, ReadAt, Scan};
 use crate::json::{round, Out};
 
+mod parts;
+pub(crate) use parts::shift_of;
+use parts::{shifts, KINDS};
+pub use parts::{file_parts, matches, part_label, Part};
+
 /// What only the mzML header / chromatogram list say.
 #[derive(Debug, Clone, Default)]
 pub struct Facts {
@@ -51,167 +56,6 @@ pub struct Meta {
     pub conc: Option<f64>,
     pub cunit: Option<String>,
     pub rep: Option<String>,
-}
-
-/// One experiment of a MIXED file.
-#[derive(Debug, Clone)]
-pub struct Part {
-    pub mode: &'static str, // "ms1" | "ms2" | "mrm"
-    pub pol: Option<i8>,
-    pub tag: String,
-    /// The scan type of the MS2 scans of this part (`PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER`), `None` for the ordinary ones.
-    pub kind: Option<&'static str>,
-    /// The MSn level of this part when the file holds product scans of more than one level (MS2 and MS3 apart), `None` otherwise.
-    pub level: Option<u8>,
-}
-
-/// The scan types in the order they are listed, with the name shown for each.
-const KINDS: [(&str, &str); 6] = [
-    ("PREC", "Precursor ion"),
-    ("NL", "Neutral loss"),
-    ("NG", "Neutral gain"),
-    ("EMC", "EMC"),
-    ("TDF", "TDF"),
-    ("ER", "ER"),
-];
-
-fn kind_name(k: &str) -> &'static str {
-    KINDS
-        .iter()
-        .find(|(c, _)| *c == k)
-        .map_or("MS2", |(_, n)| n)
-}
-
-/// The polarities a group of scans is split in: one `None` when the file has a single polarity, else the ones present (positive first).
-fn polarities(sel: &[&Scan], split: bool) -> Vec<Option<i8>> {
-    if !split {
-        return vec![None];
-    }
-    let mut v: Vec<i8> = sel.iter().map(|s| s.polarity).filter(|p| *p == 1 || *p == -1).collect();
-    crate::sortc::slice_ord(&mut v);
-    v.dedup();
-    v.reverse();
-    v.into_iter().map(Some).collect()
-}
-
-/// The levels the product scans are split in: product scans of two levels (MS2 and MS3) are two experiments; one level keeps one part unnamed by level.
-fn product_levels(sel: &[&Scan], level2: bool) -> Vec<Option<u8>> {
-    let mut levels: Vec<u8> = sel.iter().map(|s| s.level).collect();
-    crate::sortc::slice_ord(&mut levels);
-    levels.dedup();
-    if level2 && levels.len() > 1 {
-        levels.into_iter().map(Some).collect()
-    } else {
-        vec![None]
-    }
-}
-
-/// The experiments of a mixed file (survey + product ions, MRM + EPI, positive + negative), or empty when the file has only one.
-pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
-    let pols: Vec<i8> = {
-        let mut v: Vec<i8> = scans
-            .iter()
-            .map(|s| s.polarity)
-            .filter(|p| *p == 1 || *p == -1)
-            .collect();
-        crate::sortc::slice_ord(&mut v);
-        v.dedup();
-        v
-    };
-    let split = pols.len() > 1;
-    let mut parts = vec![];
-    for (mode, name, level2) in [("ms1", "MS1", false), ("ms2", "MS2", true)] {
-        let sel: Vec<&Scan> = scans
-            .iter()
-            .filter(|s| (s.level >= 2) == level2 && (level2 || s.level == 1))
-            .collect();
-        if sel.is_empty() {
-            continue;
-        }
-        for level in product_levels(&sel, level2) {
-            let sel: Vec<&Scan> = sel
-                .iter()
-                .copied()
-                .filter(|s| level.is_none_or(|l| s.level == l))
-                .collect();
-            let lname = level.map(|l| format!("MS{l}"));
-            // the ordinary scans first, then one part per scan type present
-            let kinds: Vec<Option<&'static str>> = std::iter::once(None)
-                .chain(KINDS.iter().map(|(c, _)| Some(*c)))
-                .filter(|k| (level2 || k.is_none()) && sel.iter().any(|s| s.kind_name() == *k))
-                .collect();
-            for kind in kinds {
-                let sel: Vec<&Scan> = sel
-                    .iter()
-                    .copied()
-                    .filter(|s| s.kind_name() == kind)
-                    .collect();
-                let name = kind.or(lname.as_deref()).unwrap_or(name);
-                let list = polarities(&sel, split);
-                for pol in list {
-                    let suffix = match (split, pol) {
-                        (false, _) => "",
-                        (_, Some(1)) => " pos",
-                        _ => " neg",
-                    };
-                    parts.push(Part {
-                        mode,
-                        pol,
-                        tag: format!("{name}{suffix}"),
-                        kind,
-                        level,
-                    });
-                }
-            }
-        }
-    }
-    if has_srm {
-        parts.push(Part {
-            mode: "mrm",
-            pol: None,
-            tag: "MRM".into(),
-            kind: None,
-            level: None,
-        });
-    }
-    if parts.len() > 1 {
-        parts
-    } else {
-        vec![]
-    }
-}
-
-/// The name shown for a part of a mixed file: Full Scan, DDA (MS2 scans all tied to a precursor survey), MS2 or MRM, with the polarity suffix of the key.
-pub fn part_label(part: &Part, scans: &[Scan]) -> String {
-    // the same answer as the item's `dda` flag (a DIA or PRM run is tied to its survey too, and is not DDA)
-    let (p1, p2): (Vec<&Scan>, Vec<&Scan>) = scans.iter().partition(|s| s.level == 1);
-    let dda = crate::acquisition::of_file(&p1, &p2).1;
-    let (name, head) = match part.mode {
-        "ms1" => ("Full Scan", "MS1"),
-        "mrm" => ("MRM", "MRM"),
-        _ if part.kind.is_some() => (kind_name(part.kind.unwrap_or("")), part.kind.unwrap_or("")),
-        _ if part.level.is_some() => {
-            let l = format!("MS{}", part.level.unwrap_or(2));
-            return format!("{l}{}", part.tag.strip_prefix(l.as_str()).unwrap_or(""));
-        }
-        _ if dda => ("DDA", "MS2"),
-        _ => ("MS2", "MS2"),
-    };
-    format!("{name}{}", part.tag.strip_prefix(head).unwrap_or(""))
-}
-
-pub fn matches(s: &Scan, part: Option<&Part>) -> bool {
-    let Some(p) = part else { return true };
-    if p.mode == "mrm"
-        || (p.pol.is_some_and(|pp| pp != 0) && s.polarity != p.pol.unwrap() && s.polarity != 0)
-    {
-        return false;
-    }
-    if p.mode == "ms1" {
-        s.level == 1
-    } else {
-        s.level >= 2 && s.kind_name() == p.kind && p.level.is_none_or(|l| s.level == l)
-    }
 }
 
 struct Profile {
@@ -621,7 +465,11 @@ pub fn item_info<R: ReadAt>(
         .str(mode)
         .raw(",\"ms2_exps\":[");
     crate::cespread::write_ms2_exps(&mut o, &ms2);
-    o.raw("],\"chromatograms\":")
+    o.raw("]");
+    if let [Some(l)] = shifts(&ms2)[..] {
+        o.raw(",\"shift\":").num(l);
+    }
+    o.raw(",\"chromatograms\":")
         .int(facts.n_chromatograms)
         .raw(",\"kind\":")
         .str(kind)

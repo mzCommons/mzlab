@@ -69,6 +69,9 @@ pub struct Scan {
     pub fill: f32,
     /// The time range of a combined spectrum: its end time minus `rt`, in minutes (column 24 of the row); 0 for a spectrum of one scan or an index older than version 5.
     pub rt_span: f32,
+    /// The fixed loss or gain (Da) of a neutral-loss or gain scan, 0 for any other scan. The row keeps it in the precursor column; here it is never
+    /// a `precursor` (`scanrow`).
+    pub shift: f32,
 }
 
 /// The scan types as the row of the index names them: the first `SPECIAL` are not a plain full or product-ion scan (a part of their own); the
@@ -117,16 +120,24 @@ impl Scan {
     }
 
     /// The selected ion (the precursor the file states), else the centre of the isolation window, else `none` (the value the callers use for
-    /// "no precursor"). A neutral-loss scan keeps the window first: its selected ion is the loss, not the precursor.
+    /// "no precursor"). A neutral-loss or gain scan answers with its loss: it is what tells its experiment from the others. `ion` leaves it out.
     pub fn prec(&self, none: f64) -> f64 {
         let centre = self.iso.map(|(a, b)| (a + b) / 2.0);
         let selected = self.precursor.filter(|p| *p != 0.0);
-        let first = if self.kind_name() == Some("NL") {
-            centre.or(selected)
-        } else {
-            selected.or(centre)
-        };
-        first.unwrap_or(none)
+        self.fixed_shift().or(selected).or(centre).unwrap_or(none)
+    }
+
+    /// `prec` for a question about ions: a fixed loss is not one.
+    pub fn ion(&self, none: f64) -> f64 {
+        match self.fixed_shift() {
+            Some(_) => none,
+            None => self.prec(none),
+        }
+    }
+
+    /// The fixed loss or gain (Da, to 0.0001) of a neutral-loss or gain scan.
+    pub fn fixed_shift(&self) -> Option<f64> {
+        (self.shift > 0.0).then(|| (f64::from(self.shift) * 1e4).round() / 1e4)
     }
 
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.

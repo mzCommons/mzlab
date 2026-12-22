@@ -2,8 +2,9 @@
 //! so the page, the app and the CLI show the same numbers read from the file.
 
 use crate::idxread::Scan;
-use crate::iteminfo::ms2_exps;
+use crate::iteminfo::{ms2_exps, shift_of};
 use crate::json::Out;
+use std::collections::BTreeMap;
 
 /// Stepped collision energy of one precursor: the centre and half width (`35 ± 15` for 20/35/50) of the distinct CEs its experiments carry;
 /// `(None, None)` with fewer than two of them (the page then shows the plain CE).
@@ -26,23 +27,34 @@ pub(crate) fn ce_spread(
     }
 }
 
-/// The `ms2_exps` list of the item JSON: precursor, CE, centre and half width of a stepped CE, scan count.
+/// The `ms2_exps` list of the item JSON: precursor, CE, centre and half width of a stepped CE, scan count; then the neutral-loss and gain
+/// experiments, one group per loss, with the loss in `shift`.
 pub(crate) fn write_ms2_exps(o: &mut Out, ms2: &[&Scan]) {
-    let exps = ms2_exps(ms2);
-    for (i, (p, ce, n)) in exps.iter().enumerate() {
-        let (mid, spread) = ce_spread(&exps, *p);
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"prec\":")
-            .opt(*p)
-            .raw(",\"ce\":")
-            .opt(*ce)
-            .raw(",\"ce_mid\":")
-            .opt(mid)
-            .raw(",\"ce_spread\":")
-            .opt(spread)
-            .raw(",\"n\":")
-            .int(*n as i64)
-            .raw("}");
+    let mut by_loss: BTreeMap<i64, Vec<&Scan>> = BTreeMap::new();
+    for s in ms2 {
+        let tenths = shift_of(s).map_or(0, |l| (l * 10.0).round() as i64);
+        by_loss.entry(tenths).or_default().push(s);
+    }
+    let mut sep = "";
+    for (tenths, scans) in &by_loss {
+        let exps = ms2_exps(scans);
+        for (p, ce, n) in &exps {
+            let (mid, spread) = ce_spread(&exps, *p);
+            o.raw(sep).raw("{\"prec\":").opt(*p);
+            if *tenths > 0 {
+                o.raw(",\"shift\":").num(*tenths as f64 / 10.0);
+            }
+            o.raw(",\"ce\":")
+                .opt(*ce)
+                .raw(",\"ce_mid\":")
+                .opt(mid)
+                .raw(",\"ce_spread\":")
+                .opt(spread)
+                .raw(",\"n\":")
+                .int(*n as i64)
+                .raw("}");
+            sep = ",";
+        }
     }
 }
 
