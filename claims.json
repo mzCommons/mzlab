@@ -323,6 +323,7 @@
   },
   "SAMPLES-IDENTITY": {
     "branch": "claude/project-thread-lcnbah",
+    "checkout": "646457f380cc48b486fb337be965edfb",
     "created": 1797939617,
     "expires": 1797954017,
     "lease": 14400,
