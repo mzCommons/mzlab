@@ -76,21 +76,6 @@
     ],
     "seen": 1797920392
   },
-  "MAP-SHRINK-ROWS": {
-    "branch": "claude/map-shrink-rows",
-    "checkout": "00a0faf38ea94dca91da437d52734baa",
-    "created": 1797908333,
-    "expires": 1797937133,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/mappa-render.js",
-      "mzlab/web/mappa.js",
-      "tests/test_mappa_render.py",
-      "tests_e2e/e2e_map_shrink.py"
-    ],
-    "seen": 1797908333
-  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
