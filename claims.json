@@ -238,6 +238,28 @@
     ],
     "seen": 1797969115
   },
+  "INTEGRATION-CSV-BOUNDS": {
+    "branch": "codex/integration-csv-bounds",
+    "created": 1797969323,
+    "expires": 1797983723,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_guard_tests.rs",
+      "crates/mzlab-cli/src/manual_table_rtref_tests.rs",
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_bounds_tests.rs",
+      "crates/mzlab-core/src/manint_csv.rs",
+      "crates/mzlab-core/src/manint_rtref_tests.rs",
+      "crates/mzlab-core/src/manint_shift_tests.rs",
+      "crates/mzlab-core/src/manint_tests.rs",
+      "crates/mzlab-core/src/manint_vsauto_tests.rs",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "tests/test_manint_rtref_wasm.py"
+    ],
+    "seen": 1797969323
+  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "created": 1797959782,
