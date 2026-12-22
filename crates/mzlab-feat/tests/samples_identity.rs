@@ -1,6 +1,6 @@
 //! The role of a table column comes from the file with its SHA-256: exchanged names never turn a blank into a sample (#6748). Every value is invented.
 use mzlab_core::samples::{to_json, Sample};
-use mzlab_feat::blank_fold::{roles, BlankCheck};
+use mzlab_feat::blank_fold::{by_name, roles, BlankCheck};
 use mzlab_feat::flow_compare::compare_text;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin};
@@ -69,11 +69,21 @@ fn the_name_decides_only_without_a_hash() {
     )
     .unwrap();
     assert_eq!((blank, sample), (vec![1], vec![0]));
-    // another known hash under the same name is another file
+    // a converted copy keeps the name and has its own hash: matched by name, and counted
+    let copies = doc(&[
+        ("A.mzML", &sha("c"), "sample"),
+        ("B.mzML", &sha("d"), "blank"),
+    ]);
+    let (blank, sample, _) = roles(&copies, &inputs()).unwrap();
+    assert_eq!((blank, sample), (vec![1], vec![0]));
+    assert_eq!(by_name(&copies, &inputs()).unwrap(), 2);
+    let own = doc(&[("A.mzML", &sha("a"), "sample"), ("B.mzML", "", "blank")]);
+    assert_eq!(by_name(&own, &inputs()).unwrap(), 0);
+    // the row with the name is of the file of another column
     let e = roles(
         &doc(&[
-            ("A.mzML", &sha("a"), "sample"),
-            ("B.mzML", &sha("c"), "blank"),
+            ("A.mzML", &sha("c"), "sample"),
+            ("B.mzML", &sha("a"), "blank"),
         ]),
         &inputs(),
     )
@@ -102,7 +112,7 @@ fn the_internal_standard_flag_follows_the_hash() {
     };
     assert_eq!(flags(&sha("b"), &sha("a")).unwrap(), [false, true]);
     assert_eq!(flags("", "").unwrap(), [true, false]);
-    let e = flags(&sha("a"), &sha("c")).unwrap_err();
+    let e = flags(&sha("c"), &sha("a")).unwrap_err();
     assert_eq!(e.key, "error.badSamples");
 }
 
@@ -123,7 +133,10 @@ fn the_comparison_reads_the_role_of_the_same_file() {
     // the raw file of a converted one has its own SHA-256
     let raw = run(&[("A.raw", &c, "t0"), ("B.raw", &c, "sample")]).unwrap();
     assert_eq!(raw, right);
-    let e = run(&[("A.mzML", &a, "t0"), ("B.mzML", &c, "sample")]).unwrap_err();
+    // a converted copy: the same roles, and the choice is said
+    let copy = run(&[("A.mzML", &a, "t0"), ("B.mzML", &c, "sample")]).unwrap();
+    assert!(copy.contains("files_by_name") && !right.contains("files_by_name"));
+    let e = run(&[("A.mzML", &c, "t0"), ("B.mzML", &a, "sample")]).unwrap_err();
     assert_eq!(e.key, "err.compare.input");
     assert!(e.params.iter().any(|(_, v)| v.contains("B.mzML")));
 }

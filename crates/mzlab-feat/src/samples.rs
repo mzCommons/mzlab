@@ -196,24 +196,25 @@ pub fn samples_of(bytes: &[u8]) -> Result<Vec<Sample>> {
 /// Why a column has no sure row in the samples.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Doubt {
-    /// The row with its name is of a file with another SHA-256: the file was replaced, or the names were exchanged.
-    Replaced,
+    /// The row with its name is of the file of another column (its SHA-256 says so): the names were exchanged.
+    Exchanged,
     /// Several rows fit it and give different roles, times or conditions.
     Ambiguous,
 }
 
-/// The rows of the file `name` with SHA-256 `sha` (empty when unknown), by the rule of `samples::relink`: the SHA-256 decides, the name only when a side does
-/// not know its SHA-256. `id` gives the name and the SHA-256 of a row. No row is an empty list.
+/// The rows of column `k` of a table with the columns `inputs` (name, SHA-256; empty when unknown): the SHA-256 decides, else the name. A row with the name but
+/// another SHA-256 still counts, because a table made from a converted or centroided copy keeps the name of the original and the SHA-256 of the copy
+/// (`by_name_only` marks it); never when that SHA-256 is the one of another column. `id` gives the name and the SHA-256 of a row. No row is an empty list.
 pub(crate) fn rows_of<'a, T>(
     all: &'a [T],
     id: impl Fn(&T) -> (&str, &str),
-    name: &str,
-    sha: &str,
+    inputs: &[(String, String)],
+    k: usize,
 ) -> std::result::Result<Vec<&'a T>, Doubt> {
-    // a table made without a SHA-256 can hold the name in its place
-    let sha = if sha == name { "" } else { sha };
+    let (name, sha) = &inputs[k];
     let named: Vec<&T> = all.iter().filter(|s| id(s).0 == name).collect();
-    if !sha.is_empty() {
+    // a table made without a SHA-256 can hold the name in its place
+    if !sha.is_empty() && sha != name {
         let same = |s: &&T| id(s).1 == sha;
         let both: Vec<&T> = named.iter().copied().filter(same).collect();
         if !both.is_empty() {
@@ -224,29 +225,32 @@ pub(crate) fn rows_of<'a, T>(
             return Ok(same);
         }
     }
-    if named.is_empty() {
-        return Ok(named);
+    let of_other = |s: &&T| {
+        let row = id(s).1;
+        !row.is_empty() && (0..inputs.len()).any(|j| j != k && inputs[j].1 == row)
+    };
+    let known = !named.is_empty();
+    let free: Vec<&T> = named.into_iter().filter(|s| !of_other(s)).collect();
+    if known && free.is_empty() {
+        return Err(Doubt::Exchanged);
     }
-    let free: Vec<&T> = named
-        .into_iter()
-        .filter(|s| sha.is_empty() || id(s).1.is_empty())
-        .collect();
-    if free.is_empty() {
-        Err(Doubt::Replaced)
-    } else {
-        Ok(free)
-    }
+    Ok(free)
 }
 
-/// The one row of a file by `rows_of`. `like` finds the rows whose name is the same but for the extension (a converted file, so another SHA-256 is no
-/// contradiction), asked last.
+/// Whether the row `file`, `row_sha` was given to the column `name`, `sha` by its name against its SHA-256: a converted copy, or a file that was replaced.
+pub(crate) fn by_name_only((name, sha): (&str, &str), (file, row_sha): (&str, &str)) -> bool {
+    file == name && !sha.is_empty() && sha != name && !row_sha.is_empty() && row_sha != sha
+}
+
+/// The one row of a column by `rows_of`. `like` finds the rows whose name is the same but for the extension (a converted file),
+/// asked last.
 pub fn row_of<'a>(
     all: &'a [Sample],
-    name: &str,
-    sha: &str,
+    inputs: &[(String, String)],
+    k: usize,
     like: impl Fn(&Sample) -> bool,
 ) -> std::result::Result<Option<&'a Sample>, Doubt> {
-    let mut rows = rows_of(all, |s| (&s.file, &s.sha256), name, sha)?;
+    let mut rows = rows_of(all, |s| (&s.file, &s.sha256), inputs, k)?;
     if rows.is_empty() {
         rows = all.iter().filter(|s| like(s)).collect();
     }
@@ -258,7 +262,7 @@ pub fn row_of<'a>(
 }
 
 /// The sample of each column of the table (`inputs` of its meta) by `row_of`; a column the samples do not know is no condition and no blank, one they
-/// contradict is `error.badSamples` with its name in `file`.
+/// give to another file is `error.badSamples` with its name in `file`.
 pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Result<Vec<Sample>> {
     let unknown = |file: &str, sha256: &str| Sample {
         file: file.to_string(),
@@ -277,8 +281,9 @@ pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Result<Vec<Sample
     };
     inputs
         .iter()
-        .map(|(name, sha)| {
-            let row = row_of(all, name, sha, |_| false);
+        .enumerate()
+        .map(|(k, (name, sha))| {
+            let row = row_of(all, inputs, k, |_| false);
             let row = row.map_err(|_| bad().with("file", name.clone()))?;
             Ok(row.cloned().unwrap_or_else(|| unknown(name, sha)))
         })
