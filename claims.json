@@ -333,6 +333,23 @@
     ],
     "seen": 1797939794
   },
+  "MSCONVERT-DIFF-REST": {
+    "branch": "claude/project-thread-umixbg",
+    "created": 1797941341,
+    "expires": 1797962941,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/src/rawreader/extra_tests.rs",
+      "crates/mzlab-core/src/rawreader_reactions.rs",
+      "docs/agenti/reader-coverage.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/reaction.rs"
+    ],
+    "seen": 1797941341
+  },
   "NIGHT-REDS-22DEC-B": {
     "branch": "claude/nightly-reds-22dec-b",
     "checkout": "dbe3443c54c14ad6afef83333ab24675",
