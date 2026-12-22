@@ -61,6 +61,32 @@ reply = {delay:true};
 const late = stepChild(1);
 reply = {}; await askScan(0); release(product(0,{k:2})); await late;
 assert.equal(child.h.k,1);
+
+// Choose a non-default child, zoom the survey, then finish the index.
+await stepChild(1);
+const tic = pre.cv = el("canvas"), survey = sbox.querySelector("canvas");
+const ms2 = childBox.querySelector("canvas"), {range} = exerciseZoom(survey);
+const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:12, ms1:6, ms2:6};
+pre.id = 1; pre.zoom = [0.5, 1.5];
+const panel = adopt("full",file,640,120), pair = take(panel);
+assert.equal(panel.cv,tic); assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+const sp = {id:2,link:1,duo:3}, productPanel = {id:3,dda:2};
+E.panels = [panel,sp,productPanel]; E.files = [file]; S.sess = {};
+const J = url => {
+  const q = new URL(url,"https://local.invalid/").searchParams;
+  if (q.get("scank") === "0") return {si:4,sid:89,rt:1};
+  if (q.get("scank") === "2") return {si:6,sid:91,rt:2};
+  return null;
+};
+let selection;
+window.DDA = {get:async()=>({parent:[89],idx:new Map([[91,0]])}),
+  selectMs2:(p,sid,opts)=>{selection={p,sid,opts};}};
+assert.ok(spectrumAt(panel,sp,file));
+await new Promise(r=>setImmediate(r));
+assert.equal(panel.cur,1); assert.equal(sp.si,4);
+assert.deepEqual(panel.zoom,[0.5,1.5]); assert.deepEqual(sp.zoom,range);
+assert.equal(selection.p,productPanel); assert.equal(selection.sid,91);
+assert.equal(selection.opts.auto,false); assert.equal(selection.opts.zoom,false);
 """)
 
 
