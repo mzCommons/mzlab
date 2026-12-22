@@ -32,6 +32,14 @@ pub fn store(dir: &Path, version: &str, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Whether a whole download waits, of any version: the app that closes asks the network only then.
+pub fn any(dir: &Path) -> bool {
+    fs::read_dir(root(dir)).is_ok_and(|rd| {
+        rd.flatten()
+            .any(|e| e.path().extension().is_some_and(|x| x == "bin"))
+    })
+}
+
 /// The kept bytes of `version`, if whole (size as recorded) and accepted by `verify`; otherwise the files are deleted and `None`.
 pub fn take(dir: &Path, version: &str, verify: impl Fn(&[u8]) -> bool) -> Option<Vec<u8>> {
     let bytes = fs::read(bin(dir, version)).ok()?;

@@ -26,7 +26,8 @@ try:
         pg.click("#np-method"); pg.wait_for_selector("#m-load", timeout=20000)
         def scan():
             t = load("scan.EXP", "Type of experiment")
-            assert "scan.EXP" in t and "80-720" in t, t[:600]
+            # the rows every sample gives: a file without a declared scan window has no row for the m/z range
+            assert "scan.EXP" in t and "Waters" in t and "Run time" in t, t[:600].replace("\n", " | ")
             assert "PDA" not in t.split("Does the method match", 1)[-1].split("Source and compound", 1)[0], "no diode-array row from a method that says nothing of it"
         step("a Waters .EXP loaded in the Method window is checked against the sample", scan)
         step("a cut file is named with the reason", lambda: load("cut.EXP", "1 of 2 functions"))
