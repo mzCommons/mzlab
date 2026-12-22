@@ -148,7 +148,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--top", "by net, 0 all"),
     ("--mz-range", "m/z range"),
     ("--channel", "id"),
-    ("--series", "status:... or trailer:..."),
+    ("--series", "status:, device: or trailer:..."),
     ("--tol", "10ppm or 0.2da"),
     ("--smooth", "points"),
     ("--n", "points per extreme"),

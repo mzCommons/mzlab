@@ -5,11 +5,13 @@
 use crate::method::{num, obj, text, V};
 use opentfraw::generic_data::{GenericDataHeader, GenericRecord, GenericValue};
 use opentfraw::status_log::{split_label, StatusLog};
-use opentfraw::{GenericType, RawFileReader};
+use opentfraw::{DeviceLog, GenericType, RawFileReader};
 use std::io::{Read, Seek};
 
 pub const STATUS: &str = "status:";
 pub const TRAILER: &str = "trailer:";
+/// `device:<controller>/<label>`: a value the log of a pump, an oven or a sampler holds over time.
+pub const DEVICE: &str = "device:";
 
 /// One series of the list: what the page shows to choose it.
 #[derive(Debug, Clone, PartialEq)]
@@ -128,7 +130,14 @@ fn unico(base: String, used: &mut Vec<String>) -> String {
     id
 }
 
-fn status_specs(log: &StatusLog) -> Vec<Spec> {
+/// The device a label of its log names and the value of it: `Pump.Left.Flow` → `("Pump.Left", "Flow")`.
+fn device_label(name: &str) -> (String, String) {
+    let (device, value) = name.rsplit_once('.').unwrap_or(("", name));
+    (device.to_string(), value.to_string())
+}
+
+/// The series of a status log that vary: of the mass spectrometer, or of the controller `device`.
+fn log_specs(log: &StatusLog, device: Option<usize>) -> Vec<Spec> {
     if log.times_min().len() != log.records().len() {
         return Vec::new();
     }
@@ -148,10 +157,15 @@ fn status_specs(log: &StatusLog) -> Vec<Spec> {
                 s.push(y);
             }
         }
-        let base = format!("{STATUS}{section}/{name}");
         if s.n >= 2 && s.different {
+            let (base, group, name) = if let Some(k) = device {
+                let (group, value) = device_label(&name);
+                (format!("{DEVICE}{k}/{name}"), group, value)
+            } else {
+                (format!("{STATUS}{section}/{name}"), section.clone(), name)
+            };
             let id = unico(base, &mut used);
-            out.extend(spec(id, section.clone(), name, unita, &s, i, None));
+            out.extend(spec(id, group, name, unita, &s, i, None));
         }
     }
     out
@@ -223,7 +237,21 @@ fn specs_trailer(h: &GenericDataHeader, scans: &[Scansione], rows: Rows) -> Vec<
 
 /// The status series that vary, in the order of the file.
 pub fn status_index(log: &StatusLog) -> Vec<Entry> {
-    status_specs(log).into_iter().map(|s| s.entry).collect()
+    entries(log, None)
+}
+
+fn entries(log: &StatusLog, device: Option<usize>) -> Vec<Entry> {
+    log_specs(log, device)
+        .into_iter()
+        .map(|s| s.entry)
+        .collect()
+}
+
+/// The series of the other controllers, after the ones of the mass spectrometer.
+pub fn device_index(logs: &[DeviceLog]) -> Vec<Entry> {
+    logs.iter()
+        .flat_map(|d| entries(&d.log, Some(d.controller)))
+        .collect()
 }
 
 /// The trailer series that vary, in the order of the file.
@@ -236,7 +264,13 @@ pub fn trailer_index(h: &GenericDataHeader, scans: &[Scansione], rows: Rows) -> 
 
 /// The points of the status series `id` (`None` when the id is not one of the list).
 pub fn status_series(log: &StatusLog, id: &str) -> Option<Series> {
-    let s = status_specs(log).into_iter().find(|s| s.entry.id == id)?;
+    points(log, None, id)
+}
+
+fn points(log: &StatusLog, device: Option<usize>, id: &str) -> Option<Series> {
+    let s = log_specs(log, device)
+        .into_iter()
+        .find(|s| s.entry.id == id)?;
     let (mut t, mut y) = (Vec::new(), Vec::new());
     for (r, tm) in log.records().iter().zip(log.times_min()) {
         if let (Some(v), true) = (number(r, s.field), tm.is_finite()) {
@@ -349,6 +383,10 @@ pub fn series<R: Read + Seek>(raw: &RawFileReader, source: &mut R, id: &str) -> 
             &mut rows_of(raw, source),
             id,
         )
+    } else if id.starts_with(DEVICE) {
+        let (logs, _) = raw.device_logs(source);
+        logs.iter()
+            .find_map(|d| points(&d.log, Some(d.controller), id))
     } else {
         None
     }

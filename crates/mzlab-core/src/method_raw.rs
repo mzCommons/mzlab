@@ -20,7 +20,7 @@ pub(crate) mod tsq;
 mod warnings;
 #[cfg(test)]
 use warnings::scan_warnings;
-use warnings::{block_warnings, file_warnings, skipped_warnings};
+use warnings::{block_warnings, device_log_warning, file_warnings, skipped_warnings};
 
 use crate::agilent;
 use crate::method::{self, lc_sections, num, obj, text, Source, V};
@@ -332,7 +332,9 @@ pub fn from_raw<R: Read + Seek>(
     let s = &raw.seq_row;
     let path = crate::method_origin::join_path(&s.path, &s.file_name);
     let path = Some(path).filter(|p| !p.is_empty());
-    let (trailer, voci) = trailer_pass(raw, source);
+    let (trailer, mut voci) = trailer_pass(raw, source);
+    let (devices, unread_logs) = raw.device_logs(source);
+    voci.extend(series::device_index(&devices));
     let ident = Ident {
         computer: raw.raw_file_info.computer_name.clone(),
         paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
@@ -353,6 +355,7 @@ pub fn from_raw<R: Read + Seek>(
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
     warn.extend(file_warnings(raw, notes));
     warn.extend(skipped_warnings(&unread));
+    warn.extend(device_log_warning(unread_logs));
     let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
     warn.extend(block_warnings(
         &blocks,
@@ -388,7 +391,7 @@ pub fn from_raw<R: Read + Seek>(
         (
             "fields",
             Some(V::Arr(fields::fields(
-                raw, trailer, &traces, &pairs, &items, &ident,
+                raw, trailer, &traces, &devices, &pairs, &items, &ident,
             ))),
         ),
         ("log", Some(V::Arr(registry::entries(&raw.error_log)))),

@@ -1,5 +1,5 @@
 // @ts-check
-// The UV detector delay of «Download .mzML» (Advanced block of the table bar), loaded when that block opens on a list with a sample that has a UV trace (CONV.dad of
+// The UV spectra (`conv.dad`) and the UV detector delay of «Download .mzML» (Advanced block of the table bar), loaded when that block opens on a list with a sample that has a UV trace (CONV.dad of
 // conversione.js). The choice goes as it is to the writer (`to_mzml_with` of the `sciex` module, `nat2mzml` of the site engine and of the app): the `--dad-delay auto|MIN`
 // of `mzlab-cli file convert`, the delay decided by `dad_delay.rs`. After each file the evidence the engine wrote (`mzLab dad delay`) is shown as it is.
 
@@ -16,7 +16,7 @@ function mount(/** @type {any} */ conv) {
   box.hidden = !on;
   if (!on) { box.replaceChildren(); return; }
   const opts = [["", "conv.dad.off"], ["auto", "conv.dad.auto"], ["min", "conv.dad.min"]].map(([k, t]) => h`<option value="${k}"${raw(DADST.mode === k ? " selected" : "")}>${DT(t)}</option>`).join("");
-  box.innerHTML = h`<br><label>${DT("conv.dad")} <select id="cvdadk" title="${DT("conv.dad.title")}">${raw(opts)}</select></label> <label id="cvdadminl"${raw(DADST.mode === "min" ? "" : " hidden")}><input id="cvdadmin" type="number" step="0.01" inputmode="decimal" size="6" aria-label="${DT("conv.dad.minLabel")}"> min</label><div role="status" aria-live="polite"><ul class="muted sm" id="cvdadlog"></ul></div>`;
+  box.innerHTML = h`<br><label title="${DT("conv.uv.title")}"><input type="checkbox" id="cvuv"${raw(conv.uvSpectra ? " checked" : "")}> ${DT("conv.uv")}</label><br><label>${DT("conv.dad")} <select id="cvdadk" title="${DT("conv.dad.title")}">${raw(opts)}</select></label> <label id="cvdadminl"${raw(DADST.mode === "min" ? "" : " hidden")}><input id="cvdadmin" type="number" step="0.01" inputmode="decimal" size="6" aria-label="${DT("conv.dad.minLabel")}"> min</label><div role="status" aria-live="polite"><ul class="muted sm" id="cvdadlog"></ul></div>`;
   const sel = /** @type {HTMLSelectElement} */ (box.querySelector("#cvdadk")), inp = /** @type {HTMLInputElement} */ (box.querySelector("#cvdadmin"));
   inp.value = DADST.min;
   const set = () => {
@@ -29,6 +29,8 @@ function mount(/** @type {any} */ conv) {
   };
   sel.onchange = () => { set(); if (DADST.mode === "min") inp.focus(); };
   inp.oninput = set;
+  const all = /** @type {HTMLInputElement} */ (box.querySelector("#cvuv"));
+  all.onchange = () => { conv.uvSpectra = all.checked; conv.paintSizes(); };
   paint();
 }
 
