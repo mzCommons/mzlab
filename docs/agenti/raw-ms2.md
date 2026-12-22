@@ -32,6 +32,8 @@ Tests: `rawms2_find_tests.rs`, `raw_ms2_cmd_tests.rs`, `tests/test_raw_ms2_wasm.
   - DIA: windows cycling (>= 3 scans per centre), >= 5 m/z wide (`wide_windows_cycling`) or >= 8 centres no further apart than 1.5 widths (`tiled_windows_cycling`).
   - PRM: an MS2-only precursor list cycling over the run (>= 2 centres, >= 5 scans each, each over half the run: `precursor_list_cycling`), also when tied to survey scans.
   - DDA: every scan tied to a survey (`tied_to_survey`); `dda` is false for DIA and PRM.
+  - Lock mass (`LOCK`, `scantable/undeclared.rs`): a Waters function (native id `function=N`) of MS2 scans with one window over >= 80 % of the survey range, at most one scan for 10 survey scans, over at least half the run. It is a part of its own ("Lock mass"), it does not count for DDA or DIA (`sparse_full_range_function`), and the MS2 lookups of the features skip it. An MSe function has about one scan for each survey scan, so it stays DIA.
+  - No analyzer in the whole file: `prof1.an` is `HRMS` with `"from":"data"` when 5-75 % of the gaps between neighbouring centroids (m/z up to 1000, 12 scans) are under 0.02. Unit-resolution centroids have none. Profile files stay unknown (`?`, low resolution).
   - SRM scans (the filter says `SRM`, triple quadrupole) are not plain MS2: no PRM or DDA name, as for an MRM file.
   - A PRM of >= 5 min is no infusion for a method without LC (`infusion.rs`, `MIN_GRADIENT`); the file name can still say infusion.
 

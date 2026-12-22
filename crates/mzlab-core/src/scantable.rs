@@ -1,6 +1,6 @@
 //! The scan table of an mzML: what `mzlab/reader/mzml.py` (`Run._index`, `_read_header`, `_link_parents`) reads from the headers of the
-//! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. The data arrays are never decoded: only the
-//! header of each spectrum (up to `<binaryDataArrayList`) is read. Text is searched as the Python regular expressions do, without a
+//! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. Only the
+//! header of each spectrum (up to `<binaryDataArrayList`) is read; a file that names no analyzer also has a few spectra decoded (`undeclared`). Text is searched as the Python regular expressions do, without a
 //! regex engine (it would cost size in the WASM).
 
 use std::sync::Arc;
@@ -95,7 +95,7 @@ pub struct Row {
     pub profile: bool,
     parent: Option<usize>,
     res: Option<f64>,
-    /// The analyzer: one of `ANALYZERS`, or `?`.
+    /// The analyzer: one of `ANALYZERS`, `FROM_DATA`, or `?`.
     pub an: &'static str,
     /// The native id, the same allocation as the key of `Rows::level_of`.
     pub native: Arc<str>,
@@ -387,7 +387,7 @@ pub(crate) fn hr_of(rows: &[(&'static str, Option<f64>)]) -> bool {
         }
     }
     match best.0 {
-        "FTMS" | "TOFMS" | "ASTMS" => true,
+        "FTMS" | "TOFMS" | "ASTMS" | FROM_DATA => true,
         "?" => {
             let mut res: Vec<f64> = rows
                 .iter()
@@ -484,11 +484,13 @@ pub(crate) use inert::extra_inerte;
 mod json;
 mod listed_check;
 mod rows;
+mod undeclared;
 #[cfg(test)]
 mod tests_activations;
 
 pub use guess::HrGuess;
 pub use json::Columns;
+pub use undeclared::FROM_DATA;
 use rows::Head;
 pub(crate) use rows::Rows;
 
@@ -704,7 +706,9 @@ pub(crate) fn read_counted<R: ReadAt>(
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
     let odd = rows.odd;
-    let (table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
+    let (mut table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
+    undeclared::mark_lock_mass(&mut table.rows, table.window);
+    undeclared::resolution_from_data(&mut src, &mut table);
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {
         crate::mzml::FEWER
@@ -737,6 +741,8 @@ fn finished(mut t: Table) -> (Table, usize) {
 mod tests_header;
 #[cfg(test)]
 mod tests_listed;
+#[cfg(test)]
+mod tests_undeclared;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]

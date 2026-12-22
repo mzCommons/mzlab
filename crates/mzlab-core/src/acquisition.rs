@@ -119,6 +119,12 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
 /// `(why, dda)` of a file from its physical MS1 and MS2+ scans: the rule that named the plain MS2 kind, and whether the MS2 scans are DDA (all tied
 /// to a survey scan and not a DIA or PRM run, which are tied to it too).
 pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'static str)>, bool) {
+    // the lock-mass function calibrates the instrument: it says nothing about how the sample was acquired
+    let all2 = phys2.len();
+    let phys2: Vec<&Scan> = phys2.iter().copied().filter(|s| !s.is_lock()).collect();
+    if phys2.is_empty() && all2 > 0 {
+        return (Some((crate::idxread::LOCK, "sparse_full_range_function")), false);
+    }
     let plain: Vec<&Scan> = phys2
         .iter()
         .copied()

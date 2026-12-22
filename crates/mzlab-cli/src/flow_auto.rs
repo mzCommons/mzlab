@@ -209,6 +209,23 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
     Ok(())
 }
 
+/// What to say when every file was left out: how many, the first one with its reason, and what the user can do.
+fn none_planned(a: &Auto) -> String {
+    let first = a.skipped.first().map_or(String::new(), |s| {
+        let detail = if s.detail.is_empty() {
+            String::new()
+        } else {
+            format!(", {}", s.detail)
+        };
+        format!("; {}: {}{detail}", s.file, s.reason)
+    });
+    format!(
+        "no plan: {} of {} files left out{first}. Look at a file with `file items FILE`, or choose a preset with --preset\n",
+        a.skipped.len(),
+        a.files
+    )
+}
+
 /// The facts of every file; a file that cannot be read is left out and said (`unreadable`), as `flow batch` does, and the others are still planned.
 /// When no file at all can be read, the failure of the first one is the answer (a missing input is exit 4).
 fn read_facts(files: &[std::path::PathBuf]) -> Result<(Vec<Facts>, Vec<Skipped>), Outcome> {
@@ -285,6 +302,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut o = Outcome::ok(body.into_bytes());
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
+        o.stderr = none_planned(&auto);
     } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) {
         o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
@@ -299,6 +317,9 @@ mod edge_tests;
 #[cfg(test)]
 #[path = "flow_auto_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "flow_auto_waters_tests.rs"]
+mod waters_tests;
 #[cfg(test)]
 #[path = "flow_auto_tp_tests.rs"]
 mod tp_tests;
