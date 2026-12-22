@@ -36,9 +36,22 @@ fn fixed(v: f64, d: usize) -> String {
     }
 }
 
-/// A signed difference with `d` decimals and a real minus sign.
+/// The top of the intensity axis: a whole number of counts from 100 up, three digits below it (a normalised spectrum ends at 1.1, not at 1).
+fn top_text(v: f64) -> String {
+    let (mut d, mut k) = (0, v);
+    while k < 100.0 && d < 6 {
+        k *= 10.0;
+        d += 1;
+    }
+    fx(v, d)
+}
+
+/// A signed difference with `d` decimals and a real minus sign; one that rounds to zero has no sign.
 fn sg(v: f64, d: usize) -> String {
     let t = fx(v.abs(), d);
+    if t == "0" {
+        return t;
+    }
     [if v >= 0.0 { "+" } else { "\u{2212}" }, &t].concat()
 }
 
@@ -194,7 +207,7 @@ fn axes(o: &mut String, fr: &Frame) {
         false,
         &tx("note.iso.fit.fig.axis.mz", &[]),
     );
-    *o += &text(L - 8.0, TOP + 4.0, 11, INK, "end", false, &fx(ytop, 0));
+    *o += &text(L - 8.0, TOP + 4.0, 11, INK, "end", false, &top_text(ytop));
     *o += &text(L - 8.0, BOT + 4.0, 11, INK, "end", false, "0");
     *o += &text(
         L - 40.0,
@@ -301,17 +314,28 @@ fn sticks(o: &mut String, r: &Request, f: &Fit, fr: &Frame, pts: &[(f64, f64)]) 
             })
         };
         // beside the top of the bar, right then left, one line higher at a time until it touches nothing
-        let mut b = [x + 6.0, top - LH - 2.0, w, LH];
+        let (mut b, mut up) = ([x + 6.0, top - LH - 2.0, w, LH], 0);
         'up: for k in 0..40 {
             for bx in [x + 6.0, x - 6.0 - w] {
                 let c = [bx, top - LH - 2.0 - k as f64 * LH, w, LH];
                 if c[0] >= L && c[0] + w <= RT && c[1] >= TOP - 20.0 && free(&c) {
-                    b = c;
+                    (b, up) = (c, k);
                     break 'up;
                 }
             }
         }
         placed.push(b);
+        // a label moved up ends beside the top of another bar: a thin line ties it to its own
+        if up > 0 {
+            let foot = b[1] + 3.0;
+            seg(
+                o,
+                [x, top - 2.0, x, foot],
+                TRACE[0],
+                &[("stroke-width", "0.7")],
+            );
+            placed.push([x - 1.0, foot, 2.0, top - 2.0 - foot]);
+        }
         *o += &text(b[0], b[1] + LH - 3.0, 11, TRACE[0], "start", false, &t);
     }
 }

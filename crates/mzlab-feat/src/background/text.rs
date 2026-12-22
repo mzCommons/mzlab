@@ -17,6 +17,8 @@ pub struct Notes {
     pub levels: bool,
     /// Table columns the `samples/1` document does not know: they are neither blank nor sample.
     pub unmatched: usize,
+    /// Table columns matched by name although the samples give another SHA-256.
+    pub by_name: usize,
     /// Chosen lists left out because they are not background lists.
     pub skipped: Vec<String>,
     /// The run was given library hits: the rows carry the spectrum evidence.
@@ -53,6 +55,12 @@ fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<
         choices.push(format!(
             "{} table file(s) are not in the samples document: they are neither blank nor sample",
             notes.unmatched
+        ));
+    }
+    if notes.by_name > 0 {
+        choices.push(format!(
+            "{} table file(s) matched by name: their SHA-256 is not in the samples document (a converted copy, or a file that was replaced)",
+            notes.by_name
         ));
     }
     if !notes.skipped.is_empty() {

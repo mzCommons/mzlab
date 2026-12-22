@@ -12,7 +12,7 @@ use super::mrm::{self, Channel, Traces};
 use super::product::Product;
 use super::rec::{self, Shape};
 
-const UNITS: &str = "number of detector counts";
+pub(super) const UNITS: &str = "number of detector counts";
 /// A list of at most this many m/z that repeats in at least `REPEATED_SIM` records is a SIM list.
 const SIM_POINTS: usize = 64;
 const REPEATED_SIM: u32 = 3;
@@ -26,6 +26,8 @@ pub(super) enum Fam {
     Lc,
     /// `TLM Raw Data` of a `.lcd` of a triple quadrupole (MRM).
     Tlm,
+    /// `QTFL RawData` of a `.lcd` of a Q-TOF: read by `qtof`, not here.
+    QTof,
 }
 
 impl Fam {
@@ -34,11 +36,12 @@ impl Fam {
             Fam::Gc => "GCMS Raw Data",
             Fam::Lc => "Mass Raw Data",
             Fam::Tlm => "TLM Raw Data",
+            Fam::QTof => "QTFL RawData",
         }
     }
 }
 
-/// The kinds of data, in the order they are looked for.
+/// The kinds of data read here, in the order they are looked for.
 pub(super) fn families() -> [Fam; 3] {
     [Fam::Gc, Fam::Tlm, Fam::Lc]
 }
@@ -58,6 +61,7 @@ pub(super) struct Event {
     pub mz: (f64, f64),
 }
 
+#[derive(Default)]
 pub(super) struct Data {
     pub raw: Vec<u8>,
     /// (offset, length) in `raw` and layout of each scan of the index.
@@ -104,16 +108,8 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
     );
     let n = limits.ok_entries((rt.len() / 4) as u64)?;
     let mut d = Data {
-        raw: Vec::new(),
-        pos: Vec::new(),
-        indice: Vec::new(),
-        cromat: Vec::new(),
-        events: Vec::new(),
-        transitions: Vec::new(),
-        products: Vec::new(),
         records: n,
-        unreadable: 0,
-        profiles: 0,
+        ..Data::default()
     };
     let mut srm = Traces::default();
     let prints = if fam == Fam::Tlm {
