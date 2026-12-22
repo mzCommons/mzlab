@@ -427,7 +427,7 @@ pub(crate) fn open_data(
     limits: &Limits,
     external: Option<(Box<dyn np_rewrite::Externals>, &'static str)>,
 ) -> Result<Box<dyn Reader>> {
-    let table = scantable::read(&mut data, dim)?;
+    let table = scantable::read_written(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
     for (k, r) in table.rows.iter().enumerate() {
