@@ -208,6 +208,32 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
     Ok(())
 }
 
+/// The facts of every file; a file that cannot be read is left out and said (`unreadable`), as `flow batch` does, and the others are still planned.
+/// When no file at all can be read, the failure of the first one is the answer (a missing input is exit 4).
+fn read_facts(files: &[std::path::PathBuf]) -> Result<(Vec<Facts>, Vec<Skipped>), Outcome> {
+    let (mut facts, mut unreadable, mut first_failure) = (Vec::new(), Vec::new(), None);
+    for f in files {
+        match facts_of(f) {
+            Ok(x) => facts.push(x),
+            Err(o) => {
+                let detail = o.stderr.trim().to_string();
+                first_failure.get_or_insert(o);
+                unreadable.push(Skipped {
+                    file: f
+                        .file_name()
+                        .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+                    reason: "unreadable",
+                    detail,
+                });
+            }
+        }
+    }
+    match first_failure {
+        Some(o) if facts.is_empty() => Err(o),
+        _ => Ok((facts, unreadable)),
+    }
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         return Outcome::ok(format!("{HELP}\n").into_bytes());
@@ -216,20 +242,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let (mut facts, mut unreadable) = (Vec::new(), Vec::new());
-    for f in &a.files {
-        // a file that cannot be read is left out and said, as `flow batch` does: the others are still planned
-        match facts_of(f) {
-            Ok(x) => facts.push(x),
-            Err(o) => unreadable.push(Skipped {
-                file: f
-                    .file_name()
-                    .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
-                reason: "unreadable",
-                detail: o.stderr.trim().to_string(),
-            }),
-        }
-    }
+    let (facts, unreadable) = match read_facts(&a.files) {
+        Ok(x) => x,
+        Err(o) => return o,
+    };
     for l in &a.libs {
         match library_of(l) {
             Ok(x) => a.opts.libraries.push(x),
