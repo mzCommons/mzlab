@@ -24,7 +24,14 @@ If the stick is read-only, mzLab uses the normal folders of the PC.
 ## Windows
 1. Download `mzLab-<version>-Windows-portable.zip` from the [Releases](https://github.com/mzCommons/mzlab/releases) page and unzip it on the stick.
 2. Open the folder `mzLab` and start `mzlab.exe`. The file `portable` is already inside.
-3. The PC needs Microsoft Edge WebView2. Windows 11 and most Windows 10 PCs have it. A copy inside the zip is planned.
+3. The PC needs Microsoft Edge WebView2. Windows 11 and most Windows 10 PCs have it.
+
+If the PC has no WebView2 and you cannot install it, put a copy on the stick (about 600 MB):
+1. On a PC with internet open the [WebView2 page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) of Microsoft. Under **Fixed Version** choose the newest version and `x64`, then download the `.cab` file.
+2. Make a folder `webview2` next to `mzlab.exe`.
+3. Open a Command Prompt in the folder of the `.cab` file and run `expand FILE.cab -F:* E:\mzLab\webview2` with your own file name and path. Do not unpack it with the File Explorer: some folders would be lost.
+
+mzLab finds the copy at the next start. This copy does not update itself: replace it now and then with a newer one. It does not work from a network folder.
 
 ## Older PCs
 Windows 7, Windows 8.1 and old Linux systems cannot run the app. Use the [site](https://mzcommons.github.io/mzlab/) in a browser, or the command line program, which has no dependencies.
