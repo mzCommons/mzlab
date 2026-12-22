@@ -148,7 +148,7 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
   };
 }
 
-/** @typedef {{ peaks: number[][], sid?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
+/** @typedef {{ peaks: number[][], isolation?: any, sid?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
 /** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void }} View */
 const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
 
@@ -158,6 +158,7 @@ function showVerdict(/** @type {View} */ V) {
   const R = st.res, vd = $("#lw-verdict");
   const prev = vd.querySelector(".lw-why"); if (prev) st.why = /** @type {HTMLDetailsElement} */ (prev).open;   // the toggle event is async: a redraw right after the click must not close «Details»
   if (!R || !R.libs) { vd.innerHTML = ""; return; }
+  if (q.isolation?.source === "window_center") { st.lv = null; vd.textContent = t("lw.dia.choose"); return; }
   R.results.forEach((/** @type {any} */ r) => { if (r.nlib == null && r.mz) r.nlib = r.mz.length; });   // the peaks of the entry: the level reads them (a short entry has its own gates), as the Flow does
   const eligible = R.results.filter((/** @type {any} */ r) => r.charge_check !== "mismatch");
   const formula = eligible[0]?.formula?.trim();
@@ -240,6 +241,7 @@ function showDetail(/** @type {View} */ V) {
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
   candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
   reviewButton($(".lw-meta"), V, r);
+  if (V.q.isolation?.acquisition === "DIA") LIB().libraryWindow.fragmentTrace(box, V.q, st.frag);
   $("#lw-more").ontoggle = () => { st.more = $("#lw-more").open; };
   const cv = $("#lw-cv");
   L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r);
@@ -297,7 +299,7 @@ function bigStructure(/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ f
 function dlBind(/** @type {View} */ V) {
   const { q, ctx, st, $, msg } = V;
   // with a panel the provenance takes the file from it; otherwise from the query
-  const p = ctx.p, file = p ? undefined : String((q.f && (q.f.label || q.f.file)) || ""), meta = { p, table: "library-analogs", file };
+  const p = ctx.p, file = p ? undefined : String((q.f && (q.f.label || q.f.file)) || ""), meta = { p, table: "library-analogs", file, ...LIB().libraryWindow.windowMeta(q) };
   const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided"), t("lw.charge.file"), t("lw.charge.library"), t("lw.charge.check")];
   const rowsOf = () => { const [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", r === st.lv?.best ? pr : "", r === st.lv?.best ? de : "", r.query_charge ?? "", r.library_charge ?? "", r.charge_check || ""]) : []; };
   const analogHead = ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")];
@@ -313,7 +315,7 @@ function dlBind(/** @type {View} */ V) {
     const rs = rowsOf(), an = analogRows();
     if (!rs.length && !an.length) return msg(t("lib.nothingSave"));
     dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
-      { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file });
+      { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file, ...LIB().libraryWindow.windowMeta(q) });
   };
 }
 
@@ -336,9 +338,11 @@ function showQuery(q, ctx) {
     n: ctx.nScans || 1, lo: null, decided: "", open: new Set(), why: false, sortId: { key: "ent", dir: -1 }, sortAn: { key: "mcos", dir: -1 }, tok: 0 };
   const opts = `<label>${t("lib.search.tol")} (ppm) <input id="lw-tol" data-num=">0" inputmode="decimal" value="${st.v}"></label><label>${t("lib.search.peaksWithin")} (Da) <input id="lw-frag" data-num=">0" inputmode="decimal" value="${st.frag}"></label><hr>${thrHtml()}<p class="sm muted" id="lw-score">${t("lw.opt.scoring")}</p><hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`;
   const dls = `<button type="button" id="lw-copy" title="${t("lib.copy.title")}">${t("lib.copy")}</button><button type="button" id="lw-xlsx">Excel</button>`;
-  const mid = `${ctx.back ? `<button type="button" id="lw-back">${t("lw.all.back")}</button>` : ""}<label class="lw-prec">${t("lib.search.prec")} <input id="lw-prec" data-num=">0" inputmode="decimal" value="${st.prec ?? ""}"></label>
+  const whole = q.isolation?.source === "window_center", dia = q.isolation?.acquisition === "DIA";
+  if (dia) st.prec = q.isolation.search_mz;
+  const mid = `${ctx.back ? `<button type="button" id="lw-back">${t("lw.all.back")}</button>` : ""}<label class="lw-prec">${t(whole ? "lw.dia.center" : "lib.search.prec")} <input id="lw-prec" ${dia ? "readonly" : ""} data-num=">0" inputmode="decimal" value="${st.prec ?? ""}"></label>
     <button type="button" id="lw-go" class="pri">${t("lib.search.go")}</button><span class="sm muted" id="lw-msg" role="status"></span><span class="sm" id="lw-iso" role="status"></span>${ctx.back ? `<button type="button" id="lw-goto">${t("lw.all.show")}</button>` : ""}`;
-  d.innerHTML = head(t("lib.what.title"), EHt(q.title + (q.sid == null ? "" : " · " + t("lw.view.scan") + " " + q.sid)), mid, opts, dls) + `<div id="lw-verdict"></div>
+  d.innerHTML = head(t("lib.what.title"), EHt(q.title + LIB().libraryWindow.windowNote(q) + (q.sid == null ? "" : " · " + t("lw.view.scan") + " " + q.sid)), mid, opts, dls) + `<div id="lw-verdict"></div>
     <div class="lw-main"><section class="lw-left" aria-label="${t("lw.tabs")}"><div role="tablist"><button type="button" role="tab" id="lw-tab-id" aria-controls="lw-list" data-tab="id"></button><button type="button" role="tab" id="lw-tab-an" aria-controls="lw-list" data-tab="an"></button></div>
       <div class="lw-tbl" id="lw-list" role="tabpanel" tabindex="-1"></div><div class="sm muted" id="lw-note"></div></section>
     <section class="lw-right" id="lw-detail" aria-live="polite"></section></div>`;
@@ -360,13 +364,13 @@ function showQuery(q, ctx) {
     const num = (/** @type {string} */ id) => numIt(String($(id).value));
     st.prec = num("#lw-prec"); st.v = num("#lw-tol"); st.frag = num("#lw-frag");
     if (!(st.prec > 0) || !(st.v > 0) || !(st.frag > 0)) return msg(t("lib.checkTol"));
-    const id = ++search, detail = $("#lw-detail"); import("./libreria-isolamento.js").then(m => m.mountIsolation(V)).catch(() => {});   // the isolation chip, lazy; it only reads
+    const id = ++search, detail = $("#lw-detail"); if (!whole) import("./libreria-isolamento.js").then(m => m.mountIsolation(V)).catch(() => {});   // the isolation chip, lazy; it only reads
     msg(t("lib.searching")); const t0 = performance.now(); st.an = null; st.res = null; st.groups = null; st.open.clear(); st.compare = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
     showVerdict(V); showList(V); showDetail(V);
     try {
       const dda = q.sid != null && q.f?.k != null ? W_.DDA?.ready?.(q.f.k) : null;
-      const charge = ctx.charge ?? dda?.z?.[dda.idx.get(q.sid)] ?? ctx.p?._scan?.charge;
-      const [a, b] = await Promise.all([L.call("search", { charge, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
+      const charge = whole ? undefined : ctx.charge ?? dda?.z?.[dda.idx.get(q.sid)] ?? ctx.p?._scan?.charge;
+      const [a, b] = await Promise.all([L.call("search", { charge, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: whole ? { v: (q.isolation.hi - q.isolation.lo) / 2, unit: "da" } : { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
       if (id !== search || !detail.isConnected) return;
       st.res = a; st.an = b; msg(a.libs ? `${t("lw.result.spectra")} ${a.results.length} · ${t("lib.what.sheetAn")} ${b.results.length} · ${Math.round(performance.now() - t0)} ms` : "");
       // no identity candidate: the analogs open first
@@ -414,7 +418,7 @@ async function readQueries(/** @type {() => number} */ slot, /** @type {number} 
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
     const q = `k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`, b = typeof scBin === "function" && E.files[slot()].spectrum_mode === "centroid" ? await scBin(`api/scanbin?${q}`) : await J(`api/spectra?${q}`); n = b.n;      // no binary block for a file saved as profile
     slot(); // Reject a page returned after the file slots changed.
-    for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
+    for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, isolation: dda.lo && dda.hi ? LIB().isolationQuery(E.files[slot()], dda.lo[i], dda.hi[i], pr) : null, no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
   }
   return queries;
@@ -480,7 +484,7 @@ async function identifyAll(/** @type {number} */ k) {
         if (!qq) return;
         const back = () => { shell(); if (show) show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
         DK.mark(null);
-        showQuery({ peaks: qq.peaks, sid: qq.key, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, charge: qq.z, nScans: g.n, back, show: () => gotoScan(b.key, d) });
+        showQuery({ isolation: qq.isolation, peaks: qq.peaks, sid: qq.key, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, charge: qq.z, nScans: g.n, back, show: () => gotoScan(b.key, d) });
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
       const choose = async (/** @type {HTMLElement} */ tr) => {

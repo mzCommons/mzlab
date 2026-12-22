@@ -1,4 +1,10 @@
 I18N.add("en", {
+  "lw.dia.center": "Window centre m/z",
+  "lw.dia.choose": "Similarity only. Select a peak in MS¹ to assess a precursor.",
+  "lw.dia.picked": "MS¹ peak · Fragments may come from other ions in this window.",
+  "lw.dia.file": "File precursor",
+  "lw.dia.trace": "Fragment XIC · all MS² windows",
+  "lw.dia.empty": "Trace unavailable",
   "lw.charge.isomers": "Few candidates (isomers)",
   "lw.charge.different": "Charge mismatch · file {file}, library {library}",
   "lw.charge.unknown": "Charge not known",
