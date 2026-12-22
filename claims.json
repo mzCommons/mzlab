@@ -246,6 +246,7 @@
   },
   "READERS-CAP-STRICT": {
     "branch": "codex/readers-cap-strict",
+    "checkout": "056f93c36aea4c14b476d7dcf09e20d2",
     "created": 1797925833,
     "expires": 1797940233,
     "lease": 14400,
