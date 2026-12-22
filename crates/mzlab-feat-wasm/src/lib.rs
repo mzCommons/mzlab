@@ -39,7 +39,7 @@ pub use mzlab_ops::run::feat::{estimate, run, run_evid, run_tp};
 #[cfg(any(feature = "detect", feature = "untargeted"))]
 pub use mzlab_ops::run::feat::cache;
 #[cfg(feature = "detect")]
-pub use mzlab_ops::run::feat::family;
+pub use mzlab_ops::run::feat::{family, run_estimate};
 #[cfg(feature = "interp")]
 pub use mzlab_ops::run::feat::interp;
 #[cfg(feature = "untargeted")]
@@ -58,8 +58,6 @@ mod estimate_opt_js;
 mod run_dig_js;
 #[cfg(feature = "proofs")]
 mod run_tp_js;
-#[cfg(feature = "detect")]
-pub use mzlab_ops::run::feat::run_estimate;
 #[cfg(feature = "proofs")]
 pub use mzlab_ops::run::feat::state;
 #[cfg(feature = "detect")]
