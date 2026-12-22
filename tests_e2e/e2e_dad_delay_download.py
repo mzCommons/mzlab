@@ -111,13 +111,20 @@ try:
 
         def thermo():
             pg.set_input_files("#pick", str(ROOT / "tests" / "data" / "thermo_uv" / "uv_field.raw"))
-            pg.wait_for_function("CONV.listed().some(n => /uv_field/.test(n) && CONVDAD.uv(n))", timeout=120000)
+            pg.wait_for_function("CONV.listed().some(n => /uv_field/.test(n))", timeout=120000)
             name = pg.evaluate("CONV.listed().find(n => /uv_field/.test(n))")
             got = download(name)
             shutil.copy(ROOT / "tests" / "data" / "thermo_uv" / "uv_field.raw", D)
             assert b"MS:1000804" in got and got == cli("uv_field", "--set", "conv.dad=true", ext="raw"), "the UV spectra of a .raw differ from the CLI"
-            pg.evaluate("document.getElementById('cvuv').click()")
+            def advanced():      # a new file closes the table and its options
+                if pg.locator("#wtable:not([hidden])").count() == 0: table()
+                if not pg.evaluate("document.getElementById('advconv').open"): pg.locator("#advconv summary").click()
+                pg.wait_for_selector("#cvuv", state="visible", timeout=30000)
+            advanced(); assert pg.is_checked("#cvuv"), "the choice stays"
+            pg.locator("#cvuv").uncheck()
             assert download(name) == cli("uv_field", ext="raw"), "without the choice the .raw keeps its file"
+            advanced(); pg.select_option("#cvdadk", "min"); pg.fill("#cvdadmin", "0.05")
+            assert download(name) == cli("uv_field", "--dad-delay", "0.05", ext="raw"), "the delay of a .raw that is set aside, not open, differs from the CLI"
         step("a Thermo .raw: its UV spectra too, and no byte more without the choice", thermo)
 
         def accessible():

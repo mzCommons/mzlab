@@ -60,7 +60,7 @@ async function note(/** @type {string} */ name, /** @type {Blob} */ blob) {
 
 /** whether the listed file `n` has a UV trace (an open sample whose engine entry says `pda`) */
 const uv = (/** @type {string} */ n) => E.files.some((/** @type {any} */ f) => f && !f.gone && f.pda && String(f.file).split("#")[0] === n);
-/** the delay passed for `n`: the choice, only for a sample with a UV trace (any other keeps its bytes) */
-const delayOf = (/** @type {any} */ conv, /** @type {string} */ n) => conv.dad && uv(n) ? conv.dad : "";
+/** the delay passed for `n`: the choice, but for an open sample with no UV trace, which keeps its bytes (one set aside or not opened yet can have a trace: the engine decides) */
+const delayOf = (/** @type {any} */ conv, /** @type {string} */ n) => conv.dad && (uv(n) || !E.files.some((/** @type {any} */ f) => f && !f.gone && String(f.file).split("#")[0] === n)) ? conv.dad : "";
 
 /** @type {any} */ (window).CONVDAD = { mount, note, uv, delayOf };
