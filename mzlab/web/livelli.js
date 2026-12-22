@@ -10,6 +10,8 @@ const stdGate = (g, std) => (g.id === "stdscore" && std.ent == null ? { ...g, id
 const suspectFragments = (sp, P, TT) => (sp && !P.cap && sp.matched > 0 && sp.matched >= (TT.sospetto_frammenti_min ?? 2) ? sp : null);
 // 3a for a library entry with few peaks (a short entry cannot meet the entropy and peak-count gates): precursor in tolerance, enough of its peaks found and enough of the query's intensity explained; never 2a
 const fewPeaks = (b, T) => T.few_peaks_max != null && b.nlib != null && b.explained != null && b.nlib <= T.few_peaks_max && b.shared >= T.few_shared_min && b.shared / b.nlib >= T.few_share_min && b.explained >= T.few_explained_min && Math.abs(b.dprec) <= T.precursor_ppm_max;
+// 3a for a match under weak noise: the entropy is the only source gate that fails, and it passes without the weak unmatched peaks of the query (entDn, given by the engine); never 2a
+const noisyMatch = (b, bad, T) => T.noisy_entropy_min != null && b.entDn != null && bad.every(g => g.id === "score") && b.entDn >= T.noisy_entropy_min;
 const LIVELLI = (() => {
   const D = (typeof window !== "undefined" ? window : globalThis).LIVELLI_DATI;
   const KEY = NOMI.KEY("lib.thresholds"), ORDER = D.levels;
@@ -85,7 +87,7 @@ const LIVELLI = (() => {
       const bad = res.gates.filter(g => !g.ok), srcBad = bad.filter(g => g.role === "source"), conf = bad.filter(g => g.role === "confirm"), fl = g => g.map(x => x.txt).join("; ");
       if (!bad.length) return P.cap ? fin(P.cap, "tetto", t("lv.dec.tetto", { name: nm(best), lib: lb(best), lv: tag(P.cap) })) : fin("2a", "2a", t("lv.dec.2a", { name: nm(best), lib: lb(best) }));
       if (!srcBad.length) return fin("3a", "confirm", t("lv.dec.3conf", { name: nm(best), lib: lb(best), gates: fl(conf) }));
-      if (P.provisional && best[P.provisional.field] >= TT[P.provisional.threshold]) return fin("3a", "provvisorio", t("lv.dec.3prov", { name: nm(best), lib: lb(best), gates: fl(srcBad) })); if (fewPeaks(best, TT)) return fin("3a", "few_peaks", t("lv.dec.3few", { name: nm(best), lib: lb(best), n: best.shared, of: best.nlib, pct: Math.round(best.explained * 100) }));
+      if (P.provisional && best[P.provisional.field] >= TT[P.provisional.threshold]) return fin("3a", "provvisorio", t("lv.dec.3prov", { name: nm(best), lib: lb(best), gates: fl(srcBad) })); if (fewPeaks(best, TT)) return fin("3a", "few_peaks", t("lv.dec.3few", { name: nm(best), lib: lb(best), n: best.shared, of: best.nlib, pct: Math.round(best.explained * 100) })); if (noisyMatch(best, srcBad, TT)) return fin("3a", "noisy", t("lv.dec.3noise", { name: nm(best), lib: lb(best), ent: num(best.ent, 2), clean: num(best.entDn, 2) }));
     }
     const sp = suspectFragments(inp.suspect, P, TT); if (sp) { res.suspect = sp; return fin("3a", "suspect_fragments", t("lv.dec.3susp", { name: nm(sp), n: sp.matched })); }
     const an = ranked(inp.analogs, "mcos")[0];

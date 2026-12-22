@@ -9,13 +9,15 @@
 use crate::sortc::SortC;
 use mzlab_core::error::Result;
 use mzlab_core::peakq::{quality, Quality};
-use mzlab_core::peaks::noise_level;
 use mzlab_core::source::Traces;
+use std::collections::BTreeMap;
 
 mod resolver;
-use resolver::{area_above, boxcar, odd_points, resolve, Span, Stabilise};
+mod step;
+use resolver::{area_above, boxcar, odd_points, resolve, strongest, Span, Stabilise};
+pub use step::{mrm_table, Tabled, WARN_CUT, WARN_NO_TRANSITIONS, WARN_REPEATED};
 
-use crate::gapfill::{expected_window, trace_area, FillParams};
+use crate::gapfill::{expected_window, FillParams};
 use crate::recipe::Recipe;
 use crate::store::{write_file_to, write_table_to, Origin};
 use crate::table::*;
@@ -92,6 +94,16 @@ fn interval(t: &[f64]) -> f64 {
     d.get(d.len() / 2).copied().unwrap_or(0.0)
 }
 
+/// The chromatogram averaged over half the shortest peak, the same in standard deviations of its noise (`Stabilise`), and that deviation in counts.
+fn smoothed(s: &Srm, p: &MrmParams) -> (Vec<f64>, Vec<f64>, f64) {
+    let y = &s.y[..s.y.len().min(s.t.len())];
+    let w = odd_points(p.min_width_s / 2.0, interval(&s.t));
+    let ys = boxcar(y, w);
+    let st = Stabilise::new(y, w);
+    let zs = ys.iter().map(|&v| st.z(v)).collect();
+    (ys, zs, st.sigma)
+}
+
 /// The peaks of every transition of a file, ordered by Q1, Q3 and RT. Area in counts x seconds. The chromatogram is averaged over half the shortest
 /// peak (`MrmParams.min_width_s`) and stabilised (`Stabilise`); a peak rises `MrmParams.snr` standard deviations over its valleys and spans at least
 /// `min_width_s`. Height and area are taken on the averaged chromatogram (the moving average keeps the area); a peak without area is dropped.
@@ -102,11 +114,7 @@ pub fn detect(traces: &[Srm], p: &MrmParams) -> FileFeatures {
     };
     for s in traces {
         let dt = interval(&s.t);
-        let n = s.y.len().min(s.t.len());
-        let w = odd_points(p.min_width_s / 2.0, dt);
-        let ys = boxcar(&s.y[..n], w);
-        let st = Stabilise::new(&s.y[..n], w);
-        let zs: Vec<f64> = ys.iter().map(|&v| st.z(v)).collect();
+        let (ys, zs, sigma) = smoothed(s, p);
         let min_pts = if dt > 0.0 {
             (p.min_width_s / dt).ceil() as usize
         } else {
@@ -118,7 +126,7 @@ pub fn detect(traces: &[Srm], p: &MrmParams) -> FileFeatures {
             if ys[k.apex] < p.min_height || area <= 0.0 {
                 continue;
             }
-            let q = quality(&s.t, &ys, k.lo, k.hi, st.sigma);
+            let q = quality(&s.t, &ys, k.lo, k.hi, sigma);
             push_peak(&mut f, s, &k, (ys[k.apex], area), &q);
         }
     }
@@ -228,49 +236,100 @@ pub fn align(files: &[&FileFeatures], p: &MrmParams) -> Aligned {
     t
 }
 
-/// Integrates the cells of `file` without a peak on the chromatogram of their transition (the threshold is three times the noise of the chromatogram).
-/// Returns the number of cells filled.
-pub fn fill_file(al: &mut Aligned, file: usize, traces: &[Srm], p: &MrmParams) -> usize {
+/// The RTs of the rows of each transition, ascending.
+fn rows_of(al: &Aligned) -> BTreeMap<(i64, i64), Vec<f64>> {
+    let mut m: BTreeMap<(i64, i64), Vec<f64>> = BTreeMap::new();
+    for r in 0..al.len() {
+        m.entry((key(al.mz[r]), key(al.q3[r])))
+            .or_default()
+            .push(al.rt[r]);
+    }
+    for v in m.values_mut() {
+        crate::sortc::by(v, f64::total_cmp);
+    }
+    m
+}
+
+/// The window `c` ± `w` cut half way to the rows before and after `rt` of the same transition: a stretch of the chromatogram belongs to one row.
+fn own_window(rts: &[f64], rt: f64, c: f64, w: f64) -> (f64, f64) {
+    let before = rts.iter().rev().find(|&&x| x < rt);
+    let after = rts.iter().find(|&&x| x > rt);
+    (
+        before.map_or(c - w, |x| (c - w).max((x + rt) / 2.0)),
+        after.map_or(c + w, |x| (c + w).min((x + rt) / 2.0)),
+    )
+}
+
+/// The scans of `lo..hi` of the chromatogram of `s` outside the peaks that `found` already holds: no count is given to two rows.
+fn free_spans(s: &Srm, found: &FileFeatures, lo: usize, hi: usize) -> Vec<(usize, usize)> {
+    let mut out = vec![(lo, hi)];
+    for i in 0..found.len() {
+        if key(found.mz[i]) != key(s.q1) || key(found.q3[i]) != key(s.q3) {
+            continue;
+        }
+        let (a, b) = (found.scan_lo[i] as usize, found.scan_hi[i] as usize + 1);
+        let cut = |(x, y): (usize, usize)| [(x, y.min(a)), (x.max(b), y)];
+        out = out.into_iter().flat_map(cut).collect();
+        out.retain(|(x, y)| x < y);
+    }
+    out
+}
+
+/// Integrates the cells of `file` without a peak on the chromatogram of their transition, measured as `detect` measures a peak (averaged chromatogram,
+/// area above the line between its feet) but with half its `snr`: what rises less is noise and the cell stays absent. `found` holds the peaks `detect`
+/// gave for that file, which are never integrated twice. A cell whose RT the chromatogram does not cover is `CELL_NA` (NaN area), as in a full-scan
+/// table; a transition the file does not have stays `CELL_ABSENT`. Returns the number of cells filled.
+pub fn fill_file(
+    al: &mut Aligned,
+    file: usize,
+    traces: &[Srm],
+    found: &FileFeatures,
+    p: &MrmParams,
+) -> usize {
     let nf = al.n_files;
-    let base = FillParams {
+    let window = FillParams {
         rt_tol: p.fill_tol,
-        min_points: 4,
         ..FillParams::default()
     };
+    let rows = rows_of(al);
     let mut filled = 0;
-    for row in 0..al.len() {
-        if al.state[row * nf + file] != CELL_ABSENT {
-            continue;
-        }
-        let Some(s) = traces
-            .iter()
-            .find(|s| key(s.q1) == key(al.mz[row]) && key(s.q3) == key(al.q3[row]))
-        else {
+    for s in traces.iter().filter(|s| s.t.len() >= 3) {
+        let k = (key(s.q1), key(s.q3));
+        let Some(rts) = rows.get(&k) else {
             continue;
         };
-        let Some((c, w)) = expected_window(al, row, file, None, &base, &[]) else {
-            continue;
-        };
-        let (i0, i1) = (
-            s.t.partition_point(|&r| r < c - w),
-            s.t.partition_point(|&r| r <= c + w),
-        );
-        if i1 <= i0 || s.t.len() < 3 {
-            continue;
-        }
-        let fp = FillParams {
-            floor: (3.0 * noise_level(&s.y)).max(f64::MIN_POSITIVE),
-            rt_tol: base.rt_tol,
-            min_points: base.min_points,
-            ..FillParams::default()
-        };
-        if let Some((area, height)) =
-            trace_area(&s.y, 0, i0, i1, interval(&s.t), &fp).filter(|&(a, _)| a > 0.0)
-        {
-            al.area[row * nf + file] = area;
-            al.height[row * nf + file] = height as f32;
-            al.state[row * nf + file] = CELL_FILLED;
-            filled += 1;
+        let (ys, zs, _) = smoothed(s, p);
+        for row in 0..al.len() {
+            let cell = row * nf + file;
+            if al.state[cell] != CELL_ABSENT || (key(al.mz[row]), key(al.q3[row])) != k {
+                continue;
+            }
+            let Some((c, w)) = expected_window(al, row, file, None, &window, &[]) else {
+                continue;
+            };
+            if c < s.t[0] || c > s.t[s.t.len() - 1] {
+                al.area[cell] = f64::NAN;
+                al.state[cell] = CELL_NA;
+                continue;
+            }
+            let (lo, hi) = own_window(rts, al.rt[row], c, w);
+            let i0 = s.t.partition_point(|&r| r < lo);
+            let i1 = s.t.partition_point(|&r| r <= hi).min(ys.len());
+            let best = free_spans(s, found, i0, i1)
+                .into_iter()
+                .filter_map(|(a, b)| strongest(&zs, a, b))
+                .filter(|b| b.rise >= p.snr / 2.0)
+                .max_by(|a, b| a.rise.total_cmp(&b.rise).then(b.apex.cmp(&a.apex)));
+            let Some(b) = best else {
+                continue;
+            };
+            let area = area_above(&s.t, &ys, b.lo, b.hi) * 60.0;
+            if area > 0.0 {
+                al.area[cell] = area;
+                al.height[cell] = ys[b.apex] as f32;
+                al.state[cell] = CELL_FILLED;
+                filled += 1;
+            }
         }
     }
     filled
@@ -308,8 +367,8 @@ pub fn table_to<W: WriteAt>(
     let refs: Vec<&FileFeatures> = files.iter().collect();
     let mut t = align(&refs, p);
     if p.fill {
-        for k in 0..files.len() {
-            fill_file(&mut t, k, &load(k)?, p);
+        for (k, f) in files.iter().enumerate() {
+            fill_file(&mut t, k, &load(k)?, f, p);
         }
     }
     write_table_to(sink, &t, &recipe(p), origin, &mut (&[][..]))

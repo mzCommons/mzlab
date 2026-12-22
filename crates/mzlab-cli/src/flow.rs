@@ -115,6 +115,7 @@ pub fn steps() -> Vec<Step> {
     all.push(mzlab_feat::steps::export_fbmn_bundle());
     all.push(mzlab_feat::steps::quant_semi_estimate());
     all.push(mzlab_feat::steps::transitions());
+    all.push(mzlab_feat::steps::mrm());
     all.push(mzlab_feat::steps::moiety());
     all
 }
@@ -420,6 +421,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(flow_fbmn::EXECUTORS)
         .chain(flow_semi::EXECUTORS)
         .chain(crate::flow_transitions::EXECUTORS)
+        .chain(crate::flow_mrm::EXECUTORS)
         .chain(crate::flow_drift::EXECUTORS)
         .chain(crate::flow_group::EXECUTORS)
         .chain(crate::flow_kmd::EXECUTORS)

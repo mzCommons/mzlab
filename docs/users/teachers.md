@@ -2,14 +2,14 @@
 
 ## In short
 - mzLab is a website: students open <https://mzcommons.github.io/mzlab/> on a computer or tablet, with nothing to install and no account. A [desktop app](desktop.md) with the same look is also available.
-- The program **does not give the answers** (no list of TPs, no calibration lines or report tables): it shows the data, and students reason and calculate in Excel. At unit resolution an m/z is a candidate, not an identification.
+- The program **does not give the answers** (it does not tell which peak is a TP): it shows the data and the numbers, and students reason. It can fit a calibration line from the standards; if the exercise is to do that by hand, ask for the areas and the line in Excel. At unit resolution an m/z is a candidate, not an identification.
 - The interface is in English.
 - The first visit downloads the calculation engine, so a network connection is needed (in class, have students open the site before the lesson).
 
 ## Before the lesson
 1. Try the site with the **example files** ("Try example files") and with your own data.
 2. Ask students to open the site once beforehand: after the first load the browser keeps most of it.
-3. 3200 QTRAP `.wiff` files open directly together with their `.wiff.scan`; other `.wiff` variants must be converted to `.mzML` (MSConvert or the SCIEX converter, Windows only, profile mode): the guide is on the loading screen.
+3. SCIEX `.wiff` files open directly together with their `.wiff.scan`. Other `.wiff` files: the [reader coverage](../reader-coverage.md) lists the instruments that were tried. If yours does not open, convert it with ProteoWizard MSConvert or the SCIEX converter on Windows (profile mode is preferred). Try your own files before the lesson.
 4. **Student and laboratory data are never published**: they do not belong in issues, forums or public repositories.
 
 ## Version freeze during lessons

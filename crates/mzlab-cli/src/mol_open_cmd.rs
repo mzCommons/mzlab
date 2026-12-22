@@ -34,7 +34,7 @@ fn read_input(src: &str) -> std::result::Result<Vec<u8>, Outcome> {
         Outcome::fail_error(&crate::error_text::file_error(path, &e))
     };
     let reader: Box<dyn Read> = if src == "-" {
-        Box::new(std::io::stdin())
+        Box::new(crate::argv::stdin())
     } else {
         let f = std::fs::File::open(src).map_err(unreadable)?;
         let meta = f.metadata().map_err(unreadable)?;

@@ -6,10 +6,14 @@ from lib import *
 
 GAP = """(k) => { LEAFWIND.replay(k); const s = document.querySelector('#fl-hint svg.leaf'), b = s.getBBox(), r = s.getBoundingClientRect(),
   sh = document.querySelector('#fl-hint .leaf-sh').getBoundingClientRect(); return sh.top + sh.height / 2 - (r.top + b.y + b.height); }"""
-PILE = """() => { const h = document.getElementById('fl-hint').getBoundingClientRect(), l = document.querySelector('#fl-hint > .leaf-pile');
+# the box of the drawing itself (its lines, turned and moved as shown), not the 72 x 48 frame: the frame may reach past the box where the drawing is small (choose() keeps the drawing inside)
+DRAWN = """(s) => { const b = s.getBBox(), m = s.getScreenCTM(), xs = [], ys = [];
+  for (const [x, y] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) { const p = new DOMPoint(x, y).matrixTransform(m); xs.push(p.x); ys.push(p.y); }
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys) }; }"""
+PILE = """() => { const drawn = """ + DRAWN + """, h = document.getElementById('fl-hint').getBoundingClientRect(), l =document.querySelector('#fl-hint > .leaf-pile');
   const live = document.querySelector('#fl-hint > svg.leaf');
   return { kinds: [...(l ? l.querySelectorAll('svg') : [])].map(s => s.dataset.kind).concat(document.getElementById('fl-hint').dataset.leafKind),
-    inside: [...(l ? l.querySelectorAll('svg') : [])].every(s => { const r = s.getBoundingClientRect(); return r.left >= h.left - 1 && r.right <= h.right + 1 && r.top >= h.top - 1; }),
+    inside: [...(l ? l.querySelectorAll('svg') : [])].every(s => { const r = drawn(s); return r.left >= h.left - 2 && r.right <= h.right + 2 && r.top >= h.top - 2; }),
     tips: [...(l ? l.querySelectorAll('[data-tip]') : [])].length, hidden: l ? l.getAttribute('aria-hidden') : null, op: l ? l.style.opacity : null, n: l ? l.children.length : 0, live: !!live }; }"""
 r = Run(port=8984, wd="/tmp/wd_foglia_pila")
 try:

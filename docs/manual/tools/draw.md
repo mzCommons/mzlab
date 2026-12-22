@@ -14,7 +14,7 @@ The Drawing view holds the Ketcher chemical editor, for molecules, fragments and
 
 ## Saving
 
-Export the drawing as PNG, JPEG, SVG or `.ket` (Ketcher's own format, to edit it again). The drawing is kept in the browser and comes back when you reopen the page.
+Export the drawing as PNG, JPEG, SVG, MOL, SDF or `.ket` (Ketcher's own format, to edit it again). The drawing is kept in the browser and comes back when you reopen the page.
 
 Structures can also be checked and labelled from the command line (`mzlab-cli mol check`, `mzlab-cli mol label`, `mzlab-cli mol draw`).
 
