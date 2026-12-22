@@ -134,6 +134,13 @@
     "created": 1797970268,
     "expires": 1797999068,
     "lease": 28800,
+    "notes": [
+      {
+        "at": 1797972707,
+        "by": "unknown",
+        "text": "Codex PR 7131 must regenerate tools-1.json, tools-demo-1.json and fuori_tema.jsonl. Please release these three generated files as soon as your PR is open: whoever merges second regenerates them."
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "crates/mzlab-cli/src/flow_formula_neg_multi_tests.rs",
