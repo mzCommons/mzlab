@@ -499,6 +499,8 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                     c.field(K::Ionization, &x);
                 } else if let Some(x) = sub(v, "COLLISION_ENERGY") {
                     c.field(K::CollisionEnergy, &x);
+                } else if let Some(x) = sub(v, "MS_TYPE") {
+                    c.field(K::SpectrumType, &x);
                 }
             }
             "MS$FOCUSED_ION" => {
