@@ -30,7 +30,7 @@ COMMANDS.handler("files.view", {
   },
 });
 /** @param {() => void} fn */
-const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { const had = new Set(E.files.filter(f => f.vis).map(f => f.k)); goneTrack(() => { fn(); ESP.unici(had); cleanupOrphanPanels(); }); });   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
+const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { const had = E.files.filter(f => f.vis); goneTrack(() => { fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); }); });   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
   fileViewDo(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
@@ -125,11 +125,7 @@ function reindexAfterFree() {
     if (files.length === E.files.length && files.every((/** @type {any} */ g, /** @type {number} */ k) => g.k === k)) return;
     files.forEach((/** @type {any} */ g, /** @type {number} */ k) => { g.k = k; });
     S.sess = sess; E.files = files; E.key = JSON.stringify(sess.map((/** @type {any} */ s) => s.file));
-    CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); }
-    const remap = (/** @type {any} */ o, /** @type {string} */ key, /** @type {any} */ none) => remapFileIndex(o, key, none, oldNames, files);
-    E.panels.forEach((/** @type {any} */ p) => { remap(p, "k", 0); remap(p, "ref", 0); remap(p, "bk", ""); if (p.bg !== "w" && p.bg !== "x") remap(p, "bg", ""); });
-    remap(E, "cur", 0);
-    if (S.ref.k !== "auto") remap(S.ref, "k", 0);
+    FILEIDX.forget(); FILEIDX.follow(oldNames, files);
     paintFiles(); renderFileList(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
     toolbar(); E.panels.forEach(ctl); redrawAll(); uiSave();

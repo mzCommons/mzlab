@@ -15,7 +15,7 @@ const stamp = body => { try { return Number(JSON.parse(body)._t) || 1; } catch (
 
 /** Writes again the notebook the page holds. @returns {Promise<boolean>} true = a store holds it now */
 async function retry() {
-  try { if (typeof W.nbSave === "function") await W.nbSave(true); } catch (_) { /* still failing: the state below says so */ }
+  try { if (typeof W.nbSync === "function") await W.nbSync(true); if (typeof W.nbSave === "function") await W.nbSave(true); } catch (_) { /* still failing: the state below says so */ }
   const ok = lostAt === 0;
   if (!ok && box) { const s = box.querySelector(".nbl-state"); if (s) s.textContent = t("nb.lost.still"); }
   return ok;
