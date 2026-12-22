@@ -25,6 +25,8 @@ def molecule(page):
     assert page.locator("#anal-card > summary").is_hidden()
     page.locator("#anal-pattern svg").first.wait_for(state="visible", timeout=10000)
     assert page.get_attribute("#ds-status", "aria-label") == "No mistakes found in the drawing."
+    assert page.locator("#anal-comp span").count() == 3
+    assert "%" in page.inner_text("#anal-comp")
     page.select_option("#ds-precision", "0")
     assert page.inner_text("#ds-mass") == "180 Da" and page.input_value("#lb-dec") == "0"
     page.select_option("#ds-precision", "4")

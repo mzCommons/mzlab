@@ -29,6 +29,9 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         assert "-0.00" not in panel.inner_text()
         page.evaluate("document.querySelector('#kframe').contentWindow.ketcher.setMolecule('C[NH3+]')")
         panel.get_by_text("Neutral form (−1 H)", exact=True).wait_for()
+        assert page.locator("#ds-status[data-state=ok]").is_visible()
+        assert page.locator("#ds-mass").evaluate("m => m.previousElementSibling.innerText") == "m/z"
+        assert not page.locator("#ds-mass").inner_text().endswith("Da")
         assert "Nitrogen rule (neutral)" in panel.inner_text()
         assert not external, "unexpected external request"
         page.evaluate("document.querySelector('#kframe').contentWindow.ketcher.setMolecule('')")

@@ -19,6 +19,18 @@ export function mountMolecule(convert, solubility) {
   if (status) formula?.after(status);
   const mass = document.getElementById("ds-mass");
   if (mass) document.getElementById("ds-precision")?.parentElement?.prepend(mass);
+  const unit = document.createElement("strong");
+  unit.textContent = "m/z";
+  unit.hidden = true;
+  mass?.before(unit);
+  // A structure check can finish before the asynchronous summary has set its label.
+  let warnings = /** @type {number|null} */ (null);
+  function checkedStatus() {
+    if (warnings !== null && status?.dataset.state === "check") {
+      document.dispatchEvent(new CustomEvent("mzlab-check-done", {detail:{n:warnings}}));
+    }
+  }
+  if (status) new MutationObserver(checkedStatus).observe(status, {attributes:true, attributeFilter:["data-state"]});
   const heading = analysis.querySelector("summary");
   if (heading) heading.hidden = true;
   // The summary still owns the legacy elements until its template is migrated.
@@ -37,6 +49,8 @@ export function mountMolecule(convert, solubility) {
 
   async function refresh() {
     const piece = shownPiece();
+    warnings = null;
+    unit.hidden = true;
     host.replaceChildren();
     host.hidden = !piece;
     analysis.hidden = !piece;
@@ -46,7 +60,8 @@ export function mountMolecule(convert, solubility) {
     try {
       const checked = JSON.parse(await ask(JSON.stringify({molfile})));
       if (shownPiece() !== piece) return;
-      document.dispatchEvent(new CustomEvent("mzlab-check-done", {detail:{n:checked.warnings.length}}));
+      warnings = checked.warnings.length;
+      checkedStatus();
       if (checked.warnings.length) {
         for (const w of checked.warnings) {
           const problem = document.createElement("p");
@@ -60,6 +75,7 @@ export function mountMolecule(convert, solubility) {
       const graph = result.analysis.structure.charge ? neutral?.molfile : molfile;
       const estimate = graph && neutral ? await solubility(graph).catch(() => null) : null;
       if (shownPiece() !== piece) return;
+      unit.hidden = !result.analysis.structure.charge;
       renderProperties(host, [{result, molfile, name:"", check:true, select:()=>{}}], () => estimate, 4, true);
     } catch (e) {
       if (shownPiece() === piece) host.textContent = I18N.t("draw.props.failed", {message:String(e)});

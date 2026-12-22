@@ -20,9 +20,9 @@ export function mountToolGroups() {
   #v-draw #draw-summary .ds-row:last-child {margin:0;justify-content:space-between}
   #v-draw #ds-mass {margin:0 auto 0 0}
   #v-draw label[for=ds-precision] {font-size:12px;color:var(--muted)}
-  #v-draw #draw-summary #ds-precision {width:104px;font-size:14px;padding-block:2px}
-  #v-draw #anal-comp-box summary {display:list-item}
-  #v-draw #anal-comp-box summary::before {display:none}
+  #v-draw #draw-summary #ds-precision {width:110px;max-width:none;flex:none;font-size:14px;padding-block:2px}
+  #v-draw #anal-comp {margin-block:6px;line-height:1.6;font-variant-numeric:tabular-nums}
+  #anal-comp span {white-space:nowrap}
   @media (max-width:1000px) and (orientation:portrait) {
     #v-draw:not(.noside) #kframe {height:48svh}
     #v-draw:not(.noside) aside {border-top:1px solid var(--line)}

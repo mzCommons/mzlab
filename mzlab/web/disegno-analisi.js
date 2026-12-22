@@ -63,14 +63,14 @@ export function mount(/** @type {Helpers} */ h) {
     const s = cur.structure, ion = s.charge !== 0, xl = ion ? "m/z" : t("draw.anal.mass");
     // What the summary above already says (formula, exact and nominal mass, m/z) is not repeated: only the average weight, the pattern and the composition.
     const W_ = /** @type {any} */ (window), hr = !!(W_.HR && W_.COMP && W_.E && W_.HR.anyHr(W_.E.files));
-    const comp = `<tr><th scope="col">${esc(t("draw.anal.element"))}</th><th scope="col" class="num">${esc(t("draw.anal.count"))}</th><th scope="col" class="num">${esc(t("draw.anal.pct"))}</th></tr>`
-      + cur.composition.map((/** @type {any} */ c) => `<tr><td>${esc(c.el)}</td><td class="num">${c.count}</td><td class="num">${c.pct.toFixed(2)}</td></tr>`).join("");
+    const comp = cur.composition.map((/** @type {any} */ c) =>
+      `<span title="${esc(t("draw.anal.element"))} ${esc(c.el)} · ${esc(t("draw.anal.count"))} ${c.count} · ${esc(t("draw.anal.pct"))} ${esc(I18N.num(c.pct, 2))}">${esc(c.el)} ${esc(I18N.num(c.pct, 2))}%</span>`).join(" · ");
     const html = `<table class="sm" id="anal-nums"><tr><th scope="row" style="text-align:left;font-weight:400">${esc(t("draw.anal.average"))}</th><td class="num">${cur.average.toFixed(4)}</td></tr></table>`
       + `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(t("draw.anal.title", { formula: "\u0001" })).replace("\u0001", formulaHtml(s))}</div>`
       + chartSvg(cur.pattern, xl, t)
       + `<div class="bar" style="margin-top:4px"><button type="button" class="sm" id="anal-table" style="min-height:24px">${esc(t("draw.anal.table"))}</button>`
       + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>"
-      + `<details id="anal-comp-box" style="margin-top:4px"><summary class="sm" style="font-weight:600;min-height:24px">${esc(t("draw.anal.composition"))}</summary><table class="sm" id="anal-comp">${comp}</table></details>`;
+      + `<div class="sm" id="anal-comp" role="group" aria-label="${esc(t("draw.anal.composition"))}">${comp}</div>`;
     body.innerHTML = html;
     // The molecule summary already displays the formula and the mean mass.
     const properties = document.getElementById("ds-properties");
