@@ -82,6 +82,14 @@ def serve_reports(page, requests, unexpected, evidence):
             return route.fulfill(path=WEB / "lang/en/flow-button.js")
         if name == "indice.json":
             return route.fulfill(json={"js": ["engine.js"]})
+        if name == "worker-flow-reports.js":
+            script = (ROOT / "flow/lazy" / name).read_text()
+            # Suspend the third request to make cancellation deterministic.
+            return route.fulfill(body=script + """
+const dispatch = self.onmessage;
+let attempts = 0;
+self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
+""", content_type="text/javascript")
         if name == "manifest.json":
             return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"},
                                        "flowreports": {"js": "payload.js", "wasm": "payload.wasm",
@@ -93,14 +101,8 @@ def serve_reports(page, requests, unexpected, evidence):
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
         scripts = {"engine.js": BATCH, "table.js": TABLE, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
-        if name == "worker-flow-reports.js":
-            script = (ROOT / "flow/lazy" / name).read_text()
-            # Suspend the third request to make cancellation deterministic.
-            return route.fulfill(body=script + """
-const dispatch = self.onmessage;
-let attempts = 0;
-self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
-""", content_type="text/javascript")
+        if name == "report.js" and requests.count("report.js") > 1:
+            scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "worker-flow")) else WEB / name
