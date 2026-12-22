@@ -318,24 +318,6 @@
     ],
     "seen": 1797943326
   },
-  "MSCONVERT-DIFF-REST": {
-    "branch": "claude/project-thread-umixbg",
-    "checkout": "2565869c3d994c6194f2b0c6fecab835",
-    "created": 1797941341,
-    "expires": 1797962941,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs",
-      "crates/mzlab-core/src/rawreader_reactions.rs",
-      "docs/agenti/reader-coverage.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/mzml.rs",
-      "vendor/opentfraw/src/reaction.rs"
-    ],
-    "seen": 1797941341
-  },
   "MZPEAK-UV": {
     "branch": "claude/mzpeak-uv",
     "checkout": "6daa0fdae03f426d8c6ed58bb17d263a",
