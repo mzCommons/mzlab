@@ -31,7 +31,8 @@ pub(crate) struct Seen {
 /// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).
 #[tauri::command]
 pub(crate) fn session_last(app: AppHandle) -> Seen {
-    let kept = |has: fn(&Path) -> bool| crate::data_dir(&app).is_ok_and(|d| has(&d.join("sessione")));
+    let kept =
+        |has: fn(&Path) -> bool| crate::data_dir(&app).is_ok_and(|d| has(&d.join("sessione")));
     Seen {
         view: load(&app).view(&|p: &Path| p.exists()),
         work: kept(has_work),

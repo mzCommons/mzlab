@@ -149,7 +149,10 @@ fn the_drawing_of_a_run_without_files_waits_beside_the_earlier_session() {
     let st = state(data.path());
     rpc(&st, "lr_clear", json!({"keep": true}));
     assert!(!mzlab_desktop::session_work::has_drawing(&app));
-    save_notebook(&st, json!({"_t": 2, "ket": ket, "drawName": "mine", "ops": []}));
+    save_notebook(
+        &st,
+        json!({"_t": 2, "ket": ket, "drawName": "mine", "ops": []}),
+    );
     let st = state(data.path());
     rpc(&st, "lr_clear", json!({"keep": true}));
     assert!(mzlab_desktop::session_work::has_drawing(&app));
