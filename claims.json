@@ -1,4 +1,23 @@
 {
+  "APP-MAC-ABORT": {
+    "branch": "claude/mac-start-abort",
+    "created": 1797927068,
+    "expires": 1797941468,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "Cargo.toml",
+      "crates/mzlab-desktop/src/conv_queue.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/panic_exit.rs",
+      "crates/mzlab-desktop/tests/panic_exit.rs",
+      "docs/agenti/rust.md",
+      "tests/test_desktop_panic_profile.py"
+    ],
+    "seen": 1797927068
+  },
   "BUG-HUNT-REST-CLI-FEAT": {
     "branch": "claude/project-thread-bkluc7",
     "checkout": "e00ef6e97586454282094f7ad57542a8",
