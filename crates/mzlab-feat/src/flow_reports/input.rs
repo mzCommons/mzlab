@@ -450,3 +450,13 @@ pub(super) fn prepare(req: &Value) -> Result<Prepared> {
     p.json = o.0;
     Ok(p)
 }
+
+/// The rows of the inputs by `row_uid`, the last one for a repeated id. Rows go in one by one: collecting a map sorts them first, and each
+/// report that did so carried a sort of its own in the `.wasm` (5 KB each).
+pub(super) fn rows_by_uid(inputs: &Value) -> Result<std::collections::BTreeMap<&str, &Value>> {
+    let mut out = std::collections::BTreeMap::new();
+    for r in array(inputs, "rows")? {
+        out.insert(key(r, "row_uid")?, r);
+    }
+    Ok(out)
+}
