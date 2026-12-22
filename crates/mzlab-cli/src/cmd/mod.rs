@@ -41,6 +41,8 @@ const JSON_FLAG: &[&str] = &[
     "flow verify",
     "flow bp4nta",
     "flow archive",
+    "flow save",
+    "flow open",
     "flow command",
     "flow recipe",
     "flow steps",

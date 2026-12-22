@@ -21,6 +21,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
+       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -44,6 +45,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
+       mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -209,6 +212,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
+       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -232,6 +236,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
+       mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -397,6 +403,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
+       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
        mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -420,6 +427,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
+       mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -583,6 +592,8 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
+       mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -604,6 +615,8 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
+       mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script

@@ -96,6 +96,8 @@ I18N.add("en", {
   "err.pack.flowPlan": "The plan is not the one the record of the run names, so the Flow package was not made or opened. Take plan.json and prov.json from the same run.",
   "err.pack.flowDecision": "The decision on row {row_uid} in {path} has no row in the table, so the Flow package was not made or opened. Make the attribution table again from this feature table.",
   "err.pack.flowKind": "There is no file \"{kind}\" of the attribution table. Choose one of: {kinds}.",
+  "err.pack.flowChanged": "The file {path} is not the one this run wrote, so the Flow package was not made. Run the plan again, or put the original file back.",
+  "err.pack.flowTable": "Choose the table with --table: the package holds the attribution of {tables}.",
   "err.zip.noKnown": "This .zip holds no mass-spectrometry file we know: {names}. Open the files you want to read, or unzip the archive yourself and drop what is inside.",
   "err.zip.tooBig": "The files in this .zip would unpack to {need} bytes, more than the {limit} bytes allowed, so nothing was written. Unzip it with another tool and open the files you need.",
   "err.zip.bomb": "The entry {name} of this .zip unpacks to more than its own header says, so the archive is refused and nothing was kept from it.",

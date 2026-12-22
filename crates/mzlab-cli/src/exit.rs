@@ -66,6 +66,7 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.pack.exists",
 ];
 const SELECTOR_KEYS: &[&str] = &[
+    "err.pack.flowTable",
     "err.sample.unknown",
     "err.compare.selector",
     "error.rowNotFound",

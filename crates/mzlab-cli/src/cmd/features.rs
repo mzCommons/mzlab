@@ -10,14 +10,18 @@ mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
 #[path = "../table_attrib_cmd.rs"]
 mod table_attrib_cmd;
+pub(crate) use table_attrib_cmd::decisions_of;
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
 mod table_kinetics_cmd;
+#[path = "../table_long_cmd.rs"]
+mod table_long_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
+pub(crate) use table_row_cmd::samples_of;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
 #[path = "../table_tag_cmd.rs"]
@@ -298,6 +302,7 @@ Entry::new(
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
 table_attrib_cmd::ENTRY,
+table_long_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",

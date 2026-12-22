@@ -186,6 +186,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--date", "date to record"),
     ("--clear", "row id to clear"),
     ("--identities", "identities JSON"),
+    ("--kind", "which file"),
+    ("--tsv", "tabs, not commas"),
     ("--template", "one-step plan"),
     ("--replay", "recordings"),
     ("--against", "sources to compare"),

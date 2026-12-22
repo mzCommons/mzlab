@@ -206,6 +206,29 @@ Output: JSON, schema `attrib/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `table long`
+
+Attribution CSV.
+
+```
+mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
+| `--table` | string | feature table |
+| `--tsv` | bool | tabs, not commas |
+| `--out` | path | output file |
+
+Output: Text.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
 ## `table kinetics`
 
 A feature over time.

@@ -88,6 +88,8 @@
   "err.pack.flowPlan": "Flow package: the SHA-256 of the plan differs from the one in prov.json.",
   "err.pack.flowDecision": "{row_uid} = the stable key of a row of the attribution table; {path} = the member of the Flow package.",
   "err.pack.flowKind": "{kind} = the word given; {kinds} = the words that can be given.",
+  "err.pack.flowChanged": "{path} = a file of a run folder whose SHA-256 is not the one in prov.json.",
+  "err.pack.flowTable": "Command line only. {tables} = the names of the tables, comma separated; --table is an option of the command and stays as it is.",
   "err.zip.noKnown": "A .zip dropped on the site, the app or `file unzip` holds no file mzLab reads; {names} = its first three entries, comma-separated.",
   "err.zip.tooBig": "The files kept from the .zip would inflate beyond the limit; {need} and {limit} are numbers of bytes.",
   "err.zip.bomb": "An entry inflates to more bytes than the archive declares (a zip bomb) or declares more than deflate can give; {name} = the entry.",

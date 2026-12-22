@@ -171,7 +171,7 @@ pub(super) fn read(path: &std::path::Path) -> Result<Vec<u8>> {
 }
 
 /// The `samples/1` text and whether it was proposed: the given file, else `propose` over the names and SHA-256 of the files the table records.
-pub(super) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Result<(String, bool)> {
+pub(crate) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Result<(String, bool)> {
     if let Some(p) = given {
         let text = String::from_utf8(read(p)?)
             .map_err(|_| Error::new("err.cli.file").with("path", p.display().to_string()))?;
