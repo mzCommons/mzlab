@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "warn.agilent.missingPeaks": "AcqData/MSPeak.bin is missing or empty. MRM transitions are unavailable. The profile scans are still readable. Copy the whole .D folder again.",
   "err.file.unreadable": "The file could not be opened or read: check that it is there and complete, then try again.",
   "err.file.write": "A file could not be written ({detail}): check that there is room and that the folder can be written to, then try again.",
   "err.file.notWiff": "{name} is not a valid .wiff file.",

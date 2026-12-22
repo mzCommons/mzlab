@@ -1,4 +1,5 @@
 {
+  "warn.agilent.missingPeaks": "Agilent mixed run. The profile data cannot supply the missing MRM visits.",
   "err.file.notWiff": "{name} = file name.",
   "err.file.wiffNoSource": "file verify called with fewer than two .wiff/.wiff.scan pairs (the file under test and at least one source). No parameters.",
   "err.file.wiffNoScan": "{name} = name of the .wiff file.",
