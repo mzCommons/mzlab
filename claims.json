@@ -132,6 +132,22 @@
     ],
     "seen": 1797936718
   },
+  "FLOW-ATTRIB": {
+    "branch": "claude/project-thread-n2bt1l",
+    "created": 1797955769,
+    "expires": 1797966569,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/table_attrib_cmd.rs",
+      "crates/mzlab-cli/src/table_attrib_cmd_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/attrib.md",
+      "docs/manual/cli/ref-table.md"
+    ],
+    "seen": 1797955769
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797954410,
