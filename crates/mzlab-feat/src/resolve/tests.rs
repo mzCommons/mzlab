@@ -103,10 +103,22 @@ fn apexes_closer_than_the_limit_stay_one() {
 
 #[test]
 fn shallow_valley_is_a_possible_mixture() {
-    // two maxima 0.16 min apart whose valley stays above half of the lower one
-    let f = run(&two(16.0, 950.0, 5.0));
+    // two maxima 0.13 min apart whose valley stays above 0.8 of the lower one
+    let f = run(&two(13.0, 950.0, 5.0));
     assert!(f.pieces.is_empty());
     assert_eq!(f.multi.len(), 1);
+}
+
+#[test]
+fn a_clear_shallow_valley_parts_two_ions_and_a_ripple_does_not() {
+    // the valley is between 0.5 and 0.8 of the small one
+    let y = two(15.0, 330.0, 4.0);
+    assert_eq!(run(&y).pieces.len(), 2);
+    // the same trace with a scatter of the size of the dip
+    let noisy: Vec<f64> = (0..y.len())
+        .map(|i| y[i] + [40.0, -40.0, 0.0][i * i % 7 % 3])
+        .collect();
+    assert!(run(&noisy).pieces.is_empty());
 }
 
 #[test]
