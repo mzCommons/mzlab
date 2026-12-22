@@ -359,6 +359,24 @@
     ],
     "seen": 1797943984
   },
+  "TSQ-SRM-TABLE": {
+    "branch": "claude/tsq-srm-table-1797942620",
+    "created": 1797944316,
+    "expires": 1797965916,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/tsq.rs",
+      "crates/mzlab-core/src/method_raw/tsq/fixed.rs",
+      "crates/mzlab-core/src/method_raw/tsq/tests.rs",
+      "crates/mzlab-lettori/src/srm_tests.rs",
+      "docs/agenti/method.md",
+      "docs/agenti/readers-module.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/scan_event.rs"
+    ],
+    "seen": 1797944316
+  },
   "UNDO-KEEPS-LINK": {
     "branch": "claude/undo-keeps-link",
     "checkout": "9fd30a7bd0d541eb9aea9362ad74ca62",
