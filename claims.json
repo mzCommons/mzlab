@@ -166,6 +166,21 @@
     ],
     "seen": 1797945587
   },
+  "FLOWREPORTS-WASM-CAP": {
+    "branch": "claude/flowreports-size",
+    "created": 1797946384,
+    "expires": 1797967984,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/campaigns.rs",
+      "crates/mzlab-feat/src/flow_reports/input.rs",
+      "crates/mzlab-feat/src/flow_reports/occurrence.rs",
+      "docs/agenti/wasm-caps-log-2026-12a.md",
+      "tools/moduli/flowreports.toml"
+    ],
+    "seen": 1797946384
+  },
   "LIB-WORKER-START-RACE": {
     "branch": "codex/lib-worker-start-race",
     "checkout": "bb1b58cb9021439e86a1adf7f39da891",
