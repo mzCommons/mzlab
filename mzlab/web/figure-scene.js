@@ -62,8 +62,10 @@ export function captureCentroidLayer(p) {
     // alphabetic baseline 3 px above its bottom. Only measured m/z is approved.
     if (!b || b.ann || b.nb || b.fl != null || b.text != null || !masses.has(b.m)) return null;
     const x = (b.x + 3) * scale, y = (b.y + b.h - 3) * scale, size = paint.size * scale;
+    // spettro.js centres the text on its peak, but keeps it inside the plot at the edges.
+    const half = (b.w - 6) / 2, at = Math.max(M.l + half + 2, Math.min(a.W - M.r - half - 2, a.X(b.m)));
     if (!(size >= 1 && size <= 1024 && x >= 0 && y >= size && y <= height && b.w > 6 &&
-          x + (b.w - 6) * scale <= width && Math.abs(b.x + b.w / 2 - a.X(b.m)) < 0.001)) return null;
+          x + (b.w - 6) * scale <= width && Math.abs(b.x + b.w / 2 - at) < 0.001)) return null;
     const label = {at:Object.freeze([x, y]), text:b.m.toFixed(a.dec), size, color:ink};
     primitives.push(Object.freeze({Label:Object.freeze(label)}));
   }
