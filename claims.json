@@ -282,6 +282,7 @@
   },
   "LIB-LIST-LIGHT": {
     "branch": "claude/project-thread-s382rx",
+    "checkout": "e2a9f8ebd1b84b84ba8f651071c7a7c6",
     "created": 1797948841,
     "expires": 1797977641,
     "lease": 28800,
