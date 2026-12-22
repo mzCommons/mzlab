@@ -387,5 +387,31 @@
       "tests_e2e/e2e_quancurve.py"
     ],
     "seen": 1797961386
+  },
+  "WATERS-MSE-CE": {
+    "branch": "claude/waters-mse-energy",
+    "created": 1797961621,
+    "expires": 1797976021,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/filemethod.rs",
+      "crates/mzlab-core/src/mzmlwrite/head.rs",
+      "crates/mzlab-core/src/mzmlwrite/head_terms.rs",
+      "crates/mzlab-core/src/scantable/direct.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/scantable/rows/surveys.rs",
+      "crates/mzlab-core/src/scantable/rows/tests_surveys.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/src/waters/inf_tests.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/tests/waters_uv.rs",
+      "docs/agenti/waters.md",
+      "mzlab/reader/mzml.py",
+      "mzlab/reader/profile.py",
+      "mzlab/web/schemi/method-1.json"
+    ],
+    "seen": 1797961621
   }
 }
