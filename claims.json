@@ -14,6 +14,7 @@
   },
   "APP-INSTALLERS-E2E": {
     "branch": "claude/installers-e2e-6938",
+    "checkout": "0b52e51d1d93428eb90ed47673a899f1",
     "created": 1797973909,
     "expires": 1798002709,
     "lease": 28800,
