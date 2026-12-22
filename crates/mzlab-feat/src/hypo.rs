@@ -190,7 +190,9 @@ pub const ADDUCTS: [&str; 5] = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M-H]-", "[M+C
 /// The adduct a formula is searched as and its m/z. With a parent that is an ion, a product that keeps the charge is that ion; one whose hydrogens are those of a
 /// neutral molecule (the amine a quaternary ammonium loses) takes the adduct of the polarity.
 pub(crate) fn ion_of_formula(f: &Formula, p: &HypoParams) -> (&'static str, f64) {
-    let bare = p.adduct.is_some_and(|a| elements::BARE_IONS.contains(&a));
+    let bare = p
+        .adduct
+        .is_some_and(|a| mzlab_core::adduct_table::BARE_IONS.contains(&a));
     if bare && sources::twice_dbe(f).is_some_and(|d| d % 2 != 0) {
         let a = p.adduct.unwrap_or_default();
         let m = elements::mass(f);
@@ -203,7 +205,7 @@ pub(crate) fn ion_of_formula(f: &Formula, p: &HypoParams) -> (&'static str, f64)
 pub(crate) fn ion(neutral: f64, p: &HypoParams) -> (&'static str, f64) {
     let a = p
         .adduct
-        .filter(|a| !elements::BARE_IONS.contains(a))
+        .filter(|a| !mzlab_core::adduct_table::BARE_IONS.contains(a))
         .unwrap_or(if p.polarity >= 0 { "[M+H]+" } else { "[M-H]-" });
     (a, elements::ion_mz(neutral, a).unwrap_or(neutral))
 }

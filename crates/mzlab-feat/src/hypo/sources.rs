@@ -47,7 +47,9 @@ pub(crate) fn twice_dbe(f: &elements::Formula) -> Option<i64> {
 
 /// The lowest `twice_dbe` a product may have: 0, one less with a charged parent (a saturated ammonium), or that of a parent that is itself lower (a salt).
 fn lowest_dbe(parent: &Counts, p: &HypoParams) -> i64 {
-    let charged = p.adduct.is_some_and(|a| elements::BARE_IONS.contains(&a));
+    let charged = p
+        .adduct
+        .is_some_and(|a| mzlab_core::adduct_table::BARE_IONS.contains(&a));
     let own = to_formula(parent).and_then(|f| twice_dbe(&f)).unwrap_or(0);
     own.min(if charged { -1 } else { 0 })
 }

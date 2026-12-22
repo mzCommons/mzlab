@@ -267,7 +267,11 @@ fn recorded_adduct(registry: &Value) -> Option<&'static str> {
         let all = registry.get("hypotheses").map_or(&[][..], Value::arr);
         all.iter().filter_map(|h| h.get("adduct")?.str())
     };
-    let bare = |n: &str| elements::BARE_IONS.into_iter().find(|b| *b == n);
+    let bare = |n: &str| {
+        mzlab_core::adduct_table::BARE_IONS
+            .into_iter()
+            .find(|b| *b == n)
+    };
     names()
         .find_map(bare)
         .or_else(|| known_adduct(names().next()?))

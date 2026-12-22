@@ -306,20 +306,10 @@ pub fn fmt(f: &Formula) -> String {
         .collect()
 }
 
-/// The two "adducts" of a molecule that is an ion as it is drawn (a quaternary ammonium): nothing is added, only the electron is counted. Not in `adducts`,
-/// whose names are offered for a neutral molecule.
-pub const BARE_IONS: [&str; 2] = ["[M]+", "[M]-"];
-
 pub fn ion_mz(neutral: f64, adduct: &str) -> Option<f64> {
-    match adduct {
-        "[M]+" => return Some(neutral - ELECTRON),
-        "[M]-" => return Some(neutral + ELECTRON),
-        _ => {}
-    }
-    adducts()
-        .iter()
-        .find(|(a, _)| *a == adduct)
-        .map(|(_, s)| neutral + s)
+    let hit = adducts().into_iter().find(|(a, _)| *a == adduct);
+    hit.map(|(_, s)| neutral + s)
+        .or_else(|| crate::adduct_table::bare_ion_mz(neutral, adduct))
 }
 
 /// The adduct name that asks for no adduct: the text typed is already the ion, nothing is added to it.

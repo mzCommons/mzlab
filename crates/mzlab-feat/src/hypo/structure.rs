@@ -57,7 +57,7 @@ impl Structure {
         if self.charge == 0 {
             return Ok(p.clone());
         }
-        let own = elements::BARE_IONS[usize::from(self.charge < 0)];
+        let own = mzlab_core::adduct_table::BARE_IONS[usize::from(self.charge < 0)];
         let sign = self.charge * i64::from(p.polarity.signum());
         if sign != 1 || p.adduct.is_some_and(|a| a != own) {
             return Err(
