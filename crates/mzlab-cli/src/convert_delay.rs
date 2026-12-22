@@ -83,7 +83,7 @@ pub(crate) fn decide(
     if conv.opz.dad_delay == DadDelay::Off
         && let Some(t) = hint(path, l, c)
     {
-        eprintln!("{t}");
+        crate::said::say(&t);
     }
     Ok(())
 }

@@ -7,6 +7,11 @@ use crate::mzml::Spectrum;
 use crate::readers::Reader;
 use crate::readers_mzml::Peaks;
 
+#[path = "spectrum_grid.rs"]
+mod grid;
+use grid::Grid;
+pub use grid::{GRID_SHARE, NEIGHBOUR_MIN, NEIGHBOUR_SHARE};
+
 /// Scans looked at to decide (equally spaced over the sample, as the estimate of the centroider does).
 const PROBE: usize = 64;
 /// Consecutive points of a run on a grid: a profile peak has at least this many, isolated counts almost never line up.
@@ -75,6 +80,8 @@ pub enum Basis {
     Reader,
     /// The points are on a continuous grid: the reader's profile stays.
     Continuous,
+    /// The points are few but on one fixed step, neighbours included: a profile without its zeros.
+    Grid,
     /// Isolated counts: the scans of the sparse MS levels are written as centroid although the reader says profile.
     Sparse,
     /// The points written are the peaks of mzLab (centroids): nothing to decide.
@@ -153,6 +160,7 @@ impl TypeChoice {
             Basis::Asked => "asked",
             Basis::Reader => "points as the reader gives them",
             Basis::Continuous => "continuous points",
+            Basis::Grid => "points on a fixed step, zeros left out",
             Basis::Sparse => "sparse points, no continuous profile",
             Basis::Peaks => "peaks mzlab",
             Basis::Empty => "no points",
@@ -244,6 +252,8 @@ pub fn choose(
                 sparse,
                 basis: if sparse != 0 {
                     Basis::Sparse
+                } else if seen.of.iter().any(|l| l.scans > 0 && l.looks_sparse()) {
+                    Basis::Grid
                 } else {
                     Basis::Continuous
                 },
@@ -256,7 +266,7 @@ pub fn choose(
 }
 
 /// The profile scans looked at of one MS level: their points in runs and in all, and their neighbour spacings in all and on a fine grid.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Level {
     scans: usize,
     inside: usize,
@@ -265,6 +275,7 @@ struct Level {
     total: usize,
     gaps: usize,
     fine: usize,
+    grid: Grid,
 }
 
 impl Level {
@@ -280,12 +291,18 @@ impl Level {
             if d > 0.0 {
                 self.gaps += 1;
                 self.fine += usize::from(d < FINE_STEP);
+                self.grid.add(d);
             }
         }
     }
 
-    /// Profile scans were seen, few of their points are in runs or short runs and the spacings are not those of a fine grid.
+    /// Isolated counts: few points in runs and not the points of a fixed step.
     fn is_sparse(&self) -> bool {
+        self.looks_sparse() && !self.grid.is_profile()
+    }
+
+    /// Profile scans were seen, few of their points are in runs or short runs and the spacings are not those of a fine grid.
+    fn looks_sparse(&self) -> bool {
         let fine_grid = self.fine > 0 && (self.fine as f64) >= FINE_SHARE * self.gaps as f64;
         let total = self.total as f64;
         self.scans > 0
@@ -296,7 +313,7 @@ impl Level {
 }
 
 /// The detector of `auto` over scans a caller already holds (`rawinfo`: probed from a `.mzidx`): their points in runs and their fine spacings.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct Runs(Level);
 
 impl Runs {
@@ -322,6 +339,10 @@ impl Runs {
     /// Share of the neighbour spacings under `FINE_STEP` (`None` without spacings).
     pub fn fine_share(&self) -> Option<f64> {
         (self.0.gaps > 0).then(|| self.0.fine as f64 / self.0.gaps as f64)
+    }
+    /// Share of the neighbour spacings that are one step of a fixed grid (`None` without a grid).
+    pub fn grid_share(&self) -> Option<f64> {
+        self.0.grid.neighbours()
     }
     /// What `auto` decides for scans labelled profile: sparse counts are centroids, a fine grid never is.
     pub fn sparse(&self) -> bool {
@@ -352,7 +373,7 @@ fn probe(l: &mut dyn Reader, c: usize) -> Result<Probe> {
     let mut seen = Probe {
         scans: 0,
         flagged: 0,
-        of: [Level::default(); LEVELS],
+        of: std::array::from_fn(|_| Level::default()),
     };
     for j in 0..count {
         let k = if count > 1 {
