@@ -52,6 +52,18 @@ pub fn report(dir: &Path) -> Result<String> {
 
 /// `flow report RUNDIR [--out FILE]`: the report on stdout or in FILE; `--json` is the same document (it is JSON already).
 pub fn run(args: Vec<String>) -> Outcome {
+    if args.first().is_some_and(|a| a == "--inputs") {
+        return crate::emit::request(
+            args.into_iter().skip(1).collect(),
+            "mzlab-cli flow report --inputs REQUEST.json|- [--out FILE]",
+            "flow report --inputs",
+            |s| {
+                mzlab_feat::flow_reports::run(s.as_bytes())
+                    .map(|t| t.trim_end().to_owned())
+                    .map_err(|e| Outcome::fail_error(&e))
+            },
+        );
+    }
     let mut it = args.into_iter();
     let (mut dir, mut out) = (None, None);
     while let Some(a) = it.next() {
