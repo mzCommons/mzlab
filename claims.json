@@ -312,6 +312,24 @@
     ],
     "seen": 1797934646
   },
+  "THERMO-MZML-REST": {
+    "branch": "claude/project-thread-h032i7",
+    "created": 1797934681,
+    "expires": 1797963481,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/warnings.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-lettori/tests/thermo_old_trailer.rs",
+      "crates/mzlab-lettori/tests/thermo_precursor_intensity.rs",
+      "crates/mzlab-rawsynth/src/tsq.rs",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/robust.rs"
+    ],
+    "seen": 1797934681
+  },
   "UI-PANEL-READABLE": {
     "branch": "claude/ui-checks-5740",
     "checkout": "4e0c6b9733b2492282243a2078812ff9",
