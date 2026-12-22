@@ -145,7 +145,7 @@ main() {
 	trap 'rm -rf "$tmp"' EXIT
 	trap 'exit 130' INT TERM
 
-	# SHA256SUMS first: it says whether this release has the compressed file (releases up to 1.2.0 do not).
+	# SHA256SUMS first: it says whether this release has the compressed file (older ones do not).
 	sums=$(fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS")
 	[ "$sums" = 404 ] || failed "$sums" "$base/SHA256SUMS"
 	file=$asset
