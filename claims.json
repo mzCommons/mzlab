@@ -1,1 +1,17 @@
-{}
+{
+  "RAW-NO-ROOM-WORDS": {
+    "branch": "claude/raw-no-room-words-1797980412",
+    "created": 1797980782,
+    "expires": 1797995182,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-loading.md",
+      "mzlab/web/archivio.js",
+      "tests/test_archivio.py",
+      "tests_e2e/e2e_raw_recovery.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797980782
+  }
+}
