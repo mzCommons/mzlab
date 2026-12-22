@@ -248,6 +248,7 @@
   },
   "OPEN-DAMAGED-SILENT": {
     "branch": "claude/damaged-open-files",
+    "checkout": "2565869c3d994c6194f2b0c6fecab835",
     "created": 1797962896,
     "expires": 1797977296,
     "lease": 14400,
