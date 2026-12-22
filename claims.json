@@ -474,6 +474,7 @@
   },
   "STAT-UNSCALED-ZERO": {
     "branch": "claude/project-thread-uynqrz",
+    "checkout": "ae39b7474fce4bd09c6c294b15cba992",
     "created": 1797905981,
     "expires": 1797934781,
     "lease": 28800,
