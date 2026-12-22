@@ -6,11 +6,9 @@ use crate::export::{fix, Ctx};
 use crate::export_write::{collect, CHUNK};
 use mzlab_core::specwrite::{intensity_decimals, proton_ion, sirius_feature, SiriusFeature};
 
-/// The MS2 spectrum chosen for a row.
+/// The MS2 spectrum chosen for a row. Its precursor is the m/z of the row, the value measured over the whole peak.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ms2 {
-    /// m/z of the precursor as the scan declares it (centre of the isolation window).
-    pub prec: f64,
     pub mz: Vec<f64>,
     pub it: Vec<f64>,
     /// Files in which the row has an MS2.
@@ -98,11 +96,10 @@ fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn
             continue;
         };
         let id = c.table.id(r);
-        let prec = if s.prec > 0.0 { s.prec } else { c.table.mz[r] };
         out.many([
             "BEGIN IONS".to_string(),
             format!("FEATURE_ID={id}"),
-            format!("PEPMASS={prec:.4}"),
+            format!("PEPMASS={:.4}", c.table.mz[r]),
             format!("SCANS={id}"),
         ]);
         out.many([
@@ -143,7 +140,7 @@ pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
             &mut out.buf,
             &SiriusFeature {
                 name: &format!("feature_{}", c.table.id(r)),
-                mass: if s.prec > 0.0 { s.prec } else { c.table.mz[r] },
+                mass: c.table.mz[r],
                 ion: &proton_ion(c.polarity < 0, charge(c, r)),
                 rt_min: Some(c.table.rt[r]),
                 ms1: &[],

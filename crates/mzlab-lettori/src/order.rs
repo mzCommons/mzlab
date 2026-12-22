@@ -115,6 +115,6 @@ mod tests {
             mz[k] = x;
             assert_eq!(sorted(&mz), mz, "{k} {x}");
         }
-        assert_eq!(sorted(&[]), []);
+        assert!(sorted(&[]).is_empty());
     }
 }
