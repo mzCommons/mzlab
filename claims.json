@@ -40,6 +40,7 @@
   },
   "DOCS-SHOTS-REFRESH": {
     "branch": "claude/project-thread-m5jru2",
+    "checkout": "4a7c31f8f35b44c58dc5654cfb87af84",
     "created": 1797902222,
     "expires": 1797931022,
     "lease": 28800,
