@@ -123,37 +123,6 @@
     ],
     "seen": 1797938194
   },
-  "FLOW-PAGE": {
-    "branch": "claude/project-thread-sb8ydx",
-    "checkout": "a1512ede8502409788aca319badd1f8d",
-    "created": 1797937165,
-    "expires": 1797958765,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "docs/agenti/flow-graphics.md",
-      "docs/users/flow-button.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button.js",
-      "flow/lazy/flow-shell.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/closable.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow.py",
-      "tests_e2e/e2e_flow_avvio.py",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_nascosto.py",
-      "tests_e2e/e2e_tablet_controls.py",
-      "tests_e2e/e2e_telefono.py",
-      "tests_e2e/lib.py",
-      "tests_e2e/lib_flow.py",
-      "tests_e2e/lib_giro.py"
-    ],
-    "seen": 1797937165
-  },
   "FLOW-RPT-08": {
     "branch": "codex/report-fingerprint",
     "checkout": "31887ad61d714c419b14b821e9920f03",
