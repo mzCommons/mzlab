@@ -306,6 +306,19 @@
     ],
     "seen": 1797932751
   },
+  "OPEN-READERS": {
+    "branch": "codex/open-mzxml",
+    "created": 1797933379,
+    "expires": 1797947779,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/tests/open_mzxml_reads.rs",
+      "docs/progressive-readers.md",
+      "tests/test_progressive_readers.py"
+    ],
+    "seen": 1797933379
+  },
   "PFAS-EVIDENCE-FORMULA": {
     "branch": "claude/pfas-formula-179793194719948",
     "checkout": "90cf7d20ff114120b892a0534713981e",
