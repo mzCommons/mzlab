@@ -202,6 +202,7 @@
   },
   "MAP-SHRINK-ROWS": {
     "branch": "claude/map-shrink-rows",
+    "checkout": "00a0faf38ea94dca91da437d52734baa",
     "created": 1797908333,
     "expires": 1797937133,
     "lease": 28800,
