@@ -211,18 +211,6 @@
     ],
     "seen": 1797924304
   },
-  "OPEN-READERS": {
-    "branch": "codex/readers-wiff-window",
-    "checkout": "670d72b2d7b74f7eb0e5a4c38d224561",
-    "created": 1797926436,
-    "expires": 1797940836,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/tests/shim_first_window.py"
-    ],
-    "seen": 1797926436
-  },
   "PFAS-EVIDENCE": {
     "branch": "claude/project-thread-xcu3h9",
     "checkout": "90cf7d20ff114120b892a0534713981e",
