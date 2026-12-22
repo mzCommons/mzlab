@@ -424,6 +424,7 @@
   },
   "ROTTE-UNDER-CAP": {
     "branch": "claude/rotte-under-cap",
+    "checkout": "dc9aa1856f8a4317bc64ea47cc3766e7",
     "created": 1797971032,
     "expires": 1797989032,
     "lease": 18000,
