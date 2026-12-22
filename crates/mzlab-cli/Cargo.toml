@@ -36,6 +36,8 @@ webpki-roots = "1.0"
 png = ["dep:resvg"]
 
 [dev-dependencies]
+# the entry points of `fuzz/ingressi_text.rs` in the ordinary tests
+mzlab-mol = { path = "../mzlab-mol" }
 tempfile = "3"
 # the synthetic Thermo `.raw` files of the tests
 mzlab-rawsynth = { path = "../mzlab-rawsynth" }

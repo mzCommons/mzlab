@@ -284,8 +284,13 @@ impl HypoRun {
 }
 
 /// Offset of the calibration of a unit-resolution instrument, measured on the parent (0 when the parent is not seen or the formula is not valid).
-fn parent_offset(feats: &[&FileFeatures], parent: &str, polarity: i8, rt: Option<f64>) -> f64 {
-    let adduct = if polarity < 0 { "[M-H]-" } else { "[M+H]+" };
+fn parent_offset(
+    feats: &[&FileFeatures],
+    parent: &str,
+    (polarity, adduct): (i8, Option<&str>),
+    rt: Option<f64>,
+) -> f64 {
+    let adduct = adduct.unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     elements::parse_formula(parent)
         .ok()
         .and_then(|f| elements::ion_mz(elements::mass(&f), adduct))
@@ -344,7 +349,7 @@ pub fn hypotheses<R: ReadAt>(
     let (mut registry, mut tp, profile) =
         hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r), &[])?;
     if r.align.ion.ppm < 0.0 {
-        tp.mz_offset = parent_offset(feats, parent, tp.polarity, parent_rt);
+        tp.mz_offset = parent_offset(feats, parent, (tp.polarity, None), parent_rt);
     }
     let result = run(indexes, feats, &mut registry, &tp)?;
     Ok(HypoRun {
@@ -389,7 +394,7 @@ pub fn hypotheses_stored_with<R: ReadAt>(
     if hp.nominal {
         let feats = (0..n).map(&mut load).collect::<Result<Vec<_>>>()?;
         let refs: Vec<&FileFeatures> = feats.iter().collect();
-        tp.mz_offset = parent_offset(&refs, parent, hp.polarity, parent_rt);
+        tp.mz_offset = parent_offset(&refs, parent, (hp.polarity, hp.adduct), parent_rt);
     }
     let result = mzlab_feat::target::run_loading(indexes, n, &mut load, &mut registry, &tp)?;
     Ok(HypoRun {

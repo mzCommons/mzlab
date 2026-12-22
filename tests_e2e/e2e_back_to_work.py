@@ -5,7 +5,7 @@ Measured from the click to 700 ms later (the entry animations last 200 ms), in t
   - geometry: from the first frame in which every panel has a size, left/top/width/height (getBoundingClientRect, viewport coordinates) move by at most 0.5 px;
   - scroll: scrollY is the one the page had before «Sample table» in the first frame already and never changes (the old code painted one frame at the top first);
   - no second entry: no «tr-drop» animation starts on a panel and the opacity of every panel stays 1 (the old code replayed the fade and the 6 px drop when the class opn-rev left)."""
-# covers: mzlab/web/area-lavoro.js, mzlab/web/apertura-area.js, mzlab/web/transizioni.css, mzlab/web/eventi.js, mzlab/web/shell.js
+# covers: mzlab/web/grafici.js, mzlab/web/area-lavoro.js, mzlab/web/apertura-area.js, mzlab/web/transizioni.css, mzlab/web/eventi.js, mzlab/web/shell.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *
@@ -36,13 +36,17 @@ MEASURE = r"""(() => {
       const ps = [...document.querySelectorAll('#dpanels .pnl')];
       frames.push({scroll: scrollY, panels: ps.map(p => { const b = p.getBoundingClientRect(); return {x: b.x, y: b.y, w: b.width, h: b.height, o: +getComputedStyle(p).opacity}; })});
       if (performance.now() - t0 < ms) requestAnimationFrame(f);
-      else { L.on = false; done({frames, draws: [...L.draws.values()], canvases: document.querySelectorAll('#dpanels .pnl canvas').length, shifts: L.shifts, anim: L.anim}); }
+      else { L.on = false; done({frames, draws: [...L.draws.values()], canvases: document.querySelectorAll('#dpanels .pnl canvas').length, shifts: L.shifts, anim: L.anim, margin: window.MARG_L, least: Math.round(66 * fz())}); }
     };
     requestAnimationFrame(f);
   });
 })()"""
 
-def measure(width, height):
+# axis numbers wider than the smallest margin, whatever font the machine has: the line panels then share a margin of their own
+WIDE = """(() => { const c = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(c, 'font');
+  Object.defineProperty(c, 'font', {...d, set(v) { d.set.call(this, v); this.letterSpacing = '1.5px'; }}); })()"""
+
+def measure(width, height, wide=False):
     r = Run(port=8975, wd=f"/tmp/wd_back_to_work_{width}")
     try:
         with sync_playwright() as p:
@@ -50,6 +54,7 @@ def measure(width, height):
             pg.wait_for_selector("#drop", state="attached")
             try: wait_for_js(pg, "window.qqReady === true", 60000)
             except Exception: raise AssertionError(f"the page did not start: {r.errs[:6]}")
+            if wide: pg.evaluate(WIDE)
             pg.set_input_files("#pick", FILES)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).length === 3", 60000)
             pg.wait_for_selector("#dpanels .pnl.chrom canvas", timeout=60000)
@@ -79,8 +84,9 @@ def measure(width, height):
     finally:
         r.close()
 
-def check(width, height):
-    y, m = measure(width, height)
+def check(width, height, wide=False):
+    y, m = measure(width, height, wide)
+    if wide: assert m["margin"] > m["least"], f"the wide axis numbers must widen the shared margin ({m['margin']} px, least {m['least']} px)"
     fr = [f for f in m["frames"] if f["panels"] and all(q["w"] > 0 and q["h"] > 0 for q in f["panels"])]
     assert fr, "the panels never showed"
     assert m["canvases"] >= 2, f"two panels expected, {m['canvases']} canvases"
@@ -99,6 +105,7 @@ def check(width, height):
 
 step("1400 px: the panels come back once, in place (draws, layout shift, scroll, no second fade)", lambda: check(1400, 700))
 step("390 px: the panels come back once, in place (draws, layout shift, scroll, no second fade)", lambda: check(390, 700))
+step("390 px, wide axis numbers: a draw that ends while the panels are hidden leaves the shared margin alone (one draw per panel on the way back)", lambda: check(390, 700, wide=True))
 shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]
 for n, s in steps: print(("OK   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else "  -> " + s))

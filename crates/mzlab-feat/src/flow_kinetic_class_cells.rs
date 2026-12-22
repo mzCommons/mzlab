@@ -159,8 +159,19 @@ pub(crate) fn ratio(x: f64, y: Option<f64>, pc: f64) -> Option<f64> {
     y.map(|y| (x + pc) / (y + pc))
 }
 
+/// Under 3 points there is no shape: whether the last treated mean is at or below `drop` x the T0 mean (the first point of the series).
+fn few_points_fall(c: &Cell, drop: f64) -> bool {
+    let y = &c.series.1;
+    matches!((y.first(), y.last()), (Some(a), Some(b)) if *b <= drop * a)
+}
+
 /// The class of one feature in one condition and why (rules in `CLASS_RULES`).
-pub(crate) fn classify(c: &Cell, pc: f64, factor: f64) -> (&'static str, Vec<&'static str>) {
+pub(crate) fn classify(
+    c: &Cell,
+    pc: f64,
+    factor: f64,
+    drop: f64,
+) -> (&'static str, Vec<&'static str>) {
     let [r_t0, r_blank, r_dark] = c.ratios;
     if c.max <= pc {
         return ("background", vec!["below_pseudocount"]);
@@ -172,6 +183,8 @@ pub(crate) fn classify(c: &Cell, pc: f64, factor: f64) -> (&'static str, Vec<&'s
     if c.levels[0].is_some_and(|t| t > pc) && r_t0.is_some_and(|r| r < factor) {
         return if form == Some(Form::Flat) {
             ("background", vec!["present_at_t0", "flat"])
+        } else if form.is_none() && !few_points_fall(c, drop) {
+            ("background", vec!["present_at_t0", "few_points"])
         } else {
             ("decreasing", vec!["present_at_t0"])
         };
@@ -256,7 +269,7 @@ pub(crate) fn cell(a: &[f64], c: &Cond, pc: f64, factor: f64, drop: f64) -> Cell
         cl.form = best_form(&fits);
         cl.restricted = cl.form.map(|f| f.0) != all.map(|f| f.0);
     }
-    (cl.class, cl.reasons) = classify(&cl, pc, factor);
+    (cl.class, cl.reasons) = classify(&cl, pc, factor, drop);
     cl.t_half = match cl.class {
         "decreasing" => half_life(&cl.series.0, &cl.series.1, 0),
         "bell" => cl

@@ -3931,6 +3931,7 @@
                 "enum":[
                   "algorithm",
                   "polarity",
+                  "adduct",
                   "max_steps",
                   "max_per_generation",
                   "generation_log",
@@ -3948,6 +3949,11 @@
                 "anyOf":[
                   {"enum":["rule_chain"]},
                   {"enum":[1,-1],"default":1,"description":"Polarity"},
+                  {
+                    "enum":["auto","[M+H]+","[M+Na]+","[M+NH4]+","[M-H]-","[M+Cl]-"],
+                    "default":"auto",
+                    "description":"Ion the products are searched as; auto follows the polarity"
+                  },
                   {
                     "type":"integer",
                     "minimum":1,

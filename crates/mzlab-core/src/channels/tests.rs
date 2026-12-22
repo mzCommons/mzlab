@@ -395,14 +395,17 @@ fn mrm_label_is_the_method_name_else_the_transition() {
 #[test]
 fn sim_channels_of_a_wiff_are_labelled_by_their_ion() {
     assert_eq!(
-        sim_label("SIM SIC Q1=237.1 sample=1 period=1 experiment=1 transition=0 dwell=50 polarity=positive name=ion A"),
+        sim_label("SIM SIC Q1=237.1 sample=1 period=1 experiment=1 transition=0 dwell=50 polarity=positive name=ion A", None),
         "SIM 237.1 (+) 50 ms «ion A»"
     );
     assert_eq!(
-        sim_label("SIM SIC sample=2 period=1 experiment=2 transition=3 polarity=negative"),
+        sim_label(
+            "SIM SIC sample=2 period=1 experiment=2 transition=3 polarity=negative",
+            None
+        ),
         "SIM #4 (−)"
     );
-    assert_eq!(sim_label("SIC 180.10"), "SIM SIC 180.10");
+    assert_eq!(sim_label("SIC 180.10", None), "SIM SIC 180.10");
 }
 
 #[test]

@@ -33,6 +33,12 @@ SCAN = """(sel) => { const e = document.querySelector(sel).getBoundingClientRect
   for (let x = Math.ceil(e.left) + 1; x < e.right - 1; x += 5) { const t = document.elementFromPoint(x, y);
     out.push([x, y, !!(t && t.closest('button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],#win-ctl'))]); } return out; }"""
 CTL_AT = "([x, y]) => { const t = document.elementFromPoint(x, y); return !!(t && t.closest('button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],#win-ctl')); }"
+# the steps press every button of the header, «Full screen» too, an odd or even number of times: full screen is not entered here (there the header rightly neither drags nor zooms: last step)
+NO_FULL = "Element.prototype.requestFullscreen = async () => {};"
+# what the header was doing when a check failed: the mode, the place of the bar and what is under the point
+WHY = """([x, y]) => { const t = document.elementFromPoint(x, y), r = document.querySelector('#stbar').getBoundingClientRect();
+  return JSON.stringify({ at: [x, y], under: t && t.outerHTML.slice(0, 80), bar: [r.left, r.top, r.width, r.height], full: !!document.fullscreenElement, cls: document.documentElement.className, hit: window.__HIT, win: window.__WIN }); }"""
+HITS = "window.__HIT = []; for (const n of ['mousedown', 'dblclick']) document.addEventListener(n, e => window.__HIT.push([n, e.detail, e.target.id || e.target.tagName]), true);"
 UA = {"windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
       "mac": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 try:
@@ -40,13 +46,15 @@ try:
         b = p.chromium.launch()
         for system, ua in UA.items():
             for width in (1440, 700):
-                ctx = b.new_context(user_agent=ua, viewport={"width": width, "height": 800})
-                ctx.add_init_script(FAKE); ctx.add_init_script(RECORD)
+                # no cross-fade of the theme: the steps press that button too, and while it fades every press lands on <html>
+                ctx = b.new_context(user_agent=ua, viewport={"width": width, "height": 800}, reduced_motion="reduce")
+                ctx.add_init_script(FAKE); ctx.add_init_script(RECORD); ctx.add_init_script(NO_FULL); ctx.add_init_script(HITS)
                 ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
                 ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
                 pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
                 pg.goto(f"http://127.0.0.1:{PORT}/index.html")
                 pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
+                pg.wait_for_function("!!document.getElementById('avvio-errore')", timeout=60000)          # no engine here: its notice comes above the header and moves it down, so only then its points stay put
                 # the toolbar is empty without the engine: give it controls and a free gap, as in the app
                 pg.evaluate("document.getElementById('stbar').innerHTML = '<button>Files</button><button>Libraries</button><span style=\"width:40px\"></span><button>Search</button>'")
                 tag = f"{system} {width}px: "
@@ -61,8 +69,8 @@ try:
                     step(tag + f"free space of {sel} drags, controls keep their click", partial(lambda s: (points(s, False), points(s, True)), sel))
                 def double():
                     x, y, _ = next(q for q in pg.evaluate(SCAN, "#stbar") if not q[2])
-                    pg.evaluate("window.__WIN.length = 0"); pg.mouse.dblclick(x, y)
-                    assert "zoom" in pg.evaluate("window.__WIN"), "a double click on free space must zoom"
+                    pg.evaluate("window.__WIN.length = window.__HIT.length = 0"); pg.mouse.dblclick(x, y)
+                    assert "zoom" in pg.evaluate("window.__WIN"), "a double click on free space must zoom: " + pg.evaluate(WHY, [x, y])
                     bx, by, _ = next(q for q in pg.evaluate(SCAN, "#stbar") if q[2])
                     pg.evaluate("window.__WIN.length = 0"); pg.mouse.dblclick(bx, by)
                     assert "zoom" not in pg.evaluate("window.__WIN"), "a double click on a button must not zoom"

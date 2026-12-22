@@ -49,7 +49,7 @@ def normalize_formula(s: str, extended: bool = False) -> str:
 
     A correctly written symbol is kept ('Co' is cobalt, 'CO' is C + O). A lower-case letter followed by a lower-case letter makes a two-letter
     symbol only if it is a common one (Cl, Br, Si, Na, Se...); otherwise they are two elements ('co' = C + O, not cobalt).
-    `extended` (the ion m/z and pattern reading, Rust `parse_formula_any`): a capital + lower-case pair of isotable.json is one element too ('Co' is cobalt).
+    A capital + lower-case pair of isotable.json is one element too ('Co' is cobalt); `parse_formula` refuses it unless `extended`.
     """
     s = re.sub(r"\s+", "", s or "")
     out, i, n = [], 0, len(s)
@@ -57,7 +57,7 @@ def normalize_formula(s: str, extended: bool = False) -> str:
         c, nx = s[i], s[i + 1] if i + 1 < n else ""
         if not c.isalpha():
             out.append(c); i += 1
-        elif c.isupper() and nx.islower() and ((c + nx) in MASS or (extended and (c + nx) in EXTRA)):
+        elif c.isupper() and nx.islower() and ((c + nx) in MASS or (c + nx) in EXTRA):
             out.append(c + nx); i += 2                                # as typed
         elif c.islower() and nx.islower() and (c.upper() + nx) in COMMON2:
             out.append(c.upper() + nx); i += 2

@@ -1,7 +1,9 @@
 # Level 3 of the tests (CLAUDE.md): the whole round, once a day on main (and by hand: Actions > notte > Run workflow).
 # Unit tests on Mac and Windows, the e2e smoke tests on Firefox, WebKit (the engine of Safari, on macOS) and Chromium on Windows,
 # and the complete verification (all the e2e) on Chromium Linux. Red in the morning = a correction job for the Coordinatore.
+# After a fix: Actions > notte > Run workflow with `reds_of` = the number of the red run repeats only its red tests on the current commit (tools/ci_night_plan.py).
 name: notte
+run-name: ${{ inputs.reds_of && format('notte, reds of {0}', inputs.reds_of) || inputs.solo && format('notte, only {0}', inputs.solo) || 'notte' }}
 
 on:
   schedule:
@@ -9,31 +11,96 @@ on:
   workflow_dispatch:
     inputs:
       solo:
-        description: "Only these e2e on the browser jobs, comma separated (e.g. e2e20); unit tests and the complete verification are skipped"
+        description: "Only these e2e, comma separated (e.g. e2e20), on Firefox, WebKit, Chromium Windows and on Chromium Linux with the complete site"
+        default: ""
+      reds_of:
+        description: "Only the red tests of this past run of notte (its number), on the commit chosen above"
         default: ""
 
 permissions:
   contents: read
 
 jobs:
-  pytest:
-    if: inputs.solo == ''
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read   # the jobs and the logs of the red run
+    outputs:
+      pytest: ${{ steps.plan.outputs.pytest }}
+      browser: ${{ steps.plan.outputs.browser }}
+      completa: ${{ steps.plan.outputs.completa }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SOLO: ${{ inputs.solo }}
+          REDS_OF: ${{ inputs.reds_of }}
+        run: python3 tools/ci_night_plan.py
+
+  # The programs and .wasm many tests need, built once (tools/ci_prebuilt.py, as test.yml): every unit test job and every part of `completa` compiled them again,
+  # 5-10 min a part and most of the 90 min of a Mac or Windows job. The site ships the .wasm built on Linux, so the Mac and Windows jobs now test those files.
+  prebuilt:
+    needs: plan
+    name: prebuilt (${{ matrix.group }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
-        python: ["3.11", "3.14"]
-        # the suite in two halves (tools/ci_pytest_meta.py, as the `rest` shard of test.yml): the whole suite in one job hit the 40 min ceiling on every runner (night of 2026-11-19)
-        half: [a, b]
-        include:
-          # the pull-request workflow (test.yml) runs Linux on 3.11 only; Linux 3.14 runs here
-          - {os: ubuntu-latest, python: "3.14", half: a}
-          - {os: ubuntu-latest, python: "3.14", half: b}
-    name: pytest (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.half }})
+        group: [native, wasm-a, wasm-b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read   # tools/ci_same_commit.py lists the runs of the commit, download-artifact reads the artifact of another run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: same
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_same_commit.py artifact test.yml "prebuilt (${{ matrix.group }})" "prebuilt-${{ matrix.group }}" "$GITHUB_SHA"
+      - name: The files of the push run of this commit
+        if: steps.same.outputs.run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prebuilt-${{ matrix.group }}
+          path: ${{ runner.temp }}/prebuilt
+          run-id: ${{ steps.same.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Toolchain (version pinned in rust-toolchain.toml) and wasm32 target
+        if: steps.same.outputs.run_id == ''
+        run: |
+          python3 tools/ci_toolchain.py
+          rustup target add wasm32-unknown-unknown
+      # the third-party crates as the push runs of main left them; only test.yml saves this cache
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.same.outputs.run_id == ''
+        with:
+          path: target/fam
+          key: prebuilt-deps-${{ matrix.group }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'Cargo.toml', 'crates/*/Cargo.toml', 'vendor/*/Cargo.toml', 'tools/ci_prebuilt.py') }}
+          restore-keys: prebuilt-deps-${{ matrix.group }}-${{ runner.os }}-
+      - name: Build
+        if: steps.same.outputs.run_id == ''
+        run: python3 tools/ci_prebuilt.py build "${{ matrix.group }}" "$RUNNER_TEMP/prebuilt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prebuilt-${{ matrix.group }}
+          path: ${{ runner.temp }}/prebuilt
+          retention-days: 1
+
+  pytest:
+    needs: [plan, prebuilt]
+    # a prebuilt job that failed does not stop the tests: they compile for themselves what is missing
+    if: ${{ !cancelled() && needs.plan.outputs.pytest != '' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.pytest) }}   # Mac and Windows on 3.11 and 3.14, Linux on 3.14 (test.yml runs Linux on 3.11), each in parts
+    name: pytest (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.part }})
     runs-on: ${{ matrix.os }}
-    # 90, not 60: with no cargo cache some Mac and Windows halves passed 60 min and were cancelled
-    # before their summary (night of 2026-12-06: macOS 3.11 a at 96 %, Windows 3.11 b at 82 % after 59 min)
-    timeout-minutes: 90
+    # the halves of before passed 90 min and were cancelled before their summary in every night of 18-21 December 2026: a red night whatever the tests said
+    timeout-minutes: 75
     # Windows: the tests compare bytes and sizes of the checked-out files (LF) and read text files with the default encoding (UTF-8 here, as on Linux and macOS)
     env:
       PYTHONUTF8: "1"
@@ -83,14 +150,28 @@ jobs:
       - name: wget (Windows)
         if: runner.os == 'Windows'
         run: choco install wget --no-progress -y
+      # a Mac or Windows job takes the .wasm only: the native programs of the Linux job do not run there
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.prebuilt.result == 'success'
+        with:
+          pattern: ${{ runner.os == 'Linux' && 'prebuilt-*' || 'prebuilt-wasm-*' }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/prebuilt
       # --dist loadfile keeps the tests of one file in one worker (their fixtures build the .wasm once)
       - name: Unit tests
+        shell: bash
         env:
           PYTHONPATH: tools
-          CI_PYTEST_MITA: ${{ matrix.half }}
-        run: python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta --durations=25 tests
+          CI_PYTEST_PARTE: ${{ matrix.part }}
+          TESTS: ${{ matrix.tests }}
+          MZLAB_PREBUILT: ${{ needs.prebuilt.result == 'success' && format('{0}/prebuilt', runner.temp) || '' }}
+        run: |
+          # `cargo run` holds the lock of the build folder until the program ends: tools/ci_cargo/cargo does not (Linux, as test.yml)
+          if [ "$RUNNER_OS" = Linux ]; then export PATH="$PWD/tools/ci_cargo:$PATH"; fi
+          read -r -a files <<< "$TESTS"
+          python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta --durations=25 "${files[@]}"
       - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache0.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -99,14 +180,12 @@ jobs:
           key: ${{ steps.cache0.outputs.cache-primary-key }}
 
   browser:
+    needs: plan
+    if: needs.plan.outputs.browser != ''
     name: browser (${{ matrix.os }}, ${{ matrix.browser }})
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, browser: firefox }
-          - { os: macos-latest, browser: webkit }
-          - { os: windows-latest, browser: chromium }
+      matrix: ${{ fromJSON(needs.plan.outputs.browser) }}   # Linux Firefox, Mac WebKit, Windows Chromium
     runs-on: ${{ matrix.os }}
     # WebKit fails the night like the other browsers; its tests run in persistent contexts (tests_e2e/lib.py), because OPFS throws in the ephemeral context of new_page()
     # warm caches: 14-23 min; a cold start (Playwright and cargo caches evicted: Windows spent 4 min on the browser install and rebuilt every crate) passed 30 min on 2026-11-19
@@ -160,7 +239,7 @@ jobs:
       - name: Smoke tests
         shell: bash
         env:
-          SOLO: ${{ inputs.solo }}
+          SOLO: ${{ matrix.only }}
         run: |
           args=(--browser "${{ matrix.browser }}" --smoke)
           if [ -n "$SOLO" ]; then args+=(--only "$SOLO"); fi
@@ -189,7 +268,7 @@ jobs:
   # The .wasm of the built site (engine, libraries, readers, mzFinder) as the three jobs of sito-rust.yml build them, with the same caches (the run on main fills them):
   # without them the parts of `completa` would run on a site with only the engine (e2e_uv_spettro and the like fail for it).
       - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache1.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache1.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -198,7 +277,7 @@ jobs:
             ~\AppData\Local\ms-playwright
           key: ${{ steps.cache1.outputs.cache-primary-key }}
       - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -209,7 +288,8 @@ jobs:
             target
           key: ${{ steps.rcache.outputs.cache-primary-key }}
   sito:
-    if: inputs.solo == ''
+    needs: plan
+    if: needs.plan.outputs.completa != ''
     name: sito (${{ matrix.parte }})
     strategy:
       fail-fast: false
@@ -282,7 +362,7 @@ jobs:
             MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
             wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
             tools/wasm_opt.sh site/static/wasm/mzlab_wasm_bg.wasm "$(python3 tools/moduli.py --cap motore)" engine @motore
-            tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
+            MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
             wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
             tools/wasm_opt.sh site/static/wasm-lib/mzlab_lib_wasm_bg.wasm "$(python3 tools/moduli.py --cap librerie)" libraries @motore
             tools/build_lettori_wasm.sh site/static
@@ -299,19 +379,18 @@ jobs:
   # the complete verification: JS syntax, pytest, prova_hr and every e2e (synthetic data: the tests that need the real data are skipped)
   # in five parallel parts (tools/verifica.py --part K/5: part 1 also does syntax, texts and prova_hr), each with its own report .verifica/ultimo.md
       - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.same.outputs.run_id == '' && steps.cache2.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.same.outputs.run_id == '' && steps.cache2.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: ${{ steps.cache2.outputs.cache-primary-key }}
   completa:
-    if: inputs.solo == ''
-    name: completa (${{ matrix.parte }}/5)
-    needs: sito
+    needs: [plan, sito, prebuilt]
+    if: ${{ !cancelled() && needs.plan.outputs.completa != '' && needs.sito.result == 'success' }}
+    name: completa (${{ matrix.part }})
     strategy:
       fail-fast: false
-      matrix:
-        parte: [1, 2, 3, 4, 5]
+      matrix: ${{ fromJSON(needs.plan.outputs.completa) }}   # parts 1/5 to 5/5, or one job with the e2e named
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -377,48 +456,51 @@ jobs:
       - name: wasm-bindgen CLI (the version of Cargo.lock; the site e2e scripts that build the .wasm fail without it)
         run: |
           python tools/ci_tool.py wasm-bindgen
+      # `cargo run -p mzlab-cli` in a test starts the program built once by the prebuilt job (tools/ci_cargo/cargo): no compile, no wait on the lock of the build folder
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.prebuilt.result == 'success'
+        with:
+          name: prebuilt-native
+          path: ${{ runner.temp }}/prebuilt
+      - if: needs.prebuilt.result == 'success'
+        run: |
+          echo "MZLAB_PREBUILT=$RUNNER_TEMP/prebuilt" >> "$GITHUB_ENV"
+          echo "$PWD/tools/ci_cargo" >> "$GITHUB_PATH"
       # --budget: when spent no test starts and the running one is cut, so the report .verifica/ultimo.md is always written (the step ceiling kills it with none). Counted from the start of the run:
       # part 1 does syntax, texts and prova_hr first, so it gets 47 min where the others get 40 (its e2e share is the smallest, tools/verifica.py parte_di)
-      - name: Complete verification (part ${{ matrix.parte }}/5)
+      - name: Complete verification (${{ matrix.part }})
         timeout-minutes: 55
-        run: python tools/verifica.py --browser chromium --site-ready --part ${{ matrix.parte }}/5 --budget ${{ matrix.parte == 1 && 2820 || 2400 }}
-      # the second round of the engine: the built site with the Rust engine (?motore=rust) against Python on the same files
-      # verifica.py rewrites .verifica/ultimo.md, so the report of the part is kept apart first
-      - name: Rust engine on the built site
-        if: matrix.parte == 5 && !cancelled()
+        env:
+          PART: ${{ matrix.part }}
+          ONLY: ${{ matrix.only }}
         run: |
-          cp .verifica/ultimo.md .verifica/ultimo-parte.md || true
-          python tools/build_site.py
-          tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
-          wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
-          python tools/verifica.py --browser chromium --only e2e_rust
+          if [ -n "$ONLY" ]; then args=(--only "$ONLY" --budget 3000); else args=(--part "$PART" --budget $([ "${PART%%/*}" = 1 ] && echo 2820 || echo 2400)); fi
+          python tools/verifica.py --browser chromium --site-ready "${args[@]}"
       # times and memory of the two engines (skipped without the real data: bench.py needs Full Scan files)
       - name: Measures
-        if: matrix.parte == 5
+        if: matrix.part == '5/5'
         continue-on-error: true
         run: python tools/bench.py --memoria
-      # the post step of the cache action saves on a miss; the record vouches for the crates this run compiled, so the next night reuses them
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' }}
-        shell: bash
-        run: |
-          find target -maxdepth 4 -type d -name incremental -prune -exec rm -rf {} + || true
-          python tools/ci_cargo_mtime.py record
       - name: Print the logs of the failed tests (readable in the job log)
         if: always()
         shell: bash
         run: |
           python tools/ci_stampa_falliti.py
+      - id: name
+        if: always()
+        env:
+          PART: ${{ matrix.part }}
+        run: echo "k=${PART%%/*}" >> "$GITHUB_OUTPUT"      # an artifact name takes no slash
       - name: Report and logs of the part
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: notte-completa-${{ matrix.parte }}
+          name: notte-completa-${{ steps.name.outputs.k }}
           path: .verifica/
           include-hidden-files: true
           if-no-files-found: ignore
       - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache3.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache3.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -426,14 +508,3 @@ jobs:
             ~/Library/Caches/ms-playwright
             ~\AppData\Local\ms-playwright
           key: ${{ steps.cache3.outputs.cache-primary-key }}
-      - name: Save the cache (main only)
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            ~/.cargo/bin/wasm-bindgen.exe
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}

@@ -307,9 +307,10 @@ fn features(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     for (i, &r) in body.rows.iter().enumerate() {
         let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
         let charge = q
-            .map(|q| i32::from(q.charge))
+            .map(|q| q.charge.unsigned_abs())
             .filter(|&z| z != 0)
-            .unwrap_or(i32::from(c.polarity.signum()));
+            // mzTab-M 2.0: a positive integer in both polarities (the scan polarity is in the metadata)
+            .unwrap_or(1);
         let _ = write!(
             out,
             "SMF\t{}\t{NULL}\t{NULL}\t{}\t{NULL}\t",

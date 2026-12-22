@@ -42,7 +42,7 @@ try:
             row = menu_row("sub-find-whole")
             assert row.count() == 1 and pg.locator("#ctx [data-row=sub-find-sel]").count() == 0, pg.inner_text("#ctx")
             row.click()
-            open_editor(pg); assert pg.locator("#sub-card").is_visible()
+            pg.locator("#sub-card").wait_for(state="visible", timeout=5000)                       # the row shows the Editor menu and the card itself, a frame after the click
             assert pg.inner_text("#sub-query") == pg.evaluate("I18N.t('draw.sub.query.whole', {n: 7})"), pg.inner_text("#sub-query")
             pg.wait_for_function("document.activeElement && document.activeElement.id === 'sub-run'", timeout=5000)   # focused after the fold header
             text = search()

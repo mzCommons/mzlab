@@ -32,7 +32,7 @@ function mondo(net = { ...FILES }, man = manifest()) {
   const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() {}, matchAll: async () => [{ postMessage: m => st.posted.push(m) }] },
     registration: { update: async () => { st.updates++; }, navigationPreload, active: null, installing: null, waiting: null } };
   const ctx = {
-    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, importScripts() {},
+    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {},
     setTimeout: (f, ms) => { f.ms = ms; timers.push(f); return timers.length; },
     caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => stores.has(o.cacheName) ? (await open(o.cacheName)).match(r, o) : undefined },
     fetch: async (r, init) => {
@@ -94,6 +94,25 @@ function mondo(net = { ...FILES }, man = manifest()) {
   w.st.net["static/app.js"] = "app()";
   await w.get("static/app.js");
   assert.equal(w.netCount("static/app.js"), 3, "first try (HTTP cache) + revalidation, then a new miss");
+}
+{ // one dropped connection: the file is asked for again, the page does not lose it (net::ERR_FAILED); a second failure is the page's to see
+  const w = mondo();
+  await w.get("static/lazy.js");                       // the manifest is read: the next request is the file alone
+  const net = w.ctx.fetch; let drop = 1; w.ctx.fetch = async (r, i) => { if (drop-- > 0) throw new TypeError("connection reset"); return net(r, i); };
+  assert.equal(await (await w.get("static/app.js")).text(), "app()", "asked again");
+  drop = 2;
+  await assert.rejects(w.get("static/big.wasm"), /connection reset/);
+  drop = 1;
+  const left = { signal: { aborted: true } };
+  await assert.rejects(w.get("static/big.wasm", left), /connection reset/, "a page that left is not served again");
+}
+{ // the browser refuses its cache storage, whole or for one lookup: the network answers
+  const w = mondo();
+  const open = w.ctx.caches.open;
+  w.ctx.caches.open = async () => { throw new Error("UnknownError"); };
+  assert.equal(await (await w.get("static/app.js")).text(), "app()", "no cache storage");
+  w.ctx.caches.open = async n => ({ ...await open(n), match: async () => { throw new Error("UnknownError"); } });
+  assert.equal(await (await w.get("static/lazy.js")).text(), "lazy()", "a failed lookup is a miss");
 }
 { // not part of the build: network, no store
   const w = mondo({ ...FILES, "static/extra.js": "x" });

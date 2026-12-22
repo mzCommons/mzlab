@@ -30,7 +30,7 @@ const PROV = (() => {
     const o = {};
     if (!p) return o;
     const fo = p.fondo || { mode: "none" };
-    o.background = fo.mode === "auto" ? "SNIP" : fo.mode === "poly" ? `polynomial order ${fo.order}, ${fo.below} % below, tol ${fo.tol}` : fo.mode === "tract" ? "tract" : p.bk != null && E.files[p.bk] ? `file ${E.files[p.bk].label}` : "none";
+    o.background = fo.mode === "auto" ? "SNIP" : fo.mode === "poly" ? `polynomial order ${fo.order}, ${fo.below} % below, tol ${fo.tol}` : fo.mode === "arpls" ? `arPLS lam ${fo.lam}, ratio ${fo.ratio}` : fo.mode === "tract" ? "tract" : p.bk != null && E.files[p.bk] ? `file ${E.files[p.bk].label}` : "none";
     if (fo.mode === "auto") o.snip = `${fo.w} min`;
     if (p.smooth != null) o.smooth = p.smooth ? `on, ${p.smooth === 5 ? 5 : 3} points` : "off";
     if (p.tol != null && p.type === "xic") o.tolerance = `${p.tol} Da`;

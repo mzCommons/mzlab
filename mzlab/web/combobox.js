@@ -137,7 +137,7 @@ function cbError(/** @type {CbState} */ s, /** @type {string | null} */ msg, /**
 function cbRun(/** @type {CbState} */ s) {
   const o = s.o, my = ++s.seq, v = s.input.value, q = v.trim();
   clearTimeout(s.wait); cbError(s, null); s.busy = false;
-  if (q.length < (o.min ?? 1) || (o.skip && o.skip(q))) {
+  if (q.length < (o.min ?? 1)) {
     if (!q && o.kind && cbHistRead(o.kind).length) cbShow(s, cbHistRead(o.kind).map(t => ({ text: t, hist: true })));
     else cbShow(s, []);
     return;
@@ -162,7 +162,7 @@ function cbKey(/** @type {CbState} */ s, /** @type {KeyboardEvent} */ e) {
     if (!open) { cbRun(s); return; }
     cbMark(s, s.at < 0 ? (e.key === "ArrowDown" ? 0 : s.rows.length - 1) : s.at + (e.key === "ArrowDown" ? 1 : -1));
   } else if (e.key === "Enter") {
-    if (!open || (s.at < 0 && !s.busy)) return;
+    if (!open && !(s.busy && o.autoMark) || (s.at < 0 && !s.busy)) return;      // autoMark: the first rows may still be on their way (the search box just opened)
     eat();
     if (s.busy) s.last.then(() => cbPick(s, s.at)); else cbPick(s, s.at);      // a fast typist: the rows of the last key first
   } else if (e.key === "Escape") {
@@ -197,7 +197,7 @@ function cbWire(/** @type {CbState} */ s) {
  * @param {HTMLInputElement} input
  * @param {Bag} o rows(q) | query(text, api): the rows for a text (a heading row is `{heading}`); render(row, li); text(row): what a pick writes in the field;
  *   pick(row, i): runs on a pick (return "keep" to keep the list open); list, status, optionId(i), id, cls, label: the elements and ids the page already has;
- *   min, delay, skip(q), kind (history), count(n), none, autoMark, tab ("accept" or "mark"), blur, before(e), ready()
+ *   min, delay, kind (history), count(n), none, autoMark, tab ("accept" or "mark"), blur, before(e), ready()
  */
 function cbAttach(input, o) {
   if (!document.getElementById("combo-style")) { const st = document.createElement("style"); st.id = "combo-style"; st.textContent = CB_CSS; document.head.appendChild(st); }

@@ -840,13 +840,32 @@ def peak_area(rt, y, i0: int, i1: int) -> float:
     return float(_trapz(yc[i0:i1 + 1], rt[i0:i1 + 1]))
 
 
+def _rate_grid(t, n: int):
+    """n constants from 1e-3/span to 50/span, continued with the same ratio up to 5 over the shortest interval between two times:
+    with uneven times (minutes, then one day) a constant read from the first points is far above 50/span."""
+    s = np.sort(np.asarray(t, float))
+    span = max(float(s[-1] - s[0]), 1e-9)
+    d = np.diff(s)
+    d = d[d > 1e-6 * span]
+    step = min(span, float(d.min())) if len(d) else span
+    ks = list(np.geomspace(1e-3 / span, 50.0 / span, n))
+    ratio, k = ks[-1] / ks[-2], ks[-1]
+    while k < 5.0 / step:
+        k *= ratio
+        ks.append(k)
+    return np.array(ks)
+
+
 def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
     """First-order decay y = A exp(-k t) (k >= 0) with residual-bootstrap 95% intervals (reported, but with 3-6 points they are
-    wide and optimistic: `reliable` is False below 5 points)."""
+    wide and optimistic: `reliable` is False below 5 points). The curve is solved from the first time on (exp(-k t) of a series
+    that starts late is 0 in a double) and A is taken back to time 0."""
     t, y = np.asarray(t, float), np.asarray(y, float)
+    start = float(t.min())
+    t = t - start
+    first = np.concatenate([[0.0], _rate_grid(t, 160)])
     def solve(yy):
-        span = max(float(t.max() - t.min()), 1e-9)
-        ks = np.concatenate([[0.0], np.geomspace(1e-3 / span, 50.0 / span, 160)])
+        ks = first
         for _ in range(2):
             E = np.exp(-np.outer(ks, t))
             A = (E * yy).sum(1) / np.maximum((E * E).sum(1), 1e-300)
@@ -862,7 +881,7 @@ def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
         i = int(np.argmin(S))
         return float(A[i]), float(ks[i]), float(S[i])
     A, k, sse = solve(y)
-    out = {"A": A, "k": k, "sse": sse, "half_life": float(math.log(2) / k) if k > 0 else float("inf"), "n": int(len(t)),
+    out = {"A": A * math.exp(k * start), "k": k, "sse": sse, "half_life": float(math.log(2) / k) if k > 0 else float("inf"), "n": int(len(t)),
            "reliable": bool(len(t) >= 5)}
     res = y - A * np.exp(-k * t)
     rng = np.random.default_rng(seed)
@@ -891,8 +910,7 @@ def fit_consecutive(t, y, k1: float, n_boot: int = 300, seed: int = 0) -> dict:
     """Formation-decay of an intermediate B in A -> B -> C: y = s * k1/(k2-k1) (e^{-k1 t} - e^{-k2 t}), k1 known (parent decay),
     s (scale) and k2 free; grid on k2, closed-form s. Residual bootstrap for the intervals."""
     t, y = np.asarray(t, float), np.asarray(y, float)
-    span = max(float(t.max() - t.min()), 1e-9)
-    k2s = np.geomspace(1e-3 / span, 50.0 / span, 500)
+    k2s = _rate_grid(t, 500)
     def solve(yy):
         G = _consecutive_shape(t, k1, k2s)
         s = (G * yy).sum(1) / np.maximum((G * G).sum(1), 1e-300)

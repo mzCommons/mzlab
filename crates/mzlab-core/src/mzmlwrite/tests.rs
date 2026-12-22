@@ -173,6 +173,16 @@ fn an_srm_id_with_energy_and_dwell_writes_them_in_every_build() {
     assert!(xml.contains("name=\"collision energy\" value=\"25\""), "{xml}");
 }
 
+/// msconvert says a negative transition only with the sign before its id (and the term of the source file): the written file keeps the polarity term.
+#[test]
+fn a_negative_msconvert_transition_keeps_its_polarity() {
+    let ch = Chromatogram { index: 0, id: "- SRM SIC Q1=364.5 Q3=159".into(), kind: ChromKind::Srm, q1: Some(364.5), q3: Some(159.0), unit: String::new(), time: vec![0.5], intensity: vec![3.0] };
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.chromatogram(&ch).unwrap();
+    let xml = String::from_utf8(w.finish().unwrap()).unwrap();
+    assert!(xml.contains("name=\"negative scan\"") && !xml.contains("name=\"positive scan\""), "{xml}");
+}
+
 /// The collision energy and the isolation half-width a reader gives a product-ion scan are written whatever features the build has: the engine reads
 /// the `.wiff` without `sciex` or `precursori`, and the row of its index is read back from this text, as from `mzlab-cli`'s.
 #[test]

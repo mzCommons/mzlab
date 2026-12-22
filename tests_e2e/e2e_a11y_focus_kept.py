@@ -1,10 +1,9 @@
 """The keyboard focus never falls on the page body when the control in use goes grey, is drawn again or closes its panel; no wrong mass on a narrow periodic table.
 - Undo and Redo of the panel bar: when the last step is used up the focus goes to the other button;
-- Esc on a button of the top bar keeps the focus there when there is no earlier place to go back to;
 - Flow, view List: Move, Disconnect and Remove keep the focus in the list; Terminal: Run here keeps it, Close gives it back to the Terminal button;
 - periodic table at 820, 720 and 640 px (tablet in portrait, 200 % zoom): the mass is whole or not shown, never cut;
 - the «ok» green is readable (4.5:1) on every tint of the light theme."""
-# covers: mzlab/web/history.js, mzlab/web/barra.js, mzlab/web/tavola-periodica.js, flow/lazy/flow-page.js, flow/lazy/flow-run-ui.js, flow/lazy/flow-terminal.js
+# covers: mzlab/web/history.js, mzlab/web/tavola-periodica.js, flow/lazy/flow-page.js, flow/lazy/flow-run-ui.js, flow/lazy/flow-terminal.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -25,11 +24,6 @@ r = Run(port=8893, wd="/tmp/wd_focus_kept")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        def esc_bar():
-            pg.focus("#stbar [data-cmd=file]"); pg.keyboard.press("Escape")
-            assert pg.evaluate(ACTIVE) != "BODY", "Esc on the top bar dropped the focus"
-        step("Esc on the top bar keeps the focus when there is nowhere to go back to", esc_bar)
-
         def table():
             seen = {}
             for w, h in ((1440, 900), (1024, 768), (820, 1180), (720, 450), (640, 360)):

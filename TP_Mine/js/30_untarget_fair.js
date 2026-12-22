@@ -22,7 +22,7 @@
       if (!f.ms2 || !f.ms2.mz.length) continue;
       out.push("BEGIN IONS", `FEATURE_ID=${f.id}`, `PEPMASS=${(f.ms2.prec > 0 ? f.ms2.prec : f.mz).toFixed(4)}`, `SCANS=${f.id}`, `RTINSECONDS=${(f.rt * 60).toFixed(2)}`, `CHARGE=${f.pol < 0 ? "1-" : "1+"}`, "MSLEVEL=2", `IONMODE=${f.pol < 0 ? "Negative" : "Positive"}`);
       if (f.nScans > 0) out.push(`MERGED_ACROSS_N_SAMPLES=${f.nScans}`);
-      for (let i = 0; i < f.ms2.mz.length; i++) out.push(`${(+f.ms2.mz[i]).toFixed(5)} ${(+f.ms2.it[i]).toFixed(1)}`);
+      for (let i = 0; i < f.ms2.mz.length; i++) out.push(`${(+f.ms2.mz[i]).toFixed(5)} ${+(+f.ms2.it[i]).toPrecision(8)}`);
       out.push("END IONS");
     }
     return out.length ? out.join("\n") + "\n" : "";
