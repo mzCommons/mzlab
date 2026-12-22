@@ -1,0 +1,30 @@
+# Scratch branch, never merged: starts published Mac builds many times and takes the stacks of a start that hangs (APP-MAC-ABORT).
+name: mac-start-probe
+on:
+  push:
+    branches: [claude/mac-start-probe]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [run-50974715050, app-prebuilt, v1.2.0]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Get the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dl && cd dl
+          case "${{ matrix.app }}" in
+            run-*) id="${{ matrix.app }}"; gh run download "${id#run-}" -R "$GITHUB_REPOSITORY" -n mzlab-desktop-macOS ;;
+            *) gh release download "${{ matrix.app }}" -R "$GITHUB_REPOSITORY" -p '*.dmg' ;;
+          esac
+          dmg=$(find . -name '*.dmg' | head -n 1); hdiutil attach -nobrowse -mountpoint /tmp/dmg "$dmg" >/dev/null
+          cp -R /tmp/dmg/*.app ../probe.app; xattr -cr ../probe.app
+      - run: python3 tools/mac_start_probe.py probe.app 40
