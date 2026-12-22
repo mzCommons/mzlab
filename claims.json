@@ -27,6 +27,19 @@
     ],
     "seen": 1797900998
   },
+  "FEAT-SEGMENTS-NO-SORT": {
+    "branch": "claude/segments-no-sort",
+    "created": 1797901392,
+    "expires": 1797930192,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/channels.rs",
+      "crates/mzlab-feat/src/channels/tests.rs",
+      "docs/agenti/measurements-rust.md"
+    ],
+    "seen": 1797901392
+  },
   "FILE-NAMES-BOUND": {
     "branch": "claude/project-thread-eywme3",
     "checkout": "ce7ef7b2e65a46f1b42f979ea1450da2",
