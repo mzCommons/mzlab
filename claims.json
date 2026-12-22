@@ -171,6 +171,33 @@
     ],
     "seen": 1797925575
   },
+  "MANY-FILES-PAGE": {
+    "branch": "claude/project-thread-5ahrrc",
+    "created": 1797926248,
+    "expires": 1797955048,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/measurements-speed-site.md",
+      "docs/agenti/optimizations-tried.md",
+      "docs/agenti/rust-mzidx.md",
+      "mzlab/web/amdis-azione.js",
+      "mzlab/web/archivio.js",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/idxpool.js",
+      "mzlab/web/infusione-albero.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr-method.js",
+      "mzlab/web/rust-worker-lab.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-rows.js",
+      "tests/test_archivio.py",
+      "tests/test_idxpool.py",
+      "tests/test_righe_carico.py",
+      "tests_e2e/e2e_amdis_export.py"
+    ],
+    "seen": 1797926248
+  },
   "MZML-OUT-TERMS": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
