@@ -211,10 +211,10 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       listeners.push(() => { if (d.open) refresh(); });
       // the regulatory lists: a module of its own, loaded with the window
       d.querySelector("#lib-find").addEventListener("toggle", (/** @type {Event} */ ev) => { if (/** @type {HTMLDetailsElement} */ (ev.target).open) import("./libreria-trova.js").then(m => m.mount(d.querySelector("#lib-find-box"), call)).catch(() => {}); }, { once: true });
-      import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = String(e && e.message || e); });
+      import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = I18N.why(e); });
     }
     if (!d.open) d.showModal();
-    import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = String(e && e.message || e); });      // on every open: the switches may have changed in the Known contaminants panel
+    import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = I18N.why(e); });      // on every open: the switches may have changed in the Known contaminants panel
     delete d.dataset.auto; refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog().then(autoUpdate); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
   /** @type {string[]} */ let toIndex = [];
