@@ -125,14 +125,16 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     const e = stack.push({ kind: "removed", what: o.what, tab: o.tab, data: o.data || "", before: "U" + (o.data || ""), after: null, undo: o.undo, redo: o.redo, follows: o.follows, expires: null, close: null });
     sync(); return e;
   }
-  /** A closed panel is open again as another object: the entries of the old one follow it. @param {any} previous @param {any} next */
-  function follow(previous, next) { stack.v.concat(stack.r).forEach(e => { if (e.p === previous && e.kind !== "removed") e.p = next; if (e.follows) e.follows(previous, next); }); sync(); }
+  /** A closed panel is open again as another object: the entries of the old one follow it, by id. @param {{ id: number }} previous @param {any} next */
+  function follow(previous, next) { stack.v.concat(stack.r).forEach(e => { if (e.p && e.p.id === previous.id && !e.p.global && e.kind !== "removed") e.p = next; if (e.follows) e.follows(previous, next); }); sync(); }
   function redo() {
     const e = stack.redo(visible, restore);
     if (!e) { say(T("history.nothingToRedo")); return false; }
     if (e.g) while (stack.redo(x => x.g === e.g, restore));
     say(T("history.redone", { what: label(e) })); sync(); return true;
   }
+  // a closed panel stays in its steps as its id only: the panel itself (DOM, map image, traces) would live as long as the stack
+  document.addEventListener("stato:cambiato", ev => { const d = /** @type {CustomEvent} */ (ev).detail; if (d.motivo === "close") stack.v.concat(stack.r).forEach(e => { if (e.p && !e.p.global && e.p.id === d.pannello) e.p = { id: d.pannello }; }); });
   // text entry keeps the undo of the browser; a button, checkbox, range or select does not (the key must reach the stack)
   const TEXT_INPUT = "input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=color],[type=file],[type=image]),textarea,[contenteditable='true'],[contenteditable='']";
   const idle = (/** @type {Element | null} */ t) => !!(t && t.closest && t.closest(TEXT_INPUT)) || !!document.querySelector("dialog[open]");

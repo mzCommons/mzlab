@@ -28,20 +28,21 @@ const PANELKIND = (() => {
   function switchTo(p, to) {
     if (KINDS[p.type] === to || !E.panels.includes(p)) return null;
     const old = JSON.stringify(panelRec(p)), after = () => { relayout(); fitHost(); uiSave(); redrawAll(); };
-    let cur = /** @type {Pannello} */ (make(p, to)), gone = p, now = "";      // cur = the panel shown; gone = the old one (closed, or open again after the undo)
-    closePanel(p); after(); setActive(cur);
-    HISTORY?.opened({ what: I18N.t("history.panel"), tab: cur.tab, data: old,
-      follows: (/** @type {Pannello} */ a, /** @type {Pannello} */ b) => { if (cur === a) cur = b; },
+    const shown = /** @type {Pannello} */ (make(p, to)), live = (/** @type {number} */ id) => E.panels.find((/** @type {Pannello} */ x) => x.id === id);
+    let cur = shown.id, gone = p.id, now = "";      // ids (a closed panel must not live as long as the stack): cur = the panel shown; gone = the old one (closed, or open again after the undo)
+    closePanel(p); after(); setActive(shown);
+    HISTORY?.opened({ what: I18N.t("history.panel"), tab: shown.tab, data: old,
+      follows: (/** @type {Pannello} */ a, /** @type {Pannello} */ b) => { if (a.id === cur) cur = b.id; },
       undo: () => {
-        if (!E.panels.includes(cur)) return;
-        now = JSON.stringify(panelRec(cur)); const was = cur; closePanel(was);
-        const q = reopenPanel(JSON.parse(old)); HISTORY.follow(gone, q); gone = q; after(); ctl(q);
+        const was = live(cur); if (!was) return;
+        now = JSON.stringify(panelRec(was)); closePanel(was);
+        const q = reopenPanel(JSON.parse(old)); HISTORY.follow({ id: gone }, q); gone = q.id; after(); ctl(q);
       },
       redo: () => {
-        if (!E.panels.includes(gone) || !now) return;
-        const q = reopenPanel(JSON.parse(now)); closePanel(gone); HISTORY.follow(cur, q); cur = q; after(); ctl(q);
+        const was = live(gone); if (!was || !now) return;
+        const q = reopenPanel(JSON.parse(now)); closePanel(was); HISTORY.follow({ id: cur }, q); cur = q.id; after(); ctl(q);
       } });
-    return cur;
+    return shown;
   }
   /** the rows of the submenu, a tick on the kind of now @param {Record<string, any>} c */
   const rows = c => (/** @type {[string, string][]} */ ([["chrom", "ctx.kind.chrom"], ["spec", "ctx.kind.spec"], ["map", "ctx.kind.map"]])).map(([k, key]) => ({

@@ -147,7 +147,7 @@ function closePanel(/** @type {Pannello} */ p) {
   if (window.DDA) DDA.onClose(p);
   fsInert(null, p); hideHover(p);
   if (p._ro) p._ro();
-  if (p._ac) p._ac.abort();  // every listener it put on document/window goes too
+  if (p._ac) p._ac.abort(0);  // every listener it put on document/window goes too
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
   if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
@@ -165,12 +165,12 @@ function focusAfterClose(/** @type {boolean} */ had) {
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
   const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
-  const primary = p.dda != null && !p.extra && E.panels.some((/** @type {Pannello} */ x) => x.id === p.dda && x.duo === p.id);
+  const pid = p.id, primary = p.dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === rel.dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
   let cur = p;
-  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
+  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); cur = /** @type {any} */ ({ id: cur.id }); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {

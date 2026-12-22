@@ -3,12 +3,13 @@
 /** A panel the student opened (a button, a double click, the XIC window): one undo step that closes it again and a redo that opens it as it was then. @param {any} p */
 function openWithUndo(p) {
   if (!HISTORY || !p) return p;
-  let cur = p, snapshot = "", rel = /** @type {any} */ ({});
+  // the id, not the panel: a closed one must not live as long as the stack
+  let id = p.id, snapshot = "", rel = /** @type {any} */ ({});
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   HISTORY.opened({ what: ptitleP(p) || I18N.t("history.panel"), tab: p.tab, data: JSON.stringify(panelRec(p)),
-    follows: (/** @type {any} */ v, /** @type {any} */ n) => { if (cur === v) cur = n; },
+    follows: (/** @type {any} */ v, /** @type {any} */ n) => { if (v.id === id) id = n.id; },
     undo: () => {
-      if (!E.panels.includes(cur)) return;
+      const cur = E.panels.find(x => x.id === id); if (!cur) return;
       snapshot = JSON.stringify(panelRec(cur)); rel = { link: cur.link, src: cur.src, dda: cur.dda, dock: cur.dock, duo: cur.duo };
       closePanel(cur); after();
     },
@@ -16,7 +17,7 @@ function openWithUndo(p) {
       if (!snapshot) return;
       const q = reopenPanel(JSON.parse(snapshot));
       for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some(x => x.id === rel[k]) ? rel[k] : null;
-      HISTORY.follow(cur, q); cur = q; after(); ctl(q); redrawAll();
+      HISTORY.follow({ id }, q); id = q.id; after(); ctl(q); redrawAll();
     } });
   return p;
 }
