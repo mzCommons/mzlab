@@ -371,6 +371,22 @@
     ],
     "seen": 1797954953
   },
+  "OPEN-READERS-ANDI": {
+    "branch": "codex/open-andi",
+    "created": 1797957180,
+    "expires": 1797971580,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/src/andi/netcdf/pieces.rs",
+      "crates/mzlab-lettori/tests/andi_bpc.rs",
+      "crates/mzlab-lettori/tests/open_mzxml_reads.rs",
+      "docs/progressive-readers.md",
+      "tests/test_progressive_readers.py"
+    ],
+    "seen": 1797957180
+  },
   "SODIUM-FREE-FRAGMENTS": {
     "branch": "claude/sodium-free-6892",
     "checkout": "0105e92a2c374127b94978e6527f7950",
