@@ -34,43 +34,53 @@
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   function actions(area, selected, data) {
     const status = node("p"), output = node("div"), run = button(t("run"), start);
-    const cancel = button(I18N.t("flow.start.cancel"), () => { finish(t("cancelled")); run.focus(); });
+    const cancel = button(I18N.t("flow.start.cancel"), () => { abort(t("cancelled")); run.focus(); });
     const record = data.group?.record, provenance = record?.run_report || record?.prov;
     const file = supplement(area);
     let worker = /** @type {Worker | null} */ (null);
+    let idle = 0;
     status.setAttribute("role", "status");
     area.append(run, cancel, status, output);
     cancel.hidden = true;
-    area.closest("dialog")?.addEventListener("close", () => worker?.terminate(), { once: true });
-    function finish(/** @type {string} */ message) {
+    area.closest("dialog")?.addEventListener("close", stop, { once: true });
+    function stop() {
+      clearTimeout(idle);
       worker?.terminate();
       worker = null;
+    }
+    function abort(/** @type {string} */ message) {
+      stop();
+      finish(message);
+    }
+    function finish(/** @type {string} */ message) {
+      if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = false;
       cancel.hidden = true;
       status.textContent = message;
     }
     function start() {
-      if (!selected.size) { finish(t("pick")); return; }
-      if (!provenance || !data.samples) { finish(t("noManifest")); return; }
+      if (!selected.size) { abort(t("pick")); return; }
+      if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
       run.disabled = true;
       cancel.hidden = false;
       try {
-        const w = new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
+        clearTimeout(idle);
+        const w = worker ?? new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
         worker = w;
-        w.onerror = () => { if (worker === w) finish(t("failed")); };
+        w.onerror = () => { if (worker === w) abort(t("failed")); };
         w.onmessage = e => {
           if (worker !== w) return;
           const result = e.data.result;
-          if (!result?.nodes || !result.inputs) { finish(t("failed")); return; }
+          if (!result?.nodes || !result.inputs) { abort(t("failed")); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
           show(output, result, provenance, file);
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
-      } catch (_) { finish(t("failed")); }
+      } catch (_) { abort(t("failed")); }
     }
     if (selected.size) start();
   }

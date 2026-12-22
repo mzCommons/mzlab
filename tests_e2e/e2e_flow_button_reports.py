@@ -24,6 +24,15 @@ export class ReportSession {
 
 PAYLOAD = """
 export default async function init() {}
+export class PayloadSession {
+ count = 0;
+ run(readiness) {
+  if (++this.count === 3) throw Error("unexpected third result");
+  const result = JSON.parse(flow_report_payloads(readiness));
+  result.nodes[0].payload.detected = this.count;
+  return JSON.stringify(result);
+ }
+}
 export function flow_report_payloads(readiness) {
  const result = JSON.parse(readiness);
  for (const n of result.nodes) if (n.status !== "failed")
@@ -84,8 +93,14 @@ def serve_reports(page, requests, unexpected, evidence):
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
         scripts = {"engine.js": BATCH, "table.js": TABLE, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
-        if name == "report.js" and requests.count("report.js") > 1:
-            scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
+        if name == "worker-flow-reports.js":
+            script = (ROOT / "flow/lazy" / name).read_text()
+            # Suspend the third request to make cancellation deterministic.
+            return route.fulfill(body=script + """
+const dispatch = self.onmessage;
+let attempts = 0;
+self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
+""", content_type="text/javascript")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "worker-flow")) else WEB / name
@@ -139,6 +154,11 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     check_evidence(dialog, page)
     summary.click()
     summary.click()
+    dialog.get_by_text("Run selected reports", exact=True).click()
+    expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible()
+    dialog.get_by_text("Results and methods").click()
+    expect(dialog).to_contain_text("detected · 2")
+    expect(dialog).to_contain_text("101 / 101")
     assert requests.count("fixture.wasm") == requests.count("payload.wasm") == 1
     dialog.get_by_text("Run selected reports", exact=True).click()
     dialog.get_by_role("button", name="Cancel", exact=True).click(timeout=4000)
