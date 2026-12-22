@@ -217,7 +217,7 @@ fn bad_requests_are_usage_errors_exit_2() {
             "0",
         ],
         vec!["--rt", "2,6", "--ms-level", "2", "--set", "factor=3"],
-        vec!["--rt", "2,6", "--ms-level", "2", "--precursor", "250.3"],
+        vec!["--rt", "2", "--ms-level", "2", "--precursor", "250.3"],
     ] {
         assert_eq!(code(&a), 2, "{a:?}");
     }

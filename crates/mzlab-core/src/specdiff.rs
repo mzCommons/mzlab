@@ -8,6 +8,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::hr_profile;
 use crate::json::Out;
+use crate::linejoin::Together;
 use crate::nominalbin::{self, Rule};
 use crate::profspec::{rint, window_tail};
 use crate::routes::{Query, Routes};
@@ -98,7 +99,7 @@ impl<R: ReadAt> Routes<R> {
         let hr = hr_profile(scans, level == 1, hr_flag);
         let on = hr.on && !profile;
         match precursor {
-            Some(p) if level > 1 && p != 0.0 && on => ((p * hr.ppm * 1e-6).max(1e-3), on),
+            Some(p) if level > 1 && p != 0.0 && on => (crate::hrroutes::precursor_tol(p, hr.ppm), on),
             _ => (0.6, on),
         }
     }
@@ -107,7 +108,7 @@ impl<R: ReadAt> Routes<R> {
     pub fn mean_window(&mut self, r: &DiffReq, (lo, hi): (f64, f64), filt: Option<&str>) -> Result<Option<Mean>> {
         let Some((cell, hr_on)) = self.cell_rule(r)? else { return Ok(None) };
         let args = (r.precursor, r.tol);
-        Ok(Some(Mean { b: self.binned_cells(r.level, lo, hi, args, filt, |m| cell.of(m))?, hr_on }))
+        Ok(Some(Mean { b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?, hr_on }))
     }
 
     /// The mean background: one window, or the two windows as one mean of all their scans (`n` = both counts summed; the scan counts apart).
@@ -118,7 +119,7 @@ impl<R: ReadAt> Routes<R> {
         let Some(b) = self.mean_window(r, w2, None)? else { return Ok(None) };
         let Some((cell, _)) = self.cell_rule(r)? else { return Ok(None) };
         let n2 = b.b.as_ref().map_or(0, |b| b.n);
-        Ok(Some((Mean { b: merge(a.b, b.b, |m| cell.of(m)), hr_on: a.hr_on }, [n1, n2])))
+        Ok(Some((Mean { b: merge(a.b, b.b, cell), hr_on: a.hr_on }, [n1, n2])))
     }
 
     /// How the peaks of a level are cut into cells (profile step, 3 ppm log cells at high resolution, `bin` Da), and whether that is high resolution.
@@ -133,8 +134,9 @@ impl<R: ReadAt> Routes<R> {
             return Ok(Some((Cell::Step(step), false)));
         }
         let (_, hr_on) = self.window_tol(level, r.precursor, r.hr_flag);
+        let ppm = hr_profile(&self.idx.scans, level == 1, r.hr_flag).ppm;
         if hr_on {
-            return Ok(Some((Cell::Log(libm::log1p(3e-6f64)), true)));
+            return Ok(Some((Cell::Log(libm::log1p(3e-6f64), ppm), true)));
         }
         Ok((r.bin > 0.0).then_some((Cell::Bin(r.bin), false)))
     }
@@ -144,7 +146,8 @@ impl<R: ReadAt> Routes<R> {
 #[derive(Clone, Copy)]
 enum Cell {
     Step(f64),
-    Log(f64),
+    /// The log width of a cell and the tolerance (ppm) of the pieces of one ion.
+    Log(f64, f64),
     Bin(f64),
 }
 
@@ -152,15 +155,18 @@ impl Cell {
     fn of(self, m: f64) -> i64 {
         match self {
             Cell::Step(s) => rint(s)(m),
-            Cell::Log(c) => (libm::log(m.max(1e-9)) / c).floor() as i64,
+            Cell::Log(c, _) => (libm::log(m.max(1e-9)) / c).floor() as i64,
             Cell::Bin(b) => (m / b).floor() as i64,
         }
+    }
+    fn join(self) -> Option<f64> {
+        if let Cell::Log(_, ppm) = self { Some(ppm) } else { None }
     }
 }
 
 /// Two mean spectra of the same cells as the mean of all their scans: each cell's sum is `y * n` on each side, its m/z the intensity-weighted mean
 /// (the plain mean when the sum is not positive), as one window over both would give.
-fn merge(a: Option<Binned>, b: Option<Binned>, cell_of: impl Fn(f64) -> i64) -> Option<Binned> {
+fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
     let (a, b) = match (a, b) {
         (Some(a), Some(b)) => (a, b),
         (a, b) => return a.or(b),
@@ -169,13 +175,23 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell_of: impl Fn(f64) -> i64) -> 
     if n == 0 {
         return Some(a);
     }
-    let mut cells: BTreeMap<i64, crate::analysis::Acc> = BTreeMap::new();
-    for side in [&a, &b] {
+    let mut cells: BTreeMap<i64, (crate::analysis::Acc, [bool; 2])> = BTreeMap::new();
+    for (i, side) in [&a, &b].into_iter().enumerate() {
         for (&m, &v) in side.mz.iter().zip(&side.y) {
-            cells.entry(cell_of(m)).or_default().add(v * side.n as f64, m);
+            let c = cells.entry(cell.of(m)).or_default();
+            c.0.add(v * side.n as f64, m);
+            c.1[i] = true;
         }
     }
-    let (mz, y) = cells.values().map(|c| (c.mz(), c.sy / n as f64)).unzip();
+    let (mut mz, mut y): (Vec<f64>, Vec<f64>) = cells.values().map(|c| (c.0.mz(), c.0.sy / n as f64)).unzip();
+    if let Some(ppm) = cell.join() {
+        // the two means, seen as two scans: an ion on the border of a cell can be on one side in each
+        let mut t = Together::default();
+        for (k, c) in cells.values().enumerate() {
+            (0..2).filter(|&i| c.1[i]).for_each(|i| t.see(i, k));
+        }
+        (mz, y) = t.join(&mz, &y, ppm);
+    }
     let mut sel = a.sel;
     sel.extend(b.sel);
     let mut scan_ids = a.scan_ids;
@@ -212,7 +228,7 @@ pub fn spectrum_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>
         }
     }
     let mut o = Out::default();
-    o.raw("{\"mode\":\"centroid\",\"diff\":true,\"mz\":").rounded(&mz, 4).raw(",\"y\":").rounded(&y, 1);
+    o.raw("{\"mode\":\"centroid\",\"diff\":true,\"mz\":").rounded(&mz, 4).raw(",\"y\":").means(&y);
     match &m.b {
         Some(b) => {
             o.raw(",\"scans\":").int(b.n as i64);

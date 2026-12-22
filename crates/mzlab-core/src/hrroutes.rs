@@ -31,6 +31,12 @@ fn dda_ids(scans: &[crate::idxread::Scan], pol: Option<i8>) -> (Vec<usize>, Vec<
     (ms1, ms2)
 }
 
+/// Half width (Da) in which a scan of a high-resolution file has the precursor `p` of a request: the ppm of the file, at least 1 mDa. The list of precursors of a
+/// file (`precursors`, `ms2_exps`) has one decimal, so a value written with one decimal stands for every precursor that rounds to it.
+pub fn precursor_tol(p: f64, ppm: f64) -> f64 {
+    (p * ppm * 1e-6).max(if crate::json::round(p, 1) == p { 0.0501 } else { 1e-3 })
+}
+
 impl<R: ReadAt> Routes<R> {
     pub(crate) fn hr_spectrum(&mut self, level: u8, win: (f64, f64), precursor: Option<f64>, filt: Option<&str>, hr: &HrProfile) -> Result<Option<String>> {
         let (prec, _) = Self::hr_cells(level, precursor, hr);
@@ -101,17 +107,17 @@ impl<R: ReadAt> Routes<R> {
         Ok(Some(json))
     }
 
-    /// The mean spectrum of a window of a high-resolution file: cells of 3 ppm, the precursor within the tolerance of the profile (ppm of the
+    /// The mean spectrum of a window of a high-resolution file: cells of 3 ppm, one line per ion, the precursor within the tolerance of the profile (ppm of the
     /// precursor, at least 1 mDa, as `Item.ptol`). `None` = the file has no scans of this level.
     fn hr_window(&mut self, level: u8, (lo, hi): (f64, f64), precursor: Option<f64>, filt: Option<&str>, hr: &HrProfile) -> Result<Option<Binned>> {
         let (prec, cell) = Self::hr_cells(level, precursor, hr);
-        self.binned_cells(level, lo, hi, prec, filt, |m| (libm::log(m.max(1e-9)) / cell).floor() as i64)
+        self.binned_lines(level, (lo, hi), prec, filt, |m| (libm::log(m.max(1e-9)) / cell).floor() as i64, Some(hr.ppm))
     }
 
     /// The precursor with its tolerance and the log width of a 3 ppm cell.
     pub(crate) fn hr_cells(level: u8, precursor: Option<f64>, hr: &HrProfile) -> ((Option<f64>, f64), f64) {
         let tol = match precursor {
-            Some(p) if level > 1 && p != 0.0 => (p * hr.ppm * 1e-6).max(1e-3),
+            Some(p) if level > 1 && p != 0.0 => precursor_tol(p, hr.ppm),
             _ => 0.6,
         };
         ((precursor, tol), libm::log1p(3e-6f64))

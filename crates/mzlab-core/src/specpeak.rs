@@ -163,6 +163,7 @@ impl<R: ReadAt> Routes<R> {
         // cells come in order because the peaks do
         let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
         let (mut cm, mut cy) = (Vec::new(), Vec::new());
+        let mut together = crate::linejoin::Together::default();
         let total = self.idx.sections[si].n_peaks;
         self.idx.each_peak(si, 0, total, |pos, m, v| {
             if !ok[pos] {
@@ -177,6 +178,9 @@ impl<R: ReadAt> Routes<R> {
                 (cell, acc) = (c, Default::default());
             }
             acc.add(v, m);
+            if matches!(cells, Cells::Hr(_)) {
+                together.see(pos, cm.len());
+            }
         })?;
         if cell != i64::MIN {
             cm.push(acc.mz());
@@ -185,6 +189,9 @@ impl<R: ReadAt> Routes<R> {
         if matches!(cells, Cells::Nominal) {
             let (mz, y) = per_nominal(&cm, &cy);
             return Ok((mz, y, n));
+        }
+        if let Cells::Hr(ppm) = cells {
+            (cm, cy) = together.join(&cm, &cy, ppm);
         }
         Ok((cm, cy, n))
     }

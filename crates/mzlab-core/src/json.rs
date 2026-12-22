@@ -315,6 +315,19 @@ impl Out {
         self.0.push(']');
         self
     }
+
+    /// The intensities of a mean spectrum: one decimal, four under 10 (an ion of a few counts averaged over many scans is far below 1).
+    pub(crate) fn means(&mut self, a: &[f64]) -> &mut Self {
+        self.0.push('[');
+        for (i, &v) in a.iter().enumerate() {
+            if i > 0 {
+                self.0.push(',');
+            }
+            self.num(round(v, if v.abs() < 10.0 { 4 } else { 1 }));
+        }
+        self.0.push(']');
+        self
+    }
 }
 
 pub use crate::jsonround::round;

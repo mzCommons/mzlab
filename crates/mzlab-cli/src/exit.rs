@@ -76,6 +76,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.scan.unknown",
     "err.parent.scan",
     "err.scan.level",
+    "err.scan.precursors",
     "err.spectrum.compare.precursors",
     "err.spectrum.compare.precursor",
     "err.msn.node",

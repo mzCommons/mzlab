@@ -4,7 +4,7 @@
 
 use crate::massdiff::Rel;
 use crate::rawcomp::Ask;
-use crate::rawiso_found::{pearson, scans_of};
+use crate::rawiso_found::{continuous, pearson, scans_of};
 use crate::rawxic::{judge, tallest, SMOOTH_HALF, VALLEY_PCT};
 use crate::rawxic_judge::count_stats;
 
@@ -155,6 +155,39 @@ fn row_of(
     (net, Some(row))
 }
 
+/// The region of M (its peak, else the window), its scans, those of the sides and the flags it adds to `flags`.
+fn region_of(
+    ask: &Ask,
+    rt: &[f64],
+    my: &[f64],
+    mut flags: Vec<&'static str>,
+) -> (Region, Vec<usize>, Vec<usize>, Vec<&'static str>) {
+    let hit = tallest(rt, my, ask.rt.0, ask.rt.1, SMOOTH_HALF, VALLEY_PCT).0;
+    let span = hit.as_ref().map_or(ask.rt, |h| (h.start_rt, h.end_rt));
+    if hit.is_none() {
+        flags.push("no_peak_region");
+    }
+    let (mut inside, mut sides) = scans_of(rt, span, ask.rt, &ask.p.x);
+    let steady = continuous(my, &inside, &sides);
+    let (hit, span) = if steady { (None, ask.rt) } else { (hit, span) };
+    if steady {
+        // an infusion: the sides hold the ion itself, so the whole window is read and nothing is subtracted
+        (inside, sides) = (scans_of(rt, ask.rt, ask.rt, &ask.p.x).0, Vec::new());
+        flags = vec!["continuous_signal"];
+    } else if sides.is_empty() {
+        flags.push("no_background");
+    }
+    let region = Region {
+        source: if hit.is_some() { "peak" } else { "window" },
+        lo: span.0,
+        hi: span.1,
+        apex: hit.as_ref().map(|h| h.rt),
+        n: inside.len(),
+        n_side: sides.len(),
+    };
+    (region, inside, sides, flags)
+}
+
 pub(crate) fn found_of(
     ask: &Ask,
     rt: &[f64],
@@ -189,23 +222,8 @@ pub(crate) fn found_of(
     if j.verdict == "no_data" {
         return f;
     }
-    let hit = tallest(rt, my, ask.rt.0, ask.rt.1, SMOOTH_HALF, VALLEY_PCT).0;
-    let span = hit.as_ref().map_or(ask.rt, |h| (h.start_rt, h.end_rt));
-    if hit.is_none() {
-        f.flags.push("no_peak_region");
-    }
-    let (inside, sides) = scans_of(rt, span, ask.rt, &ask.p.x);
-    if sides.is_empty() {
-        f.flags.push("no_background");
-    }
-    f.region = Some(Region {
-        source: if hit.is_some() { "peak" } else { "window" },
-        lo: span.0,
-        hi: span.1,
-        apex: hit.as_ref().map(|h| h.rt),
-        n: inside.len(),
-        n_side: sides.len(),
-    });
+    let (region, inside, sides, flags) = region_of(ask, rt, my, std::mem::take(&mut f.flags));
+    (f.region, f.flags) = (Some(region), flags);
     let (m_net, _) = net_of(my, &inside, &sides, q, ask);
     f.m_net = Some(m_net);
     f.nets.m_peak = j.verdict == "peak";
