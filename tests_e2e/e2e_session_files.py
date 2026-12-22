@@ -1,7 +1,7 @@
 # e2e_session_files: a saved work keeps its integrations on their own files when the list changes (file-index.js), and nothing is dropped without a word when a file or the notebook
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
-# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
+# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -93,6 +93,26 @@ def missing(pg):
     got = pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), q = E.panels.find(p => p.title === 'second spectrum'), f = E.files[1];
       return [c.ints.map(i => [i.id, i.k, i.key]), q && [q.k, q.anns.length, q.link === c.id], f.label, f.color, f.vis]; }""")
     assert got == [[[900, 0, "c|0|tic"], [901, 1, "c|1|tic"]], [1, 1, True], "renamed", "#123456", True], got
+def two_tabs():
+    r = Run(port=8888, wd="/tmp/wd_session_files_8888"); chrom = "E.panels.find(p => p.type === 'chrom')"; shown = "document.querySelector('#nb-tabs')"
+    saved = lambda: [[p.get("note"), len(p.get("ints") or [])] for p in one.evaluate(SAVED)["ui"]["panels"] if p["type"] == "chrom"]
+    clean = "nbLast === JSON.stringify(NB)"
+    try:
+        with sync_playwright() as p:
+            r.b = p.chromium.launch(); ctx = r.b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
+            one = ctx.new_page(); one.goto(f"http://127.0.0.1:{r.port}/"); ready_page(one); show(one, FULL); wait_for_js(one, chrom + " != null"); one.evaluate("uiSave(true)"); wait_for_js(one, clean)
+            two = ctx.new_page(); two.goto(one.url); ready_page(two); wait_for_js(two, f"E.files.length === 2 && {chrom} != null", 60000)
+            one.evaluate(f"() => {{ {chrom}.w -= 40; uiSave(true); }}"); wait_for_js(one, clean); two.wait_for_timeout(700); assert not two.evaluate("!!" + shown) and not one.evaluate("!!" + shown), "another layout is no conflict"
+            one.evaluate(f"() => {{ {chrom}.ints.push({{ id: 901, k: 0, key: 'c|0|tic', a: 1, b: 2, ion: 'tic', file: E.files[0].label }}); uiSave(true); }}"); two.wait_for_selector("#nb-tabs")
+            two.evaluate(f"() => {{ {chrom}.note = 'second tab'; NB.drawIon = 'x'; uiSave(true); }}"); wait_for_js(two, clean)
+            assert saved() == [[None, 1]] and one.evaluate(SAVED)["drawIon"] == "x", ("the work of the first tab stays, the rest is saved", saved())
+            two.click("#nb-tabs-keep"); one.wait_for_selector("#nb-tabs"); assert saved() == [["second tab", 0]], saved()
+            one.click("#nb-tabs-load"); wait_for_js(one, "!document.querySelector('#nb-tabs') && window.qqReady && typeof E !== 'undefined' && E.panels.length > 0", 60000); assert one.evaluate(chrom + ".note") == "second tab"
+    finally: r.close()
+def no_panel(pg):
+    show(pg, FULL); wait_for_js(pg, "E.panels.length > 0"); pg.evaluate("() => { E.files[1].label = 'renamed'; E.files[1].color = '#123456'; E.files[1].colorSet = true; closeAllPanels(); uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); pg.reload(); ready_page(pg); wait_for_js(pg, "E.files.length === 2 && E.files[1].color === '#123456' && E.files[1].label === 'renamed'", 60000)
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -111,6 +131,8 @@ step("the list in another order, undone and done again: traces and integrations 
 step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
 step("channels numbered another way: each integration goes back to its transition, one with none is kept and named", lambda: session(8887, renumbered))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
+step("two tabs: the second does not erase the work of the first, the user chooses", two_tabs)
+step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]

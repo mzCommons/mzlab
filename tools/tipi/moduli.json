@@ -60,6 +60,7 @@
     "../../mzlab/web/nb-non-salvato.js",
     "../../mzlab/web/session-away.js",
     "../../mzlab/web/mrm-rebind.js",
+    "../../mzlab/web/nb-tabs.js",
     "../../mzlab/web/disegno-storage.js",
     "../../mzlab/web/disegno-avvio.js",
     "../../mzlab/web/disegno-cerca.js",
