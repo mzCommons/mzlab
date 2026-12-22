@@ -89,7 +89,8 @@ try:
         def concentration():
             # the amount of the standards of the sample table: in the card and in its Excel sheet, not in the engine's CSV
             conc = pg.evaluate("I18N.t('canali.manint.h.conc')")
-            need(conc not in pg.evaluate(HEADS), "no column while no standard has an amount")
+            pg.evaluate("(() => { E.files.forEach(f => { f.conc = null; }); document.dispatchEvent(new Event('filelist')); })()")
+            wait_for_js(pg, f"!{HEADS}.includes({json.dumps(conc)})", timeout=20000)      # no column while no standard has an amount
             csv = pg.evaluate("MANINT.state().csv")
             pg.evaluate("(() => { E.files.filter(x => x.file.startsWith('std')).forEach((f, i) => { f.conc = i + 1.5; f.cunit = 'mg/L'; }); document.dispatchEvent(new Event('filelist')); })()")
             wait_for_js(pg, f"{HEADS}.includes({json.dumps(conc)})", timeout=20000)
@@ -97,11 +98,11 @@ try:
             i, j = heads.index(conc), heads.index(pg.evaluate("I18N.t('canali.manint.h.sample')"))
             need({x[j]: x[i] for x in rows} == {"std1": "1.5 mg/L", "std2": "2.5 mg/L", "ok": "", "off": ""}, rows)
             need(pg.evaluate("MANINT.state().csv") == csv, "the CSV stays the one of the engine")
-            pg.evaluate("window._sheets = null; window._dlx = window.dlx; window.dlx = (n, s) => { window._sheets = s; }")
+            pg.evaluate("(() => { window._sheets = null; window._dlx = window.dlx; window.dlx = (n, s) => { window._sheets = s; }; })()")
             pg.click("#manint [data-xlsx]"); wait_for_js(pg, "!!window._sheets", timeout=20000)
             head = pg.evaluate("window._sheets[0].head"); k = head.index(conc)
             need(sorted({row[k] for row in pg.evaluate("window._sheets[0].rows")}) == ["", "1.5 mg/L", "2.5 mg/L"], head)
-            pg.evaluate("window.dlx = window._dlx")
+            pg.evaluate("(() => { window.dlx = window._dlx; })()")
         step("the concentration of the standards is a column of the card and of the Excel sheet", concentration)
         def role_change():
             # a standard turned into a sample leaves one standard: the verdicts still come, from the one left
