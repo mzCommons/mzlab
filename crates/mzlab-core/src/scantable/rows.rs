@@ -210,7 +210,7 @@ impl Rows {
 }
 
 impl Rows {
-    /// Links every MSn row to its parent (`_link_parents`) and closes the table.
+    /// Links every MSn row to its parent (`profile.py::link_parents`) and closes the table.
     /// `chromatograms`: the list of an mzML (`None` only for a vendor file, whose index carries none); `n_chromatograms` is its length for an mzML.
     pub(crate) fn finish(
         self,
@@ -242,9 +242,16 @@ impl Rows {
         // the last MS1 row of each polarity (-1, 0, 1)
         let mut last: [Option<usize>; 3] = [None; 3];
         let sign = |p: i8| (p.signum() + 1) as usize;
+        let aside = surveys::beside_the_survey(&rows);
+        let is_aside = |s: &Row| {
+            crate::functions::of_native(&s.native).is_some_and(|f| aside.contains(&(f, s.polarity)))
+        };
         let mut last_path: HashMap<PathKey, usize> = HashMap::new();
         for (i, s) in rows.iter().enumerate() {
             if s.level == 1 {
+                if !aside.is_empty() && is_aside(s) {
+                    continue;
+                }
                 last[sign(s.polarity)] = Some(i);
                 continue;
             }
@@ -482,6 +489,9 @@ impl Rows {
 
 #[path = "direct.rs"]
 mod direct;
+mod surveys;
+#[cfg(test)]
+mod tests_surveys;
 
 /// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
 /// scan range, so the scan key (and so the channel) tells the voltages apart. Only the table sees it; the mzML a scan is written to keeps its own header.
