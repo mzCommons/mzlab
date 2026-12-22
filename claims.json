@@ -1,6 +1,7 @@
 {
   "CONV-SAVE-STAGE": {
     "branch": "codex/conv-save-stage",
+    "checkout": "2a90c44e4166479192bd50229bd6f0a9",
     "created": 1797954993,
     "expires": 1797983793,
     "lease": 28800,
