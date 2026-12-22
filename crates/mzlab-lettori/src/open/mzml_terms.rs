@@ -1,151 +1,148 @@
 //! The PSI-MS terms of a spectrum that go from an mzML we read to the one we write as cvParams, with the name and the units of the vocabulary the writer declares
 //! (a file may carry an older name, which the check of a conversion refuses), and the header terms whose name changed. The accessions and names are tested against
-//! the table of the validator (`mzml_validate`).
+//! the table of the validator (`mzml_validate`). The tables are texts, one term per line (the digits of the accession, one character, the name): a table of
+//! `&str` costs 24 bytes more per term in the `.wasm` module, which is at its size limit.
 
 type Unit = (&'static str, &'static str);
 
-const MZ: Unit = ("MS:1000040", "m/z");
-const TH_PER_SECOND: Unit = ("MS:1000807", "Th/s");
-const VOLT_SECOND: Unit = ("MS:1002814", "volt-second per square centimeter");
-const SECOND: Unit = ("UO:0000010", "second");
-const MILLISECOND: Unit = ("UO:0000028", "millisecond");
 const MINUTE: Unit = ("UO:0000031", "minute");
-const VOLT: Unit = ("UO:0000218", "volt");
+const SECOND: Unit = ("UO:0000010", "second");
 
-/// The terms of `<scan>` and `<spectrum>`: accession, name, units the term takes (none: a number or a text with no unit).
-pub(super) const TERMS: &[(&str, &str, &[Unit])] = &[
-    ("MS:1000927", "ion injection time", &[MILLISECOND]),
-    ("MS:1000616", "preset scan configuration", &[]),
-    ("MS:1000800", "mass resolving power", &[]),
-    ("MS:1000011", "mass resolution", &[]),
-    ("MS:1000803", "analyzer scan offset", &[MZ]),
-    ("MS:1000826", "elution time", &[SECOND, MINUTE]),
-    ("MS:1001581", "FAIMS compensation voltage", &[VOLT]),
-    ("MS:1002476", "ion mobility drift time", &[MILLISECOND]),
-    ("MS:1002815", "inverse reduced ion mobility", &[VOLT_SECOND]),
-    ("MS:1003371", "SelexION compensation voltage", &[VOLT]),
-    ("MS:1000875", "declustering potential", &[VOLT]),
-    ("MS:1000502", "dwell time", &[SECOND, MINUTE]),
-    ("MS:1000880", "interchannel delay", &[SECOND]),
-    ("MS:1000876", "cone voltage", &[VOLT]),
-    ("MS:1000877", "tube lens voltage", &[VOLT]),
-    ("MS:1000015", "scan rate", &[TH_PER_SECOND]),
-    ("MS:1003057", "scan number", &[]),
-    ("MS:1000092", "decreasing m/z scan", &[]),
-    ("MS:1000093", "increasing m/z scan", &[]),
-    ("MS:1000497", "zoom scan", &[]),
-    ("MS:1000747", "completion time", &[]),
-    ("MS:1000796", "spectrum title", &[]),
-    ("MS:1000797", "peak list scans", &[]),
-    ("MS:1000798", "peak list raw scans", &[]),
-    ("MS:1000341", "precursor ion spectrum", &[]),
-    ("MS:1000326", "constant neutral loss spectrum", &[]),
-    ("MS:1000325", "constant neutral gain spectrum", &[]),
-    ("MS:1000322", "charge inversion mass spectrum", &[]),
-    ("MS:1000583", "SRM spectrum", &[]),
-    ("MS:1000581", "CRM spectrum", &[]),
-    ("MS:1000789", "enhanced multiply charged spectrum", &[]),
-    ("MS:1000790", "time-delayed fragmentation spectrum", &[]),
-];
-
-/// The dissociation methods.
-pub(super) const METHODS: &[(&str, &str)] = &[
-    ("MS:1000133", "collision-induced dissociation"),
-    ("MS:1000422", "beam-type collision-induced dissociation"),
-    ("MS:1000598", "electron transfer dissociation"),
-    ("MS:1000250", "electron capture dissociation"),
-    ("MS:1000599", "pulsed q dissociation"),
-    ("MS:1000262", "infrared multiphoton dissociation"),
-    ("MS:1003246", "ultraviolet photodissociation"),
-    ("MS:1000435", "photodissociation"),
-    ("MS:1000136", "surface-induced dissociation"),
-    (
-        "MS:1002631",
-        "electron-transfer/higher-energy collision dissociation",
-    ),
-    (
-        "MS:1002678",
-        "supplemental beam-type collision-induced dissociation",
-    ),
-    ("MS:1002679", "supplemental collision-induced dissociation"),
-    ("MS:1003294", "electron activated dissociation"),
-    ("MS:1001880", "in-source collision-induced dissociation"),
-    ("MS:1002472", "trap-type collision-induced dissociation"),
-    (
-        "MS:1002481",
-        "higher energy beam-type collision-induced dissociation",
-    ),
-    ("MS:1000242", "blackbody infrared radiative dissociation"),
-    ("MS:1000282", "sustained off-resonance irradiation"),
-    ("MS:1000433", "low-energy collision-induced dissociation"),
-    ("MS:1003247", "negative electron transfer dissociation"),
-    ("MS:1000134", "plasma desorption"),
-    ("MS:1000135", "post-source decay"),
-    ("MS:1002000", "LIFT"),
-    ("MS:1000044", "dissociation method"),
-    ("MS:1003181", "combined dissociation method"),
-];
+/// The terms of `<scan>` and `<spectrum>` and the dissociation methods. The character is the unit the term takes (`units`), `-` for a number or a text with
+/// no unit, `a` for a dissociation method, whose place is `<activation>`.
+pub(super) const TERMS: &str = "\
+1000927mion injection time
+1000616-preset scan configuration
+1000800-mass resolving power
+1000011-mass resolution
+1000803zanalyzer scan offset
+1000826telution time
+1001581vFAIMS compensation voltage
+1002476mion mobility drift time
+1002815kinverse reduced ion mobility
+1003371vSelexION compensation voltage
+1000875vdeclustering potential
+1000502tdwell time
+1000880sinterchannel delay
+1000876vcone voltage
+1000877vtube lens voltage
+1000015rscan rate
+1003057-scan number
+1000092-decreasing m/z scan
+1000093-increasing m/z scan
+1000497-zoom scan
+1000747-completion time
+1000796-spectrum title
+1000797-peak list scans
+1000798-peak list raw scans
+1000341-precursor ion spectrum
+1000326-constant neutral loss spectrum
+1000325-constant neutral gain spectrum
+1000322-charge inversion mass spectrum
+1000583-SRM spectrum
+1000581-CRM spectrum
+1000789-enhanced multiply charged spectrum
+1000790-time-delayed fragmentation spectrum
+1000133acollision-induced dissociation
+1000422abeam-type collision-induced dissociation
+1000598aelectron transfer dissociation
+1000250aelectron capture dissociation
+1000599apulsed q dissociation
+1000262ainfrared multiphoton dissociation
+1003246aultraviolet photodissociation
+1000435aphotodissociation
+1000136asurface-induced dissociation
+1002631aelectron-transfer/higher-energy collision dissociation
+1002678asupplemental beam-type collision-induced dissociation
+1002679asupplemental collision-induced dissociation
+1003294aelectron activated dissociation
+1001880ain-source collision-induced dissociation
+1002472atrap-type collision-induced dissociation
+1002481ahigher energy beam-type collision-induced dissociation
+1000242ablackbody infrared radiative dissociation
+1000282asustained off-resonance irradiation
+1000433alow-energy collision-induced dissociation
+1003247anegative electron transfer dissociation
+1000134aplasma desorption
+1000135apost-source decay
+1002000aLIFT
+1000044adissociation method
+1003181acombined dissociation method";
 
 /// Header terms (analyzers, instrument models, programs) that older files name in another way, with the name of today.
-const RENAMED: &[(&str, &str)] = &[
-    ("MS:1000079", "fourier transform ion cyclotron resonance"),
-    ("MS:1000189", "Q-Tof Ultima"),
-    ("MS:1000192", "Quattro Ultima"),
-    ("MS:1000469", "6120A Quadrupole LC/MS"),
-    ("MS:1000677", "6520A Quadrupole Time-of-Flight LC/MS"),
-    ("MS:1000856", "LTQ Velos/ETD"),
-    ("MS:1001796", "UNIFY"),
-    ("MS:1001910", "Orbitrap Elite"),
-    ("MS:1002274", "SQ Detector 2"),
-    ("MS:1002342", "mzmine"),
-    ("MS:1002729", "Xevo G2-XS Tof"),
-    ("MS:1003096", "Orbitrap Velos Pro"),
-    ("MS:1003122", "rapifleX"),
-    ("MS:1000076", "negative polarity acquisition"),
-    ("MS:1000077", "positive polarity acquisition"),
-    ("MS:1002833", "alternating polarity acquisition"),
-    ("MS:1000526", "Waters raw format"),
-    ("MS:1000562", "ABI WIFF format"),
-    ("MS:1000563", "Thermo RAW format"),
-    ("MS:1000564", "PSI mzData format"),
-    ("MS:1000566", "ISB mzXML format"),
-    ("MS:1000567", "Bruker/Agilent YEP format"),
-    ("MS:1000584", "mzML format"),
-    ("MS:1000615", "ProteoWizard software"),
-    ("MS:1000815", "Bruker BAF format"),
-    ("MS:1000825", "Bruker FID format"),
-];
+const RENAMED: &str = "\
+1000079-fourier transform ion cyclotron resonance
+1000189-Q-Tof Ultima
+1000192-Quattro Ultima
+1000469-6120A Quadrupole LC/MS
+1000677-6520A Quadrupole Time-of-Flight LC/MS
+1000856-LTQ Velos/ETD
+1001796-UNIFY
+1001910-Orbitrap Elite
+1002274-SQ Detector 2
+1002342-mzmine
+1002729-Xevo G2-XS Tof
+1003096-Orbitrap Velos Pro
+1003122-rapifleX
+1000076-negative polarity acquisition
+1000077-positive polarity acquisition
+1002833-alternating polarity acquisition
+1000526-Waters raw format
+1000562-ABI WIFF format
+1000563-Thermo RAW format
+1000564-PSI mzData format
+1000566-ISB mzXML format
+1000567-Bruker/Agilent YEP format
+1000584-mzML format
+1000615-ProteoWizard software
+1000815-Bruker BAF format
+1000825-Bruker FID format";
 
 /// A term as the vocabulary has it.
 pub(super) struct Known {
     pub(super) name: &'static str,
-    pub(super) units: &'static [Unit],
+    kind: u8,
+}
+
+impl Known {
     /// A dissociation method: it belongs in `<activation>`.
-    pub(super) activation: bool,
+    pub(super) fn activation(&self) -> bool {
+        self.kind == b'a'
+    }
+
+    /// The unit `acc` with its name, when the term takes it.
+    pub(super) fn unit(&self, acc: &str) -> Option<Unit> {
+        let one: Unit = match self.kind {
+            b't' if acc == MINUTE.0 => MINUTE,
+            b't' | b's' => SECOND,
+            b'm' => ("UO:0000028", "millisecond"),
+            b'v' => ("UO:0000218", "volt"),
+            b'z' => ("MS:1000040", "m/z"),
+            b'r' => ("MS:1000807", "Th/s"),
+            b'k' => ("MS:1002814", "volt-second per square centimeter"),
+            _ => return None,
+        };
+        Some(one).filter(|u| u.0 == acc)
+    }
+}
+
+fn find(table: &'static str, acc: &str) -> Option<Known> {
+    let digits = acc.strip_prefix("MS:").filter(|d| d.len() == 7)?;
+    let line = table.lines().find(|l| l.starts_with(digits))?;
+    Some(Known {
+        name: line.get(8..)?,
+        kind: *line.as_bytes().get(7)?,
+    })
 }
 
 /// The term `acc` of a spectrum, when it is one the writer passes on.
 pub(super) fn known(acc: &str) -> Option<Known> {
-    let term = |name, units, activation| Known {
-        name,
-        units,
-        activation,
-    };
-    TERMS
-        .iter()
-        .find(|t| t.0 == acc)
-        .map(|t| term(t.1, t.2, false))
-        .or_else(|| {
-            METHODS
-                .iter()
-                .find(|t| t.0 == acc)
-                .map(|t| term(t.1, &[], true))
-        })
+    find(TERMS, acc)
 }
 
 /// The name of today of a header term, or `name` when it did not change.
 pub(super) fn current_name<'a>(acc: &str, name: &'a str) -> &'a str {
-    RENAMED.iter().find(|t| t.0 == acc).map_or(name, |t| t.1)
+    find(RENAMED, acc).map_or(name, |t| t.name)
 }
 
 #[cfg(test)]
@@ -155,10 +152,11 @@ mod tests {
 
     #[test]
     fn a_renamed_term_has_the_name_the_check_wants() {
-        for (acc, _) in RENAMED {
+        for line in RENAMED.lines() {
+            let acc = format!("MS:{}", &line[..7]);
             let one = format!(
                 "<mzML xmlns=\"http://psi.hupo.org/ms/mzml\"><cvList count=\"1\"><cv id=\"MS\" URI=\"u\"/></cvList><cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"{}\"/></mzML>",
-                current_name(acc, "old")
+                current_name(&acc, "old")
             );
             let r = mzlab_core::mzml_validate::validate(one.as_bytes()).unwrap();
             let bad = r.problems.iter().find(|p| p.path.contains("cvParam"));

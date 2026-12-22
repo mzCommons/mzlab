@@ -132,23 +132,33 @@ fn every_term_passes_the_check_of_a_conversion_and_reads_back() {
     w.spectrum(&spectrum("scan=1", 1)).unwrap();
     w.spectrum_with(&spectrum("scan=2", 2), &e).unwrap();
     let mut all = SpectrumExtra::default();
-    for (acc, _, units) in mzml_terms::TERMS {
-        let unit = units.first().map_or("", |u| u.0);
-        let g = tag_di(&cv(acc, "x", "1", unit)).remove(0);
-        // the types of a spectrum exclude each other
-        let own = ["MS:10003", "MS:10005", "MS:100078"]
-            .iter()
-            .any(|t| acc.starts_with(t));
-        if !own || *acc == "MS:1000502" {
-            all.scan_params.push(Walk::term(&g).unwrap().0);
-        }
-    }
     let mut methods = Precursore {
         selected_mz: Some(300.5),
         ..Precursore::default()
     };
-    for (acc, name) in mzml_terms::METHODS {
-        methods.activation.push((acc.to_string(), name.to_string()));
+    for line in mzml_terms::TERMS.lines() {
+        let acc = format!("MS:{}", &line[..7]);
+        let unit = match line.as_bytes()[7] {
+            b's' | b't' => "UO:0000010",
+            b'm' => "UO:0000028",
+            b'v' => "UO:0000218",
+            b'z' => "MS:1000040",
+            b'r' => "MS:1000807",
+            b'k' => "MS:1002814",
+            b'a' => {
+                methods.activation.push((acc, line[8..].to_string()));
+                continue;
+            }
+            _ => "",
+        };
+        let g = tag_di(&cv(&acc, "x", "1", unit)).remove(0);
+        // the types of a spectrum exclude each other
+        let own = ["MS:10003", "MS:10005", "MS:100078"]
+            .iter()
+            .any(|t| acc.starts_with(t));
+        if !own || acc == "MS:1000502" {
+            all.scan_params.push(Walk::term(&g).unwrap().0);
+        }
     }
     all.precursors.push(methods);
     w.spectrum_with(&spectrum("scan=3", 2), &all).unwrap();

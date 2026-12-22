@@ -34,67 +34,8 @@ pub(super) fn param_list(spectrum: &[u8]) -> Vec<Parameter> {
         .collect()
 }
 
-/// The combination term of a spectrum (571 sum, 573 median, 575 mean of spectra) and, when it has several scans, the start time (minutes) of the
-/// last one. `None` for the time unless every scan has a usable time: the end is the last scan's own, never an earlier one's. Not capped like `param_list`.
-fn combined(spectrum: &[u8]) -> (Option<u16>, Option<f64>) {
-    let t = String::from_utf8_lossy(spectrum);
-    let fine = t.find("<binaryDataArrayList").unwrap_or(t.len());
-    let mut combination = None;
-    let mut scans: Vec<Option<f64>> = Vec::new();
-    for g in tag_di(&t[..fine]).into_iter().filter(|g| !g.closing) {
-        match (g.name.as_str(), g.get("accession")) {
-            ("scan", _) => scans.push(None),
-            ("cvParam", a @ ("MS:1000571" | "MS:1000573" | "MS:1000575")) => {
-                combination = a.strip_prefix("MS:1000").and_then(|n| n.parse().ok());
-            }
-            ("cvParam", "MS:1000016") => {
-                let per_unit = match (g.get("unitAccession"), g.get("unitName")) {
-                    ("UO:0000010", _) | (_, "second") => 1.0 / 60.0,
-                    ("UO:0000028", _) | (_, "millisecond") => 1.0 / 60_000.0,
-                    ("UO:0000032", _) | (_, "hour") => 60.0,
-                    _ => 1.0,
-                };
-                let v = g
-                    .get("value")
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|v| v.is_finite());
-                if let Some(last) = scans.last_mut() {
-                    last.get_or_insert_with(|| v.map_or(f64::NAN, |v| v * per_unit));
-                }
-            }
-            _ => {}
-        }
-    }
-    let end = scans
-        .last()
-        .copied()
-        .flatten()
-        .filter(|v| !v.is_nan() && combination.is_some() && scans.len() > 1);
-    (combination, end)
-}
-
-/// The cvParams that `mzmlwrite` writes itself, from the fields of the `Spectrum` or of the extra. The combination and the scan times are read by `combined`.
-const WRITTEN: [&str; 14] = [
-    "MS:1000511",
-    "MS:1000579",
-    "MS:1000580",
-    "MS:1000130",
-    "MS:1000129",
-    "MS:1000128",
-    "MS:1000127",
-    "MS:1000512",
-    "MS:1000016",
-    "MS:1000795",
-    "MS:1000571",
-    "MS:1000573",
-    "MS:1000575",
-    "MS:1000294",
-];
-
 /// The energies of an activation, the one wanted most first.
-const ENERGIES: [&str; 3] = ["MS:1000045", "MS:1000138", "MS:1000509"];
+const ENERGIES: [u32; 3] = [1000045, 1000138, 1000509];
 
 /// The element of the spectrum a parameter sits in.
 #[derive(Clone, Copy, PartialEq)]
@@ -121,6 +62,15 @@ struct Walk {
     product_offsets: [Option<f64>; 2],
     base: [Option<f64>; 2],
     range: [Option<f64>; 2],
+    /// The start time (minutes) of the last `<scan>`; NaN when it is no number.
+    time: Option<f64>,
+}
+
+/// The digits of a PSI-MS accession; 0 for any other one. A match on numbers is much smaller than one on texts.
+fn number(acc: &str) -> u32 {
+    acc.strip_prefix("MS:")
+        .and_then(|d| d.parse().ok())
+        .unwrap_or(0)
 }
 
 fn finite(v: &str) -> Option<f64> {
@@ -142,10 +92,10 @@ impl Walk {
     fn term(g: &Tag) -> Option<(CvPar, Known)> {
         let k = known(g.get("accession"))?;
         let p = CvPar::new(g.get("accession"), k.name, g.get("value"));
-        match (g.get("unitAccession"), k.units) {
-            ("", _) => Some((p, k)),
-            (u, units) => {
-                let (a, n) = units.iter().find(|(a, _)| *a == u)?;
+        match g.get("unitAccession") {
+            "" => Some((p, k)),
+            u => {
+                let (a, n) = k.unit(u)?;
                 Some((p.with_unit(a, n), k))
             }
         }
@@ -154,7 +104,7 @@ impl Walk {
     /// The term in `<spectrum>` or `<scan>`, else a free parameter.
     fn keep(&mut self, g: &Tag, scan: bool) {
         match Self::term(g) {
-            Some((p, k)) if !k.activation => {
+            Some((p, k)) if !k.activation() => {
                 let to = if scan {
                     &mut self.e.scan_params
                 } else {
@@ -171,33 +121,44 @@ impl Walk {
         }
     }
 
-    fn spectrum(&mut self, g: &Tag, acc: &str) {
+    fn spectrum(&mut self, g: &Tag, acc: u32) {
         match acc {
-            "MS:1000582" => self.e.sim = true,
-            "MS:1000528" | "MS:1000527" => self.e.observed = true,
-            "MS:1000504" => self.base[0] = finite(g.get("value")),
-            "MS:1000505" => self.base[1] = finite(g.get("value")),
-            "MS:1000285" => self.e.tic = finite(g.get("value")).filter(|v| *v > 0.0),
+            1000582 => self.e.sim = true,
+            1000528 | 1000527 => self.e.observed = true,
+            1000504 => self.base[0] = finite(g.get("value")),
+            1000505 => self.base[1] = finite(g.get("value")),
+            1000285 => self.e.tic = finite(g.get("value")).filter(|v| *v > 0.0),
             _ => self.keep(g, false),
         }
     }
 
-    fn scan(&mut self, g: &Tag, acc: &str) {
+    fn scan(&mut self, g: &Tag, acc: u32) {
         let v = finite(g.get("value"));
         // several windows: the range they cover
         let widen = |to: &mut Option<f64>, f: fn(f64, f64) -> f64| {
             *to = v.map(|v| to.map_or(v, |t| f(t, v))).or(*to);
         };
         match acc {
-            "MS:1000501" => widen(&mut self.range[0], f64::min),
-            "MS:1000500" => widen(&mut self.range[1], f64::max),
+            // the first start time of the scan, in minutes; the one of the first scan is a field of `Spectrum`
+            1000016 => {
+                let per_unit = match (g.get("unitAccession"), g.get("unitName")) {
+                    ("UO:0000010", _) | (_, "second") => 1.0 / 60.0,
+                    ("UO:0000028", _) | (_, "millisecond") => 1.0 / 60_000.0,
+                    ("UO:0000032", _) | (_, "hour") => 60.0,
+                    _ => 1.0,
+                };
+                self.time
+                    .get_or_insert_with(|| v.map_or(f64::NAN, |v| v * per_unit));
+            }
+            1000501 => widen(&mut self.range[0], f64::min),
+            1000500 => widen(&mut self.range[1], f64::max),
             _ if self.scans > 1 => self.free(g),
             _ => self.keep(g, true),
         }
     }
 
     /// A parameter of the last precursor.
-    fn precursor(&mut self, g: &Tag, acc: &str, place: Place) {
+    fn precursor(&mut self, g: &Tag, acc: u32, place: Place) {
         let mut v = finite(g.get("value"));
         // the offsets are distances: some writers give the lower one a minus
         if place == Place::Window {
@@ -208,17 +169,17 @@ impl Walk {
             return self.free(g);
         };
         let slot = match (place, acc) {
-            (Place::Window, "MS:1000827") => &mut p.iso_target,
-            (Place::Window, "MS:1000828") => &mut p.iso_lower,
-            (Place::Window, "MS:1000829") => &mut p.iso_upper,
+            (Place::Window, 1000827) => &mut p.iso_target,
+            (Place::Window, 1000828) => &mut p.iso_lower,
+            (Place::Window, 1000829) => &mut p.iso_upper,
             // `m/z` is the term of the ion in the oldest files
-            (Place::Ion, "MS:1000744" | "MS:1000040") if first_ion => &mut p.selected_mz,
-            (Place::Ion, "MS:1000042")
+            (Place::Ion, 1000744 | 1000040) if first_ion => &mut p.selected_mz,
+            (Place::Ion, 1000042)
                 if first_ion && matches!(g.get("unitAccession"), "" | "MS:1000131") =>
             {
                 &mut p.intensity
             }
-            (Place::Ion, "MS:1000041") if first_ion && p.charge.is_none() => {
+            (Place::Ion, 1000041) if first_ion && p.charge.is_none() => {
                 match v {
                     Some(z) if z != 0.0 => p.charge = Some(z as i32),
                     _ => self.free(g),
@@ -226,17 +187,17 @@ impl Walk {
                 return;
             }
             (Place::Activation, _) if ENERGIES.contains(&acc) && v.is_some() => {
-                let new = v.map(|v| (acc.to_string(), v));
-                let rank = |e: &str| ENERGIES.iter().position(|x| *x == e);
+                let new = v.map(|v| (g.get("accession").to_string(), v));
+                let rank = |e: u32| ENERGIES.iter().position(|x| *x == e);
                 // the writer holds one energy: the other one is a free parameter
                 let left = match &p.energy {
-                    Some((old, _)) if rank(old) <= rank(acc) => new,
+                    Some((old, _)) if rank(number(old)) <= rank(acc) => new,
                     _ => std::mem::replace(&mut p.energy, new),
                 };
                 if let Some((acc, v)) = left {
-                    let name = match acc.as_str() {
-                        "MS:1000045" => "collision energy",
-                        "MS:1000138" => "normalized collision energy",
+                    let name = match number(&acc) {
+                        1000045 => "collision energy",
+                        1000138 => "normalized collision energy",
                         _ => "activation energy",
                     };
                     self.e.params.push((format!("{acc} {name}"), v.to_string()));
@@ -244,8 +205,10 @@ impl Walk {
                 return;
             }
             (Place::Activation, _) => {
-                match known(acc).filter(|k| k.activation) {
-                    Some(k) => p.activation.push((acc.to_string(), k.name.to_string())),
+                match known(g.get("accession")).filter(Known::activation) {
+                    Some(k) => p
+                        .activation
+                        .push((g.get("accession").to_string(), k.name.to_string())),
                     None => self.free(g),
                 }
                 return;
@@ -258,13 +221,13 @@ impl Walk {
         }
     }
 
-    fn product(&mut self, g: &Tag, acc: &str) {
+    fn product(&mut self, g: &Tag, acc: u32) {
         let v = finite(g.get("value"));
         match acc {
             _ if self.products > 1 => self.free(g),
-            "MS:1000827" => self.e.product = self.e.product.or(v),
-            "MS:1000828" => self.product_offsets[0] = v,
-            "MS:1000829" => self.product_offsets[1] = v,
+            1000827 => self.e.product = self.e.product.or(v),
+            1000828 => self.product_offsets[0] = v,
+            1000829 => self.product_offsets[1] = v,
             _ => self.free(g),
         }
     }
@@ -288,6 +251,9 @@ impl Walk {
 
     /// The fields that need the whole header.
     fn end(mut self) -> SpectrumExtra {
+        // summed or averaged scans: the end is the start of the last one, when it has a usable time
+        let several = self.scans > 1 && self.e.combination.is_some();
+        self.e.rt_end = self.time.filter(|v| several && !v.is_nan());
         self.e.window = self.range[0].zip(self.range[1]);
         self.e.base_peak = self.base[0].zip(self.base[1]).filter(|b| b.1 > 0.0);
         match self.product_offsets {
@@ -322,12 +288,20 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
     let mut stack: Vec<Place> = vec![Place::Spectrum];
     for g in tag_di(&t[..end]) {
         let place = stack.last().copied().unwrap_or(Place::Spectrum);
-        let acc = g.get("accession");
         match g.name.as_str() {
             "cvParam" | "userParam" if g.closing => continue,
-            "cvParam" if WRITTEN.contains(&acc) => continue,
             "cvParam" => {
+                let acc = number(g.get("accession"));
                 match place {
+                    _ if matches!(acc, 1000571 | 1000573 | 1000575) => {
+                        w.e.combination = Some((acc % 1000) as u16);
+                    }
+                    // written by `mzmlwrite` itself, from the fields of the `Spectrum`
+                    _ if matches!(
+                        acc,
+                        1000511 | 1000579 | 1000580 | 1000294 | 1000127
+                            ..=1000130 | 1000512 | 1000795
+                    ) => {}
                     Place::Spectrum => w.spectrum(&g, acc),
                     Place::Scan => w.scan(&g, acc),
                     Place::Product => w.product(&g, acc),
@@ -350,6 +324,7 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
         let inside = match g.name.as_str() {
             "scan" => {
                 w.scans += 1;
+                w.time = None;
                 Place::Scan
             }
             "precursor" => {
@@ -377,26 +352,39 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
             stack.push(inside);
         }
     }
-    let mut e = w.end();
-    (e.combination, e.rt_end) = combined(spectrum);
-    e
+    w.end()
 }
 
-/// The positions of the scans sorted by id, to look a parent scan up.
+/// The positions of the scans sorted by id, to look a parent scan up. A Shell sort: the one of the library is 4 kB more in the `.wasm` module.
 pub(super) fn by_id(index: &[ScanEntry]) -> Vec<u32> {
     let mut v: Vec<u32> = (0..index.len() as u32).collect();
-    v.sort_by(|a, b| index[*a as usize].id.cmp(&index[*b as usize].id));
+    let id = |k: u32| index[k as usize].id.as_str();
+    let mut gap = v.len();
+    while gap > 1 {
+        gap = (gap * 5 / 11).max(1);
+        for i in gap..v.len() {
+            let (one, mut j) = (v[i], i);
+            while j >= gap && id(v[j - gap]) > id(one) {
+                v[j] = v[j - gap];
+                j -= gap;
+            }
+            v[j] = one;
+        }
+    }
     v
+}
+
+/// Yes when the file has the scan `id` (`by_id`: the function above).
+pub(super) fn has_scan(index: &[ScanEntry], by_id: &[u32], id: &str) -> bool {
+    by_id
+        .binary_search_by(|k| index[*k as usize].id.as_str().cmp(id))
+        .is_ok()
 }
 
 /// Drops a parent scan the file does not have (a filter took it out).
 pub(super) fn known_parents(list: &mut [Precursore], index: &[ScanEntry], by_id: &[u32]) {
     for p in list {
-        p.spectrum_ref = p.spectrum_ref.take().filter(|r| {
-            by_id
-                .binary_search_by(|k| index[*k as usize].id.as_str().cmp(r))
-                .is_ok()
-        });
+        p.spectrum_ref = p.spectrum_ref.take().filter(|r| has_scan(index, by_id, r));
     }
 }
 
