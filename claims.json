@@ -450,21 +450,6 @@
     ],
     "seen": 1797954445
   },
-  "SHIMADZU-LC-PROFILE": {
-    "branch": "claude/shimadzu-profile-count",
-    "checkout": "fae9e09df88b4516852ba51b5d49a122",
-    "created": 1797944508,
-    "expires": 1797966108,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/rec.rs",
-      "crates/mzlab-lettori/src/shimadzu/rec_tests.rs",
-      "crates/mzlab-lettori/tests/common/shimadzu.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1797944508
-  },
   "SODIUM-FREE-FRAGMENTS": {
     "branch": "claude/sodium-free-6892",
     "checkout": "0105e92a2c374127b94978e6527f7950",
