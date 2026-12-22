@@ -314,6 +314,7 @@
   },
   "THERMO-MZML-REST": {
     "branch": "claude/project-thread-h032i7",
+    "checkout": "5da4c258696e4348a6690078a3918014",
     "created": 1797934681,
     "expires": 1797963481,
     "lease": 28800,
