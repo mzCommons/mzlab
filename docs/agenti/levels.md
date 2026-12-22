@@ -64,6 +64,7 @@ Tabui emits `level` null even where the table says yes: the chemist chooses the 
 ## Flow: match, level and reason kept apart (`annot.level@1`, #6266)
 - A row with no library name carries `state` (`flow_level/state.rs`): `no_spectrum` (an MGF is wired and the id is not in it), `search_failed` or `no_library` (the `candidates/1` files say `status`: one `failed`, or all `no_library`; without any file also `no_library`), `unrated` (candidates exist, but none has the entropy score the profile reads or, for an analogue, reaches the threshold), else `no_candidate`. The state never changes a level; a named row has none. The match writers do not set `status` yet.
 - Parameter `resolution=unit` (nominal masses): profile `lr`; a match that would reach its cap gives level `0`, `why` `clue`, `state` `clue` and the hit named in the row. No HR threshold, no level. Default `hr`: output unchanged apart from `state`.
+- Rivals (`flow_level/rivals.rs`, #6266): a row with other compounds on the same query carries `rivals` (at most 3, best score first): name, entry, score, the source gates they fail (`failed`) and `why` (`gates`, or `lower_score` when they pass and only score below the best hit). Written for the table and the review; no rival is promoted and no level changes. Rows with one compound have no member.
 - Tests: `crates/mzlab-feat/tests/flow_level_states.rs` (isomers, decoy-like and mixed spectrum never 1, 2a or 2b; the states; the clue).
 
 ## Measurements of the MS2 gates (`crates/mzlab-cli/src/flow_level_ms2_tests.rs`)

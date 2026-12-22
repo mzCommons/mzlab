@@ -1,7 +1,7 @@
 //! The text of `annot.level@1` (`annot/1`): the inputs it reads, one row per query and how a row is written. Takes bytes and returns the text; `flow run` and the browser call it.
 
 use super::{
-    assess_with, extra, formula_counts, from_hits, scans_of,
+    assess_with, extra, formula_counts, from_hits, rivals, scans_of,
     state::{self, Searched, State},
     Assessment, Evidence, GateResult, Params,
 };
@@ -99,14 +99,29 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             (a.best.is_none() && matches!(a.why, "empty" | "none"))
                 .then(|| searched.of_unnamed(id, e))
         });
-        write_row(&mut out, k, id, &a, st);
+        let profile_name = if p.unit { "lr" } else { "mzlab" };
+        write_row(
+            &mut out,
+            k,
+            id,
+            &a,
+            st,
+            &rivals::rivals_of(e, profile_name, &over)?,
+        );
     }
     out.raw("]}");
     Ok(out.0)
 }
 
 /// The row of one query: the level, why, the evidence named and the gates.
-fn write_row(out: &mut Out, k: usize, id: &str, a: &Assessment, st: Option<State>) {
+fn write_row(
+    out: &mut Out,
+    k: usize,
+    id: &str,
+    a: &Assessment,
+    st: Option<State>,
+    rv: &[rivals::Rival],
+) {
     out.raw(if k > 0 { "," } else { "" })
         .raw("{\"id\":")
         .str(id)
@@ -161,6 +176,7 @@ fn write_row(out: &mut Out, k: usize, id: &str, a: &Assessment, st: Option<State
         write_gates(out, &a.std_gates);
         out.raw("]}");
     }
+    rivals::write(out, rv);
     out.raw(",\"gates\":[");
     write_gates(out, &a.gates);
     out.raw("]}");
