@@ -109,7 +109,10 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let manual =
         (start.is_some() && end.is_some()) || (file.is_some() && channel.is_some() && id.is_none());
     for r in it {
-        let cell = |i: Option<usize>| i.and_then(|i| r.get(i)).map_or("", |(c, _)| c.as_ref());
+        let cell = |i: Option<usize>| {
+            i.and_then(|i| r.get(i))
+                .map_or("", |(c, _)| crate::csv_safe::strip_guard(c.as_ref()))
+        };
         if manual_total(cell(sample), cell(file), [cell(start), cell(end)], manual) {
             continue;
         }
