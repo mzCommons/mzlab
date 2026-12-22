@@ -291,7 +291,11 @@ fn decimals(v: &Value, key: &str) -> usize {
 fn a_high_resolution_profile_level_has_the_decimals_of_its_centroid_twin() {
     let at = 151.034567;
     let level = |filter: &str, step: f64, profile: bool| {
-        let pts = if profile { hump(at, 900.0, step) } else { vec![(at, 900.0)] };
+        let pts = if profile {
+            hump(at, 900.0, step)
+        } else {
+            vec![(at, 900.0)]
+        };
         files(&[0, 1, 2].map(|i| scan(i, 1, filter, profile, pts.clone())))
     };
     for (filter, step, nd) in [(HIGH, 0.0013, 5), (LOW, 0.06, 3)] {
@@ -302,7 +306,11 @@ fn a_high_resolution_profile_level_has_the_decimals_of_its_centroid_twin() {
             let picked = ask(&mut f, "/api/spectra", &format!("i0=1&i1=1&level=1{hr}"));
             for v in [&whole, &one, &picked["scans"][0]] {
                 assert_eq!(v["mode"], "profile", "{filter}{hr}");
-                assert_eq!((decimals(v, "mz"), decimals(v, "pmz")), (nd, nd), "{filter}{hr}: {v}");
+                assert_eq!(
+                    (decimals(v, "mz"), decimals(v, "pmz")),
+                    (nd, nd),
+                    "{filter}{hr}: {v}"
+                );
             }
         }
         // the peak is where the ion is, to the decimals written, and the centroid twin has as many
@@ -310,8 +318,15 @@ fn a_high_resolution_profile_level_has_the_decimals_of_its_centroid_twin() {
             let v = ask(&mut f, "/api/spectra", "i0=1&i1=1&level=1");
             let peak = nums(&v["scans"][0]["mz"])[0];
             assert!((peak - at).abs() < 2e-5, "{peak}");
-            let c = ask(&mut level(filter, step, false), "/api/spectrum", "rt0=1&rt1=1&level=1");
-            assert_eq!((c["mode"].as_str(), decimals(&c, "mz")), (Some("centroid"), nd));
+            let c = ask(
+                &mut level(filter, step, false),
+                "/api/spectrum",
+                "rt0=1&rt1=1&level=1",
+            );
+            assert_eq!(
+                (c["mode"].as_str(), decimals(&c, "mz")),
+                (Some("centroid"), nd)
+            );
         }
     }
 }
