@@ -69,8 +69,8 @@ SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intesta
 # (13 with an MRM panel, 3 full scan) and every menu of each; 179 s on a fast machine (129 + 50), over the 150 s of `e2e-cambiati` on a CI runner.
 # The three Flow «This browser» tests build a site, run the native `flow run` and the page for every case: e2e_flow_neg_lr alone is 9 min per case (6 cases),
 # e2e_flow_web_group 20 min and e2e_flow_web_modelli 13 min when three run together (measured with the .wasm already built).
-# e2e_chem_tempo builds the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
-CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800}
+# e2e_chem_tempo and e2e_disegno_fukui build the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
+CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_disegno_fukui": 600, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800}
 def cap_of(name: str, timeout: int) -> int:
     return max(timeout, CAP_PROPRIO.get(name, 0))
 NOT_TESTS = {"lib", "synth"}          # helpers and measurements, not tests
