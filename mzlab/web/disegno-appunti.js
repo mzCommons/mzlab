@@ -12,21 +12,23 @@ let docEsc = null;
 
 /** state shared by the pieces below: the internal clipboard, a counter of copies, the paste-feed flag, the click-swallow deadline
  * @typedef {{ clip: Record<string, string> | null, stamp: number, lastWrite: number, feeding: boolean, holdClick: number }} AppState */
-/** Firefox refuses the custom types Ketcher copies ("web chemical/...": the constructor throws), so nothing was copied and a cut lost the structure: there the item is
- * made of the types the browser takes (the molfile as text/plain) and `keep` gets all of them for the internal clipboard
- * @param {any} w  @param {(t: Record<string, string>) => void} keep
+/** Ketcher hands every type of a copy ("web chemical/...") to the constructor of the clipboard item, and may then write the molfile alone: it does so in every browser with a
+ * `presentationStyle`. So the types are read here and `keep` gets all of them for the internal clipboard. An older Firefox refuses the custom types (the constructor throws, so
+ * nothing was copied and a cut lost the structure): there the item is made of the types the browser takes. Firefox 153 takes them here and refuses them in `write`.
+ * @param {any} w  @param {(t: Record<string, string>) => void} keep  @param {() => boolean} [pasting]  the item made for our own paste is not a copy
  * @returns {WeakSet<object>} the items whose types are all kept: the plain text read from one of them must not take their place */
-export function plainItems(w, keep) {
+export function plainItems(w, keep, pasting = () => false) {
   const whole = new WeakSet();
   const Item = w.ClipboardItem, custom = (/** @type {string} */ ty) => ty.startsWith("web ");
   if (!Item) return whole;
-  try { new Item({ "web chemical/x-mdl-molfile": new w.Blob([""]) }); return whole; } catch (_) { /* refused: wrapped below */ }
+  let refused = false;
+  try { new Item({ "web chemical/x-mdl-molfile": new w.Blob([""]) }); } catch (_) { refused = true; }
   // a Proxy, not a subclass: the items the browser reads from the clipboard must stay `instanceof ClipboardItem` for Ketcher's paste
   w.ClipboardItem = new Proxy(Item, { construct(T, [data, ...a]) {
     const e = Object.entries(data), few = e.filter(([ty]) => !custom(ty));
     if (!few.length || few.length === e.length) return new T(data, ...a);
-    const item = new T(Object.fromEntries(few), ...a);
-    Promise.all(e.map(async ([ty, v]) => [ty, await new w.Response(await v).text()])).then(t => { whole.add(item); keep(Object.fromEntries(t)); }, () => {});
+    const item = new T(refused ? Object.fromEntries(few) : data, ...a);
+    if (!pasting()) Promise.all(e.map(async ([ty, v]) => [ty, await new w.Response(await v).text()])).then(t => { whole.add(item); keep(Object.fromEntries(t)); }, () => {});
     return item;
   } });
   return whole;
@@ -37,7 +39,7 @@ export function plainItems(w, keep) {
 export function capture(w, S) {
   const remember = (/** @type {Record<string, string>} */ t) => { if (t && Object.keys(t).length) { S.clip = t; S.stamp++; } };
   const cb = w.navigator && w.navigator.clipboard;
-  const whole = plainItems(w, t => { S.lastWrite = Date.now(); remember(t); });
+  const whole = plainItems(w, t => { S.lastWrite = Date.now(); remember(t); }, () => S.feeding);
   if (cb) {
     const ow = cb.write && cb.write.bind(cb), ot = cb.writeText && cb.writeText.bind(cb);
     if (ow) cb.write = async (/** @type {any[]} */ items) => {
