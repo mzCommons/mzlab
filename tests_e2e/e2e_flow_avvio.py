@@ -61,7 +61,7 @@ try:
         step("the skeleton (bar, tabs, canvas) is there while NOTHING of CORE, the lists or the .wasm has arrived", skeleton)
         def nothing_heavy():
             wait_for_js(pg, "!!document.querySelector('#flx-sk')")      # a round trip to the page: the route handler has seen the requests by now
-            done = pg.evaluate("[...performance.getEntriesByType('resource')].map(e => e.name).filter(n => /mzfinder\\/(lazy\\/flow-|steps-)/.test(n))")
+            done = pg.evaluate("[...performance.getEntriesByType('resource')].map(e => e.name).filter(n => /mzfinder\\/(lazy\\/flow-(?!button)|steps-)/.test(n))")      # flow-button*.js belong to the guided button of the header, not to the canvas
             assert not done, done
             assert pg.evaluate("typeof FLOW") == "undefined", "no Flow module has run yet"
             assert [k for k, _ in seen if k == "core"], "CORE was asked for (it is held)"
