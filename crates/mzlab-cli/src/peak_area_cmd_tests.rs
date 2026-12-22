@@ -328,3 +328,19 @@ fn clamped_area_overflow_emits_no_partial_json() {
     assert!(result.stderr.contains("measurement unavailable"));
     assert!(result.stdout.is_empty());
 }
+
+/// Rows out of time order are sorted before the area is taken: the search of a boundary needs times in order.
+#[test]
+fn rows_out_of_time_order_give_the_area_of_the_sorted_trace() {
+    let area = |name: &str, body: &str| {
+        let f = std::env::temp_dir().join(format!("{}-{name}", std::process::id()));
+        std::fs::write(&f, body).unwrap();
+        let o = run(args(&[f.to_str().unwrap(), "--from", "0", "--to", "2"]));
+        let _ = std::fs::remove_file(&f);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let sorted = area("mzlab_sorted.csv", "0,0\n1,10\n2,0\n");
+    assert!(sorted.contains("\"area\":600,"), "{sorted}");
+    assert_eq!(area("mzlab_unsorted.csv", "2,0\n0,0\n1,10\n"), sorted);
+}

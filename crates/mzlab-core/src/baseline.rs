@@ -45,6 +45,16 @@ impl Baseline {
         })
     }
 
+    /// The time where a `line` meets zero, the corner of `at` between two points of the trace (`integrate_held`); `None` for a level, `zero` and `edges`.
+    pub fn corner(&self) -> Option<f64> {
+        match *self {
+            Baseline::Line { t0, y0, t1, y1 } if t1 != t0 && y1 != y0 => {
+                Some(t0 - y0 * (t1 - t0) / (y1 - y0))
+            }
+            _ => None,
+        }
+    }
+
     /// The straight line itself at `t`, extended without limit (what `at` holds at 0 past its points).
     pub fn line_at(&self, t: f64) -> Option<f64> {
         match *self {
@@ -104,6 +114,33 @@ pub fn integrate(
     hi: usize,
     line: impl Fn(f64) -> f64,
 ) -> Integral {
+    integrate_held(rt, y, lo, hi, line, None)
+}
+
+/// The signed area and the part under the line of one segment of width `w`, from `d0` to `d1` above the line.
+fn segment(d0: f64, d1: f64, w: f64) -> (f64, f64) {
+    let below = if d0 <= 0.0 && d1 <= 0.0 {
+        -(d0 + d1) / 2.0 * w
+    } else if d0 < 0.0 {
+        -d0 * (d0 / (d0 - d1)) * w / 2.0
+    } else if d1 < 0.0 {
+        -d1 * (d1 / (d1 - d0)) * w / 2.0
+    } else {
+        0.0
+    };
+    ((d0 + d1) / 2.0 * w, below)
+}
+
+/// `integrate` against a line with a corner at the time `corner` (`Baseline::corner`): the segment that holds the corner is split there, since a
+/// trapezoid between its two ends would count a line that is already at 0.
+pub fn integrate_held(
+    rt: &[f64],
+    y: &[f64],
+    lo: usize,
+    hi: usize,
+    line: impl Fn(f64) -> f64,
+    corner: Option<f64>,
+) -> Integral {
     let n = rt.len().min(y.len());
     let hi = hi.min(n.saturating_sub(1));
     if n == 0 || lo > hi {
@@ -118,16 +155,19 @@ pub fn integrate(
     let (mut area, mut below, mut height, mut apex) = (0.0, 0.0, d(lo), lo);
     for j in lo + 1..=hi {
         let (d0, d1, w) = (d(j - 1), d(j), rt[j] - rt[j - 1]);
-        area += (d0 + d1) / 2.0 * w;
-        below += if d0 <= 0.0 && d1 <= 0.0 {
-            -(d0 + d1) / 2.0 * w
-        } else if d0 < 0.0 {
-            -d0 * (d0 / (d0 - d1)) * w / 2.0
-        } else if d1 < 0.0 {
-            -d1 * (d1 / (d1 - d0)) * w / 2.0
-        } else {
-            0.0
+        let mut add = |(a, b): (f64, f64)| {
+            area += a;
+            below += b;
         };
+        match corner.filter(|&c| rt[j - 1] < c && c < rt[j]) {
+            Some(c) => {
+                let (w0, w1) = (c - rt[j - 1], rt[j] - c);
+                let dc = y[j - 1] + (y[j] - y[j - 1]) * (w0 / w) - line(c);
+                add(segment(d0, dc, w0));
+                add(segment(dc, d1, w1));
+            }
+            None => add(segment(d0, d1, w)),
+        }
         if d1 > height {
             height = d1;
             apex = j;
@@ -156,11 +196,11 @@ pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, base: Baseline) -> Optio
         return None;
     }
     let (lo, hi) = (near_idx(rt, a.min(b)), near_idx(rt, a.max(b)));
-    let r = integrate(rt, y, lo, hi, |t| base.at(t).unwrap_or(0.0));
+    let r = integrate_held(rt, y, lo, hi, |t| base.at(t).unwrap_or(0.0), base.corner());
     Some([r.area * 60.0, r.below * 60.0, r.height, rt[r.apex]])
 }
 
-/// What holding a `line` at 0 took out of the area between the times `a` and `b` (counts x s, same samples and trapezoids as `peak_area`):
+/// What holding a `line` at 0 took out of the area between the times `a` and `b` (counts x s, same samples and corner as `peak_area`):
 /// 0 for `zero`, `edges` and a line that stays at or above 0 there, so the page and the CLI add it to the JSON only when it is above 0.
 pub fn clamped_removed(rt: &[f64], a: f64, b: f64, base: Baseline) -> f64 {
     let n = rt.len();
@@ -170,7 +210,15 @@ pub fn clamped_removed(rt: &[f64], a: f64, b: f64, base: Baseline) -> f64 {
     let (lo, hi) = (near_idx(rt, a.min(b)), near_idx(rt, a.max(b)));
     let d = |j: usize| base.at(rt[j]).unwrap_or(0.0) - base.line_at(rt[j]).unwrap_or(0.0);
     let cut: f64 = (lo + 1..=hi.min(n - 1))
-        .map(|j| (d(j - 1) + d(j)) / 2.0 * (rt[j] - rt[j - 1]))
+        .map(|j| {
+            // the part cut off is 0 at the corner: the segment that holds it counts only the triangle on the side below zero
+            let w = match base.corner().filter(|&c| rt[j - 1] < c && c < rt[j]) {
+                Some(c) if d(j) > 0.0 => rt[j] - c,
+                Some(c) => c - rt[j - 1],
+                None => rt[j] - rt[j - 1],
+            };
+            (d(j - 1) + d(j)) / 2.0 * w
+        })
         .sum();
     cut * 60.0
 }
