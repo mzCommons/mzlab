@@ -350,5 +350,6 @@ I18N.add("en", {
   "err.read.quantity": "“{text}” is not an m/z or a time: write one number, a range, a tolerance (5 ppm) or a signed shift (+16).",
   "err.read.mzLow": "The m/z {mz} is below 1: no ion has such a mass.",
   "err.read.rtForm": "“{text}” is not a time: after rt write one number or a range such as 4-5.",
+  "err.zip.dense": "The files in this .zip would unpack from {packed} to {need} bytes, far more than measurement files do, so nothing was written. If you trust the archive, unzip it with another tool and open the files inside.",
   "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer."
 });

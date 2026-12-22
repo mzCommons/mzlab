@@ -93,3 +93,13 @@ fn a_stream_larger_than_the_free_disk_is_an_orderly_refusal() {
     }
     std::fs::remove_dir_all(&d).unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn the_room_is_measured_where_the_folder_will_be() {
+    let to = std::env::temp_dir().join("mzlab-no-such-folder/yet");
+    assert!(room(&to, 1).is_ok());
+    assert!(room(Path::new("not-there-yet"), 1).is_ok());
+    let e = room(&to, u64::MAX).unwrap_err();
+    assert_eq!(e.key, "err.run.output");
+}

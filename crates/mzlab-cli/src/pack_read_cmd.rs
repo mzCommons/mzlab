@@ -86,6 +86,9 @@ impl FileSink for DirFiles {
             flushed.map_err(out_err)
         }
     }
+    fn room(&mut self, need: u64) -> Result<(), Error> {
+        mzlab_lettori::open::room(&self.root, need)
+    }
 }
 
 fn load(manifest: &str) -> Result<(Manifest, PathBuf), Outcome> {

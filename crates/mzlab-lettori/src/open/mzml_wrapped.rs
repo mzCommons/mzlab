@@ -177,6 +177,11 @@ fn unzip(mut m: Member) -> Result<Member> {
     let Some(e) = single_entry(&mut m) else {
         return Err(Error::new("err.zip.bad").with("detail", "not one entry"));
     };
+    if zipread::too_dense(e.csize.min(m.dim), e.size) {
+        return Err(Error::new("err.zip.dense")
+            .with("need", e.size)
+            .with("packed", e.csize.min(m.dim)));
+    }
     let mut sink = Into {
         spill: None,
         dir: spill::dir(),

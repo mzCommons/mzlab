@@ -114,6 +114,21 @@ def test_a_bomb_a_bad_crc_and_an_unsafe_name_are_refused_alike(pkg, tmp_path):
     refused(pkg, tmp_path, make(tmp_path / "u.zip", [("../evil.mzML", b"x")]), "err.zip.unsafe", 3)
 
 
+def test_an_archive_far_denser_than_measurement_files_is_refused_alike(pkg, tmp_path):
+    # five files that declare 1.1 GB from 2 MB each: refused from the directory alone, nothing is inflated
+    raw = bytearray(make(tmp_path / "d.zip", [(f"r{i}.raw", bytes(2 << 20)) for i in range(5)], zipfile.ZIP_STORED).read_bytes())
+    at = raw.index(b"PK\x01\x02")
+    while at >= 0:
+        raw[at + 10:at + 12] = (8).to_bytes(2, "little")
+        raw[at + 24:at + 28] = (1_100_000_000).to_bytes(4, "little")
+        at = raw.find(b"PK\x01\x02", at + 4)
+    z = tmp_path / "dense.zip"
+    z.write_bytes(bytes(raw))
+    refused(pkg, tmp_path, z, "err.zip.dense", 3)
+    # --max-bytes typed by hand is the only limit
+    cli("file", "unzip", str(z), "--out", str(tmp_path / "none"), "--dry-run", "--max-bytes", "6GB")
+
+
 def test_an_existing_file_stops_the_run_unless_forced(pkg, tmp_path):
     z = make(tmp_path / "c.zip", CAMPAIGN)
     app = tmp_path / "app"

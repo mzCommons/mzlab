@@ -230,5 +230,6 @@
   "err.read.quantity": "Engine error message of the text reader; {text} = the text typed after its m/z or rt word.",
   "err.read.mzLow": "Engine error message of the text reader; {mz} = the m/z read.",
   "err.read.rtForm": "Engine error message of the text reader; {text} = the text typed.",
+  "err.zip.dense": "The kept files would inflate to more than 4 GiB and 250 times their packed size, as no measurement file does; {packed} and {need} are numbers of bytes. In `file unzip`, --max-bytes lifts it.",
   "err.read.inchi": "Engine error message of the text reader; {text} = the text typed."
 }

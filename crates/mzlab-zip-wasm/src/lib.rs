@@ -113,7 +113,7 @@ pub fn unzip(
         &mut JsZip(read),
         len as u64,
         &mut JsFiles(files),
-        max_bytes as u64,
+        zipread::Limit::Usual(max_bytes as u64),
         force,
         dry_run,
     )

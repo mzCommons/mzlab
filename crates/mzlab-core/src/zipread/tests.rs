@@ -104,7 +104,7 @@ fn nested_folders_are_kept_together_and_the_rest_is_left_out() {
         0,
     ));
     let es = list(&mut m, l).unwrap();
-    let p = plan(&es, 1 << 30).unwrap();
+    let p = plan(&es, l, Limit::Usual(1 << 30)).unwrap();
     assert_eq!(p.keep.len(), 3);
     assert_eq!(p.ignored, 2);
     let mut s = Sink::default();
@@ -118,7 +118,7 @@ fn nested_folders_are_kept_together_and_the_rest_is_left_out() {
 #[test]
 fn a_zip_with_only_text_says_what_it_holds() {
     let (mut m, l) = open(zip(&[("a.txt", 0, b"x"), ("b.csv", 0, b"y")], 0));
-    let e = plan(&list(&mut m, l).unwrap(), 1 << 30).unwrap_err();
+    let e = plan(&list(&mut m, l).unwrap(), l, Limit::Usual(1 << 30)).unwrap_err();
     assert_eq!(e.key, "err.zip.noKnown");
     assert!(e
         .params
@@ -132,7 +132,9 @@ fn a_bomb_is_stopped_by_the_declared_size_and_by_the_real_one() {
     let big = vec![0u8; 100 << 20];
     let (mut m, l) = open(zip(&[("b.mzML", 8, &big)], 0));
     assert_eq!(
-        plan(&list(&mut m, l).unwrap(), 1 << 20).unwrap_err().key,
+        plan(&list(&mut m, l).unwrap(), l, Limit::Usual(1 << 20))
+            .unwrap_err()
+            .key,
         "err.zip.tooBig"
     );
     // declared small, real big: stops at the first byte over
@@ -175,7 +177,7 @@ fn damaged_and_unsafe_archives_are_refused() {
 fn the_dry_run_document_lists_the_kept_files() {
     let (mut m, l) = open(zip(&[("a.mzML", 0, b"<mzML>"), ("t.txt", 0, b"x")], 0));
     let es = list(&mut m, l).unwrap();
-    let p = plan(&es, 1 << 30).unwrap();
+    let p = plan(&es, l, Limit::Usual(1 << 30)).unwrap();
     assert_eq!(
         run_json(&es, &p, true),
         "{\"schema\":\"unzip-run/1\",\"ok\":true,\"dry_run\":true,\"files\":[{\"path\":\"a.mzML\",\"name\":\"a.mzML\",\"size\":6}],\"bytes\":6,\"ignored\":1}\n"
@@ -192,7 +194,98 @@ fn names_follow_the_folder_rule_and_clashes_are_refused() {
     assert_eq!(display_name("x.RAW/_FUNC001.DAT"), "x.RAW/_FUNC001.DAT");
     let (mut m, l) = open(zip(&[("a/run.mzML", 0, b"x"), ("b/RUN.mzml", 0, b"y")], 0));
     assert_eq!(
-        plan(&list(&mut m, l).unwrap(), 1 << 20).unwrap_err().key,
+        plan(&list(&mut m, l).unwrap(), l, Limit::Usual(1 << 20))
+            .unwrap_err()
+            .key,
         "err.zip.duplicate"
     );
+}
+
+/// `n` files of `size` bytes, each packed in `csize`.
+fn sized(n: u64, csize: u64, size: u64) -> Vec<Entry> {
+    (0..n)
+        .map(|i| Entry {
+            name: format!("r{i}.raw"),
+            method: 8,
+            csize,
+            size,
+            crc: 0,
+            offset: i * (csize + 30),
+        })
+        .collect()
+}
+
+#[test]
+fn an_archive_far_denser_than_measurement_files_is_refused_and_large_real_ones_pass() {
+    const M: u64 = 1 << 20;
+    let usual = Limit::Usual(64 << 30);
+    let dense = sized(40, 200 << 10, 200 * M);
+    let e = plan(&dense, 9 * M, usual).unwrap_err();
+    assert_eq!(e.key, "err.zip.dense");
+    // the limit typed by hand is the only one
+    assert_eq!(
+        plan(&dense, 9 * M, Limit::Asked(10 << 30)).unwrap().bytes,
+        8000 * M
+    );
+    // the packed sizes cannot be inflated past the archive to get round the rule
+    let mut lie = dense.clone();
+    lie.push(sized(1, 1 << 40, 1 << 20).remove(0));
+    lie[40].name = "x.raw".into();
+    assert_eq!(plan(&lie, 9 * M, usual).unwrap_err().key, "err.zip.dense");
+    // 60 GiB of large files packed 1.3, 20 and 200 times; a small run of blanks packed 1000 times
+    for (csize, size) in [
+        (3150 * M, 4096 * M),
+        (205 * M, 4096 * M),
+        (21 * M, 4096 * M),
+    ] {
+        let es = sized(15, csize, size);
+        assert_eq!(plan(&es, 60 << 30, usual).unwrap().keep.len(), 15);
+    }
+    assert!(plan(&sized(1, M, 1000 * M), 2 * M, usual).is_ok());
+}
+
+/// A sink on a disk with `free` bytes left.
+struct Tight {
+    free: u64,
+    old: bool,
+    begun: usize,
+}
+impl FileSink for Tight {
+    fn exists(&mut self, _: &str) -> Result<bool> {
+        Ok(self.old)
+    }
+    fn begin(&mut self, _: &str) -> Result<()> {
+        self.begun += 1;
+        Ok(())
+    }
+    fn write(&mut self, _: &[u8]) -> Result<()> {
+        Ok(())
+    }
+    fn end(&mut self, _: bool) -> Result<()> {
+        Ok(())
+    }
+    fn room(&mut self, need: u64) -> Result<()> {
+        if need > self.free {
+            return Err(Error::new("full"));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn the_room_is_asked_before_the_first_file_and_only_for_new_files() {
+    let z = zip(&[("a.mzML", 8, &[7; 5000]), ("b.mzML", 0, &[8; 5000])], 0);
+    let go = |free, old| {
+        let (mut m, l) = open(z.clone());
+        let mut s = Tight {
+            free,
+            old,
+            begun: 0,
+        };
+        let r = unzip(&mut m, l, &mut s, Limit::Usual(1 << 30), true, false);
+        (r.map(|_| ()).map_err(|e| e.key), s.begun)
+    };
+    assert_eq!(go(9_999, false), (Err("full".into()), 0));
+    assert_eq!(go(10_000, false), (Ok(()), 2));
+    assert_eq!(go(0, true), (Ok(()), 2));
 }
