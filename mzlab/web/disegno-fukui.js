@@ -79,20 +79,20 @@ function build() {
   /** @type {string} */ let text = "";
   const clear = () => { last = null; $("#fk-map").replaceChildren(); $("#fk-out").replaceChildren(); $("#fk-meta").textContent = ""; $("#fk-csv").hidden = true; };
   file.onchange = async () => {                 // a new record (or a changed phase) makes the shown numbers stale: they go away
-    clear(); status(""); const f = file.files && file.files[0];
+    cancelFukui(); clear(); status(""); const f = file.files && file.files[0];
     text = f ? await f.text() : ""; run.disabled = !text;
   };
-  /** @type {HTMLInputElement} */ ($("#fk-water")).onchange = () => { clear(); status(""); };
+  /** @type {HTMLInputElement} */ ($("#fk-water")).onchange = () => { cancelFukui(); clear(); status(""); };
   run.onclick = async () => {
-    clear(); run.disabled = true; $("#fk-cancel").hidden = false; status(I18N.t("draw.fukui.running"));
-    const o = await fukuiFixed(text, { water: /** @type {HTMLInputElement} */ ($("#fk-water")).checked });
+    clear(); const mine = text; run.disabled = true; $("#fk-cancel").hidden = false; status(I18N.t("draw.fukui.running"));
+    const o = await fukuiFixed(mine, { water: /** @type {HTMLInputElement} */ ($("#fk-water")).checked });
     $("#fk-cancel").hidden = true; run.disabled = !text;
     if ("stale" in o) { status(I18N.t("draw.fukui.cancelled")); return; }
     if (o.ok !== true) { status(I18N.t(o.key, o.params)); return; }
     const a = /** @type {Answer} */ (JSON.parse(o.text)); last = a;
     status(I18N.t("draw.fukui.done", { n: a.atoms.length }));
     $("#fk-out").innerHTML = tableHtml(a);
-    const mol = parseMol(text);
+    const mol = parseMol(mine);
     if (mol && mol.atoms.length === a.atoms.length) drawMap($("#fk-map"), mol, a);
     $("#fk-meta").textContent = I18N.t(a.solvent === "water" ? "draw.fukui.metaWater" : "draw.fukui.metaGas", { method: a.method, engine: a.engine });
     $("#fk-csv").hidden = false;
