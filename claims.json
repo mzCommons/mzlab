@@ -74,6 +74,7 @@
   },
   "FLOW-PANEL-TYPING": {
     "branch": "claude/panel-keeps-typing",
+    "checkout": "e29cd402fcc4493892a9e682ab346b04",
     "created": 1797921460,
     "expires": 1797928660,
     "lease": 7200,
