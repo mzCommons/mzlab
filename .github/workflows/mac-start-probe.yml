@@ -3,6 +3,7 @@ name: mac-start-probe
 on:
   push:
     branches: [claude/mac-start-probe]
+    paths: [tools/mac_start_probe.py]
 permissions:
   contents: read
   actions: read
