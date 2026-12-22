@@ -11,7 +11,7 @@ use super::load::Loading;
 use super::sides::Table;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::Header;
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
@@ -94,7 +94,7 @@ impl Reader for WatersReader {
             f.dat.ok_or_else(|| read_error("no DAT"))?,
         );
         let (off, len) = idx::extension(&f.righe, r, cod.width() as u64, f.dat_len)?;
-        let tar = f.tar.for_mark(f.righe[r].mark);
+        let tar = f.tar.for_row(&f.righe[r]);
         let (livello, polarity, rt, precursor) = (v.livello, v.polarita, v.rt, v.precursore);
         let id = v.id.clone();
         let filter = v.filtro.clone();
@@ -130,13 +130,7 @@ impl Reader for WatersReader {
         if let Some((a, b)) = f.f.interval() {
             out.push(field("scan range", format!("{a}-{b}"), Some("m/z")));
         }
-        let ce = f
-            .sts
-            .as_ref()
-            .and_then(|t| t.value("Collision Energy", r))
-            .filter(|&x| x > 0.0)
-            .or(f.ext.ce);
-        if let Some(ce) = ce {
+        if let Some(ce) = energy(f, r) {
             out.push(field("collision energy", ce.to_string(), Some("eV")));
         }
         if let Some((a, b)) = f.ext.rampa {
@@ -159,7 +153,7 @@ impl Reader for WatersReader {
         if let Some(p) = v.precursore {
             out.push(field("precursor", p.to_string(), Some("m/z")));
         }
-        let stored = f.righe[r].mark == idx::CALIBRATED;
+        let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
         if let Some(t) = &f.sts {
             let note =
@@ -169,6 +163,20 @@ impl Reader for WatersReader {
             }
         }
         Ok(out)
+    }
+
+    /// The scan range of the function and, for a spectrum with a precursor, its collision energy: the cell of a Q-TOF or of a triple quadrupole is a beam-type one.
+    fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let Ok((f, r, _)) = self.entry(c, k) else {
+            return SpectrumExtra::default();
+        };
+        let fragmented = s.level > 1 && s.precursor.is_some();
+        SpectrumExtra {
+            window: f.f.interval(),
+            ce: energy(f, r).filter(|_| fragmented),
+            beam: fragmented,
+            ..Default::default()
+        }
     }
 
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
@@ -213,6 +221,12 @@ impl Reader for WatersReader {
         self.ready()?;
         super::doc::document(self)
     }
+}
+
+/// The collision energy of scan `r` in eV: the one its `.STS` row holds, else the one the method gives the function.
+fn energy(f: &Fun, r: usize) -> Option<f64> {
+    let row = f.sts.as_ref().and_then(|t| t.value("Collision Energy", r));
+    row.filter(|&x| x > 0.0).or(f.ext.ce)
 }
 
 impl WatersReader {
