@@ -29,6 +29,7 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [MRM transitions](data/mrm.md): quantifier and qualifier traces of the MRM files.
 - [Peak integration](data/integration.md): automatic and manual integration, S/N, calibration lines from the standards, tables exported to Excel (.xlsx).
 - [RT-m/z map](data/map.md): every ion over time as an image, in 2D or 3D, with file subtraction and a feature table of the open files.
+- [UV detector (DAD)](data/uv.md): total and single-wavelength traces, UV spectra, peak purity and the wavelength map.
 - [Method and file details](data/method.md): acquisition method, scan header, scan list, instrument.
 
 ### High resolution
