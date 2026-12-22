@@ -1,24 +1,4 @@
 {
-  "BUG-HUNT-REST": {
-    "branch": "claude/hunt-rest-6618-179795706332668",
-    "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
-    "created": 1797958325,
-    "expires": 1797972725,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw/inclusion.rs",
-      "crates/mzlab-core/src/method_raw/inclusion/tests.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/src/rpc_metodo.rs",
-      "crates/mzlab-desktop/src/rpc_metodo_tests.rs",
-      "mzlab/web/ident-specchio.js",
-      "mzlab/web/rust-metodo.js",
-      "tests_e2e/e2e_metodo.py",
-      "tests_e2e/e2e_mirror_svg_long.py"
-    ],
-    "seen": 1797958325
-  },
   "CLI-OUT-SAFE": {
     "branch": "codex/cli-out-safe",
     "checkout": "da5739c0dff6485c89206b8af2744e58",
