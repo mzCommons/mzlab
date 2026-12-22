@@ -3,7 +3,8 @@
 
 use std::sync::Arc;
 
-use crate::idxread::{Index, ReadAt, Section};
+use crate::idxread::{Index, ReadAt, ScanArrays, Section};
+use crate::json::Value;
 
 /// The place in a view of a scan that is not in it.
 pub(crate) const OUT: u32 = u32::MAX;
@@ -21,6 +22,12 @@ impl Section {
 }
 
 impl<R: ReadAt> Index<R> {
+    /// The m/z window the method declares for the survey scans (`run.scan_window`); None for an index that does not say.
+    pub fn declared_window(&self) -> Option<(f64, f64)> {
+        let w = self.run.get("scan_window")?;
+        Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
+    }
+
     /// `section_of(1, pol)` without the scans of a lock mass: the section itself in a file that has none among its MS1 scans, `None` when there is nothing else.
     /// The positions the walks and `arrays` give are those of the scans left; the ranges of `search` stay those of the table.
     pub fn survey_of(&mut self, pol: Option<i8>) -> Option<usize> {
@@ -66,13 +73,23 @@ impl<R: ReadAt> Index<R> {
     }
 }
 
-/// `v` without the elements a view leaves out.
-pub(crate) fn seen<T: Copy>(view: Option<&[u32]>, v: Vec<T>) -> Vec<T> {
-    match view {
-        None => v,
-        Some(k) => (v.iter().zip(k))
-            .filter(|x| *x.1 != OUT)
-            .map(|x| *x.0)
-            .collect(),
+impl ScanArrays {
+    /// The arrays of the file without the scans the view `s` leaves out.
+    pub(crate) fn seen_in(self, s: &Section) -> ScanArrays {
+        let Some(view) = s.view.as_deref() else {
+            return self;
+        };
+        ScanArrays {
+            rt: seen(view, &self.rt),
+            scan_ids: seen(view, &self.scan_ids),
+            sumint: seen(view, &self.sumint),
+            bp_mz: seen(view, &self.bp_mz),
+            bp_inten: seen(view, &self.bp_inten),
+        }
     }
+}
+
+fn seen<T: Copy>(view: &[u32], v: &[T]) -> Vec<T> {
+    let kept = v.iter().zip(view).filter(|x| *x.1 != OUT);
+    kept.map(|x| *x.0).collect()
 }

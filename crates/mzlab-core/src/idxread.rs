@@ -3,7 +3,6 @@
 
 use crate::error::{Error, Result};
 use crate::idxrows::nativo;
-use crate::idxsample::seen;
 use crate::idxscan::{key_prefix, strip_range};
 use crate::json::{self, Value};
 use crate::readers::Position;
@@ -448,12 +447,6 @@ impl<R: ReadAt> Index<R> {
         self.keys.iter().find(|(n, _)| *n == k).map(|(_, i)| *i)
     }
 
-    /// The m/z window the method declares for the survey scans (`run.scan_window`); None for an index that does not say.
-    pub fn declared_window(&self) -> Option<(f64, f64)> {
-        let w = self.run.get("scan_window")?;
-        Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
-    }
-
     pub fn hr1(&self) -> bool {
         self.run.get("hr1").and_then(Value::bool).unwrap_or(false)
     }
@@ -501,15 +494,14 @@ impl<R: ReadAt> Index<R> {
             let sumint = self.read_f64(si, 3)?;
             let bp_mz = self.read_f64(si, 4)?;
             let bp_inten = self.read_f64(si, 5)?;
-            let view = self.sections[si].view.clone();
-            let view = view.as_deref().map(Vec::as_slice);
-            self.arrays[si] = Some(ScanArrays {
-                rt: seen(view, rt),
-                scan_ids: seen(view, scan_ids),
-                sumint: seen(view, sumint),
-                bp_mz: seen(view, bp_mz),
-                bp_inten: seen(view, bp_inten),
-            });
+            let all = ScanArrays {
+                rt,
+                scan_ids,
+                sumint,
+                bp_mz,
+                bp_inten,
+            };
+            self.arrays[si] = Some(all.seen_in(&self.sections[si]));
         }
         Ok(self.touch_arrays(si))
     }
