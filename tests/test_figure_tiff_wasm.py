@@ -13,9 +13,9 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 @pytest.fixture(scope="module")
 def module(tmp_path_factory):
     folder = tmp_path_factory.mktemp("figure_tiff")
-    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rotte-wasm")
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(folder), str(wasm))
-    return str(folder / "mzlab_rotte_wasm.js")
+    return str(folder / "mzlab_figure_wasm.js")
 
 
 NODE = """
