@@ -86,26 +86,6 @@
     ],
     "seen": 1797921584
   },
-  "FLOW-RUN-BLOCKED-TEXT": {
-    "branch": "claude/flow-live-words-17979091335639",
-    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
-    "created": 1797925355,
-    "expires": 1797968555,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-map-feature-table.md",
-      "flow/lazy/flow-live.js",
-      "flow/lazy/flow-ui.js",
-      "mzlab/web/mappa-tabella-plan.js",
-      "mzlab/web/mappa-tabella-run.js",
-      "tests/test_map_plan_names.py",
-      "tests_e2e/e2e_flow_live.py",
-      "tests_e2e/e2e_mappa_tabella.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797925355
-  },
   "MANUAL-STEPS-CHECK": {
     "branch": "claude/project-thread-phz4vg",
     "checkout": "5d5b6393f1fc4e99a3ed7149f1b9763c",
