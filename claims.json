@@ -250,37 +250,6 @@
     ],
     "seen": 1797931927
   },
-  "PFAS-EVIDENCE": {
-    "branch": "claude/project-thread-xcu3h9",
-    "checkout": "90cf7d20ff114120b892a0534713981e",
-    "created": 1797931397,
-    "expires": 1797945797,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_pfas_cmd.rs",
-      "crates/mzlab-cli/src/table_pfas_cmd_tests.rs",
-      "crates/mzlab-core/src/bp4nta/fields.rs",
-      "crates/mzlab-core/src/bp4nta/tests.rs",
-      "crates/mzlab-desktop/src/rpc_pfas.rs",
-      "crates/mzlab-feat-wasm/src/run_formula.rs",
-      "crates/mzlab-feat/src/flow_pfas.rs",
-      "crates/mzlab-feat/src/flow_pfas_scans.rs",
-      "crates/mzlab-feat/src/pfas.rs",
-      "crates/mzlab-feat/src/pfas_tests.rs",
-      "crates/mzlab-feat/tests/pfas.rs",
-      "docs/agenti/high-resolution-statistics.md",
-      "docs/manual/hr/series.md",
-      "docs/schemi/pfas-1.json",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/pfas.js",
-      "mzlab/web/rust-pfas.js",
-      "tests/pfas_wasm_node.js",
-      "tests_e2e/e2e_kmd.py"
-    ],
-    "seen": 1797931397
-  },
   "REF-LIB-POINTER": {
     "branch": "claude/reference-library-pointer",
     "created": 1797931862,
