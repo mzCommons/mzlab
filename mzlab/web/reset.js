@@ -95,7 +95,7 @@ const RESET = (function () {
       } catch (e) { rep.errors.push("storage"); }
     } else {
       try {
-        const sk = NOMI.KEY("session"), held = !!localStorage.getItem(sk), last = /** @type {Record<string, string | null>} */ ({});
+        const sk = NOMI.KEY("session"), held = mode === "cold" && !!localStorage.getItem(sk), last = /** @type {Record<string, string | null>} */ ({});
         try { localStorage.removeItem(sk); } catch (_) {}
         // the manual experiment type is kept per file name (tipo-file.js): files that leave take it with them
         if (mode === "files") try { localStorage.removeItem(NOMI.KEY("filekind")); } catch (_) {}
