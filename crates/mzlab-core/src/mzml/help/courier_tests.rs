@@ -225,8 +225,17 @@ fn bad_jobs_are_refused() {
 #[test]
 fn courier_gives_the_same_damage() {
     use crate::mzml::tests_damaged::{file, Bad};
-    for bad in [Bad::NanMz, Bad::Lengths, Bad::Base64, Bad::Zlib, Bad::NanRt] {
-        let b = file(bad, false);
+    // a tag that breaks into another one
+    let mut torn = file(Bad::Whole, false);
+    let find = |from: usize, what: &[u8]| {
+        let rest = &torn[from..];
+        from + rest.windows(what.len()).position(|w| w == what).unwrap()
+    };
+    let at = find(find(0, b"<spectrum "), b"<cvParam ");
+    torn[at + 4] = b'<';
+    let bodies = [Bad::NanMz, Bad::Lengths, Bad::Base64, Bad::Zlib, Bad::NanRt]
+        .map(|bad| (format!("{bad:?}"), file(bad, false)));
+    for (bad, b) in bodies.into_iter().chain([("torn".to_string(), torn)]) {
         let mut want = Vec::new();
         let l = mzml::parse_counted(Cursor::new(&b), |it| want.push(it)).unwrap();
         assert_eq!(l.damaged(), 1, "{bad:?}");
