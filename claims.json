@@ -417,6 +417,7 @@
   },
   "MZPEAK-UV": {
     "branch": "claude/mzpeak-uv",
+    "checkout": "6daa0fdae03f426d8c6ed58bb17d263a",
     "created": 1797954759,
     "expires": 1797958359,
     "lease": 3600,
