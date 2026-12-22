@@ -42,6 +42,32 @@
     ],
     "seen": 1797903833
   },
+  "FIREFOX-SAFARI-FIXES": {
+    "branch": "claude/project-thread-caeq5k",
+    "created": 1797905544,
+    "expires": 1797934344,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/capabilities.md",
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/service-worker.md",
+      "mzlab/web/browser.js",
+      "mzlab/web/disegno-appunti.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/nomi.js",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs",
+      "tests/test_elenco_file_stile.py",
+      "tests_e2e/e2e_disegno_taglia_incolla.py",
+      "tests_e2e/e2e_isolamento.py",
+      "tests_e2e/e2e_reset.py",
+      "tests_e2e/e2e_sw_versione.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797905544
+  },
   "FLOW-BATCH-SITE": {
     "branch": "claude/project-thread-xycljn",
     "checkout": "410d529319034991b5ddc0802f49f490",
