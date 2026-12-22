@@ -93,7 +93,8 @@ impl NumpressReader {
 
     /// The bytes of spectrum `k`, with the terms of its param groups in place.
     fn byte(&mut self, k: usize) -> Result<Vec<u8>> {
-        let xml = np_rewrite::expand(self.raw(k)?, &self.groups);
+        let raw = mzml::in_utf8(self.raw(k)?, self.groups.as_bytes());
+        let xml = np_rewrite::expand(raw, &self.groups);
         self.filled(xml)
     }
 
@@ -184,7 +185,7 @@ impl NumpressReader {
         let mut piece =
             vec![0u8; usize::try_from(t.end - t.start).map_err(|_| Error::memory_budget())?];
         self.data.read_at(t.start, &mut piece)?;
-        let piece = np_rewrite::expand(piece, &self.groups);
+        let piece = np_rewrite::expand(mzml::in_utf8(piece, self.groups.as_bytes()), &self.groups);
         let piece = self.filled(piece)?;
         let simple = np_rewrite::rewrite(&piece, &self.limits)?.into_owned();
         let length = simple.len() as u64;
