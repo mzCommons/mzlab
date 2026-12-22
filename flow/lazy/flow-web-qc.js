@@ -44,7 +44,7 @@
     const alKey = isTable ? x.tableKey(up0) : null;
     const needs = (F.refs(inst, "samples").length > 0 && samples === null) || (F.refs(inst, "references").length > 0 && csv === null) || (wired && (!isTable || !alKey));
     if (!files.length || files.length !== x.items.length || needs) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(samples || "") + "\n" + await J().sha(csv || "") + "\n" + (alKey || "")), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(samples || "") + "\n" + await J().sha(csv || "") + "\n" + (alKey || "")), hit = await J().recall(p, key, inst.id);
     const model = ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }).model;
     if (hit && (model === "none" || !wired || await J().has(p, tablePath(await J().sha(hit.text))))) {
       x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {};
