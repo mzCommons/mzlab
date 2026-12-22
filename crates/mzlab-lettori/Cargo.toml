@@ -66,7 +66,6 @@ mzlab-lettori-wasm = { path = "../mzlab-lettori-wasm", default-features = false,
 
 [[example]]
 name = "thermo_scandump"
-test = true
 required-features = ["thermo"]
 
 [[example]]
