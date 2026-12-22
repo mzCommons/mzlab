@@ -1,6 +1,6 @@
-//! `file convert --name sample` and the files already in `--out`: a sample name such as `Blank` comes back in every run, so a name that holds the mzML of another
+//! `file convert` and the files already in `--out`: a name such as `Blank` comes back in every run and every folder, so a name that holds the mzML of another
 //! input would be replaced silently. A small table in the work folder (`names.tsv`: file, input) records what each run wrote; a later run that would put a different
-//! input on a recorded name, or on a file the table does not know, is refused (exit 2) unless `--fresh`.
+//! input on a recorded name, or on a file the table does not know (made by another program), is refused (exit 2) unless `--fresh`.
 
 use std::collections::HashMap;
 use std::path::Path;

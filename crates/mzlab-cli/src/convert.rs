@@ -327,7 +327,7 @@ fn prepared(
     }
 }
 
-/// The usage failure of an output that would be written over its own input, or (`--name sample`, no `--fresh`) over the mzML of another input; a dry run
+/// The usage failure of an output that would be written over its own input, or (no `--fresh`) over an mzML that is not the one of this input; a dry run
 /// reports the same refusal as the real run.
 fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Option<Outcome> {
     let over_input = entries.iter().find_map(|e| {
@@ -347,7 +347,7 @@ fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Optio
         ));
     }
     let other = crate::convert_names::taken_by_other(entries, out, work);
-    other.filter(|_| a.name_by_sample && !a.fresh).map(|to| {
+    other.filter(|_| !a.fresh).map(|to| {
         fail(
             2,
             &format!("{to} already exists and is not the mzML of this input"),

@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cfb_write  # noqa: E402
 import wiff_dispersione  # noqa: E402
+import wiff_fill_time  # noqa: E402
 import wiff_dispositivi  # noqa: E402
 
 MARKER = b"\xfe\xff\xff\xff\x02\x00\x00\x00"
@@ -60,9 +61,9 @@ RANGES = {1: [HEAD[:4]], 2: [HEAD[:4], HEAD[4:]], 3: [HEAD[:4], HEAD[4:], [320.0
           4: [HEAD[:4], HEAD[4:], [320.02, 500.0, 0.06, 100000.0], [450.02, 800.0, 0.06, 150000.0]]}  # 4: a version no real file verified (one more range)  # the ranges of the block versions (the 3200 writes 2)
 
 
-def scan_block(points, version=2) -> bytes:
-    data = encode(points)
-    block = MARKER[:4] + struct.pack("<I", version) + b"".join(struct.pack("<4d", *r) for r in RANGES.get(version, RANGES[2])) + struct.pack("<I", len(points)) + data
+def scan_block(points, version=2) -> bytes:  # `version`: a block version, or the ranges themselves
+    data, ranges = encode(points), version if isinstance(version, list) else RANGES.get(version, RANGES[2])
+    block = MARKER[:4] + struct.pack("<I", len(ranges) if ranges is version else version) + b"".join(struct.pack("<4d", *r) for r in ranges) + struct.pack("<I", len(points)) + data
     return block if points else block + bytes(4)
 
 
@@ -226,6 +227,7 @@ def main():
     energia = energy(out)
     dispersione = wiff_dispersione.spread(out, Writer, header, ion_spray, FULL, PRODUCT)
     wiff_dispersione.damaged(out, Writer, header, FULL, PRODUCT)
+    wiff_fill_time.fill_time(out, Writer, header)
     unindexed(out)
     transizioni = transitions(out)
     programmati = scheduled(out)

@@ -217,7 +217,7 @@ fn polymer_tag(r: &mut crate::matchres::MatchResult, v: &Value) {
     }
 }
 
-/// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. At most 16 (`libset::MAX_LIBS`) are kept by the set itself.
+/// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. `match_files` refuses more than `libset::MAX_LIBS`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn library_files(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::PathBuf>> {
     let mut out = Vec::new();
@@ -251,8 +251,9 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     if files.is_empty() {
         return Err(bad("lib"));
     }
-    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
-    // declared before `libs`, so the libraries are closed before their files are removed
+    crate::libset::at_most(files.len())?; // before a slim file is completed
+                                          // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
+                                          // declared before `libs`, so the libraries are closed before their files are removed
     let mut copies = Copies(Vec::new());
     let mut libs = Vec::with_capacity(files.len());
     for (n, f) in files.iter().enumerate() {
