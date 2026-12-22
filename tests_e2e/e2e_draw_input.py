@@ -16,7 +16,7 @@ PASTE = """([sel, text]) => { const d = document.querySelector('#kframe').conten
   if (!el) return null;
   const dt = new w.DataTransfer(); dt.setData('text/plain', text);
   const ev = new w.ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true});
-  let reached = false; el.addEventListener('paste', e => { reached = true; e.preventDefault(); e.stopPropagation(); }, {once: true});
+  let reached = false; el.addEventListener('paste', e => { reached = true; window.__repaste = e.clipboardData.getData('text/plain'); e.preventDefault(); e.stopPropagation(); }, {once: true});
   el.dispatchEvent(ev); return [reached, ev.defaultPrevented && !reached]; }"""
 steps = []
 def step(name, fn):
@@ -35,6 +35,19 @@ try:
             pg.evaluate(f"{KJ}.setMolecule('')"); pg.evaluate("(() => { const w = document.getElementById('smi-warn'); w.hidden = true; w.textContent = ''; })()")
             wait_for_js(pg, f"{KJ}.editor.struct().isBlank()", timeout=15000)
         b64 = lambda raw: base64.b64encode(raw).decode()
+
+        def keyboard_paste():
+            pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
+            for text, want in (("CCO ethanol", "CCO"), ("aspirin", "")):
+                clear(); pg.evaluate("t => navigator.clipboard.writeText(t)", text)
+                pg.mouse.click(box["x"] + 650, box["y"] + 650); pg.keyboard.press("Escape"); pg.keyboard.press("Control+v")
+                if not want: wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
+                for _ in range(60):       # the pasted drawing follows the pointer until a click: try until it is on the canvas; a refused name has its note already, one try
+                    pg.mouse.move(box["x"] + 500, box["y"] + 300); pg.mouse.move(box["x"] + 520, box["y"] + 320); pg.mouse.down(); pg.mouse.up(); frames(pg, 10)
+                    if smi() or not want: break
+                assert smi() == want, (text, smi(), note())
+            clear()
+        step("Ctrl+V on the canvas draws a structure with its title and refuses a name", keyboard_paste)
 
         def text_tool():
             fr.locator('[data-testid="text"]:visible').first.click()
@@ -60,8 +73,17 @@ try:
             clear()
             got = pg.evaluate(PASTE, [".cliparea", "aspirin"])
             assert got == [False, True], got
+            wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)       # the reader answers, then the note
             assert "not found" in note(), note()
         step("a name pasted on the canvas is still stopped with the note", canvas_name)
+
+        def canvas_structure():
+            clear()
+            got = pg.evaluate(PASTE, [".cliparea", "CCO ethanol"])
+            assert got == [False, True], "held until the reader answers: " + str(got)
+            wait_for_js(pg, "window.__repaste === 'CCO ethanol'", timeout=30000)
+            assert note() == "", note()
+        step("a SMILES with its title is held, read, and handed to Ketcher as typed", canvas_structure)
 
         def one_line_xml():
             clear()

@@ -1,0 +1,1 @@
+| the Flow package `flowpkg/1` (save and reopen a Flow result with keys and decisions, raw files linked by SHA-256) and the CSV/TSV of the attribution table (`crates/mzlab-ops/src/flowpkg.rs`) | `docs/agenti/flow-package.md` |

@@ -488,4 +488,5 @@ fn card_route_draws_the_accepted_structure_as_the_cli_does() {
     assert!(alone.contains(line) && !alone.contains("Decided level"));
 }
 
+mod feat_attrib;
 mod feat_tags;

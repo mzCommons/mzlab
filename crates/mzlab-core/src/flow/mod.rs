@@ -7,6 +7,8 @@ mod auto_facts;
 mod auto_json;
 mod auto_plan;
 pub mod auto_tp;
+pub mod batch;
+mod batch_json;
 mod canon;
 mod check;
 mod check_format;
@@ -32,6 +34,7 @@ mod write;
 
 pub use auto_facts::facts_of_info;
 pub use auto_json::auto_json;
+pub use batch_json::Room;
 pub use canon::{cache_key, canonical, value_text, Resolved};
 pub use check::{check, conversion_path, Platform, Problem};
 pub use command::{command, route as command_route};

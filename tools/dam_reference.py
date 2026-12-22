@@ -54,6 +54,31 @@ def source_stream(name: str, v: float) -> bytes:
     return bytes(16) + u16(name) + f32(v)
 
 
+def tof_header(code: int, mass: float) -> bytes:
+    """ExperimentHeader of an experiment: precursor mass at +42, scan-type code at +122 (no count of ranges at +176)."""
+    d = bytearray(180)
+    struct.pack_into("<d", d, 42, mass)
+    struct.pack_into("<I", d, 122, code)
+    return bytes(d)
+
+
+def tof_range(lo: float, hi: float) -> bytes:
+    """ExperimentHeaderEx of a TOF experiment: scan range at +66 and +74."""
+    d = bytearray(94)
+    struct.pack_into("<2d", d, 66, lo, hi)
+    return bytes(d)
+
+
+def older(exp: str, code: int, mass: float, scan, ranges) -> dict:
+    """An experiment of the older layout (QSTAR): `ranges` = the parameters of each MassRange."""
+    out = {f"{exp}/ExperimentHeader": tof_header(code, mass), f"{exp}/ExperimentHeaderEx": tof_range(*scan)}
+    for k, params in enumerate(ranges):
+        out[f"{exp}/MassRange{k}/MassRange"] = bytes(72)
+        for j, (n, v) in enumerate(params):
+            out[f"{exp}/MassRange{k}/CompoundDepParams/Parameter{j}/ParameterData"] = source_stream(n, v)
+    return out
+
+
 def lc_xml(extra_events="") -> bytes:
     def par(n, v, u=""):
         return f"<Parameter><Name>{n}</Name><Value>{v}</Value><Unit>{u}</Unit></Parameter>"
@@ -93,6 +118,13 @@ def build(out: Path) -> list:
         "no range.dam": {f"{base}0/MassRangeEx/MassRangeEx": bytes(100), "x/y": b"abc"},
         "big stream.dam": {"AcqMethodFileInfoStm": file_stream(), "pad/data": bytes(range(256)) * 30, f"{base}0/MassRangeEx/MassRangeEx": mrm_stream(mrm[:1])},
     }
+    # a TOF MS survey and two MS/MS experiments in the older layout (energy per range), a dependent one (mass 1), a targeted TOF in the newer layout, an MRM of the older one
+    files["older TOF.dam"] = {**ion, **older(f"{base}0", 8, 30.0, (120.0, 1700.0), [(("DP", 55.0), ("DP2", 9.0)), (("DP", 65.0),)]),
+                              **older(f"{base}1", 9, 432.1, (60.0, 900.0), [(("DP", 55.0), ("CE", 22.0), ("CAD", 4.0)), (("CE", 44.0),)]),
+                              **older(f"{base}2", 9, 1.0, (60.0, 900.0), [(("CE", 22.0),)])}
+    files["newer TOF.dam"] = {f"{base}0/ExperimentHeader": tof_header(9, 512.3), f"{base}0/ExperimentHeaderEx": tof_range(90.0, 1300.0),
+                              f"{base}0/MassRangeEx/MassRangeEx": scan_stream(70, 80, (31.0,))}
+    files["older MRM.dam"] = older(f"{base}0", 4, 0.0, (0.0, 0.0), [(("CE", 20.0),)])
     names = []
     for n, streams in files.items():
         cfb_write.write(streams, out / n)

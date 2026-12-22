@@ -1,0 +1,214 @@
+//! The batch of the Flow button without its I/O: the groups of `flow auto`, what each run of a group left, which files go on after a failure and the state of
+//! every file. `mzlab-cli flow batch` and the page (`flowplan` .wasm) run the steps their own way, report each run as a `Pass` and write the same `flowbatch/1`
+//! (`batch_json.rs`). Nothing here reads a file or a clock.
+
+use super::auto::{compile, Auto, Facts, Group, Options, Skipped};
+use super::{Mem, Plan};
+use crate::error::{Error, Result};
+use crate::step::Step;
+
+/// An input whose job failed: the instance and the error key of its first failure.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lost {
+    pub file: String,
+    pub step: String,
+    pub error_key: String,
+}
+
+/// What one run of a group left behind.
+#[derive(Debug, Clone, Default)]
+pub struct Pass {
+    /// The failed per-file jobs, in the order of the plan (a file can fail in several steps: the first one counts).
+    pub lost: Vec<Lost>,
+    /// The first failure that is not about a file: the instance and the error key.
+    pub whole: Option<(String, String)>,
+    /// The first step whose work this program does not do (the page leaves it to a computer): the table of the group stands without it.
+    pub undone: Option<(String, String)>,
+    /// The run was stopped (time limit, Cancel) before every job was done.
+    pub stopped: bool,
+    /// The memory the alignment asked for and the way it took.
+    pub align: Option<Mem>,
+}
+
+/// Where a group is.
+pub(super) struct Walk {
+    /// The group as it runs now: without the files that failed.
+    pub now: Group,
+    /// `planned`, `complete`, `partial`, `failed`, `stopped` or `invalid`.
+    pub state: &'static str,
+    /// The group was started (or left out by a stop): its files are no longer `planned`.
+    pub begun: bool,
+    pub failed: Vec<Lost>,
+    pub problem: Option<(String, String)>,
+    pub align: Option<Mem>,
+    /// The instances that run again to take a failed file in: what follows the step that failed.
+    pub then: Vec<String>,
+}
+
+/// The groups of a set of files and how far each one got.
+pub struct Batch {
+    pub auto: Auto,
+    pub(super) facts: Vec<Facts>,
+    pub(super) reg: Vec<Step>,
+    pub(super) walks: Vec<Walk>,
+    opts: Options,
+}
+
+/// The instances that read, directly or not, what `first` makes, in the order of the plan.
+fn after(plan: &Plan, first: &str) -> Vec<String> {
+    let mut hit = vec![first.to_string()];
+    for s in &plan.steps {
+        if s.sources().iter().any(|x| hit.iter().any(|h| h == x)) {
+            hit.push(s.id.clone());
+        }
+    }
+    hit.remove(0);
+    hit
+}
+
+impl Batch {
+    /// Compiles the plans; `unreadable` are the files whose facts could not be read, left out with the reason.
+    pub fn new(
+        facts: Vec<Facts>,
+        opts: Options,
+        reg: Vec<Step>,
+        unreadable: Vec<Skipped>,
+    ) -> Result<Batch> {
+        let mut auto = compile(&facts, &opts, &reg)?;
+        auto.skipped.extend(unreadable);
+        let walks = auto
+            .groups
+            .iter()
+            .map(|g| Walk {
+                now: g.clone(),
+                state: if g.problems.is_empty() {
+                    "planned"
+                } else {
+                    "invalid"
+                },
+                begun: false,
+                failed: Vec::new(),
+                problem: g.problems.first().cloned(),
+                align: None,
+                then: Vec::new(),
+            })
+            .collect();
+        Ok(Batch {
+            auto,
+            facts,
+            reg,
+            walks,
+            opts,
+        })
+    }
+
+    pub fn registry(&self) -> &[Step] {
+        &self.reg
+    }
+
+    /// Group `k` as it has to run now, None past the last one.
+    pub fn now(&self, k: usize) -> Option<&Group> {
+        self.walks.get(k).map(|w| &w.now)
+    }
+
+    /// Starts group `k`: false when its plan fails the check, so there is nothing to run.
+    pub fn begin(&mut self, k: usize) -> bool {
+        let w = &mut self.walks[k];
+        w.begun = true;
+        w.state != "invalid"
+    }
+
+    /// Group `k` was not reached: the time limit or Cancel came first.
+    pub fn unreached(&mut self, k: usize) {
+        if self.begin(k) {
+            self.walks[k].state = "stopped";
+        }
+    }
+
+    /// Group `k` cannot run (`invalid`: its plan fails the check against the files; else the run could not start).
+    pub fn refuse(&mut self, k: usize, invalid: bool, error_key: &str) {
+        let w = &mut self.walks[k];
+        w.begun = true;
+        w.state = if invalid { "invalid" } else { "failed" };
+        w.problem = Some((String::new(), error_key.to_string()));
+    }
+
+    /// Takes what a run of group `k` left. True: some files failed and the others have to run again (`now` is the group without them).
+    pub fn report(&mut self, k: usize, pass: Pass) -> bool {
+        let first = &self.auto.groups[k];
+        let w = &mut self.walks[k];
+        w.begun = true;
+        w.align = pass.align;
+        let mut lost: Vec<Lost> = Vec::new();
+        for l in pass.lost {
+            w.then.extend(after(&first.plan, &l.step));
+            if w.now.files.contains(&l.file) && !lost.iter().any(|x| x.file == l.file) {
+                lost.push(l);
+            }
+        }
+        let place = |i: &String| first.plan.steps.iter().position(|s| s.id == *i);
+        crate::sortc::any_by(&mut w.then, |a, b| place(a).cmp(&place(b)));
+        w.then.dedup();
+        let keep: Vec<String> = w
+            .now
+            .files
+            .iter()
+            .filter(|f| !lost.iter().any(|l| l.file == **f))
+            .cloned()
+            .collect();
+        let some_lost = !lost.is_empty();
+        w.failed.extend(lost);
+        w.state = match (pass.whole.is_some() || keep.is_empty(), pass.stopped) {
+            (true, _) => "failed",
+            (_, true) => "stopped",
+            _ if w.failed.is_empty() && pass.undone.is_none() => "complete",
+            _ => "partial",
+        };
+        w.problem = pass.whole.or(pass.undone);
+        if !some_lost || w.state != "partial" {
+            return false;
+        }
+        match self.without(k, &keep) {
+            Ok(g) => {
+                self.walks[k].now = g;
+                true
+            }
+            Err(e) => {
+                self.refuse(k, false, e.key);
+                false
+            }
+        }
+    }
+
+    /// Group `k` for the files still in: compiled again on them with the same options, so the same decisions, under the same id.
+    fn without(&self, k: usize, keep: &[String]) -> Result<Group> {
+        let kept = |f: &&Facts| keep.contains(&f.name);
+        let facts: Vec<Facts> = self.facts.iter().filter(kept).cloned().collect();
+        let id = &self.auto.groups[k].id;
+        match <[Group; 1]>::try_from(compile(&facts, &self.opts, &self.reg)?.groups) {
+            Ok([mut g]) => {
+                g.id.clone_from(id);
+                Ok(g)
+            }
+            Err(_) => Err(Error::new("err.flow.batch.regroup").with("group", id)),
+        }
+    }
+
+    /// The exit code of `flow batch`, also in the document: 0 every group complete (or planned), 1 a file or a group failed or nothing is planned, 3 a plan
+    /// fails the check, 9 stopped.
+    pub fn code(&self) -> u8 {
+        let any = |s: &str| self.walks.iter().any(|w| w.state == s);
+        let unread = self.auto.skipped.iter().any(|s| s.reason == "unreadable");
+        match () {
+            () if self.walks.is_empty() => 1,
+            () if any("invalid") => 3,
+            () if any("stopped") => 9,
+            () if any("failed") || any("partial") || unread => 1,
+            () => 0,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "batch_tests.rs"]
+mod tests;

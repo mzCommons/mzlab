@@ -159,6 +159,20 @@ export function polylineScan(x, y, x0, x1, X, V) {
   return out;
 }
 
+/** The height at x = t of the line that joins the two samples around t; NaN on a sample, outside the trace or with an unsorted x. @param {Vec} x @param {Vec} y @param {number} t */
+export function crossing(x, y, t) {
+  const i = isSorted(x) ? windowIdx(x, t, t)[0] : 0;
+  return i > 0 && i < x.length && x[i] > t ? y[i - 1] + (t - x[i - 1]) / (x[i] - x[i - 1]) * (y[i] - y[i - 1]) : NaN;
+}
+
+/** The polyline v of the points i0..i1 completed up to the two edges of the window, where the line crosses them: a zoomed trace does not stop at its first and last scan in view.
+ * @param {number[]} v @param {Vec} x @param {Vec} y @param {number} i0 @param {number} i1 @param {number} x0 @param {number} x1 @param {(v: number) => number} X @param {(v: number) => number} V @returns {number[]} */
+function toEdges(v, x, y, i0, i1, x0, x1, X, V) {
+  const cut = (/** @type {number} */ i, /** @type {number} */ t) => { const a = V(y[i - 1]); return [X(t), a + (t - x[i - 1]) / (x[i] - x[i - 1]) * (V(y[i]) - a)]; };      // in pixels: straight on a log scale too
+  const head = i0 > 0 && i0 < x.length && x[i0] > x0 ? cut(i0, x0) : [], tail = i1 > 0 && i1 < x.length && x[i1 - 1] < x1 ? cut(i1, x1) : [];
+  return head.length || tail.length ? head.concat(v, tail) : v;
+}
+
 /** Points per pixel column above which a line is drawn 1 px wide: a wider stroke of a dense, jagged line (noise) costs tens of times more in a software canvas. */
 export const HAIR = 0.5;
 
@@ -178,7 +192,7 @@ export function hairline(x, x0, x1, X) {
 export function rawLine(x, y, x0, x1, X, V, ppx = 1.5) {
   if (!isSorted(x)) return { v: polylineScan(x, y, x0, x1, X, V), thin: false };
   const [i0, i1] = windowIdx(x, x0, x1), cols = Math.abs(X(x1) - X(x0));
-  if (i1 - i0 <= cols * ppx) return { v: m4(x, y, i0, i1, X, V), thin: false };
+  if (i1 - i0 <= cols * ppx) return { v: toEdges(m4(x, y, i0, i1, X, V), x, y, i0, i1, x0, x1, X, V), thin: false };
   return { v: envelope(x, y, i0, i1, X, V), thin: true };
 }
 
@@ -209,7 +223,7 @@ export function smoothLine(x, y, x0, x1, X, V, ppx = 1.5, signed = true) {
   /** @type {number[]} */
   const out = [];
   for (let i = i0; i < i1; i++) out.push(X(x[i]), V(y[i]));
-  return { v: out, thin: false };
+  return { v: toEdges(out, x, y, i0, i1, x0, x1, X, V), thin: false };
 }
 
 /**
