@@ -371,6 +371,21 @@
     ],
     "seen": 1797941341
   },
+  "MZML-PSI-EXAMPLES": {
+    "branch": "claude/psi-official-examples",
+    "created": 1797941980,
+    "expires": 1797963580,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/open/mzml_header_tests.rs",
+      "crates/mzlab-lettori/src/open/mzml_opaque.rs",
+      "crates/mzlab-lettori/src/open/mzml_terms.rs",
+      "crates/mzlab-lettori/src/order.rs",
+      "tests/test_mzml_official_names.py"
+    ],
+    "seen": 1797941980
+  },
   "PORTABLE-WEBVIEW2": {
     "branch": "claude/portable-webview2-5852",
     "checkout": "4e0c6b9733b2492282243a2078812ff9",
