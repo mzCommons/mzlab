@@ -18,6 +18,21 @@ pub struct Ms2Scan {
     pub y: Vec<f64>,
 }
 
+/// An isolation window wider than this (m/z) selects no single ion: a DIA window.
+const DIA_WIDTH: f64 = 5.0;
+
+impl Ms2Scan {
+    /// True when the scan is the MS2 of the ion `mz`: the ion selected is within `tol` Da. A narrow window also lets in the neighbours of that ion, and the fragments of a strong
+    /// PFAS would be evidence for each of them. A wide window, or one without a selected ion, counts for every ion it holds.
+    pub fn is_of(&self, mz: f64, tol: f64) -> bool {
+        match (self.iso, self.prec) {
+            (Some((lo, hi)), p) if p.is_none() || hi - lo > DIA_WIDTH => mz >= lo && mz <= hi,
+            (_, Some(p)) => (p - mz).abs() <= tol,
+            _ => false,
+        }
+    }
+}
+
 fn of_index(d: &mut Data) -> Result<Vec<Ms2Scan>> {
     let size = d.len() as u64;
     let mut ix = Index::open(d.at(), size)?;
@@ -89,4 +104,31 @@ pub fn scans_of(d: &mut Data, held: usize, cap: usize) -> Result<Vec<Ms2Scan>> {
             }
         })
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Ms2Scan;
+
+    /// Invented ions: the one selected at 412.97 and a neighbour 0.09 above it, both inside the window.
+    #[test]
+    fn a_neighbour_in_a_narrow_window_is_not_the_ion_of_the_scan() {
+        let of = |half: Option<f64>, prec: Option<f64>| {
+            let s = Ms2Scan {
+                index: 0,
+                id: String::new(),
+                rt: 5.0,
+                prec,
+                iso: half.map(|h| (412.97 - h, 412.97 + h)),
+                mz: vec![],
+                y: vec![],
+            };
+            [412.97, 413.06, 450.0].map(|mz| s.is_of(mz, 0.02))
+        };
+        assert_eq!(of(Some(0.75), Some(412.97)), [true, false, false]);
+        assert_eq!(of(None, Some(412.97)), [true, false, false]);
+        assert_eq!(of(Some(0.75), None), [true, true, false]);
+        assert_eq!(of(Some(12.5), Some(412.97)), [true, true, false]);
+        assert_eq!(of(None, None), [false; 3]);
+    }
 }
