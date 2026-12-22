@@ -408,6 +408,10 @@ impl State {
             "flow/line" => return text(mzlab_core::flow::line_route(&p.to_string(), Some(&mzlab_cli::flow::steps()))?),   // the short line of a plan, or the plan with its --set applied
             "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::route(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
             "flow/progress" => return self.flow_progress(p),
+            "flow/reports" => {
+                let ready = mzlab_feat::flow_reports::run(body)?;
+                return text(mzlab_feat::flow_reports::with_payloads(&ready)?);
+            }
             "flow/report" => return self.flow_report(p),
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)
             "flow/run" => return self.flow_run(p),                                      // a whole plan: it does not hold the engine
