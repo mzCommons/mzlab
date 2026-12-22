@@ -263,6 +263,24 @@
     ],
     "seen": 1797936924
   },
+  "NIGHT-REDS-22DEC-B": {
+    "branch": "claude/nightly-reds-22dec-b",
+    "created": 1797938054,
+    "expires": 1797959654,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/notte.yml",
+      "mzlab/web/aggiorna.js",
+      "mzlab/web/explore.js",
+      "tests/test_mzml_official_wasm.py",
+      "tests_e2e/e2e_aggiorna.py",
+      "tests_e2e/e2e_area_lavoro_misure.py",
+      "tests_e2e/e2e_flow_web_group.py",
+      "tests_e2e/e2e_predefinito.py"
+    ],
+    "seen": 1797938054
+  },
   "OPEN-READERS-ANDI": {
     "branch": "codex/open-andi",
     "checkout": "5bfbcb3aeae04a93948e4edf1b16d963",
