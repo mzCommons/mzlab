@@ -1,6 +1,7 @@
 {
   "CHART-DATA-TABLE": {
     "branch": "claude/chart-data-table-179790664025098",
+    "checkout": "227b835a7a2840e6b1d6ee30ec7e9903",
     "created": 1797909877,
     "expires": 1797917077,
     "lease": 7200,
