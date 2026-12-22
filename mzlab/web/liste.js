@@ -765,7 +765,7 @@ const LISTE = (() => {
       }
 
       // infinite scroll: a chunk of rows at a time, the next one when the end of the table comes into view; the count follows what is on screen
-      // the page is the root: in the drawer the table box grows with its rows, so its own end is always inside it and every row would load
+      // the page is the root, not the table box: in a place where the box grows with its rows its own end is always inside it, and every row would load
       let n = 0;
       const more = () => {
         const next = items.slice(n, n + CHUNK);

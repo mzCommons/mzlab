@@ -51,7 +51,7 @@ try:
             pg.evaluate("window.__c = newSpec(E.panels.find(q=>q.type==='chrom'),5,5.1,E.panels.find(q=>q.type==='spec').k); setActive(__c)"); ready(pg)
             assert pg.evaluate("__c.el.querySelectorAll('.ppair').length > 0"), "the spectrum shows the chip of its chromatogram"
             pg.evaluate("closePanelWithUndo(__c)"); ready(pg)
-            assert pg.evaluate("[!__c._mate, __c.el.querySelectorAll('.ppair').length === 0, !Object.values(E.activeBy).includes(__c), !E.panels.some(q => q._mate === __c)]") == [True] * 4
+            assert pg.evaluate("[!__c._mate, __c.el.querySelectorAll('.ppair').length === 0, !Object.values(E.activeBy || {}).includes(__c), !E.panels.some(q => q._mate === __c)]") == [True] * 4
             pg.evaluate("delete window.__c")
         def contaminants():
             rows = "document.querySelectorAll('#sb-panel-lists #lst-tbody tr:not(#lst-more)').length"

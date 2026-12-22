@@ -124,7 +124,7 @@ function fileRemoval(/** @type {any} */ f) {
 let _reindex = Promise.resolve();
 let _freed = Promise.resolve();
 /** Runs the free of a removal whose undo has expired. upload() waits for it (filesFreed): a file added in that moment would take back the copy that is going away. @param {() => Promise<any>} fn */
-const freeRemoved = fn => { const go = fn().then(reindexAfterFree); _freed = Promise.all([_freed, go]).then(() => {}, () => {}); };
+const freeRemoved = fn => { const go = fn().then(reindexAfterFree); return _freed = Promise.all([_freed, go]).then(() => {}, () => {}); };
 const filesFreed = () => _freed;
 /** api/remove takes the file out of the engine session, whose indexes shift: the entries of E.files (the same objects, so another removal still waiting for its undo keeps working) take the new indexes and every panel index follows its file name, as bootSession0 does for a new session. One at a time, so two frees never apply an older session over a newer one. */
 function reindexAfterFree() {
