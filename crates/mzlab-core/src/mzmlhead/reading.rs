@@ -151,7 +151,10 @@ impl<R: ReadAt> Mzml<R> {
                 let hi = usize::try_from(c.end.min(b).saturating_sub(a))
                     .map_or(span.len(), |v| v.clamp(lo, span.len()));
                 let chunk = span.get(lo..hi).unwrap_or_default();
-                if groups.is_none() && find(chunk, GROUP_REF, 0).is_some() {
+                // the arrays too: the root of a draft says their byte order
+                if groups.is_none()
+                    && (find(chunk, GROUP_REF, 0).is_some() || has_binary_tag(chunk))
+                {
                     groups = Some(self.groups_of(chunk)?);
                 }
                 f(c, chunk, groups.as_ref().unwrap_or(&Groups::new()))?;

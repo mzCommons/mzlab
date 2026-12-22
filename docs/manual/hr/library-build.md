@@ -1,6 +1,6 @@
 # How the mzLab libraries are built
 
-The window "Spectral libraries" offers four libraries made by mzLab: **mzLab · ESI+ · MS²**, **mzLab · ESI− · MS²**, **mzLab · GC-EI** and **mzLab · MoNA LC-MS/MS**. The last two are optional. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which license, and how to build them again.
+The window "Spectral libraries" offers four libraries made by mzLab: **mzLab ESI+ MS²**, **mzLab ESI− MS²**, **mzLab GC-EI** and **mzLab MoNA LC-MS/MS**. The last two are optional. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which license, and how to build them again.
 
 ## Sources and licenses
 

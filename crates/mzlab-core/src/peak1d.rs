@@ -185,7 +185,8 @@ pub fn area_against(
     base.at(0.0)?;
     let n = rt.len().min(y.len());
     let (l, r) = (near_idx(&rt[..n], f.left), near_idx(&rt[..n], f.right));
-    let v = crate::baseline::integrate(rt, y, l, r, |t| base.at(t).unwrap_or(0.0));
+    let v =
+        crate::baseline::integrate_held(rt, y, l, r, |t| base.at(t).unwrap_or(0.0), base.corner());
     Some((v.area * 60.0, v.below * 60.0))
 }
 

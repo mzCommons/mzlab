@@ -1,5 +1,5 @@
 //! The truths `verita/1` of the family `aperti` against its reader (Rosina bench, docs/studies/ROSINA.md F): private corpus, skipped without `MZLAB_DATI`.
-#![cfg(feature = "aperti")]
+#![cfg(all(feature = "aperti", feature = "mzxml"))]
 
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;

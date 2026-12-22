@@ -110,6 +110,43 @@ try:
             pg.wait_for_function("typeof S !== 'undefined' && window.qqReady", timeout=60000); pg.evaluate("nbEnsure()")
             assert pg.evaluate("[NB.memo, NB.onlyhere]") == ["typed at the last moment", "x"]
         step("the downloaded copy brings the replaced work back", undo)
+        def interrupted(move, fault):
+            # Exercise the shipped worker against real storage. Interrupt only the operation under test.
+            test = b.new_context(service_workers="block")
+            page = test.new_page(); page.goto(base + "static/nomi.js"); page.evaluate(SEED)
+            worker = "**/esporta-dati-worker.js*"
+            setup = "" if move else "delete FileSystemFileHandle.prototype.move;"
+            if fault == "short":
+                setup += """const proto = FileSystemSyncAccessHandle.prototype, put = proto.write;
+                  proto.write = function(data, opts) { return opts.at ? 4294967288 : put.call(this, data.subarray(0, 1), opts); };"""
+            elif fault in ("close", "reject"):
+                setup += """const stream = FileSystemWritableFileStream.prototype, put = stream.write;
+                  stream.write = async function(data) { await put.call(this, data.subarray(0, 1));
+                    if (MODE) throw new Error("full");
+                    postMessage({paused:true}); await new Promise(() => {}); };""".replace("MODE", json.dumps(fault == "reject"))
+            def inject(route):
+                response = route.fetch()
+                route.fulfill(response=response, body=setup + "\n" + response.text())
+            test.route(worker, inject)
+            try:
+                reply = page.evaluate("""async () => {
+                  const w = new Worker('/static/esporta-dati-worker.js', {type:'module'});
+                  return new Promise((ok, fail) => {
+                    w.onerror = e => fail(e.message); w.onmessage = e => ok(e.data);
+                    w.postMessage({op:'opfs', files:[{path:'librerie/mine.msp', bytes:new TextEncoder().encode('replacement')}]});
+                  });
+                }""")
+                if fault == "close": assert reply.get("paused"), reply
+                else: assert reply.get("failed") == (["librerie/mine.msp"] if fault else []), reply
+                page.close()
+                reopened = test.new_page(); reopened.goto(base + "static/nomi.js")
+                libs = reopened.evaluate(STATE)["libs"]
+                assert libs["mine.msp"] == ("NAME: invented\n" if fault else "replacement"), libs
+                if fault == "reject": assert "replacement" in [v for k, v in libs.items() if k.endswith(".tmp")], libs
+            finally: test.close()
+        for move, fault in [(True, "short"), (False, "short"), (False, "reject"), (False, "close"), (False, "")]:
+            step(f"library after reopening, move={move}, {fault or 'complete'}", lambda: interrupted(move, fault))
+
 
         def no_room():
             """The copy holds a library of 8 MB and the browser has room for 1."""

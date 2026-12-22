@@ -83,6 +83,46 @@ fn a_flat_run_has_no_peak_and_an_empty_matrix_is_none() {
     assert!(uv_peaks(&empty, &PeakOpts::default()).is_none());
 }
 
+/// `run` with the absorbance of the eluent rising by `rise` mAU at every wavelength between 3 and 9 min, as on a gradient.
+fn on_a_gradient(peaks: &[(f64, f64, f64)], rise: f64) -> DadData {
+    let mut d = run(peaks);
+    let n = d.wavelengths_nm.len();
+    for (i, t) in d.time_min.iter().enumerate() {
+        let up = rise * ((t - 3.0) / 6.0).clamp(0.0, 1.0);
+        d.twc_mau[i] += up;
+        d.matrix_mau[i * n..(i + 1) * n]
+            .iter_mut()
+            .for_each(|v| *v += up as f32);
+    }
+    d
+}
+
+#[test]
+fn a_peak_on_the_ramp_of_a_gradient_keeps_its_edges_and_its_area() {
+    let peaks = [(2.0, 254.0, 60.0), (6.0, 280.0, 20.0)];
+    let o = |nm| PeakOpts {
+        nm,
+        ..PeakOpts::default()
+    };
+    for nm in [None, Some((278.0, 282.0))] {
+        let flat = uv_peaks(&run(&peaks), &o(nm)).unwrap();
+        let ramp = uv_peaks(&on_a_gradient(&peaks, 30.0), &o(nm)).unwrap();
+        assert_eq!((flat.len(), ramp.len()), (2, 2), "{ramp:?}");
+        for (a, b) in flat.iter().zip(&ramp) {
+            assert!((a.rt_min - b.rt_min).abs() < 0.03, "{a:?} {b:?}");
+            assert!((a.area - b.area).abs() < 0.1 * a.area, "{a:?} {b:?}");
+            assert!(b.right - b.left < 1.0, "{b:?}");
+            assert_eq!(a.lambda_max_nm, b.lambda_max_nm);
+        }
+    }
+}
+
+#[test]
+fn the_ramp_of_a_gradient_alone_is_no_peak() {
+    let p = uv_peaks(&on_a_gradient(&[], 200.0), &PeakOpts::default()).unwrap();
+    assert_eq!(p, Vec::new());
+}
+
 #[test]
 fn a_one_point_spike_does_not_hide_the_peaks_of_the_trace() {
     let mut d = run(&[(2.0, 254.0, 120.0), (5.0, 280.0, 300.0)]);

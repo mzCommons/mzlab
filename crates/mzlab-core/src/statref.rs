@@ -1,13 +1,11 @@
 //! `mzlab/statistica.py` (part 2): the difference of every feature of a table from a reference (`reference_difference`) and the links
 //! between features that could share an identity (`identity_links`). Numbers to sort and filter, never a verdict.
 
-use std::cmp::Ordering::Equal;
-
 use crate::elements::{mass, parse_formula};
 use crate::json::Value;
 use crate::jsonb::{int, num, opt, text, Obj};
 use crate::roles::{ADDUCTS, NEUTRAL_LOSSES};
-use crate::stats::{psum, rankdata};
+use crate::stats::{psum, rankdata, sort_indices, sort_values};
 use crate::statistics::{blank_filter, bad, mean, ncols, user, BlankOut, R};
 
 pub const FLOOR: f64 = 1000.0;
@@ -56,9 +54,7 @@ struct Ctx<'a> {
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
-    // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-    #[allow(clippy::disallowed_methods)]
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Equal));
+    sort_values(&mut v);
     let n = v.len();
     if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
 }
@@ -205,9 +201,7 @@ fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'
     };
     let samples = |i: usize| inp.roles[i] == "sample" && inp.times[i].is_some();
     let mut ser: Vec<f64> = (0..n).filter(|&i| samples(i)).map(|i| inp.times[i].unwrap()).collect();
-    // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-    #[allow(clippy::disallowed_methods)]
-    ser.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Equal));
+    sort_values(&mut ser);
     ser.dedup();
     let cols_at = ser.iter().map(|&t| (0..n).filter(|&i| samples(i) && inp.times[i] == Some(t)).collect()).collect();
     let lab = inp.groups.map_or(vec![None; n], |g| g.iter().map(|x| x.clone().filter(|s| !s.is_empty())).collect());
@@ -293,9 +287,7 @@ pub fn identity_links(mz: &[f64], rt: &[f64]) -> R<Value> {
         .filter(|&(i, j)| singles[j].1 != singles[i].1).map(|(i, j)| (singles[i].0, singles[j].0, singles[j].1 - singles[i].1)).collect();
     let losses: Vec<(&str, f64)> = NEUTRAL_LOSSES.iter().map(|&f| (f, mass(&parse_formula(f).unwrap_or_default()))).collect();
     let mut order: Vec<usize> = (0..n).collect();
-    // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-    #[allow(clippy::disallowed_methods)]
-    order.sort_by(|&a, &b| mz[a].partial_cmp(&mz[b]).unwrap_or(Equal));
+    sort_indices(&mut order, &|a, b| mz[a].partial_cmp(&mz[b]));
     let sm: Vec<f64> = order.iter().map(|&i| mz[i]).collect();
     let near = |tgt: f64| {
         let lo = sm.partition_point(|&v| v < tgt * (1.0 - ppm * 1e-6));
