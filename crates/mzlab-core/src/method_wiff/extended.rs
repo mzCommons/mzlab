@@ -6,6 +6,7 @@
 use super::counted_strings;
 use crate::method::V;
 use crate::method_fields::Field;
+use crate::methodinfo::mass_range;
 use crate::ole::Ole;
 
 /// Longest text of a field (a calibration table is a few hundred characters; the cut protects against a corrupt stream).
@@ -123,13 +124,9 @@ fn dad(ole: &Ole, sample: &str) -> Vec<Field> {
     ]
 }
 
-/// Scheduled MRM of the experiment `index` of the method `no`: `(window in seconds)` when the `sMRM` stream says the experiment is scheduled (u32 flag at
-/// byte 36, u32 window at byte 40: 360 in a file named «6minWindow», 120 in the file whose mzML keeps each transition 120 s around its target).
+/// The detection window (s) of the experiment `index` of the method `no` when it is a scheduled MRM.
 pub(crate) fn scheduled(ole: &Ole, no: u32, index: usize) -> Option<u32> {
-    let b = ole.read(&format!(
-        "MethodSubtree/Method{no}/DeviceMethod0/Period0/Experiment{index}/sMRM"
-    ))?;
-    (u32_at(&b, 36)? == 1).then(|| u32_at(&b, 40)).flatten()
+    mass_range::window_s(ole, &format!("MethodSubtree/Method{no}/"), index)
 }
 
 fn field_mut<'a>(v: &'a mut V, key: &str) -> Option<&'a mut V> {
@@ -140,7 +137,8 @@ fn field_mut<'a>(v: &'a mut V, key: &str) -> Option<&'a mut V> {
 }
 
 /// The experiments of the `ms` section, with `programmato` / `finestra_s` for the scheduled ones. In a scheduled experiment the number the method
-/// keeps in the dwell field of a transition is its target retention time (min): the field is renamed `rt_min`.
+/// keeps in the dwell field of a transition is its target retention time (min): the field is renamed `rt_min`. A transition whose window is not the one
+/// of the experiment has its own `window_s`.
 fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32) {
     let Some(V::Arr(periods)) = field_mut(doc, "ms").and_then(|m| field_mut(m, "periods")) else {
         return;
@@ -160,8 +158,13 @@ fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32) {
                 f.push(("scheduled", V::Bool(true)));
                 f.push(("window_s", V::Num(window as f64)));
                 if let Some((_, V::Arr(t))) = f.iter_mut().find(|(k, _)| *k == "transitions") {
-                    for tr in t {
+                    let base = format!("MethodSubtree/Method{no}/");
+                    let own = mass_range::windows(ole, &base, i as usize, t.len());
+                    for (tr, w) in t.iter_mut().zip(own.unwrap_or_default()) {
                         if let V::Obj(tf) = tr {
+                            if w != f64::from(window) {
+                                tf.push(("window_s", V::Num(w)));
+                            }
                             tf.iter_mut()
                                 .filter(|(k, _)| *k == "dwell_ms")
                                 .for_each(|(k, _)| *k = "rt_min");

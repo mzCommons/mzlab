@@ -1,0 +1,99 @@
+# By hand only: which functions of the Rust crates and of the page no test runs (docs/agenti/coverage-map.md). A table in the job summary and the full lists
+# as artifacts. Not a check of any pull request and no threshold: the map says where to look, not whether a change is good.
+name: coverage
+
+on:
+  workflow_dispatch:
+    inputs:
+      top:
+        description: "functions listed per area"
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Toolchain (version pinned in rust-toolchain.toml) with the coverage tools
+        run: |
+          rustup show
+          rustup component add llvm-tools
+          python -m pip install numpy
+          sudo apt-get install -y --no-install-recommends libxml2-utils
+      - name: Tests with coverage
+        run: python3 tools/coverage_rust.py rust.json
+      - name: Report
+        env:
+          TOP: ${{ inputs.top }}
+        run: python3 tools/coverage_map.py --rust rust.json --top "$TOP" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-rust
+          path: rust.json
+
+  page:
+    name: page (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        run: |
+          python tools/ci_toolchain.py
+          python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9 pillow
+          python tools/ci_apt_sources.py --playwright chromium
+          python tools/ci_tool.py wasm-bindgen
+          python tools/coverage_page.py --site
+      # a test that fails still counts for the map: the night says whether the tests are green
+      - name: Browser tests with coverage
+        env:
+          PART: ${{ matrix.part }}
+        run: python tools/coverage_page.py page.json --runs runs -- --site-ready --budget 4200 --part "$PART/5"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-runs-${{ matrix.part }}
+          path: runs
+
+  page-report:
+    needs: page
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-runs-*
+          path: runs
+          merge-multiple: true
+      - name: Report
+        env:
+          TOP: ${{ inputs.top }}
+        run: |
+          python3 tools/build_site.py
+          python3 tools/coverage_page.py page.json --runs runs --read-only
+          python3 tools/coverage_map.py --page page.json --top "$TOP" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-page
+          path: page.json

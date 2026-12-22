@@ -36,7 +36,7 @@ const KNOWN: &[(&str, &str)] = &[
     ("MS:1000629", "peak picking / processing steps of msconvert"),
     ("MS:1000035", "peak picking of msconvert"),
     ("MS:1000598", "indexing of msconvert"),
-    ("MS:1001472", "SIM chromatogram: we write no SIC, the program builds XICs from the spectra"),
+    ("MS:1001472", "SIM chromatogram: written only for a run with SIM scans"),
     ("MS:1000522", "64-bit integer array: the ms level array of msconvert's TIC (always 1; the level is in each spectrum)"),
     ("MS:1000786", "non-standard data array (ms level), as above"),
 ];

@@ -27,9 +27,9 @@ impl Calibration {
         })
     }
 
-    /// The calibration of a scan with index mark `mark`: none for the scans the acquisition stored already calibrated (the polynomial is not applied twice).
-    pub(super) fn for_mark(&self, mark: u8) -> Calibration {
-        if mark == super::idx::CALIBRATED {
+    /// The calibration of the scan `row`: none for the scans the acquisition stored already calibrated (the polynomial is not applied twice).
+    pub(super) fn for_row(&self, row: &super::idx::Row) -> Calibration {
+        if row.calibrated() {
             Calibration::default()
         } else {
             self.clone()
@@ -39,7 +39,7 @@ impl Calibration {
     /// What the header of a scan says of its m/z calibration.
     pub(super) fn label(&self, stored: bool) -> &'static str {
         if stored {
-            "as stored by the acquisition (index mark 0x4C: already calibrated)"
+            "as stored by the acquisition (bit 0x40 of the index mark, as in 0x4C: already calibrated)"
         } else if self.t1 {
             "polynomial of _HEADER.TXT applied by mzLab"
         } else {
@@ -105,7 +105,7 @@ fn mz_d(u: u32) -> Result<f64> {
 }
 
 /// m/z of the 4 bytes of the encoding A (from byte 2): high nibble the exponent, then a normalised 24-bit mantissa.
-fn mz_a(r: &[u8]) -> Result<f64> {
+pub(super) fn mz_a(r: &[u8]) -> Result<f64> {
     let m = u32::from_le_bytes([r[3], r[4], r[5], 0]);
     if r[2] & 0x0F != 0 || m & 0x80_0000 == 0 {
         return Err(damage("m/z word of the 6-byte record"));

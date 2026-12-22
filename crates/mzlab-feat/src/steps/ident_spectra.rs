@@ -57,7 +57,7 @@ fn purity_flag() -> Algorithm {
         ..algorithm(
         "purity_flag",
         "Purity flag",
-        "Share of the MS1 signal in the isolation window that belongs to the precursor (within 5 ppm, PURITY_PPM), taken in the MS1 scans before and after the MS2 scan; the spectrum is kept and flagged (fill_purity in crates/mzlab-feat/src/interp/ms2link.rs).",
+        "Share of the MS1 signal in the isolation window that belongs to the precursor (within 5 ppm, PURITY_PPM) and its isotope peaks, taken in the MS1 scans before and after the MS2 scan; the spectrum is kept and flagged (fill_purity in crates/mzlab-feat/src/interp/ms2link.rs).",
         Status::Available,
         )
     }

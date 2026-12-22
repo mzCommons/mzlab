@@ -10,6 +10,6 @@ export function mount(T) {
   T.event.listen("tauri://drag-enter", (/** @type {{ payload?: { paths?: string[] } }} */ ev) => { if (ev.payload?.paths?.length) set(true); });
   T.event.listen("tauri://drag-over", () => { if (held) hint(true); });
   T.event.listen("tauri://drag-leave", () => set(false));
-  // no pointer event reaches the page during a native drag: one that does means the drag is over and its drag-leave was missed
-  addEventListener("pointermove", () => { if (held) set(false); }, true);
+  // A queued move with a button down can arrive after drag-enter. Only a released move recovers a missed drag-leave.
+  addEventListener("pointermove", e => { if (held && e.buttons === 0) set(false); }, true);
 }
