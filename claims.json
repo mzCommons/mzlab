@@ -1,4 +1,17 @@
 {
+  "CLAIM-SLOTS-36": {
+    "branch": "claude/claim-slots-36",
+    "created": 1797950284,
+    "expires": 1797961084,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/pr-queue.md",
+      "tests/test_cloud_claims.py",
+      "tools/cloud_claims.py"
+    ],
+    "seen": 1797950284
+  },
   "FLOW-META-IMPORT": {
     "branch": "claude/bug-hunt-uncovered",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
