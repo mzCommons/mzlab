@@ -332,7 +332,7 @@ const DDA = (() => {
     try {
       const s2 = byId(s1.duo), c = s1.link != null ? byId(s1.link) : null, f = E.files[s1.k]; if (!s2 || !c) return false;
       const D = await get(f.k);
-      s2.ion = mz; s2.avg = null; s2.sid = null; s2._mixed = null; s2.title = "MS2";
+      s2.ion = mz; s2.avg = null; s2.sid = null; s2._mixed = null; s2.title = "MS2"; s2.r0 = s2.r1 = null;
       const x = xicDirect(mz, c); if (!x) return false;
       x.ms2tri = true; x.cur = c.cur; c.ms2tri = false;
       s1.link = x.id; s1.src = x.id; x.ddaFollow = true;

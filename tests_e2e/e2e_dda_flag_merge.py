@@ -34,6 +34,15 @@ try:
             sid = pg.evaluate("(()=>{const t=" + TRIO + ";const d=t.s1._a.data[0].d,D=DDA.ready(t.s1.k);return D.sid[D.byParent.get(d.sid)[0]]})()")
             wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2.sid===" + str(sid) + "&&t.s2.auto===true})()")
         step("the MS2 panel opens on the first precursor of the scan and follows the scan", follows)
+        def emptied():
+            HEAD = "(()=>{const t=" + TRIO + ";return [t.s2.el.querySelector('.ttl').textContent,t.s2.el.querySelector('.rtl').textContent]})()"
+            t0 = pg.evaluate(HEAD); assert "of" in t0[0] and "min" in t0[1], t0
+            bare = pg.evaluate("(()=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k);return [...D.ms1pos.keys()].filter(s=>!D.byParent.has(s)).map(s=>({sid:s,rt:D.ms1.rt[D.ms1pos.get(s)]}))[0]})()")
+            assert bare, "the file has an MS1 scan with no MS2"
+            goto(bare); wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2.sid==null})()"); ready(pg)
+            t1 = pg.evaluate(HEAD); assert "of" not in t1[0] and t1[1] == "", ("no ion and no time of the MS2 that went", t1)
+            goto(parents[1]); wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2.sid!=null})()"); ready(pg); assert "min" in pg.evaluate(HEAD)[1]
+        step("a scan with no MS2 empties the panel and its header", emptied)
         def fixed():
             pg.evaluate("(async()=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k);const k=D.byParent.get(t.s1._a.data[0].d.sid);await DDA.selectMs2(t.s2,D.sid[k[k.length-1]])})()"); ready(pg)
             keep = pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2.sid})()")
