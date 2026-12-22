@@ -83,6 +83,23 @@
     ],
     "seen": 1797931171
   },
+  "PR-RED-ALERT": {
+    "branch": "claude/project-thread-t6w9u4",
+    "created": 1797931611,
+    "expires": 1797942411,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      ".claude/skills/dev-task/SKILL.md",
+      ".claude/skills/steward/SKILL.md",
+      "AGENTS.md",
+      "docs/agenti/agent-workflow.md",
+      "tests/test_ci_e2e_cambiati.py",
+      "tests/test_pr_reds.py",
+      "tools/pr_reds.py"
+    ],
+    "seen": 1797931611
+  },
   "TABLET-ROTATE-HEIGHTS": {
     "branch": "claude/tablet-rotate-heights",
     "checkout": "ebca545211f4435c9dae0f473e574c58",
