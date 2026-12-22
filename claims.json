@@ -291,26 +291,6 @@
     ],
     "seen": 1797958270
   },
-  "SODIUM-FREE-FRAGMENTS": {
-    "branch": "claude/sodium-free-6892",
-    "checkout": "0105e92a2c374127b94978e6527f7950",
-    "created": 1797957821,
-    "expires": 1797986621,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_formula_web_tests.rs",
-      "crates/mzlab-feat/src/attributio/review/explain.rs",
-      "crates/mzlab-feat/src/attributio/review/explain/metal.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/steps/ident_formula.rs",
-      "docs/agenti/rust-flow.md",
-      "docs/schemi/steps-attributio-1.json",
-      "flow/lazy/flow-views-attributio.js",
-      "tests/flow_modello_nodo.js"
-    ],
-    "seen": 1797957821
-  },
   "WATERS-MSE-CE": {
     "branch": "claude/waters-mse-energy",
     "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
