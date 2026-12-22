@@ -33,6 +33,7 @@
   },
   "FEAT-HOLD-BUDGET": {
     "branch": "claude/feat-hold-budget",
+    "checkout": "b3aad71c0d8b4d78bdd4f21e401339df",
     "created": 1797926711,
     "expires": 1797948311,
     "lease": 21600,
