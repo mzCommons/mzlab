@@ -120,6 +120,16 @@ try:
             pg.evaluate("(() => { const f = E.files.find(x => x.file.startsWith('std2.')); f.role = 'sample'; document.dispatchEvent(new Event('filelist')); MANINT.sync(); })()")
             wait_for_js(pg, "MANINT.state().csv.includes('pass')", timeout=60000)
         step("the roles of the sample table decide which files are the standards", role_change)
+        def older():
+            # Keep the fixture without this field through the pagehide flush.
+            pg.evaluate("""async () => { uiSave(true); delete NB.ui.ionRatio; await nbSave(true); window.QQ_RESETTING = true; }""")
+            pg.reload()
+            wait_for_js(pg, "document.querySelector('#toast-container')?.textContent.includes('did not save the ion ratio')", timeout=60000)
+            wait_for_js(pg, "window.MANINT && MANINT.state().csv.split('\\n').length >= 9", timeout=60000)
+            need(not pg.locator('#manint input[data-opt=ir]').is_checked(), "an old notebook has no saved switch")
+            pg.evaluate("uiSave(true)")
+            need(pg.evaluate("NB.ui.ionRatio === false"), "explicit off must be saved")
+        step("old integrated MRM sessions warn that the ion ratio setting is unknown", older)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
