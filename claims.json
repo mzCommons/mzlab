@@ -48,6 +48,28 @@
     ],
     "seen": 1797970834
   },
+  "FLOW-FIND-MASS": {
+    "branch": "codex/flow-find-mass",
+    "created": 1797971667,
+    "expires": 1797986067,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_row_mass_tests.rs",
+      "crates/mzlab-desktop/src/feat.rs",
+      "crates/mzlab-desktop/src/feat_row.rs",
+      "crates/mzlab-feat-table-wasm/src/lib.rs",
+      "crates/mzlab-ops/src/run/table/find_mass.rs",
+      "crates/mzlab-ops/src/run/table/mod.rs",
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/lang/contesto/flow-button.json",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests_e2e/e2e_flow_button_mass.py"
+    ],
+    "seen": 1797971667
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
