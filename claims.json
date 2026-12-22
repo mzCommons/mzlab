@@ -139,29 +139,6 @@
     ],
     "seen": 1797932435
   },
-  "FLOW-CSV-OPTIONS": {
-    "branch": "claude/flow-csv-options",
-    "checkout": "aef031add002492f93ee7fbad0a85360",
-    "created": 1797938194,
-    "expires": 1797966994,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/profspec.rs",
-      "crates/mzlab-core/tests/scan_profile_peaks.rs",
-      "docs/agenti/parity.md",
-      "flow/lazy/flow-live-jobs.js",
-      "mzlab/app.py",
-      "mzlab/web/dda.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/workflow.js",
-      "tests_e2e/e2e_dda_profile_ms2.py",
-      "tests_e2e/e2e_flow_web_export.py",
-      "tools/dati_sintetici.py"
-    ],
-    "seen": 1797938194
-  },
   "FLOW-RPT-06": {
     "branch": "codex/report-emerging",
     "checkout": "31887ad61d714c419b14b821e9920f03",
