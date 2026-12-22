@@ -75,6 +75,7 @@
   },
   "PFAS-LABELLED-STANDARD": {
     "branch": "claude/labelled-standard-6803",
+    "checkout": "3e1acd74101b48cc94492db85b1feff3",
     "created": 1797941037,
     "expires": 1797969837,
     "lease": 28800,
