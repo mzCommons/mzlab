@@ -58,7 +58,7 @@
     {
       "id": "dia",
       "title": "DIA",
-      "doc": "Data-independent files with valid isolation windows: the HRMS feature table plus the MS2 scans read as spectra. Without valid windows a DIA file gets the HRMS preset and MS1 only.",
+      "doc": "Data-independent files with valid isolation windows: the HRMS feature table, and for each feature one MS2 spectrum made of the fragments whose trace follows the trace of the feature; library match, with the level each name reaches, only when a library is given. Without valid windows a DIA file gets the HRMS preset and MS1 only.",
       "acquisition": ["dia"],
       "resolution": ["hr"],
       "needs": "windows",
@@ -70,8 +70,10 @@
         {"id": "ali", "step": "features.align@1", "in": {"peaks": "det.peaks"}},
         {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": "idx.index"}},
         {"id": "grp", "step": "features.group@1", "in": {"table": "gap.table"}},
-        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml"}},
-        {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "@samples"}}
+        {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "@samples"}},
+        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml", "features": "csv.report"}, "params": {"dia_pseudo": true}},
+        {"id": "mat", "step": "spectra.match@1", "when": "ms2+library", "in": {"query": "ms2.spectra", "library": "@libraries"}},
+        {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}}
       ]
     }
   ]

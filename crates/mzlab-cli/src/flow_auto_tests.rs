@@ -195,6 +195,14 @@ fn dia_needs_valid_windows_and_otherwise_stays_ms1() {
         "{:?}",
         ok.groups[0].problems
     );
+    // a DIA run names no precursor: its spectra are made from the rows of the table, and only then can a library be searched
+    let ms2 = ok.groups[0].plan.steps.iter().find(|s| s.id == "ms2");
+    let text = plan_json(&ok.groups[0].plan);
+    assert!(
+        ms2.is_some() && text.contains("\"dia_pseudo\":true"),
+        "{text}"
+    );
+    assert!(!text.contains("spectra.match"), "{text}");
 }
 
 #[test]
