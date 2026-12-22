@@ -198,6 +198,34 @@
     ],
     "seen": 1797898685
   },
+  "FLOW-TP-ADDUCT-UNUSED": {
+    "branch": "claude/project-thread-t4yycv",
+    "created": 1797899029,
+    "expires": 1797942229,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-feat/src/hypo.rs",
+      "crates/mzlab-feat/src/hypo/sources.rs",
+      "crates/mzlab-feat/src/steps/tabui.rs",
+      "crates/mzlab-ops/src/run/feat/run.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs",
+      "docs/agenti/cli-flow.md",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/steps-tabui-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "proxy/build-allowlist.mjs",
+      "proxy/test/body.test.mjs",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256"
+    ],
+    "seen": 1797899029
+  },
   "LAYOUT-PILOT": {
     "branch": "claude/project-thread-0svgdg",
     "checkout": "fa02b1878a894c858703768e25f52d98",
