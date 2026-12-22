@@ -3,7 +3,7 @@ which adds the MS² search button to the bar, leaves Files free too. The plots a
 A box open over a panel comes back inside the narrower page.
 In Drawing the cards open in view on an upright tablet, and a structure stays whole and centred when the tablet turns. A control is free when three points of its width answer to a tap.
 Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
-# covers: mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/tabs.js, mzlab/web/disegno-pannelli.js, mzlab/web/app-panels.css
+# covers: mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/tabs.js, mzlab/web/disegno-pannelli.js, mzlab/web/disegno-tablet.js, mzlab/web/app-panels.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -102,6 +102,8 @@ try:
             pg.evaluate("document.querySelector('#kframe').contentWindow.ketcher.editor.centerStruct()"); rest(pg)
             pg.tap("#sb-toggle"); a = rest(pg)
             assert a["aside"] and a["aside"][0] == 0 and a["aside"][1] < 150 and a["aside"][2] < w / 2, ("the cards are not in view", a)
+            names = pg.evaluate("[...document.querySelector('#kframe').contentDocument.querySelectorAll('[data-testid=copy-button-dropdown-triangle]')].map(t => t.getAttribute('aria-label') || '')")
+            assert all(names) and len(set(names)) == len(names) and (w > 768 or len(names) == 2), ("the triangles of the editor bar need a name each", names)
             middle(a, "cards shown"); pg.tap("#sb-toggle"); b = rest(pg)
             assert b["aside"] is None and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), b
             middle(b, "cards hidden"); pg.context.close()
