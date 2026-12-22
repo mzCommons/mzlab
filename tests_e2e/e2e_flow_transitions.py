@@ -137,6 +137,23 @@ try:
             assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             assert sha(pg.evaluate(KEPT)["tr.csv"]) == sha(NAT["table_edges"]), pg.evaluate(KEPT)["tr.csv"][:400]
         step("past the safe budget and within the high one, Run asks once and the yes gives the CSV of the native flow run", read_raised)
+        def vendor():
+            """The .wiff opened in Data in place of its converted files: a plan of the browser reads it, and no copy stays in conv/."""
+            q = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page(); q.on("pageerror", lambda e: errs.append(str(e)))
+            q.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.admin','1');}catch(_){}")
+            q.goto(URL); q.wait_for_selector("#drop", timeout=120000); q.wait_for_function("window.QTOOLS", timeout=120000)
+            lib.stage(q, [tmp / "w" / "sim.wiff", tmp / "w" / "sim.wiff.scan"]); q.click("text=Load data"); lib.ready(q)
+            lib.wait_for_js(q, "E.files.length >= 2", timeout=120000)
+            names = q.evaluate("ST.files.map(f => f.name).sort()"); assert names == ["sim_s1.mzML", "sim_s2.mzML"], names
+            conv = """async () => { const out = []; try { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('conv'); for await (const k of d.keys()) out.push(k); } catch (_) { /* no conv/ */ } return out.sort(); }"""
+            before = q.evaluate(conv)
+            q.click('#nav button[data-v="flow"]')
+            q.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
+            r = q.evaluate(RUN, plan("peaks", names)); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
+            print("vendor file read by the engine:", q.evaluate("n => window.MZLAB_RUST.isNative(n)", names[0]))
+            web = q.evaluate(KEPT)["tr.csv"].replace("sim_s", "sim-"); assert sha(web) == sha(NAT["peaks"]), (NAT["peaks"][:400], web[:400])
+            assert q.evaluate(conv) == before, (before, q.evaluate(conv))
+        step("a .wiff opened in Data gives the CSV of its converted mzML, and the copy made for it goes", vendor)
         step("no request was left unserved by the engine", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
         b.close()
 finally:

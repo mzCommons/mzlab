@@ -153,10 +153,10 @@ impl FileSet {
     }
     /// Index of the member whose name ends with `suffisso`, ignoring case.
     pub fn find(&self, suffisso: &str) -> Option<usize> {
-        let s = suffisso.to_lowercase();
+        let s = suffisso.to_ascii_lowercase();
         self.members
             .iter()
-            .position(|m| m.name.to_lowercase().ends_with(&s))
+            .position(|m| m.name.to_ascii_lowercase().ends_with(&s))
     }
     /// The first `n` bytes of member `i` (fewer when it is shorter): what `riconosci` looks at, never the extension alone.
     pub fn testa(&mut self, i: usize, n: usize) -> Vec<u8> {

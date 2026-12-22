@@ -13,7 +13,7 @@ and which already keep it safe. The shared registry of unsaved areas (next PR) s
 | Dialogs with typed fields (`data-track`: new column, FAIR metadata) | Dialog fields | Outside click, X or Esc asks (`dialog-comune.js`) | Not covered by quit: a quit with such a dialog open loses the text. Low value; list only. |
 | Bench 2b decision form (`TP_Mine/js/52_attributio_banco.js`) | Ticked proofs and the typed decision, in the form until «Save» | Nothing asked. «Save» writes `feature_decisions.csv`, the notebook and the `.mzflow`. | Ticked proofs lost on quit. Second entry of the registry (PR 3 of #5169). |
 | Pipeline recipe and feature tags (`TP_Mine/js/34_pipeline_run.js`, `37_feature_tags.js`) | Notebook (`nbSave`) | Autosaved with the notebook | None: do not ask. |
-| Integration edits (`integrazioni-manuali.js`, `integra-valli.js`) | Notebook | Autosaved | To confirm in a real window. |
+| Integration edits (`integrazioni-manuali.js`, `integra-valli.js`) | Notebook | Autosaved. The app starts empty: «Reopen last session» gives them back (`reset.md`) | None. |
 | Figure and table exports | Download is the product | Nothing to lose before the export is chosen | None. |
 
 ## Rules for the registry

@@ -420,6 +420,11 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     let notes = note_lines(items);
     let partial = partial_lines(items);
     let notes = notes + &crate::convert::delay::spectrum_lines(items) + &merged_lines(items);
+    let hint = if converted + skipped == 0 {
+        NONE_WRITTEN
+    } else {
+        RETRY
+    };
     let (code, stderr) = if failed == 0 {
         (
             if partial.is_empty() { 0 } else { 3 },
@@ -432,7 +437,10 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         let causes: String = items
             .iter()
             .filter_map(|i| match i {
-                Item::Failed { input, cause, .. } => Some(format!("error: {input}: {cause}\n")),
+                Item::Failed { input, cause, .. } => Some(format!(
+                    "error: {input}: {}\n",
+                    crate::error_text::human(cause)
+                )),
                 _ => None,
             })
             .collect();
@@ -442,7 +450,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         );
         (
             1,
-            notes + &partial + &causes + &line + &format!("hint: {RETRY}\n"),
+            notes + &partial + &causes + &line + &format!("hint: {hint}\n"),
         )
     };
     let error = (failed > 0).then(|| {
@@ -450,7 +458,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
             "{failed} of {} failed ({converted} converted, {skipped} skipped)",
             items.len()
         );
-        failure(&[failed, items.len(), converted, skipped], message, RETRY)
+        failure(&[failed, items.len(), converted, skipped], message, hint)
     });
     Outcome {
         code,
@@ -465,6 +473,8 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     }
 }
 
+/// The hint of a run that wrote nothing.
+const NONE_WRITTEN: &str = "no file was written; the lines above say why for each file";
 /// The hint of a run in which some files failed.
 const RETRY: &str = "the other files are written; run again to retry the failed ones, the converted ones are skipped";
 

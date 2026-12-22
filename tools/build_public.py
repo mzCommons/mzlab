@@ -91,7 +91,7 @@ def page(name: str, body: str) -> str:
 {body}
 </main>
 <footer>
-<p>mzLab is free software under the {link(REPO + "/blob/main/LICENSE", "MIT licence")}. It is an independent project, not tied to any instrument maker. {link(REPO + "/blob/main/LEGAL.md", "Legal notes")} · {link(SITE + "docs/about/privacy.html", "Privacy")} · {link(REPO, "Source code")}</p>
+<p>mzLab is free software under the {link(REPO + "/blob/main/LICENSE", "MIT license")}. It is an independent project, not tied to any instrument maker. {link(REPO + "/blob/main/LEGAL.md", "Legal notes")} · {link(SITE + "docs/about/privacy.html", "Privacy")} · {link(REPO, "Source code")}</p>
 <p>Please cite mzLab when you use it: {link(DOI, "10.5281/zenodo.24946752")}.</p>
 </footer>
 </body>
@@ -125,7 +125,7 @@ def home() -> str:
 <h1>Free mass spectrometry software</h1>
 <p class="lead">mzLab opens the files of LC-MS and GC-MS instruments, and draws, integrates and searches them. It runs in your browser, as a desktop app and from the command line. Your files stay on your computer.</p>
 <p class="actions">{link(SITE, "Open mzLab in your browser", "button primary")}{link("../download/", "Download the app", "button")}</p>
-<p class="small">Free and open source, MIT licence. No account, no tracking.</p>
+<p class="small">Free and open source, MIT license. No account, no tracking.</p>
 </div>
 <figure><img src="../public/{SHOT[0]}" alt="{e(SHOT[1])}" width="1400" height="900"></figure>
 </section>

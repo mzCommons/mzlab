@@ -46,5 +46,12 @@ pub(crate) static TABLE: &[Entry] = &[
     .schema("report/1")
     .exits(&[0, 2]),
     Entry::new("mcp", "", super::mcp::run),
+    Entry::new(
+        "serve",
+        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   the mzLab site on this computer; runs until Ctrl+C",
+        super::serve::run,
+    )
+    .schema("serve/1")
+    .exits(&[0, 2, 4, 6]),
     Entry::new("help-md", "", run).exits(&[0, 2]),
 ];
