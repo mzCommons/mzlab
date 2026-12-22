@@ -174,36 +174,6 @@
     ],
     "seen": 1797894284
   },
-  "LIB-EI-SEARCH-UI": {
-    "branch": "claude/lib-ei-search-ui",
-    "checkout": "7cbc05c41eb9436db1ecf03536f8b698",
-    "created": 1797898207,
-    "expires": 1797919807,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/ei-search-tab.md",
-      "docs/agenti/index/ei-search-tab.md",
-      "docs/manual/hr/libraries.md",
-      "mzlab/web/amdis-azione.js",
-      "mzlab/web/banco.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/ident-assign.js",
-      "mzlab/web/ident-ei.js",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/ident-specchio.js",
-      "mzlab/web/lang/contesto/bn.json",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/libreria-match.js",
-      "tests_e2e/e2e_ident_ei.py",
-      "tests_e2e/e2e_inglese_hr.py",
-      "tests_e2e/e2e_librerie_cartella.py",
-      "tests_e2e/e2e_needs.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797898207
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
