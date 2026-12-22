@@ -105,15 +105,14 @@ fn levels() -> Vec<Param> {
             .min(0.0)
             .default_num(200_000.0)
             .unit("counts")
-            .estimate()
-            .doc("Lowest apex of a feature; left empty, it is 10 times the noise of the file"),
+            .estimate(),
         Param::number("mz_tol", "m/z tolerance")
             .min(1.0)
             .max(100.0)
             .default_num(crate::recipe::MZ_TOL)
             .unit("ppm")
             .estimate()
-            .doc("High resolution: half window the trace of an ion is read with; left empty, 6 ppm or more when the centroids of the file scatter more"),
+            .doc("High resolution: half window of the trace of an ion"),
     ]
 }
 

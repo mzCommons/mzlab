@@ -722,7 +722,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":5,
-                    "description":"Left empty, at least 5 ppm and wider when the files are offset or scatter more; at unit resolution the engine reads a negative value as Da"
+                    "description":"At unit resolution the engine reads a negative value as Da"
                   },
                   {
                     "type":"number",
@@ -736,12 +736,7 @@
                     "default":0.1,
                     "description":"Largest gap of RT between neighbouring features of one row"
                   },
-                  {
-                    "type":"number",
-                    "minimum":0,
-                    "default":10,
-                    "description":"Left empty, at least 10 ppm and wider when the files are offset or scatter more"
-                  },
+                  {"type":"number","minimum":0,"default":10,"description":"Largest m/z span"},
                   {"type":"boolean","default":true,"description":"Drop artefacts"},
                   {
                     "type":"boolean",
@@ -1019,18 +1014,13 @@
                     "default":20000,
                     "description":"Points below are ignored; left empty, it is estimated from the intensity histogram"
                   },
-                  {
-                    "type":"number",
-                    "minimum":0,
-                    "default":200000,
-                    "description":"Lowest apex of a feature; left empty, it is 10 times the noise of the file"
-                  },
+                  {"type":"number","minimum":0,"default":200000,"description":"Minimum height"},
                   {
                     "type":"number",
                     "minimum":1,
                     "maximum":100,
                     "default":6,
-                    "description":"High resolution: half window the trace of an ion is read with; left empty, 6 ppm or more when the centroids of the file scatter more"
+                    "description":"High resolution: half window of the trace of an ion"
                   },
                   {"enum":["ppm","Da"],"default":"ppm","description":"m/z axis"},
                   {
@@ -1278,7 +1268,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":5,
-                    "description":"Left empty, at least 5 ppm and wider when the files are offset or scatter more; at unit resolution the engine reads a negative value as Da"
+                    "description":"At unit resolution the engine reads a negative value as Da"
                   },
                   {
                     "type":"number",

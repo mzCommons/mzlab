@@ -70,7 +70,7 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `resolution` of annot.level)
   // (the step features.mrm)
   // (the parameter `mz_tol` of features.detect and the values the files give)
-  if (tools.includes("e6ad8f7912407667e14c69e7dcc4ddbfbbe4fa2b1332b449077d4f76bc2b48a4")) {
+  if (tools.includes("9258bd1e211e4ecb077ffa1689f58e476cecc80a969b6ff1e0905d62341ff935")) {
     tools.push("a103ecea61a840773319defb6bdccda45291480376dc2c580c9adca58b1719ef");
   }
   if (tools.includes("a103ecea61a840773319defb6bdccda45291480376dc2c580c9adca58b1719ef")) {
