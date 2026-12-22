@@ -42,6 +42,8 @@ const JSON_FLAG: &[&str] = &[
     "flow verify",
     "flow bp4nta",
     "flow archive",
+    "flow save",
+    "flow open",
     "flow command",
     "flow recipe",
     "flow steps",
@@ -121,6 +123,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mol measure",
     "mol open",
     "mol hilite",
+    "mol frag-atoms",
     "mol sel",
     "mol link",
     "mol cut",
@@ -136,6 +139,7 @@ const JSON_DEFAULT: &[&str] = &[
     "raw cache",
     "raw masscal",
     "raw log",
+    "raw events",
     "raw xic",
     "raw scan",
     "raw ms2",
@@ -391,7 +395,7 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --report PATH      features-report/1: per file the profile share, the centroiding, the m/z shift and the rows, the merged duplicate rows and every
                      automatic choice with its reason; the CSV is the same with or without it
   --dry-run          print features-plan/1 (members, unit/profile/centroid decision of each, recipe) and write nothing
-  --out PATH         a .csv file, or a folder (then features.csv is written in it); default: standard output
+  --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {\"polarity\", \"mode\", \"floor\", \"min_height\", \"min_points\", \"ppm\", \"rt_tol\", \"fill\", \"dedup_overlap\", \"preset\"}
   --help             this text

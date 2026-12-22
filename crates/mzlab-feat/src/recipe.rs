@@ -147,12 +147,20 @@ impl Recipe {
         self.fam.rules.ppm = of.fam.rules.ppm * k;
     }
 
-    /// Window of m/z, ppm or minus Da, in which the summaries of a row look for the peak of a file (`rowmeta`): the Da of the alignment at unit resolution.
-    pub fn row_window(&self) -> f64 {
+    /// Window of m/z in which the summaries of a row look for the peak of a file (`rowmeta`): the Da of the alignment at unit resolution, else 15 ppm;
+    /// the join also accepts a distance in Da, wider than that at low m/z.
+    pub fn row_window(&self) -> crate::rowmeta::Window {
+        let da = self.join.as_ref().map_or(0.0, |j| j.tol_da);
         if self.align.ion.ppm < 0.0 {
-            self.align.ion.ppm
+            crate::rowmeta::Window {
+                tol: self.align.ion.ppm.min(-da),
+                da: 0.0,
+            }
         } else {
-            crate::rowmeta::WINDOW_PPM
+            crate::rowmeta::Window {
+                tol: crate::rowmeta::WINDOW_PPM.max(1.5 * self.align.ion.ppm),
+                da: 1.5 * da,
+            }
         }
     }
 

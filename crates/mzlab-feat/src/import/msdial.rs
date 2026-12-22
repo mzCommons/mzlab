@@ -1,9 +1,12 @@
-//! MS-DIAL alignment (.txt, tab): metadata rows on top, then the header with «Alignment ID»; the MS/MS spectrum is «m/z:int m/z:int …».
+//! MS-DIAL alignment (.txt, tab): rows about the files on top («Class», «File type», «Injection order», «Batch ID»), then the header with «Alignment ID»; the
+//! MS/MS spectrum is «m/z:int m/z:int …». The files are the columns after the one that holds the word «Class»; the class averages and deviations that can
+//! follow them are not files.
 
 use super::chem::{clean_name, norm_adduct, ppm_of};
 use super::delim::{cell, each_row, js_number, jstrim, num, txt, Cols};
 use super::model::{Ms2, Rec, Table, V};
 use super::ImportError;
+use std::cell::RefCell;
 
 /// «m/z:int m/z:int …» → the two lists (a pair with a non-numeric part is skipped).
 pub fn parse_spectrum(s: &str) -> Ms2 {
@@ -26,6 +29,8 @@ pub fn parse_spectrum(s: &str) -> Ms2 {
 struct Cx {
     ix: [Option<usize>; 14],
     samples: Vec<(String, usize)>,
+    /// The scores are the 0-1 ones of MS-DIAL 5 («Simple» and «Weighted dot product»).
+    unit_scores: bool,
 }
 
 const NAMES: [&[&str]; 14] = [
@@ -37,7 +42,7 @@ const NAMES: [&[&str]; 14] = [
     &["formula"],
     &["inchikey"],
     &["smiles"],
-    &["dot product"],
+    &["dot product", "weighted dot product", "simple dot product"],
     &["reverse dot product"],
     &["total score"],
     &["ms/ms spectrum"],
@@ -45,7 +50,26 @@ const NAMES: [&[&str]; 14] = [
     &["ms/ms assigned"],
 ];
 
-fn columns(h: &[String]) -> Result<Cx, ImportError> {
+/// The last columns about a feature, by version: what comes after them are the files.
+const LAST_META: [&str; 8] = [
+    "ms/ms spectrum",
+    "spectrum reference file name",
+    "ms1 isotopic spectrum",
+    "measured terms",
+    "evidence source",
+    "candidates found",
+    "candidates above threshold",
+    "candidates reference matched",
+];
+
+/// A column of class averages or deviations: «Average» or «Stdev» in the last row above the header, «NA» in the first one.
+fn is_statistic(top: &[Vec<String>], i: usize) -> bool {
+    let at = |r: Option<&Vec<String>>| txt(cell(r.map_or(&[][..], |r| r), Some(i))).to_lowercase();
+    matches!(at(top.last()).as_str(), "average" | "stdev") && at(top.first()) == "na"
+}
+
+/// The columns of the header `h`; `top` are the rows above it.
+fn columns(h: &[String], top: &[Vec<String>]) -> Result<Cx, ImportError> {
     let c = Cols::new(h);
     let mut ix = [None; 14];
     for (i, n) in NAMES.iter().enumerate() {
@@ -57,36 +81,46 @@ fn columns(h: &[String]) -> Result<Cx, ImportError> {
             "MS-DIAL table: columns Alignment ID, Average Rt and Average Mz not found",
         ));
     }
-    let start = [
-        ix[11],
-        c.pick(&["spectrum reference file name"]),
-        c.pick(&["ms1 isotopic spectrum"]),
-    ]
-    .into_iter()
-    .flatten()
-    .max();
+    let class = top
+        .iter()
+        .find_map(|r| r.iter().position(|c| txt(c).eq_ignore_ascii_case("class")));
+    let start = LAST_META
+        .iter()
+        .filter_map(|n| c.pick(&[n]))
+        .chain(class)
+        .max();
     let samples = h
         .iter()
         .enumerate()
-        .filter(|(i, c)| start.is_none_or(|s| *i > s) && !c.is_empty())
+        .filter(|(i, c)| start.is_none_or(|s| *i > s) && !c.is_empty() && !is_statistic(top, *i))
         .map(|(i, c)| (c.clone(), i))
         .collect();
-    Ok(Cx { ix, samples })
+    Ok(Cx {
+        ix,
+        samples,
+        unit_scores: c.pick(&["dot product"]).is_none() && ix[8].is_some(),
+    })
 }
 
 fn annotation(x: &Cx, r: &[String], mz: f64, nm: &str) -> Rec {
     let n = |i: usize| x.ix[i].and_then(|_| num(cell(r, x.ix[i])));
     let s = |i: usize| {
-        if x.ix[i].is_some() {
-            txt(cell(r, x.ix[i]))
-        } else {
-            ""
-        }
+        // MS-DIAL 5 writes the word null in an empty field
+        Some(txt(cell(r, x.ix[i])))
+            .filter(|v| !v.eq_ignore_ascii_case("null"))
+            .unwrap_or("")
     };
     let mut a = Rec::default();
     for (k, v) in [
         ("source", V::s("MS-DIAL")),
-        ("type", V::s("dot product (0-1000)")),
+        (
+            "type",
+            V::s(if x.unit_scores {
+                "dot product (0-1)"
+            } else {
+                "dot product (0-1000)"
+            }),
+        ),
         ("score", V::opt(n(8))),
         ("reverse", V::opt(n(9))),
         ("total", V::opt(n(10))),
@@ -96,10 +130,9 @@ fn annotation(x: &Cx, r: &[String], mz: f64, nm: &str) -> Rec {
         ("cleanName", V::Str(clean_name(nm))),
         (
             "adduct",
-            V::Str(if x.ix[4].is_some() {
-                norm_adduct(cell(r, x.ix[4]))
-            } else {
-                String::new()
+            V::Str(match s(4) {
+                "" => String::new(),
+                a => norm_adduct(a),
             }),
         ),
         ("formula", V::s(s(5))),
@@ -115,18 +148,27 @@ fn annotation(x: &Cx, r: &[String], mz: f64, nm: &str) -> Rec {
     a
 }
 
-/// Names that are not annotations: «Unknown», «w/o MS2», «Low score», «No MS2».
+/// Names that are not annotations: «Unknown», «w/o MS2», «Low score», «No MS2», «null».
 fn is_placeholder(nm: &str) -> bool {
     let low = nm.to_lowercase();
-    ["unknown", "w/o ms2", "low score", "no ms2"]
-        .iter()
-        .any(|p| low.starts_with(p))
+    low == "null"
+        || ["unknown", "w/o ms2", "low score", "no ms2"]
+            .iter()
+            .any(|p| low.starts_with(p))
 }
 
 pub fn read_msdial(text: &str, name: &str, pol: i32) -> Result<Table, ImportError> {
     let mut t = Table::new("msdial", name, pol);
-    let accept = |c: &[String]| c.iter().any(|x| jstrim(x).to_lowercase() == "alignment id");
-    let state = each_row(text, b'\t', Some(&accept), columns, |x, r, _| {
+    let top: RefCell<Vec<Vec<String>>> = RefCell::default();
+    let accept = |c: &[String]| {
+        let header = c.iter().any(|x| jstrim(x).to_lowercase() == "alignment id");
+        if !header && c.iter().any(|x| !jstrim(x).is_empty()) {
+            top.borrow_mut().push(c.to_vec());
+        }
+        header
+    };
+    let head = |h: &[String]| columns(h, &top.borrow());
+    let state = each_row(text, b'\t', Some(&accept), head, |x, r, _| {
         let (id, mz, rt) = (
             txt(cell(r, x.ix[0])),
             num(cell(r, x.ix[2])),

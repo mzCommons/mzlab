@@ -1,8 +1,8 @@
 //! «Open these files with mzLab» (`src/assoc.rs`): the four kinds, the MIME definition, the edit of `mimeapps.list` and the whole Linux apply in a temporary home.
 
 use mzlab_desktop::assoc::{
-    apply_linux, default_of, desktop_text, find_desktop, mime_xml, set_defaults, standing_linux,
-    Dirs, Standing, KINDS,
+    apply_linux, default_of, desktop_text, find_desktop, follow_appimage, mime_xml, outside,
+    set_defaults, standing_linux, Dirs, Standing, KINDS,
 };
 use std::path::Path;
 
@@ -123,13 +123,13 @@ fn installed_package_is_used_and_nothing_else_is_written_beside_the_user_files()
     .unwrap();
     assert_eq!(find_desktop(&d).as_deref(), Some("mzlab.desktop"));
     assert_eq!(
-        standing_linux(&d),
+        standing_linux(&d, None),
         Standing::Other,
         "installed but not chosen"
     );
     let a = apply_linux(&d, None);
     assert_eq!((a.outcome, a.done.len(), a.skipped.len()), ("done", 4, 0));
-    assert_eq!(standing_linux(&d), Standing::Default);
+    assert_eq!(standing_linux(&d, None), Standing::Default);
     let list = std::fs::read_to_string(d.config_home.join("mimeapps.list")).unwrap();
     assert!(KINDS
         .iter()
@@ -146,7 +146,7 @@ fn an_appimage_gets_its_own_desktop_file_and_a_plain_run_gets_the_steps() {
     let t = tempfile::tempdir().unwrap();
     let d = dirs(t.path());
     assert_eq!(
-        standing_linux(&d),
+        standing_linux(&d, None),
         Standing::Unknown,
         "not installed: nothing to ask"
     );
@@ -167,7 +167,7 @@ fn an_appimage_gets_its_own_desktop_file_and_a_plain_run_gets_the_steps() {
             && text.contains("%F")
             && text.contains("application/x-thermo-raw;")
     );
-    assert_eq!(standing_linux(&d), Standing::Default);
+    assert_eq!(standing_linux(&d, Some(image)), Standing::Default);
     // a path with a character the Exec quoting cannot hold is refused instead of written wrongly
     let t2 = tempfile::tempdir().unwrap();
     assert_eq!(
@@ -207,5 +207,95 @@ fn the_mime_definition_is_accepted_by_the_system_tool() {
     assert!(
         magic.windows(8).any(|w| w == b"\x01\xa1F\0i\0n\0"),
         "the Thermo header is in the compiled magic"
+    );
+}
+
+#[test]
+fn the_folder_of_the_mounted_appimage_is_not_an_installed_program() {
+    let dirs = ["/tmp/.mount_mzLabX/usr/share", "/usr/share"].map(Into::into);
+    let left = outside(dirs.to_vec(), Some(Path::new("/tmp/.mount_mzLabX")));
+    assert_eq!(left, [Path::new("/usr/share")]);
+    assert_eq!(
+        outside(dirs.to_vec(), None).len(),
+        2,
+        "a package looks at all"
+    );
+}
+
+#[test]
+fn yes_again_from_a_moved_appimage_points_the_desktop_file_at_it() {
+    let t = tempfile::tempdir().unwrap();
+    let d = dirs(t.path());
+    let (old, new) = (
+        Path::new("/a/mzLab-1.AppImage"),
+        Path::new("/b/mzLab-2.AppImage"),
+    );
+    assert_eq!(apply_linux(&d, Some(old)).outcome, "done");
+    assert_eq!(
+        standing_linux(&d, Some(new)),
+        Standing::Other,
+        "another file"
+    );
+    assert_eq!(apply_linux(&d, Some(new)).outcome, "done");
+    let own = d.data_home.join("applications/mzlab.desktop");
+    let text = || std::fs::read_to_string(&own).unwrap();
+    assert_eq!(text(), desktop_text("/b/mzLab-2.AppImage"));
+    assert_eq!(standing_linux(&d, Some(new)), Standing::Default);
+}
+
+#[test]
+fn the_desktop_file_follows_only_when_the_old_appimage_is_gone_and_the_file_is_ours() {
+    let t = tempfile::tempdir().unwrap();
+    let d = dirs(t.path());
+    let new = Path::new("/b/mzLab-2.AppImage");
+    assert!(!follow_appimage(&d, new), "never written before Yes");
+    let old = t.path().join("old.AppImage");
+    // a temporary folder of Windows holds backslashes, which Exec quoting refuses: nothing to follow there
+    if apply_linux(&d, Some(&old)).outcome != "done" {
+        return;
+    }
+    let own = d.data_home.join("applications/mzlab.desktop");
+    std::fs::write(&old, b"x").unwrap();
+    assert!(!follow_appimage(&d, new), "the old one still works");
+    std::fs::remove_file(&old).unwrap();
+    assert!(follow_appimage(&d, new));
+    let text = std::fs::read_to_string(&own).unwrap();
+    assert_eq!(text, desktop_text("/b/mzLab-2.AppImage"));
+    std::fs::write(&own, "[Desktop Entry]\nExec=\"/gone/mzlab\" %F\n").unwrap();
+    assert!(!follow_appimage(&d, new), "a file made by the user stays");
+}
+
+/// The `.deb` defines the types its `.desktop` file claims: without a definition the system sees an mzML as plain XML and opens another program.
+#[test]
+fn the_package_defines_every_type_it_claims() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let conf: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("tauri.conf.json")).unwrap())
+            .unwrap();
+    let file =
+        conf["bundle"]["linux"]["deb"]["files"]["/usr/share/mime/packages/mzlab.xml"].as_str();
+    let xml = std::fs::read_to_string(dir.join(file.expect("the package installs it"))).unwrap();
+    for a in conf["bundle"]["fileAssociations"].as_array().unwrap() {
+        let (ext, mime) = (
+            a["ext"][0].as_str().unwrap(),
+            a["mimeType"].as_str().unwrap(),
+        );
+        if ext == "cdf" {
+            continue; // the system already defines netCDF
+        }
+        let kind = xml.split(&format!("<mime-type type=\"{mime}\">")).nth(1);
+        let kind = kind.unwrap_or_else(|| panic!("{mime} is not defined"));
+        let kind = kind.split("</mime-type>").next().unwrap();
+        let name = if ext == "scan" { "wiff.scan" } else { ext };
+        assert!(
+            kind.contains(&format!("<glob pattern=\"*.{name}\"/>")),
+            "{kind}"
+        );
+        assert_eq!(kind.contains("<magic"), ext == "raw", "{mime}");
+    }
+    let rule = KINDS.iter().find_map(|k| k.magic).unwrap();
+    assert!(
+        xml.contains(rule),
+        "the Thermo header is the one of assoc.rs"
     );
 }

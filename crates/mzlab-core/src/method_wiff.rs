@@ -289,7 +289,8 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
     let (lc, det) = lc_with_pressure(method.as_ref(), get("Pumps", "P.Max 1"));
     let autosampler = autosampler(&entries);
 
-    let registry = run_records(&ms_rec);
+    let stream = ole.read(&format!("{sample}Log")).unwrap_or_default();
+    let registry = log::entries(&stream, &log);
     let raw = raw_log(&log);
     let mut warn = warnings(ole, &sample, log.is_empty());
     if guessed > 0 {
@@ -435,25 +436,6 @@ fn operator(user: Option<&str>, computer: Option<&str>) -> Option<V> {
     ])
 }
 
-/// The start and end records of the run, from the lookup of the Mass Spectrometer records of the log.
-fn run_records<'a>(ms_rec: &impl Fn(&str) -> Option<&'a String>) -> Vec<V> {
-    let record = |when: &str, r: Option<&String>| {
-        r.and_then(|r| {
-            obj(vec![
-                ("when", Some(V::s(when))),
-                ("text", text(r.split_once(":,").map_or(r, |x| x.1))),
-            ])
-        })
-    };
-    [
-        record("start", ms_rec("Start of Run")),
-        record("end", ms_rec("End of Run")),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
-}
-
 /// The raw log joined and cut to `GRAW_MAX`.
 fn raw_log(log: &[String]) -> String {
     let mut raw = log.join("\n");
@@ -480,6 +462,7 @@ fn warnings(_ole: &Ole, _sample: &str, no_log: bool) -> Vec<Option<V>> {
 }
 
 mod filetime;
+mod log;
 use filetime::filetime;
 
 #[cfg(test)]

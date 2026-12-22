@@ -19,8 +19,10 @@ use crate::seq_row::SeqRow;
 mod coherence;
 mod guess;
 mod head;
+mod pda;
 mod run_check;
 pub use head::ScanHead;
+pub use pda::PdaField;
 
 /// Low-level binary reading helpers.
 pub(crate) struct BinaryReader<R> {
@@ -437,7 +439,7 @@ pub struct RawFileReader {
 
 // -- Multi-controller metadata --
 
-/// Controller type codes as used in Thermo RAW files.
+/// The kind of a controller, from the device word of the file info (0 MS, 1 analog, 2 A/D card, 3 diode array, 4 UV, 5 other).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ControllerType {
     Ms,
@@ -449,15 +451,15 @@ pub enum ControllerType {
 }
 
 impl ControllerType {
-    fn from_nsegs_ntrailer(ntrailer: u32, nsegs: u32) -> Self {
-        // Heuristic: MS controller always has ntrailer > 0 (v64+) or nsegs > 0.
-        // Non-MS controllers (UV, analog, PDA) have ntrailer == 0 and nsegs == 1.
-        // We can't reliably distinguish between non-MS types without parsing
-        // the InstID/method block, so we fall back to Other for those.
-        if ntrailer > 0 || nsegs > 1 {
-            Self::Ms
-        } else {
-            Self::Other
+    /// `word` is the device word of the controller's entry. A controller that is not the MS one but says 0 (older writers leave the words empty) is `Other`.
+    fn of(word: u32, is_ms: bool) -> Self {
+        match word {
+            _ if is_ms => Self::Ms,
+            1 => Self::Analog,
+            2 => Self::Adc,
+            3 => Self::Pda,
+            4 => Self::Uv,
+            _ => Self::Other,
         }
     }
 }
@@ -490,7 +492,7 @@ pub struct ControllerInfo {
     pub run_header_addr: u64,
     /// Whether this controller is the primary MS controller.
     pub is_ms_controller: bool,
-    /// Inferred controller type.
+    /// Kind of the controller.
     pub controller_type: ControllerType,
     /// First scan number.
     pub first_scan: u32,
@@ -603,58 +605,43 @@ impl RawFileReader {
                         check: "the error log starts after the scan events".into(),
                     });
                 }
-                // the files of 50, 60 and 62 keep the schema of the trailer after the error log as 64 and later do (checked on a real file of each)
+                // every version keeps the schema of the trailer after the error log (a real file of 50, 57, 60, 62, 63, 64 and 66 read)
+                let scan_distance = run_header.scan_trailer_addr.saturating_sub(after_error_log);
+                let file_size = r.length()?;
+                let tail = file_size.saturating_sub(run_header.scan_params_addr);
+                let expected_record_size = if num_scans > 0 && tail > 0 {
+                    let per_scan = tail / num_scans as u64;
+                    (per_scan >= 4).then_some(per_scan as usize)
+                } else {
+                    None
+                };
                 Ok(
-                    if version >= 64
-                        || crate::robust::trailer_after_error_log(header.found_version)
-                        || crate::robust::trailer_after_error_log(version)
-                    {
-                        let scan_distance =
-                            run_header.scan_trailer_addr.saturating_sub(after_error_log);
-                        let file_size = r.length()?;
-                        let tail = file_size.saturating_sub(run_header.scan_params_addr);
-                        let expected_record_size = if num_scans > 0 && tail > 0 {
-                            let per_scan = tail / num_scans as u64;
-                            (per_scan >= 4).then_some(per_scan as usize)
-                        } else {
-                            None
-                        };
-                        match GenericDataHeader::find_forward(
-                            &mut r,
-                            scan_distance,
-                            expected_record_size,
-                        )? {
-                            Some(hdr)
-                                if !trailer_records_fit(
-                                    tail,
-                                    num_scans,
-                                    hdr.fixed_record_size(),
-                                ) =>
-                            {
-                                (
-                                    GenericDataHeader { fields: Vec::new() },
-                                    GenericRecordStream::empty(),
-                                )
-                            }
-                            Some(hdr) => {
-                                let params = GenericRecordStream::new(
-                                    &mut r,
-                                    &hdr,
-                                    run_header.scan_params_addr,
-                                    num_scans as usize,
-                                )?;
-                                (hdr, params)
-                            }
-                            None => (
+                    match GenericDataHeader::find_forward(
+                        &mut r,
+                        scan_distance,
+                        expected_record_size,
+                    )? {
+                        Some(hdr)
+                            if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) =>
+                        {
+                            (
                                 GenericDataHeader { fields: Vec::new() },
                                 GenericRecordStream::empty(),
-                            ),
+                            )
                         }
-                    } else {
-                        (
+                        Some(hdr) => {
+                            let params = GenericRecordStream::new(
+                                &mut r,
+                                &hdr,
+                                run_header.scan_params_addr,
+                                num_scans as usize,
+                            )?;
+                            (hdr, params)
+                        }
+                        None => (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
-                        )
+                        ),
                     },
                 )
             })();
@@ -721,8 +708,7 @@ impl RawFileReader {
         } else {
             Vec::new()
         };
-        // Only needed when the metadata window names no model (#59); a failed
-        // read just leaves the model undetected, as before.
+        // A failed read leaves the model to the metadata window.
         // Layout confirmed on v57, v64, and v66 files.
         let inst_id_strings = if version >= 57 {
             read_inst_id_strings(&mut r, run_header_end, 12)
@@ -743,11 +729,10 @@ impl RawFileReader {
             &seq_row.inst_method,
             first_analyzer,
         );
-        let detected = match detected.model {
-            Some(_) => detected,
-            None => crate::device::DeviceFamily::detect_from_model_strings(&inst_id_models)
-                .unwrap_or(detected),
-        };
+        let detected = crate::device::DeviceFamily::choose(
+            detected,
+            crate::device::DeviceFamily::detect_from_model_strings(&inst_id_models),
+        );
         let device_family = detected.family;
         let instrument_model = detected.model;
 
@@ -767,7 +752,10 @@ impl RawFileReader {
         //   Q3_center ± Q3_width/2.
         let (srm_q1_by_event, srm_q3_windows, srm_ce_by_event) = {
             use crate::scan_format::ScanDataFormat;
-            match (flat_peaks, scan_format) {
+            // a single quadrupole has no transitions: a match in its header would be chance
+            let transitions =
+                flat_peaks && device_family != crate::device::DeviceFamily::SingleQuad;
+            match (transitions, scan_format) {
                 (true, ScanDataFormat::FlatV66) if metadata_window.len() >= 24 => {
                     // --- v66 Q1 extraction: anchor on scan_index.high_mz ---
                     let mut event_q3_hi: HashMap<u16, f64> = HashMap::new();
@@ -899,7 +887,7 @@ impl RawFileReader {
         reader.check_event_coherence();
         if reader.num_scans == 0 {
             let (traces, _) = reader.analog_traces_counted(&mut source);
-            if traces.is_empty() {
+            if traces.is_empty() && !matches!(reader.pda_field(&mut source), Ok(Some(_))) {
                 let file_len = source.seek(SeekFrom::End(0)).unwrap_or(0);
                 return Err(Error::NoRun {
                     reason: "no usable scan or analog channel",
@@ -1049,16 +1037,17 @@ impl RawFileReader {
                 } else {
                     rh.nsegs > 0
                 };
-            let ct = if is_ms {
-                ControllerType::Ms
-            } else {
-                ControllerType::from_nsegs_ntrailer(rh.ntrailer, rh.nsegs)
-            };
+            let word = self
+                .raw_file_info
+                .preamble
+                .devices
+                .get(i)
+                .map_or(0, |d| d.0);
             infos.push(ControllerInfo {
                 index: i,
                 run_header_addr: addr,
                 is_ms_controller: is_ms,
-                controller_type: ct,
+                controller_type: ControllerType::of(word, is_ms),
                 first_scan: rh.sample_info.first_scan_number,
                 last_scan: rh.sample_info.last_scan_number,
                 start_time: rh.sample_info.start_time,
@@ -1085,15 +1074,20 @@ impl RawFileReader {
         let mut r = BinaryReader::new(source);
         let (mut out, mut skipped_traces) = (Vec::new(), Vec::new());
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
-        // a run header the open could not read is already in `warnings`
-        let unread = |a: u64| {
-            self.warnings.iter().any(|w| {
-                matches!(w, Warning::Skipped { stage: "RunHeader", offset, .. } if *offset == a)
-            })
-        };
         for (controller, &addr) in addrs.iter().enumerate() {
-            if addr == 0 || unread(addr) {
+            if addr == 0 || self.unread_header(addr) {
                 continue;
+            }
+            match self.uv_channels(&mut r, controller, addr) {
+                Ok(v) if !v.is_empty() => {
+                    out.extend(v);
+                    continue;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    skipped(&mut skipped_traces, "AnalogTrace", addr, &e);
+                    continue;
+                }
             }
             match self.analog_trace(&mut r, controller, addr) {
                 Ok(Some(t)) => out.push(t),
@@ -1113,7 +1107,7 @@ impl RawFileReader {
         (out, skipped_traces)
     }
 
-    /// The trace of the controller whose run header is at `addr`, `None` when it is not an analog trace of a known layout (the MS controller, a 3D field).
+    /// The trace of the controller whose run header is at `addr`, `None` when it is not an analog trace of a known layout (the MS controller, a diode-array field: [`Self::pda_field`]).
     fn analog_trace<R: Read + Seek>(
         &self,
         r: &mut BinaryReader<R>,
@@ -1126,8 +1120,8 @@ impl RawFileReader {
         let info = &rh.sample_info;
         let n =
             u64::from(info.last_scan_number).saturating_sub(u64::from(info.first_scan_number)) + 1;
-        let is_ms = self.num_scans > 0 && (rh.ntrailer > 0 || rh.data_addr == self.data_addr);
-        if is_ms || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES {
+        if self.is_ms_run(&rh) || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES
+        {
             return Ok(None);
         }
         // 8 bytes per sample (the value; the time is evenly spaced) or 16 (the value and its time in minutes, the layout of the UV and temperature channels of Dionex devices)
@@ -1557,6 +1551,30 @@ impl RawFileReader {
         self.scan_filter_of(idx, None, params)
     }
 
+    /// Whether a flat-peak run measures transitions. A v66 run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) does not, nor
+    /// does an older one that says it scans: its method text holds one full scan, or its instrument is a single quadrupole. An older TSQ run without
+    /// a readable transition table stays SRM.
+    pub fn srm_run(&self) -> bool {
+        if self.version >= 66 {
+            !self.srm_q1_by_event.is_empty()
+        } else {
+            self.method_scan.is_none()
+                && self.device_family != crate::device::DeviceFamily::SingleQuad
+        }
+    }
+
+    /// The filter of a scan without an event, from the method text ([`Self::method_scan`]).
+    pub(crate) fn method_scan_filter(&self, entry: &ScanIndexEntry) -> Option<String> {
+        let m = self.method_scan.as_ref()?;
+        Some(
+            if self.device_family == crate::device::DeviceFamily::SingleQuad {
+                m.single_quad_filter(entry.scan_segment, entry.scan_event)
+            } else {
+                m.filter()
+            },
+        )
+    }
+
     /// The filter of scan `idx`, from its event when the caller already holds it (`scan_metadata_with`: one copy of the event per scan, not two).
     pub(crate) fn scan_filter_of(
         &self,
@@ -1568,9 +1586,13 @@ impl RawFileReader {
 
         // An SRM scan's own event holds its Q1 and product ranges; the transition table found in the method is the source only for a run without events.
         if self.flat_peaks {
-            return self
+            let srm = self
                 .srm_event_filter(idx)
                 .or_else(|| self.srm_filters.get(&entry.scan_event).cloned());
+            // a full scan of a triple quadrupole has an ordinary event, and the ordinary filter
+            if srm.is_some() || crate::mzml::scan_level(true, self.srm_run(), event).0 {
+                return srm;
+            }
         }
 
         let owned;

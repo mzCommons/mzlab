@@ -9,13 +9,28 @@ pub fn apply(_app_id: &str) -> Applied {
     let Some(d) = crate::assoc::Dirs::from_env() else {
         return Applied::steps("no home folder");
     };
-    let image = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from);
-    crate::assoc::apply_linux(&d, image.as_deref())
+    crate::assoc::apply_linux(&d, appimage().as_deref())
+}
+
+/// The AppImage this program runs from (set by its runtime), none for a package or a plain binary.
+#[cfg(target_os = "linux")]
+fn appimage() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPIMAGE").map(std::path::PathBuf::from)
+}
+
+/// At a start after Yes: the `.desktop` of an AppImage that is gone follows the one now running.
+pub fn follow() {
+    #[cfg(target_os = "linux")]
+    if let (Some(d), Some(image)) = (crate::assoc::Dirs::from_env(), appimage()) {
+        crate::assoc::follow_appimage(&d, &image);
+    }
 }
 
 #[cfg(target_os = "linux")]
 pub fn standing(_app_id: &str) -> Standing {
-    crate::assoc::Dirs::from_env().map_or(Standing::Unknown, |d| crate::assoc::standing_linux(&d))
+    crate::assoc::Dirs::from_env().map_or(Standing::Unknown, |d| {
+        crate::assoc::standing_linux(&d, appimage().as_deref())
+    })
 }
 
 #[cfg(target_os = "macos")]

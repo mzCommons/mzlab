@@ -229,15 +229,17 @@ class Item:
 
     @staticmethod
     def _why(survey, sc2):
-        """(mode, reason) of the plain MS2 scans, or None without isolation windows: the rule of `acquisition.rs`."""
+        """(mode, reason) of the plain MS2 scans, or None without isolation windows (unless MSe): the rule of `acquisition.rs`."""
         wins = [s.iso for s in sc2 if s.iso]
         if not wins:
-            return None
+            mse = survey and sc2 and all("MSe" in (s.filter or "").split() for s in sc2)    # Waters MSe: the whole range fragmented at every cycle
+            return ("DIA", "mse_whole_range") if mse else None
         width = float(np.median([hi - lo for lo, hi in wins])); uniq = sorted({round((lo + hi) / 2, 1) for lo, hi in wins})
         per = len(wins) / max(len(uniq), 1)
-        if per >= 3 and width >= 5:
+        tiled = len(uniq) >= 8 and all(b - a <= 1.5 * max(width, 0.1) for a, b in zip(uniq, uniq[1:]))
+        if width >= 50 or width >= 5 - 1e-3 and (per >= 3 or tiled):
             return "DIA", "wide_windows_cycling"
-        if per >= 3 and len(uniq) >= 8 and all(b - a <= 1.5 * max(width, 0.1) for a, b in zip(uniq, uniq[1:])):
+        if per >= 3 and tiled:
             return "DIA", "tiled_windows_cycling"
         if survey and all(s.parent is not None for s in sc2):
             return ("PRM", "precursor_list_cycling") if Item._cycling(sc2) else ("DDA", "tied_to_survey")

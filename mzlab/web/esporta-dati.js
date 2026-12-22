@@ -1,5 +1,5 @@
 // @ts-strict
-// «Export all my data» (settings, group «Data and privacy»): gathers what the user made in THIS browser (settings and views in localStorage, notebook, lists
+// The copy of the user's work: importa-dati.js makes one before it replaces anything. It gathers what the user made in THIS browser (settings and views in localStorage, notebook, lists
 // and molecules in IndexedDB, saved libraries in OPFS), adds manifesto.json (what is in, what is left out and why) and downloads one mzlab-dati-<date>.zip.
 // The ZIP is written by Rust (esporta-dati-worker.js); nothing leaves the computer. Format and inventory: docs/agenti/export-data.md.
 
@@ -8,17 +8,21 @@ import { lab } from "./qqq-db.js";
 /** @type {any} */
 const W = window;
 const FORMAT = "mzlab-dati/1";
-/** @param {string} k @param {Record<string, any>} [p] */
-const T = (k, p) => W.I18N.t(k, p);
 const enc = new TextEncoder();
 
 // localStorage keys the export never takes, with the reason written in the manifest
 export const SECRET = /token|key|secret|passw/i;
-export const RUNTIME = /^(mzlab|qqq)\.(run|launches|migrated|memProbe|memBudget(\.log)?|memLevel|kprefetch|session(\.row)?)$/;
+export const RUNTIME = /^(mzlab|qqq)\.(run|launches|nbpending|migrated|memProbe|memBudget(\.log)?|memLevel|kprefetch|session(\.row)?)$/;
 export const DEV = /^(mzlab|qqq)\.(admin|dev\..*)$/;
 export const OURS = /^(mzlab|qqq)[.-]/;
 // IndexedDB stores worth keeping; the others are rebuilt (manifest of OPFS) or are file copies
-export const IDB_STORES = ["notebook", "kv", "user_lists", "molecules"];
+export const IDB_STORES = ["kv", "user_lists", "molecules"];
+// ... and of the store `kv` only the user's own record: the others are the state of the database itself (schema, migration) or a folder handle, which JSON cannot hold
+export const KV_KEEP = ["notebook"];
+/** A saved notebook as an object, null when it is not one. @param {unknown} text @returns {Record<string, any> | null} */
+export function notebookOf(text) {
+  try { const j = typeof text === "string" ? JSON.parse(text) : null; return j && typeof j === "object" && !Array.isArray(j) && !j.error ? j : null; } catch (_) { return null; }
+}
 
 /** @typedef {{ name: string, bytes: Uint8Array, what: string }} Entry */
 /** @typedef {{ item: string, reason: string }} Left */
@@ -60,21 +64,30 @@ const allOf = (db, store) => new Promise(res => {
   const tx = db.transaction(store, "readonly"), os = tx.objectStore(store), out = /** @type {{ key: any, value: any }[]} */ ([]);
   const cur = os.openCursor();
   cur.onsuccess = () => { const c = cur.result; if (c) { out.push({ key: c.key, value: c.value }); c.continue(); } else res(out); };
-  cur.onerror = () => res(null);
+  cur.onerror = tx.onabort = () => res(null);
 });
+
+/** The last flush of the notebook that no engine confirmed (nb-pendiente.js), when it is newer than the stored one: the next start of the page would have used it. @param {{ key: any, value: any }[]} rows */
+function withPending(rows) {
+  let raw = null; try { raw = localStorage.getItem("mzlab.nbpending"); } catch (_) { /* blocked */ }
+  const last = notebookOf(raw), at = rows.findIndex(r => r.key === "notebook"), now = at < 0 ? null : notebookOf(rows[at].value);
+  if (!last || (last._t || 0) <= (now?._t || 0)) return rows;
+  return [...rows.filter(r => r.key !== "notebook"), { key: "notebook", value: raw }];
+}
 
 /** The records of the stores of mzlab_lab, one JSON per store. @param {Entry[]} files @param {Left[]} left */
 async function indexed(files, left) {
   if (!W.indexedDB) return;
   try {
-    const db = await lab()();                          // the one connection of the app (qqq-db.js): the only file that opens the database
+    const db = /** @type {IDBDatabase | null} */ (await lab()());
     for (const s of IDB_STORES) {
-      if (!db.objectStoreNames.contains(s)) continue;
-      const rows = await allOf(db, s);
+      let rows = /** @type {{ key: any, value: any }[] | null} */ (db && db.objectStoreNames.contains(s) ? await allOf(db, s) : []);
       if (rows === null) { left.push({ item: `indexeddb/${s}`, reason: "unreadable" }); continue; }
+      if (s === "kv") rows = withPending(rows.filter(r => KV_KEEP.includes(r.key)));
       if (rows.length) files.push({ name: `indexeddb/${s}.json`, bytes: text(jsonSafe(rows)), what: `IndexedDB mzlab_lab/${s}` });
     }
-    for (const s of ["files", "manifest"]) if (db.objectStoreNames.contains(s)) left.push({ item: `indexeddb/${s}`, reason: s === "files" ? "copies of the loaded files" : "rebuilt from the files" });
+    for (const s of ["files", "manifest"]) if (db?.objectStoreNames.contains(s)) left.push({ item: `indexeddb/${s}`, reason: s === "files" ? "copies of the loaded files" : "rebuilt from the files" });
+    db?.close();
   } catch (_) { left.push({ item: "indexeddb", reason: "unreadable" }); }
 }
 
@@ -97,13 +110,13 @@ async function libraries(files, left) {
   } catch (_) { left.push({ item: "opfs/librerie", reason: "unreadable" }); }
 }
 
-/** Everything to export: the entries (without the manifest) and what is left out. */
-export async function collect() {
+/** Everything to export: the entries (without the manifest) and what is left out. `libs` false: without the saved libraries. @param {{ libs?: boolean }} [opt] */
+export async function collect({ libs = true } = {}) {
   /** @type {Entry[]} */ const files = [];
   const { kept, left } = localKeys();
   if (Object.keys(kept).length) files.push({ name: "localStorage.json", bytes: text(JSON.stringify(kept, null, 1)), what: "settings and views (localStorage)" });
   await indexed(files, left);
-  await libraries(files, left);
+  if (libs) await libraries(files, left); else left.push({ item: "opfs/librerie", reason: "not asked for" });
   left.push({ item: "sessionStorage", reason: "state of this run only" }, { item: "cache of the app and service worker", reason: "offline copy of the program" });
   return { files, left };
 }
@@ -148,22 +161,12 @@ const zipIt = async packed => {
   return new Uint8Array((await work({ op: "zip", packed: buf }, [buf])).zip);
 };
 
-/** The export, end to end: collect, pack, download. Returns the archive name and the number of entries. */
-export async function run() {
-  const when = new Date(), { files, left } = await collect();
+/** The export, end to end: collect, pack, download. Returns the archive name, the number of entries and what could not be read. @param {{ libs?: boolean, label?: string }} [opt] */
+export async function run({ libs = true, label = "" } = {}) {
+  const when = new Date(), { files, left } = await collect({ libs });
   const all = [{ name: "manifesto.json", bytes: manifest(files, left, when) }, ...files];
   const zip = await zipIt(pack(all));
-  const name = `mzlab-dati-${when.toISOString().slice(0, 10)}.zip`;
+  const name = `mzlab-dati-${label}${when.toISOString().slice(0, 10)}.zip`;
   saveBlob(new Blob([/** @type {BlobPart} */ (zip)], { type: "application/zip" }), name, 30000);
-  return { name, n: all.length };
-}
-
-/** The click of the button: runs the export and says what happened in the status line of the group (a polite live region). @param {HTMLElement} box */
-export async function start(box) {
-  const btn = /** @type {HTMLButtonElement | null} */ (box.querySelector("#uip-export")), st = box.querySelector("#uip-export-st");
-  if (!btn || !st || btn.disabled) return;
-  btn.disabled = true; st.textContent = T("export.busy");
-  try { const r = await run(); st.textContent = T("export.done", { name: r.name, n: r.n }); }
-  catch (_) { st.textContent = T("export.err"); }
-  btn.disabled = false;
+  return { name, n: all.length, unread: left.filter(x => x.reason === "unreadable" || x.reason === "blocked").map(x => x.item) };
 }

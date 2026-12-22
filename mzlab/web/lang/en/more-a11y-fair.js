@@ -238,6 +238,7 @@ I18N.add("en", {
   "chk.type.ms2": "product ions (MS/MS)",
   "chk.type.unknown": "not recognized",
   "chk.transition": "Transition {q1} > {q3}",
+  "chk.ion": "Ion {q1}",
   "chk.absentFile": "absent from the file",
   "chk.absentMethod": "absent from the method",
   "chk.presentFile": "present in the file",

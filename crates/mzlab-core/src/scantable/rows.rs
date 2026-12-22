@@ -1,7 +1,7 @@
 //! The rows of the scan table, one spectrum header at a time: from the headers of an mzML (`read`) or the headers `mzmlwrite` would write
 //! for the scans of a `Lettore` (`mzidx_lettore`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::analyzer::analyzer_names;
@@ -131,10 +131,12 @@ impl Head {
 pub(crate) struct Rows {
     head: Head,
     rows: Vec<Row>,
-    refs: HashMap<usize, Arc<str>>,
+    /// The text of the reference of a row to its parent, in the order of the rows (a list, not a map: less code in the `.wasm` modules).
+    refs: Vec<(usize, Arc<str>)>,
     level_of: HashMap<Arc<str>, u8>,
-    /// The texts that many rows repeat (filter strings, activation names): one allocation each.
-    pool: HashSet<Arc<str>>,
+    /// The texts that many rows repeat (filter strings, activation names): one allocation each. A map of the type of `level_of` (the value
+    /// is not used), so the `.wasm` modules hold the code of one.
+    pool: HashMap<Arc<str>, u8>,
     window: super::DeclaredWindow,
     /// Optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
     optical: usize,
@@ -150,9 +152,9 @@ impl Rows {
             odd: 0,
             head,
             rows: Vec::new(),
-            refs: HashMap::new(),
+            refs: Vec::new(),
             level_of: HashMap::new(),
-            pool: HashSet::new(),
+            pool: HashMap::new(),
         }
     }
 
@@ -168,10 +170,10 @@ impl Rows {
 
     /// The shared allocation of a text that rows repeat.
     fn intern(&mut self, t: &str) -> Arc<str> {
-        let known = self.pool.get(t).cloned();
+        let known = self.pool.get_key_value(t).map(|(k, _)| k.clone());
         known.unwrap_or_else(|| {
             let a: Arc<str> = Arc::from(t);
-            self.pool.insert(a.clone());
+            self.pool.insert(a.clone(), 0);
             a
         })
     }
@@ -233,17 +235,23 @@ impl Rows {
             .map(|(i, r)| (&*r.native, i))
             .collect();
         let mut parents: Vec<Option<usize>> = vec![None; rows.len()];
-        let mut last: HashMap<i8, usize> = HashMap::new();
+        let named = |i: usize| {
+            let k = refs.binary_search_by_key(&i, |r| r.0).ok()?;
+            by_native.get(&*refs[k].1).copied()
+        };
+        // the last MS1 row of each polarity (-1, 0, 1)
+        let mut last: [Option<usize>; 3] = [None; 3];
+        let sign = |p: i8| (p.signum() + 1) as usize;
         let mut last_path: HashMap<PathKey, usize> = HashMap::new();
         for (i, s) in rows.iter().enumerate() {
             if s.level == 1 {
-                last.insert(s.polarity, i);
+                last[sign(s.polarity)] = Some(i);
                 continue;
             }
             if s.level == 2 {
-                let mut p = refs.get(&i).and_then(|r| by_native.get(&**r).copied());
+                let mut p = named(i);
                 if p.is_none() {
-                    p = last.get(&s.polarity).or_else(|| last.get(&0)).copied();
+                    p = last[sign(s.polarity)].or(last[1]);
                 }
                 parents[i] = p;
             } else if let Some(pa) = &s.d().path {
@@ -251,7 +259,7 @@ impl Rows {
                     .get(&(s.level - 1, path_key(&pa[..pa.len() - 1])))
                     .copied();
             } else {
-                let j = refs.get(&i).and_then(|r| by_native.get(&**r).copied());
+                let j = named(i);
                 parents[i] = j.filter(|&j| rows[j].level == s.level - 1);
             }
             if let Some(pa) = &s.d().path {
@@ -439,7 +447,7 @@ impl Rows {
             };
         }
         if let Some(r) = parent_ref(&m.precs, immediate_ref, level) {
-            self.refs.insert(self.rows.len(), r);
+            self.refs.push((self.rows.len(), r));
         }
         m
     }

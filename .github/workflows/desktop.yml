@@ -284,6 +284,7 @@ jobs:
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
+          python crates/mzlab-desktop/tests/e2e_window_reopen.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_trial.py --app target/desktop/mzlab
       # the real window on every system (WebView2, WKWebView, WebKitGTK): the engine starts, the file given on the command line opens and its TIC is drawn
       - name: App start check (real window, every system)
@@ -294,7 +295,9 @@ jobs:
             Windows) app=target/desktop/mzlab.exe ;;
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
-          python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+          # macOS: the app ended by itself at some starts only (an exception of the system while the page reloads), so one good start proves little
+          [ "$RUNNER_OS" = macOS ] && starts=6 || starts=1
+          for i in $(seq "$starts"); do python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app" || exit 1; done
       # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
       - name: App as command line (mzlab cli, every system)
         shell: bash
@@ -323,6 +326,19 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip
+      # what a user gets, not the program of the build folder: the last release is installed and used, the new installer goes over it, a data file is opened
+      # by its type, then the uninstall (crates/mzlab-desktop/tests/installer_check.py). Not in the calls that publish (release.yml, app-main.yml): a check of the runner's own
+      # system must not hold a release back; the night and the pull requests see it
+      - name: Installer over the last release, double click, uninstall (every system)
+        if: ${{ !inputs.published }}
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) pkg=$(ls target/desktop/bundle/deb/*.deb) ;;
+            Windows) pkg=$(ls target/desktop/bundle/nsis/*.exe) ;;
+            macOS) pkg=$(ls target/universal-apple-darwin/desktop/bundle/dmg/*.dmg) ;;
+          esac
+          python crates/mzlab-desktop/tests/installer_check.py --installer "$pkg"
       # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
       # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)

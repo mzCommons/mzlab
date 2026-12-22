@@ -81,7 +81,7 @@ fn isolation_xml(q1: f64) -> String {
         unit: Some("MS:1000040".into()),
     };
     format!(
-        "<precursor><isolationWindow>{}</isolationWindow></precursor>",
+        "<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>",
         param_xml(&p)
     )
 }
