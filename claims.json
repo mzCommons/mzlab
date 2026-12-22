@@ -1,6 +1,7 @@
 {
   "APP-REOPEN-WORK": {
     "branch": "claude/app-reopen-work",
+    "checkout": "69b14d977722486db34ba805c09c3d32",
     "created": 1797904084,
     "expires": 1797932884,
     "lease": 28800,
