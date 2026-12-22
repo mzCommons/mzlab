@@ -156,23 +156,6 @@
     ],
     "seen": 1797919956
   },
-  "TABLET-POLISH": {
-    "branch": "claude/tablet-polish",
-    "checkout": "ffe311473d854925af5833575004b18d",
-    "created": 1797919787,
-    "expires": 1797934187,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/groups-by.md",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/app-touch-map.css",
-      "mzlab/web/draw.js",
-      "mzlab/web/lang/en/groups.js",
-      "tests_e2e/e2e_tablet_controls.py"
-    ],
-    "seen": 1797919787
-  },
   "UNDO-DISPLAY-FIELDS": {
     "branch": "claude/undo-options",
     "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
