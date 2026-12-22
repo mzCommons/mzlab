@@ -147,22 +147,6 @@
     ],
     "seen": 1797902122
   },
-  "FLOW-TP-ADDUCT-UNUSED": {
-    "branch": "claude/flow-tp-adduct-179789950118834",
-    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
-    "created": 1797902375,
-    "expires": 1797945575,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "proxy/build-allowlist.mjs",
-      "proxy/test/body.test.mjs",
-      "tests/data/assist/reg/fs_pos.jsonl",
-      "tests/data/assist/reg/fuori_tema.jsonl",
-      "tests/data/llm/demo/body.sha256"
-    ],
-    "seen": 1797902375
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
