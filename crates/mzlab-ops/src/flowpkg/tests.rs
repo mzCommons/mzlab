@@ -41,6 +41,11 @@ fn parts() -> Vec<Part> {
             "",
             br#"{"schema":"samples/1","columns":[],"samples":[]}"#,
         ),
+        part(
+            Role::Tags,
+            "ali.json",
+            br#"{"log":[],"schema":"tags/1","tags":{"2":["check"]}}"#,
+        ),
         part(Role::Tp, "tp.json", b"{}"),
         part(Role::Output, "ms2.mgf", b"BEGIN IONS\nEND IONS\n"),
     ]
@@ -126,6 +131,10 @@ fn what_would_not_open_again_is_not_written() {
         key(write(with(Role::Attrib, lost.as_bytes()))),
         "err.pack.flowDecision"
     );
+    assert_eq!(key(write(with(Role::Tags, b"{}"))), "err.pack.flowMember");
+    let mut stray = parts();
+    stray.push(part(Role::Tags, "gap.json", br#"{"schema":"tags/1"}"#));
+    assert_eq!(key(write(stray)), "err.pack.flowMissing");
     let mut twice = parts();
     twice.push(part(Role::Table, "ALI.mzfeat", b"x"));
     assert_eq!(key(write(twice)), "err.pack.duplicate");

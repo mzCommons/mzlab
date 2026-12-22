@@ -65,6 +65,19 @@ impl ScanEventTable {
         }
     }
 
+    /// The TSQ Quantum and Vantage write 25 as the energy of every SRM event, whatever the energies of the method (one scan covers products of several
+    /// energies): when all the reactions hold it, it is no energy of the run and becomes 0 ("none"). `srm`: the run is known to measure transitions; else the
+    /// product ranges of its events must all be those of transitions (a product scan covers a wide range, and its energy is its own).
+    pub(crate) fn drop_default_srm_energy(&mut self, srm: bool) {
+        const DEFAULT: f64 = 25.0;
+        const WIDEST_TRANSITION: f64 = 5.0;
+        let narrow = |w: &FractionCollector| w.high_mz - w.low_mz <= WIDEST_TRANSITION;
+        let srm = srm || (!self.collectors.is_empty() && self.collectors.iter().all(narrow));
+        if srm && self.reactions.iter().all(|r| r.energy == DEFAULT) {
+            self.reactions.iter_mut().for_each(|r| r.energy = 0.0);
+        }
+    }
+
     /// Appends an event (its preamble is shared with an earlier one that has the same bytes).
     pub fn push(&mut self, e: ScanEvent) {
         let i = match self
@@ -1136,5 +1149,35 @@ mod implausible_tests {
         assert_eq!(t.implausible(57, 66), vec![1, 2, 4]);
         // the layouts before 57 put the codes elsewhere: nothing is judged
         assert!(t.implausible(57, 50).is_empty());
+    }
+
+    /// 25 in every event of an SRM run is the instrument's default; an energy of its own, or a product scan at 25, stays.
+    #[test]
+    fn the_default_energy_of_srm_events_is_no_energy() {
+        let table = |energies: &[f64], width: f64| {
+            let mut t = ScanEventTable::default();
+            for &energy in energies {
+                t.reactions.push(Reaction {
+                    precursor_mz: 300.0,
+                    unknown_double: 0.0,
+                    energy,
+                    unknown_long1: 0,
+                    unknown_long2: 0,
+                });
+                t.collectors.push(FractionCollector {
+                    low_mz: 100.0,
+                    high_mz: 100.0 + width,
+                });
+            }
+            t
+        };
+        let after = |mut t: ScanEventTable, srm| -> Vec<f64> {
+            t.drop_default_srm_energy(srm);
+            t.reactions.iter().map(|r| r.energy).collect()
+        };
+        assert_eq!(after(table(&[25.0, 25.0], 0.002), false), [0.0, 0.0]);
+        assert_eq!(after(table(&[25.0, 25.0], 400.0), true), [0.0, 0.0]);
+        assert_eq!(after(table(&[25.0, 25.0], 400.0), false), [25.0, 25.0]);
+        assert_eq!(after(table(&[25.0, 18.0], 0.002), true), [25.0, 18.0]);
     }
 }

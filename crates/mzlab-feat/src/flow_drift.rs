@@ -2,7 +2,7 @@
 //! Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same `deriva/1` bytes.
 
 use crate::drift::{batches_of, correct, Method};
-use crate::samples::{columns, samples_of};
+use crate::samples::{columns, samples_of, taken_by_name, with_by_name};
 use crate::store::{origin_from_meta, read_table};
 use mzlab_core::design;
 use mzlab_core::error::{Error, Result};
@@ -42,5 +42,5 @@ pub fn drift_text(
             .floats(&d.factor[r * t.n_files..(r + 1) * t.n_files]);
     }
     o.raw("]}");
-    Ok(text + &o.0)
+    Ok(with_by_name(text + &o.0, &taken_by_name(&inputs, &cols)))
 }

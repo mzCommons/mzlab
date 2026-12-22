@@ -5,7 +5,7 @@
 use super::{bad, Result, Value};
 use mzlab_core::{
     jsonb::{num, text, Obj},
-    pca::{pca_analysis, PcaOpts, MIN_SAMPLES},
+    pca::{pca_projection, PcaOpts, MIN_SAMPLES},
     sortc,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -247,13 +247,8 @@ pub(super) fn evaluate(inputs: &Value, _settings: &Value) -> Result<Value> {
             transform: "log".into(),
             ..Default::default()
         };
-        pca = pca_analysis(
-            &d.matrix,
-            &vec!["sample".to_string(); fit.len()],
-            None,
-            &opts,
-        )
-        .map_err(|_| bad())?;
+        pca = pca_projection(&d.matrix, &vec!["sample".to_string(); fit.len()], &opts)
+            .map_err(|_| bad())?;
         if array(&pca, "features")?.len() != d.features.len() {
             return Err(bad());
         }
