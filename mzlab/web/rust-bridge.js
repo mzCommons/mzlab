@@ -30,7 +30,7 @@ function refusedMemory(/** @type {unknown} */ error, /** @type {(key: string, pa
 
 export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const blobs = new Map();                 // file name -> Blob of every file uploaded in this page
-  let slots = [];                          // k -> { name, blob, info, bad, opening }
+  let slots = [], order = /** @type {any} */ (null); const settle = () => { if (order) api.noteExplore(order); };     // slots: k -> { name, blob, info, bad, opening }; order: the same files in another order, opened again at the next request (once for many moves)
   let worker = null, seq = 0, peakMem = 0;
   const pending = new Map();               // id -> { res, worker, onp, msg }
   const stats = { rust: 0, python: 0, restarts: 0, mzml: 0 };       // mzml: how many times a file was read as an mzML (not from its index)
@@ -54,7 +54,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
     worker = w;
   }
   function recycle(buf) { if (worker) worker.send({ op: "recycle", bufs: [buf] }, [buf]); }
-  function rpc(msg, onp) {
+  function rpc(msg, onp) { settle();
     return new Promise(res => {
       if (!worker || api.disabled) return res({ dead: true });
       const id = ++seq;
@@ -108,9 +108,9 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   api.noteUpload = (name, body) => { try { blobs.set(base(name), body instanceof Blob ? body : new Blob([body])); } catch (_) { /* optional */ } }; api.blobOf = name => blobs.get(base(name)) || null;   // the file as the page was given it (the Export mzML of Flow)
   api.noteRemove = name => { blobs.delete(base(name)); if (api.unmarkNative) api.unmarkNative(name); };
   // a new session keeps the uploaded files (and their blobs) unless it starts afresh
-  api.noteNew = (/** @type {boolean} */ fresh) => { if (fresh) blobs.clear(); api.noteExplore(null); };
+  api.noteNew = (/** @type {boolean} */ fresh) => { if (fresh) blobs.clear(); api.noteExplore(null); }; api.noteOrder = (/** @type {any} */ body) => { order = body; };
   // the session: samples[k].file is the file of item k; a part of a mixed file ("name.mzML#tag") shares the index of its file, the MRM part and a polarity part have their own slot on the same file (a polarity part reads the sections of its polarity)
-  api.noteExplore = body => {
+  api.noteExplore = body => { if (body && body.append) settle(); order = null;
     const more = !!(body && body.append);                           // a file added to the session that is open: the others stay where they are
     if (!more) { slots = []; if (worker && !api.disabled) worker.send({ op: "reset", id: ++seq }); }
     const first = more ? slots.length : 0;
@@ -128,7 +128,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const convertCentroids = makeConvertCentroids(cancelable);
   Object.assign(api, wiffApi(rpc, base), { convertCentroids, flowCentroid: makeFlowCentroid(cancelable, convertCentroids) }, makeNativo(cancelable));
   // true when the files at these slots have their index open (a part of a mixed file or a file without index: false)
-  api.ready = async ks => {
+  api.ready = async ks => { settle();
     if (!ks.length || !ks.every(k => Number.isInteger(k) && slots[k])) return false;
     await Promise.all(ks.map(k => slots[k].opening));
     return ks.every(k => slots[k] && slots[k].idx && !slots[k].bad);
@@ -159,7 +159,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const INDEX_ROUTES = /^\/api\/(chrom|filters|scanlist|nearest_scan|spectrum|dda|dda_window|scan_axis|msn_tree|channels|scan_stats|rawms2|rawchecks|mdf)$/;
   const hasRef = q => !!q.get("ref");
   // Returns { status, text } or null (the route is unavailable: browser.js answers err.route.unavailable).
-  api.handle = async (method, url, init) => {
+  api.handle = async (method, url, init) => { settle();
     const u = new URL(url, "http://x/"), q = u.searchParams, path = u.pathname;   // the page asks with a relative url ("api/..."): the checks use the resolved path
     if (!api.enabled || api.disabled || (method !== "GET" && !(method === "POST" && (path === "/api/msnlib/add" || path === "/api/msnlib/search" || path === "/api/mantraces" || path === "/api/mansummary"))) || !worker) return null;
     const level = num(q, "level", 1), px = Math.max(0, num(q, "px", 0) | 0);

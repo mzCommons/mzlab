@@ -1,0 +1,67 @@
+// @ts-strict
+// A saved work opens and some of its files are missing or unreadable (moved, deleted, a damaged index): what belongs to the files that are here opens as usual,
+// the rest waits aside in the notebook (NB.ui.away) with a notice, and comes back when the files are opened again. The integrations drawn on a panel that stays
+// open wait on that panel (file-index.js). Page only: no engine route, no CLI command. Loaded by explore.js the first time a file is missing.
+/** @typedef {Record<string, any>} Bag */
+/** @typedef {{ files: Bag[], panels: Bag[], session: Bag[] }} Away  panels: the records of explore.js panelRec, their links are the objects themselves (`to`) */
+const W = /** @type {any} */ (window), REL = ["link", "src", "dda", "dock", "duo"];
+let away = /** @type {Away | null} */ (null), box = /** @type {HTMLElement | null} */ (null);
+const isHere = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && !f.gone);
+/** The panel can open: its file is here, and so is a file of its tab. @param {Bag} sp */
+const canOpen = sp => (!sp.k || isHere(sp.k)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
+
+/** Splits NB.ui before it is restored. The links of the records are places in the list `panels` followed by `away.panels`, before and after. */
+export function part() {
+  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), session = [...(NB.session || []), ...(old.session || [])];
+  const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), open = all.filter(canOpen), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
+  for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
+  const stay = files.filter(f => f.gone || isHere(f.file)), missing = files.filter(f => !stay.includes(f));
+  away = missing.length || wait.length ? { files: missing, panels: wait, session: session.filter(s => missing.some(f => f.file === s.file)) } : null;
+  W.SAMPLES.restore(session.filter(s => isHere(s.file)));
+  const cur = stay.findIndex(f => f.file === names[u.cur || 0]);
+  NB.ui = { ...u, files: stay, cur: Math.max(0, cur), panels: open, away: away || undefined };
+  notice();
+}
+/** The panels just opened, in the order of NB.ui.panels: from here the links of the waiting records are objects. @param {any[]} made */
+export function bind(made) {
+  if (!away) return;
+  const order = [...made, ...away.panels];
+  for (const sp of away.panels) sp.to = Object.fromEntries(REL.filter(r => sp[r] >= 0).map(r => [r, order[sp[r]]]));
+}
+/** The waiting part for the notebook, or undefined. */
+export function save() {
+  if (!away) return undefined;
+  const order = [...E.panels.filter((/** @type {any} */ p) => !p._pre), ...away.panels];
+  return { ...away, panels: away.panels.map(({ to, ...sp }) => ({ ...sp, ...Object.fromEntries(REL.filter(r => sp[r] != null).map(r => [r, order.indexOf(to?.[r])])) })) };
+}
+/** Files were added to the list: the part that waited for them opens. */
+export function back() {
+  const a = away; if (!a) return;
+  const here = a.files.filter(f => isHere(f.file)), ready = a.panels.filter(canOpen); if (!here.length && !ready.length) return;
+  W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
+  for (const sf of here) {
+    const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);
+    Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
+  }
+  a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
+  const made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
+  for (const [sp, p] of made) for (const r of REL) { const q = made.get(sp.to?.[r]) || sp.to?.[r]; p[r] = E.panels.includes(q) ? q.id : null; }
+  made.forEach(p => { if (p.type === "spec" && p.link) ctl(p); });
+  if (!a.files.length && !a.panels.length) away = null;
+  notice();
+}
+/** The list is another one: nothing waits. */
+export function clear() { away = null; notice(); }
+
+/** Names the files that are not here; a list still being opened file by file has nothing to say yet. */
+function notice() {
+  if (away && W.OPENNOW?.busy() > 0) { W.OPENNOW.idle().then(notice); return; }
+  const names = (away?.files || []).map(f => f.file);
+  box?.remove(); box = null; if (!names.length) return;
+  const d = box = document.createElement("div"); d.id = "session-away"; d.setAttribute("role", "status");
+  d.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:6900;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2);overflow-wrap:anywhere";
+  const msg = document.createElement("div"), bar = document.createElement("div"), close = document.createElement("button");
+  const more = names.length - 5; msg.textContent = I18N.t("session.away", { files: names.slice(0, 5).join(", ") + (more > 0 ? ` (+${more})` : "") });
+  bar.style.cssText = "display:flex;margin-top:6px;justify-content:flex-end"; close.type = "button"; close.textContent = I18N.t("update.close"); close.onclick = () => { d.remove(); if (box === d) box = null; };
+  bar.append(close); d.append(msg, bar); document.body.appendChild(d);
+}

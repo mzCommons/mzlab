@@ -58,6 +58,7 @@
     "../../mzlab/web/disegno-pulito.js",
     "../../mzlab/web/dirty-registry.js",
     "../../mzlab/web/nb-non-salvato.js",
+    "../../mzlab/web/session-away.js",
     "../../mzlab/web/disegno-storage.js",
     "../../mzlab/web/disegno-avvio.js",
     "../../mzlab/web/disegno-cerca.js",
