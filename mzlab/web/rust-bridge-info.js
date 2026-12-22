@@ -46,9 +46,10 @@ export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) 
     return done(r.info);
   }
   // instrument and software from the head of the mzML, counts and m/z range from the index
+  // (an MRM or SIM file has no scans, but its head says the same things)
   if (path === "/api/fileinfo") {
     const s = slots[ks[0]];
-    if (ks.length !== 1 || !s.idx.scans || !s.blob) return null;
+    if (ks.length !== 1 || !s.blob) return null;
     const r = await rpc({ op: "fileinfo", slot: ks[0], name: base(s.name).split("#")[0], blob: s.blob });
     return r.dead || r.error || !r.info ? null : done(r.info);
   }

@@ -119,3 +119,18 @@ fn two_files_with_one_name_in_two_folders_are_told_apart() {
     assert!(t.contains(&format!("{std},standard,")), "{t}");
     assert!(t.contains(&format!("{smp},sample,")), "{t}");
 }
+
+#[test]
+fn a_standard_that_is_none_of_the_files_is_refused_with_the_names() {
+    let mut a = files("typo").to_vec();
+    a.extend(["--standards", "s1.mzML,s3.mzML"].map(String::from));
+    let o = run(a);
+    assert_eq!(o.code, 5, "{}", o.stderr);
+    assert!(o.stdout.is_empty());
+    assert!(
+        o.stderr.contains("s3.mzML is none of the files"),
+        "{}",
+        o.stderr
+    );
+    assert!(o.stderr.contains("off.mzML"), "{}", o.stderr);
+}

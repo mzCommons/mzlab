@@ -205,3 +205,77 @@ fn the_order_of_the_standards_does_not_change_the_level() {
     assert!(one.contains("\"level\":\"1\""), "{one}");
     assert_eq!(one, text(&rows[1], &rows[0]));
 }
+
+#[test]
+fn the_rival_that_the_cut_of_the_search_hides_takes_away_2a() {
+    let best = hit("1", "Alpha", "AAAAAAAAAAAAAA-X", 0.95, 9, 0.9);
+    let level = |h: String| {
+        run(&Params::default(), &cands("", &[h]), &["1"], None)[0]
+            .1
+            .clone()
+    };
+    assert_eq!(level(best.clone()), "2a");
+    let with = |name: &str, key: &str, score: f64| {
+        let r = format!(
+            ",\"rival\":{{\"name\":\"{name}\",\"inchikey\":\"{key}\",\"score\":{score}}}}}"
+        );
+        level(format!("{}{r}", &best[..best.len() - 1]))
+    };
+    assert_eq!(with("Beta", "BBBBBBBBBBBBBB-X", 0.93), "3a");
+    assert_eq!(with("Beta", "BBBBBBBBBBBBBB-X", 0.5), "2a");
+}
+
+#[test]
+fn a_row_lists_its_rivals_and_why_each_is_not_the_name() {
+    let h = cands(
+        "",
+        &[
+            hit("q1", "Caffeine", A, 0.95, 9, 0.95),
+            hit("q1", "Weak rival", B, 0.4, 2, 0.2),
+            hit(
+                "q1",
+                "Near rival",
+                "CCCCCCCCCCCCCC-UHFFFAOYSA-N",
+                0.9,
+                9,
+                0.9,
+            ),
+        ],
+    );
+    let f = formulas(&["q1"]);
+    let inputs = Inputs {
+        hits: &[h.as_bytes()],
+        formulas: &[f.as_bytes()],
+        ..Inputs::default()
+    };
+    let doc = json::parse(
+        level_text_with(&Params::default(), &inputs)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    let row = &doc.get("rows").unwrap().arr()[0];
+    let rivals = row.get("rivals").unwrap().arr();
+    let why = |name: &str| {
+        rivals
+            .iter()
+            .find(|r| r.get("name").and_then(Value::str) == Some(name))
+            .and_then(|r| r.get("why").and_then(Value::str))
+    };
+    assert_eq!(why("Near rival"), Some("lower_score"));
+    assert_eq!(why("Weak rival"), Some("gates"));
+    // a row with one compound has no rivals member
+    let h = cands("", &[hit("q1", "Caffeine", A, 0.95, 9, 0.95)]);
+    let inputs = Inputs {
+        hits: &[h.as_bytes()],
+        formulas: &[f.as_bytes()],
+        ..Inputs::default()
+    };
+    let doc = json::parse(
+        level_text_with(&Params::default(), &inputs)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    assert!(doc.get("rows").unwrap().arr()[0].get("rivals").is_none());
+}

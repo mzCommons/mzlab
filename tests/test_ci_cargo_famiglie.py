@@ -38,3 +38,24 @@ def test_rispecchia(tmp_path):
     assert (radice / "release" / "mzlab-cli").read_bytes() == b"cli"
     assert not (radice / "release" / "examples" / "native.d").exists()
     assert os.path.samefile(fam / "release" / "mzlab-cli", radice / "release" / "mzlab-cli")
+
+
+def test_a_prebuilt_program_is_run_or_copied_without_cargo(tmp_path, monkeypatch):
+    import json
+    pre, repo = tmp_path / "pre", tmp_path / "repo"
+    pre.mkdir()
+    (pre / "cli").write_bytes(b"cli")
+    (pre / "manifest-native.json").write_text(json.dumps({"host|mzlab-cli|||": "cli"}))
+    f = load().prebuilt
+    monkeypatch.delenv("CARGO_TARGET_DIR", raising=False)
+    monkeypatch.delenv("MZLAB_PREBUILT", raising=False)
+    run = ["run", "--release", "-q", "-p", "mzlab-cli", "--", "info"]
+    assert f(run, str(repo)) is None
+    monkeypatch.setenv("MZLAB_PREBUILT", str(pre))
+    assert Path(f(run, str(repo))).read_bytes() == b"cli" and not repo.exists()
+    assert Path(f(["build", "--release", "-p", "mzlab-cli"], str(repo))) == repo / "target/release/mzlab-cli"
+    assert (repo / "target/release/mzlab-cli").read_bytes() == b"cli" and os.access(repo / "target/release/mzlab-cli", os.X_OK)
+    for other in (["build", "-p", "mzlab-cli"], ["run", "-p", "mzlab-core", "--example", "x"], ["build", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm"], ["test", "-p", "mzlab-cli"], []):
+        assert f(other, str(repo)) is None, other
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path / "t"))
+    assert f(run, str(repo)) is None

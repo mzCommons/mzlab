@@ -57,6 +57,17 @@ impl AndiReader {
         }
     }
 
+    /// Electron ionisation, by the header. Some LC exporters leave the default of the template there: a liquid separation says it is not.
+    fn electron(&self) -> bool {
+        let has = |name: &str, word: &str| {
+            self.cdf
+                .text(name)
+                .is_some_and(|t| t.to_ascii_lowercase().contains(word))
+        };
+        let liquid = has("test_separation_type", "liquid") && !has("test_separation_type", "gas");
+        has("test_ionization_mode", "electron i") && !liquid
+    }
+
     fn scans(&mut self) -> Result<usize> {
         let all_of_them = self.points_per_scan()?;
         // a copy cut short loses the points of the last scans: the index stops before the first scan not whole in the file, and `missing` counts the rest
@@ -69,6 +80,12 @@ impl AndiReader {
         let tot = col(self, "total_intensity")?;
         let (lo, hi) = (col(self, "mass_range_min")?, col(self, "mass_range_max")?);
         let pol = self.stretches();
+        let filter = match (self.electron(), self.sim) {
+            (true, false) => "EI Scan",
+            (true, true) => "EI SIM",
+            (false, true) => "SIM",
+            (false, false) => "",
+        };
         for k in 0..n {
             // a fill is no value: NaN in `column`
             let v = |c: &Option<Vec<f64>>| {
@@ -90,11 +107,7 @@ impl AndiReader {
                 polarita: pol,
                 tic: v(&tot).unwrap_or(f64::NAN),
                 base_peak: None,
-                filtro: if self.sim {
-                    "SIM".into()
-                } else {
-                    String::new()
-                },
+                filtro: filter.into(),
                 precursore: None,
                 position: Some(Position {
                     membro: 0,

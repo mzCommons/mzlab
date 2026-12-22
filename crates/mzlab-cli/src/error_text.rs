@@ -242,11 +242,19 @@ const OFFER_KEYS: [&str; 12] = [
 ];
 const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml (attach the file, zipped, or paste a download link: it becomes public under CC0; terms in docs/users/send-files.md)";
 
+/// The page and the app open a `.zip` themselves; the commands read the files it holds.
+const ZIP_HINT: &str = "unzip it first: `mzlab-cli file unzip FILE.zip --out FOLDER` writes the mass-spectrometry files it holds; then give those files";
+
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
     /// and its key and parameters for `error/1`.
     pub(crate) fn fail_error(e: &mzlab_core::Error) -> Self {
-        Self::fail_plain(e).with_hint(default_hint(e.key))
+        let zip = e.key == "err.file.notAccepted"
+            && e.params
+                .iter()
+                .any(|(k, v)| *k == "name" && v.to_ascii_lowercase().ends_with(".zip"));
+        let hint = if zip { ZIP_HINT } else { default_hint(e.key) };
+        Self::fail_plain(e).with_hint(hint)
     }
 
     fn fail_plain(e: &mzlab_core::Error) -> Self {

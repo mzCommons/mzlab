@@ -11,6 +11,10 @@ Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2
   A match under weak noise gets 3a `noisy` when entropy is the only source gate that fails and the entropy without the unmatched query peaks under 10 % of the base peak
   is ≥ 0.75 (`noisy_entropy_min`; `noise_peak_max` states the share, equal to `NOISE_SHARE` of `mzlab-lib/src/prep.rs`; `noisyMatch` in `livelli.js`, `noisy` in Rust); never 2a.
   The engine gives the number: `entropy_denoised` in `candidates/1`, `entDn` in the page. It never ranks. `spectra.match` still drops hits under `min_score` (0.6): lower it to see `noisy` in the Flow.
+- **Lead over another compound** (`distinct`): the spectra of one compound can fill a shortlist, and the rival is then missing and the lead looks infinite.
+  So the search says it apart: `rival` (`name`, `inchikey`, `score`) on the first hit of a query in `candidates/1` when `top_n` cut away every other compound (`flowmatch/rival.rs`),
+  and one more entry in `rivals` of `Lib::best` for "Identify all". It counts only for the lead; it is never a row. `match_query` adds up to 3 spectra of each compound its shortlist missed (`matchres/group.rs`).
+- **Same compound by name**: `mzlab-lib` `compound.rs`, `flow_level/names.rs`, `nameKey` of `livelli.js` and of `libreria-worker.js`; only a real adduct is cut from the end of a name («m-toluate» stays). All four read `tests/compound_names.json`.
   Below the gates the «What is it?» tab reads «Below the gates (n)» with the failing gates under each row (`libreria-sotto-soglia.js`).
 - **L3b**: generic classes with many plausible isomers (proposed for the analogue only; partial structures of the Drawing `parz/1`, `level: "3b"`).
 - **L4** unique formula; **L5** exact mass, **L0** detected without annotation.
@@ -58,8 +62,10 @@ Tabui emits `level` null even where the table says yes: the chemist chooses the 
 - Suspect fragments: without a library hit at 2a or a standard, a `screen/1` candidate with at least `suspect_fragments_min` fragments found gives `3a` (`why` `suspect_fragments`, with name and m/z); never above 3, never in profile `lr`; a mass-only hit does not change the level. Cases shared by page and Rust in `tests/livelli_casi.json` (field `thresholds`).
 
 ## Flow: match, level and reason kept apart (`annot.level@1`, #6266)
-- A row with no library name carries `state` (`flow_level/state.rs`): `no_spectrum` (an MGF is wired and the id is not in it), `search_failed` or `no_library` (the `candidates/1` files say `status`: one `failed`, or all `no_library`; without any file also `no_library`), `unrated` (candidates exist, but none has the entropy score the profile reads or, for an analogue, reaches the threshold), else `no_candidate`. The state never changes a level; a named row has none. The match writers do not set `status` yet.
+- A row with no library name carries `state` (`flow_level/state.rs`): `no_spectrum` (an MGF is wired and the id is not in it), `search_failed` or `no_library` (the `candidates/1` files say `status`: one `failed`, or all `no_library`; without any file also `no_library`), `unrated` (candidates exist, but none has the entropy score the profile reads or, for an analogue, reaches the threshold), else `no_candidate`. The state never changes a level; a named row has none.
+- `spectra.match` and `table.match` never write `status`: a failed step stops with a keyed error and leaves no file, an empty library is refused (`err.flow.match.library`), and `installed-libs/1` says `none: true` when no library is installed. A caller that stands in a stub `candidates/1` for such a search sets `status` (#6266).
 - Parameter `resolution=unit` (nominal masses): profile `lr`; a match that would reach its cap gives level `0`, `why` `clue`, `state` `clue` and the hit named in the row. No HR threshold, no level. Default `hr`: output unchanged apart from `state`.
+- Rivals (`flow_level/rivals.rs`, #6266): a row with other compounds on the same query carries `rivals` (at most 3, best score first): name, entry, score, the source gates they fail (`failed`) and `why` (`gates`, or `lower_score` when they pass and only score below the best hit). Written for the table and the review; no rival is promoted and no level changes. Rows with one compound have no member.
 - Tests: `crates/mzlab-feat/tests/flow_level_states.rs` (isomers, decoy-like and mixed spectrum never 1, 2a or 2b; the states; the clue).
 
 ## Measurements of the MS2 gates (`crates/mzlab-cli/src/flow_level_ms2_tests.rs`)

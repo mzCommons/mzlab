@@ -1050,6 +1050,7 @@
                   "polarity",
                   "floor",
                   "min_height",
+                  "mz_tol",
                   "axis",
                   "rt_range",
                   "mass_defect",
@@ -1103,6 +1104,13 @@
                     "description":"Points below are ignored; left empty, it is estimated from the intensity histogram"
                   },
                   {"type":"number","minimum":0,"default":200000,"description":"Minimum height"},
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "maximum":100,
+                    "default":6,
+                    "description":"High resolution: half window of the trace of an ion"
+                  },
                   {"enum":["ppm","Da"],"default":"ppm","description":"m/z axis"},
                   {
                     "type":"array",
@@ -4020,6 +4028,7 @@
                 "enum":[
                   "algorithm",
                   "polarity",
+                  "adduct",
                   "max_steps",
                   "max_per_generation",
                   "generation_log",
@@ -4037,6 +4046,11 @@
                 "anyOf":[
                   {"enum":["rule_chain"]},
                   {"enum":[1,-1],"default":1,"description":"Polarity"},
+                  {
+                    "enum":["auto","[M+H]+","[M+Na]+","[M+NH4]+","[M-H]-","[M+Cl]-"],
+                    "default":"auto",
+                    "description":"Ion the products are searched as; auto follows the polarity"
+                  },
                   {
                     "type":"integer",
                     "minimum":1,

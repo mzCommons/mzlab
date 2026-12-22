@@ -11,7 +11,7 @@ if (typeof window !== "undefined" && /** @type {any} */ (window).loadScript) awa
 /** @typedef {import("./molecules-archive.js").Found} Found */
 /**
  * @typedef {{ label: string, placeholder?: string, none: string, count: (n: number) => string, manage?: string, levels?: { imported: string, user: string } }} FieldTexts
- * @typedef {{ texts: FieldTexts, onPick: (m: Found) => void, limit?: number, ppm?: number, wide?: boolean, prepare?: (t: string) => Promise<string>, manage?: (() => void) | null, value?: string, display?: (name: string) => string, input?: HTMLInputElement, skip?: (t: string) => boolean }} FieldOptions
+ * @typedef {{ texts: FieldTexts, onPick: (m: Found) => void, limit?: number, ppm?: number, wide?: boolean, prepare?: (t: string) => Promise<string>, manage?: (() => void) | null, value?: string, display?: (name: string) => string, input?: HTMLInputElement, skip?: (t: string) => Promise<boolean> }} FieldOptions
  */
 
 const STYLE_ID = "molc-style";
@@ -94,9 +94,10 @@ export function field(host, opts) {
   // the keys, the list, the status line and the history are the page's one combobox (combobox.js); this file gives the rows and what a pick does
   const combo = /** @type {any} */ (window).COMBO.attach(input, {
     list, status, optionId: (/** @type {number} */ i) => `${id}-o${i}`, kind: "molecule", min: 2, delay: 120,
-    skip: opts.skip, count: texts.count, none: texts.none,
+    count: texts.count, none: texts.none,
     query: async (/** @type {string} */ v) => {
       const t = v.trim();
+      if (opts.skip && await opts.skip(t)) return [];
       /** @type {Found[]} */ let r;
       try { r = await search(opts.prepare ? await opts.prepare(t) : t, opts.limit || 8, opts.ppm || 10, !!opts.wide); } catch (_) { r = []; }
       return r;

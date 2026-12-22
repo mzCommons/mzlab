@@ -14,6 +14,43 @@ pub fn grid() -> Vec<f64> {
         .collect()
 }
 
+/// The grid of a series: `grid()` continued with its own ratio down to a constant whose fall over the whole series is `SLOWEST` and up to one that is over
+/// after the shortest interval (`FASTEST`). A series of minutes keeps `grid()`; one of days has constants far under 0.003 1/min and one of seconds far over 3.
+pub fn grid_for(times: &[f64]) -> Vec<f64> {
+    const SLOWEST: f64 = 0.1;
+    const FASTEST: f64 = 5.0;
+    let mut g = grid();
+    let mut s = times.to_vec();
+    crate::sortc::by(&mut s, f64::total_cmp);
+    let (Some(first), Some(last)) = (s.first(), s.last()) else {
+        return g;
+    };
+    let span = last - first;
+    let step = s
+        .windows(2)
+        .map(|w| w[1] - w[0])
+        .filter(|d| *d > 1e-6 * span)
+        .fold(span, f64::min);
+    if span.is_nan() || span <= 0.0 {
+        return g;
+    }
+    let ratio = g[1] / g[0];
+    let mut low = Vec::new();
+    let mut k = g[0];
+    while k > SLOWEST / span {
+        k /= ratio;
+        low.push(k);
+    }
+    let mut k = g[g.len() - 1];
+    while k < FASTEST / step {
+        k *= ratio;
+        g.push(k);
+    }
+    low.reverse();
+    low.extend(g);
+    low
+}
+
 /// `AICc` of a fit with sum of squares `sse` on `n` points and `k` parameters (the scale included).
 pub fn aicc(sse: f64, n: usize, k: usize) -> f64 {
     let (n, k) = (n as f64, k as f64);

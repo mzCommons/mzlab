@@ -31,7 +31,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Family | Commands | What for |
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
-| [`table`](ref-table.md) | 11 | Work on feature tables. |
+| [`table`](ref-table.md) | 12 | Work on feature tables. |
 | [`quant`](ref-quant.md) | 5 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
@@ -57,3 +57,4 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`licenses`](ref-licenses.md) | 1 | The licenses of the libraries mzLab is built with. |
 | [`report`](ref-report.md) | 1 | An anonymous error report to paste into a bug report; sends nothing. |
 | [`mcp`](ref-mcp.md) | 1 | Serves the commands to AI assistants. |
+| [`serve`](ref-serve.md) | 1 | The mzLab site on this computer, for a browser that cannot open it from a file. |

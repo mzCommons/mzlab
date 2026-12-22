@@ -9,7 +9,7 @@ The component has no reading logic. The caller gives the rows; what a text means
 |---|---|---|
 | Search box (Ctrl/Cmd+K) | `paletta.js` | `RICERCA`, `BARRA.commands` (`query` pushes them with `show`) |
 | Question dialog `ask(title, value, {suggest})` | `explore.js` | the `suggest` object of the caller (`rows`, `text`) |
-| Name under a formula field | `iso-form.js`, `xic-nomi.js` | `LISTENOMI.suggest` |
+| Name under a formula field | `iso-form.js`, `xic-nomi.js` | `LISTENOMI.read` (engine, `read/1` kind `name`) |
 | Groups of Draw brackets | `disegno-parziali.js` | `groupSuggest` |
 | Molecule search, Quick draw | `molecules-field.js`, `disegno-cerca.js` | `molecules-archive.js` `search` |
 
@@ -23,7 +23,7 @@ The component has no reading logic. The caller gives the rows; what a text means
 ## Options (all optional except one of `rows`, `query`)
 `rows(q)` rows for the trimmed text, with the part from `[` on cut away (the adduct). `query(text, api)` the free form: return the rows, or call `api.show(rows)` yourself.
 `render(row, li)` fills a row (default: `name` and `formula`). A row `{heading, act: {label, run}}` is a title, with a small button at its end when `act` is there;  `{dis: "reason"}` a grey row that does nothing.
-`text(row)` what a pick writes. `pick(row, i)` replaces the default pick; return `"keep"` to keep the list open. `kind` names the history. `min`, `delay`, `skip(q)`.
+`text(row)` what a pick writes. `pick(row, i)` replaces the default pick; return `"keep"` to keep the list open. `kind` names the history. `min`, `delay`.
 `count(n)` and `none` are what a screen reader hears. `list`, `status`, `optionId(i)`, `id`, `cls`, `label` reuse the elements and ids a page already has. `autoMark`, `tab`, `before(e)`, `blur` (a list the component made stays when the field loses the focus: closing it would move the buttons under the click; a list the page gave closes).
 
 ## Handle

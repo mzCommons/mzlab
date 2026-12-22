@@ -48,7 +48,8 @@ function plot(o) {
 
 /** @param {FileReport} f @param {string} file */
 function csv(f, file) {
-  const q = (/** @type {string} */ s) => '"' + s.replace(/"/g, '""') + '"';
+  // a leading ' when a spreadsheet would run the name as a formula (csv_safe of the engine, #4920)
+  const q = (/** @type {string} */ s) => '"' + (/^[=+\-@\t\r]/.test(s) ? "'" : "") + s.replace(/"/g, '""') + '"';
   const head = ["file", "ion", "theoretical_mz", "observed_mz", "error_ppm", "scans", "intensity", "rt_min"].join(",");
   return [head, ...f.points.map(p => [q(file), q(p.name), p.mz.toFixed(6), (p.mz * (1 + p.err_ppm * 1e-6)).toFixed(6), p.err_ppm.toFixed(3), p.scans, p.intensity, p.rt.toFixed(3)].join(","))].join("\n") + "\n";
 }

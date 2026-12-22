@@ -2,7 +2,7 @@ I18N.add("en", {
   "draw.sub.heading": "Substructure search",
   "draw.sub.intro": "Looks for the drawn moiety in a list of structures. A hit is a candidate that contains it, never an identification of a compound.",
   "draw.sub.source": "Where to search",
-  "draw.sub.source.cat": "Catalogue of the program",
+  "draw.sub.source.cat": "Catalog of the program",
   "draw.sub.source.file": "My list",
   "draw.sub.file.aria": "Choose a structure list (SDF, SMILES list or CSV with a smiles column)",
   "draw.sub.file.none": "choose a file for «My list» first",
@@ -36,7 +36,7 @@ I18N.add("en", {
   "draw.sub.empty": "Nothing to search: the canvas is empty.",
   "draw.sub.query.sel": "Query: the selection ({n} atoms).",
   "draw.sub.query.whole": "Query: the whole drawing ({n} atoms).",
-  "draw.sub.ctx.sel": "Find substructure in catalogue or list",
-  "draw.sub.ctx.whole": "Find structure as substructure in catalogue or list",
+  "draw.sub.ctx.sel": "Find substructure in catalog or list",
+  "draw.sub.ctx.whole": "Find structure as substructure in catalog or list",
   "draw.sub.ctx.title": "Opens the substructure search with this query"
 });

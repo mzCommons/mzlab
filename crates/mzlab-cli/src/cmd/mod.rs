@@ -31,6 +31,7 @@ use crate::Outcome;
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
     "mcp",
+    "serve",
     "licenses",
     "report",
     "spectrum export",
@@ -95,6 +96,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table row",
     "table slots",
     "table tag",
+    "table attrib",
     "table kinetics",
     "table uv",
     "flow report",
@@ -405,8 +407,6 @@ merge of the two grids; the --report names the profile it ran with and its numbe
 pub(crate) fn top_level(args: &[String]) -> Option<Outcome> {
     match args.first().map(String::as_str) {
         None | Some("--help" | "-h") => Some(help()),
-        // not a table row: a row costs catalog bytes and the compact catalog is at its guard (docs/agenti/serve.md)
-        Some("serve") => Some(serve::run(args[1..].to_vec())),
         // `--version` among flags only, in any position (`--json --version`); after a command name it is that command's own argument
         _ if args.iter().all(|a| a.starts_with('-'))
             && args.iter().any(|a| a == "--version" || a == "-V") =>

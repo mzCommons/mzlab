@@ -109,3 +109,54 @@ fn an_old_base_rules_file_is_refused_with_the_rules_version_key() {
         "error.hypo.rulesVersion"
     );
 }
+
+/// The m/z looked for in a parent with the list `text`, one reaction; `groups` as the page knows them.
+fn looked_for(text: &str, groups: Option<&[String]>) -> Vec<String> {
+    let base = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
+    let rules = Rules::parse(&transf::merge(base, text).unwrap()).unwrap();
+    let inputs = mzlab_feat::hypo::Inputs {
+        parent: "C16H21NO2S",
+        suspects: None,
+        families: &[],
+        imported: &[],
+        fragments: &[],
+        groups,
+    };
+    let one = mzlab_feat::hypo::HypoParams {
+        max_steps: 1,
+        ..Default::default()
+    };
+    let found = mzlab_feat::hypo::generate(&rules, &inputs, &one).unwrap();
+    found.hyps.into_iter().map(|h| h.formula).collect()
+}
+
+#[test]
+fn a_change_the_user_asks_for_is_always_looked_for() {
+    let has = |v: Vec<String>, f: &str| v.iter().filter(|x| *x == f).count() == 1;
+    // the shipped rule of this change needs a saturated ring, so it is off without a structure
+    assert!(!has(looked_for("", None), "C12H15NOS"));
+    assert!(has(looked_for("mine;-C4H6O", None), "C12H15NOS"));
+    // the shipped rules need an alkyl group or no structure at all
+    let none: [String; 0] = [];
+    assert!(!has(looked_for("", Some(&none)), "C15H19NO2S"));
+    assert!(has(looked_for("mine;-CH2", Some(&none)), "C15H19NO2S"));
+    assert!(has(looked_for("mine;-SO2", Some(&none)), "C16H21N"));
+    // the name of the shipped rule means that rule, with its condition
+    assert!(!has(looked_for("loss of SO2;-SO2", Some(&none)), "C16H21N"));
+    // a change that is always on stays one hypothesis
+    assert!(has(looked_for("mine;+O", None), "C16H21NO3S"));
+}
+
+#[test]
+fn every_character_of_a_change_counts() {
+    let d = |t: &str| transf::parse_delta(t);
+    let oh = vec![("H".to_string(), -2), ("O".to_string(), 1)];
+    for minus in ['-', '\u{2212}', '\u{2013}', '\u{2010}'] {
+        assert_eq!(d(&format!("+O{minus}H2")).unwrap(), oh);
+        assert_eq!(d(&format!("{minus}H2 + O")).unwrap(), oh);
+    }
+    assert_eq!(d("+(CH2)2").unwrap(), d("+C2H4").unwrap());
+    for bad in ["+O?", "+C!H2", "%+N", "+2O", "+("] {
+        assert!(d(bad).is_err(), "{bad}");
+    }
+}

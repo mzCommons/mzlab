@@ -14,6 +14,7 @@ mod aligned_ops;
 mod aligned_perm;
 #[cfg(feature = "attributio")]
 pub mod attributio;
+pub mod attrib;
 pub mod axis;
 pub mod background;
 pub mod blank_fold;
@@ -118,6 +119,8 @@ pub mod mrm;
 pub mod ms2links;
 pub mod ms2;
 pub mod ms2spec;
+mod mzscatter;
+pub mod mztol;
 #[cfg(feature = "figura")]
 pub mod msnfigure;
 pub mod nature;

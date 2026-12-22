@@ -73,7 +73,7 @@ pub type Formula = Vec<(String, u64)>;
 
 pub(crate) fn add(f: &mut Formula, el: &str, n: u64) {
     match f.iter_mut().find(|(e, _)| e == el) {
-        Some(x) => x.1 += n,
+        Some(x) => x.1 = x.1.saturating_add(n),
         None => f.push((el.to_string(), n)),
     }
 }
@@ -205,7 +205,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 return Err(Error::new("err.formula.parens").with("formula", &s));
             }
             for (el, n) in stack.pop().unwrap() {
-                add(stack.last_mut().unwrap(), &el, n * k);
+                add(stack.last_mut().unwrap(), &el, n.saturating_mul(k));
             }
         } else {
             return Err(unreadable());
@@ -307,10 +307,9 @@ pub fn fmt(f: &Formula) -> String {
 }
 
 pub fn ion_mz(neutral: f64, adduct: &str) -> Option<f64> {
-    adducts()
-        .iter()
-        .find(|(a, _)| *a == adduct)
-        .map(|(_, s)| neutral + s)
+    let hit = adducts().into_iter().find(|(a, _)| *a == adduct);
+    hit.map(|(_, s)| neutral + s)
+        .or_else(|| crate::adduct_table::bare_ion_mz(neutral, adduct))
 }
 
 /// The adduct name that asks for no adduct: the text typed is already the ion, nothing is added to it.

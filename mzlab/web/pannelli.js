@@ -147,7 +147,7 @@ function closePanel(/** @type {Pannello} */ p) {
   if (window.DDA) DDA.onClose(p);
   fsInert(null, p); hideHover(p);
   if (p._ro) p._ro();
-  if (p._ac) p._ac.abort();  // every listener it put on document/window goes too
+  if (p._ac) p._ac.abort(0);  // every listener it put on document/window goes too
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
   if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
@@ -162,41 +162,56 @@ function focusAfterClose(/** @type {boolean} */ had) {
   if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
 }
 
+const PANEL_REL = /** @type {const} */ (["link", "src", "dda", "dock", "duo"]);
+/** Where every panel stands (height, row, share of the row) and what it is tied to, by id: a step that closes or opens panels moves the others and cuts their ties, and rows are renumbered, so a panel that comes back needs all of them. */
+const placesNow = () => E.panels.map((/** @type {any} */ p) => [p.id, p.y, p.riga, p.quota, PANEL_REL.map(k => p[k] ?? null)]);
+/** A tie made meanwhile stays. @param {any[][]} l */
+function placesBack(l) {
+  const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
+  l.forEach(([id, y, riga, quota, rel]) => {
+    const q = /** @type {any} */ (live(id)); if (!q) return;
+    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { if (!live(q[k])) q[k] = live(rel[i])?.id ?? null; });
+  });
+}
+/** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
+function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => { q[k] = null; }); HISTORY?.follow({ id }, q); return q; }
+
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
-  const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
-  const primary = p.dda != null && !p.extra && E.panels.some((/** @type {Pannello} */ x) => x.id === p.dda && x.duo === p.id);
+  const snapshot = JSON.stringify(panelRec(p)), places = placesNow(), tab = p.tab;
+  const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
-  let cur = p;
-  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
+  let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
+  const chiudi = () => {
+    const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll(); after(); focusAfterClose(had);
+  };
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
     visBack(vis0);
-    const sp = JSON.parse(snapshot); sp.y = (sp.y || 0) - 0.5;  // ahead of the panels that moved up into its place (relayout sorts by y)
-    const q = reopenPanel(sp);
-    for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some((/** @type {Pannello} */ x) => x.id === rel[k]) ? rel[k] : null;
+    const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places);
     // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
     if (q.dda != null && !q.extra) {
       const survey = E.panels.find((/** @type {Pannello} */ x) => x.id === q.dda);
-      if (primary && survey && survey.duo == null) survey.duo = q.id;
+      if (primary && survey && (survey.duo == null || survey.duo === q.id)) survey.duo = q.id;
       else q.extra = true;
     }
-    HISTORY.follow(cur, q); cur = q; after(); ctl(q); redrawAll();
+    after(); ctl(q); redrawAll();
   } });
 }
 
 /** The files ticked in the side list, to give them back with the undo of the close that emptied the work area. */
-const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.k);
+const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.file);      // names: the numbers move when a file leaves for good
 /** Closing the last panel leaves no file ticked: the work area goes back to the landing. */
 function untickAll() { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = false; }); renderFileList(); renderNav(); syncWork(); }
-function visBack(/** @type {number[]} */ ks) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = ks.includes(f.k); }); }
+function visBack(/** @type {string[]} */ names) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = names.includes(f.file) && !f.gone; }); }
 
 /** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
 function closeAllPanels() {
-  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any, any]} */ ([p.id, panelRec(p), { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo }])), vis0 = visNow();
+  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any]} */ ([p.id, panelRec(p)])), places = placesNow(), vis0 = visNow();
   const go = () => {
     const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
     untickAll(); relayout(); fitHost(); uiSave();
@@ -208,11 +223,8 @@ function closeAllPanels() {
   if (!HISTORY || !recs.length) return;
   HISTORY.removed({ what: I18N.t("history.panels"), data: JSON.stringify(recs.map((/** @type {any[]} */ r) => r[1])), redo: go, undo: () => {
     visBack(vis0); workClosedAll(false);
-    const made = /** @type {Map<number, Pannello>} */ (new Map());
-    recs.forEach((/** @type {[number, any, any]} */ [id, rec]) => made.set(id, reopenPanel(rec)));
-    const now = (/** @type {number | null} */ id) => id == null ? null : made.get(id)?.id ?? null;
-    recs.forEach((/** @type {[number, any, any]} */ [id, , rel]) => { const q = /** @type {any} */ (made.get(id)); for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = now(rel[k]); });
-    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach(q => ctl(q)); redrawAll();
+    const made = recs.map((/** @type {[number, any]} */ [id, rec]) => reopenAs(id, rec)); placesBack(places);
+    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach((/** @type {Pannello} */ q) => ctl(q)); redrawAll();
   } });
 }
 
@@ -233,10 +245,11 @@ function cleanupOrphanPanels() {
             if (nf) { p.k = nf.k; if (p.el) draw(p); }
             else toClose.push(p);
           }
-        } else {
-          if (!f || !f.vis || f.gone) {
-            toClose.push(p);
-          }
+        } else if (!f || !f.vis || f.gone) {
+          // the MS2 panel of a DDA file stays with its Full Scan: ticking another file hides this file's MS2 entry, not its Full Scan
+          const s1 = p.dda == null ? null : E.panels.find((/** @type {Pannello} */ q) => q.id === p.dda && !toClose.includes(q)), m2 = s1 && E.files[s1.k] && window.DDA ? DDA.ms2Item(E.files[s1.k]) : null;
+          if (!m2 || m2.gone) toClose.push(p);
+          else if (p.k !== m2.k) { p.k = m2.k; p.sid = p.ion = p.avg = null; p.title = "MS2"; if (p.el) draw(p); }
         }
       } else if (p.type === "map") {
         const f = E.files[p.k];
@@ -372,44 +385,35 @@ function fsInert(on, closing) {
   });
   if (!on && !closing) document.documentElement.classList.remove("fs-on"); else if (on) document.documentElement.classList.add("fs-on");
 }
-// copy of a plot on a white background (for PNG files and the report: a transparent PNG looks black in some viewers)
-function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, caption = "") {
-  const sc = cv.width / Math.max(cv.clientWidth, 1), top = caption ? Math.round(30 * sc) : 0;
+const imageStrip = async () => (await import("./panel-image.js")).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
+// copy of a plot on a white background (a transparent PNG looks black in some viewers), under the strip of panel-image.js
+function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: number, paint: (g: CanvasRenderingContext2D) => void }} */ strip) {
+  const sc = cv.width / Math.max(cv.clientWidth, 1), top = Math.round(strip.height * sc);
   const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height + top;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, top);
-  if (caption) { g.fillStyle = "#222"; g.font = `${Math.round(12 * sc)}px system-ui`; g.textBaseline = "middle"; g.fillText(caption, Math.round(14 * sc), top / 2); }
+  g.scale(sc, sc); strip.paint(g);
   return c;
 }
-// line written on the saved image of a mass spectrum: file, MS level, retention time and number of scans
-function specCaption(/** @type {Pannello} */ p) {
-  const parts = [...p.leg.children, ...(p.leg2 ? p.leg2.children : [])].map(x => x.textContent.trim()).filter(Boolean);
-  const fn = p._a && p._a.data ? [...new Set(p._a.data.map((/** @type {Bag} */ x) => x.f.label))].join(", ") : (E.files[/** @type {number} */ (p.k)]?.label || "");
-  return (p.all || !fn ? "" : fn + " · ") + parts.slice(0, 1).join("") + (parts.length > 1 ? " · " + parts.slice(1).join(", ") : "");
+/** Where a spectrum comes from: MS level, precursor, time and scan, each once. @param {Pannello} p @returns {string[]} */
+function specCaption(p) {
+  const d = p._a?.data || [], out = [I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) })];
+  if (p.level > 1 && p.prec != null && p.prec !== "") out.push(I18N.t("dda.kid.prec", { prec: p.prec }));
+  if (p.r0 != null && p.r1 != null) out.push(I18N.t("hov.rt", { v: p.r1 - p.r0 > 1.6 * scanStep() ? `${p.r0.toFixed(2)}–${p.r1.toFixed(2)}` : ((p.r0 + p.r1) / 2).toFixed(2) }));
+  return d.length > 1 ? out : [...out, p.leg.textContent.trim()];          // the scan number belongs to one file
 }
-function plotCaption(/** @type {Pannello} */ p) {
-  if (p.type === "spec") return specCaption(p);
-  const a = p._a || {};
-  const fs = plotFiles(p);
-  const fn = fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+/** One line that says what the plot shows: files, kind of plot, range, corrections. @param {Pannello} p */
+function plotCaption(p) {
+  const a = p._a || {}, fs = imageFiles(p), typed = p.title && p.title[0] !== "@" ? p.title : "";
   const pol = [...new Set(fs.map((/** @type {MzFile} */ f) => polLabel(f)).filter((/** @type {string} */ x) => x && x !== "ESI?"))].join(" ");
-  const parts = [];
-  if (fn) parts.push(fn + (pol ? ` (${pol})` : ""));
-  if (p.type === "chrom") {
-    parts.push(kindUp(p) || "TIC");
-  } else if (p.type === "xic") {
-    const trLab = (p.traces || []).map((/** @type {Traccia} */ t) => t.label || ("m/z " + t.mz.toFixed(mzd(p)))).join(", ");
-    parts.push("XIC" + (trLab ? ` · ${trLab}` : ""));
-  } else if (p.type === "mrm") {
-    const trs = (p.traces && p.traces.length) ? p.traces.map((/** @type {Traccia} */ t) => t.label || t.tr).join(", ") : (Array.isArray(p.tr) ? p.tr.join(", ") : (p.tr || ""));
-    parts.push((window.SIMUI && SIMUI.panelSim(p) ? "SIM" : "MRM") + (trs ? ` · ${trs}` : ""));
-  } else if (p.type === "map") {
-    parts.push("Mappa RT-m/z");
-    if (a.y0 != null && a.y1 != null) parts.push(`m/z ${a.y0.toFixed(0)}–${a.y1.toFixed(0)}`);
-  }
-  if (a.x0 != null && a.x1 != null) {
-    parts.push(`RT ${a.x0.toFixed(2)}–${a.x1.toFixed(2)} min`);
-  }
-  return parts.filter(Boolean).join(" · ");
+  const fn = p.type === "map" && a.ref ? `${a.f.label} − ${a.ref.label}` : fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
+  const kind = ptitleP({ ...p, title: "" }), parts = [fn && fn + (pol ? ` (${pol})` : ""), typed];
+  if (p.uv) parts.push(kind, p.leg.querySelector(".uvrt")?.textContent.trim());
+  else if (p.type === "spec") parts.push(...specCaption(p));
+  else if (p.type === "xic") parts.push("XIC", (p.traces || []).map((/** @type {Traccia} */ t) => t.label || ("m/z " + t.mz.toFixed(mzd(p)))).join(", "));
+  else if (p.type === "map") parts.push(a.ref ? I18N.t("figure.cap.diff", { map: kind }) : kind, a.y0 != null ? `${a.pda ? "nm" : "m/z"} ${a.y0.toFixed(0)}–${a.y1.toFixed(0)}` : "");
+  else parts.push(kind);
+  if (p.type !== "spec" && a.x0 != null && a.x1 != null) parts.push(`RT ${a.x0.toFixed(2)}–${a.x1.toFixed(2)} min`);
+  return [...parts, ...a.map && a.ref ? [] : plotCorr(p)].filter(Boolean).join(" · ");
 }
 
 // bring a panel to the front (z-index is renumbered before it can reach the menus, which sit above 10000)
@@ -617,6 +621,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
     { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
       let cvs, name, metadata;
       const previous = p._a;
+      let strip; try { strip = await imageStrip(); } catch (error) { return info(error instanceof Error ? error.message : I18N.t("figure.error")); }
       p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
       try {
         // draw() also resolves on cancellation. Only a fresh, completed spectrum owns the pixels.
@@ -628,7 +633,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
               p._a.figureToken !== token || Object.keys(selection).some(k => selection[k] !== p[k]))
             return info(I18N.t("panel.dl.nodata"));
         }
-        cvs = whiteCanvas(p.cv, plotCaption(p));
+        cvs = whiteCanvas(p.cv, strip(p, p.cv.clientWidth));
         name = plotName(p) + ".png";
         metadata = plotMeta(p);
       } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
@@ -640,13 +645,16 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
     }},
     ...((p.type === "chrom" ? p._a?.chromFigure?.() : p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list") ? [{
       label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
-        const axes = p._a;
+        const axes = p._a, dark = isDark();          // drawn once more in the palette of the saved images: the ink of a dark page is lost on paper
         try {
-          if (p.type === "chrom") return (await import("./figure-chrom.js")).openChromFigure(p, axes, saveBlob);
-          const { openSpectrumFigure } = await import("./figure-preview.js");
-          if (p.type !== "spec" || !p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
-          openSpectrumFigure(p, saveBlob, scanStep());
+          const M = p.type === "chrom" ? await import("./figure-chrom.js") : await import("./figure-preview.js");
+          if (!p.el.isConnected || p._a !== axes) return info(I18N.t("panel.dl.nodata"));
+          if (dark) { EXPORTING = true; paintFiles(); await draw(p); }          // not p._exp: the vector layer declines it
+          if ("openChromFigure" in M) return M.openChromFigure(p, p._a, saveBlob);
+          if (p.type !== "spec" || !p._a?.data?.length) return info(I18N.t("panel.dl.nodata"));
+          M.openSpectrumFigure(p, saveBlob, scanStep());
         } catch (error) { info(error instanceof Error ? error.message : I18N.t("figure.error")); }
+        finally { if (dark) { EXPORTING = false; paintFiles(); draw(p); } }
       }
     }] : []),
     ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.excel"), icon: IC_DL, fn: () => {

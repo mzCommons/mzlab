@@ -10,6 +10,7 @@ use crate::export_write::{collect, flush, write_fix, write_quoted, write_sig8};
 use crate::norm::measured;
 use crate::samples::Sample;
 use crate::view::View;
+use mzlab_core::csv_safe::text_cell;
 use std::fmt::Write;
 
 /// What every writer reads.
@@ -271,7 +272,8 @@ fn csv_rows(
         }
         if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
             out.push(',');
-            out.push_str(&v.tags.of(t.id(r)).join(";"));
+            let tags = v.tags.of(t.id(r)).join(";");
+            write_quoted(&mut out, &text_cell(&tags), ',');
         }
         out.push('\n');
         flush(&mut out, emit);
@@ -465,7 +467,12 @@ pub fn csv_semicolon(c: &Ctx) -> String {
 /// `csv_semicolon` in pieces through `emit`.
 pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     let mut out = String::new();
-    head_line(&mut out, &sheet_head(c, false), ';');
+    // a column is named after its file, and a name can start with `=`
+    let head: Vec<String> = sheet_head(c, false)
+        .iter()
+        .map(|h| text_cell(h).into_owned())
+        .collect();
+    head_line(&mut out, &head, ';');
     let mut row = Vec::new();
     for &r in &c.rows() {
         sheet_row(c, r, &mut row, None);
@@ -476,7 +483,7 @@ pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
             match cell {
                 Some(Cell::Num(v)) if v.is_finite() => write_sig8(&mut out, *v),
                 Some(Cell::Text(s)) => out.push_str(s),
-                Some(Cell::Owned(s)) => out.push_str(s),
+                Some(Cell::Owned(s)) => write_quoted(&mut out, &text_cell(s), ';'),
                 _ => {}
             }
         }

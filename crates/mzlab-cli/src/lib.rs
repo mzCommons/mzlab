@@ -64,6 +64,7 @@ mod features_nominal_tests;
 #[cfg(test)]
 mod features_profile_label_tests;
 mod features_series;
+mod fence;
 mod file_index_cmd;
 mod file_info_cmd;
 pub mod flow;
@@ -80,6 +81,8 @@ mod flow_cache;
 mod flow_centroid;
 #[cfg(test)]
 mod flow_centroid_tests;
+#[cfg(test)]
+mod flow_centroid_vendor_tests;
 mod flow_chimeric;
 #[cfg(test)]
 mod flow_chimeric_tests;
@@ -480,11 +483,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
             if args.len() == n || cmd::wants_help(&args[n..]) {
                 return ("", Outcome::ok(cmd::group_help(&inside).into_bytes()));
             }
-            let o = Outcome::fail_error(&Error::new("err.cli.usage").with(
-                "message",
-                format!("unknown subcommand {} of {path}", args[n]),
-            ));
-            return ("", o);
+            return ("", renamed::unknown_subcommand(&path, &args[n], &inside));
         }
         return ("", renamed::unknown_command(args));
     };

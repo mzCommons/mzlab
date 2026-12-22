@@ -135,10 +135,10 @@
       if (mac) return;
       const c = document.createElement("div");
       c.id = "win-ctl"; c.setAttribute("role", "group"); c.setAttribute("aria-label", tr("win.group", "Window"));
-      c.innerHTML = btn("min", tr("win.min", "Minimise"), ico.min) + btn("max", tr("win.max", "Maximise"), ico.max) + btn("cls", tr("win.close", "Close"), ico.cls);
+      c.innerHTML = btn("min", tr("win.min", "Minimize"), ico.min) + btn("max", tr("win.max", "Maximize"), ico.max) + btn("cls", tr("win.close", "Close"), ico.cls);
       h.appendChild(c);
       const mx = c.querySelector("#win-max");
-      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? tr("win.restore", "Restore") : tr("win.max", "Maximise"); mx.title = t; mx.setAttribute("aria-label", t); };
+      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? tr("win.restore", "Restore") : tr("win.max", "Maximize"); mx.title = t; mx.setAttribute("aria-label", t); };
       c.addEventListener("click", e => {
         const b = e.target.closest && e.target.closest("button"); if (!b) return;
         if (b.id === "win-min") W.minimize().catch(() => {});

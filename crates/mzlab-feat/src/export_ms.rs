@@ -4,7 +4,7 @@
 
 use crate::export::{fix, Ctx};
 use crate::export_write::{collect, CHUNK};
-use mzlab_core::specwrite::{sirius_feature, SiriusFeature};
+use mzlab_core::specwrite::{intensity_decimals, proton_ion, sirius_feature, SiriusFeature};
 
 /// The MS2 spectrum chosen for a row.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,17 +17,16 @@ pub struct Ms2 {
     pub files: u32,
 }
 
-fn mode(polarity: i8) -> (&'static str, &'static str) {
-    if polarity < 0 {
-        ("1-", "Negative")
-    } else {
-        ("1+", "Positive")
-    }
+/// The charge of a row without its sign: the one its isotopes gave, else 1.
+fn charge(c: &Ctx, r: usize) -> u64 {
+    let known = (!c.table.meta.is_empty()).then(|| c.table.meta.get(r).charge.unsigned_abs());
+    known.map_or(1, |z| u64::from(z).max(1))
 }
 
 fn peaks(out: &mut Lines, s: &Ms2) {
+    let d = intensity_decimals(s.it.iter().copied());
     for (m, y) in s.mz.iter().zip(&s.it) {
-        out.push(format!("{} {}", fix(*m, 5), fix(*y, 1)));
+        out.push(format!("{} {}", fix(*m, 5), fix(*y, d)));
     }
 }
 
@@ -83,7 +82,11 @@ pub fn mgf_unit_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str))
 }
 
 fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn FnMut(&str)) {
-    let (charge, ionmode) = mode(c.polarity);
+    let (sign, ionmode) = if c.polarity < 0 {
+        ('-', "Negative")
+    } else {
+        ('+', "Positive")
+    };
     let mut out = Lines {
         buf: String::new(),
         emit,
@@ -104,7 +107,7 @@ fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn
         ]);
         out.many([
             format!("RTINSECONDS={:.2}", c.table.rt[r] * 60.0),
-            format!("CHARGE={charge}"),
+            format!("CHARGE={}{sign}", charge(c, r)),
             "MSLEVEL=2".to_string(),
             format!("IONMODE={ionmode}"),
         ]);
@@ -125,7 +128,6 @@ pub fn sirius(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
 
 /// `sirius` in pieces through `emit`.
 pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
-    let ion = if c.polarity < 0 { "[M-H]-" } else { "[M+H]+" };
     let mut out = Lines {
         buf: String::new(),
         emit,
@@ -142,7 +144,7 @@ pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
             &SiriusFeature {
                 name: &format!("feature_{}", c.table.id(r)),
                 mass: if s.prec > 0.0 { s.prec } else { c.table.mz[r] },
-                ion,
+                ion: &proton_ion(c.polarity < 0, charge(c, r)),
                 rt_min: Some(c.table.rt[r]),
                 ms1: &[],
                 ms2: &peaks,

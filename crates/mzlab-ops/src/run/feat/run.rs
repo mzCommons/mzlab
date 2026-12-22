@@ -51,8 +51,11 @@ pub(super) fn apply_layers(r: &mut Recipe, layers: &[Layer]) -> Result<()> {
 }
 
 use levels::recipe_of_layers_levels;
+#[cfg(feature = "detect")]
+pub(crate) use levels::written_polarity;
 pub use levels::{
-    recipe_for, recipe_for_estimated, recipe_for_fixed, recipe_of_layers, recipe_of_layers_fixed,
+    recipe_for, recipe_for_detection, recipe_for_estimated, recipe_for_fixed, recipe_of_layers,
+    recipe_of_layers_fixed,
 };
 pub use meta::{with_file_floors, with_file_floors_fixed};
 /// The parameters one feature step writes: its id and the (name, value) pairs (`mzlab_core::flow::lineage`).
@@ -201,6 +204,7 @@ pub fn align<R: ReadAt>(
         facts: facts_of(feats.len(), &mut open)?,
         ..origin.clone()
     };
+    let r = &mzlab_feat::mztol::resolved_tables(feats, r)?;
     let (table, _) = align_and_fill(feats, r, open)?;
     Ok(write_table_with_evid(&table, r, &origin, &[]))
 }
@@ -255,6 +259,7 @@ pub fn align_to_spilling<R: ReadAt, W: WriteAt>(
         Some(f) => f,
         None => facts_of(src.count(), &mut open)?,
     };
+    let r = &mzlab_feat::mztol::resolved(src, r.clone())?;
     let (table, _) = align_and_fill_progress(src, budget, r, open, spill, fill, progress)?;
     write_table_to(sink, &table, r, &origin, &mut (&[][..]))
 }
@@ -284,8 +289,13 @@ impl HypoRun {
 }
 
 /// Offset of the calibration of a unit-resolution instrument, measured on the parent (0 when the parent is not seen or the formula is not valid).
-fn parent_offset(feats: &[&FileFeatures], parent: &str, polarity: i8, rt: Option<f64>) -> f64 {
-    let adduct = if polarity < 0 { "[M-H]-" } else { "[M+H]+" };
+fn parent_offset(
+    feats: &[&FileFeatures],
+    parent: &str,
+    (polarity, adduct): (i8, Option<&str>),
+    rt: Option<f64>,
+) -> f64 {
+    let adduct = adduct.unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     elements::parse_formula(parent)
         .ok()
         .and_then(|f| elements::ion_mz(elements::mass(&f), adduct))
@@ -306,6 +316,7 @@ fn hypotheses_setup(
     let (polarity, unit) = (hp.polarity, hp.nominal);
     let st = Structure::parse(structure)?;
     st.check_parent(parent)?;
+    let hp = &st.ion_params(hp)?;
     let inp = HypoInputs {
         parent,
         suspects: None,
@@ -344,7 +355,10 @@ pub fn hypotheses<R: ReadAt>(
     let (mut registry, mut tp, profile) =
         hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r), &[])?;
     if r.align.ion.ppm < 0.0 {
-        tp.mz_offset = parent_offset(feats, parent, tp.polarity, parent_rt);
+        let own = Structure::parse(structure)?
+            .ion_params(&base_params(r))?
+            .adduct;
+        tp.mz_offset = parent_offset(feats, parent, (tp.polarity, own), parent_rt);
     }
     let result = run(indexes, feats, &mut registry, &tp)?;
     Ok(HypoRun {
@@ -389,7 +403,8 @@ pub fn hypotheses_stored_with<R: ReadAt>(
     if hp.nominal {
         let feats = (0..n).map(&mut load).collect::<Result<Vec<_>>>()?;
         let refs: Vec<&FileFeatures> = feats.iter().collect();
-        tp.mz_offset = parent_offset(&refs, parent, hp.polarity, parent_rt);
+        let own = Structure::parse(structure)?.ion_params(hp)?.adduct;
+        tp.mz_offset = parent_offset(&refs, parent, (hp.polarity, own), parent_rt);
     }
     let result = mzlab_feat::target::run_loading(indexes, n, &mut load, &mut registry, &tp)?;
     Ok(HypoRun {

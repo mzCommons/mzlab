@@ -115,7 +115,8 @@ impl Transformation {
         Ok(out)
     }
 
-    /// The same transformation written on the canonical order of its two records, with the hashes of the renumbered records.
+    /// The same transformation written on the canonical order of its two records, with the hashes of the renumbered records. A molecule
+    /// with a real symmetry has more than one canonical order, so of the writings the symmetry allows the smallest JSON is the one kept.
     pub fn canonical(
         &self,
         parent: &Mol,
@@ -124,8 +125,21 @@ impl Transformation {
         self.validate_against(parent, product)?;
         let po = parent.canonical_order();
         let qo = product.map(Mol::canonical_order);
-        let p = |a: u32| po[a as usize];
-        let q = |b: u32| qo.as_ref().map_or(b, |o| o[b as usize]);
+        let pc = parent.in_order(&po);
+        let qc = product.zip(qo.as_ref()).map(|(m, o)| m.in_order(o));
+        let mut out = self.remapped(&po, qo.as_deref());
+        out.parent = pc.core_hash_hex();
+        out.product = qc.as_ref().map(Mol::core_hash_hex);
+        let out = out.least_under_symmetry(&pc, qc.as_ref());
+        out.validate()?;
+        Ok(out)
+    }
+
+    /// The same record with the atoms of the parent moved by `p` and those of the product by `q` (the new index of every atom), every
+    /// list in order again. The two hashes are carried over as they are: a permutation of a canonical record keeps its bytes.
+    fn remapped(&self, p: &[u32], q: Option<&[u32]>) -> Transformation {
+        let p = |a: u32| p[a as usize];
+        let q = |b: u32| q.map_or(b, |o| o[b as usize]);
         let sorted = |mut v: Vec<u32>| {
             v.sortm();
             v
@@ -138,11 +152,6 @@ impl Transformation {
             self.map.iter().map(|m| (p(m.0), m.1.map(q))).collect();
         map.sortm_by_key(|m| m.0);
         let mut out = Transformation {
-            parent: parent.renumbered(&po)?.core_hash_hex(),
-            product: match (product, &qo) {
-                (Some(m), Some(o)) => Some(m.renumbered(o)?.core_hash_hex()),
-                _ => None,
-            },
             map,
             added: sorted(self.added.iter().map(|&b| q(b)).collect()),
             centre: sorted(self.centre.iter().map(|&a| p(a)).collect()),
@@ -169,8 +178,47 @@ impl Transformation {
                 ..e.clone()
             })
             .collect();
-        out.validate()?;
-        Ok(out)
+        out
+    }
+
+    /// Of the writings the symmetry of the two canonical records allows, the one with the smallest JSON. Every automorphism of a record
+    /// leaves its bytes as they are, so each writing names the same two records and is as valid as this one; past `PAIRS` pairs the two
+    /// groups are tried one after the other instead of together, which still depends on the records alone.
+    fn least_under_symmetry(self, parent: &Mol, product: Option<&Mol>) -> Transformation {
+        /// Pairs of automorphisms tried together at most.
+        const PAIRS: usize = 4_096;
+        let pa = parent.automorphisms();
+        let qa: Vec<Option<Vec<u32>>> = match product {
+            Some(m) => m.automorphisms().into_iter().map(Some).collect(),
+            None => vec![None],
+        };
+        let least = |best: Transformation, moves: &[(&[u32], Option<&[u32]>)]| {
+            let mut key = best.to_json();
+            let mut out = best;
+            for &(g, h) in moves {
+                let next = out.remapped(g, h);
+                let text = next.to_json();
+                if text < key {
+                    (key, out) = (text, next);
+                }
+            }
+            out
+        };
+        let identity: Vec<u32> = (0..parent.atoms.len() as u32).collect();
+        if pa.len().saturating_mul(qa.len()) <= PAIRS {
+            let moves: Vec<(&[u32], Option<&[u32]>)> = pa
+                .iter()
+                .flat_map(|g| qa.iter().map(|h| (g.as_slice(), h.as_deref())))
+                .collect();
+            return least(self, &moves);
+        }
+        let first: Vec<(&[u32], Option<&[u32]>)> =
+            pa.iter().map(|g| (g.as_slice(), None)).collect();
+        let then: Vec<(&[u32], Option<&[u32]>)> = qa
+            .iter()
+            .map(|h| (identity.as_slice(), h.as_deref()))
+            .collect();
+        least(least(self, &first), &then)
     }
 }
 

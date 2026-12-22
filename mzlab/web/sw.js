@@ -58,7 +58,11 @@ let fijo;
 const fijoDe = async () => fijo ?? (fijo = await navCache() && !!(await (await abrirApp()).match(MARK)));
 // Cross-origin isolation (SharedArrayBuffer) without server headers: every same-origin response gets COOP/COEP/CORP, also from the cache.
 // Everything of the site is same-origin; cross-origin fetches of the page are CORS requests, which require-corp does not block.
-const ISO = [["Cross-Origin-Embedder-Policy", "require-corp"], ["Cross-Origin-Opener-Policy", "same-origin"], ["Cross-Origin-Resource-Policy", "same-origin"],
+// Not in WebKit (NOMI.ISOLATES): there null takes COEP off a copy stored by an older worker. COOP stays: it alone isolates nothing, and without it a load
+// that a deploy interrupts left its failed files in the memory of the page's process, so the next reloads missed them too.
+const ISOLA = typeof NOMI === "undefined" || NOMI.ISOLATES;
+/** @type {[string, string | null][]} */
+const ISO = [["Cross-Origin-Embedder-Policy", ISOLA ? "require-corp" : null], ["Cross-Origin-Opener-Policy", "same-origin"], ["Cross-Origin-Resource-Policy", "same-origin"],
   // the worker is the cache: without this the browser's memory cache (max-age=600 of the origin) would hand a file of the previous version to the next page without asking us
   ["Cache-Control", "no-cache"]];
 // The copies are stored with these headers (`guardar`) and a copy that has them is answered as the cache gave it: a new Response per hit pipes each of
@@ -68,7 +72,7 @@ const ISO = [["Cross-Origin-Embedder-Policy", "require-corp"], ["Cross-Origin-Op
 const isolata = res => {
   if (res.status === 0 || res.type === "opaqueredirect" || ISO.every(([k, v]) => res.headers.get(k) === v)) return res;
   const h = new Headers(res.headers);
-  for (const [k, v] of ISO) h.set(k, v);
+  for (const [k, v] of ISO) if (v === null) h.delete(k); else h.set(k, v);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
 /** SHA-256 (hex) of the body of a response, which stays readable. */
@@ -119,8 +123,8 @@ const traer = async (/** @type {Request} */ req, /** @type {string | undefined} 
 /** @type {Promise<Cache> | null} */
 let appCache = null;
 const abrirApp = () => appCache || (appCache = caches.open(APP).catch(err => { appCache = null; throw err; }));
-/** The copy in `cache`; a URL with a query is looked up ignoring it (the query only busts browser caches), which scans the cache, so only then. */
-const buscar = (/** @type {Cache} */ cache, /** @type {Request} */ req) => cache.match(req, new URL(req.url).search ? { ignoreSearch: true } : undefined);
+/** The copy in `cache`; a URL with a query is looked up ignoring it (the query only busts browser caches), which scans the cache, so only then. A lookup the browser fails is a miss: the network answers. */
+const buscar = (/** @type {Cache} */ cache, /** @type {Request} */ req) => cache.match(req, new URL(req.url).search ? { ignoreSearch: true } : undefined).catch(() => undefined);
 /** The app caches of earlier versions, kept until this version's fill is done: a file whose bytes did not change is copied from them, not
  * downloaded again (after a deploy most files are the same; the HTTP cache of a visit days later no longer has them). */
 /** @type {Promise<string[]> | null} */
@@ -251,7 +255,10 @@ sw.addEventListener("activate", (/** @type {ExtendableEvent} */ e) => e.waitUnti
  * checked body at once and the store runs after, kept alive by `later` (a cold load is ~70 misses before the first paint: awaiting each put first
  * queued the page behind the cache writes). */
 const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) => void} */ later) => {
-  const cache = await abrirApp();
+  /** @type {Cache} */
+  let cache;
+  // the browser refuses its cache storage (a full or busy disk): the file comes from the network, the page does not lose it
+  try { cache = await abrirApp(); } catch (err) { console.warn("[mzLab] sw: no cache storage for", rel(new URL(req.url)), String(err)); return isolata(await fetch(req)); }
   // a restarted worker of an older version must not serve its old files to a newer page before it knows (one request, shared); on a hung network
   // the cache answers after NAV_MS, as for a page, and the manifest still sets `stale` for the requests after it
   // (not in nav=cache with a complete cache: the page and its files are then of this version by construction)
@@ -266,7 +273,11 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
     const want = await expected(new URL(req.url));
     const prev = stale ? null : await heredado(req, want);
     if (prev) { later(guardar(cache, req, prev)); return isolata(prev); }
-    const { res, ok } = await primero(() => traer(req, want));
+    const { res, ok } = await primero(() => traer(req, want).catch(err => {
+      if (req.signal?.aborted) throw err;                            // the page left: nobody waits for it
+      console.warn("[mzLab] sw: asked again after", String(err), rel(new URL(req.url)));
+      return traer(req, want);                                       // one dropped connection must not take a script away from the page
+    }));
     if (ok && !stale) later(guardar(cache, req, res));
     return isolata(res);
   } catch (err) {

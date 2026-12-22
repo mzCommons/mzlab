@@ -8,6 +8,12 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
+// Node cancels the body of a Response when that Response is collected, even if another one now owns the stream (`new Response(res.body)`, as in sw.js):
+// "Body has already been read" at random. A browser never shows a collection, so every Response made here is kept alive.
+const alive = [], { clone } = Response.prototype;
+Response.prototype.clone = function () { const c = clone.call(this); alive.push(c); return c; };
+globalThis.Response = class extends Response { constructor(...a) { super(...a); alive.push(this); } };
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = fs.readFileSync(path.join(root, "mzlab/web/sw.js"), "utf8").replace("__APP__", "abc").replace("__BIG__", "v-1");
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
@@ -16,7 +22,7 @@ const FILES = { "index.html": "<html>", "static/app.js": "app()", "static/lazy.j
 const manifest = (over = {}) => JSON.stringify({ app: "abc", files: Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, sha(v)])), nofill: ["static/esempi/a.mzML"], ...over });
 
 /** Runs sw.js; `net` maps a path to its body (undefined: 404, "throw": offline). */
-function mondo(net = { ...FILES }, man = manifest()) {
+function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
   const listeners = {}, timers = [], stores = new Map(), st = { fetches: [], updates: 0, waits: 0, offline: false, net, skew: 0, preload: [], posted: [], skip: 0 };
   const key = (r, o) => { const u = new URL(typeof r === "string" ? r : r.url); if (o?.ignoreSearch) u.search = ""; return u.href; };
   const open = async name => {
@@ -32,7 +38,7 @@ function mondo(net = { ...FILES }, man = manifest()) {
   const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() {}, matchAll: async () => [{ postMessage: m => st.posted.push(m) }] },
     registration: { update: async () => { st.updates++; }, navigationPreload, active: null, installing: null, waiting: null } };
   const ctx = {
-    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, importScripts() {},
+    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {}, NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: isolates },
     setTimeout: (f, ms) => { f.ms = ms; timers.push(f); return timers.length; },
     caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => stores.has(o.cacheName) ? (await open(o.cacheName)).match(r, o) : undefined },
     fetch: async (r, init) => {
@@ -53,7 +59,8 @@ function mondo(net = { ...FILES }, man = manifest()) {
     const res = await out;
     // the store of a miss runs after the answer (waitUntil): settled here so the next request sees it (the fill waits for a timer the mock never fires)
     await Promise.all(later.map(x => Promise.race([x, new Promise(r => setTimeout(r, 20))])));
-    assert.equal(res.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
+    if (globalThis.gc) { gc(); await new Promise(r => setTimeout(r, 0)); }      // the pytest run passes --expose-gc: a body lost to the collector shows every time
+    assert.equal(res.headers.get("Cross-Origin-Embedder-Policy"), isolates ? "require-corp" : null);
     assert.equal(res.headers.get("Cache-Control"), "no-cache", "the browser must ask the worker every time");
     return res;
   };
@@ -94,6 +101,25 @@ function mondo(net = { ...FILES }, man = manifest()) {
   w.st.net["static/app.js"] = "app()";
   await w.get("static/app.js");
   assert.equal(w.netCount("static/app.js"), 3, "first try (HTTP cache) + revalidation, then a new miss");
+}
+{ // one dropped connection: the file is asked for again, the page does not lose it (net::ERR_FAILED); a second failure is the page's to see
+  const w = mondo();
+  await w.get("static/lazy.js");                       // the manifest is read: the next request is the file alone
+  const net = w.ctx.fetch; let drop = 1; w.ctx.fetch = async (r, i) => { if (drop-- > 0) throw new TypeError("connection reset"); return net(r, i); };
+  assert.equal(await (await w.get("static/app.js")).text(), "app()", "asked again");
+  drop = 2;
+  await assert.rejects(w.get("static/big.wasm"), /connection reset/);
+  drop = 1;
+  const left = { signal: { aborted: true } };
+  await assert.rejects(w.get("static/big.wasm", left), /connection reset/, "a page that left is not served again");
+}
+{ // the browser refuses its cache storage, whole or for one lookup: the network answers
+  const w = mondo();
+  const open = w.ctx.caches.open;
+  w.ctx.caches.open = async () => { throw new Error("UnknownError"); };
+  assert.equal(await (await w.get("static/app.js")).text(), "app()", "no cache storage");
+  w.ctx.caches.open = async n => ({ ...await open(n), match: async () => { throw new Error("UnknownError"); } });
+  assert.equal(await (await w.get("static/lazy.js")).text(), "lazy()", "a failed lookup is a miss");
 }
 { // not part of the build: network, no store
   const w = mondo({ ...FILES, "static/extra.js": "x" });
@@ -254,6 +280,18 @@ function mondo(net = { ...FILES }, man = manifest()) {
   assert.ok(!old.dalCache && headed(old), "a copy without the headers (older worker) is wrapped");
   assert.equal(await old.text(), "lazy()");
   assert.equal(w.netCount("static/lazy.js"), 0);
+}
+{ // WebKit (NOMI.ISOLATES false): no COEP, also on a copy an older worker stored with them; a hit is still the cache's own answer
+  const w = mondo(undefined, undefined, false);
+  await w.get("static/app.js");
+  assert.ok((await w.get("static/app.js")).dalCache);
+  const old = { "Cross-Origin-Embedder-Policy": "require-corp", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin", "Cache-Control": "no-cache" };
+  await (await w.ctx.caches.open("mzlab-app-abc")).put(new Request(O + "static/lazy.js"), new Response("lazy()", { status: 200, headers: old }));
+  assert.equal((await w.get("static/lazy.js")).headers.get("Cross-Origin-Embedder-Policy"), null);
+  const names = { Chrome: ["(X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36", true], Firefox: ["(X11; rv:146.0) Gecko/20100101 Firefox/146.0", true],
+    Safari: ["(Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15", false], ChromeOnIpad: ["(iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Safari/604.1", false] };
+  const nomi = fs.readFileSync(path.join(root, "mzlab/web/nomi.js"), "utf8");
+  for (const [n, [ua, want]] of Object.entries(names)) { const self = {}; vm.runInNewContext(nomi, { self, navigator: { userAgent: "Mozilla/5.0 " + ua } }); assert.equal(self.NOMI.ISOLATES, want, n); }
 }
 { // a stale worker with headed copies still answers only the ones whose bytes are the newer version's
   const NEW = { ...FILES, "static/lazy.js": "lazy() v2" };

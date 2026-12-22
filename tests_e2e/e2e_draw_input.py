@@ -16,7 +16,7 @@ PASTE = """([sel, text]) => { const d = document.querySelector('#kframe').conten
   if (!el) return null;
   const dt = new w.DataTransfer(); dt.setData('text/plain', text);
   const ev = new w.ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true});
-  let reached = false; el.addEventListener('paste', e => { reached = true; e.preventDefault(); e.stopPropagation(); }, {once: true});
+  let reached = false; el.addEventListener('paste', e => { reached = true; window.__repaste = e.clipboardData.getData('text/plain'); e.preventDefault(); e.stopPropagation(); }, {once: true});
   el.dispatchEvent(ev); return [reached, ev.defaultPrevented && !reached]; }"""
 steps = []
 def step(name, fn):
@@ -35,6 +35,19 @@ try:
             pg.evaluate(f"{KJ}.setMolecule('')"); pg.evaluate("(() => { const w = document.getElementById('smi-warn'); w.hidden = true; w.textContent = ''; })()")
             wait_for_js(pg, f"{KJ}.editor.struct().isBlank()", timeout=15000)
         b64 = lambda raw: base64.b64encode(raw).decode()
+
+        def keyboard_paste():
+            pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
+            for text, want in (("CCO ethanol", "CCO"), ("aspirin", "")):
+                clear(); pg.evaluate("t => navigator.clipboard.writeText(t)", text)
+                pg.mouse.click(box["x"] + 650, box["y"] + 650); pg.keyboard.press("Escape"); pg.keyboard.press("Control+v")
+                if not want: wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
+                for _ in range(60):       # the pasted drawing follows the pointer until a click: try until it is on the canvas; a refused name has its note already, one try
+                    pg.mouse.move(box["x"] + 500, box["y"] + 300); pg.mouse.move(box["x"] + 520, box["y"] + 320); pg.mouse.down(); pg.mouse.up(); frames(pg, 10)
+                    if smi() or not want: break
+                assert smi() == want, (text, smi(), note())
+            clear()
+        step("Ctrl+V on the canvas draws a structure with its title and refuses a name", keyboard_paste)
 
         def text_tool():
             fr.locator('[data-testid="text"]:visible').first.click()
@@ -60,8 +73,17 @@ try:
             clear()
             got = pg.evaluate(PASTE, [".cliparea", "aspirin"])
             assert got == [False, True], got
+            wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)       # the reader answers, then the note
             assert "not found" in note(), note()
         step("a name pasted on the canvas is still stopped with the note", canvas_name)
+
+        def canvas_structure():
+            clear()
+            got = pg.evaluate(PASTE, [".cliparea", "CCO ethanol"])
+            assert got == [False, True], "held until the reader answers: " + str(got)
+            wait_for_js(pg, "window.__repaste === 'CCO ethanol'", timeout=30000)
+            assert note() == "", note()
+        step("a SMILES with its title is held, read, and handed to Ketcher as typed", canvas_structure)
 
         def one_line_xml():
             clear()
@@ -133,6 +155,15 @@ try:
             pg.fill("#ex-smi", "CCO"); pg.click("#ex-load")
             wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 6 && document.getElementById('ex-smi').value === ''", timeout=15000)
         step("a text entered while a draw runs is drawn next, not lost", pick_while_drawing)
+
+        def side_by_side():
+            clear()                 # five structures as typed or laid out by the engine, one as InChI (Ketcher's own layout): the third one used to cover the second
+            for n, smiles in enumerate(["c1ccccc1O", "CCCCCCO", "CC(=O)Nc1ccc(O)cc1", "InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3", "CCN"], 1):
+                pg.fill("#ex-smi", smiles); pg.click("#ex-load")
+                wait_for_js(pg, f"document.getElementById('ex-smi').value === '' && {KJ}.editor.struct().frags.size === {n}", timeout=15000)
+            boxes = pg.evaluate(f"""(() => {{ const by = new Map(); {KJ}.editor.struct().atoms.forEach(a => {{ const b = by.get(a.fragment) || [1e9, -1e9]; by.set(a.fragment, [Math.min(b[0], a.pp.x), Math.max(b[1], a.pp.x)]); }}); return [...by.values()].sort((a, b) => a[0] - b[0]); }})()""")
+            assert len(boxes) == 5 and all(b[0] - a[1] > 1 for a, b in zip(boxes, boxes[1:])), boxes
+        step("structures added one after the other stand side by side", side_by_side)
 
         def silent_editor():
             clear()

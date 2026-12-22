@@ -15,7 +15,7 @@ use mzlab_core::statcmp::fileresp::{self, band_ok, Evidence, BAND};
 use mzlab_core::statref::{noise_pseudocount, noise_rule, RefOpts, FLOOR};
 
 const CLASSES: [&str; 4] = ["bell", "rising", "decreasing", "background"];
-const CLASS_RULES: &str = "first that matches: 1 background: max_treated <= pseudocount (below_pseudocount); 2 background: max_blank < factor (blank_level); 3 present at T0 (T0 level > pseudocount and max_t0 < factor): background if the shape is flat, else decreasing; 4 background: treated_dark < factor (dark_level); 5 bell: the treated course peaks inside the series and ends at or below drop x its peak (rise_fall_observed); 6 by shape: rise_fall = bell, formation = rising, decay = decreasing, flat = background (a feature with max_t0 >= factor can only be rise_fall or formation: rises_over_t0); under 3 points rising if max_t0 >= factor, else background";
+const CLASS_RULES: &str = "first that matches: 1 background: max_treated <= pseudocount (below_pseudocount); 2 background: max_blank < factor (blank_level); 3 present at T0 (T0 level > pseudocount and max_t0 < factor): background if the shape is flat, else decreasing (under 3 points decreasing only if the last mean is at or below drop x the T0 mean, else background); 4 background: treated_dark < factor (dark_level); 5 bell: the treated course peaks inside the series and ends at or below drop x its peak (rise_fall_observed); 6 by shape: rise_fall = bell, formation = rising, decay = decreasing, flat = background (a feature with max_t0 >= factor can only be rise_fall or formation: rises_over_t0); under 3 points rising if max_t0 >= factor, else background";
 const ROW_RULE: &str = "the class of the row is the first of bell, rising, decreasing, background among its conditions; a tie takes the larger max_t0, then the first condition";
 
 fn cell_json(name: &str, c: &Cell) -> Value {
@@ -354,6 +354,7 @@ fn report(
     choices.push(choice("class_rules", text(CLASS_RULES), "fixed rules; the shape is the AICc best of formation, rise_fall, flat and decay; nothing is removed"));
     choices.push(choice("row_class", text(ROW_RULE), "fixed rule"));
     choices.push(choice("file_response", ev.value, &ev.reason));
+    choices.extend(l.left_out());
     let cnt = CLASSES
         .iter()
         .zip(totals)

@@ -20,7 +20,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -51,6 +50,7 @@ CASES = [
     ("J5", "the head of the file is junk", ("junk", 0.0, 512)),
     ("J6", "4 KB of junk at 85 % (the scan events)", ("junk", 0.85, 4096)),
     ("J7", "4 KB of junk over the run header", ("junk_run_header", 4096)),
+    ("J8", "4 KB of zeros over the last entries of the scan index", ("zeros_scan_index", 4096)),
     ("R1", "same name, other content, same size and time", ("swap_same_stat",)),
     ("R2", "same name, other content, other size", ("swap_other_size",)),
     ("I1", "index entry cut to half", ("entry_cut", 0.5)),
@@ -175,6 +175,9 @@ def damage_file(path: Path, spec, other: bytes):
     elif kind == "junk_run_header":
         at = run_header_at(data)
         path.write_bytes(data[:at] + JUNK * spec[1] + data[at + spec[1]:])
+    elif kind == "zeros_scan_index":                                  # the index ends where the run header starts
+        at = run_header_at(data)
+        path.write_bytes(data[:at - spec[1]] + bytes(spec[1]) + data[at:])
     elif kind == "junk":
         at = min(int(len(data) * spec[1]), max(0, len(data) - spec[2]))
         path.write_bytes(data[:at] + JUNK * spec[2] + data[at + spec[2]:])
@@ -222,7 +225,7 @@ def run_case(cli, work: Path, case, spec, clean: Path, other: bytes, refs: dict)
     raw, cache, scratch = d / "x.raw", d / "cache", d / "out"
     shutil.copyfile(clean, raw)
     kind = spec[0]
-    file_damage = kind in ("cut", "cut_bytes", "junk", "junk_run_header", "swap_same_stat", "swap_other_size")
+    file_damage = kind in ("cut", "cut_bytes", "junk", "junk_run_header", "zeros_scan_index", "swap_same_stat", "swap_other_size")
     ops = OPS if file_damage else ("info", "items")
     expect = refs["other"] if kind.startswith("swap") else refs["clean"]
     if file_damage:
@@ -247,7 +250,7 @@ def run_case(cli, work: Path, case, spec, clean: Path, other: bytes, refs: dict)
         proc = subprocess.Popen([str(cli), "file", "items", str(raw), "--cache", str(cache), "--json"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(whole * spec[1])
         if proc.poll() is None:
-            proc.send_signal(signal.SIGKILL)
+            proc.kill()                                                # SIGKILL; TerminateProcess on Windows, where signal has no SIGKILL
         proc.wait()
     outcomes = []
     for op in ops:

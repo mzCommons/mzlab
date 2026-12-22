@@ -142,8 +142,13 @@ fn decimal(x: f32) -> f64 {
     x.to_string().parse().unwrap_or(f64::from(x))
 }
 
-/// The chromatograms of one SIR/MRM function; `None` when its DAT cannot be read as channels.
-fn channels(l: &mut WatersReader, i: usize, first_one: usize) -> Result<Option<Vec<Chromatogram>>> {
+/// The chromatograms of one SIR/MRM function and how many of its scans are damaged (`mrm::damaged`), left out of every channel; `None` when its DAT
+/// cannot be read as channels.
+fn channels(
+    l: &mut WatersReader,
+    i: usize,
+    first_one: usize,
+) -> Result<Option<(Vec<Chromatogram>, usize)>> {
     let f = &l.funs[i];
     let (Some(dat), Some(larg)) = (f.dat, f.larg) else {
         return Ok(None);
@@ -159,6 +164,7 @@ fn channels(l: &mut WatersReader, i: usize, first_one: usize) -> Result<Option<V
     let f = &l.funs[i];
     // a channel has a point only in the scans that hold it: a scan with fewer records than channels gives no value, not 0
     let mut col: Vec<(Vec<f64>, Vec<f64>)> = vec![(Vec::new(), Vec::new()); n];
+    let mut scans = Vec::with_capacity(rows.len());
     for r in &rows {
         let (o, len) = idx::extension(std::slice::from_ref(r), 0, larg, f.dat_len)?;
         let v = mrm::values(
@@ -166,6 +172,15 @@ fn channels(l: &mut WatersReader, i: usize, first_one: usize) -> Result<Option<V
             larg,
             r.count as usize,
         )?;
+        scans.push((v, r.tic));
+    }
+    let bad = mrm::damaged(&scans);
+    for (r, (v, _)) in rows
+        .iter()
+        .zip(scans)
+        .zip(&bad)
+        .filter_map(|(x, bad)| (!bad).then_some(x))
+    {
         for (j, x) in v.into_iter().enumerate() {
             col[j].0.push(f64::from(r.rt));
             col[j].1.push(x);
@@ -199,7 +214,7 @@ fn channels(l: &mut WatersReader, i: usize, first_one: usize) -> Result<Option<V
             }
         })
         .collect();
-    Ok(Some(out))
+    Ok(Some((out, bad.iter().filter(|b| **b).count())))
 }
 
 /// The TIC of the scans of a set of functions, in the order of time.
@@ -240,9 +255,21 @@ pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
         }
         // a function whose channels cannot be read is left out with its notice, the other chromatograms are read
         match channels(l, i, out.len() + 1).ok().flatten() {
-            Some(v) => out.extend(v),
+            Some((v, bad)) => {
+                out.extend(v);
+                l.funs[i].bad_visits = bad;
+                if bad > 0 {
+                    let k = l.funs[i].f.indice;
+                    let a = format!("{}: function {k}: {bad} damaged scans left out", l.c.name);
+                    l.warnings.push(("meta.notDecoded".into(), a));
+                }
+            }
             None if l.funs[i].left_out.is_some() => {}
             None => {
+                let f = &mut l.funs[i];
+                if f.dat.is_some() && f.decoded() {
+                    f.bad_visits = f.righe.iter().filter(|r| r.count > 0).count();
+                }
                 let a = format!("{}: function {} channels", l.c.name, l.funs[i].f.indice);
                 l.warnings.push(("meta.notDecoded".into(), a));
             }
