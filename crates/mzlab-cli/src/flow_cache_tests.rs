@@ -143,6 +143,36 @@ fn inputs_with_the_same_hash_are_not_taken_one_for_the_other() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Two samples of one `.wiff` in a plan without a samples input, where nothing after the cache would notice a sample taken for the other.
+#[test]
+fn the_samples_of_one_wiff_keep_their_data_in_a_second_run() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cache_wiff_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    if !crate::convert_fixtures::wiff(&dir, "w", 2) {
+        return;
+    }
+    let (plan, out) = (dir.join("plan.json"), dir.join("out"));
+    let text = r#"{"format":"mzflow/2","inputs":[{"name":"w.wiff@1","type":"raw"},{"name":"w.wiff@2","type":"raw"}],"steps":[
+        {"id":"cen","step":"spectra.centroid@1","in":{"source":["file:w.wiff@1","file:w.wiff@2"]}},
+        {"id":"idx","step":"index.mzidx@1","in":{"source":"cen.mzml"}}]}"#;
+    std::fs::write(&plan, text).unwrap();
+    let run = || {
+        let o = flow_run(&[p(&plan), "--in", p(&dir), "--out", p(&out)]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(!out.join("samples.json").exists());
+        made(&out)
+    };
+    let first = run();
+    let indexes: Vec<_> = first
+        .iter()
+        .filter(|(n, _)| n.ends_with(".mzidx"))
+        .collect();
+    assert_eq!(indexes.len(), 2, "one index per sample");
+    assert!(indexes[0].1 != indexes[1].1, "the two samples differ");
+    assert!(run() == first, "the second run changed the files");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The detection measures what the plan leaves out: naming its default preset writes the values of the preset, so it is another run and the cache must
 /// not give back the detection made without it (the parameters resolve the same, the bytes differ).
 #[test]
