@@ -16,13 +16,13 @@ WATCH = """(cancel) => { window.__tp = null; window.__early = null;
   const look = () => { if (window.__tp) return; const p = E.panels.find(q => q._pre && q.type === 'chrom' && q._a); if (!p) return requestAnimationFrame(look);
     const cv = p.cv, r = cv.getBoundingClientRect(), ix = p.el.querySelector('.pre-ix');
     window.__tp = { sess: !!S.sess, pre: p.el.classList.contains('pre'), busy: p.el.getAttribute('aria-busy'), ix: ix ? ix.textContent : '', work: document.getElementById('v-workspace').dataset.work,
-      tbs: !!p.el.querySelector('.tbs').inert, err: p.rd.textContent, line: !!p._a.sr && p._a.sr.length === 1, unit: !p.norm100, n: E.panels.length, tab: p.tab, w: cv.width, start: document.getElementById('start').hidden };
+      tbs: !!p.el.querySelector('.tbs').inert, err: p.rd.textContent, line: !!p._a.sr && p._a.sr.length === 1, unit: !p.norm100, n: E.panels.length, tab: p.tab, x: document.getElementById('dpanels').getBoundingClientRect().x, w: cv.width, start: document.getElementById('start').hidden };
     window.__p = p; window.__cv = cv; window.__sp = E.panels.find(q => q.link === p.id);
     if (cancel) { document.querySelector('[data-up-all]').click(); return; }
     cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -600, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
     window.__tp.zoom = p.zoom ? [...p.zoom] : null; };
   requestAnimationFrame(look); }"""
-d = tempfile.mkdtemp(prefix="ticprov_"); f = os.path.join(d, "tic_lento.mzML")
+d = tempfile.mkdtemp(prefix="ticprov_"); f = os.path.join(d, "tic_lento_with_a_name_much_longer_than_the_list_of_the_files_beside_the_plots.mzML")
 gen.scrivi(f, scans=2400, peaks1=1500, peaks2=150)
 def same_panel_same_trace():
     r = Run(port=8853, wd="/tmp/wd_tic_provvisorio")
@@ -44,9 +44,10 @@ def same_panel_same_trace():
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
             got = pg.evaluate("""() => { const c = E.panels.find(q => q.type === 'chrom'); return { same: c === window.__p, cv: !!c && c.cv === window.__cv && c.el.contains(window.__cv),
               pre: !!c && (!!c._pre || c.el.classList.contains('pre') || !!c.el.querySelector('.pre-ix')), tab: c && c.tab, zoom: c && c.zoom, spec: E.panels.some(q => q === window.__sp && q.link === c.id && !q._keep),
-              chroms: E.panels.filter(q => q.type === 'chrom').length, inert: !!c.el.querySelector('.tbs').inert || !!document.getElementById('pbar').inert }; }""")
+              x: document.getElementById('dpanels').getBoundingClientRect().x, chroms: E.panels.filter(q => q.type === 'chrom').length, inert: !!c.el.querySelector('.tbs').inert || !!document.getElementById('pbar').inert }; }""")
             assert got["same"] and got["cv"], f"the chromatogram panel or its canvas was made again: {got}"
             assert not got["pre"] and got["tab"] == "full" and got["spec"] and got["chroms"] == 1 and not got["inert"], f"the panel did not become the real one: {got}"
+            assert got["x"] == tp["x"], f"the name of the file moved the plots: {tp} {got}"
             z = tp["zoom"]; assert got["zoom"] and abs(got["zoom"][0] - z[0]) < 1e-9 and abs(got["zoom"][1] - z[1]) < 1e-9, f"the zoom chosen while indexing was lost: {z} {got}"
             eq = pg.evaluate("""async () => { const e = window.__early, j = await (await fetch('api/chrom?k=0&kind=tic&level=1')).json(), s = E.panels.find(q => q.type === 'chrom')._a.sr[0];
               const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]), close = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1e-6 * Math.abs(b[i]));

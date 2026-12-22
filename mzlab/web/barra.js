@@ -37,7 +37,7 @@ const BARRA = (() => {
   let _forced = false;              // opened explicitly on the landing or in a narrow workspace
   let _side = "left", _w = 260;
   // false = the width follows the longest file name (never wider than the default); true = set by hand
-  let _wUser = false, _appliedW = 0, _namesW = 0;
+  let _wUser = false, _appliedW = 0, _namesW = 0, /** @type {{ tab: string, w: number } | null} */ _hold = null;      // _hold: the width under the first file of a loading: its name never moves the plots already on screen
   // The empty landing can dock Files from 820 px. After import the chart workspace needs 900 px.
   let _seen = false, /** @type {boolean | undefined} */ _landOpen;
   let /** @type {Record<string, string>} */ _last = { scan: "hdr", form: "cmp" };
@@ -70,12 +70,12 @@ const BARRA = (() => {
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 820 : SHEET;
   const narrower = (/** @type {number} */ w) => matchMedia(`(max-width: ${w - 0.02}px)`).matches, sheet = () => narrower(sheetWidth());      // not innerWidth: while a tablet turns, the old layout overflows and innerWidth gives the width of that content
-  const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? early()
+  const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? hold(early())
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
-  const landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
+  const hold = (/** @type {boolean} */ on) => { _hold = on ? { tab: _tab, w: Math.max(_appliedW, defaultW()) } : null; return on; }, landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)
   const maxW = () => Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth / 2)));
-  const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
+  const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() && _hold?.tab === _tab ? _hold.w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
   const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles() || id === "idn" && eiFiles())) ;
 
   // ---------------------------------------------------------------- icons
@@ -856,7 +856,7 @@ const BARRA = (() => {
       e.preventDefault();
     };
     handle.ondblclick = () => {
-      _wUser = false; _w = defaultW();
+      _wUser = false; _hold = null; _w = defaultW();
       applyLayout();
       saveState();
     };
@@ -867,7 +867,7 @@ const BARRA = (() => {
       else if (e.key === "ArrowRight") w = effW() + (_side === "right" ? -step : step);
       else if (e.key === "Home") w = MIN_W;
       else if (e.key === "End") w = maxW();
-      else if (e.key === "Enter") { e.preventDefault(); _wUser = false; _w = defaultW(); applyLayout(); saveState(); return; }
+      else if (e.key === "Enter") { e.preventDefault(); _wUser = false; _hold = null; _w = defaultW(); applyLayout(); saveState(); return; }
       if (w == null) return;
       e.preventDefault();
       setWidth(w);
