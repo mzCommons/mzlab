@@ -39,6 +39,11 @@ pub fn data_root(home: &Path, flag: Option<&str>) -> Option<PathBuf> {
 
 /// The portable data folder of this process, if any.
 pub fn active() -> Option<PathBuf> {
+    static ROOT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    ROOT.get_or_init(detect).clone()
+}
+
+fn detect() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
     let home = home_of(&exe, appimage.as_deref())?;
@@ -118,7 +123,20 @@ pub fn grant_runtime(runtime: &Path) {
 
 /// Where the settings go: the portable folder (made on the way) or the system's one given by `system`.
 pub fn settings_dir(system: Option<PathBuf>) -> Option<PathBuf> {
-    pick(active(), system, |d| std::fs::create_dir_all(d).is_ok())
+    static SETTINGS: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    settings(&SETTINGS, active(), system)
+}
+
+fn settings(
+    choice: &std::sync::OnceLock<Option<PathBuf>>,
+    root: Option<PathBuf>,
+    system: Option<PathBuf>,
+) -> Option<PathBuf> {
+    let selected = choice.get_or_init(|| pick(root, None, |d| std::fs::create_dir_all(d).is_ok()));
+    match selected {
+        Some(dir) => dir.is_dir().then(|| dir.clone()),
+        None => system,
+    }
 }
 
 /// Where the engine cache goes: `cache/` inside the portable folder, else the system's cache folder.
