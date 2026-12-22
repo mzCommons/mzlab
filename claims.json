@@ -12,5 +12,17 @@
       "tests_e2e/e2e_disegno_sottostruttura.py"
     ],
     "seen": 1797908440
+  },
+  "OPEN-APEX-RACE": {
+    "branch": "codex/apex-race",
+    "created": 1797908695,
+    "expires": 1797951895,
+    "lease": 43200,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tic-provvisorio.js",
+      "tests_e2e/e2e_scan_provvisorio.py"
+    ],
+    "seen": 1797908695
   }
 }
