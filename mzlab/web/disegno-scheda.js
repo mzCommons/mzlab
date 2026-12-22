@@ -6,9 +6,7 @@ import { ask, warningText } from "./disegno-verifica.js";
 import { linkRows } from "./disegno-link.js";
 import { renderProperties } from "./disegno-proprieta.js";
 
-/** @param {(molfile:string, format:string)=>Promise<string>} convert
- * @param {(molfile:string)=>Promise<number|null>} solubility */
-export function mountMolecule(convert, solubility) {
+function prepareMoleculePanel() {
   const analysis = /** @type {HTMLDetailsElement} */ (document.getElementById("anal-card"));
   const host = document.createElement("div");
   host.id = "ds-properties";
@@ -23,14 +21,6 @@ export function mountMolecule(convert, solubility) {
   unit.textContent = "m/z";
   unit.hidden = true;
   mass?.before(unit);
-  // A structure check can finish before the asynchronous summary has set its label.
-  let warnings = /** @type {number|null} */ (null);
-  function checkedStatus() {
-    if (warnings !== null && status?.dataset.state === "check") {
-      document.dispatchEvent(new CustomEvent("mzlab-check-done", {detail:{n:warnings}}));
-    }
-  }
-  if (status) new MutationObserver(checkedStatus).observe(status, {attributes:true, attributeFilter:["data-state"]});
   const heading = analysis.querySelector("summary");
   if (heading) heading.hidden = true;
   // The summary still owns the legacy elements until its template is migrated.
@@ -47,6 +37,25 @@ export function mountMolecule(convert, solubility) {
     tab.textContent = I18N.t("draw.side.molecule");
   }
 
+  return {analysis, host, status, unit};
+}
+
+/** @param {(molfile:string, format:string)=>Promise<string>} convert
+ * @param {()=>Promise<any>} loadOCL */
+export function mountMolecule(convert, loadOCL) {
+  const {analysis, host, status, unit} = prepareMoleculePanel();
+  async function solubility(/** @type {string} */ molfile) {
+    const OCL = await loadOCL();
+    return new OCL.MoleculeProperties(OCL.Molecule.fromMolfile(molfile)).logS;
+  }
+  // A structure check can finish before the asynchronous summary has set its label.
+  let warnings = /** @type {number|null} */ (null);
+  function checkedStatus() {
+    if (warnings !== null && status?.dataset.state === "check") {
+      document.dispatchEvent(new CustomEvent("mzlab-check-done", {detail:{n:warnings}}));
+    }
+  }
+  if (status) new MutationObserver(checkedStatus).observe(status, {attributes:true, attributeFilter:["data-state"]});
   async function refresh() {
     const piece = shownPiece();
     warnings = null;

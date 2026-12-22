@@ -79,6 +79,22 @@ function moreButton(/** @type {Document} */ d, /** @type {(key: string) => strin
   return more;
 }
 
+function focusArrows() {
+  const list = document.getElementById("mech-list");
+  if (!list) return;
+  document.dispatchEvent(new CustomEvent("mzlab-card-open", {detail:list.closest(".card")}));
+  list.tabIndex = -1;
+  list.focus();
+}
+
+/** @param {Document} d @param {Group[]} usable @param {(key:string)=>string} t */
+function createBar(d, usable, t) {
+  const style = d.createElement("style"); style.id = "tp-bar-css";
+  style.textContent = CSS + usable.flatMap(g => g.hide).join(",") + "{display:none!important}";
+  const bar = d.createElement("div"); bar.id = "tp-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", t("draw.bar.label"));
+  return {style, bar};
+}
+
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
  * @param {(key: string) => string} t translator
@@ -93,9 +109,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
   if (missing.length) console.warn("Ketcher toolbar: native buttons kept for", missing.join(", "), "(a button was not found)");
   if (!root || !usable.length) { d.documentElement.dataset.tpBar = "native"; return null; }
 
-  const style = d.createElement("style"); style.id = "tp-bar-css";
-  style.textContent = CSS + usable.flatMap(g => g.hide).join(",") + "{display:none!important}";
-  const bar = d.createElement("div"); bar.id = "tp-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", t("draw.bar.label"));
+  const {style, bar} = createBar(d, usable, t);
   // Ketcher marks the active tool with a "selected" class
   const isSel = (/** @type {Element} */ e) => [...e.classList].some(c => /selected/i.test(c));
 
@@ -138,13 +152,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     box.append(btn, menu); bar.appendChild(box); views.push(v);
   }
   bar.append(cutButton(d, t, closeAll));   // icon only, under the brackets button; its look follows aria-pressed (tp-sel), set by mountCutLine
-  const unmountPalette = mountPalette(bar, document, () => {
-    const list = document.getElementById("mech-list");
-    if (!list) return;
-    document.dispatchEvent(new CustomEvent("mzlab-card-open", {detail:list.closest(".card")}));
-    list.tabIndex = -1;
-    list.focus();
-  });
+  const unmountPalette = mountPalette(bar, document, focusArrows);
   if (onMore) bar.append(moreButton(d, t, closeAll, onMore));
   d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
 

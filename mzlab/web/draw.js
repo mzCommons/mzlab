@@ -330,9 +330,7 @@ async function changed() {
 const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textContent = msg || ""; w.hidden = !msg; };
 
 // ------------------------------------------------------------------ SMILES of the selection and property estimates
-// Pieces = connected parts of the drawing (or of the selected atoms only). Each piece is written as a molfile from Ketcher's structure; Ketcher's own
-// engine (Indigo, same as the SMILES of the whole canvas) turns it into SMILES and OpenChemLib reads that for MoleculeProperties.
-// Open valences of a cut piece are closed with H (implicit H).
+// Indigo converts each connected piece to SMILES for OpenChemLib. Implicit H closes cut valences.
 /** @param {Set<number> | null} [only] */ function pieces(only) {
   const st = K.editor.struct(), ids = [...st.atoms.keys()].filter(i => !only || only.has(i)), up = new Map(ids.map(i => [i, i]));
   const root = (/** @type {number} */ i) => { while (up.get(i) !== i) { up.set(i, up.get(up.get(i))); i = up.get(i); } return i; };
@@ -591,10 +589,7 @@ function ketWithLabels(/** @type {string} */ ket) {
 mountPrecision(Q("#lb-dec"), E, drawLabels, () => NB.labDec);
 const preview = fragmentPreview(() => K, fragHelpers, doCut);
 const summary = mountSummary(() => K, pieces, pieceMolfile, precision, convertOf);
-mountMolecule(convertOf, async molfile => {
-  await loadOCL();
-  return new OCL.MoleculeProperties(OCL.Molecule.fromMolfile(molfile)).logS;
-});
+mountMolecule(convertOf, loadOCL);
 ["#lb-f", "#lb-m", "#lb-dec", "#lb-a"].forEach(id => Q(id).addEventListener("change", () => {
   drawLabels(); NB.labA = Q("#lb-a").checked; NB.labF = Q("#lb-f").checked; NB.labM = Q("#lb-m").checked; NB.labDec = savePrecision(Q("#lb-dec").value); nbSave();
 }));

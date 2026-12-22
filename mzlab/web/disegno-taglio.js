@@ -100,15 +100,7 @@ export async function cutBonds(/** @type {any} */ K, /** @type {number[]} */ bid
   })));
 }
 
-/**
- * The cut line: while the tool is on, a layer over the editor frame takes the pointer (mouse, finger or pen); a drag draws a dashed line and the
- * bonds it crosses are cut on release. A line released with Shift held (or while the «Add lines» toggle is on, for touch) only MARKS its bonds; the next
- * line released without Shift cuts the marked bonds and its own together (a second cut with the first, as ChemDraw does with a key). Esc clears the
- * marks, then leaves the tool; the button turns it off.
- * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void, preview?: (n: number, gained: number) => void }} o
- */
-export function mountCutLine(o) {
-  const host = /** @type {HTMLElement} */ (o.frame.parentElement), layer = document.createElement("div");
+function mountCutOverlay(/** @type {HTMLElement} */ layer, /** @type {HTMLElement} */ host) {
   const addBtn = document.getElementById("cut-add"), noteBox = document.getElementById("cut-note");
   /** the status line says how many bonds are marked (and clears only its own text) */
   const marked = (/** @type {number} */ n) => {
@@ -120,6 +112,19 @@ export function mountCutLine(o) {
   layer.innerHTML = '<svg width="100%" height="100%"><g class="cut-hit"></g><line stroke-dasharray="6 4" stroke-width="2.5" stroke-linecap="round" visibility="hidden"/></svg>';
   host.appendChild(layer);
   const line = /** @type {SVGLineElement} */ (layer.querySelector("line")), hits = /** @type {SVGGElement} */ (layer.querySelector(".cut-hit"));
+  return {addBtn, marked, line, hits};
+}
+
+/**
+ * The cut line: while the tool is on, a layer over the editor frame takes the pointer (mouse, finger or pen); a drag draws a dashed line and the
+ * bonds it crosses are cut on release. A line released with Shift held (or while the «Add lines» toggle is on, for touch) only MARKS its bonds; the next
+ * line released without Shift cuts the marked bonds and its own together (a second cut with the first, as ChemDraw does with a key). Esc clears the
+ * marks, then leaves the tool; the button turns it off.
+ * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void, preview?: (n: number, gained: number) => void }} o
+ */
+export function mountCutLine(o) {
+  const host = /** @type {HTMLElement} */ (o.frame.parentElement), layer = document.createElement("div");
+  const {addBtn, marked, line, hits} = mountCutOverlay(layer, host);
   // preview before anything changes: the bonds the line crosses so far are marked (a thick halo under the line) and counted; nothing is written until release
   /** bonds marked by earlier lines (Ketcher ids), cut together with the next plain line */
   const pending = new Set(/** @type {number[]} */ ([]));
