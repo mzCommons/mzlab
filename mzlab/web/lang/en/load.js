@@ -4,7 +4,7 @@ I18N.add("en", {
   "load.natInterrupted": "Loading of {name} was interrupted: load it again.",
   "load.sulPosto": "{name} is read straight from your disk, without a copy in the browser (there is no room for one). Keep the file where it is; after reloading the page, load it again.",
   "load.sulRiapri": "{name} was read from your disk without a copy, so it is not kept after a reload. The file is still on your disk: load it again to go on.",
-  "load.slow": "The first visit downloads about 15 MB: it may take a minute.",
+  "load.slow": "The first visit downloads about 2 MB to start, then about 18 MB in the background. On a slow connection it may take a minute.",
   "load.engine.waiting": "{n} files waiting",
   "load.engine.waitingOne": "1 file waiting",
   "load.engine.cancel": "Cancel",

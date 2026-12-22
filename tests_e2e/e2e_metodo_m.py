@@ -41,7 +41,7 @@ try:
             pg.set_input_files("#pickdir", str(top))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             t = pg.inner_text("#cartinfo")
-            assert "Agilent method «Metodo prova per SIM.m» (.m) recognised" in t and "ignored" not in t and "no compatible file" not in t, t
+            assert "Agilent method «Metodo prova per SIM.m» (.m) recognized" in t and "ignored" not in t and "no compatible file" not in t, t
         step("the .m folder next to a .D run is recognised, not ignored", folder)
         def window():
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)

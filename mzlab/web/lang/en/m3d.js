@@ -61,7 +61,7 @@ I18N.add("en", {
   "m3d.light": "light",
   "m3d.floor": "map on the floor",
   "m3d.plane": "time plane",
-  "m3d.thr.title": "Below this % of the highest value of the region, values stay uncoloured",
+  "m3d.thr.title": "Below this % of the highest value of the region, values stay uncolored",
   "m3d.hist.aria": "Histogram of the map values with the noise threshold",
   "m3d.hist.title": "Histogram of the values (log scale): click to set the noise threshold",
   "m3d.sig": "smoothing",

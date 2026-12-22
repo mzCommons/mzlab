@@ -44,7 +44,7 @@ Yes. `mzlab-cli mcp` serves the mzLab commands as MCP tools for Claude Desktop a
 
 ## Can I view LC-MS data in a web browser without uploading it?
 
-Yes. The calculation runs inside the browser, the page sends your files to no server, and it collects no visitor data. GitHub, which hosts the site, keeps its own request logs. Details: [Privacy](../about/privacy.md). The first visit downloads about 50 MB in all, most of it in the background; after that it also works offline.
+Yes. The calculation runs inside the browser, the page sends your files to no server, and it collects no visitor data. GitHub, which hosts the site, keeps its own request logs. Details: [Privacy](../about/privacy.md). The first visit downloads about 18 MB in all, most of it in the background; after that it also works offline.
 
 ## Which other programs do something similar?
 

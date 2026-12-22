@@ -64,6 +64,8 @@ pub(crate) mod peak_candidates_cmd;
 pub(crate) mod peak_split_cmd;
 #[path = "peak_window_cmd.rs"]
 pub(crate) mod peak_window_cmd;
+#[path = "peaks_in.rs"]
+pub(crate) mod peaks_in;
 #[path = "ref_list_builtin.rs"]
 pub(crate) mod ref_list_builtin;
 #[path = "ref_list_cmd.rs"]

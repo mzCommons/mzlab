@@ -81,7 +81,7 @@ try:
             assert fe["kinds"] == ["used", "used", "forced", "zero", "uvoff", "used", "used"], fe["kinds"]
             assert fe["tips"][2].endswith("(forced integration)") and fe["tips"][3].endswith("(no peak, taken as zero)") and fe["tips"][4].endswith("(UV factor off)"), fe["tips"]
             assert fe["off"] == 1 and fe["uv"] == 6, fe
-            assert cu["kinds"][1] == "skipped" and cu["tips"][1] == "Cu_t5.mzML, 5.0 min: not used, no UV peak to normalise by", cu["tips"]
+            assert cu["kinds"][1] == "skipped" and cu["tips"][1] == "Cu_t5.mzML, 5.0 min: not used, no UV peak to normalize by", cu["tips"]
             assert (prod["id"], prod["curve"], prod["band"]) == ("prod", 1, 1) and prod["cap"].startswith("prod, series Fe: formation-decay, k1 = 0.04000 1/min (parent:parent), k2 = 0.01000 1/min (95 % interval 0.009000 to 0.01100)"), prod
             legend = pg.locator(".flx-res ul[aria-label='Marks of the chart'] li").all_inner_texts()
             assert [t.strip() for t in legend] == ["used point", "forced integration", "no peak, taken as zero", "UV factor off", "not used (drawn on the time axis)"], legend

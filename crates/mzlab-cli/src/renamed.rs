@@ -70,6 +70,12 @@ pub(crate) fn fate(args: &[String]) -> Option<(&'static str, Fate)> {
 pub(crate) fn unknown_command(args: &[String]) -> crate::Outcome {
     match fate(args) {
         Some((old, fate)) => failure(old, &fate),
+        None if args.first().is_some_and(|a| a.starts_with('-')) => {
+            let e = mzlab_core::Error::new("err.cli.usage")
+                .with("message", format!("no command before {}", args[0]));
+            crate::Outcome::fail_error(&e)
+                .with_hint("mzlab-cli COMMAND [OPTIONS]; `mzlab-cli commands` lists the commands")
+        }
         None => crate::Outcome::fail_error(&mzlab_core::Error::new("err.cli.usage").with(
             "message",
             format!(
