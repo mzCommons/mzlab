@@ -367,8 +367,8 @@ pub fn table_to<W: WriteAt>(
     let refs: Vec<&FileFeatures> = files.iter().collect();
     let mut t = align(&refs, p);
     if p.fill {
-        for k in 0..files.len() {
-            fill_file(&mut t, k, &load(k)?, &files[k], p);
+        for (k, f) in files.iter().enumerate() {
+            fill_file(&mut t, k, &load(k)?, f, p);
         }
     }
     write_table_to(sink, &t, &recipe(p), origin, &mut (&[][..]))
