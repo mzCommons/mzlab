@@ -31,6 +31,10 @@ KNOWN = {
         "msconvert also writes the SIM scan as one chromatogram per window",
         ["chromatograms paired: 1; only in A: 3; only in B: 0; with another number of points: 0"],
     ),
+    ("exploris_uv_v66", "traces"): (
+        "msconvert calls the two UV channels emission chromatograms and leaves the values in the thousandths of mAU of the file",
+        ["chromatograms paired: 1; only in A: 2; only in B: 2; with another number of points: 0"],
+    ),
     ("exploris_pda_v66", "spectra"): (
         "msconvert also writes the 20 diode-array spectra, mzLab keeps them as a trace and a map",
         ["spectra paired by position: 6; only in A: 20; only in B: 0"],

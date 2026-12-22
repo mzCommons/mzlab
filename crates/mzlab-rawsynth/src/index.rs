@@ -72,6 +72,8 @@ pub(crate) struct RunFacts {
     /// The largest packet of an MS run, the largest value of a channel.
     pub largest: f64,
     pub mass: (f64, f64),
+    /// The decimals of an m/z in a filter string.
+    pub decimals: u32,
     pub times: (f64, f64),
     /// The kind of the controller and its place in the file.
     pub device: (Device, u32),
@@ -121,7 +123,7 @@ pub(crate) fn run_header(version: u32, f: &RunFacts, a: &Addresses) -> Vec<u8> {
     }
     put_u32(&mut b, old(a.own));
     // the unit of the mass tolerance, the decimals of a filter
-    for x in [2, if ms { 4 } else { 2 }] {
+    for x in [2, f.decimals] {
         put_u32(&mut b, x);
     }
     if wide {

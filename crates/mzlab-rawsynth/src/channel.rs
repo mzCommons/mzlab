@@ -86,6 +86,7 @@ impl Channel<'_> {
             status: 0,
             largest: self.rows.iter().map(|r| r.total).fold(0.0, f64::max),
             mass: self.range,
+            decimals: 2,
             times: (time(self.rows.first()), time(self.rows.last())),
             device: (self.device, place),
         };

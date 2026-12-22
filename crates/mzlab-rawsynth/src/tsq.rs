@@ -5,7 +5,9 @@ use crate::checksum::{seal, Checksum};
 use crate::event::Event;
 use crate::head::{file_info, header, Controller, Device};
 use crate::index::{index_entry, run_header, Addresses, FlatPeaks, PacketKind, RunFacts};
-use crate::writer::{field_block, run_header_len, IndexRow, Instrument, NO_METHOD_EVENT};
+use crate::writer::{
+    field_block, filter_decimals, run_header_len, IndexRow, Instrument, NO_METHOD_EVENT,
+};
 
 /// Where the scan data sits relative to the streams that describe it.
 #[derive(Clone, Copy, PartialEq)]
@@ -123,6 +125,7 @@ impl Raw {
             status: 0,
             largest: 1e9,
             mass: (100.0, 900.0),
+            decimals: filter_decimals(&self.model),
             times: (0.0, f64::from(self.scans) / 10.0),
             device: (Device::Ms, u32::from(self.stray_first)),
         };

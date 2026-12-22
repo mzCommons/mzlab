@@ -45,7 +45,7 @@ pub struct Precursor {
     pub width: f64,
     pub energy: f64,
     /// The activation word of the reaction: bit 0 says the energy is set, the rest is the activation type (1 = CID, 11 = HCD); 0 leaves the
-    /// activation to the preamble.
+    /// activation to the preamble. A triple quadrupole writes 12: its filter strings have no energy.
     pub flag: u32,
 }
 
@@ -153,7 +153,7 @@ impl Event {
                 mz: q1,
                 width: 0.7,
                 energy,
-                flag: 1,
+                flag: 12,
             }],
             more_windows: products[1..].to_vec(),
             coefficients: Vec::new(),

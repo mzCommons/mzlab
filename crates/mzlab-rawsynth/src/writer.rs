@@ -40,6 +40,13 @@ impl<'a> Instrument<'a> {
         Instrument::Analog([name, maker, model, serial, "", "", "", "", label])
     }
 
+    fn name(&self) -> &'a str {
+        match self {
+            Instrument::Ms(s) => s[0],
+            Instrument::Analog(s) => s[0],
+        }
+    }
+
     /// Valid (1), the unit code, the count of channel labels, then the strings.
     pub(crate) fn bytes(&self) -> Vec<u8> {
         let (words, strings, empty): ([u32; 3], &[&str], usize) = match self {
@@ -55,6 +62,15 @@ impl<'a> Instrument<'a> {
         }
         b.resize(b.len() + 4 * empty, 0);
         b
+    }
+}
+
+/// The decimals of an m/z in the filter strings of an instrument: 3 on a triple quadrupole, 4 on the others written here.
+pub(crate) fn filter_decimals(name: &str) -> u32 {
+    if name.starts_with("TSQ") {
+        3
+    } else {
+        4
     }
 }
 
@@ -256,6 +272,7 @@ pub(crate) fn run_header_len(version: u32) -> u64 {
         status: 0,
         largest: 0.0,
         mass: (0.0, 0.0),
+        decimals: 4,
         times: (0.0, 0.0),
         device: (Device::Ms, 0),
     };
@@ -354,6 +371,7 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
             status: status.1,
             largest: 1e9,
             mass: tail.mass,
+            decimals: filter_decimals(tail.instrument.name()),
             times: tail.times,
             device: (Device::Ms, f.controllers.len() as u32),
         };

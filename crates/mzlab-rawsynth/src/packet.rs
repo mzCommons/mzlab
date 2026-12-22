@@ -58,6 +58,16 @@ impl FtPacket {
         !self.wide_centroids.is_empty()
     }
 
+    /// The peaks of each window.
+    fn window_peaks(&self) -> impl Iterator<Item = usize> + '_ {
+        let first = if self.wide() {
+            self.wide_centroids.len()
+        } else {
+            self.centroids.len()
+        };
+        std::iter::once(first).chain(self.windows.iter().map(|w| w.centroids.len()))
+    }
+
     /// Words of the peak list: per window, a count and 2 (narrow) or 3 (wide) words a peak.
     fn peak_words(&self) -> u32 {
         if self.header_only {
@@ -93,7 +103,12 @@ impl FtPacket {
             (0, 0, 0)
         } else {
             let n = self.resolutions.len() as u32;
-            (n, 1 + n, 3 * self.noise.len() as u32)
+            // a count for each window, as the peak list has
+            (
+                n,
+                1 + self.windows.len() as u32 + n,
+                3 * self.noise.len() as u32,
+            )
         };
         let mut b = Vec::new();
         for x in [
@@ -139,9 +154,20 @@ impl FtPacket {
         for i in 0..labels {
             put_u32(&mut b, i);
         }
-        put_u32(&mut b, labels);
-        for &r in &self.resolutions {
-            put_f32(&mut b, r);
+        let mut left = &self.resolutions[..];
+        for (i, n) in self.window_peaks().enumerate() {
+            // the last window takes what is left
+            let n = if i == self.windows.len() {
+                left.len()
+            } else {
+                n.min(left.len())
+            };
+            let (own, rest) = left.split_at(n);
+            left = rest;
+            put_u32(&mut b, n as u32);
+            for &r in own {
+                put_f32(&mut b, r);
+            }
         }
         for node in &self.noise {
             for &x in node {
