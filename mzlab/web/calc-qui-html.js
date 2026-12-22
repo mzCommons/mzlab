@@ -28,7 +28,7 @@ const CALCQUIHTML = (() => {
   };
   /** @param {CqGroup} g @param {Bag} o */
   function listsRows(g, o) {
-    return g.items.map(x => `<li><b>${EH(x.name)}</b> <span class="muted">${x.adduct ? fmtAdduct(x.adduct) + " · " : ""}${x.mz.toFixed(o.dec)} · ${EH(x.listName)} · ${o.unit === "ppm" ? err(x.err, 1) + " ppm" : err(x.diffDa, o.hr ? 4 : 1) + " Da"}</span></li>`);
+    return g.items.map(x => `<li><b>${EH(x.name)}</b> <span class="muted">${x.adduct ? fmtAdduct(x.adduct) + ", " : ""}${x.mz.toFixed(o.dec)}, ${EH(x.listName)}, ${o.unit === "ppm" ? err(x.err, 1) + " ppm" : err(x.diffDa, o.hr ? 4 : 1) + " Da"}</span></li>`);
   }
   /** One candidate: the name is a button that opens the detail of its losses (as in the Neutral losses table). @param {Bag} x @param {number} i @param {number} dec */
   function lossRow(x, i, dec) {
