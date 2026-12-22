@@ -33,25 +33,6 @@
     ],
     "seen": 1797958235
   },
-  "DOCS-SIDE-PANEL": {
-    "branch": "codex/docs-side-panel",
-    "checkout": "237e7d3d6bc04793b55177f0a2e7ec34",
-    "created": 1797957278,
-    "expires": 1797986078,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/users/tutorial-mrm.md",
-      "mzlab/web/app-cards.css",
-      "mzlab/web/docs-panel.js",
-      "mzlab/web/help.js",
-      "mzlab/web/lang/contesto/help-header.json",
-      "mzlab/web/lang/en/help-header.js",
-      "tests_e2e/e2e_docs_panel.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797957278
-  },
   "DRAW-SIDEBAR-INFO": {
     "branch": "codex/draw-sidebar-info",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
