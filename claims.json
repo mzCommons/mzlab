@@ -125,6 +125,35 @@
     ],
     "seen": 1797932435
   },
+  "FLOW-MATCH-OWN-ION": {
+    "branch": "claude/project-thread-h3wx54",
+    "created": 1797940107,
+    "expires": 1797954507,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/36_feature_qc.js",
+      "TP_Mine/js/37_feature_table.js",
+      "crates/mzlab-cli/src/flow_tablematch_tests.rs",
+      "crates/mzlab-core/src/isolated_ion.rs",
+      "crates/mzlab-feat/src/attributio/from_untargeted.rs",
+      "crates/mzlab-feat/src/card/section.rs",
+      "crates/mzlab-feat/src/export_ms.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/ms2own.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/tests/export.rs",
+      "crates/mzlab-feat/tests/export_cells.rs",
+      "crates/mzlab-feat/tests/ms2own.rs",
+      "crates/mzlab-feat/tests/ms2spec_opts.rs",
+      "crates/mzlab-feat/tests/row.rs",
+      "crates/mzlab-ops/src/run/table/core.rs",
+      "docs/agenti/mzfeat-table.md",
+      "docs/schemi/row_traces-2.json"
+    ],
+    "seen": 1797940107
+  },
   "FLOW-RPT-06": {
     "branch": "codex/report-emerging",
     "checkout": "31887ad61d714c419b14b821e9920f03",
