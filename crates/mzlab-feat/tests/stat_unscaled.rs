@@ -341,7 +341,7 @@ fn a_constant_feature_never_enters_the_pca() {
     for k in 0..60 {
         let v = 1000.0 + 137.31 * f64::from(k);
         let same = vec![v.to_string(); 7].join(",");
-        let roles = vec!["\"sample\""; 7].join(",");
+        let roles = ["\"sample\""; 7].join(",");
         let input = format!("{{\"matrix\":[[{same}],{varying}],\"roles\":[{roles}]}}");
         let doc = parse(pca_json(input.as_bytes()).unwrap().as_bytes()).unwrap();
         assert_eq!(ints(&doc, "features"), [1, 2], "{v}");

@@ -276,10 +276,12 @@ fn run(
     let mut doc = with_inputs(params, name, table, samples, &mut left, |inp, opts| {
         go(inp, opts).map_err(stat_error)
     })?;
-    if let Value::Obj(fields) = &mut doc {
-        if let Some((_, Value::Arr(choices))) = fields.iter_mut().find(|(k, _)| k == "choices") {
-            choices.append(&mut left);
-        }
+    let fields = match &mut doc {
+        Value::Obj(f) => f.as_mut_slice(),
+        _ => &mut [],
+    };
+    if let Some((_, Value::Arr(choices))) = fields.iter_mut().find(|(k, _)| k == "choices") {
+        choices.append(&mut left);
     }
     Ok(write(&doc))
 }

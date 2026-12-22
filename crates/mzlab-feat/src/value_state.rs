@@ -26,7 +26,7 @@ pub fn unscaled_files(t: &Aligned) -> Vec<bool> {
             if cells().any(|c| peak(&c)) {
                 !cells().any(|c| peak(&c) && t.area[c].is_finite())
             } else {
-                t.len() > 0 && cells().all(|c| t.state[c] == CELL_NA)
+                !t.mz.is_empty() && cells().all(|c| t.state[c] == CELL_NA)
             }
         })
         .collect()
