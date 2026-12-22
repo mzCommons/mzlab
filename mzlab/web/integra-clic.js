@@ -58,7 +58,7 @@ export function refuse(p, s, r) { mark(p, s); nearMsg(T(r.edges ? "int.refused" 
 export function done(p, s, r) {
   const it = p.ints.find(i => i.id === p._intCur); if (!it) return;
   it.click = { apex: r.apex, points: r.points, area: r.area, noise: r.noise, sn: r.sn, forced: r.forced, refused: r.refused, params: r.params };
-  p.isel = it.id; mark(p, s);
+  p.isel = it.id; p._iepSay = { it, e: it.a <= it.b ? "a" : "b" }; mark(p, s);      // said once the area is known (integra-estremi.js)
   if (r.forced) nearMsg(T("int.forced", { why: why(r) }));
 }
 

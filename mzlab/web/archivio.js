@@ -79,7 +79,7 @@ export const available = () => {
 const root = () => rootP || (rootP = navigator.storage.getDirectory().then(d => d.getDirectoryHandle(ROOT, { create: true })).catch(e => { rootP = null; throw e; }));
 // the handle of a folder is asked for once (every lookup is a trip through the browser process, and a file of a big load takes about twenty); one that fails is asked for again
 /** @type {Map<string, Promise<FileSystemDirectoryHandle>>} */ const dirs = new Map();
-const dir = (/** @type {string} */ kind) => {
+export const dir = (/** @type {string} */ kind) => {
   let p = dirs.get(kind);
   if (!p) { p = root().then(r => r.getDirectoryHandle(kind, { create: true })).catch(e => { dirs.delete(kind); throw e; }); dirs.set(kind, p); }
   return p;

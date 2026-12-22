@@ -8,7 +8,8 @@ use crate::types::{Activation, Analyzer, MsPower};
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ReactionInfo {
     pub precursor_mz: f64,
-    /// Isolation width of the final step (from the trailer); earlier steps keep it in `raw_double` until the meaning of that field is confirmed.
+    /// Isolation width of the step: of its own record in a chain of version 66 or later, where the trailer's `MS2 Isolation Width` is the first step's;
+    /// of the trailer otherwise (final step only). `None` when the record says -1 (several notches, SPS).
     pub isolation_width: Option<f64>,
     pub activation: Option<Activation>,
     /// Supplemental activation (EThcD: HCD; ETciD: CID).
@@ -19,15 +20,15 @@ pub struct ReactionInfo {
     /// Stepped NCE (`20,35,60`): every step, `energy` keeps the single value the trailer gives.
     pub energy_steps: Vec<f64>,
     pub supplemental_energy: Option<f64>,
-    /// `unknown_double` of the reaction. Its meaning is NOT confirmed (isolation width of an earlier step is the candidate): it becomes
-    /// `isolation_width` for every step only when `scandump_compare.py` shows it equal to RFR's width on the MS3+ dumps; unverified against RFR.
+    /// `unknown_double` of the reaction: the isolation width of the step in version 66 or later (equal to the widths of the instrument method and, where
+    /// it writes one, to msconvert's on MS3 runs); a flag before.
     pub raw_double: f64,
     pub raw_flags: u32,
     /// `unknown_long2` of the reaction; unverified against RFR (isolation offset? multiplex count?).
     pub raw_long2: u32,
     /// Several precursors isolated together at this level (MSX, multi-band DIA): more steps than the level has, so they are not a chain.
     pub multiple: bool,
-    /// Selected ion and charge of this step, when the trailer's monoisotopic m/z and charge are known to be this step's (the first of an MSn chain).
+    /// Selected ion and charge of this step, when the trailer's monoisotopic m/z and charge are known to be this step's.
     pub selected_mz: Option<f64>,
     pub charge: Option<i32>,
 }
@@ -41,7 +42,7 @@ pub struct FinalReaction {
     pub energy_steps: Vec<f64>,
     pub supplemental_energy: Option<f64>,
     /// A plain MS2 of version 66 or later keeps its isolation width in the reaction record (`unknown_double`): msconvert's offsets are half of it
-    /// (ion trap and Orbitrap files). Older versions keep 1.0 there as a flag. In an MSn chain the record and msconvert do not agree on every step.
+    /// (ion trap and Orbitrap files), and every step of an MSn chain keeps its own. Older versions keep 1.0 there as a flag.
     pub width_in_reaction: bool,
 }
 
@@ -135,6 +136,8 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
             // precursors isolated together share the event's one isolation setting
             if multiple {
                 out.isolation_width = fin.isolation_width;
+            } else if valid > 1 {
+                out.isolation_width = own_width(rx, fin);
             }
             if i != last {
                 // an earlier step says its activation itself or it is not known: the final step's is not lent to it
@@ -142,11 +145,11 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
                 out.energy_is_nce = fin.energy_is_nce;
                 return out;
             }
-            out.isolation_width = if multiple || valid != 1 {
-                fin.isolation_width
-            } else {
-                fin.isolation_width.or(own_width(rx, fin))
-            };
+            if valid == 1 {
+                out.isolation_width = fin.isolation_width.or(own_width(rx, fin));
+            } else if !fin.width_in_reaction {
+                out.isolation_width = fin.isolation_width;
+            }
             // with several steps the trailer's one energy may be any step's: each step keeps its own, the trailer only fills a step without one
             if valid >= 2 && out.energy.is_some() {
                 out.energy_is_nce = fin.energy_is_nce;
@@ -233,6 +236,27 @@ mod tests {
             (Some(30.0), true, Some(1.2))
         );
         assert_eq!(r.raw_flags, 11);
+    }
+
+    #[test]
+    fn each_step_of_a_version_66_chain_has_its_own_width_and_several_notches_have_none() {
+        let (mut a, mut b) = (rx(500.0, 35.0, 1), rx(300.0, 45.0, 11));
+        (a.unknown_double, b.unknown_double) = (0.7, 2.5);
+        // the trailer's `MS2 Isolation Width` repeats the first step's
+        let last = FinalReaction {
+            width_in_reaction: true,
+            isolation_width: Some(0.7),
+            ..fin(45.0, true)
+        };
+        let widths = |a: &Reaction, b: &Reaction| -> Vec<_> {
+            chain(&event(3, 4, 4, vec![a.clone(), b.clone()]), &last)
+                .iter()
+                .map(|r| r.isolation_width)
+                .collect()
+        };
+        assert_eq!(widths(&a, &b), [Some(0.7), Some(2.5)]);
+        b.unknown_double = -1.0;
+        assert_eq!(widths(&a, &b), [Some(0.7), None]);
     }
 
     #[test]

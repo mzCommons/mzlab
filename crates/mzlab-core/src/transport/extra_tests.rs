@@ -29,11 +29,11 @@ fn full() -> SpectrumExtra {
             name: "charge array".into(),
             values: vec![1.0, 2.5, -3.0],
         }],
+        base_peak: Some((200.25, 7.0)),
         ..SpectrumExtra::default()
     };
     #[cfg(feature = "precursori")]
     {
-        e.base_peak = Some((200.25, 7.0));
         e.precursors = vec![
             Precursore {
                 selected_mz: Some(445.12),
