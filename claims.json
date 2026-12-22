@@ -150,6 +150,7 @@
   },
   "MS2-LINK-PEAK-EDGES": {
     "branch": "claude/dda-dia-hunt-5",
+    "checkout": "8676f02a46d440ca9c0b83d7b89959f6",
     "created": 1797979591,
     "expires": 1797993991,
     "lease": 14400,
