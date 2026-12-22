@@ -359,9 +359,9 @@ fn figure_tiff(width: u32, height: u32, dpi: u32, pixels: &[u8]) -> mzlab_core::
         TiffError::StripLimit => invalid("strip_limit"),
         _ => invalid("dimensions"),
     })?;
-    if pixels.len() != layout.pixel_bytes() {
-        return Err(invalid("pixel_length"));
-    }
+    let layout = layout
+        .for_pixels(pixels)
+        .map_err(|_| invalid("pixel_length"))?;
     let mut bytes = mzlab_core::budget::try_vec(layout.file_bytes())?;
     layout
         .write(pixels, &mut bytes)

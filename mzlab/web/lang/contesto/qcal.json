@@ -1,4 +1,5 @@
 {
   "qcal.plot.aria": "Accessible name of the chart of one calibration line; {a} = analyte name.",
-  "qcal.use.aria": "Accessible name of the box that keeps a standard in the line; {s} = sample name."
+  "qcal.use.aria": "Accessible name of the box that keeps a standard in the line; {s} = sample name.",
+  "qcal.dilution": "Shown after an amount in the results of the calibration; {n} = the dilution factor of the sample, already applied to the amount."
 }
