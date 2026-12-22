@@ -8,7 +8,7 @@ use super::cut_end::unclosed;
 use super::mzxml_entry::entry;
 use super::mzxml_header::{self as header, Cabin};
 use super::mzxml_index::{self, Row};
-use super::mzxml_precursors::precursors_of;
+use super::mzxml_precursors::{ascending, precursors_of};
 use super::mzxml_scan::{self as scan, attr, each, Head, Tag};
 use super::mzxml_window::{peak_sums, Window};
 use mzlab_core::error::{Error, Result};
@@ -113,7 +113,7 @@ impl MzxmlReader {
             mz: p.mz,
         };
         crate::order::sort_points(&mut s, &mut []);
-        Ok((s, extra_di(&t, &self.indice)))
+        Ok((s, extra_di(&t, (&self.indice, self.ascending))))
     }
 }
 
@@ -358,6 +358,7 @@ impl MzxmlReader {
             self.bpi.push(bpi);
             self.indice.push(v);
         }
+        self.ascending = ascending(&self.indice);
         Ok(())
     }
 }
@@ -370,6 +371,7 @@ pub struct MzxmlReader {
     samples: Vec<Sample>,
     rows: Vec<Row>,
     indice: Vec<ScanEntry>,
+    ascending: bool,
     /// Whether the file says the TIC / the base peak intensity of each scan (`false`: computed from the peaks when asked).
     known_tic: Vec<bool>,
     bpi: Vec<Option<f64>>,
@@ -405,7 +407,7 @@ pub(super) fn number(t: Tag, n: &str) -> Option<f64> {
 }
 
 /// The `userParam`s, the window and the precursors of a scan for the mzML we write.
-fn extra_di(t: &Head, index: &[ScanEntry]) -> SpectrumExtra {
+fn extra_di(t: &Head, index: (&[ScanEntry], bool)) -> SpectrumExtra {
     let mut e = SpectrumExtra {
         sim: attr(t.scan, "scanType").eq_ignore_ascii_case("SIM"),
         observed: number(t.scan, "lowMz").is_some() && number(t.scan, "highMz").is_some(),
@@ -474,6 +476,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         samples: Vec::new(),
         rows: righe,
         indice: Vec::new(),
+        ascending: true,
         known_tic: Vec::new(),
         bpi: Vec::new(),
         declared: indicizzate,

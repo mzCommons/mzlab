@@ -70,37 +70,6 @@ impl Engine {
         Ok(doc.unwrap_or_default())
     }
 
-    /// `method/1` of an Agilent method folder `*.m` outside any run (`mzlab-core::agilent::quant`): `names` = the paths inside the folder, one per line,
-    /// `lens` = the length of each file, `data` = the bytes of all of them one after the other.
-    pub fn agilent_m_metodo(
-        &mut self,
-        name: &str,
-        names: &str,
-        lens: &[u32],
-        data: &[u8],
-    ) -> String {
-        let mut files = Vec::new();
-        let mut at = 0usize;
-        for (n, len) in names.split('\n').zip(lens) {
-            let end = (at + *len as usize).min(data.len());
-            files.push((n, &data[at..end]));
-            at = end;
-        }
-        mzlab_core::agilent::quant::metodo_m(name, &files)
-    }
-
-    /// The rows of the check table for the Agilent method folder `name` (its `method/1` from `agilent_m_metodo`) against the `method/1` of the open run:
-    /// `[{what, method, data, status}]`, as `mzlab-cli method check` writes them.
-    pub fn agilent_m_check(
-        &mut self,
-        name: &str,
-        m_doc: &str,
-        run_doc: &str,
-    ) -> Result<String, JsValue> {
-        mzlab_core::agilent::quant::check::check_json(name, m_doc, run_doc)
-            .map_err(|e| error_json(&e))
-    }
-
     /// `method/1` of the loaded method preselected for the item `item` of the file at `slot`; `""` when no method is loaded.
     pub fn lab_metodo(
         &mut self,
