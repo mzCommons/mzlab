@@ -301,6 +301,28 @@
     ],
     "seen": 1797925808
   },
+  "SITE-ZIP-LIB-ONCE": {
+    "branch": "claude/site-zip-lib-once",
+    "created": 1797926392,
+    "expires": 1797955192,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/release.yml",
+      "DOWNLOAD.md",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/release.md",
+      "tests/test_ci_pages_lib.py",
+      "tests/test_install_sh.py",
+      "tests/test_note_release.py",
+      "tests/test_package_indexes.py",
+      "tools/ci_pages_lib.py",
+      "tools/install.sh",
+      "tools/note_release.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1797926392
+  },
   "SPECTRUM-BG-PROFILE-STEP": {
     "branch": "claude/project-thread-oad1wx",
     "checkout": "aef031add002492f93ee7fbad0a85360",
