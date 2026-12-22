@@ -60,8 +60,8 @@ function table(o) {
   d.addEventListener("cancel", e => { e.preventDefault(); close(); });
   d.querySelector('[data-td="c"]').onclick = async () => {
     const tsvP = PROV.tsv([o.head || [], ...all].map(r => r.join("\t")).join("\n"), { table: String(o.title || "chart-data") });      // not awaited: Safari takes the clipboard only while the click runs
-    try { await clipboardCopy({ "text/plain": tsvP }); } catch (_) { /* the table itself can be selected and copied */ }
-    /** @type {HTMLElement} */ (document.getElementById("tdati-n")).textContent = T("tdati.copied");
+    let ok = true; try { await clipboardCopy({ "text/plain": tsvP }); } catch (_) { ok = false; }      // refused: the table can still be selected and copied
+    const n = d.querySelector("#tdati-n"); if (n) n.textContent = T(ok ? "tdati.copied" : "mapnav.copyFail");
   };
   d.showModal();
   d.querySelector('[data-td="x"]').focus();
