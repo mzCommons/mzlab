@@ -69,5 +69,16 @@
       "tools/verifica_aree.py"
     ],
     "seen": 1797942881
+  },
+  "TEST-IONRATIO-TEMP": {
+    "branch": "claude/ionratio-test-folder",
+    "created": 1797949156,
+    "expires": 1797952756,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_ionratio_tests.rs"
+    ],
+    "seen": 1797949156
   }
 }
