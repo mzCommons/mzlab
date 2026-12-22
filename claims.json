@@ -262,6 +262,7 @@
   },
   "OPEN-READERS-ANDI": {
     "branch": "codex/open-andi",
+    "checkout": "5bfbcb3aeae04a93948e4edf1b16d963",
     "created": 1797937959,
     "expires": 1797952359,
     "lease": 14400,
