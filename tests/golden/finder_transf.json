@@ -686,53 +686,24 @@
    "text": "a;+C5H2;lit: first\nb;+C5H2;lit: second"
   },
   {
-   "literature": [],
-   "name": "junk characters",
-   "new": [
-    {
-     "delta": {
-      "C": 1
-     },
-     "name": "l"
-    },
-    {
-     "delta": {
-      "N": 1
-     },
-     "name": "n"
-    }
-   ],
-   "rows": [
-    {
-     "comment": "n",
-     "delta": {
-      "O": 1
-     },
-     "name": "k"
-    },
-    {
-     "comment": "",
-     "delta": {
-      "C": 1
-     },
-     "name": "l"
-    },
-    {
-     "comment": "",
-     "delta": {
-      "O": 1
-     },
-     "name": "m"
-    },
-    {
-     "comment": "",
-     "delta": {
-      "N": 1
-     },
-     "name": "n"
-    }
-   ],
-   "text": "k;+O?;n\nl;+C!H2\nm;+O.\nn;%+N"
+   "error": "cannot read the formula 'O?'",
+   "name": "bad: question mark",
+   "text": "k;+O?;n"
+  },
+  {
+   "error": "cannot read the formula 'C!H2'",
+   "name": "bad: exclamation mark",
+   "text": "l;+C!H2"
+  },
+  {
+   "error": "cannot read the formula 'O.'",
+   "name": "bad: full stop",
+   "text": "m;+O."
+  },
+  {
+   "error": "cannot read the formula '%'",
+   "name": "bad: per cent",
+   "text": "n;%+N"
   },
   {
    "literature": [],
@@ -822,20 +793,14 @@
   },
   {
    "literature": [],
-   "name": "a bracket ends the change",
-   "new": [
-    {
-     "delta": {
-      "C": 1
-     },
-     "name": "q"
-    }
-   ],
+   "name": "an open bracket closes at the end",
+   "new": [],
    "rows": [
     {
      "comment": "",
      "delta": {
-      "C": 1
+      "C": 1,
+      "H": 2
      },
      "name": "q"
     }
@@ -848,16 +813,8 @@
    "text": "q;+2O"
   },
   {
-   "literature": [],
-   "name": "a sign then a bracket",
-   "new": [],
-   "rows": [
-    {
-     "comment": "",
-     "delta": {},
-     "name": "q"
-    }
-   ],
+   "error": "cannot read the formula '('",
+   "name": "bad: a sign then a bracket",
    "text": "q;+("
   },
   {
