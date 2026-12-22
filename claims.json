@@ -588,6 +588,7 @@
   },
   "RAW-SYNTH-ONE": {
     "branch": "claude/raw-synth-vendor",
+    "checkout": "14e288101c78402ba95e067b759124e7",
     "created": 1797950445,
     "expires": 1797964845,
     "lease": 14400,
