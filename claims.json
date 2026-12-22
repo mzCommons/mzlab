@@ -20,6 +20,21 @@
     ],
     "seen": 1797967408
   },
+  "KMD-UNKNOWN-UNIT": {
+    "branch": "codex/kmd-unknown-unit",
+    "checkout": "032bf5bc7316403c9e4c4925adeff4d1",
+    "created": 1797968248,
+    "expires": 1797997048,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/kendrick.rs",
+      "crates/mzlab-core/tests/kmd_input.rs",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ],
+    "seen": 1797968248
+  },
   "OPEN-DAMAGED-SILENT": {
     "branch": "claude/damaged-open-files",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
