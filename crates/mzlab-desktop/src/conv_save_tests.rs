@@ -95,25 +95,39 @@ fn batch_save_across_mounts() {
     assert_eq!(names(b.path()), ["run.mzML"]);
 }
 
-#[cfg(windows)]
 #[test]
-fn a_locked_destination_keeps_its_bytes_and_the_user_can_retry() {
-    use std::os::windows::fs::OpenOptionsExt;
+fn a_blocked_destination_keeps_its_bytes_and_the_user_can_retry() {
     let d = tempfile::tempdir().unwrap();
     let a = d.path().join("source.mzML");
     let b = d.path().join("result.mzML");
     fs::write(&a, TEXT).unwrap();
-    fs::write(&b, b"old").unwrap();
-    let lock = fs::OpenOptions::new()
-        .read(true)
-        .share_mode(0)
-        .open(&b)
-        .unwrap();
-    let error = replace_with_copy(&a, &b).unwrap_err();
-    assert!(error.to_string().contains("writable location"), "{error}");
-    drop(lock);
-    assert_eq!(fs::read(&b).unwrap(), b"old");
-    assert_eq!(names(d.path()), ["result.mzML", "source.mzML"]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::write(&b, b"old").unwrap();
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&b)
+            .unwrap();
+        let error = replace_with_copy(&a, &b).unwrap_err();
+        assert!(error.to_string().contains("writable location"), "{error}");
+        drop(lock);
+        assert_eq!(names(d.path()), ["result.mzML", "source.mzML"]);
+        assert_eq!(fs::read(&b).unwrap(), b"old");
+    }
+    #[cfg(not(windows))]
+    {
+        // An open file can be replaced on Unix. A nonempty directory cannot.
+        fs::create_dir(&b).unwrap();
+        let old = b.join("old");
+        fs::write(&old, b"old").unwrap();
+        replace_with_copy(&a, &b).unwrap_err();
+        assert_eq!(fs::read(&old).unwrap(), b"old");
+        assert_eq!(names(d.path()), ["result.mzML", "source.mzML"]);
+        fs::remove_file(old).unwrap();
+        fs::remove_dir(&b).unwrap();
+    }
     replace_with_copy(&a, &b).unwrap();
     assert_eq!(fs::read(&b).unwrap(), TEXT);
 }
