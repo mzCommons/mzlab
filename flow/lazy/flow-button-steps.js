@@ -144,21 +144,27 @@
       rest.append(box);
     }
     for (const host of Object.values(hosts)) { const rest = host.querySelector(".flow-rest"); if (rest) host.append(rest); }   // last, whatever the order of the plan
-    for (const host of Object.values(hosts)) if (!host.querySelector("section")) host.append(node("p", I18N.t("flow.step.none.why")));
+    for (const host of Object.values(hosts)) if (!host.querySelector("section")) host.append(node("p", I18N.t(plans.length ? "flow.step.none.why" : "flow.canvas.card.why")));
     if (at >= 0) controls()[at]?.focus();
   }
 
   /** The cards before the run.
-   * @param {any} view @param {any} preview @param {any[]} plans @param {Map<string, string>} sets @param {number} libraries @param {string} molecule */
-  function plan(view, preview, plans, sets, libraries, molecule) {
+   * @param {any} view @param {any} preview @param {any[]} plans @param {Map<string, string>} sets @param {number} libraries @param {string} molecule
+   * @param {Set<string>} own the groups that run the plan of the canvas */
+  function plan(view, preview, plans, sets, libraries, molecule, own) {
     const files = preview.doc.groups.flatMap((/** @type {any} */ g) => g.files), roles = new Map();
     for (const f of files) roles.set(f.role, (roles.get(f.role) || 0) + 1);
     view.say("files", count("flow.step.count.one", "flow.step.count", files.length), [...roles].map(([role, n]) => n + " " + role).join(", "));
-    const all = plans.flatMap(p => p.plan.steps);
+    const all = plans.filter(p => !own.has(p.id)).flatMap(p => p.plan.steps), some = own.size ? I18N.t("flow.canvas.card") : "";
+    if (own.size && !all.length) {
+      for (const id of ["find", "align", "identify"]) view.say(id, some);
+      view.say("export", I18N.t("flow.step.export.now"));
+      return;
+    }
     for (const id of ["find", "align"]) {
       const mine = all.filter(s => stage(s.step) === id), ids = new Set(mine.map(s => s.id));
       const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0])).length;
-      view.say(id, !mine.length ? I18N.t("flow.step.none") : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"));
+      view.say(id, !mine.length ? I18N.t("flow.step.none") : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"), molecule);
     view.say("export", I18N.t("flow.step.export.now"));
