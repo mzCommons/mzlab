@@ -185,19 +185,6 @@
     ],
     "seen": 1797927496
   },
-  "IDENT-ACTIVE-MS2": {
-    "branch": "claude/ident-active-ms2-1797929979",
-    "checkout": "5d5b6393f1fc4e99a3ed7149f1b9763c",
-    "created": 1797929999,
-    "expires": 1797944399,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "tests_e2e/e2e_ident_header.py"
-    ],
-    "seen": 1797929999
-  },
   "MS2-ID-ISOLATED-ION": {
     "branch": "claude/project-thread-h3wx54",
     "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
