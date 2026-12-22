@@ -85,6 +85,7 @@
   },
   "PR-RED-ALERT": {
     "branch": "claude/project-thread-t6w9u4",
+    "checkout": "f3ea67771f47490abe9f002dcc01f7b2",
     "created": 1797931611,
     "expires": 1797942411,
     "lease": 10800,
