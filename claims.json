@@ -374,6 +374,7 @@
   },
   "WORKER-ERROR-END": {
     "branch": "claude/worker-error-end",
+    "checkout": "aa2c2d8a88f6452fa19ecf6a52a25eaa",
     "created": 1797962547,
     "expires": 1797973347,
     "lease": 10800,
