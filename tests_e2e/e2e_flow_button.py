@@ -27,10 +27,10 @@ const F = {
     if (!window.cached) await new Promise(r=>window.finish=r);
     return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:window.cached?[]:[
       {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
-      {group:"one",files:[{name:"levels.json",text:annot}]}]};
+      {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()}
  },
- planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",plan:{steps:[]}}),free(){}})},
+ planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{getPool:async()=>({fs:{read:async()=>new Uint8Array()}})}}}
 };
 QTOOLS.flowBoot=async()=>({F,lists:[]});
