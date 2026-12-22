@@ -253,25 +253,36 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
     let mut out = Vec::new();
     for i in 0.. {
         let key = format!("{base}DeviceMethod0/Period0/Experiment{i}/MassRangeEx/MassRangeEx");
-        let Some(d) = ole.read(&key) else { break };
         // MRM (4) or SIM (Q1MI 1, Q3MI 3): a row of their table may have no name
         let is_mrm = scan_code(ole, base, i).is_some_and(|c| matches!(c, 1 | 3 | 4));
         let mut damaged = Vec::new();
-        let mut kind = match mass_range::announced(ole, base, i) {
-            Some(n) => {
+        let mut kind = match (ole.read(&key), mass_range::announced(ole, base, i)) {
+            (Some(d), Some(n)) => {
                 let (kind, cut) = mass_range::counted(&d, n, is_mrm);
                 if cut {
                     damaged.push(DAMAGED_RANGE);
                 }
                 kind
             }
-            None => guessed(&d, is_mrm),
+            (Some(d), None) => guessed(&d, is_mrm),
+            (None, _) => match older::experiment(ole, base, i) {
+                // no file shows where this layout keeps the transitions: the table is said to be unread, not guessed
+                Some(_) if is_mrm => {
+                    damaged.push(DAMAGED_RANGE);
+                    Kind::Mrm(Vec::new())
+                }
+                Some(k) => k,
+                None => break,
+            },
         };
         if header_cut(ole, base, i) {
             damaged.push(DAMAGED_HEADER);
         }
         if let Kind::Scan {
-            precursor, code, ..
+            precursor,
+            code,
+            range,
+            ..
         } = &mut kind
         {
             match fixed_mz(ole, base, i) {
@@ -280,6 +291,9 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
                 None => {}
             }
             *code = scan_code(ole, base, i);
+            if code.is_some_and(|c| matches!(c, 8 | 9)) {
+                *range = older::tof_range(ole, base, i);
+            }
         }
         out.push(Experiment {
             index: i,
@@ -287,6 +301,7 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
             damaged,
         });
     }
+    older::drop_placeholders(ole, base, &mut out);
     out
 }
 
@@ -355,6 +370,9 @@ fn guessed(d: &[u8], is_mrm: bool) -> Kind {
 #[path = "methodinfo/mass_range.rs"]
 pub mod mass_range;
 
+#[path = "methodinfo/older.rs"]
+mod older;
+
 #[path = "methodinfo/filerec.rs"]
 mod filerec;
 #[path = "methodinfo/lc.rs"]
@@ -367,26 +385,10 @@ fn named(id: &str) -> Option<&'static (&'static str, &'static str, &'static str)
 }
 
 fn source(ole: &Ole, base: &str) -> Vec<Param> {
-    let mut out = Vec::new();
-    for i in 0..24 {
-        let Some(d) = ole.read(&format!("{base}DeviceMethod0/Period0/Experiment0/IonSourceParamsTable/Parameter{i}/ParameterData")) else { break };
-        let body = d.get(16..).unwrap_or(&[]);
-        let Some(s) = (0..body.len()).find(|&s| pairs(body, s, 6) >= 2) else {
-            continue;
-        };
-        let n = pairs(body, s, 6);
-        let id = ascii(&body[s..s + 2 * n]);
-        let end = 16 + s + 2 * n;
-        if let (Some(v), Some(nm)) = (f32_at(&d, end), named(&id)) {
-            out.push(Param {
-                id,
-                label: nm.1,
-                value: num_param(v),
-                unit: nm.2,
-            });
-        }
-    }
-    out
+    older::table(
+        ole,
+        &format!("{base}DeviceMethod0/Period0/Experiment0/IonSourceParamsTable/"),
+    )
 }
 
 fn compound(ole: &Ole, base: &str) -> Vec<Param> {
@@ -394,7 +396,10 @@ fn compound(ole: &Ole, base: &str) -> Vec<Param> {
     let Some(d) = ole.read(&format!(
         "{base}DeviceMethod0/Period0/Experiment0/MassRangeEx/MassRangeEx"
     )) else {
-        return out;
+        return older::table(
+            ole,
+            &format!("{base}DeviceMethod0/Period0/Experiment0/MassRange0/CompoundDepParams/"),
+        );
     };
     let mut at = 0;
     while at + 2 < d.len() {
