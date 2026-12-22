@@ -1,6 +1,6 @@
 """Rotating parts can extend beyond the artwork without widening the file list."""
 # covers: mzlab/web/app-files-panel.css
-from lib import Run, sync_playwright, wait_for_js
+from lib import Run, frames, sync_playwright, wait_for_js
 
 r = Run(port=8983, wd="/tmp/wd_landing_play")
 try:
@@ -9,6 +9,7 @@ try:
         wait_for_js(pg, "window.LEAFWIND && document.querySelector('#fl-hint svg.leaf')")
         for width, height in [(1280, 900), (1440, 900), (1024, 768), (768, 1024)]:
             pg.set_viewport_size({"width": width, "height": height})
+            frames(pg, 10)   # the side panel folds or opens by itself after a resize: read it once it has settled
             if not pg.locator("#fl-hint").is_visible():
                 pg.locator("#sb-toggle").click()
             pg.locator("#fl-hint").wait_for(state="visible")

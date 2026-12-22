@@ -1,6 +1,6 @@
 //! The SIRIUS `.ms` of the features of a table given as data (`{"features": [...]}`, the mzFinder table export): each block is `specwrite::sirius_feature`, the writer of the
-//! Flow feature-table export, so the two tables give the same lines. A feature is `{id, mz, rt (min), polarity, ms2: {prec, mz, it}, ms1?: {mz, it}}`; one without MS2 peaks
-//! or mass is left out and counted. The ionisation is the polarity's `[M+H]+` / `[M-H]-`, as in the table writer, and the document says so.
+//! Flow feature-table export, so the two tables give the same lines. A feature is `{id, mz, rt (min), polarity, charge?, ms2: {prec, mz, it}, ms1?: {mz, it}}`; one without MS2 peaks
+//! or mass is left out and counted. The ionisation is the one of polarity and charge (`specwrite::proton_ion`), as in the table writer, and the document says so.
 
 use super::{adduct_for, bad, num_of, pairs, text_of, Note, Spec, Written};
 use mzlab_core::error::Result;
@@ -26,7 +26,7 @@ fn name_of(id: &str) -> String {
 pub(crate) fn sirius(features: &Value) -> Result<Written> {
     let mut out = format!("{SIRIUS_HEADER}\n");
     let (mut warnings, mut adduct, mut n, mut skipped) = (Vec::new(), None, 0, 0);
-    let mut said: Vec<i64> = Vec::new();
+    let mut said: Vec<String> = Vec::new();
     for f in features.arr() {
         let id = text_of(f.get("id")).ok_or_else(|| bad("the id of a feature"))?;
         let ms2v = f.get("ms2");
@@ -42,13 +42,14 @@ pub(crate) fn sirius(features: &Value) -> Result<Written> {
         let polarity = num_of(f.get("polarity")).map_or(1, |p| if p < 0.0 { -1 } else { 1 });
         let spec = Spec {
             polarity,
+            charge: num_of(f.get("charge")).unwrap_or(1.0) as i64,
             ..Spec::default()
         };
-        // the polarity's ion, said once per polarity (every block of that polarity has it)
+        // the ion of the polarity and charge, said once each
         let mut w = Vec::new();
         let a = adduct_for(&spec, None, &mut w);
-        if !said.contains(&polarity) {
-            said.push(polarity);
+        if !said.contains(&a.0) {
+            said.push(a.0.clone());
             warnings.extend(w);
         }
         sirius_feature(

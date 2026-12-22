@@ -4,17 +4,21 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 use mzlab_core::json::{parse, Value};
 
 use crate::execute;
 
+/// Written once per process: the tests run in parallel, and a second one would read a file the first is still writing.
 fn fixture() -> Option<PathBuf> {
+    static MADE: OnceLock<Option<PathBuf>> = OnceLock::new();
+    MADE.get_or_init(make).clone()
+}
+
+fn make() -> Option<PathBuf> {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_method_{}", std::process::id()));
     let wiff = dir.join("dispersione.wiff");
-    if wiff.exists() {
-        return Some(wiff);
-    }
     let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
     let made = Command::new("python3")
         .arg(tools.join("wiff_riferimento.py"))

@@ -16,29 +16,48 @@ const LISTS = new WeakMap();
 /** @type {WeakMap<object, Evento[]>} file object -> the entries of its error log that have a time (the instrument's events); absent until the file is asked */
 const EVENTS = new WeakMap();
 
+/** @typedef {{ list: Voce[] | null, events: Evento[] }} Letto what the engine says about the log of a file */
+/** @type {WeakMap<object, Letto>} the settled requests of CACHE -> their answer, so the next object of the same file takes it at once */
+const READ = new WeakMap();
+const keyOf = (/** @type {{ k: number }} */ f) => `reglist|${f.k}`;
+
+/** The log of file `f`, asked once per index: every file added to the list makes new file objects, and CACHE keeps the answers by index as long as the
+ *  indexes hold (explore.js bootSession0), else opening N files one by one asks N times. A failed read is not kept. @param {{ k: number, file: string }} f */
+function read(f) {
+  const pr = /** @type {Promise<Letto>} */ (memo(keyOf(f), async () => {
+    const d = ((await J(`api/metodo?k=${f.k}`)) || {}).method;
+    const events = (d && Array.isArray(d.log) ? d.log : []).filter((/** @type {Evento} */ x) => typeof x.t_min === "number" && x.text);
+    const l = d && Array.isArray(d.log_series) ? d.log_series : [];
+    // the list is in the document of any file that came from a .raw; the series are served only when the file is read by the engine as such: one request tells
+    const served = l.length && await J(`api/registro?k=${f.k}&id=${encodeURIComponent(l[0].id)}`).then(() => true, () => false);
+    return { list: served ? l : null, events };
+  }));
+  pr.then(r => READ.set(pr, r), () => {});
+  return pr;
+}
+
 /** @param {{ k: number, file: string }} f */
 async function ask(f) {
   LISTS.set(f, undefined);
   await CHROM1.ready;
-  /** @type {Voce[] | null} */ let list = null;
-  try {
-    const d = ((await J(`api/metodo?k=${f.k}`)) || {}).method;
-    EVENTS.set(f, (d && Array.isArray(d.log) ? d.log : []).filter((/** @type {Evento} */ x) => typeof x.t_min === "number" && x.text));
-    const l = d && Array.isArray(d.log_series) ? d.log_series : [];
-    if (l.length) {
-      // the list is in the document of any file that came from a .raw; the series are served only when the file is read by the engine as such: one request tells
-      await J(`api/registro?k=${f.k}&id=${encodeURIComponent(l[0].id)}`);
-      list = l;
-    }
-  } catch (_) { list = null; }
-  LISTS.set(f, list);
+  /** @type {Letto} */ let r = { list: null, events: [] };
+  try { r = await read(f); } catch (_) { /* not readable: no list */ }
+  EVENTS.set(f, r.events); LISTS.set(f, r.list);
   for (const p of E.panels) if (p.type === "chrom" && p.el && p.el.isConnected) { ctl(p); if (p.kind === "reg") draw(p); }
 }
 
+/** what is known of a file now, nothing asked: its own list, or the answer an earlier object of the same file got (`undefined`: not known yet) @param {any} f */
+const known = f => {
+  const pr = LISTS.has(f) ? null : CACHE.get(keyOf(f)), r = pr && READ.get(pr);
+  if (r) { EVENTS.set(f, r.events); LISTS.set(f, r.list); }
+  return LISTS.get(f);
+};
+
 /** the list of a file when it is known, `undefined` while it is asked for (and starts asking) */
 const listOf = (/** @type {any} */ f) => {
+  const l = known(f);
   if (!LISTS.has(f)) ask(f);
-  return LISTS.get(f);
+  return l;
 };
 
 /** how many events the error logs of the files of a tab hold (0 while they are still being asked: the selector is drawn again when they arrive) @param {any[]} files */
@@ -64,7 +83,7 @@ function has(/** @type {any[]} */ files) {
 /** the series of the files of a tab, once each id, in the order of the files */
 function union(/** @type {any[]} */ files) {
   /** @type {Map<string, Voce>} */ const m = new Map();
-  for (const f of files.slice(0, MAX_FILES)) for (const v of LISTS.get(f) || []) if (!m.has(v.id)) m.set(v.id, v);
+  for (const f of files.slice(0, MAX_FILES)) for (const v of known(f) || []) if (!m.has(v.id)) m.set(v.id, v);
   return [...m.values()];
 }
 
@@ -89,7 +108,7 @@ function options(/** @type {Voce[]} */ list, /** @type {string} */ cur) {
 function picker(/** @type {any} */ p, /** @type {any[]} */ files) {
   const list = union(files);
   if (!list.length) return "";
-  if (!list.some(v => v.id === p.reg) && !(p.reg && files.slice(0, MAX_FILES).some(f => LISTS.get(f) === undefined))) p.reg = list[0].id;
+  if (!list.some(v => v.id === p.reg) && !(p.reg && files.slice(0, MAX_FILES).some(f => known(f) === undefined))) p.reg = list[0].id;
   const pending = !list.some(v => v.id === p.reg);
   return `<span class="regpick"><input type="search" data-regq class="mzf" style="width:9em" autocomplete="off" aria-label="${EH(I18N.t("reg.search"))}" placeholder="${EH(I18N.t("reg.search"))}">`
     + `<select data-o="reg" style="max-width:18em" aria-label="${EH(I18N.t("reg.pick"))}" title="${EH(I18N.t("reg.pick"))}">${pending ? '<option disabled selected></option>' : ""}${options(list, p.reg)}</select></span>`;
@@ -129,7 +148,7 @@ async function series(/** @type {any} */ p, /** @type {any[]} */ files) {
   // Filtering visible files must never silently change the selected physical quantity.
   const v = list.find(x => x.id === p.reg);
   if (!v) return [];
-  const out = await Promise.all(files.filter(f => (LISTS.get(f) || []).some(x => x.id === v.id)).map(f =>
+  const out = await Promise.all(files.filter(f => (known(f) || []).some(x => x.id === v.id)).map(f =>
     memo(`reg${f.k}|${v.id}`, () => J(`api/registro?k=${f.k}&id=${encodeURIComponent(v.id)}`)).then((/** @type {any} */ d) => {
       const r = decimate(d.time, d.intensity);
       return { x: r.t, y: r.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `r|${f.k}|${v.id}`, ion: v.name, time: f.time, unit: d.unit || v.unit || "" };

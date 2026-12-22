@@ -21,6 +21,8 @@ pub enum Fondo {
     Auto { w: f64, zd: Option<f64> },
     /// Polynomial of `order` pulled under the peaks, `below` percent of the points under the curve, refits until the change is under `tol`.
     Poly { order: u8, below: f64, tol: f64 },
+    /// arPLS curve of stiffness `lam` (for 1000 points), refits until the weights change less than `ratio`.
+    Arpls { lam: f64, ratio: f64 },
     /// Level of the stretch `a` (min); `Line` joins the levels of the stretches `a` and `b`.
     Tract {
         stat: Stat,
@@ -126,7 +128,7 @@ pub fn dt_of(x: &[f64]) -> f64 {
 const GAP_MIN_PTS: usize = 5;
 
 /// Points of the leading and of the trailing run of one exact value, each 0 when shorter than `GAP_MIN_PTS` or when the whole trace is one value.
-fn gap_runs(y: &[f64]) -> (usize, usize) {
+pub(crate) fn gap_runs(y: &[f64]) -> (usize, usize) {
     let n = y.len();
     let (Some(&first), Some(&last)) = (y.first(), y.last()) else {
         return (0, 0);
@@ -222,6 +224,18 @@ fn stat(x: &[f64], y: &[f64], r: (f64, f64), median: bool) -> f64 {
     }
 }
 
+/// The trace minus a baseline curve, with the lowest and highest value of the curve.
+fn minus(y: &[f64], bl: &[f64], zone_end: Option<f64>) -> Corrected {
+    let lo = bl.iter().copied().fold(f64::INFINITY, f64::min);
+    let hi = bl.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    Corrected {
+        y: y.iter().zip(bl).map(|(v, b)| v - b).collect(),
+        levels: None,
+        baseline: Some((lo, hi)),
+        zone_end,
+    }
+}
+
 /// The background of a trace, or `None` when it does not apply (too short for the automatic one, a line without its second stretch is a constant).
 pub fn apply(x: &[f64], y: &[f64], fo: &Fondo) -> Option<Corrected> {
     if x.len() != y.len() {
@@ -230,25 +244,15 @@ pub fn apply(x: &[f64], y: &[f64], fo: &Fondo) -> Option<Corrected> {
     match *fo {
         Fondo::Auto { w, zd } => {
             let bl = auto(x, y, w, zd)?;
-            let lo = bl.iter().copied().fold(f64::INFINITY, f64::min);
-            let hi = bl.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            Some(Corrected {
-                y: y.iter().zip(&bl).map(|(v, b)| v - b).collect(),
-                levels: None,
-                baseline: Some((lo, hi)),
-                zone_end: Some(zone_end_of(x, y, zd)),
-            })
+            Some(minus(y, &bl, Some(zone_end_of(x, y, zd))))
         }
         Fondo::Poly { order, below, tol } => {
             let bl = crate::trace_fondo_poly::poly_baseline(x, y, order as usize, below, tol)?;
-            let lo = bl.iter().copied().fold(f64::INFINITY, f64::min);
-            let hi = bl.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            Some(Corrected {
-                y: y.iter().zip(&bl).map(|(v, b)| v - b).collect(),
-                levels: None,
-                baseline: Some((lo, hi)),
-                zone_end: None,
-            })
+            Some(minus(y, &bl, None))
+        }
+        Fondo::Arpls { lam, ratio } => {
+            let bl = crate::trace_fondo_arpls::arpls_background(y, lam, ratio)?;
+            Some(minus(y, &bl, None))
         }
         Fondo::Tract {
             stat: Stat::Line,

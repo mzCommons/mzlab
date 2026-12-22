@@ -1,7 +1,8 @@
 //! arPLS baseline (Baek et al., Analyst 140:250, 2015) beside AsLS and SNIP: the weights come from the residuals under the baseline, so no asymmetry `p`.
-//! Own code from the paper. It reuses the banded solver and the downsampling rule of `asls_baseline`; opt-in, nothing in the pipeline calls it by default.
+//! Own code from the paper. It reuses the banded solver and the downsampling rule of `asls_baseline`; opt-in: the `arpls` background of a trace
+//! (`mzlab-core` `trace_fondo_arpls`) calls it, the peak picker does not.
 
-use crate::signal::{at, interp_at, penalty_band, snip_baseline, solve_band, BAND};
+use crate::signal::{at, interp_at, penalty_band, solve_band, BAND};
 
 /// Printed defaults: smoothness `lam` (same scale as the AsLS default) and the stop `ratio` on the relative change of the weights.
 pub const DEFAULT_LAM: f64 = 1e5;
@@ -24,15 +25,19 @@ fn negative_stats(y: &[f64], z: &[f64]) -> Option<(f64, f64)> {
     (s > 0.0 && s.is_finite()).then_some((m, s))
 }
 
-/// The arPLS baseline of `y` (never above `y`). More than `max_n` points are averaged down first, as in `asls_baseline`; over 20 000 points SNIP is used.
+/// The arPLS baseline of `y`, never above `y` (`arpls_curve` cut at the signal).
 pub fn arpls_baseline(y: &[f64], lam: f64, ratio: f64, max_n: usize) -> Vec<f64> {
+    let z = arpls_curve(y, lam, ratio, max_n);
+    z.iter().zip(y).map(|(b, v)| b.min(*v)).collect()
+}
+
+/// The smooth arPLS curve of `y`: it runs through the middle of the noise, so it can pass above single points.
+/// More than `max_n` points are averaged down first, as in `asls_baseline` (`lam` keeps its meaning at the full sampling).
+pub fn arpls_curve(y: &[f64], lam: f64, ratio: f64, max_n: usize) -> Vec<f64> {
     let n = y.len();
     if n < 5 {
         let m = y.iter().copied().fold(f64::INFINITY, f64::min);
         return vec![if n == 0 { 0.0 } else { m }; n];
-    }
-    if n > 20000 {
-        return snip_baseline(y, 20);
     }
     let k = n.div_ceil(max_n).max(1);
     if k > 1 {
@@ -41,7 +46,7 @@ pub fn arpls_baseline(y: &[f64], lam: f64, ratio: f64, max_n: usize) -> Vec<f64>
             .map(|b| y[b * k..(b + 1) * k].iter().sum::<f64>() / k as f64)
             .collect();
         let xd: Vec<f64> = (0..m).map(|b| (b as f64 + 0.5) * k as f64 - 0.5).collect();
-        let zd = arpls_baseline(&yd, lam / (k as f64).powi(4), ratio, usize::MAX / 4);
+        let zd = arpls_curve(&yd, lam / (k as f64).powi(4), ratio, usize::MAX / 4);
         let mut j = 0;
         return (0..n)
             .map(|i| {
@@ -49,7 +54,7 @@ pub fn arpls_baseline(y: &[f64], lam: f64, ratio: f64, max_n: usize) -> Vec<f64>
                 while j + 1 < m && xd[j + 1] <= x {
                     j += 1;
                 }
-                interp_at(x, &xd, &zd, || j).min(y[i])
+                interp_at(x, &xd, &zd, || j)
             })
             .collect();
     }
@@ -81,7 +86,7 @@ pub fn arpls_baseline(y: &[f64], lam: f64, ratio: f64, max_n: usize) -> Vec<f64>
             break;
         }
     }
-    (0..n).map(|i| z[i].min(y[i])).collect()
+    z
 }
 
 #[cfg(test)]

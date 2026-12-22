@@ -287,6 +287,8 @@ pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
     let found = crate::cmd::find(argv);
     let name = found.map_or("", |(e, _)| e.name);
     let help = found.is_some_and(|(_, n)| crate::cmd::wants_help(&argv[n..]));
+    // the names inside a plan or a manifest stay in the root too
+    let _fence = crate::fence::enter(&server.root);
     let mut o = crate::execute(argv);
     if o.code != 0 && o.stdout.is_empty() {
         // a command without a JSON form fails with text: the client gets the same `error/1` as from the others
