@@ -378,17 +378,5 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
-  },
-  "UI-SETTINGS-CUT": {
-    "branch": "claude/settings-columns",
-    "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
-    "created": 1797904784,
-    "expires": 1797919184,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/impostazioni-comp.css"
-    ],
-    "seen": 1797904784
   }
 }
