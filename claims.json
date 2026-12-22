@@ -1,23 +1,4 @@
 {
-  "APP-WRITE-LOSS": {
-    "branch": "codex/app-write-loss",
-    "checkout": "0cf611eeaeb3460fb7800ce38db5d6be",
-    "created": 1797970861,
-    "expires": 1797992461,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/src/libraries.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/portable.rs",
-      "crates/mzlab-desktop/src/portable_tests.rs",
-      "crates/mzlab-desktop/src/selfupdate_swap.rs",
-      "crates/mzlab-desktop/src/selfupdate_swap_tests.rs",
-      "crates/mzlab-desktop/src/session_work.rs",
-      "crates/mzlab-desktop/tests/libraries.rs"
-    ],
-    "seen": 1797970861
-  },
   "COMPAT-WRITE-SAFE": {
     "branch": "claude/compat-write-safe",
     "checkout": "9e8393812dde42c3ac6531b37dca45b0",
