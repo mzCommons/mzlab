@@ -186,21 +186,5 @@
       "docs/agenti/value-states.md"
     ],
     "seen": 1797907242
-  },
-  "SPEC-ARROW-TWICE": {
-    "branch": "claude/spectrum-arrow-once",
-    "checkout": "c2359decb4e94f11989a4bb0f6276fbb",
-    "created": 1797919956,
-    "expires": 1797937956,
-    "lease": 18000,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/about/keys.md",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/peak-info.js",
-      "tests_e2e/e2e_picco_info.py",
-      "tests_e2e/e2e_spettro_perdita.py"
-    ],
-    "seen": 1797919956
   }
 }
