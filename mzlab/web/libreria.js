@@ -41,13 +41,13 @@ const libraryWindow = (() => {
   }
 
   // A DIA isolation interval is not evidence that the instrument picked its centre.
-  const t = (/** @type {string} */ k) => I18N.t("lw.dia." + k);
+  const t = (/** @type {string} */ k) => I18N.t(k);
 
   /** @param {Bag} q */
   function windowNote(q) {
     const w = q.isolation;
     if (!w) return "";
-    const source = w.source === "file" ? t("file") : w.source === "ms1_peak" ? t("picked") : t("center");
+    const source = w.source === "file" ? t("lw.dia.file") : w.source === "ms1_peak" ? t("lw.dia.picked") : t("lw.dia.center");
     return ` · ${w.acquisition} · m/z ${w.lo}–${w.hi} · ${source}`;
   }
 
@@ -63,7 +63,7 @@ const libraryWindow = (() => {
   function fragmentTrace(box, q, tol) {
     const peak = q.peaks.reduce((/** @type {number[]} */ a, /** @type {number[]} */ b) => b[1] > a[1] ? b : a);
     const details = document.createElement("details"), summary = document.createElement("summary");
-    summary.textContent = `${t("trace")} · m/z ${peak[0]} ± ${tol} Da`;
+    summary.textContent = `${t("lw.dia.trace")} · m/z ${peak[0]} ± ${tol} Da`;
     details.append(summary);
     box.append(details);
     details.ontoggle = async () => {
@@ -85,7 +85,7 @@ const libraryWindow = (() => {
         for (let i = 0; i < y.length; i++) g.lineTo(1 + 638 * (rt[i] - rt[0]) / span, 82 - 80 * y[i] / (max || 1));
         g.stroke();
         details.append(cv, caption);
-      } catch (_) { details.append(t("empty")); }
+      } catch (_) { details.append(t("lw.dia.empty")); }
     };
   }
 
