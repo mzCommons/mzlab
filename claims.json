@@ -476,6 +476,24 @@
     ],
     "seen": 1797937696
   },
+  "SHIMADZU-TIC-HUGE": {
+    "branch": "claude/shimadzu-tic-huge",
+    "created": 1797942367,
+    "expires": 1797956767,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/mrm.rs",
+      "crates/mzlab-lettori/src/shimadzu/product.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/tests/common/shimadzu.rs",
+      "crates/mzlab-lettori/tests/shimadzu_data.rs",
+      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1797942367
+  },
   "WASM-BUILD-LANES": {
     "branch": "claude/wasm-build-lanes",
     "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
