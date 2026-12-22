@@ -428,5 +428,16 @@
       "tools/verifica.py"
     ],
     "seen": 1797964787
+  },
+  "ZSTD-MODULE-TEST": {
+    "branch": "codex/zstd-module-test",
+    "created": 1797967914,
+    "expires": 1797982314,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/tests/open_zstd_module.rs"
+    ],
+    "seen": 1797967914
   }
 }
