@@ -33,3 +33,15 @@ fn ring_double_bonds_still_count() {
         assert_eq!(count(smi), (16, 16), "{smi}");
     }
 }
+
+/// A ring nitrogen that lost its hydrogen keeps its lone pair in the ring: an imidazolide, a triazolide and a tetrazolate are aromatic
+/// (they were not, because the rule asked for three bonds and an N- of a ring has two).
+#[test]
+fn a_ring_nitrogen_anion_gives_its_lone_pair() {
+    assert_eq!(count("[n-]1cncc1"), (5, 5));
+    assert_eq!(count("C1=C[N-]C=N1"), (5, 5));
+    assert_eq!(count("[n-]1cnnc1"), (5, 5));
+    assert_eq!(count("[n-]1nnnc1"), (5, 5));
+    // the anion of imidazole is aromatic, the anion of an open chain is not
+    assert_eq!(count("CC=C[N-]C"), (0, 4));
+}

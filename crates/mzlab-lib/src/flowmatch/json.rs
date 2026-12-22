@@ -90,6 +90,9 @@ pub(crate) fn write_cand(
     if let Some(x) = c.explained_share {
         o.raw(",\"explained_share\":").num(round(x, 4));
     }
+    if let Some(x) = c.entropy_denoised {
+        o.raw(",\"entropy_denoised\":").num(r(x));
+    }
     if let Some(m) = &c.matched {
         ev::write(o, m);
     }

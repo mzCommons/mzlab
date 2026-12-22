@@ -82,6 +82,7 @@
       "err.flow.step.unknown": `Unknown step ${q.step}.`,
       "err.flow.step.version": `Step ${q.step} has version ${q.available}, not ${q.version}.`,
       "err.flow.instance.duplicate": "Two steps have the same name.",
+      "err.flow.instance.output": `${q.first} and ${q.second} would both write ${q.name}: rename one of the two steps.`,
       "err.flow.unavailable": `${q.step} cannot run on ${q.platform}.`,
       "err.flow.semi.standards": "The standards file is not usable: it needs the columns id and conc (a number above 0), and at least 2 standards that have a peak in the table.",
       "err.flow.semi.params": "The unit label is not valid: use a short text without a comma or a quote.",
