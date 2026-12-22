@@ -138,6 +138,7 @@
   },
   "FLOW-BATCH-BROWSERS": {
     "branch": "claude/flow-batch-browsers-6306",
+    "checkout": "410d529319034991b5ddc0802f49f490",
     "created": 1797910722,
     "expires": 1797925122,
     "lease": 14400,
