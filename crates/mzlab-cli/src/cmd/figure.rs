@@ -27,7 +27,8 @@ usage: mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]
   --format pdf  PDF 1.4 with printable ASCII labels. Each pixel is 72 / dpi points.
   --format svg  UTF-8 SVG in canvas pixels. DPI (1 to 65535) does not rescale the viewBox. Fonts resolve locally.
   --format tiff  Uncompressed TIFF. PIXELS.rgba contains exactly W * H * 4 bytes, top row first,
-                 straight RGBA8, with no header or padding. DPI sets both resolution tags only.
+                 straight RGBA8, with no header or padding. The file has no alpha channel
+                 when every pixel is opaque. DPI sets both resolution tags only.
                  Positive integer dimensions and DPI. Up to 16777216 pixels and 4096 strips
                  of at most 64 rows and 256 KiB each.
   --out PATH  replace a regular file or create one after validation. Use a different path from the input.
@@ -75,6 +76,9 @@ fn read_tiff(src: &str, width: u32, height: u32, dpi: u32) -> Result<Export> {
         return Err(invalid("pixel_length"));
     }
     // Keep the CLI's atomic emit: at most 64 MiB input plus the exact TIFF size.
+    let layout = layout
+        .for_pixels(&rgba)
+        .map_err(|_| invalid("pixel_length"))?;
     let mut bytes = mzlab_core::budget::try_vec(layout.file_bytes())?;
     layout
         .write(&rgba, &mut bytes)
@@ -275,6 +279,8 @@ fn tiff_preserves_rgba_and_refuses_bad_requests_before_writing() {
     assert_eq!(saved.code, 0, "{}", saved.stderr);
     let mut expected = Vec::new();
     Layout::new(2, 1, 300)
+        .unwrap()
+        .for_pixels(&pixels)
         .unwrap()
         .write(&pixels, &mut expected)
         .unwrap();
