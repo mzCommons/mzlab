@@ -362,6 +362,7 @@
   },
   "PCA-NCOMP": {
     "branch": "codex/pca-ncomp",
+    "checkout": "94fedf4043524aa2b58598b658f5c5a0",
     "created": 1797969737,
     "expires": 1797998537,
     "lease": 28800,
