@@ -1,4 +1,18 @@
 {
+  "FILE-LIST-OPEN-FORMATS": {
+    "branch": "codex/file-list-open-formats",
+    "created": 1797964223,
+    "expires": 1797985823,
+    "lease": 21600,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-cli/src/workflow_tests.rs",
+      "mzlab/web/cartella-puntata.js",
+      "tests/test_cartella_puntata.py"
+    ],
+    "seen": 1797964223
+  },
   "FLOW-INDEX-LOCK": {
     "branch": "codex/flow-index-lock",
     "checkout": "b46f6285650e47d6adec8eb96409ca23",
