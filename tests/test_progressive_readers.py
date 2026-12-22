@@ -56,11 +56,15 @@ class ProgressiveReaders(unittest.TestCase):
         self.assertEqual(Counter(row[0].strip() for row in rows), Counter(ids))
         self.assertEqual({row[1].strip() for row in rows}, families | {"native"})
         for row in rows:
-            name, family, web, desktop, note = map(str.strip, row)
+            name, family, web, desktop, note, fixture = map(str.strip, row)
             with self.subTest(reader=name):
                 self.assertIn(web, {"H", "N", "T", "–"})
                 self.assertIn(desktop, {"H", "R", "T", "–"})
                 self.assertTrue(note)
+                self.assertRegex(fixture, r"^`(?:core/)?[a-z0-9_]+\.rs`$")
+                path = fixture.strip("`")
+                root = CORE if path.startswith("core/") else READERS.parent / "tests"
+                self.assertTrue((root / path.removeprefix("core/")).is_file(), path)
                 if family in {"sciex", "waters", "agilent", "bruker", "shimadzu", "andi"}:
                     self.assertEqual((web, desktop), ("N", "R"))
                 if name == "mzml-gz":

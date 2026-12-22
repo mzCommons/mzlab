@@ -4,7 +4,7 @@
 // finds the peaks on a smoothed copy, splits touching ones at the valley and integrates the raw trace above its baseline (ends never raised to zero, never above
 // the trace); high resolution keeps autoAll (peakq_auto.rs). Every choice the engine made goes on each record (`auto`, areas in counts x s) and in the
 // notice; the baseline is always the engine's line, never the dialog's baseline setting. Loaded by picchi.js (intAll); `runFiles` by the menu of the automatic tool.
-import { captureLr, isExcluded, originalOf, protectedPeak, recalculate } from "./integra-originale.js";
+import { captureLr, isExcluded, originalOf, protectedPeak, recalculate, shapeOf } from "./integra-originale.js";
 /** @typedef {Record<string, any>} Bag */
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
@@ -218,7 +218,7 @@ export async function runFiles(p, extra = {}) {
   for (const w of r.windows) {
     const s = trace(w.file, w.tr); if (!s) continue;
     const it = intRec(p, s, w.a, w.b); it.snap = { a: "man", b: "man" }; it.my = { a: w.line[1], b: w.line[3] }; snapBase(s, it);
-    it.grp = w.grp; it.org = w.origin; it.sn = w.sn;
+    it.grp = w.grp; it.org = w.origin; it.sn = w.sn; it.found = shapeOf(it);
     const why = missed(w); if (why) it.gate = { state: w.state, checks: w.shape_checks, why, rt: `${I18N.num(w.a, 2)}–${I18N.num(w.b, 2)}` };
     staged.push(it);
   }

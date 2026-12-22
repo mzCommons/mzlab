@@ -159,3 +159,32 @@ fn a_source_and_a_contact_with_old_names_are_written_valid() {
     let r = mzlab_core::mzml_validate::validate(written.as_slice()).unwrap();
     assert!(r.problems.iter().all(|p| p.code != "name"));
 }
+
+/// OpenMS writes the attributes of a component (accuracy, inlet, reflectron) before its type; with no type the last attribute stays.
+#[test]
+fn a_component_is_its_type_wherever_it_stands() {
+    let cv = |acc: &str, name: &str, value: &str| {
+        format!(r#"<cvParam cvRef="MS" accession="{acc}" name="{name}" value="{value}"/>"#)
+    };
+    let head = |analyzer: &str| {
+        format!(
+            r#"<mzML><instrumentConfigurationList count="1"><instrumentConfiguration id="IC1"><componentList count="3"><source order="1">{}{}</source><analyzer order="2">{analyzer}</analyzer><detector order="3">{}{}</detector></componentList></instrumentConfiguration></instrumentConfigurationList><run id="r">"#,
+            cv("MS:1000485", "nanospray inlet", ""),
+            cv("MS:1000398", "nanoelectrospray", ""),
+            cv("MS:1000028", "detector resolution", "0"),
+            cv("MS:1000624", "inductive detector", ""),
+        )
+    };
+    let accuracy = cv("MS:1000014", "accuracy", "0");
+    let of = |analyzer: &str| -> Vec<String> {
+        let h = header_from(&head(analyzer), "a.mzML", &Limits::sito()).unwrap();
+        h.components.into_iter().map(|c| c.1).collect()
+    };
+    let full = format!(
+        "{accuracy}{}{}",
+        cv("MS:1000105", "reflectron off", ""),
+        cv("MS:1000484", "orbitrap", "")
+    );
+    assert_eq!(of(&full), ["MS:1000398", "MS:1000484", "MS:1000624"]);
+    assert_eq!(of(&accuracy), ["MS:1000398", "MS:1000014", "MS:1000624"]);
+}

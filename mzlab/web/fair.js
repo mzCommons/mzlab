@@ -77,7 +77,7 @@ const FAIR = (() => {
     $("x").onclick = () => { if (window.DLG) DLG.cancel(d); else d.close(); };
     if ($("draw")) $("draw").onclick = async () => { try { $("smiles").value = (await TPDraw.smiles()) || ""; $("smiles").dispatchEvent(new Event("change")); } catch (_) { /* drawing not ready */ } };
     let calc = null;
-    $("smiles").onchange = async () => { calc = await fromSmiles(val("smiles")); $("calc").textContent = calc ? `${calc.formula} · ${calc.mass.toFixed(6)}` : (val("smiles") ? T("fair.err.smilesBad") : ""); if (calc && $("formula") && !val("formula")) $("formula").value = calc.formula; };
+    $("smiles").onchange = async () => { calc = await fromSmiles(val("smiles")); $("calc").textContent = calc ? `${calc.formula}, ${calc.mass.toFixed(6)}` : (val("smiles") ? T("fair.err.smilesBad") : ""); if (calc && $("formula") && !val("formula")) $("formula").value = calc.formula; };
     $("go").onclick = async () => {
       const m = $("msg"); calc = await fromSmiles(val("smiles"));
       if (mb) {

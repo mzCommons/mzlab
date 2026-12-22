@@ -1,6 +1,6 @@
-"""Pictures of the Draw cards of the user documentation (docs/manual/tools/draw-check.md, draw-pieces.md and draw-search.md).
+"""Pictures of the Draw cards of the user documentation (docs/manual/tools/draw-check.md, draw-pieces.md, draw-search.md and draw-reactivity.md).
 
-Run through tools/manual_shots.py (names: draw-check, draw-cip, draw-search, draw-evidence, draw-cut, draw-mech). Every structure is a synthetic one written here or the
+Run through tools/manual_shots.py (names: draw-check, draw-cip, draw-search, draw-evidence, draw-cut, draw-mech, draw-reactivity). Every structure is a synthetic one written here or the
 invented fixture of tests/dati/hilite_disegno.json; no file is loaded. The cards live in the column on the left of the Drawing view: each picture is the whole window
 with the card of the topic open and scrolled into view.
 """
@@ -175,4 +175,13 @@ def shot_mech(pg) -> None:
     _shot(pg, "draw-mech.png", "#mech-grp")
 
 
-SHOTS = {"draw-check": shot_check, "draw-cip": shot_cip, "draw-search": shot_search, "draw-evidence": shot_evidence, "draw-cut": shot_cut, "draw-mech": shot_mech}
+def shot_reactivity(pg) -> None:
+    """The Reactivity tab with the density of phenol: needs `chem` and `molkit` in site/static/wasm-feat."""
+    _open_draw(pg)
+    _draw(pg, "Oc1ccccc1")
+    pg.click("#draw-reactivity")
+    wait_for_js(pg, "!document.querySelector('#fk-out').hidden", 60000)
+    _shot(pg, "draw-reactivity.png", "#fk-grp")
+
+
+SHOTS = {"draw-check": shot_check, "draw-cip": shot_cip, "draw-search": shot_search, "draw-evidence": shot_evidence, "draw-cut": shot_cut, "draw-mech": shot_mech, "draw-reactivity": shot_reactivity}

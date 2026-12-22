@@ -2,7 +2,7 @@
 
 You will open four calibration standards and a few samples, integrate one compound in all of them, build the calibration line, and keep the table. It takes about 15 minutes. The same job from the command line follows, for scripts and AI assistants.
 
-The files are the MRM example set of the site (`MRM-Std-*` and `MRM-Sample-*`): a SCIEX 3200 QTRAP run in unit resolution, ESI positive, one compound followed by two transitions, 364.1 → 194.1 (quantifier) and 364.1 → 152.1 (qualifier). The files are CC0 and ship with the site, so anyone can repeat every step. A public MRM dataset named by its accession is not in this tutorial yet; it will replace these files when its row is on main.
+Start with the CC0 example files on the site (`MRM-Std-*` and `MRM-Sample-*`). They contain two transitions for one compound on a SCIEX 3200 QTRAP. The screenshots and numerical checks below use these files. Then repeat the workflow with [public QTRAP data](#repeat-with-public-qtrap-data).
 
 You need a recent browser and nothing else. Your files, and these, never leave your computer.
 
@@ -15,14 +15,14 @@ You need a recent browser and nothing else. Your files, and these, never leave y
 
    ![MRM traces of the example standards](../manual/img/mrm.png)
 
-5. Check the peak. Both transitions should peak at the same time (about 14.3 min here). A qualifier that peaks elsewhere means the quantifier is not your compound.
-6. In the "Transitions" menu of the panel leave only 364.1 > 194.1 ticked, the quantifier. Drag across the peak, from just before it to just after it (14.2 to 14.55 min). Every visible file is integrated in the same window. If one file needs another window, drag its bars. Ctrl/⌘+Z undoes the whole drag. To add the qualifier, tick it again, right click on the integrated peak and choose "Same window on all channels".
+5. Check that both transitions peak together near 14.3 min. If the qualifier peaks elsewhere, review the assignment before you continue.
+6. In "Transitions", keep only the quantifier selected. Drag across the peak from 14.2 to 14.55 min.
 7. Tick "S/N" above the table and press "choose the noise zone" on a row. Then drag a stretch with no peak: the column "S/N (noise zone)" gets its value. The zone belongs to that file; "Share noise region across trace files" (right click on the peak, under "More panel actions") gives it to all.
 8. Read the "Manual integrations" table below the panels. Each row has the file, the apex RT, the area, the height, the S/N and the concentration of the standards.
 
    ![An integrated peak and the table of areas](../manual/img/integration.png)
 
-9. Check the apex RT of each standard. A shift of a few seconds is normal; a jump of half a minute is a wrong peak.
+9. Compare the apex times of the standards. Inspect any large shift before accepting the integration.
 10. Click the xlsx button above the table. You get an Excel file with the areas.
 11. Click "Calibration line from the standards of the sample table". The Calibration window fits the area of the four standards against their concentration; choose the model and the weight. Report the equation and R². Look at the accuracy of each standard before you trust the line: at the lowest standard a curve can bend. You can also fit the line in Excel, R or Python from the file of step 10.
 12. Read the amount in each sample in the same window. Keep only results inside the range of the standards (0.6 to 18 ppm here) and say so in the report.
@@ -59,6 +59,21 @@ Use the same files and the same window. Each command writes data on stdout and p
 
 5. Fit the line from `areas.csv` with the tool you like. The concentrations are in the file names; the areas are in the `area` column.
 6. Check the exit code of every step (0 is success, 2 a usage error, 4 an unreadable file) and keep `--json` output next to your results. `mzlab-cli commands --json` lists every command and flag.
+
+## Repeat with public QTRAP data
+
+Use [MetaboLights MTBLS11713](https://www.ebi.ac.uk/metabolights/MTBLS11713). The [reader check](../reader-coverage.md) covers a SCIEX 4000 QTRAP MRM file with 71 samples. The measured data agreed with the reference reader. Some time headers differed. Check the time axis in the file.
+
+1. Download the study protocol, sample sheet and one MRM `.wiff` file. Keep its matching `.wiff.scan` beside it. Preserve both names.
+2. Open the pair together. Match the sample IDs to the sample sheet. Separate blanks, controls, standards and unknowns.
+3. Choose one compound listed in the method. Identify its quantifier and qualifier in the channel list. Use the study method for retention time and units.
+4. Select the same channel across injections. Check the peak shape, qualifier and blank. Draw the window on these traces. Do not reuse the example window.
+5. Repeat steps 7–10 above. Record the baseline and window and export the areas. Keep the original sample IDs.
+6. Fit the line only if the study supplies matched standards with known concentrations. Enter those values and units. Check the calibration range. Without standards, report areas only.
+7. Save the integration table and report with the accession, method, exclusions and mzLab version. Cite the study and [mzLab](../manual/about/cite.md).
+
+For a local file named `run.wiff`, use `mzlab-cli file info run.wiff` to list samples. Inspect the first sample with `mzlab-cli file channels run.wiff --sample 1`. Use `mzlab-cli peak table run.wiff --auto --json` to inspect candidate peaks. For a direct comparison, supply a window file with the correct injection and transition IDs and the boundaries you used in the browser. Check the IDs before comparing areas.
+
 
 ## Script for a 3-minute video
 
