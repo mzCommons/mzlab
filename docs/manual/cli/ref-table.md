@@ -204,7 +204,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 
 Output: JSON, schema `attrib/1`.
 
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 ## `table long`
 
