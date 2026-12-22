@@ -308,6 +308,15 @@ fn merge_cells(mz: &[f64], y: &[f64], step: f64) -> (Vec<f64>, Vec<f64>) {
     (om, oy)
 }
 
+/// The points of one scan, or of several in the order of m/z (`div`: how many), as `spec_json` writes the peaks and the line of a profile.
+pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, div: f64) -> String {
+    let (mz, mut y) = merge_cells(mz, y, step);
+    y.iter_mut().for_each(|v| *v /= div);
+    let mut o = Out::default();
+    spec_json(&mut o, &mz, &y, step);
+    o.0
+}
+
 /// `"i0":..,"i1":..,"n":..,"sid":..` of `window_scans`, the part both kinds of spectrum share.
 pub(crate) fn window_tail(o: &mut Out, b: &crate::spectrum::Binned) {
     o.raw(",\"i0\":");
