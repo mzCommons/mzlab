@@ -29,7 +29,7 @@ MANIFEST = {
 def exercise(pg):
     pg.route("**/*", lambda route: route.fulfill(content_type="text/html", body="<main></main>"))
     pg.goto("http://localhost/")
-    pg.evaluate("window.I18N = {add(_, m){this.labels=m}, t(k, p = {}){return (this.labels[k] || k).replace(/\\{(\\w+)\\}/g, (_, n) => p[n])}}")
+    pg.evaluate("window.I18N = {labels:{}, add(_, m){Object.assign(this.labels,m)}, t(k, p = {}){return (this.labels[k] || k).replace(/\\{(\\w+)\\}/g, (_, n) => p[n])}}")
     pg.add_script_tag(content=(WEB / "lang/en/libraries.js").read_text())
     pg.add_script_tag(content=(WEB / "lang/en/library-candidate.js").read_text())
     pg.add_script_tag(type="module", content=(WEB / "libreria-trova.js").read_text() + "\nwindow.bindFind = mount;")
