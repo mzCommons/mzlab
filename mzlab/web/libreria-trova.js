@@ -55,7 +55,7 @@ function show(/** @type {HTMLElement} */ out, /** @type {any} */ r) {
   if (r.duplicates.length) {
     out.append(el("p", { class: "sm", role: "status", text: t("lib.find.dup", { n: r.duplicates.length }) }));
     const ul = el("ul", { class: "sm" });
-    for (const d of r.duplicates) ul.append(el("li", { text: `${d.inchikey} ${d.adduct} · ${d.libraries.join(", ")}` }));
+    for (const d of r.duplicates) ul.append(el("li", { text: `${d.inchikey} ${d.adduct}, ${d.libraries.join(", ")}` }));
     out.append(ul);
   }
   if (!r.hits.length) return;

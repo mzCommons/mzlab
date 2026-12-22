@@ -154,6 +154,7 @@ pub fn read(name: &str, data: &[u8]) -> Result<Method> {
             index: i,
             kind,
             damaged: vec![],
+            fill: None,
         });
         let own = match f.get("FunctionPolarity") {
             Some(&"Positive") => "positive",

@@ -64,7 +64,7 @@ try:
             n = sorted(names(pg)); assert n == ["danno", "due", "guasto", "mix", "uno", "vecchia"], n
         step("a folder with four .D runs (one with a scan that does not decode, one with a damaged index record), an older .D with only data.ms and an mzML lists six files", folder)
         def notice():
-            t = pg.inner_text("#up")
+            t = pg.inner_text("#unopen")
             assert "rotto.D" in t, t
         step("the .D without MSPeak.bin gets a notice", notice)
         def damaged():

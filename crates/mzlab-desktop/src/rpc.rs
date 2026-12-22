@@ -501,7 +501,7 @@ pub struct Eng {
     pub(crate) labs: Vec<(Lab, u64)>,
     pub(crate) labs_sig: Option<String>,
     /// mzML name -> `method/1` of the sample of the `.wiff` it was made from (`rpc_metodo.rs`)
-    pub(crate) wiff_docs: HashMap<String, String>,
+    pub(crate) wiff_docs: HashMap<String, crate::rpc_metodo::WiffDoc>,
     /// the samples of a maker's file read as they are (`nativi.rs`)
     pub(crate) nat: Nativi,
 }

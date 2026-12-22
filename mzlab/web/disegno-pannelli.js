@@ -18,10 +18,11 @@ function look(k) {
   const r = k.editor.render, st = k.editor.struct(), v = { ...r.viewBox }, mid = v.minX + v.width / 2;
   if (!st || st.isBlank()) return { r, v, mid, centred: false, whole: false };
   const b = st.getCoordBoundingBox(), s = r.options.microModeScale, x0 = b.min.x * s, x1 = b.max.x * s;
-  return { r, v, mid, centred: Math.abs((x0 + x1) / 2 - mid) * r.options.zoom < 2, whole: x0 >= v.minX && x1 <= v.minX + v.width };
+  const inY = b.min.y * s >= v.minY && b.max.y * s <= v.minY + v.height;      // the window can lose height in the same step
+  return { r, v, mid, centred: Math.abs((x0 + x1) / 2 - mid) * r.options.zoom < 2, whole: inY && x0 >= v.minX && x1 <= v.minX + v.width };
 }
 /** Hides or shows the cards column with the slide of the Data panel (transizioni.js): the layout and the view are final at once, then the parts of the editor slide there.
- * The drawing keeps the middle of the canvas and the zoom the person chose; it is fitted again if it was centred or if the cards would cut it.
+ * The drawing keeps the middle of the canvas and the zoom the person chose; it is fitted again if it was centred or if the new canvas would cut it.
  * @param {HTMLElement} view @param {boolean} hidden @param {boolean} auto @param {any} k @param {() => void} bars @param {() => void} fit */
 export function sideSlide(view, hidden, auto, k, bars, fit) {
   const was = !view.classList.contains("noside"), aside = view.querySelector("aside"), T = /** @type {any} */ (window).TRANS;

@@ -18,7 +18,7 @@ function ibArea(p, s, it) {
     const e = IB_C.get(it); if (!e || e.k !== k) return;
     const v = t ? JSON.parse(t) : null;
     e.r = v ? { area: v.area, below: v.below, height: v.height, rt: v.rt, clamped: v.clamped || 0, line: v.line } : { area: NaN, below: NaN, height: 0, rt: r.rt, clamped: 0 };
-    draw(p);
+    drawSoon(p);                                                   // one drawing per frame: a batch of windows answers hundreds of times
   });
   return r;
 }
@@ -48,7 +48,7 @@ function ibEnd(s, t) {
   const i = nearIdx(s.x, t); let m = IB_EM.get(s.y); if (!m) IB_EM.set(s.y, m = new Map());
   if (m.has(i)) return m.get(i);
   m.set(i, null);
-  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { m.set(i, v.line[1]); (window.E ? E.panels || [] : []).forEach(q => { if (q._a) draw(q); }); } });
+  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { m.set(i, v.line[1]); (window.E ? E.panels || [] : []).forEach(q => { if (q._a) drawSoon(q); }); } });
   return null;
 }
 // the part under the line: diagonal hatching in the colour of the trace (a pattern, not only a colour)

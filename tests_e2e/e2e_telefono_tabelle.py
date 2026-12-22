@@ -27,7 +27,9 @@ sh("cargo", "run", "--release", "-q", "-p", "mzlab-feat-wasm", "--example", "nat
 TABLE = nat / "series.mzfeat"; assert TABLE.exists(), list(nat.iterdir())
 TRACES = nat / "series.mztraces"; sh("cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "table", "row", str(TABLE), "--id", "all", "--traces", "--index", str(data), "--out", str(TRACES))
 import json
-MS2_ID = next(d["id"] for d in map(json.loads, TRACES.read_text().splitlines()[1:]) if d["ms2"] is not None)   # a feature with an MS2 spectrum in the file
+with_ms2 = [d for d in map(json.loads, TRACES.read_text().splitlines()[1:]) if d["ms2"] is not None]
+MS2_ID = next(d["id"] for d in with_ms2 if d["ms2"].get("own") is not False)   # a feature with an MS2 spectrum of its own ion in the file
+NEAR = next(d for d in with_ms2 if d["ms2"].get("own") is False)               # one whose only MS2 isolated a neighbour: the chart says of which ion it is
 OTHER = nat / "other.mztraces"; OTHER.write_text(TRACES.read_text().replace('"table_sha256":"', '"table_sha256":"00', 1))   # the traces of another table
 site = tmp / "site"
 import os
@@ -124,10 +126,12 @@ try:
             assert lab("xic") == ["XIC, all samples"], lab("xic")
             assert pg.evaluate("document.querySelectorAll('#phview .tpsl-card[data-slot=xic] svg path.tr').length") >= 2
             # the spectrum slots are drawn only where the table holds the evidence (a filled slot): jump to a feature whose MS2 is in the file
-            pg.fill("#phview input[type=number]", str(MS2_ID)); pg.click("#phview .phv-find button")
-            wait_for_js(pg, f"document.querySelector('#phview .phv-head').textContent.split(' ')[1] === '{MS2_ID}'", timeout=30000)
-            pg.click("#phview .phv-tab[data-slot=ms2]"); wait_for_js(pg, "document.querySelector('#phview .tpsl-card[data-slot=ms2] svg')", timeout=30000)
-            assert lab("ms2") == ["MS2"], lab("ms2")
+            for d, title in ((NEAR, f"MS2 of a co-isolated ion, m/z {NEAR['ms2']['prec']:.4f}"), (None, "MS2")):
+                fid = d["id"] if d else MS2_ID
+                pg.fill("#phview input[type=number]", str(fid)); pg.click("#phview .phv-find button")
+                wait_for_js(pg, f"document.querySelector('#phview .phv-head').textContent.split(' ')[1] === '{fid}'", timeout=30000)
+                pg.click("#phview .phv-tab[data-slot=ms2]"); wait_for_js(pg, "document.querySelector('#phview .tpsl-card[data-slot=ms2] svg')", timeout=30000)
+                assert lab("ms2") == [title], (lab("ms2"), title)
             pg.focus("#phview .tpsl-card[data-slot=xic] svg"); pg.evaluate("document.querySelector('#phview .tpsl-card[data-slot=xic] svg').focus()")
             width_ok(pg)
         step("with the .mztraces chosen beside the table the XIC and MS2 slots draw their charts from it", charts)

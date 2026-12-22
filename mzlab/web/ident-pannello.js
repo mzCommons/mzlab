@@ -146,7 +146,7 @@ function tableOf(/** @type {any[]} */ installed, /** @type {any} */ res, /** @ty
   const dp = (/** @type {number} */ d) => deltaText(d, unit);
   const of = res.query ? res.query.mz.length : 0;
   // the head of a group names its libraries' count when they are several: the same compound found in more than one library
-  const sub = (/** @type {any} */ r, /** @type {number[]} */ g) => { const libs = [...new Set(g.map(i => res.results[i].libId ?? res.results[i].lib))]; return [r.formula, r.type, libs.length > 1 ? I18N.t("bn.idn.libsN", { n: libs.length }) : title(r)].filter(Boolean).join(" · "); };
+  const sub = (/** @type {any} */ r, /** @type {number[]} */ g) => { const libs = [...new Set(g.map(i => res.results[i].libId ?? res.results[i].lib))]; return [r.formula, r.type, libs.length > 1 ? I18N.t("bn.idn.libsN", { n: libs.length }) : title(r)].filter(Boolean).join(", "); };
   const subOf = (/** @type {any} */ r) => [title(r), r.inst, r.ce ? `CE ${r.ce}` : ""].filter(Boolean).join(" · ");
   const groups = res.groups.slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
