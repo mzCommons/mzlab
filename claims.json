@@ -1,17 +1,4 @@
 {
-  "DRAW-COPY-FF153": {
-    "branch": "claude/draw-copy-firefox-ctor",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797947099,
-    "expires": 1797961499,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-appunti.js",
-      "tests/test_disegno_appunti.py"
-    ],
-    "seen": 1797947099
-  },
   "DRAW-PALETTE-BUTTONS": {
     "branch": "codex/draw-palette-buttons",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
