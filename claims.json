@@ -31,6 +31,37 @@
     ],
     "seen": 1797931055
   },
+  "FLOW-WATERS-REFUSED": {
+    "branch": "claude/flow-waters-refused",
+    "created": 1797932405,
+    "expires": 1797943205,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_waters_tests.rs",
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/flow/auto.rs",
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/iteminfo/parts.rs",
+      "crates/mzlab-core/src/scanname.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/tests_undeclared.rs",
+      "crates/mzlab-core/src/scantable/tests_walk.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "crates/mzlab-core/src/scantable/waters_fixture.rs",
+      "crates/mzlab-core/tests/scantable_reads.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "docs/agenti/raw-ms2.md",
+      "mzlab/web/canali.js",
+      "mzlab/web/lang/en/channels.js",
+      "mzlab/web/lista-file.js"
+    ],
+    "seen": 1797932405
+  },
   "INT-FEATURE-AREAS": {
     "branch": "claude/feature-areas-6618",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
