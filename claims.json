@@ -94,19 +94,5 @@
       "tools/numpress_pyopenms.py"
     ],
     "seen": 1797950898
-  },
-  "RAW-RECOVERY": {
-    "branch": "claude/raw-recovery-1797938086",
-    "checkout": "5da4c258696e4348a6690078a3918014",
-    "created": 1797950705,
-    "expires": 1797954305,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/rust-nativo.js",
-      "mzlab/web/rust-worker.js",
-      "tests/open_ready_node.mjs"
-    ],
-    "seen": 1797950705
   }
 }
