@@ -56,6 +56,7 @@ pub mod filters_nts;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod finder_base;
 pub mod flow_compare;
+pub mod flow_reports;
 pub mod presence_noise;
 pub mod flow_drift;
 pub mod flow_export_annot;
@@ -119,6 +120,8 @@ pub mod mrm;
 pub mod ms2links;
 pub mod ms2;
 pub mod ms2spec;
+mod mzscatter;
+pub mod mztol;
 #[cfg(feature = "figura")]
 pub mod msnfigure;
 pub mod nature;

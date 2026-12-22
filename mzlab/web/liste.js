@@ -155,7 +155,8 @@ const LISTE = (() => {
   // the template people start from: parsed by the same Rust reader (test_liste_csv)
   const TEMPLATE = "mz,name,formula,polarity,adduct,note\n100.1234,Example A,,+,,only the m/z is known\n,Example B,C6H12O6,,[M+H]+,the m/z is computed from the formula\n,Example C,C6H12O6,-,,negative: [M-H]- is used\n";
 
-  const csvCell = (/** @type {unknown} */ s) => (/[",;\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
+  // a text a spreadsheet would run as a formula gets the leading ' of csv_safe.rs; the Rust reader takes it off again
+  const csvCell = (/** @type {unknown} */ v) => { const s = String(v), t = typeof v === "string" && /^[=+\-@\t\r]/.test(s) ? "'" + s : s; return /[",;\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const csvOut = (/** @type {Bag[]} */ rows) => "mz,name,formula,polarity,note\n" + rows.map((/** @type {Bag} */ r) => [r.mz, r.name, r.formula, r.polarity === 1 ? "positive" : r.polarity === -1 ? "negative" : "both", r.note].map(csvCell).join(",")).join("\n") + "\n";
 
   // Creates the list object for laboratory contaminants
@@ -750,10 +751,10 @@ const LISTE = (() => {
       }
 
       if (qTxt) {
-        items = items.filter(it => {
-          const t = ((it.name || "") + " " + (it.formula || "") + " " + (it.cls || "") + " " + (it.source || "")).toLowerCase();
-          return t.includes(qTxt);
-        });
+        const rows = items.map(it => `${it.name || ""} ${it.formula || ""} ${it.cls || ""} ${it.source || ""}`);
+        const keep = await (await loadScript("m:row-filter.js"), window.ROWFILTER).filterRows(qTxt, rows, { mz: items.map(it => it.mz) });
+        if (mine !== renderSeq) return;
+        if (keep) items = items.filter((_, i) => keep.has(i));
       }
 
       moreObs?.disconnect(); elTbody.innerHTML = ""; elWrap.scrollTop = 0;     // before the empty return: no stale observer or rows

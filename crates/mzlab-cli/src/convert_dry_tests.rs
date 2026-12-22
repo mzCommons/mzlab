@@ -156,3 +156,23 @@ fn a_note_that_every_sample_repeats_is_said_once() {
     let o = summary(&[done(1), done(2), done(3)], Path::new("o"), false);
     assert_eq!(o.stderr.matches("note: f.wiff:").count(), 1, "{}", o.stderr);
 }
+
+#[test]
+fn an_out_that_names_an_mzml_file_is_refused_and_writes_nothing() {
+    let d = tempfile::tempdir().unwrap();
+    let input = d.path().join("run.raw");
+    std::fs::write(&input, b"invented").unwrap();
+    let out = d.path().join("run.mzML");
+    let (i, o) = (input.display().to_string(), out.display().to_string());
+    for extra in [&[][..], &["--dry-run"]] {
+        let r = convert(&[&[i.as_str(), "--out", o.as_str()], extra].concat());
+        assert_eq!(r.code, 2, "{}", r.stderr);
+        assert!(r.stderr.contains("--out is a folder"), "{}", r.stderr);
+        let hint = format!("hint: --out {}", d.path().display());
+        assert!(r.stderr.contains(&hint), "{}", r.stderr);
+        assert!(!out.exists());
+    }
+    // a folder that has such a name is still a folder
+    std::fs::create_dir(&out).unwrap();
+    assert_ne!(convert(&[&i, "--out", &o]).code, 2);
+}

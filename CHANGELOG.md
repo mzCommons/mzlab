@@ -7,8 +7,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- **Areas and S/N change** in «Integrate every peak shown» and `peak auto-lr` (SIM/MRM). A tall peak no longer lifts the baseline under itself: its area is higher, by about 1 % on long quiet traces and up to about 20 % where the old baseline stood far above an empty background. A peak made of few ions is no longer cut into pieces, and a tall peak no longer hides or invents small ones. Traces whose background moves (UV, analog, pressure) keep the old rules. Integrate a whole series again with one version before you compare its areas.
+- S/N of a peak on a trace that is zero between its peaks no longer falls when a taller peak is in the same trace. `sn_zone` with the baseline at zero counts the height from the mean of the noise stretch, so a constant background is no longer read as signal.
+- Apex, width and plates on a sloped baseline: the apex is the highest point above the line, and a line under zero is held at zero.
 - Agilent `.d` of a dual-mode TOF (two spectra per scan record, 256 bytes where `MSScan.xsd` says 192) now opens on the site, in the app and in the CLI: the spectrum that lies in `MSPeak.bin` is read and the other is named in the notes.
 - MRM series with several precursors: each precursor now has its own quantifier and reference time, so the transitions of a second precursor are no longer judged as qualifiers of the first. Series with one precursor give the same bytes.
+- Feature detection with `algorithm=centwave`: a peak wider than the narrowest one of `peak_width_s` was cut to that width, so it lost up to 60 % of its area or was not listed at all. It now keeps its own width. With `broad_peaks` on, a narrow peak on a band no longer spoils the area of the band, and a band is one row. Areas and row counts of tables made with `centwave` change; the default algorithm does not.
+- Feature table of an MRM series: the limits of a wide peak of few counts could stop at a wiggle on its flat top, which left a few percent of its area. They now reach the feet of the peak. Peaks with clear feet keep the same area.
+- Mass accuracy check: the area of an internal standard no longer counts the empty time between two signals, and its width no longer reaches for a signal far away. Areas change a little for every standard and much for one with stray signals.
 
 ### Changed
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.

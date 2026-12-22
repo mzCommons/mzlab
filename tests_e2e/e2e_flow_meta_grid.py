@@ -71,6 +71,8 @@ try:
         try: wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N // 6 + 1}'")
         except TimeoutError: raise AssertionError("filter never reached %d rows: %s" % (N // 6, pg.evaluate("(() => { const g = document.querySelector('.flx-imp [role=grid]'); return JSON.stringify({rows: g.getAttribute('aria-rowcount'), chips: document.querySelectorAll('.mg-chip').length, col: document.querySelector('.flx-imp select[aria-label=\"Filter column\"]').value, text: document.querySelector('.flx-imp input[aria-label=\"Filter text\"]').value, bad: %s}) })()" % json.dumps(bad))))
         check("filter", pg.locator(".mg-chip").count() == 1)
+        pg.evaluate("GRID = document.querySelector('.flx-imp [role=grid]'); FLOW.current.refresh(null); FLOW.current.redraw()")      # a file that ends loading in Data draws Flow again: the same grid stays, with its filter
+        check("a redraw keeps the grid", pg.evaluate("document.querySelector('.flx-imp [role=grid]') === GRID && GRID.getAttribute('aria-rowcount')") == str(N // 6 + 1) and pg.locator(".mg-chip").count() == 1)
         pg.click(".mg-chip button"); wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N + 1}'")
         # a free column
         pg.click(".flx-imp button:has(> span:text-is('Columns…'))"); pg.fill(".flx-imp input[aria-label='Name of the new column']", "Operator"); pg.click(".flx-imp button[aria-label='Add column']")

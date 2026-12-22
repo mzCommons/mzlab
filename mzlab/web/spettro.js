@@ -177,7 +177,7 @@ function specParams(p, btn, fromMenu = false) {
     };
   });
   closeOutside(pop, e => btn.contains(e.target), undefined, true);
-  window.CLOSABLE?.add(pop, () => pop.remove(), btn);
+  window.CLOSABLE?.add(pop, () => pop.remove(), btn); pop.addEventListener("restored", () => { const f = pop.contains(document.activeElement); pop.remove(); if (f) btn.focus({ preventScroll: true }); });
   // Reset builds a fresh popup. Carry the keyboard policy only for the graph menu.
   const focusFromMenu = () => {
     fromMenu = true;
@@ -210,7 +210,7 @@ function toggleTl(p) {
 const WIN_CACHE = /** @type {Map<string, Bag | null>} */ (new Map());
 /** @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} d0 @param {Bag} f @param {number} H */
 function drawWindow(p, g, X, d0, f, H) {
-  p._win = null;
+  p._win = null; p._prec = null;
   if (!(p.level > 1) || d0.scans !== 1 || d0.sid == null || !f) return;
   const key = f.k + "|" + d0.sid;
   let j = d0.scan || WIN_CACHE.get(key);
@@ -219,6 +219,7 @@ function drawWindow(p, g, X, d0, f, H) {
     J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
     return;
   }
+  if (j && j.prec > 0) p._prec = j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
   if (!j || j.lo == null || j.hi == null) return;
   p._win = j;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
@@ -235,9 +236,21 @@ function drawWindow(p, g, X, d0, f, H) {
   }
 }
 
+// The spectrum of one of the files drawn. The window of the panel is the one of the file clicked, for a single high-resolution scan thinner than the time between two scans: the other files of an overlay
+// have no scan in it, so each gives its nearest one, if its run covers that time. An average chosen by the user keeps its interval.
+async function specOfFile(p, q, several, bg) {
+  const { r0, r1, level, averageWindow: w } = p, pr = prk(q.prec, p.filt), t = (r0 + r1) / 2, f = q.f;
+  const flt = (q.prec != null && q.prec !== "" ? `&precursor=${q.prec}` : "") + (p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "");
+  const d = await getSpec(f.k, r0, r1, level, pr, bg);
+  if (!several || d.scans !== 0 || w?.[0] === r0 && w?.[1] === r1 || t < f.rt_min - NEAR || t > f.rt_max + NEAR) return d;
+  const n = await J(`api/nearest_scan?k=${f.k}&rt=${t}&level=${level || 1}${flt}`).catch(() => null);
+  return n?.rt == null ? d : getSpec(f.k, n.rt - NEAR, n.rt + NEAR, level, pr, bg);
+}
+
 // ---------------------------------------------------------------- one line under the spectrum: which scan it is
 function scanLine(p, data, d0) {
   // only what the title does not say: which scan(s), and for MSn the collision energy (the title already names the precursor)
+  if (d0.scans === 0) d0 = (data.find(x => x.d.scans) || data[0]).d;          // overlaid files: the first one can have no scan at this time
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
   parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce })); }

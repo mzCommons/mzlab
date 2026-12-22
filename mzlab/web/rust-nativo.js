@@ -63,19 +63,19 @@ function waitLate(/** @type {SharedArrayBuffer} */ sab) {
   return Atomics.load(i, 0) === 1 ? JSON.parse(new TextDecoder().decode(new Uint8Array(sab, 8, i[1]).slice())) : null;
 }
 
-export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
+export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
   await ext.prepara(j.st.members.map(x => x.name), j.st.members, j.st.mod);
   const sizes = j.files.map(f => f.size), all = sizes.reduce((a, b) => a + b, 0) || 1, high = sizes.map(() => 0);
   const given = prints(j.st.members) || (j.late ? () => waitLate(/** @type {SharedArrayBuffer} */ (j.late)) : undefined), w = given ? { ...W, sha: 0, scans: W.scans + W.sha } : W;          // the fingerprints of the copy, now or once the first pass is done: no phase to read the members again
   const order = ["sha", "open", "scans", "chrom"];
-  let phase = given ? "open" : "sha", last = 0, done = 0, total = 0, from = 0, spilled = 0, back = 0;
+  let phase = given ? "open" : "sha", last = 0, done = 0, total = 0, from = 0, spilled = false;
   const base = () => { let b = w.copy; for (const k of order) { if (k === phase) break; b += w[k]; } return b; };
   // how far the phase has got: the index counts the scans of the sample (step of the engine; the bytes of a .wiff.scan are those of every sample); the chromatograms and the index count
   // the peaks read back from the scratch file when the scans did not fit in the budget, else the scans decoded again, else the bytes of the members read
-  const within = () => phase === "chrom" && spilled ? Math.min(1, back / spilled)
+  const within = () => phase === "chrom" && spill && spilled ? spill.share()
     : phase === "scans" && total || phase === "chrom" && total && done > from ? Math.min(1, (done - from) / total) : Math.min(1, high.reduce((a, b) => a + b, 0) / all);
-  const put = spill ? (/** @type {number} */ o, /** @type {Uint8Array} */ d) => { spilled = Math.max(spilled, o + d.length); spill.put(o, d); } : undefined;
-  const get = spill ? (/** @type {number} */ o, /** @type {number} */ n) => { back += n; tell(false); return spill.get(o, n); } : undefined;
+  const put = spill ? (/** @type {number} */ o, /** @type {Uint8Array} */ d) => { spilled = true; spill.put(o, d); } : undefined;
+  const get = spill ? (/** @type {number} */ o, /** @type {number} */ n) => { tell(false); return spill.get(o, n); } : undefined;
   const tell = (/** @type {boolean} */ force) => {
     const t = performance.now(); if (!force && t - last < TICK) return; last = t;
     progress({ frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: phase === "scans" ? done - from : 0, total: phase === "scans" ? total : 0 });

@@ -217,16 +217,26 @@ function nbClean(/** @type {Bag} */ j) {
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
   if (o.ui && !Array.isArray(o.ui.panels)) o.ui.panels = [];
   if (o.ui && !Array.isArray(o.ui.files)) o.ui.files = [];
+  if (o.ui) FILEIDX.markOld(o.ui);
   return o;
 }
 // two tabs (or a stale tab after the browser was closed and reopened) must not overwrite each other: only the fields THIS tab changed since it read the notebook win over the stored copy
 function nbMerge(/** @type {Bag} */ remote) {
-  const out = { ...nbClean(remote) }, same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  const out = { ...nbClean(remote) }, now = Date.now(), mine = /** @type {string[]} */ ([]), same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => a === b || JSON.stringify(a) === JSON.stringify(b);
   for (const k of new Set([...Object.keys(NB), ...Object.keys(nbBase)])) {
-    if (same(NB[k], nbBase[k]) || nbHeld && (k === "ui" || k === "session")) continue;
-    if (NB[k] === undefined) delete out[k]; else out[k] = NB[k];
+    if (k === "_f" || same(NB[k], nbBase[k]) || nbHeld && (k === "ui" || k === "session")) continue;
+    mine.push(k); if (NB[k] === undefined) delete out[k]; else out[k] = NB[k];
   }
-  out._v = NB_V; out._t = Date.now(); return out;
+  out._f = NBLWW.stamp(out, mine, now); out._v = NB_V; out._t = now; return out;
+}
+/** The fields of this tab that a write of another one, made on an older copy, put back as they were: they count as changed again. @param {Bag} r the stored notebook */
+function nbCovered(r) {
+  let n = 0;
+  for (const [k, t] of Object.entries(nbWrote)) {
+    if (NBLWW.at(r, k) >= t || nbHeld && (k === "ui" || k === "session")) continue;
+    if (JSON.stringify(r[k]) === JSON.stringify(NB[k])) delete nbWrote[k]; else { nbBase[k] = structuredClone(r[k]); nbLast = ""; n++; }
+  }
+  return n > 0;
 }
 function nbSave(now = false) {
   clearTimeout(/** @type {number} */ (nbTimer)); if (window.QQ_RESETTING) return;      // a reset clears the storage: the closing page must not write its old notebook back
@@ -235,18 +245,20 @@ function nbSave(now = false) {
     // not read yet (a save would erase the stored notebook), or nothing changed: no request (fewer aborted saves on reload)
     if (window.QQ_RESETTING || gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
     let remote = nbRemote;
-    if (!now) { await nbFlight; try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) remote = j; } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
+    if (!now) { await nbFlight; try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) nbCovered(remote = j); } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
+    remote = NBP.peek(remote || nbBase) || remote;      // the last change of a tab that closed before its write arrived
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
     nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
     return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
       if (post !== nbPost || window.QQ_RESETTING) return;
-      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
-      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body); nbOther?.postMessage(1);
+      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); NBP.refused(body); return; }
+      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); for (const k in out._f) if (out._f[k] === out._t) nbWrote[k] = out._t; NBP.done(body); nbOther?.postMessage(1);
     });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
 let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open or removed), read by restoreRows (shell.js)
+const nbWrote = /** @type {Record<string, number>} */ ({});      // field -> date of the last write of this tab
 let nbHeld = false;        // another tab saved other work: ui and session are not written until the user chooses (nb-tabs.js)
 const nbOther = typeof BroadcastChannel === "function" ? new BroadcastChannel("mzlab-notebook") : null; if (nbOther) nbOther.onmessage = () => nbSync();
 let nbUnread = false;      // the stored notebook could not be read: nothing is written over it (nb-non-salvato.js says so and tries again)
@@ -272,7 +284,7 @@ async function nbLoad() {
 async function nbSync(again = false) {
   if (!nbEverLoaded || nbUnread && !again) return;
   const post = nbPost; await nbFlight;
-  const r = await nbRead(); if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false;      // null = offline engine: nothing to refresh
+  const r = await nbRead(); if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false; if (nbCovered(r)) nbSave();      // null = offline engine: nothing to refresh
   for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
   if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
   const m = await import("./nb-tabs.js"); if (nbHeld || post !== nbPost || m.work(r) === m.work(nbBase)) return;
@@ -331,7 +343,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save()
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), mrmIds: 1
     };
     nbSave(now);
   };
@@ -457,6 +469,8 @@ function remapFileIndex(o, key, none, oldNames, files) {
   if (i >= 0) { if (pend) delete PEND.get(o)[key]; } else if (name != null) PEND.set(o, { ...(PEND.get(o) || {}), [key]: { k: out, name } });
   o[key] = out;
 }
+// the saved MRM integrations and hidden traces find their transition by its masses, when the file numbers them in another way (mrm-rebind.js)
+const mrmCheck = () => { if (E.panels.some((/** @type {Pannello} */ p) => p.ints?.some((/** @type {Bag} */ i) => /^m\|/.test(i.key || "") && !i.batch) || Object.entries(p.hid || {}).some(([k, v]) => /^m\|/.test(k) && typeof v === "string"))) import("./mrm-rebind.js").then(m => m.run(getMrm, trKey)).catch(e => console.error(e)); };
 async function bootSession0() {
   const j = await J("api/session"); if (!window.INF && j.session) await TIPOF.infusione(j.session);      // an infusion file brings its tools before any cell reads INF
   S.sess = j.session;
@@ -484,7 +498,7 @@ async function bootSession0() {
   paintFiles(); if (window.SIMUI) SIMUI.mark(E.files);
   if (window.HR) HR.notice(E.files);
   if (E.panels.length && oldNames.length) {                // later load: the panels stay
-    FILEIDX.follow(oldNames, E.files, true); AWAY?.back();
+    FILEIDX.follow(oldNames, E.files, true); AWAY?.back(); mrmCheck();
     STATO.file(Math.min(E.cur, E.files.length - 1), "reload");
     if (isFirstLoad && E.files[E.cur] && isBlankFile(E.files[E.cur]) && !isBlankFile(E.files[first])) activeFile(first);
     renderFileList();
@@ -520,7 +534,7 @@ async function bootSession0() {
     finally { readingBatch.delete(files); }
     if (E.files !== files || NB.ui !== u) return;
   }
-  if (!restoreUi(resolved)) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
+  if (!restoreUi(resolved)) STATO.scheda(pickTab(E.tab), "reload"); else { /** @type {any} */ (window).TICPROV?.drop(); mrmCheck(); }      // a saved layout of these files wins over the provisional TIC
   ensureLayout();
   // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
   toolbar(); uiSave();

@@ -65,14 +65,14 @@ pub(super) fn trace(
     let v = cdf
         .find("ordinate_values")
         .filter(|_| name == id)
-        .ok_or_else(|| Error::new("error.badIndex").with("id", name))?;
+        .ok_or_else(|| Error::new("err.channel.unknown").with("id", name))?;
     let n = cdf.count(v, limits)? as u64;
     let mut y = cdf.read(data, limits, v, 0, n)?;
     scale(&mut y, v);
     let retention = cdf
         .find("raw_data_retention")
         .filter(|r| cdf.elements(r) == n);
-    let seconds: Vec<f64> = match retention {
+    let times: Vec<f64> = match retention {
         Some(r) => {
             let mut t = cdf.read(data, limits, r, 0, n)?;
             scale(&mut t, r);
@@ -86,6 +86,11 @@ pub(super) fn trace(
             (0..n).map(|i| d + i as f64 * p).collect()
         }
     };
+    // `retention_unit` names the unit of every retention value of the file; the standard says seconds when it is missing
+    let minutes = cdf
+        .text("retention_unit")
+        .is_some_and(|u| u.to_ascii_lowercase().starts_with("min"));
+    let per_minute = if minutes { 1.0 } else { 60.0 };
     Ok(Chromatogram {
         index: 0,
         id,
@@ -93,7 +98,7 @@ pub(super) fn trace(
         q1: None,
         q3: None,
         unit: units(cdf, data, limits),
-        time: seconds.iter().map(|s| s / 60.0).collect(),
+        time: times.iter().map(|t| t / per_minute).collect(),
         intensity: y,
     })
 }

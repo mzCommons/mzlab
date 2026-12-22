@@ -29,7 +29,7 @@
   /** the index of a file in OPFS, by its name or its stem @param {any[]} list @param {string} name */
   const indexOf = (list, name) => list.find(f => f.name === name + ".mzidx") || list.find(f => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
 
-  /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (the first item of a file, as `file info` lists it) @param {string[]} [names] */
+  /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
     const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
     const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
@@ -39,8 +39,9 @@
       seen.add(name);
       const row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
-      const info = { ...f, sha256: (src && src.sha256) || f.sha256 || row.sha256 || "" };
-      const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: [{ info, hr: !!f.hr }] } }] }] }));
+      const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
+      const mine = items.filter(i => i && !i.gone && String(i.file || "").split("#")[0] === name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
+      const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
       files.push(await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc }));
     }
     for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
@@ -89,7 +90,7 @@
     const named = (/** @type {any} */ j) => { const f = j.params && j.params.file; return x.S.only.includes(f) ? f : null; };
     const waits = (/** @type {string} */ k) => x.waitingInput.has(k) || x.waitingSource.has(k) || x.waitingProfile.has(k);
     for (const j of jobs) {
-      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key });
+      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
       if (j.state !== "blocked") continue;
       const key = waits(x.jk(j)) ? "err.flow.input.missing" : "err.flow.unavailable";
       if (j.item) errors.push({ instance: j.instance, file: j.item, error_key: key }); else undone.push({ instance: j.instance, error_key: key });

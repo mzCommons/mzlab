@@ -23,11 +23,14 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         lc: "inst".into(),
         windows_ok: false,
         samples: 1,
+        sample: String::new(),
     }
 }
 
 #[path = "flow_batch_mrm_tests.rs"]
 mod mrm;
+#[path = "flow_batch_tp_tests.rs"]
+mod tp;
 
 fn dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mzlab_cli_batch_{tag}_{}", std::process::id()));

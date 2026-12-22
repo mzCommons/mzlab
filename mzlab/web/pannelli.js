@@ -71,7 +71,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        a.el.addEventListener("pointermove", e => { if (e.movementX || e.movementY) lit(true); }); a.el.addEventListener("mouseleave", () => lit(false));      // a real move, not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
+        let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
         a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
       }
       a._mate = b;
@@ -147,7 +147,7 @@ function closePanel(/** @type {Pannello} */ p) {
   if (window.DDA) DDA.onClose(p);
   fsInert(null, p); hideHover(p);
   if (p._ro) p._ro();
-  if (p._ac) p._ac.abort();  // every listener it put on document/window goes too
+  if (p._ac) p._ac.abort(0);  // every listener it put on document/window goes too
   p._a = null;
   // the bitmaps go back now: whatever still holds the detached canvas (a late draw, the undo list) holds 1x1, not the picture (the undo draws a new panel)
   if (p.el) { p.el.querySelectorAll("canvas").forEach((/** @type {HTMLCanvasElement} */ c) => { c.width = c.height = 1; }); p.el.remove(); }
@@ -162,41 +162,56 @@ function focusAfterClose(/** @type {boolean} */ had) {
   if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
 }
 
+const PANEL_REL = /** @type {const} */ (["link", "src", "dda", "dock", "duo"]);
+/** Where every panel stands (height, row, share of the row) and what it is tied to, by id: a step that closes or opens panels moves the others and cuts their ties, and rows are renumbered, so a panel that comes back needs all of them. */
+const placesNow = () => E.panels.map((/** @type {any} */ p) => [p.id, p.y, p.riga, p.quota, PANEL_REL.map(k => p[k] ?? null)]);
+/** A tie made meanwhile stays. @param {any[][]} l */
+function placesBack(l) {
+  const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
+  l.forEach(([id, y, riga, quota, rel]) => {
+    const q = /** @type {any} */ (live(id)); if (!q) return;
+    Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { if (!live(q[k])) q[k] = live(rel[i])?.id ?? null; });
+  });
+}
+/** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
+function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => { q[k] = null; }); HISTORY?.follow({ id }, q); return q; }
+
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
-  const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
-  const primary = p.dda != null && !p.extra && E.panels.some((/** @type {Pannello} */ x) => x.id === p.dda && x.duo === p.id);
+  const snapshot = JSON.stringify(panelRec(p)), places = placesNow(), tab = p.tab;
+  const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
-  let cur = p;
-  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
+  let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
+  const chiudi = () => {
+    const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll(); after(); focusAfterClose(had);
+  };
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
     visBack(vis0);
-    const sp = JSON.parse(snapshot); sp.y = (sp.y || 0) - 0.5;  // ahead of the panels that moved up into its place (relayout sorts by y)
-    const q = reopenPanel(sp);
-    for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = rel[k] != null && E.panels.some((/** @type {Pannello} */ x) => x.id === rel[k]) ? rel[k] : null;
+    const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places);
     // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
     if (q.dda != null && !q.extra) {
       const survey = E.panels.find((/** @type {Pannello} */ x) => x.id === q.dda);
-      if (primary && survey && survey.duo == null) survey.duo = q.id;
+      if (primary && survey && (survey.duo == null || survey.duo === q.id)) survey.duo = q.id;
       else q.extra = true;
     }
-    HISTORY.follow(cur, q); cur = q; after(); ctl(q); redrawAll();
+    after(); ctl(q); redrawAll();
   } });
 }
 
 /** The files ticked in the side list, to give them back with the undo of the close that emptied the work area. */
-const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.k);
+const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/** @type {MzFile} */ f) => f.file);      // names: the numbers move when a file leaves for good
 /** Closing the last panel leaves no file ticked: the work area goes back to the landing. */
 function untickAll() { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = false; }); renderFileList(); renderNav(); syncWork(); }
-function visBack(/** @type {number[]} */ ks) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = ks.includes(f.k); }); }
+function visBack(/** @type {string[]} */ names) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = names.includes(f.file) && !f.gone; }); }
 
 /** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
 function closeAllPanels() {
-  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any, any]} */ ([p.id, panelRec(p), { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo }])), vis0 = visNow();
+  const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any]} */ ([p.id, panelRec(p)])), places = placesNow(), vis0 = visNow();
   const go = () => {
     const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
     untickAll(); relayout(); fitHost(); uiSave();
@@ -208,11 +223,8 @@ function closeAllPanels() {
   if (!HISTORY || !recs.length) return;
   HISTORY.removed({ what: I18N.t("history.panels"), data: JSON.stringify(recs.map((/** @type {any[]} */ r) => r[1])), redo: go, undo: () => {
     visBack(vis0); workClosedAll(false);
-    const made = /** @type {Map<number, Pannello>} */ (new Map());
-    recs.forEach((/** @type {[number, any, any]} */ [id, rec]) => made.set(id, reopenPanel(rec)));
-    const now = (/** @type {number | null} */ id) => id == null ? null : made.get(id)?.id ?? null;
-    recs.forEach((/** @type {[number, any, any]} */ [id, , rel]) => { const q = /** @type {any} */ (made.get(id)); for (const k of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) q[k] = now(rel[k]); });
-    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach(q => ctl(q)); redrawAll();
+    const made = recs.map((/** @type {[number, any]} */ [id, rec]) => reopenAs(id, rec)); placesBack(places);
+    relayout(); fitHost(); renderFileList(); renderNav(); syncWork(); uiSave(); made.forEach((/** @type {Pannello} */ q) => ctl(q)); redrawAll();
   } });
 }
 
@@ -233,10 +245,11 @@ function cleanupOrphanPanels() {
             if (nf) { p.k = nf.k; if (p.el) draw(p); }
             else toClose.push(p);
           }
-        } else {
-          if (!f || !f.vis || f.gone) {
-            toClose.push(p);
-          }
+        } else if (!f || !f.vis || f.gone) {
+          // the MS2 panel of a DDA file stays with its Full Scan: ticking another file hides this file's MS2 entry, not its Full Scan
+          const s1 = p.dda == null ? null : E.panels.find((/** @type {Pannello} */ q) => q.id === p.dda && !toClose.includes(q)), m2 = s1 && E.files[s1.k] && window.DDA ? DDA.ms2Item(E.files[s1.k]) : null;
+          if (!m2 || m2.gone) toClose.push(p);
+          else if (p.k !== m2.k) { p.k = m2.k; p.sid = p.ion = p.avg = null; p.title = "MS2"; if (p.el) draw(p); }
         }
       } else if (p.type === "map") {
         const f = E.files[p.k];
@@ -301,7 +314,7 @@ function addPanel(type, o, after) {
   Object.assign(p, g);
   const el = document.createElement("div");
   el.className = "card pnl " + type;
-  el.innerHTML = `<div class="hd"><span class="pnum pn" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
+  el.innerHTML = `<div class="hd"><span class="pnum pn" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" tabindex="-1" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
   if (type === "spec" && o.cv instanceof HTMLCanvasElement) el.querySelector("canvas")?.replaceWith(o.cv);
   p._ac = new AbortController();
   p.el = el; p.vl = el.querySelector(".vl"); p.cl = el.querySelector(".cl"); p.ch = el.querySelector(".clh"); p.tip = el.querySelector(".tip"); p.cv = el.querySelector("canvas"); p.rd = el.querySelector(".rd"); p.leg = el.querySelector(".leg"); p.leg2 = el.querySelector(".leg2"); p.corrbar = el.querySelector(".corrbar");
@@ -684,7 +697,7 @@ function ctl(/** @type {Pannello} */ p) {
   const firstPress = { done: false }, anKinds = [...new Map(TF.flatMap((/** @type {MzFile} */ x) => x.analog || []).map((/** @type {Bag} */ a) => [a.kind === "pressure" && !firstPress.done && (firstPress.done = true) ? "press" : "an:" + a.id, a])).entries()];  // [value, trace] of the analog traces of the files of the tab
   if (p.type === "chrom" && ((!hasScan && p.kind === "bpc") || (!hasPda && p.kind === "pda") || (isAnalog(p.kind) && p.kind !== "reg" && !anKinds.some(([v]) => v === p.kind)) || (p.kind === "reg" && !(window.REGISTRO && REGISTRO.has(TF) !== false)))) p.kind = "tic";  // options that make no sense for these files are switched off
   const precs = [...new Set(ms2s.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b);
-  const precSel = precs.length && p.kind !== "pda" ? `<select data-o="prec" style="flex:none;min-width:7em" title="${I18N.t("ctl.prec.title")}"><option value="">${I18N.t("ctl.prec.all")}</option>${precs.map(v => `<option value="${v}" ${String(p.prec) === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select>` : "";
+  const precSel = precs.length && p.kind !== "pda" ? `<select data-o="prec" style="flex:none;min-width:7em" title="${I18N.t("ctl.prec.title")}" aria-label="${I18N.t("ctl.prec.title")}"><option value="">${I18N.t("ctl.prec.all")}</option>${precs.map(v => `<option value="${v}" ${String(p.prec) === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select>` : "";
     const blanks = TF.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" || p.type === "mrm"), bkOn = p.bk !== "" && p.bk != null && E.files[+p.bk];
   const bkList = blanks.concat(bkOn && !blanks.includes(E.files[+p.bk]) ? [E.files[+p.bk]] : []);  // an old notebook may point to a file that is not marked as blank: keep it
   const fo0 = p.fondo || { mode: "none", w: 1 }, fm = fo0.mode, fval = FONDOP.is(fo0) ? "flat" : FONDOPOLY.has(fm) ? fm : fm === "tract" || p._pickIbk ? "tract" : fm === "auto" ? "snip" : "";
@@ -698,13 +711,13 @@ function ctl(/** @type {Pannello} */ p) {
   const parBox = (/** @type {string} */ inner) => `<span class="cpar"><button class="bt rngb${rngOn ? " on" : ""}" type="button" data-a="cpar" aria-expanded="${!!p._parOpen}" title="${I18N.t("ctl.range.title")}" aria-description="${I18N.t("ctl.range.note")}" aria-label="${I18N.t("ctl.range")}${rngOn ? " (" + I18N.t("ctl.range.set") + ")" : ""}">${IC_RANGE}<span>${I18N.t("ctl.range")}</span></button><span class="sp-pop cpop" ${p._parOpen ? "" : "hidden"}>${inner}${window.ZRESET?.btn(p) ?? ""}</span>${rngOn ? `<button class="bt rngx" type="button" data-a="rngx" title="${I18N.t("ctl.range.clear")}" aria-label="${I18N.t("ctl.range.clear")}">&times;</button>` : ""}</span>`;
   const uvCx = { hasScan: false, hasPda, an: anKinds, reg: false }, uvAny = hasPda || anKinds.length > 0;
   const kindSel = ms2c && uvAny ? CANALI.html(p, { ...uvCx, ms2: true }) : ms2c ? `<select disabled title="${NOMS2}"><option>${I18N.t("ctl.ms2scans")}</option></select>` : null;
-  const trSel = ms2c && (p._trs || []).length ? `<select data-o="tr" title="${I18N.t("ctl.ms2tr.title")}"><option value="" ${!p.tr ? "selected" : ""}>${I18N.t("ctl.ms2tr.none")}</option><option value="__all" ${p.tr === "__all" ? "selected" : ""}>${I18N.t("ctl.ms2tr.all")}</option>${ms2trOptions(p)}</select>${SIMUI.ms2Key(p, MS2TR_MAX)}` : "";
+  const trSel = ms2c && (p._trs || []).length ? `<select data-o="tr" title="${I18N.t("ctl.ms2tr.title")}" aria-label="${I18N.t("ctl.ms2tr.title")}"><option value="" ${!p.tr ? "selected" : ""}>${I18N.t("ctl.ms2tr.none")}</option><option value="__all" ${p.tr === "__all" ? "selected" : ""}>${I18N.t("ctl.ms2tr.all")}</option>${ms2trOptions(p)}</select>${SIMUI.ms2Key(p, MS2TR_MAX)}` : "";
   const canBtn = p.type === "chrom" ? "" : window.CANALI?.html(p, mrmP && uvAny ? uvCx : undefined) ?? "";
   if (p.type === "chrom") c.innerHTML = `${kindSel || `${CANALI.html(p, { hasScan, hasPda, an: anKinds, reg: !!(window.REGISTRO && REGISTRO.has(TF)), events: window.REGISTRO ? REGISTRO.eventCount(TF) : 0, regTemps: window.REGISTRO && REGISTRO.has(TF) ? REGISTRO.temps(TF) : [] })}${p.kind === "reg" && window.REGISTRO ? REGISTRO.picker(p, TF) : ""}`}${trSel}${view}${corr}<span class="ibkslot"></span>${parBox(`${p.kind === "pda" ? wl : isAnalog(p.kind) ? "" : precSel + (hasScan ? mzbar : "")}${rtbar}${p.type === "chrom" && p.tab === "full" && E.files.some((/** @type {MzFile} */ x) => x.ms2_events) ? chk("ms2tri", I18N.t("ctl.ms2tri"), false, "", I18N.t("ctl.ms2tri.title")) : ""}`)}`;
   if (p.type === "xic") {
     p._xt = Math.min(p._xt || 0, Math.max(0, p.traces.length - 1));
     const xt = p.traces[p._xt], xw1 = xt ? (xt.w ?? p.tol) : 0;
-    const xsel = p.traces.length > 1 ? `<select data-o="xt" title="${I18N.t("ctl.xt.title")}">${p.traces.map((/** @type {Traccia} */ t, /** @type {number} */ i) => `<option value="${i}" ${i === p._xt ? "selected" : ""}>XIC ${i + 1}</option>`).join("")}</select>` : "";
+    const xsel = p.traces.length > 1 ? `<select data-o="xt" title="${I18N.t("ctl.xt.title")}" aria-label="${I18N.t("ctl.xt.title")}">${p.traces.map((/** @type {Traccia} */ t, /** @type {number} */ i) => `<option value="${i}" ${i === p._xt ? "selected" : ""}>XIC ${i + 1}</option>`).join("")}</select>` : "";
     const hrX = !!(window.HR && HR.xicFiles(p.tab).some((/** @type {MzFile} */ x) => HR.isHr(x, x.lv)));  // high resolution: only the label, m/z and interval are in «Display options» of this chromatogram
     const xr = xt && hrX ? `<b class="xlab" title="${EH(I18N.t("ctl.xlab.title"))}">XIC \u2022 m/z ${(+xt.mz).toFixed(HR.dec(HR.xicFiles(p.tab), 1))}</b>` : "", xe = (/** @type {string} */ o, /** @type {string} */ v, /** @type {string} */ a) => `<input data-o="${o}" class="mzf" inputmode="decimal" autocomplete="off" aria-label="${a}" value="${v}">`;
     const xin = xt && !hrX ? `<label class="muted" title="${I18N.t("ctl.xr.title")}"><i>m/z</i> ${I18N.t("ctl.range.from")} ${xe("xlo", fmz(xt.mz - xw1), I18N.t("ctl.xr.xlo"))} ${I18N.t("ctl.range.to")} ${xe("xhi", fmz(xt.mz + xw1), I18N.t("ctl.xr.xhi"))}</label>` : "";  // low resolution: the extracted window lives in «Range»
@@ -739,7 +752,7 @@ function ctl(/** @type {Pannello} */ p) {
     const act = E.files[fol ? E.cur : p.k] || {}, precN = prodTab ? (act.ms2_exps || []).filter((/** @type {Bag} */ e) => e.prec != null).sort((/** @type {Bag} */ a, /** @type {Bag} */ b) => a.prec - b.prec) : [];
     const idle = fol || ONEF;  // one file ticked: the spectrum follows it, so neither the file menu nor «Overlay files» can act and neither is shown
     c.innerHTML = (idle ? "" : `<select data-o="k" aria-label="${I18N.t("ctl.map.file")}">${(prodTab && fl.length ? fl : vf.length ? vf : f).map((/** @type {MzFile} */ x) => `<option value="${x.k}" ${x.k === p.k ? "selected" : ""}>${EH(x.label)}</option>`).join("")}</select>`) + (prodTab || idle ? "" : SPECBAR.overlay(p, p.level > 1, I18N.t("ctl.spec.overlayMs2"))) +
-            (hasMs2 ? `<select data-o="level"${off(T0 === "ms2", I18N.t("ctl.spec.levelMs2"))}><option value="1" ${p.level === 1 ? "selected" : ""}>MS1</option><option value="${msn}" ${p.level > 1 ? "selected" : ""}>MS${msn}</option></select>` : "") +
+            (hasMs2 ? `<select data-o="level" aria-label="${I18N.t("ctl.spec.levelLab")}"${off(T0 === "ms2", I18N.t("ctl.spec.levelMs2"))}><option value="1" ${p.level === 1 ? "selected" : ""}>MS1</option><option value="${msn}" ${p.level > 1 ? "selected" : ""}>MS${msn}</option></select>` : "") +
       corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" && !(idle && x.k === act.k)), min: 0, cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null && !(idle && +p.bg === act.k) ? "f" + p.bg : sref0 && !(idle && sref0.k === act.k) ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec"), idle: "ssub" }) + corrInfo(p) +
       (p.bg === "w" ? FONDOSP.box(p) : "") +
       (p.level > 1 ? `<select data-o="prec" aria-label="${I18N.t("ctl.prec.title")}" style="min-width:7em"><option value="">${I18N.t("ctl.prec.all")}</option>${(prodTab ? precN : [...new Set(f.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b).map(v => ({ prec: v }))).map((/** @type {Bag} */ e) => `<option value="${e.prec}" ${String(p.prec) === String(e.prec) ? "selected" : ""}>${e.prec}</option>`).join("")}</select>` : "");
@@ -881,7 +894,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     el.innerHTML = `<label></label><div class="xin"><input class="mzf" autocomplete="off" inputmode="decimal" style="width:auto"><select title="${I18N.t("xic.adduct.title")}" aria-label="${I18N.t("xic.adduct.title")}">${XIC_ADDUCTS.map(a => `<option ${a === (init.adduct || dAd) ? "selected" : ""}>${a}</option>`).join("")}<option value="none" ${init.adduct === "none" ? "selected" : ""}>${I18N.t("xic.noAdduct")}</option></select><button class="xr-x" type="button" title="${I18N.t("xic.remove.title")}">&times;</button></div><div class="xr-sum"></div>`;
     const r = /** @type {Bag} */ ({ el, lab: el.querySelector("label"), inp: el.querySelector("input"), ad: el.querySelector("select"), x: el.querySelector(".xr-x"), sum: el.querySelector(".xr-sum"), win: null, label: "", obs: !!init.obs, edits: 0, pending: Promise.resolve(), tq: 0 });
     r.inp.value = init.text || ""; r.inp.onfocus = () => loadScript("xic-nomi.js").then(() => XICNOMI.wire(r.inp), Object);
-    r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => evalRow(r), 500); } };
+    r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); r.tq = 0; const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => { r.tq = 0; evalRow(r); }, 500); } };
     r.ad.onchange = () => { renumber(); evalRow(r); };
     r.inp.onkeydown = (/** @type {KeyboardEvent} */ e) => {  // Enter extracts at once (empty field: only the message); Shift+Enter moves to the next field
       if (e.key !== "Enter") return; e.preventDefault();
@@ -902,6 +915,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join(""); if (pre.file != null) fsel.value = String(pre.file);      // pre.file: the chosen file (Search: where is this m/z)
   Q("#xic-no").onclick = () => d.close();
   Q("#xic-go").onclick = async () => {
+    rows.forEach(r => { if (r.tq) { clearTimeout(r.tq); r.tq = 0; evalRow(r); } });      // a formula just typed is read now: Enter or a quick click does not answer «not valid» while it waits for the pause in the typing
     await Promise.all(rows.map(r => r.pending));
     const used = rows.filter(r => r.inp.value.trim());
     if (!used.length) { err.textContent = I18N.t("xic.err.empty"); return; }

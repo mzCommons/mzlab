@@ -217,6 +217,7 @@ pub fn load(bytes: &[u8]) -> Result<HypoRun> {
             rules_version,
             polarity,
             suspects_cut: 0,
+            impossible: 0,
             filter: None,
             generations: None,
         },

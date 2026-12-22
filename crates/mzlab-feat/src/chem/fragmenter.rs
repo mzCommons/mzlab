@@ -168,7 +168,17 @@ fn side_of(
     label: &str,
     best: &mut Vec<ExplainedPeak>,
 ) -> FragmentSide {
-    let f = side_formula(m, keep);
+    match_formula(side_formula(m, keep), keep, ctx, label, best)
+}
+
+/// The ion forms and losses of the piece `keep` of formula `f` against the peaks of `ctx`.
+fn match_formula(
+    f: Formula,
+    keep: &[bool],
+    ctx: &Ctx,
+    label: &str,
+    best: &mut Vec<ExplainedPeak>,
+) -> FragmentSide {
     let f_str = elements::fmt(&f);
     let mass = elements::mass(&f);
     let atoms: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
@@ -211,6 +221,17 @@ fn side_of(
         atoms,
         matches,
     }
+}
+
+/// The uncut molecule against the peaks: its ion and the losses the pieces are given too (no hydrogen is added, since no bond is cut).
+pub fn whole_molecule(m: &Mol, pol: &str, exp_peaks: &[f64], ppm_tol: f64) -> FragmentSide {
+    let keep = vec![true; m.atoms.len()];
+    let ctx = Ctx {
+        peaks: exp_peaks,
+        ppm_tol,
+        ion_delta: if pol == "POS" { ION_H } else { -ION_H },
+    };
+    match_formula(m.formula_of(&keep), &keep, &ctx, "", &mut Vec::new())
 }
 
 /// Cleaves the acyclic single bonds of `smiles` (the first `max_bonds`), computes the fragments and matches them against `exp_peaks` within `ppm_tol`.

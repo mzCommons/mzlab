@@ -71,14 +71,14 @@ fn rows_lines(rows: &[[&str; 4]]) -> Vec<String> {
 /// The lines on stderr.
 pub(crate) fn print(notes: &[PairNote]) {
     for l in lines(notes) {
-        eprintln!("{l}");
+        crate::said::say(&l);
     }
 }
 
 /// The lines of the `pairing` of a result document on stderr.
 pub(crate) fn print_json(result: &str) {
     for l in json_lines(result) {
-        eprintln!("{l}");
+        crate::said::say(&l);
     }
 }
 

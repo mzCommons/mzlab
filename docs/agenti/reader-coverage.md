@@ -20,7 +20,7 @@
 ## State on 2026-12-22 (225 public inputs, whole sweep on `main` after 1.2.0)
 - 198 read with no error, 3 in part, 15 refused, 9 inputs not whole, 0 fails, 0 crashes. No input that was read before fails now. The 20 datasets of `external_reference.py`: all as the manifest expects.
 - The whole sweep runs in a cloud container that has the data repository and its LFS files: sweep with `--second` about 20 min, `references` about 10 min.
-- Two Shimadzu MRM files moved from `reads` to `partial`: the reader now states the few records it does not decode. Open: decode them.
+- Two Shimadzu MRM files that the sweep of that day read in part (#6590): the `.qgd` is read whole since #6543 (4-byte intensities), the `.lcd` from PR #6632 on (product-ion scans among its MRM events). That `.lcd` is the only file with such scans, and no msconvert mzML has confirmed them yet.
 - Agilent Q-TOF: the second reader now agrees on the three runs that had another number of spectra.
 - SCIEX TOF: the second reader calls every spectrum MS2 and skips some, so its three `unsettled` runs (5600 IDA, 6600 and ZenoTOF SWATH) need an msconvert reference.
 
@@ -31,9 +31,9 @@
 - msconvert, Thermo (24 files): level, time, points, m/z and intensity equal in all 23,798 spectra (vendor centroids against vendor centroids); 1,597 SRM and SIM traces once the ones msconvert lists twice are dropped: 5 not paired, 4 where it sums two products (finding 3) and one SIM run it writes as a chromatogram.
 - Found by the sweeps and fixed: Bruker TSF block length (`bruker.md`); Shimadzu scans stored out of m/z order (`shimadzu/reader.rs` `ascending`); `tools/external_reference.py` read old report keys and an `INPUT@ID` form the CLI no longer takes; SCIEX MRM and SIM cycles counted as damaged on files of newer acquisition software (`wiff/losses.rs` `cycles`: the index field read as a point count holds the highest value of the cycle there; the values were always read whole).
 - Found by GNPS-RAW-CHECK and fixed (11 Dec 2026): a public Orbitrap Astral DDA run stores, in 16 of 82,673 scans, two centroids a few mDa apart in falling order; the Thermo reader now gives every centroid list in ascending m/z (`vendor/opentfraw` `scan_data.rs` `ascending_order`), as the Shimadzu one does.
-- Stated choices, not defects: sparse SCIEX scans are written `centroid` where msconvert says `profile`; Thermo FT scans carry the vendor centroids (RE-4); SRM and SIM scans are written as spectra too, msconvert writes chromatograms only; a neutral-loss scan carries the loss in a `userParam`, msconvert writes it as a selected ion; msconvert prints Q1 and Q3 with 7 digits and leaves the start time out of a scan at time zero; two of its Thermo SRM files list one transition twice.
+- Stated choices, not defects: SCIEX scans of isolated counts (no neighbours on the step) are written `centroid` where msconvert says `profile`; Thermo FT scans carry the vendor centroids (RE-4); SRM and SIM scans are written as spectra too, msconvert writes chromatograms only; a neutral-loss scan carries the loss in a `userParam`, msconvert writes it as a selected ion; msconvert prints Q1 and Q3 with 7 digits and leaves the start time out of a scan at time zero; two of its Thermo SRM files list one transition twice.
 - Open, each a task of its own:
-  1. Closed: SCIEX m/z on runs whose stored start mass is one float step under a round value (EMS, EPI, one public IDA run: 1,170 spectra) was 0.001 above msconvert. The start mass is now cut to 0.001 like the vendor library does, so the m/z equals msconvert's; `.mzML` files written before the change differ in those m/z (owner's decision, unit test `start_mass_is_cut_to_a_thousandth`).
+  1. Closed: SCIEX m/z on runs whose stored start mass is one float step under a round value (EMS, EPI, one public IDA run: 1,170 spectra) was 0.001 above msconvert. The start mass is cut to 0.001 like the vendor library does, so the m/z equals msconvert's; `.mzML` files written before the change differ in those m/z (owner's decision, unit test `start_mass_is_cut_to_a_thousandth`). The first cut still kept a value one f64 step under a thousandth on that thousandth, which is this very case: it works since 22 Dec 2026.
   2. SCIEX headers (8 Dec 2026):
      - Fixed: the collision energy of a negative-mode product-ion experiment is written without the minus sign (`wiff::reader_extra::energy_magnitude`); the mzML of those runs changes by that sign.
      - Open, no public file to verify a change on, so unchanged: dependent EPI scans of an IDA run carry no precursor; isolation half-width 0.5 against 0.35 (the reader writes its documented default).
@@ -54,12 +54,22 @@
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
 - That Waters MS/MS function still has no collision energy and says CID where msconvert says beam-type CID.
-- Open: Waters and Shimadzu SRM traces do not say positive polarity (Thermo ones do).
+- Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
 - Open: Agilent All Ions runs, AG-01 again (MTBLS599).
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
-- Seen, not proved: Shimadzu triple quadrupole (MTBLS2376), the msconvert traces look smoothed next to the stored counts.
+- Shimadzu triple quadrupole: msconvert smooths the traces (nearly the same sum, same times); mzLab gives the stored counts.
 - msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.
 - timsTOF references must be made with `--combineIonMobilitySpectra`, else msconvert writes one spectrum per mobility scan and the counts cannot be compared.
+
+## Library against msconvert, every term (22 Dec 2026)
+Every Thermo and SCIEX run of the reference library and of `dati/formati` that has an msconvert mzML, all cvParams, userParams and arrays of each spectrum and trace. Count, level, polarity, time, m/z and intensity are equal once these are fixed:
+- An ISQ (GC-MS single quadrupole, flat scans, no scan events) was read as SRM, level 2. A single quadrupole, a run whose method names one full scan, and a scan whose event says full, zoom or SIM are never SRM (`opentfraw` `RawFileReader::srm_run`, `scan_level`). The ISQ filter has segment and event first and two decimals, as msconvert shows it.
+- An ISQ scan with two neighbours in falling m/z order was lost as damaged: `read_scan_footer_v66` puts the peaks in ascending order.
+- The model comes from the InstID strings (the instrument's own name) before the words of the file head (`DeviceFamily::choose`): an LTQ FT was "LTQ". Added: Orbitrap IQ-X and ID-X, Astral Zoom, ISQ, ISQ LT, ISQ 7000, TSQ Quantis, TSQ 8000, TSQ Quantum Access MAX.
+- `peak intensity` (MS:1000042) of a precursor with no signal in its parent scan was "-0": now left out. The source fragmentation voltage (`sid=`) is written as MS:1001879.
+- SCIEX: the scan window (MS:1000501 and MS:1000500) of every scan experiment comes from the method.
+
+Differences that stay: of equal base peaks mzLab names the last, msconvert the first; an ISQ keeps the last stored point when it lies above the scan range, msconvert drops it; in an MSn chain msconvert gives the charge to the first step and mzLab to the last (RE-5); msconvert's `ms level` array in the TIC and its trailer userParams are its own.
 
 ## Tolerance (files read only in part)
 - `python3 tools/tolerance_sweep.py run` (tests in `tests/test_tolerance_sweep.py`) copies library items, changes one thing per case (a version number, a schema type, junk bytes at a fraction of a file, an unknown mzML term), converts each copy and compares it item by item with the clean file; `table --write` regenerates `docs/reader-tolerance.md`. `silent` (data changed, exit 0, no warning) is the outcome to fix.

@@ -8,19 +8,22 @@ use mzlab_feat::recipe::Recipe;
 use mzlab_feat::samples::{self, propose};
 use mzlab_feat::store::{write_table, Origin, Slice};
 use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED};
-use mzlab_ops::run::table::core::view_json_origin;
+use mzlab_ops::run::table::core::{table_file, view_json_origin};
 
 const NAMES: [&str; 4] = ["blank.mzML", "s_t0.mzML", "s_t10.mzML", "s_t20.mzML"];
 
 pub(crate) fn table() -> Vec<u8> {
-    let rows: [(f64, f64, [f64; 4]); 4] = [
+    table_of(&[
         (200.0, 5.0, [1e6, 1e6, 2e6, 4e6]),
         (250.1, 6.0, [0.0, 0.0, 5e5, 9e5]),
         (300.2, 7.0, [8e5, 9e5, 8e5, 9e5]),
         (350.3, 8.0, [0.0, 0.0, 0.0, 1e3]),
-    ];
+    ])
+}
+
+fn table_of(rows: &[(f64, f64, [f64; 4])]) -> Vec<u8> {
     let mut t = Aligned::with_capacity(4, rows.len());
-    for (mz, rt, areas) in rows {
+    for &(mz, rt, areas) in rows {
         t.mz.push(mz);
         t.rt.push(rt);
         for a in areas {
@@ -98,6 +101,35 @@ fn the_plan_gives_the_view_of_the_page() {
         )
         .unwrap()
     );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_order_by_evidence_puts_the_rows_of_one_file_last_and_keeps_them_all() {
+    let d = dir("order");
+    // noise of one file taller than the rest comes first in the table
+    let t = table_of(&[
+        (350.3, 8.0, [0.0, 0.0, 0.0, 9e6]),
+        (250.1, 6.0, [0.0, 0.0, 5e5, 8e5]),
+        (200.0, 5.0, [1e6, 1e6, 2e6, 4e6]),
+        (300.2, 7.0, [0.0, 1e3, 0.0, 0.0]),
+    ]);
+    let s = samples::to_json(&propose(&files()));
+    std::fs::write(d.join("table.mzfeat"), &t).unwrap();
+    std::fs::write(d.join("samples.json"), &s).unwrap();
+
+    let got = run(&d, r#"{"order":"evidence"}"#).unwrap();
+    // the spec the page sends for the rows on screen
+    let spec = r#"{"normalize":{"method":"none"},"filter":[],"order":"evidence"}"#;
+    assert_eq!(got, page(&t, &s, spec));
+    assert!(got.contains("\"kept\":4"), "{got}");
+    let sheet = table_file(&mut Slice(&t), t.len() as u64, &s, spec, "", 1, "full").unwrap();
+    let ids: Vec<&str> = sheet
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split(',').next())
+        .collect();
+    assert_eq!(ids, ["3", "2", "1", "4"]);
     let _ = std::fs::remove_dir_all(&d);
 }
 

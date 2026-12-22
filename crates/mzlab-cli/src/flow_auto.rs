@@ -6,16 +6,18 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
-use mzlab_core::flow::auto::{compile, Auto, Facts, Library, Options, Skipped};
-use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
-use mzlab_core::json::{self, Value};
+use mzlab_core::flow::auto::{compile, Auto, Options};
+use mzlab_core::flow::auto_tp::{parent_json, Parent};
 
+use super::flow_facts::{library_of, read_all};
+use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
-usage: mzlab-cli flow auto FILE... [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--out FOLDER] [--dry-run] [--json]
+usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--out FOLDER] [--dry-run] [--json]
 
+  --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
@@ -32,47 +34,9 @@ Files are split by LC method, polarity, resolution and acquisition; incompatible
 No network. Nothing is started.
 exit codes: 0 done, 2 usage, 3 a plan fails the step check, 4 a file is unreadable, 5 the molecule of --tp is ambiguous, unknown or impossible (plans are still made, without TP), 6 cannot write, 1 no file could be planned";
 
-/// One value of `file info` of a file, as the facts the compiler needs.
-fn facts_of(path: &Path) -> Result<Facts, Outcome> {
-    let name = path
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let o = crate::file_info_cmd::run(vec![path.to_string_lossy().into_owned()]);
-    if o.code != 0 {
-        return Err(o);
-    }
-    let kind = if path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("mzml"))
-    {
-        "mzml"
-    } else {
-        "raw"
-    };
-    let mut f = mzlab_core::flow::facts_of_info(&name, kind, None, &o.stdout)
-        .map_err(|e| Outcome::fail_error(&e))?;
-    // the hash the runner checks: a lone file hashes as its bytes, a dataset of several members (a `.d` folder, a `.wiff` with its scans) as the list of its members
-    if let Ok((bytes, sha)) = crate::flow_set::digest_for(path, false) {
-        (f.bytes, f.sha256) = (Some(bytes), sha);
-    }
-    Ok(f)
-}
-
-fn library_of(path: &Path) -> Result<Library, Outcome> {
-    let sha = std::fs::File::open(path)
-        .and_then(mzlab_core::budget::sha256_hex_read)
-        .map_err(|e| Outcome::fail(&format!("{}: {e}", path.display())))?;
-    Ok(Library {
-        name: path
-            .file_name()
-            .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
-        sha256: sha,
-        bytes: std::fs::metadata(path).ok().map(|m| m.len()),
-    })
-}
-
 struct Args {
     files: Vec<PathBuf>,
+    sample: Option<Vec<u32>>,
     libs: Vec<PathBuf>,
     opts: Options,
     out: Option<PathBuf>,
@@ -80,40 +44,11 @@ struct Args {
     dry: bool,
 }
 
-fn tp_mut(o: &mut Options) -> &mut TpRequest {
-    o.tp.get_or_insert_with(TpRequest::default)
-}
-
-/// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.
-fn candidates_of(query: &str) -> Result<Vec<Candidate>, Outcome> {
-    let o = crate::plain::mol_find_cmd::run(vec![query.into(), "--set".into(), "limit=50".into()]);
-    if o.code != 0 {
-        return Err(o);
-    }
-    let doc = json::parse(&o.stdout).map_err(|e| Outcome::fail_error(&e))?;
-    let text = |h: &Value, k: &str| h.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
-    let typed: String = query.chars().filter(|c| !c.is_whitespace()).collect();
-    Ok(doc
-        .get("hits")
-        .map(|h| h.arr())
-        .unwrap_or_default()
-        .iter()
-        .filter(|h| matches!(h.get("score"), Some(Value::Num(n)) if *n == 0.0))
-        .filter(|h| text(h, "formula") != typed)
-        .map(|h| Candidate {
-            id: text(h, "id"),
-            name: text(h, "name"),
-            formula: text(h, "formula"),
-            smiles: text(h, "smiles"),
-            synonyms: vec![query.to_string()],
-        })
-        .collect())
-}
-
 fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     let usage = |m: String| Outcome::fail_error(&Error::new("err.cli.usage").with("message", m));
     let mut a = Args {
         files: vec![],
+        sample: None,
         libs: vec![],
         opts: Options {
             preset: "auto".into(),
@@ -131,21 +66,21 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
         match x.as_str() {
             "--json" => a.json = true,
             "--dry-run" => a.dry = true,
+            "--sample" => {
+                let ids = crate::sample_select::parse(&value(&mut it)?);
+                a.sample = Some(ids.map_err(|e| crate::sample_select::fail(&e))?);
+            }
             "--preset" => a.opts.preset = value(&mut it)?,
             "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
-            "--tp" => tp_mut(&mut a.opts).query = value(&mut it)?,
-            "--tp-adduct" => tp_mut(&mut a.opts).adduct = value(&mut it)?,
-            "--tp-max" => {
-                let v = value(&mut it)?;
-                tp_mut(&mut a.opts).max_per_generation = v
-                    .parse::<u32>()
-                    .ok()
-                    .filter(|n| (1..=1000).contains(n))
-                    .ok_or_else(|| usage("--tp-max needs a whole number from 1 to 1000".into()))?;
-            }
-            "--tp-confirmed" => tp_mut(&mut a.opts).roles_confirmed = true,
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
+            f if f.starts_with("--tp") => {
+                let word = || it.next().ok_or_else(|| format!("{f} needs a value"));
+                match tp_args::flag(&mut a.opts, f, word) {
+                    Some(r) => r.map_err(usage)?,
+                    None => return Err(usage(format!("unknown option {f}"))),
+                }
+            }
             s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
             _ => a.files.push(PathBuf::from(x)),
         }
@@ -209,32 +144,6 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
     Ok(())
 }
 
-/// The facts of every file; a file that cannot be read is left out and said (`unreadable`), as `flow batch` does, and the others are still planned.
-/// When no file at all can be read, the failure of the first one is the answer (a missing input is exit 4).
-fn read_facts(files: &[std::path::PathBuf]) -> Result<(Vec<Facts>, Vec<Skipped>), Outcome> {
-    let (mut facts, mut unreadable, mut first_failure) = (Vec::new(), Vec::new(), None);
-    for f in files {
-        match facts_of(f) {
-            Ok(x) => facts.push(x),
-            Err(o) => {
-                let detail = o.stderr.trim().to_string();
-                first_failure.get_or_insert(o);
-                unreadable.push(Skipped {
-                    file: f
-                        .file_name()
-                        .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
-                    reason: "unreadable",
-                    detail,
-                });
-            }
-        }
-    }
-    match first_failure {
-        Some(o) if facts.is_empty() => Err(o),
-        _ => Ok((facts, unreadable)),
-    }
-}
-
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         return Outcome::ok(format!("{HELP}\n").into_bytes());
@@ -243,27 +152,19 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let (facts, unreadable) = match read_facts(&a.files) {
+    let (facts, unreadable) = match read_all(&a.files, a.sample.as_deref()) {
         Ok(x) => x,
         Err(o) => return o,
     };
+    let facts: Vec<_> = facts.into_iter().map(|(_, f)| f).collect();
     for l in &a.libs {
         match library_of(l) {
             Ok(x) => a.opts.libraries.push(x),
             Err(o) => return o,
         }
     }
-    if let Some(t) = a.opts.tp.as_mut() {
-        if t.query.is_empty() {
-            return Outcome::fail_error(&Error::new("err.cli.usage").with(
-                "message",
-                "--tp needs the molecule: name, synonym or formula",
-            ));
-        }
-        match candidates_of(&t.query) {
-            Ok(c) => t.candidates = c,
-            Err(o) => return o,
-        }
+    if let Err(o) = tp_args::resolve(&mut a.opts) {
+        return o;
     }
     let mut auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
         Ok(x) => x,

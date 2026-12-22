@@ -140,9 +140,9 @@ fn changing_the_noise_zone_only_changes_manual_snr() {
         let (peak, sn) = lines.next().unwrap().rsplit_once(',').unwrap();
         (peak.to_owned(), sn.to_owned())
     };
-    // The five counts [2, 0, 1, 0, 2] have zero slope and sample SD 1.
+    // The five counts [2, 0, 1, 0, 2] have zero slope, mean 1 and sample SD 1: the 10 counts of the apex are 9 above them.
     let (peak, sn) = row("[7,11]");
-    assert_eq!(sn, "10.0");
+    assert_eq!(sn, "9.0");
     for zone in ["[0,6]", "[7,10]"] {
         let (same_peak, unavailable) = row(zone);
         assert_eq!(same_peak, peak, "{zone}");

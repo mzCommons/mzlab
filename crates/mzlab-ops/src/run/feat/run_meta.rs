@@ -3,7 +3,7 @@
 //! (`prov/1`) names the same estimates in both. The lineage it reads comes from `mzlab_core::flow::lineage` (the `rotte` `.wasm` in the browser). Used by
 //! `mzlab-cli` (`flow_base.rs`) and the feature `.wasm` (`flow_job_meta`).
 
-use super::{recipe_for_estimated, recipe_of_layers};
+use super::{recipe_for_detection, recipe_of_layers};
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{lineage_from_text, value_text, Job, Layer};
@@ -43,7 +43,7 @@ fn file_floors<R: ReadAt>(
     layers: &[Layer],
     measured: bool,
 ) -> Result<()> {
-    if n < 2 || !r.detect.axis.is_da() {
+    if n < 2 || !(r.detect.axis.is_da() || r.floor_basis.is_some()) {
         return Ok(());
     }
     let floors = (0..n)
@@ -97,10 +97,30 @@ fn measured_on(step: &str) -> (&'static str, &'static str) {
     }
 }
 
+/// Two decimals, for a proof.
+fn two_decimals(x: f64) -> f64 {
+    (x * 100.0).round() / 100.0
+}
+
 /// What a value the plan leaves out is estimated from: the noise lump of the file (`lump`) for a measured floor or minimum height, else its profile (`proof`).
 fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
     let basis = || ("basis".to_string(), Value::Str(lump.into()));
     let num = |k: &str, v: f64| (k.to_string(), Value::Num(v));
+    if matches!(k, "ppm" | "max_ppm_span")
+        && let Some(m) = &base.mz_basis
+    {
+        return m.proof();
+    }
+    if let ("mz_tol", Some((sigma, n))) = (k, base.mz_tol_basis) {
+        return Value::Obj(vec![
+            (
+                "basis".into(),
+                Value::Str("scatter of the weak centroids of the ions the detection keeps".into()),
+            ),
+            num("sigma_ppm", two_decimals(sigma)),
+            num("centroids", n as f64),
+        ]);
+    }
     match (k, base.min_height_basis, base.floor_basis) {
         ("floor", _, Some((mode, sigma, sigmas))) => Value::Obj(vec![
             basis(),
@@ -244,6 +264,43 @@ pub fn rt_warp_note(
     Some((note, warn))
 }
 
+/// With correction off, estimate the spread of file shifts at the middle of the anchor range.
+/// This is a diagnostic only. Do not change alignment, fail the run on a tight budget or
+/// extrapolate a shift for files with fewer than three shared anchors.
+fn drift_note(src: &mut dyn Stored, recipe: &Recipe, budget_mb: f64) -> Option<Value> {
+    if recipe.fill_gaps || src.count() < 2 || recipe.align.warp.on() || recipe.join.is_some() {
+        return None;
+    }
+    let mut probe = recipe.clone();
+    probe.align.warp.method = mzlab_feat::rtwarp::Method::Piecewise;
+    let budget = MemBudget::mb(budget_mb.max(64.0));
+    let map = warp_map_stored(src, &budget, &probe).ok().flatten()?;
+    if !map.ok() || map.n_active < 2 {
+        return None;
+    }
+    let rt = (map.grid.first()? + map.grid.last()?) / 2.0;
+    let mut shifts = map
+        .per_file
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| **n >= 3)
+        .map(|(k, _)| map.at(k, rt))
+        .filter(|x| x.is_finite());
+    let first = shifts.next()?;
+    let (low, high) = shifts.fold((first, first), |(lo, hi), x| (lo.min(x), hi.max(x)));
+    let span = high - low;
+    let gap = recipe.align.ion.rt_gap;
+    if span <= 0.0 || span < gap {
+        return None;
+    }
+    Some(Value::Obj(vec![
+        ("span_min".into(), Value::Num(span)),
+        ("at_min".into(), Value::Num(rt)),
+        ("gap_min".into(), Value::Num(gap)),
+        ("anchors".into(), Value::Num(map.n_anchors as f64)),
+    ]))
+}
+
 /// The notes of a series in one object, the `file` of its record: what the correction of RT did and the side lobes dropped.
 pub fn series_note(
     src: &mut dyn Stored,
@@ -258,6 +315,8 @@ pub fn series_note(
     if let Some((Value::Obj(kv), warn)) = rt_warp_note(src, recipe, budget_mb) {
         items.extend(kv);
         warnings.extend(warn.map(String::from));
+    } else if let Some(drift) = drift_note(src, recipe, budget_mb) {
+        items.push(("rt_drift".into(), drift));
     }
     Ok(((!items.is_empty()).then_some(Value::Obj(items)), warnings))
 }
@@ -292,16 +351,18 @@ pub fn job_meta_series<R: ReadAt>(
     let l = lineage_from_text(lineage)?;
     let detect = l.step == "features.detect";
     let base = if detect {
-        recipe_for_estimated("", own)?
+        recipe_for_detection(&l.params, own)?
     } else {
         let mut r = recipe_of_layers(first, &l.layers)?;
         with_file_floors(&mut r, n, open, &l.layers)?;
         r
     };
-    // a detection reads the floor and the axis its file adjusts (`lrscreen::adjusted`), as `flow run` does
-    let adjust = |r| match detect {
-        true => lrscreen::adjusted(own, r),
-        false => Ok(r),
+    let mut stored = stored;
+    // a detection reads the floor and the axis its file adjusts (`lrscreen::adjusted`), an alignment the m/z tolerances its files give (`mztol`), as `flow run`
+    let adjust = |r| match (detect, stored.as_deref_mut()) {
+        (true, _) => lrscreen::adjusted(own, r),
+        (false, Some(src)) => mzlab_feat::mztol::resolved(src, r),
+        (false, None) => Ok(r),
     };
     let (mut recipe, estimates) =
         recipe_of(&l.step, &l.params, (&l.resolved, &l.noresult), base, adjust)?;

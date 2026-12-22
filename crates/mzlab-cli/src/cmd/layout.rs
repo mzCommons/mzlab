@@ -7,7 +7,8 @@ pub(crate) static TABLE: &[Entry] = &[
         "layout check",
         "mzlab-cli layout check FILE [--data FILE...] [--out PATH]",
         crate::layout_cmd::run,
-    ),
+    )
+    .exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new(
         "layout render",
         "mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]",
