@@ -136,6 +136,7 @@
   },
   "LIB-INSTALLED-NAME": {
     "branch": "codex/lib-installed-name",
+    "checkout": "9306c367f85146f59a18de1570208cf7",
     "created": 1797945015,
     "expires": 1797959415,
     "lease": 14400,
