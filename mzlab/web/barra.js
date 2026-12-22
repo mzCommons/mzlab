@@ -721,10 +721,9 @@ const BARRA = (() => {
     el.focus();
     return true;
   }
-  // back to where the focus was before the bar (the body cannot take focus: then the bar just lets go of it)
+  // back to where the focus was before the bar; with nowhere to go back to it stays on the button, never on the page body
   function leaveToolbar() {
     if (_before && _before !== document.body && document.contains(_before)) /** @type {HTMLElement} */ (_before).focus();
-    else if (document.activeElement && /** @type {HTMLElement} */ (document.activeElement).blur) /** @type {HTMLElement} */ (document.activeElement).blur();
   }
   function onBarKey(/** @type {KeyboardEvent} */ e) {
     const bar = Q1("#stbar");
