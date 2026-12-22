@@ -31,7 +31,7 @@ export function oomSign(/** @type {{ panic?: string | null, text?: string, mem?:
 export function ordered(/** @type {any} */ w, /** @type {() => Promise<WebAssembly.Module | null>} */ compile, /** @type {() => number} */ budget, /** @type {() => number} */ nextId, /** @type {() => object | null} */ policy = () => null, /** @type {() => Promise<unknown>} */ ready = () => Promise.resolve(), /** @type {() => object | null} */ down = () => null) {
   let sent = false;
   // The module is posted as soon as it is compiled so the worker instantiates the .wasm while the probe runs; only the policy (which carries the probe) waits for `ready`.
-  const first = compile().then(module => { w.postMessage({ op: "module", module }); return ready(); }).then(() => {
+  const first = compile().then(module => { w.postMessage({ op: "module", module: /AppleWebKit/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent) ? null : module }); return ready(); }).then(() => {
     const p = policy(); if (p) w.postMessage({ op: "policy", ...p });
     if (budget()) w.postMessage({ op: "budget", mb: budget(), id: nextId() });
     const d = down(); if (d) w.postMessage({ op: "down", ...d });

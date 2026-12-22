@@ -53,7 +53,7 @@ export function errorKind(text) {
 // module: the WebAssembly.Module the engine already compiled (used as is); gate: the shared limit of workers (makeGate).
 export function createPool({ workerUrl, size, budget = 64, isolated = false, aiuti = /** @type {number | null} */ (null), notify = /** @type {(key?: string, params?: object) => void} */ (() => {}), WorkerClass = Worker, moduleUrl = /** @type {any} */ (null), module = /** @type {any} */ (null), gate = /** @type {any} */ (null), offMs = 5000 }) {
   let limit = size, active = 0, off = false, offAt = 0, compiled = module ? Promise.resolve(module) : null;
-  const getModule = () => compiled || (compiled = (async () => {
+  const getModule = () => /AppleWebKit/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent) ? Promise.resolve(null) : compiled || (compiled = (async () => {
     try { return await WebAssembly.compileStreaming(fetch(moduleUrl)); }
     catch (_) { try { return await WebAssembly.compile(await (await fetch(moduleUrl)).arrayBuffer()); } catch (e) { compiled = null; return null; } }
   })());
