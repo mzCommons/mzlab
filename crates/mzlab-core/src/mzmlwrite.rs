@@ -257,6 +257,9 @@ pub struct SpectrumExtra {
     pub cv_params: Vec<CvPar>,
     /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
     pub arrays: Vec<crate::mzml::Extra>,
+    /// The points of the spectrum before they were added over the ion mobility: written, with their mobility array, in place of its own (`Frame::belongs`).
+    #[cfg(feature = "mobility")]
+    pub frame: Option<Frame>,
 }
 
 /// The start tag of an indexed file (PSI `mzML1.1.2_idx.xsd`), on its own line.
@@ -431,6 +434,10 @@ mod index;
 mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
+#[cfg(feature = "mobility")]
+mod frame;
+#[cfg(feature = "mobility")]
+pub use frame::Frame;
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused

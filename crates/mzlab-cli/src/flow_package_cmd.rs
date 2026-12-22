@@ -186,7 +186,8 @@ fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> 
         if sha256_hex(&bytes) != field(e, "sha256") {
             return Err(Error::new("err.pack.flowChanged").with("path", at.display()));
         }
-        let role = if kind == "table" {
+        // `tp.filter` calls its JSON marks a table, and the table of `tp.link` has the kind `tp`: what opens as a feature table is told by its extension
+        let role = if matches!(kind, "table" | "tp") && name.ends_with(".mzfeat") {
             let marked = key.split('.').next() == plan_doc.get("final_table").and_then(Value::str);
             if marked || !matches!(last, Some((_, true))) {
                 last = Some((parts.len(), marked));

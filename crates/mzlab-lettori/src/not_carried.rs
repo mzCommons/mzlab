@@ -32,6 +32,18 @@ pub const BRUKER_BAF: &[(&str, &str)] = &[
 
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
+    (
+        "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "chromatography-data.sqlite, .mcf and .baf next to the data",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// Gaps of a timsTOF run with frames whose `TimsCalibration` gives no 1/K0.
+pub const BRUKER_NO_MOBILITY: &[(&str, &str)] = &[
     ("inverse mobility 1/K0 of each point", NOT_DECODED),
     (
         "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",

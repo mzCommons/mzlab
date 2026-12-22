@@ -1,4 +1,4 @@
-//! The LC/MS layouts (feature `estesi`): the xsd of a QqQ or Q-TOF run nests complex types (`DataDependentScanParamType`, `SpectrumParamsType`) inside the
+//! The LC/MS layouts: the xsd of a QqQ or Q-TOF run nests complex types (`DataDependentScanParamType`, `SpectrumParamsType`) inside the
 //! scan record; they are expanded in place, in order, as the packed record has them.
 
 use super::*;

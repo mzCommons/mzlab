@@ -6,6 +6,7 @@ use mzlab_core::iteminfo::{facts_from, item_info, Meta};
 use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzml::{self, Item};
 use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::routes::{Query, Routes};
 use mzlab_core::source::Scansioni;
 use mzlab_core::upload::prepare;
 
@@ -230,4 +231,34 @@ fn the_source_gives_the_mobility_of_a_scan() {
         ("k0", Some(vec![0.8, 0.9, 1.0]), Some((0.85, "k0")))
     );
     assert!(src.mobilita(&idx.scans[1]).unwrap().is_none());
+}
+
+#[test]
+fn an_ion_at_two_mobilities_is_one_peak_and_its_points_come_on_request() {
+    let twice = array("MS:1000514", "m/z array", &[100.0, 100.0, 300.0]);
+    let mob = array(
+        "MS:1003008",
+        "raw inverse reduced ion mobility array",
+        &[1.2, 0.8, 1.0],
+    );
+    let once = array("MS:1000514", "m/z array", &[100.0, 200.0, 300.0]);
+    let mut src = mzml(&[spectrum(0, 1.0, "", &mob).replace(&once, &twice)]);
+    let mut r = Routes::new(index_of(&src));
+    let mut ask = |q: &str| {
+        r.mzml_route("/api/scan", &Query::parse(q), &mut src)
+            .unwrap()
+            .unwrap()
+    };
+    let peaks = ask("sid=0&hr=0");
+    assert!(
+        peaks.contains("\"mz\":[100,300],\"y\":[30,30]") && !peaks.contains("\"mob"),
+        "{peaks}"
+    );
+    let points = ask("sid=0&hr=0&mobility=1");
+    assert!(
+        points.contains(
+            "\"mob_unit\":\"k0\",\"mob\":[1.2,0.8,1],\"mob_mz\":[100,100,300],\"mob_y\":[10,20,30]"
+        ),
+        "{points}"
+    );
 }

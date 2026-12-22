@@ -1,4 +1,4 @@
-//! The LC/MS variants of an Agilent MassHunter `.D` (feature `estesi`, served by the `agilent` module): QqQ runs (multiple reaction monitoring, one record per transition
+//! The LC/MS variants of an Agilent MassHunter `.D` (served to the page by the `agilent` module): QqQ runs (multiple reaction monitoring, one record per transition
 //! visit) and Q-TOF runs (centroids as flight times, profiles, MS/MS), in either polarity. Formats written in `docs/agenti/agilent.md`; the free reference for the
 //! idea of the layout is the `openaraw` crate (Apache-2.0), nothing is copied from it.
 //!
@@ -11,20 +11,19 @@
 //!   A, T0, tmin, tmax, c0…c5), else (`MassCalOffset` 0) from the default calibration the record names with `CalibrationID`. A scan with
 //!   `MassCalOffset` > 0 and no record, or a `CalibrationID` with no default, is `err.file.agilentCalibration`, never computed with other coefficients.
 
-use std::collections::BTreeMap;
-
 pub use super::lccal::Calibration;
 use super::lccal::Miss;
 use super::lcprofile::{bad, f64_at, lzf, run_length};
+use super::points_check::positions;
 use super::scan::ScanRec;
 use super::AgilentD;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::mzml::{ChromKind, Chromatogram};
 
 /// `ScanType` of a QqQ multiple-reaction-monitoring scan and of a Q-TOF product-ion scan.
 pub const SCAN_MRM: i32 = 256;
 pub const SCAN_PRODUCT: i32 = 512;
+pub const SCAN_LOSS: i32 = 2048;
 
 /// The most bytes a spectrum block may hold, stored or unpacked.
 const MAX_BLOCK: u64 = 1 << 26;
@@ -60,7 +59,7 @@ impl AgilentD {
     }
 
     /// A QqQ profile block (`8 + 4n` bytes). A single point is 12 bytes, which is also the `12n` layout of a Q-TOF centroid, so one point keeps that reading.
-    fn is_linear_profile(r: &ScanRec) -> bool {
+    pub(crate) fn is_linear_profile(r: &ScanRec) -> bool {
         r.format == 2 && r.points >= 2 && r.bytes as u64 == 8 + 4 * r.points as u64
     }
 
@@ -113,16 +112,16 @@ impl AgilentD {
     }
 
     /// The points of a scan of an LC/MS run (and of a GC/MS one: the 16-byte layout is read as before). Sorted by m/z.
-    pub(crate) fn read_points_ext<R: ReadAt>(
+    pub(crate) fn stored_points<R: ReadAt>(
         &self,
         peak: &mut R,
         r: &ScanRec,
     ) -> Result<(Vec<f64>, Vec<f64>)> {
         let n = r.points as usize;
-        if Self::is_gc_block(r) && r.bytes as u64 != r.points as u64 * 8 {
-            return super::peak::read_points(peak, r);
-        }
         let (x, y) = match r.format {
+            1 if Self::is_gc_block(r) && r.bytes as u64 != r.points as u64 * 8 => {
+                super::peak::read_points(peak, r)?
+            }
             // a QqQ of the 2006 software: a profile as the first m/z, the step (f32) and `points` i32 intensities; its centroids are read by `split`
             2 if Self::is_linear_profile(r) => self.linear_profile(peak, r)?,
             3 if r.bytes as u64 == r.points as u64 * 8 => self.split(peak, r)?,
@@ -144,6 +143,7 @@ impl AgilentD {
                         f32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]) as f64
                     })
                     .collect();
+                positions(r, &x)?;
                 (if r.format == 2 { self.to_mz(r, &x)? } else { x }, y)
             }
             1 => self.profile(peak, r)?,
@@ -157,6 +157,23 @@ impl AgilentD {
         if x.iter().chain(&y).any(|v| !v.is_finite()) {
             return Err(bad(format!("scan {}: a value is not a number", r.id)));
         }
+        positions(r, &x)?;
+        Ok((x, y))
+    }
+
+    /// The points of a scan, m/z ascending: the stored ones when they are those of the record (`check_points`).
+    pub(crate) fn read_points_ext<R: ReadAt>(
+        &self,
+        peak: &mut R,
+        r: &ScanRec,
+    ) -> Result<(Vec<f64>, Vec<f64>)> {
+        let (x, y) = self.stored_points(peak, r)?;
+        self.check_points(r, &x, &y)?;
+        let (x, y) = if Self::is_linear_profile(r) {
+            trim_zeros(&x, &y)
+        } else {
+            (x, y)
+        };
         if x.windows(2).all(|w| w[0] <= w[1]) {
             return Ok((x, y));
         }
@@ -168,14 +185,14 @@ impl AgilentD {
         ))
     }
 
-    /// A QqQ profile of `MSProfile.bin` (see `linear_points`).
+    /// A QqQ profile of `MSProfile.bin` (see `linear_axis`).
     fn linear_profile<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
         let n = r.points as usize;
         crate::budget::points_fit(n, PROFILE_POINT, crate::budget::TARGET_BYTES)?;
         let raw = self.read_block(peak, r)?;
         let max_x = self.extra_of_record(r, "MeasuredMassRangeMax");
         let step = self.extra_of_record(r, "SamplingPeriod");
-        Ok(linear_points(&raw, n, max_x, step))
+        Ok(linear_axis(&raw, n, max_x, step))
     }
 
     /// A centroid block of `MSPeak.bin` of 8 bytes per point (see `split_points`).
@@ -246,6 +263,8 @@ impl AgilentD {
         let mut out = Vec::new();
         if let Some(ce) = r
             .collision_energy
+            .filter(|_| !self.energy_varies(r))
+            .map(f64::abs)
             .filter(|&c| c > 0.0 && s.precursor.is_none())
         {
             out.push(("collision energy".to_string(), format!("{ce}")));
@@ -260,132 +279,14 @@ impl AgilentD {
     }
 }
 
-impl Srm {
-    /// `polarity` is +1, -1 or 0 (the file does not say): it is part of the trace, so the two polarities of one transition stay two chromatograms.
-    pub(crate) fn add(&mut self, r: &ScanRec, polarity: i8, mz: &[f64], it: &[f64]) {
-        for (&q3, &y) in mz.iter().zip(it) {
-            let key = (
-                thousandths(r.mz_of_interest),
-                thousandths(q3),
-                r.method_id,
-                polarity,
-            );
-            let key = self.known(key, r.time_min);
-            let (t, v) = self.traces.entry(key).or_default();
-            t.push(r.time_min);
-            v.push(y);
-        }
-    }
-
-    /// The trace a point of `key` at `time` goes on with: its own, else the one of the same Q1, method and polarity whose Q3 is nearest within `Q3_JITTER`
-    /// and that has no point of this visit yet, else a new one. The stored Q3 of one transition moves by a few thousandths between the visits of a run.
-    fn known(&self, key: Key, time: f64) -> Key {
-        if self.traces.contains_key(&key) {
-            return key;
-        }
-        let (q1, q3, method, pol) = key;
-        // a damaged Q3 can lie at the end of the integers
-        let (lo, hi) = (q3.saturating_sub(Q3_JITTER), q3.saturating_add(Q3_JITTER));
-        self.traces
-            .range((q1, lo, i32::MIN, i8::MIN)..=(q1, hi, i32::MAX, i8::MAX))
-            .filter(|(k, (t, _))| {
-                (k.2, k.3) == (method, pol) && t.last().is_some_and(|l| *l < time)
-            })
-            .min_by_key(|(k, _)| (k.1 - q3).abs())
-            .map_or(key, |(k, _)| *k)
-    }
-
-    /// The chromatograms, numbered from `first`; the id is `SRM SIC Q1=<q1> Q3=<q3>`, with ` method=<n>` added when two rows of the method share both and ` polarity=positive|negative` when the visit says it.
-    pub(crate) fn finish(self, first: usize) -> Vec<Chromatogram> {
-        let mut shared: BTreeMap<(i64, i64, i8), usize> = BTreeMap::new();
-        for (q1, q3, _, pol) in self.traces.keys() {
-            *shared.entry((*q1, *q3, *pol)).or_default() += 1;
-        }
-        self.traces
-            .into_iter()
-            .enumerate()
-            .map(|(k, ((q1, q3, method, pol), (time, intensity)))| {
-                let mut id = format!("SRM SIC Q1={} Q3={}", plain(q1), plain(q3));
-                if shared.get(&(q1, q3, pol)).is_some_and(|n| *n > 1) {
-                    id += &format!(" method={method}");
-                }
-                // the polarity as the `.wiff` ids spell it: the mzML writer turns it into the scan polarity term
-                id += match pol {
-                    1 => " polarity=positive",
-                    -1 => " polarity=negative",
-                    _ => "",
-                };
-                Chromatogram {
-                    index: first + k,
-                    id,
-                    kind: ChromKind::Srm,
-                    q1: Some(q1 as f64 / 1000.0),
-                    q3: Some(q3 as f64 / 1000.0),
-                    unit: "number of detector counts".into(),
-                    time,
-                    intensity,
-                }
-            })
-            .collect()
-    }
-}
-
-impl AgilentD {
-    /// All the SRM chromatograms of the run, read from the MRM visits, and how many visits were left out because their points do not decode (`err.file.*`).
-    pub(crate) fn srm_chromatograms<R: ReadAt>(
-        &self,
-        peak: &mut R,
-        first: usize,
-    ) -> Result<(Vec<Chromatogram>, usize)> {
-        let mut srm = Srm::default();
-        let mut left_out = 0;
-        for r in self
-            .records
-            .iter()
-            .filter(|r| self.is_mrm(r) && r.points > 0)
-        {
-            match self.points_of(peak, r) {
-                Ok((mz, it)) => srm.add(r, self.polarity_of(r), &mz, &it),
-                Err(e) if crate::readers::damages_one(&e) => left_out += 1,
-                Err(e) => return Err(e),
-            }
-        }
-        Ok((srm.finish(first), left_out))
-    }
-}
-
-fn thousandths(v: f64) -> i64 {
-    (v * 1000.0).round() as i64
-}
-
-fn plain(k: i64) -> String {
-    format!("{}", k as f64 / 1000.0)
-}
-
-/// How far (in thousandths of m/z) the stored Q3 of one transition may move between two visits.
-const Q3_JITTER: i64 = 5;
-
-/// Q1 and Q3 in thousandths, `ScanMethodID`, polarity.
-type Key = (i64, i64, i32, i8);
-
-/// Times and intensities of one SRM chromatogram.
-type Trace = (Vec<f64>, Vec<f64>);
-
-/// The SRM chromatograms of the MRM visits: one per (Q1, Q3, `ScanMethodID`, polarity), the Q1 being `MzOfInterest` and the Q3 the m/z of a point of the visit.
-#[derive(Default)]
-pub(crate) struct Srm {
-    traces: BTreeMap<Key, Trace>,
-}
-
 #[cfg(test)]
 #[path = "lcms_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 /// The points of a QqQ profile block of `8 + 4n` bytes: the first m/z and the step (`f32`), then `n` `i32` intensities. The step is stored with a cut mantissa
 /// (0.0999999 for 0.1), so the axis runs from the first m/z to the end of the measured mass range, as msconvert has it. The software of 2006
 /// writes no range: the step is then the `SamplingPeriod` of the record when it is the stored one before the cut, else the stored one.
-/// Like msconvert, a run of zeros is cut down to the zero on each side of a non-zero point.
-pub(super) fn linear_points(
+pub(super) fn linear_axis(
     raw: &[u8],
     n: usize,
     max_x: Option<f64>,
@@ -411,16 +312,24 @@ pub(super) fn linear_points(
         // a damaged axis is not a spectrum: the caller refuses the scan (a value is not a number)
         return (vec![f64::NAN], vec![0.0]);
     }
-    let keep =
-        |i: usize| y[i] != 0 || (i > 0 && y[i - 1] != 0) || y.get(i + 1).is_some_and(|v| *v != 0);
-    let at: Vec<usize> = (0..n).filter(|&i| keep(i)).collect();
     // the m/z of a point is single precision, as the instrument software states it
     (
-        at.iter()
-            .map(|&i| f64::from((x0 + i as f64 * dx) as f32))
+        (0..n)
+            .map(|i| f64::from((x0 + i as f64 * dx) as f32))
             .collect(),
-        at.iter().map(|&i| f64::from(y[i])).collect(),
+        y.into_iter().map(f64::from).collect(),
     )
+}
+
+/// Like msconvert, a run of zeros of a QqQ profile is cut down to the zero on each side of a non-zero point.
+pub(super) fn trim_zeros(x: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let keep = |i: usize| {
+        y[i] != 0.0 || (i > 0 && y[i - 1] != 0.0) || y.get(i + 1).is_some_and(|v| *v != 0.0)
+    };
+    (0..y.len())
+        .filter(|&i| keep(i))
+        .map(|i| (x[i], y[i]))
+        .unzip()
 }
 
 /// The points of a centroid block of `8n` bytes: `n` m/z (`f32`), then `n` intensities, `i32` in the QqQ software of 2006 and `f32` in the GC/TQ one. The

@@ -28,7 +28,7 @@ The "experiment type" is a label and a heuristic for the defaults; the tools wor
 4. Four mechanisms for "which subset of scans": `prec` (0.6 Da), MS2 `tr` (`ms2tr`), `filt`/`msn:` (only HR and infusion), the `mrm` panel.
 5. `.mzidx`: no experiment id, period or cycle (for the `.wiff` they are only in the `native` text, `wiff/run.rs:107-113`); only `Period0` is read (`wiff/mod.rs:120`); scan window, `p/c` and `[a-b]` of the Thermo filter are not fields.
 6. Non-indexed mzML chromatograms (only the number in `run.n_chromatograms`): every list rereads the tail of the file.
-7. Agilent and Shimadzu PDA not decoded (`agilent_ext/reader_lc.rs`, `mzlab-lettori/src/shimadzu/reader.rs`): the channel is missing, not hidden.
+7. Agilent and Shimadzu PDA not decoded (`agilent/reader_lc.rs`, `mzlab-lettori/src/shimadzu/reader.rs`): the channel is missing, not hidden.
 
 ## 2. "File → channels" model
 **Principle.** Every file exposes a list of channels; every channel has a trace (time → intensity) and, if it has them, its scans with the spectrum (mass or UV). The tools ask for "channel + file", never "kind".
