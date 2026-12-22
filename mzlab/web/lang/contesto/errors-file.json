@@ -99,5 +99,8 @@
   "err.zip.bad": "Not a zip, cut short or with a bad directory; {detail} = what, in English.",
   "err.pack.growing": "{path} = the input whose size changed while it was read.",
   "warn.file.nameMz": "Warning of file items and file method (CLI, site, app): a mass in a sample or file name differs from every precursor the file holds. {name} = the name, {name_mz} = the nearest mass in it, {precursor} = the nearest precursor m/z, {delta} = precursor minus name mass; a notice, never a blocked result.",
-  "err.file.write": "Engine error message; {detail} = technical detail."
+  "err.file.write": "Engine error message; {detail} = technical detail.",
+  "note.cli.fileChecking": "CLI progress line while a large file is read for its fingerprint (SHA-256), after 5 seconds. {name} = file name, {pct} = percent read.",
+  "note.cli.indexReading": "CLI progress line while the index of a large file is built, after 5 seconds. {name} = file name, {pct} = percent of the file read.",
+  "note.cli.indexWriting": "CLI progress line once a large file is read and its index is being written. {name} = file name."
 }
