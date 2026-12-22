@@ -118,6 +118,7 @@ pub mod mapcells;
 pub mod mapgrid;
 pub mod mapscan;
 pub mod mapscan_read;
+mod mapsteps;
 pub mod mapzoom;
 pub mod mapcascade;
 pub mod maproute;
