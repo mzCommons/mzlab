@@ -153,6 +153,8 @@ pub struct Experiment {
     pub acquired: Vec<[f64; 2]>,
     /// Polarity of the scans from the header (1 positive, -1 negative); `None` when the header does not say.
     pub polarity: Option<i8>,
+    /// How the trap is filled for the scans of an EMS or EPI experiment, when the method says it.
+    pub fill: Option<crate::methodinfo::fill::Fill>,
 }
 
 /// A block of the index placed in the `.wiff.scan`.

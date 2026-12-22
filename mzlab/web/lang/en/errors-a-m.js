@@ -143,6 +143,7 @@ I18N.add("en", {
   "err.mol.draw.editJson": "The edit patch cannot be read: {message}.",
   "err.mol.draw.not_found_bare": "“{spec}” is not in the molecules database.",
   "err.mol.draw.tooBig": "The structure has more than {max} atoms: the drawing is for molecules, not libraries.",
+  "err.lib.tooMany": "Too many libraries: {n} libraries given, one search covers at most {max}.",
   "err.layout.notLayout": "This file is not a panel layout (layout/1): {detail}.",
   "err.cli.file": "The file {path} cannot be read.",
   "err.cli.libdefault.catalogue": "The library catalog {what} cannot be read ({detail}).",

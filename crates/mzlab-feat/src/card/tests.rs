@@ -92,7 +92,7 @@ fn traces_draw_the_xic_on_one_scale_and_the_blank_thin() {
     assert!(h.contains("aria-label=\"XIC of every file on one intensity scale\""));
     assert!(h.contains("stroke-width=\"0.7\"") && !h.contains("stroke-dasharray=\"6 3\""));
     assert!(h.contains("M+1/M 0.120"));
-    assert!(h.contains("ESI+ · MS1 at 5.40 min"));
+    assert!(h.contains("ESI+, MS1 at 5.40 min"));
     assert_eq!(page_of(TRACES), h);
 }
 
@@ -109,8 +109,8 @@ fn the_ms2_of_a_co_isolated_ion_says_so() {
         let t = TRACES.replace("\"ms2\":null", &ms2);
         page(&d.replace(empty, filled), &t, "", "", "t.mzfeat", "cd").unwrap()
     };
-    assert!(with("true").contains("ESI+ · precursor 200.4000"));
-    assert!(with("false").contains("ESI+ · MS2 of a co-isolated ion, m/z 200.4000"));
+    assert!(with("true").contains("ESI+, precursor 200.4000"));
+    assert!(with("false").contains("ESI+, MS2 of a co-isolated ion, m/z 200.4000"));
 }
 
 #[test]
@@ -217,7 +217,7 @@ fn the_accepted_structure_is_on_the_page_with_its_actor_and_never_a_level() {
     assert!(h.contains("<p>Accepted structure: <b>a &lt;diol&gt;</b> · <code>Oc1ccc(O)cc1</code> · accepted by the user · origin <code>assistant</code></p></header>"));
     assert!(!h.contains("Decided level") && !h.contains("Proposed by"));
     assert!(h.contains("<section data-slot=\"structure\" data-state=\"filled\">"));
-    assert!(h.contains("<circle r=\"1\"/></svg>\n</div><p><b>a &lt;diol&gt;</b> · C6H6O2 · monoisotopic mass 110.0368</p><p class=\"m\">Structure accepted by the user · origin <code>assistant</code>: <code>Oc1ccc(O)cc1</code></p></section>"));
+    assert!(h.contains("<circle r=\"1\"/></svg>\n</div><p><b>a &lt;diol&gt;</b>, C6H6O2, monoisotopic mass 110.0368</p><p class=\"m\">Structure accepted by the user · origin <code>assistant</code>: <code>Oc1ccc(O)cc1</code></p></section>"));
     // with the level and the drawing of interp/1: the level keeps its own line and actor, the accepted structure comes first in the slot
     let both = format!("{},{ACC}}}", &DEC[..DEC.len() - 1]);
     let h = page(&docs_text(), TRACES, "", &both, "t.mzfeat", "cd").unwrap();
