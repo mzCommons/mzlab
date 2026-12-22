@@ -312,31 +312,6 @@
     ],
     "seen": 1797964126
   },
-  "QUANT-RATIO-VERDICT": {
-    "branch": "codex/quant-ratio-verdict",
-    "checkout": "5331b5c8801f47b7864f3e7920e55906",
-    "created": 1797962853,
-    "expires": 1797977253,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/tests/data/calibration/golden.csv",
-      "crates/mzlab-cli/tests/data/calibration/golden.json",
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_ratio.rs",
-      "crates/mzlab-ops/src/run/table/curve_ratio_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_read.rs",
-      "crates/mzlab-ops/src/run/table/curve_state_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_tests.rs",
-      "docs/agenti/calibration.md",
-      "mzlab/web/lang/contesto/qcal.json",
-      "mzlab/web/lang/en/qcal.js",
-      "mzlab/web/quancurve.js",
-      "tests/data/quan_curve/answer.json",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1797962853
-  },
   "WATERS-MSE-CE": {
     "branch": "claude/waters-mse-energy",
     "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
