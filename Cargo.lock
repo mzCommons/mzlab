@@ -2451,6 +2451,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-agilentm-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-attributio-wasm"
 version = "1.2.0"
 dependencies = [
