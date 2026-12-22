@@ -119,7 +119,7 @@ fn enumerate(targets: &[Value], limit: usize, cancel: &dyn Fn() -> bool) -> Resu
     'outer: for (i, a) in targets.iter().enumerate() {
         for b in &targets[i + 1..] {
             if cancel() {
-                return Err(mzlab_core::Error::new("error.cancelled"));
+                return Err(mzlab_core::Error::new("err.flow.cancelled"));
             }
             let samples = array(a, "matrix")?.len();
             if output.len() >= limit || samples > visits {
@@ -159,7 +159,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
     .min(MAX_PAIRS);
     let cancelled = settings.get("cancelled").and_then(Value::bool) == Some(true);
     if cancelled {
-        return Err(mzlab_core::Error::new("error.cancelled"));
+        return Err(mzlab_core::Error::new("err.flow.cancelled"));
     }
     let projection = occurrence::evaluate(inputs, settings)?;
     let targets = array(&projection, "targets")?;
@@ -219,7 +219,10 @@ fn common_samples_and_symmetry() {
     assert_eq!(key(&none, "status").unwrap(), "no_common_coverage");
     assert!(pair(&a, &b, 0).unwrap().is_none());
     let targets = [a, b, c];
-    assert!(enumerate(&targets, 3, &|| true).is_err());
+    assert_eq!(
+        enumerate(&targets, 3, &|| true).unwrap_err().key,
+        "err.flow.cancelled"
+    );
     let cut = enumerate(&targets, 1, &|| false).unwrap();
     assert_eq!(field(&cut, "truncated").unwrap(), &Value::Bool(true));
     assert_eq!(array(&cut, "pairs").unwrap().len(), 1);
