@@ -145,8 +145,8 @@
     x.fillers = (/** @type {any} */ al) => x.readers(al.id).filter((/** @type {any} */ s) => base(s) === "features.gapfill");
     // an alignment only gap fillings read keeps no table of its own: it makes the one of its first filling (the pool aligns and fills in one call)
     x.onlyFilled = (/** @type {any} */ al) => base(al) === "features.align" && x.readers(al.id).length > 0 && x.readers(al.id).every((/** @type {any} */ s) => base(s) === "features.gapfill");
-    // the OPFS key of the table an alignment or a gap filling keeps (each its own, as `flow run` writes one file per step), null for anything else
-    x.tableKey = (/** @type {any} */ inst) => (inst && ["features.align", "features.gapfill"].includes(base(inst)) && !x.onlyFilled(inst) ? x.keys.get(jk({ instance: inst.id, item: null })) || null : null);
+    // the OPFS key of the table an alignment, a gap filling or an MRM table step keeps (each its own, as `flow run` writes one file per step), null for anything else
+    x.tableKey = (/** @type {any} */ inst) => (inst && ["features.align", "features.gapfill", "features.mrm"].includes(base(inst)) && !x.onlyFilled(inst) ? x.keys.get(jk({ instance: inst.id, item: null })) || null : null);
     // the detections an alignment reads, in the order of the items: [{ key, path }]
     x.upstream = (/** @type {any} */ al) => {
       const ids = [...new Set(Object.values(al.in || {}).flat().map(String).filter(r => !r.startsWith("file:")).map(r => r.split(".")[0]))], out = /** @type {any[]} */ ([]);
@@ -282,7 +282,7 @@
     for (const j of await call(x, "jobs")) {
       if (j.state !== "done" && j.state !== "reused") continue;
       const inst = instOf(x, j.instance), id = inst && base(inst), key = id === "features.detect" ? x.keys.get(jk(j)) : x.tableKey(inst);
-      if (!key || (id !== "features.detect" && id !== "features.align" && id !== "features.gapfill")) continue;
+      if (!key) continue;
       if (!await F.liveJobs.has(p, D + key + (id === "features.detect" ? ".mzfeatf" : ".mzfeat"))) return false;
     }
     return true;

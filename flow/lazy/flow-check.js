@@ -269,11 +269,72 @@
     return out;
   };
 
+  /** what follows the id in the files a step writes, as `endings` of check_names.rs; a step not listed writes `.json`, an empty list can meet no other step */
+  const ENDINGS = (() => {
+    /** @type {Record<string, string[]>} */ const out = {};
+    for (const [ends, ids] of [
+      ["", "import.raw export.mztab msn.library_export msn.figure report.methods"], [".mzML", "convert.mzml spectra.centroid"], [".mzidx", "index.mzidx"],
+      [".mzfeatf", "features.detect"], [".mzfeat", "features.align features.gapfill tp.suspects"], [".json .mzfeat", "qc.mass_accuracy"],
+      [".json .features.mzfeat", "table.kinetic_class"], [".mzfeat .pairing.json", "tp.link"], [".mgf", "spectra.ms2 spectra.chimeric spectra.lookup"],
+      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"],
+      [".semi.csv .semi.json", "quant.semi_estimate"], [".fbmn.quant.csv .fbmn.mgf .fbmn.pairs.csv", "export.fbmn_bundle"],
+      [".csv", "features.table export.table_csv export.inclusion export.annotations msn.table_export quant.calibrate chrom.uv_peaks chrom.transitions structure.moiety"],
+    ]) for (const id of ids.split(" ")) out[id] = ends ? ends.split(" ") : [];
+    return out;
+  })();
+  /** the start of a file name that stays in what a step writes for it, as `clean` of run_sched.rs @param {string} name @returns {string} */
+  const fileRoot = name => {
+    const at = name.lastIndexOf("@"), dot = name.lastIndexOf(".");
+    if (at >= 0) return fileRoot(name.slice(0, at)) + "-" + fileRoot(name.slice(at + 1));
+    return [...(dot < 0 ? name : name.slice(0, dot))].map(c => /[A-Za-z0-9_-]/.test(c) ? c : "_").join("") || "x";
+  };
+  /** the plan inputs a step runs once for, null when it runs once for all @param {any} plan @param {any} i @param {any} step @param {(string[] | null)[]} known @returns {string[] | null} */
+  const itemsOf = (plan, i, step, known) => {
+    if (!step || !step.per_item || !Object.values(step.out || {}).some((/** @type {any} */ p) => p.many)) return null;
+    const refs = Object.entries(step.in || {}).filter(([, p]) => /** @type {any} */ (p).many).map(([n]) => (i.ins.find((/** @type {any} */ x) => x[0] === n) || [])[1]).find((/** @type {any} */ r) => r && r.length);
+    if (!refs) return null;
+    /** @type {Set<string>} */ const out = new Set();
+    for (const r of refs) {
+      if (r.file != null) { if (plan.inputs.some((/** @type {any} */ f) => f.name === r.file)) out.add(r.file); continue; }
+      const up = known[plan.steps.findIndex((/** @type {any} */ x) => x.id === r.instance)];
+      if (!up) return null;
+      up.forEach(n => out.add(n));
+    }
+    return [...out];
+  };
+  /** one problem for each step that would take a name another step already has (a file, or the `<id>.<output>` a second output is kept under), as check_names.rs
+   * @param {any} plan @param {{byId: Map<string, any>}} reg @param {any} add */
+  const sharedNames = (plan, reg, add) => {
+    const order = F.planOrder(plan);
+    if (!order) return;
+    const stepOf = (/** @type {any} */ i) => { const s = reg.byId.get(i.step); return s && s.version === i.version ? s : null; };
+    /** @type {(string[] | null)[]} */ const known = plan.steps.map(() => null);
+    for (const k of order) known[k] = itemsOf(plan, plan.steps[k], stepOf(plan.steps[k]), known);
+    const roots = plan.inputs.map((/** @type {any} */ f) => fileRoot(f.name));
+    // two inputs with one root get a hash in the name (`file_roots`), which no step id meets: the full name stands for it here
+    const rootOf = (/** @type {string} */ n) => { const r = fileRoot(n); return roots.filter((/** @type {string} */ x) => x === r).length > 1 ? r + "/" + n : r; };
+    /** @type {Map<string, any>} */ const taken = new Map();
+    for (const [k, i] of plan.steps.entries()) {
+      const step = stepOf(i), items = known[k];
+      if (!step) continue;
+      const stems = items ? items.map(n => i.id + "-" + rootOf(n)) : [i.id], ends = ENDINGS[i.step] || [".json"];
+      const names = [...stems.flatMap(s => ends.map(e => ["f", s + e])), ["k", i.id], ...Object.keys(step.out || {}).slice(1).map(p => ["k", i.id + "." + p])];
+      let told = false;
+      for (const [kind, name] of names) {
+        const key = kind + name;
+        if (!taken.has(key)) taken.set(key, i.id);
+        const first = taken.get(key);
+        if (!told && first !== i.id) { told = true; add(i, "", "err.flow.instance.output", { first, second: i.id, name }); }
+      }
+    }
+  };
+
   /** the check of a plan for a platform; returns every problem in file order, cycles last
    * @param {any} plan the result of F.normalize @param {{steps: any[], byId: Map<string, any>}} reg @param {"native" | "wasm"} platform */
   function check(plan, reg, platform) {
     const { st, add, stepLevel, paramsOf, portsOf } = makeChecker(plan, reg, platform);
     plan.steps.forEach((/** @type {any} */ i, /** @type {number} */ k) => { if (plan.steps.slice(0, k).some((/** @type {any} */ x) => x.id === i.id)) add(i, "", "err.flow.instance.duplicate"); });
+    sharedNames(plan, reg, add);
     const duplicates = st.problems; st.problems = [];
     const order = F.planOrder(plan) || plan.steps.map((/** @type {any} */ _, /** @type {number} */ k) => k);
     const seen = plan.steps.map(() => ({ resolution: [], polarity: [], ms_levels: [] }));

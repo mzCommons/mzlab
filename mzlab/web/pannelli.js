@@ -510,7 +510,7 @@ function afterDraw(/** @type {Pannello} */ p) {
   if (p.type !== "spec" && p.type !== "map" && p._rngOn != null && p._rngOn !== rngIsOn(p)) ctl(p);  // the «Range» button follows zooming too
   window.ZRESET?.sync(p, z);  // «Reset zoom» of the «Range» popover (zoom-reset.js)
   AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p
-  cursorLine(p);
+  cursorLine(p, E.panels.includes(p));  // a drawing that ends after its panel closed never moves the cursor of the others
   placeLeg(p);
   { const hd = p.el.querySelector(".hd"); if (hd && hdOver(hd, hd.querySelector(".ctl"))) fitHdSoon(p); }  // the header changed: fit it again
   if (window.TDATI_P) TDATI_P.update(p);  // table of the data and description for screen readers (tdati.js)
@@ -660,8 +660,9 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
   ]);
 }
 function ctl(/** @type {Pannello} */ p) {
+  if (FRAME.held(p.el.querySelector(".ctl"), () => { if (p.el.isConnected) ctl(p); })) return;
   hdRestore(p);
-  const c = p.el.querySelector(".ctl"), t = p.el.querySelector(".ttl"), wl = p.type === "chrom" ? wlCtl(p) : "";
+  const c = p.el.querySelector(".ctl"), back = FRAME.focus(c), t = p.el.querySelector(".ttl"), wl = p.type === "chrom" ? wlCtl(p) : "";
   const full = ptitleP(p); t.textContent = full;  // titoli.js: the title says what the panel shows
   t.dataset.tip = t.dataset.tip || t.title; t.title = full ? full + "\n" + t.dataset.tip : t.dataset.tip;  // a title cut by its ellipsis stays readable whole in the tooltip
   if (window.SPECBAR && p.type === "spec") SPECBAR.title(p, t);
@@ -786,7 +787,7 @@ function ctl(/** @type {Pannello} */ p) {
   window.CANALI?.wire(p, c);
   if (window.REGISTRO && p.kind === "reg") REGISTRO.wire(p, c);  // registro-serie.js: the search box of the channels
   AZIONI.refresh({ view: p.type, p });
-  fitHdSoon(p);
+  back(); fitHdSoon(p);
 }
 function rngIsOn(/** @type {Pannello} */ p) {
   const ms2c = ms2Chrom(p);

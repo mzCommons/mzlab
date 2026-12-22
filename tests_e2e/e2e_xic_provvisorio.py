@@ -57,11 +57,11 @@ def fills_then_same():
             w = pg.evaluate("window.__whole")
             assert w["pre"] == ["chrom", "xic"] and all(len(t["rt"]) == 1500 for t in w["all"]), f"three whole traces in one provisional panel: {w['pre']} {[len(t['rt']) for t in w['all']]}"
             assert abs(w["tr"][2][0] - 181.07066) < 1e-4 and "C6H12O6" in w["labels"][2], f"the formula is taken at its [M+H]+ m/z: {w['tr'][2]} {w['labels'][2]}"
-            # a click on the tallest peak of the early spectrum adds its ion to the question (the drawing of drawScan: 56 px left margin, 10 px right, 2 % padding)
+            # a click on the tallest peak of the early spectrum adds its ion to the question (the drawing of drawScan: the shared margins `M`, 2 % padding)
             wait_for_js(pg, "!!document.querySelector('#scanprov canvas') && !!TICPROV.scan()", 60000)
-            # the tallest stick of the drawing: the topmost painted pixel inside the plot area (56 px left margin, 10 px right, 16 px top, 30 px bottom)
+            # the tallest stick of the drawing: the topmost painted pixel inside the plot area, past the axis line (the shared margins `M` of the plots)
             pk = pg.evaluate("""() => { const cv = document.querySelector('#scanprov canvas'), R = cv.width / cv.clientWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-              const x0 = Math.ceil(58 * R), x1 = Math.floor(cv.width - 10 * R), y1 = Math.floor(cv.height - 31 * R);
+              const x0 = Math.ceil((M.l + 3) * R), x1 = Math.floor(cv.width - M.r * R), y1 = Math.floor(cv.height - (M.b + 1) * R);
               for (let y = 0; y < y1; y++) for (let x = x0; x < x1; x++) if (d[(y * cv.width + x) * 4 + 3] > 0) { const r = cv.getBoundingClientRect(); return { x: r.left + x / R, y: r.top + r.height / 2 }; }
               return null; }""")
             assert pk, "no peak drawn on the early spectrum"

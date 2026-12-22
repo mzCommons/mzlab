@@ -7,7 +7,7 @@ The `flow batch` command of `crates/mzlab-cli` (next to `flow auto` and `flow ru
 - One file: the plan keeps `ali` and `gap` (`gap` also merges duplicate rows), so the table has the same columns; `rt_warp` is off by default, so nothing is corrected or filled (`table.one_file`).
 - `cells` names the unit (counts x s), the algorithm and `area_from` of the area. `preflight` has the input size, the budget of one job and, once run, the alignment memory (`mem` of `prov/1`). No times in the document: the same bytes for any `--workers`.
 - Cancel = `--max-runtime` (or Ctrl-C): running jobs finish, none starts, the lock and memory go; exit 9, the groups and files not reached are `not processed`. Exit 1: a file or a group failed; 3: a plan fails the check. A file `file info` cannot read is `left_out` (`unreadable`). Tests: `flow_batch_tests.rs`.
-- MRM group: `features.mrm` reads the whole group in one job, so a damaged file is named by its error (`file`), taken out and the group ends `partial`. `rt_correction` is `none: MRM`.
+- MRM group: `features.mrm` and `export.table_csv`, no transition list asked (`flow-mrm.md`); the step reads the whole group in one job, so a damaged file is named by its error (`file`), taken out and the group ends `partial`. `rt_correction` is `none: MRM`.
 
 ## Core and site
 Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core::flow::batch` (`batch.rs`, `batch_json.rs`). The CLI runs the steps with `flow run`; the page runs them in the live session of the Flow page and reports each run to `FlowBatch` of the `flowplan` `.wasm`.
