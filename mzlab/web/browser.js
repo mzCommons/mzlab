@@ -22,7 +22,8 @@
   // version on the server: the browser's own HTTP cache can still hand the page without a worker a file of the version before.
   function isolateOnce() {
     try {
-      if (window.crossOriginIsolated || (!NOMI.ISOLATES && !RESET_NONCE) || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
+      // the desktop app has a native engine and gains nothing: there the reload lost the files of a double click that the page had just taken
+      if (window.MZLAB_DESKTOP || window.crossOriginIsolated || (!NOMI.ISOLATES && !RESET_NONCE) || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
       // no open file and nothing being copied, indexed or converted (those are not in E.files until «Load data»)
       const idle = () => (typeof E === "undefined" || !Array.isArray(E.files) || !E.files.some((/** @type {any} */ f) => f && !f.gone))
         && !(typeof UPBUSY !== "undefined" && UPBUSY > 0)
