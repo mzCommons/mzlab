@@ -381,6 +381,7 @@
   },
   "SESSION-RECOVERY-MATRIX": {
     "branch": "codex/session-reader-recovery",
+    "checkout": "31887ad61d714c419b14b821e9920f03",
     "created": 1797946294,
     "expires": 1797960694,
     "lease": 14400,
