@@ -37,23 +37,5 @@
       "tests_e2e/e2e_flow_web_prov.py"
     ],
     "seen": 1797955492
-  },
-  "OUT-FLAG-INPUT-GUARD": {
-    "branch": "claude/bug-hunt-uncovered-3",
-    "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
-    "created": 1797955989,
-    "expires": 1797984789,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert_report.rs",
-      "crates/mzlab-cli/src/msn_lib.rs",
-      "crates/mzlab-cli/src/out_guard.rs",
-      "crates/mzlab-cli/src/out_guard_tests.rs",
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-cli/src/raw_iso_fig_cmd.rs",
-      "crates/mzlab-cli/src/raw_profile_cmd.rs"
-    ],
-    "seen": 1797955989
   }
 }
