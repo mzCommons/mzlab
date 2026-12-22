@@ -183,31 +183,6 @@
     ],
     "seen": 1797922624
   },
-  "FLOW-BATCH-TP": {
-    "branch": "claude/flow-batch-tp-2",
-    "checkout": "89bfcc53c5d34100860cd79511bbcf02",
-    "created": 1797921584,
-    "expires": 1797935984,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/flow.rs",
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_batch_tests.rs",
-      "crates/mzlab-cli/src/flow_batch_tp_tests.rs",
-      "crates/mzlab-cli/src/flow_tp_args.rs",
-      "crates/mzlab-core/src/flow/auto_json.rs",
-      "crates/mzlab-core/src/flow/batch.rs",
-      "crates/mzlab-core/src/flow/batch_json.rs",
-      "crates/mzlab-flowplan-wasm/src/batch.rs",
-      "docs/agenti/flow-batch.md",
-      "docs/schemi/flowbatch-1.json",
-      "tests/flowplan_node.js",
-      "tests/test_flowplan_wasm.py"
-    ],
-    "seen": 1797921584
-  },
   "FLOW-RPT-02": {
     "branch": "codex/report-quality",
     "checkout": "309272b31c934607a03e0f2f807426b4",
