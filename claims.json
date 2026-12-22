@@ -89,6 +89,32 @@
     ],
     "seen": 1797982779
   },
+  "FLOW-WEB-DIA-MS2": {
+    "branch": "claude/flow-record-profile-1797976245",
+    "created": 1797982826,
+    "expires": 1798026026,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/note.rs",
+      "crates/mzlab-core/src/centroids/tests_index.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers_centroids.rs",
+      "crates/mzlab-core/src/readers_centroids/tests.rs",
+      "crates/mzlab-core/src/upload.rs",
+      "crates/mzlab-core/src/upload/double.rs",
+      "crates/mzlab-wasm/src/centroids.rs",
+      "flow/lazy/flow-web-prov.js",
+      "mzlab/web/rust-centroidi.js",
+      "mzlab/web/rust-flow-centroid.js",
+      "mzlab/web/rust-worker.js",
+      "tests_e2e/e2e_flow_centroid_web.py",
+      "tests_e2e/e2e_flow_web_prov.py"
+    ],
+    "seen": 1797982826
+  },
   "IMS-CCS-FEATURE": {
     "branch": "claude/ims-ccs-feature",
     "checkout": "e2ddd7c0b476487e8b1c194383fad12c",
