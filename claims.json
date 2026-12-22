@@ -223,6 +223,7 @@
   },
   "QUANT-RATIO-RESTORE": {
     "branch": "codex/quant-ratio-restore",
+    "checkout": "bf662cc5a9714707ab80630ff970e6bb",
     "created": 1797966021,
     "expires": 1797980421,
     "lease": 14400,
