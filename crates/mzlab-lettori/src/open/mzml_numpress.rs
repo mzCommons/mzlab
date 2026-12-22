@@ -19,9 +19,10 @@ use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
 use mzlab_core::wiff::dad::DadData;
 
+use super::cut_end::cut_mzml;
 use super::mzml_extra::{by_id, extra_di, known_parents, param_list};
 use super::mzml_header::header_from;
-use super::np_rewrite::{self, closed, root_tag};
+use super::np_rewrite::{self, root_tag};
 
 #[path = "np_recognize.rs"]
 mod np_recognize;
@@ -444,7 +445,7 @@ pub(crate) fn open_data(
         .rsplit_once('.')
         .map_or(name.as_str(), |(s, _)| s)
         .to_string();
-    let cut = !closed(&mut *data, dim) || external.as_ref().is_some_and(|e| e.2);
+    let cut = cut_mzml(&mut *data, dim)? || external.as_ref().is_some_and(|e| e.2);
     let groups = Mzml::new(Loan(&mut *data), dim)
         .run_head(0)
         .unwrap_or_default();
