@@ -72,7 +72,7 @@ impl<R: ReadAt> Routes<R> {
         Ok(m)
     }
 
-    fn build_ion_map(&mut self, level: u8, g: &Grid, mean: bool) -> Result<Vec<f32>> {
+    pub(crate) fn build_ion_map(&mut self, level: u8, g: &Grid, mean: bool) -> Result<Vec<f32>> {
         let size = cell_count(g.nrt, g.nmz)?;
         let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         let bins = scan_bins(&rt, g.rt0, (g.rt1 - g.rt0).max(1e-9), g.nrt);

@@ -8,6 +8,8 @@ const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then
 const intScope = (/** @type {Bag} */ p, /** @type {"run" | "method"} */ scope) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p, undefined, scope), () => nearMsg(I18N.t("int.autoOff")));
 const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(p.sel && p.sel[1] > p.sel[0] ? [{ label: I18N.t("int.menu.sel"), icon: IC_AUTO, fn: () => { const r = [...p.sel]; loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p, r), () => nearMsg(I18N.t("int.autoOff"))); } }] : []), ...(p.zoom ? [{ label: I18N.t("int.menu.run"), icon: IC_AUTO, fn: () => intScope(p, "run") }] : []), { label: I18N.t("int.menu.method"), icon: IC_AUTO, fn: () => intScope(p, "method") }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
+// a key pressed on a button makes a click without a pointer (detail 0): the menu it opens takes the focus (menu() reads `kbd`)
+document.addEventListener("click", e => { if (!e.detail) /** @type {any} */ (e).kbd = true; }, true);
 // Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring; a press anywhere else ends it
 // too. Not a blur: focus that goes to another element for a moment and is given back by code (a panel drawn again) is still the focus of the click
 document.addEventListener("keydown", e => { if (e.key === "Tab") document.querySelectorAll("canvas[data-ptr]").forEach(c => c.removeAttribute("data-ptr")); }, true);
@@ -353,12 +355,10 @@ async function extractMs2(p, e) {
   c.cur = sn.rt; Object.assign(sp, { k: sn.k, level: lvN(sn.k), r0: sn.rt - sn.g / 2, r1: sn.rt + sn.g / 2, zoom: null });
   ctl(sp); draw(c); draw(sp); uiSave();
 }
-// the right-click menu opened from the keyboard: at the cursor of a chromatogram, at the tallest peak in view of a spectrum, otherwise in the middle of the graph
+// the right-click menu opened from the keyboard: where the letters of the chart act too (chartContext, azioni.js)
 function kbdMenu(p) {
   const a = p._a; if (!a || !a.X) return;
-  let x = p.cur != null && p.cur >= a.x0 && p.cur <= a.x1 ? p.cur : (a.x0 + a.x1) / 2;
-  if (p.type === "spec" && a.data && a.data[0]) { const d = a.data[0].d; let best = -1; for (let i = 0; i < d.mz.length; i++) if (d.mz[i] >= a.x0 && d.mz[i] <= a.x1 && (best < 0 || d.y[i] > d.y[best])) best = i; if (best >= 0) x = d.mz[best]; }
-  const r = p.cv.getBoundingClientRect(), px = a.X(x), py = r.height / 2;
+  const r = p.cv.getBoundingClientRect(), { x, px, py } = AZIONI.chartContext(p, null);
   hideHover(p); ctxFor(p, { preventDefault() {}, clientX: r.left + px, clientY: r.top + py, kbd: true }, x, px, py);
 }
 function ctxFor(p, e, x, px, py) {

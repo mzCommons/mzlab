@@ -46,8 +46,8 @@ window.MAPPA = (() => {
     const ov = document.createElement("canvas"); ov.className = "mzov"; ov.setAttribute("aria-hidden", "true"); grid.appendChild(ov);
     const sp = document.createElement("canvas"); sp.className = "mzside"; sp.hidden = true; sp.setAttribute("role", "img"); grid.appendChild(sp);
     const xc = document.createElement("canvas"); xc.className = "mzbot"; xc.hidden = true; grid.appendChild(xc);
-    const { chip, live } = MAPCURSORE.dom(grid);
-    Object.assign(st(p), { ov, sp, xc, grid, chip, live });
+    const parts = MAPCURSORE.dom(grid);
+    Object.assign(st(p), { ov, sp, xc, grid }, parts);
     cv.addEventListener("focus", () => liveSync(p)); cv.addEventListener("blur", () => liveSync(p));
     // the tooltip of a label: its m/z and its S/N (intensity over the noise around it)
     sp.addEventListener("mousemove", ev => {
@@ -614,7 +614,7 @@ window.MAPPA = (() => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
     done();
     const cur = point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, nx = { ...cur }, dir = k === "ArrowRight" || k === "ArrowUp" ? 1 : -1;
-    const set = (/** @type {Record<string, any>} */ q) => { if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); };
+    const set = (/** @type {Record<string, any>} */ q) => { if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); if (s.said) s.said.textContent = T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(mzd(p)) }); };
     // the locked axis keeps the other one still
     if (ASSE.fix === "x" ? k === "ArrowUp" || k === "ArrowDown" : ASSE.fix === "y" && (k === "ArrowLeft" || k === "ArrowRight")) return;
     if (k === "ArrowUp" || k === "ArrowDown") {

@@ -66,7 +66,9 @@ fn the_flags_of_a_single_quadrupole_record_say_polarity_and_profile() {
     }
     let mut p = lc(0x51, 0, 0, &[0u8; 40]);
     assert!(!is_profile(&p));
-    p[60..64].copy_from_slice(&40u32.to_le_bytes());
+    p[60..64].copy_from_slice(&40u32.to_le_bytes()); // the number of bytes: not this layout
+    assert!(!is_profile(&p));
+    p[60..64].copy_from_slice(&20u32.to_le_bytes());
     assert!(is_profile(&p));
     p[44] = 0x41;
     assert!(!is_profile(&p));
