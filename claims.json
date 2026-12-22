@@ -1,30 +1,4 @@
 {
-  "APP-LINUX-OPEN": {
-    "branch": "claude/linux-open-files",
-    "checkout": "c8c22284d4fb4fbfba177b194e335b7e",
-    "created": 1797903501,
-    "expires": 1797914301,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/linux/main.desktop",
-      "crates/mzlab-desktop/linux/mzlab-mime.xml",
-      "crates/mzlab-desktop/src/assoc.rs",
-      "crates/mzlab-desktop/src/assoc_os.rs",
-      "crates/mzlab-desktop/src/open.rs",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-desktop/tests/assoc.rs",
-      "crates/mzlab-desktop/tests/installer_check.py",
-      "crates/mzlab-desktop/windows/associations.nsh",
-      "docs/agenti/desktop-default-app.md",
-      "docs/agenti/rust-desktop-recent.md",
-      "tests/test_deb_cli.py",
-      "tests/test_installer_check.py",
-      "tests/test_nsis_associations.py"
-    ],
-    "seen": 1797903501
-  },
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
