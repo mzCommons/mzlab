@@ -3,7 +3,8 @@
 //! without a JSON tree or a second copy of the coordinates.
 
 use super::{
-    pdf, Point, Primitive, Rgb, Scene, MAX_LABEL_BYTES, MAX_POINTS, MAX_PRIMITIVES, MAX_TEXT_BYTES,
+    pdf, Anchor, Point, Primitive, Rgb, Scene, MAX_LABEL_BYTES, MAX_POINTS, MAX_PRIMITIVES,
+    MAX_TEXT_BYTES,
 };
 use crate::error::{Error, Result};
 use crate::json::{Value, P};
@@ -93,11 +94,16 @@ fn string(p: &mut P<'_>, max: usize) -> Result<String> {
 fn fields(
     p: &mut P<'_>,
     names: &[&str],
+    required: usize,
     mut read: impl FnMut(&mut P<'_>, usize) -> Result<()>,
 ) -> Result<()> {
     p.eat(b'{')?;
     let mut seen = 0u8;
     for n in 0..names.len() {
+        p.ws();
+        if n >= required && p.b.get(p.i) == Some(&b'}') {
+            break;
+        }
         if n != 0 {
             p.eat(b',')?;
         }
@@ -112,6 +118,10 @@ fn fields(
         seen |= 1 << i;
         p.eat(b':')?;
         read(p, i)?;
+    }
+    let mask = (1u8 << required) - 1;
+    if seen & mask != mask {
+        return Err(syntax());
     }
     p.eat(b'}')
 }
@@ -196,7 +206,7 @@ fn array<T>(
 
 enum Owned {
     Line(Vec<Point>, f64, Rgb),
-    Label(Point, String, f64, Rgb),
+    Label(Point, String, f64, Rgb, Anchor),
 }
 
 impl Owned {
@@ -207,8 +217,9 @@ impl Owned {
                 width: *width,
                 color: *color,
             },
-            Self::Label(at, text, size, color) => Primitive::Label {
+            Self::Label(at, text, size, color, anchor) => Primitive::Label {
                 at: *at,
+                anchor: *anchor,
                 text,
                 size: *size,
                 color: *color,
@@ -226,7 +237,7 @@ fn primitive(p: &mut P<'_>, remaining: &mut usize, text_left: &mut usize) -> Res
     let item = match tag.as_str() {
         "Polyline" => {
             let mut points = Vec::new();
-            fields(p, &["points", "width", "color"], |p, i| {
+            fields(p, &["points", "width", "color"], 3, |p, i| {
                 match i {
                     0 => points = array(p, *remaining, point)?,
                     1 => size = number(p)?,
@@ -240,17 +251,26 @@ fn primitive(p: &mut P<'_>, remaining: &mut usize, text_left: &mut usize) -> Res
         "Label" => {
             let mut at = (0., 0.);
             let mut text = String::new();
-            fields(p, &["at", "text", "size", "color"], |p, i| {
+            let mut anchor = Anchor::Start;
+            fields(p, &["at", "text", "size", "color", "anchor"], 4, |p, i| {
                 match i {
                     0 => at = point(p)?,
                     1 => text = string(p, MAX_LABEL_BYTES.min(*text_left))?,
                     2 => size = number(p)?,
+                    4 => {
+                        anchor = match string(p, 6)?.as_str() {
+                            "start" => Anchor::Start,
+                            "middle" => Anchor::Middle,
+                            "end" => Anchor::End,
+                            _ => return Err(syntax()),
+                        }
+                    }
                     _ => color = rgb(p)?,
                 }
                 Ok(())
             })?;
             *text_left -= text.len();
-            Owned::Label(at, text, size, color)
+            Owned::Label(at, text, size, color, anchor)
         }
         _ => return Err(syntax()),
     };
@@ -275,7 +295,7 @@ fn read(input: &str) -> Result<Request> {
     };
     let mut request = Request::default();
     let (mut points, mut text) = (MAX_POINTS, MAX_TEXT_BYTES);
-    fields(&mut p, &["dpi", "scene"], |p, i| {
+    fields(&mut p, &["dpi", "scene"], 2, |p, i| {
         if i == 0 {
             request.dpi = integer(p)?;
             return Ok(());
@@ -283,6 +303,7 @@ fn read(input: &str) -> Result<Request> {
         fields(
             p,
             &["width", "height", "background", "primitives"],
+            4,
             |p, k| {
                 match k {
                     0 => request.width = integer(p)?,
