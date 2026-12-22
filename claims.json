@@ -53,5 +53,32 @@
       "docs/agenti/cli-flow.md"
     ],
     "seen": 1797964056
+  },
+  "OPEN-DAMAGED-SILENT": {
+    "branch": "claude/damaged-open-files",
+    "created": 1797964411,
+    "expires": 1797978811,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/spechead.rs",
+      "crates/mzlab-core/src/spechead/tags.rs",
+      "crates/mzlab-core/src/spechead/tests.rs",
+      "crates/mzlab-lettori/src/hdf5/mod.rs",
+      "crates/mzlab-lettori/src/hdf5/mz5.rs",
+      "crates/mzlab-lettori/src/hdf5/mzmlb.rs",
+      "crates/mzlab-lettori/src/mzpeak/mod.rs",
+      "crates/mzlab-lettori/src/open/cut_end.rs",
+      "crates/mzlab-lettori/src/open/mod.rs",
+      "crates/mzlab-lettori/src/open/mzdata.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "crates/mzlab-lettori/src/open/mzxml.rs",
+      "crates/mzlab-lettori/tests/open_cut_end.rs",
+      "crates/mzlab-wasm/src/first_mzml.rs",
+      "docs/agenti/readers-open.md"
+    ],
+    "seen": 1797964411
   }
 }
