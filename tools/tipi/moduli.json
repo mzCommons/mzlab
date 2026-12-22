@@ -209,6 +209,7 @@
     "../../mzlab/web/leaf-wind.js",
     "../../mzlab/web/mappa3d.js",
     "../../mzlab/web/mappa3d-data.js",
+    "../../mzlab/web/mappa3d-png.js",
     "../../mzlab/web/mappa-cascade.js",
     "../../mzlab/web/migra.js",
     "../../mzlab/web/export-pezzi.js",
