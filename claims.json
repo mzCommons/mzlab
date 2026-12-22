@@ -281,6 +281,21 @@
     ],
     "seen": 1797928624
   },
+  "PFAS-EVIDENCE": {
+    "branch": "claude/project-thread-xcu3h9",
+    "created": 1797930696,
+    "expires": 1797945096,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_pfas.rs",
+      "crates/mzlab-feat/src/pfas.rs",
+      "crates/mzlab-feat/src/pfas_tests.rs",
+      "docs/agenti/high-resolution-statistics.md",
+      "docs/manual/hr/series.md"
+    ],
+    "seen": 1797930696
+  },
   "THERMO-SCIEX-MZML-DIFF": {
     "branch": "claude/project-thread-hsuck2",
     "checkout": "c937a57ab0cd4442ba2113d6ac3578d4",
