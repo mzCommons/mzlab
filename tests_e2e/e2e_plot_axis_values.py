@@ -38,7 +38,8 @@ try:
         def true_ticks(t, axis):
             k = ticks(t); lab = k[axis]; span = k["s" + axis]
             assert len(lab) >= 3 and len({l for l, _ in lab}) == len(lab), (t, axis, lab)
-            bad = [(l, v) for l, v in lab if abs(float(l) - v) > span * 0.004]; assert not bad, (t, axis, bad)
+            bad = [(l, v) for i, (l, v) in enumerate(lab) if abs(float(l) - v) > span * (0.02 if axis == "x" and i == len(lab) - 1 else 0.004)];      # the last number of the x axis can sit a few pixels to the left, to stay inside the canvas
+            assert not bad, (t, axis, bad)
         def chrom_axes():
             true_ticks("chrom", "x"); true_ticks("chrom", "y")
             redraw("chrom", "p.zoom=[4.95,5.03];p.zoomY=[1.00e7,1.05e7]"); true_ticks("chrom", "x"); true_ticks("chrom", "y")
@@ -53,6 +54,9 @@ try:
             redraw("chrom", "p.zoom=null")
         step("chromatogram: a zoom between two scans keeps the line in the plot", between)
         def spec_axis():
+            redraw("spec", "p.zoom=[300.1,300.2]")
+            cut = pg.evaluate("p=>{const s=p.cv.width/p.cv.clientWidth,g=p.cv.getContext('2d');return window.__texts.get(p.cv).filter(q=>q[2]/s>p._a.H-M.b+4&&q[2]/s<p._a.H-M.b+22&&q[1]/s+g.measureText(q[0]).width/2>p.cv.clientWidth)}".replace("p=>", f"(p=>", 1) + f")({P('spec')})")
+            assert not cut, ("a tick label leaves the canvas", cut)
             redraw("spec", "p.zoom=[300.12,300.16]"); true_ticks("spec", "x"); redraw("spec", "p.zoom=null")
         step("spectrum: m/z ticks of a narrow zoom", spec_axis)
         def hover():
