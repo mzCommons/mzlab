@@ -402,12 +402,14 @@ pub fn candidates_from(
             let Some(id) = rep.see(t.id(r, ids), n_rows) else {
                 continue;
             };
-            if let Some(m) = MASS.iter().find_map(|c| t.num(r, c)) {
-                if !mz_ok(id, m) {
-                    rep.matched -= 1;
-                    rep.mismatch.push(id);
-                    continue;
-                }
+            let off = MASS
+                .iter()
+                .find_map(|c| t.num(r, c))
+                .filter(|&m| !mz_ok(id, m));
+            if off.is_some() {
+                rep.matched -= 1;
+                rep.mismatch.push(id);
+                continue;
             }
             match kind {
                 Kind::Structure => hits.push(structure(&t, r, id)),
