@@ -420,6 +420,7 @@
   },
   "WEBKIT-CRASH-LOG": {
     "branch": "claude/webkit-crash-report",
+    "checkout": "7adbf1817891455aa1fe63ea68375468",
     "created": 1797940193,
     "expires": 1797954593,
     "lease": 14400,
