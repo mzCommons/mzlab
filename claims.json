@@ -79,6 +79,7 @@
   },
   "COPY-NO-HASH-WAIT": {
     "branch": "claude/copy-no-hash-wait-179796871824422",
+    "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
     "created": 1797968739,
     "expires": 1797983139,
     "lease": 14400,
