@@ -164,3 +164,34 @@ fn flow_run_is_no_tool_and_a_plan_name_cannot_leave_the_plans_folder() {
     );
     assert_eq!(r.get("isError").unwrap().bool(), Some(true));
 }
+
+/// The root itself as the input: the log and the records the server writes between the review and the run are not inputs.
+#[test]
+fn a_review_of_the_whole_root_is_not_stale_at_once() {
+    let (mut s, plan) = setup("mcp_root");
+    for f in std::fs::read_dir(s.root.join("data")).unwrap() {
+        let f = f.unwrap();
+        std::fs::copy(f.path(), s.root.join(f.file_name())).unwrap();
+    }
+    let args = format!(r#"{{"name":"base","plan":{plan}}}"#);
+    call(&mut s, "plan_propose", &args);
+    let one = review_id(&call(
+        &mut s,
+        "plan_review",
+        r#"{"name":"base","inputs":["."]}"#,
+    ));
+    let two = review_id(&call(
+        &mut s,
+        "plan_review",
+        r#"{"name":"base","inputs":["."]}"#,
+    ));
+    assert_eq!(one, two);
+    // a data file that changes still changes the id
+    std::fs::write(s.root.join("new.csv"), "a\n").unwrap();
+    let three = review_id(&call(
+        &mut s,
+        "plan_review",
+        r#"{"name":"base","inputs":["."]}"#,
+    ));
+    assert_ne!(one, three);
+}

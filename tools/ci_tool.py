@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -40,9 +41,13 @@ def installed(tool: str, version: str) -> bool:
     return re.search(rf"(?<![\d.]){re.escape(version)}(?![\d.])", out) is not None
 
 
+WAITS = (0, 3, 10, 30, 60)      # seconds before each try: a 502 of the release server lasts longer than three tries in a row
+
+
 def fetch(url: str, sha: str) -> bytes:
     last = None
-    for _ in range(3):
+    for wait in WAITS:
+        time.sleep(wait)
         try:
             with urllib.request.urlopen(url, timeout=120) as r:
                 data = r.read()

@@ -40,8 +40,8 @@ function call(msg) {
 }
 
 const f64 = a => Float64Array.from(a);
-/** Engine mode of a panel's background setting (0 none, 1 auto, 2 mean, 3 median, 4 line, 5 polynomial), as `trace_fondo_spec::from_slice` reads it. */
-const modeOf = fo => (!fo ? 0 : fo.mode === "auto" ? 1 : fo.mode === "poly" ? 5 : fo.mode === "tract" && fo.ib ? (fo.ib.mode === "line" && fo.ib.b ? 4 : fo.ib.mode === "median" ? 3 : 2) : 0);
+/** Engine mode of a panel's background setting (0 none, 1 auto, 2 mean, 3 median, 4 line, 5 polynomial, 6 arPLS), as `trace_fondo_spec::from_slice` reads it. */
+const modeOf = fo => (!fo ? 0 : fo.mode === "auto" ? 1 : fo.mode === "poly" ? 5 : fo.mode === "arpls" ? 6 : fo.mode === "tract" && fo.ib ? (fo.ib.mode === "line" && fo.ib.b ? 4 : fo.ib.mode === "median" ? 3 : 2) : 0);
 
 window.QUALITA = {
   /** [gaussian similarity, asymmetry at 10 % (null if not measurable), noise score] of the peak between the indices lo and hi of the trace (x in minutes), or null. */
@@ -114,7 +114,7 @@ window.QUALITA = {
   async fondo(x, y, fo) {
     const ib = fo && fo.ib, n = v => (v == null ? NaN : v), a = ib ? ib.a : [0, 0], b = ib && ib.b ? ib.b : [0, 0], mode = modeOf(fo);
     if (!mode) return null;
-    const params = mode === 5 ? [5, fo.order || 3, n(fo.below ?? 10), fo.tol || 0.001] : [mode, fo.w || 1, n(fo.zd), a[0], a[1], b[0], b[1]];   // poly: order, percent of points below the curve, tolerance
+    const params = mode === 5 ? [5, fo.order || 3, n(fo.below ?? 10), fo.tol || 0.001] : mode === 6 ? [6, n(fo.lam), n(fo.ratio)] : [mode, fo.w || 1, n(fo.zd), a[0], a[1], b[0], b[1]];   // poly: order, percent of points below the curve, tolerance; arpls: stiffness, stop
     const v = await call({ op: "fondo", x: f64(x), y: f64(y), params: f64(params) });
     return v ? { y: v.y, ibl: v.h[0] ? { lvl: v.h[1], ...(Number.isNaN(v.h[2]) ? {} : { lvl2: v.h[2] }) } : null, bl: v.h[3] ? { min: v.h[4], max: v.h[5] } : null, ze: Number.isNaN(v.h[6]) ? null : v.h[6] } : null;
   },

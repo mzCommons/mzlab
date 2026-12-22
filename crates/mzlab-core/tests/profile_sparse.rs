@@ -487,3 +487,17 @@ fn random_multiblock_indexes_match_the_spectra_written() {
     assert!(blocks > 25, "the cases must span many blocks of 16 384 peaks: {blocks}");
     assert!(checked > 1000, "{checked}");
 }
+
+/// A high-resolution profile level (single-precision table) whose scans all hold a few points, as ion mobility scans do, has its spectrum.
+#[test]
+fn a_sparse_high_resolution_level_answers_the_spectrum() {
+    let few = |i: usize| (0..6).map(|b| 200.0 + (b + i % 3) as f64 * 0.004).collect();
+    let filter = "FTMS + p ESI Full ms [100.0000-500.0000]";
+    let (mut mzml, idx) = build_idx_from_spectra((0..60).map(|i| custom_scan(i, few(i), filter)).collect());
+    let mut r = Routes::new(Index::open(idx.clone(), idx.len() as u64).unwrap());
+    assert!(r.idx.sections[0].f4, "expected single-precision section");
+    let q = Query::parse("rt0=0&rt1=1000&level=1");
+    let a = r.mzml_route("/api/spectrum", &q, &mut mzml).unwrap();
+    let a = a.expect("a spectrum");
+    assert!(a.contains("\"scans\":60") && a.contains("\"pmz\":[200"), "{a}");
+}

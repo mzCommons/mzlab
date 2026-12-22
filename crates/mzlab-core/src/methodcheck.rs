@@ -129,7 +129,12 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
     rows.push(Row { what: msg("chk.type"), method: if m_mrm { s("MRM") } else { msg("chk.type.scan") }, data: d_name, status: if ok { "ok" } else { "diff" } });
     if kind == "mrm" && m_mrm {
         let m_tr: Vec<_> = lab.experiments.iter().flat_map(|e| if let Kind::Mrm(t) = &e.kind { t.iter().collect() } else { vec![] }).collect();
-        mrm_rows(&mut rows, &m_tr, data);
+        if m_tr.is_empty() && data.get("transitions").is_some_and(|t| !t.arr().is_empty()) {
+            // the table of the method was not read (older `.dam` layout, damaged stream): nothing to compare, not a difference of each transition
+            rows.push(Row { what: s("MRM"), method: msg("chk.notDecodable"), data: msg("chk.presentFile"), status: "na" });
+        } else {
+            mrm_rows(&mut rows, &m_tr, data);
+        }
     } else if (kind == "full" || kind == "ms2") && !m_mrm {
         let rngs: Vec<Option<[f64; 2]>> = lab.experiments.iter().map(|e| if let Kind::Scan { range, .. } = &e.kind { *range } else { None }).collect();
         let win = data.get("scan_window").filter(|w| !w.is_null()).map(|w| nums(Some(w)));

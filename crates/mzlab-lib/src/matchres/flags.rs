@@ -138,7 +138,12 @@ fn base(p: &Peaks) -> f64 {
 
 fn lead(res: &MatchResult) -> Option<Item> {
     let (a, b) = (res.compounds.first()?, res.compounds.get(1)?);
-    let gap = a.spectra.first()?.score - b.spectra.first()?.score;
+    let (x, y) = (a.spectra.first()?, b.spectra.first()?);
+    // an entropy and a modified cosine have no gap between them
+    if x.score_kind != y.score_kind {
+        return None;
+    }
+    let gap = x.score - y.score;
     (gap < LEAD_MARGIN).then(|| Item {
         kind: "lead",
         mz: 0.0,
@@ -153,18 +158,23 @@ fn adduct_of(name: &str, pol: i8) -> Option<usize> {
     by(name).or_else(|| by(if pol < 0 { "[M-H]-" } else { "[M+H]+" }))
 }
 
-fn adducts(ms1: &Peaks, best: &str, prec: f64, pol: i8, tol: Tol) -> Vec<Item> {
-    let Some(me) = adduct_of(best, pol) else {
+/// The other adducts of the neutral mass that `ion` (an m/z read as `name`) stands for; the peak of the observed precursor `prec` is not one of them.
+fn adducts(ms1: &Peaks, name: &str, (ion, prec): (f64, f64), pol: i8, tol: Tol) -> Vec<Item> {
+    let Some(me) = adduct_of(name, pol) else {
         return Vec::new();
     };
     let sign = ADDUCTS[me].3;
-    let neutral = (prec - ADDUCTS[me].2) / ADDUCTS[me].1;
+    let neutral = (ion - ADDUCTS[me].2) / ADDUCTS[me].1;
+    let own = |a: &(&str, f64, f64, i8)| {
+        let at = a.1 * neutral + a.2;
+        (at - prec).abs() <= tol.window(at).max(5e-4)
+    };
     let top = base(ms1);
     let mut out = Vec::new();
     for (k, a) in ADDUCTS
         .iter()
         .enumerate()
-        .filter(|(k, a)| *k != me && a.3 == sign)
+        .filter(|(_, a)| a.3 == sign && !own(a))
     {
         let at = a.1 * neutral + a.2;
         if let Some((m, i)) =
@@ -215,8 +225,9 @@ fn blank(b: &Peaks, ms1: Option<&Peaks>, prec: f64, tol: Tol) -> Option<Item> {
     })
 }
 
-/// Sets the flags of the best compound on `res`; `prec` is the observed precursor and `tol` the request's precursor window.
-pub fn tag(res: &mut MatchResult, req: &Req, prec: f64, pol: i8, tol: Tol) {
+/// Sets the flags of the best compound on `res`; `prec` is the observed precursor and `tol` the request's precursor window. `moved` is the precursor searched when
+/// the request read the ion as another adduct (`adduct`): the m/z of the polarity's default one, whatever the library spectrum is written as.
+pub fn tag(res: &mut MatchResult, req: &Req, (prec, moved): (f64, Option<f64>), pol: i8, tol: Tol) {
     let Some(best) = res.compounds.first() else {
         return;
     };
@@ -225,7 +236,8 @@ pub fn tag(res: &mut MatchResult, req: &Req, prec: f64, pol: i8, tol: Tol) {
     if let Some(ms1) = req.ms1.as_ref().filter(|_| res.hr) {
         let name = best.spectra.first().map_or("", |s| s.adduct.as_str());
         items.extend(in_source(ms1, prec, tol));
-        items.extend(adducts(ms1, name, prec, pol, tol));
+        let (name, ion) = moved.map_or((name, prec), |m| ("", m));
+        items.extend(adducts(ms1, name, (ion, prec), pol, tol));
         checked.extend(["in_source", "adduct"]);
     }
     if let Some(b) = &req.blank {

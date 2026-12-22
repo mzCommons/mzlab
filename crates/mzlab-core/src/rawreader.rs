@@ -421,7 +421,8 @@ impl Reader for RawReader {
         } else {
             Losses::complete(n)
         }
-        .with_headers(self.headers.len()))
+        .with_headers(self.headers.len())
+        .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw)))
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;

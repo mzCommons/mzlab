@@ -95,3 +95,18 @@ fn a_structure_list_gives_the_shared_fixture() {
         );
     }
 }
+
+/// The word after `--sub` is the query wherever the targets stand: the MCP server writes the flags last.
+#[test]
+fn the_query_is_the_word_after_sub_in_any_order() {
+    let first = run(&["mol", "search", "--sub", "CO", "CCO", "CCC"]);
+    assert_eq!(first.code, 0, "{}", first.stderr);
+    assert!(String::from_utf8_lossy(&first.stdout).contains(r#""hits":[{"i":0"#));
+    for a in [
+        ["mol", "search", "CCO", "CCC", "--sub", "CO"],
+        ["mol", "search", "CCO", "--sub", "CO", "CCC"],
+    ] {
+        assert_eq!(run(&a).stdout, first.stdout, "{a:?}");
+    }
+    assert_eq!(run(&["mol", "search", "CCO", "--sub"]).code, 2);
+}

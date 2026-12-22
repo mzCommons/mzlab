@@ -39,7 +39,7 @@ pub use mzlab_ops::run::feat::{estimate, run, run_evid, run_tp};
 #[cfg(any(feature = "detect", feature = "untargeted"))]
 pub use mzlab_ops::run::feat::cache;
 #[cfg(feature = "detect")]
-pub use mzlab_ops::run::feat::family;
+pub use mzlab_ops::run::feat::{family, run_estimate};
 #[cfg(feature = "interp")]
 pub use mzlab_ops::run::feat::interp;
 #[cfg(feature = "untargeted")]
@@ -58,8 +58,6 @@ mod estimate_opt_js;
 mod run_dig_js;
 #[cfg(feature = "proofs")]
 mod run_tp_js;
-#[cfg(feature = "detect")]
-pub use mzlab_ops::run::feat::run_estimate;
 #[cfg(feature = "proofs")]
 pub use mzlab_ops::run::feat::state;
 #[cfg(feature = "detect")]
@@ -67,12 +65,14 @@ mod run_meta_js;
 pub mod spill_js; pub mod series_js;
 #[cfg(any(feature = "flow_ms2", feature = "flow_formula"))]
 pub mod run_ms2;
-#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab"))]
+#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab", feature = "flow_stat"))]
 mod run_read;
 #[cfg(feature = "flow_ms2")]
 mod run_noise;
 #[cfg(feature = "flow_tab")]
 pub mod run_tab;
+#[cfg(feature = "flow_stat")]
+pub mod run_mrm;
 #[cfg(feature = "flow_stat")]
 pub mod run_stat;
 #[cfg(feature = "flow_compare")]
@@ -83,6 +83,8 @@ pub mod run_kinclass;
 pub mod run_pillars;
 #[cfg(feature = "flow_trend")]
 pub mod run_trend;
+#[cfg(feature = "flow_package")]
+pub mod run_package;
 #[cfg(feature = "quant_targets")]
 pub mod run_quant;
 

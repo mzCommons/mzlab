@@ -162,7 +162,7 @@ fn bad(op: &str) -> Error {
     Error::new("error.badMolecules").with("op", op)
 }
 
-/// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide","levels","names"}`; `names` is the one name search over the molecules and the loaded contaminant lists, `load` takes `lists`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
+/// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide","levels","names"}`; `names` is the one name search over the molecules and the loaded contaminant lists, `load` takes `lists`), `read` (`{"text","limit"}` to the `name` readings of `read/1`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
 /// `from_csv` (`{"csv","file","level","collection"}` to a document), `validate` (`{"csv"}`), or, on a `molecules/1` document, `to_csv`, `to_json`, `digest`.
 pub fn route(op: &str, input: &str) -> Result<String> {
     let v = || parse(input.as_bytes()).map_err(|_| bad(op));
@@ -170,6 +170,10 @@ pub fn route(op: &str, input: &str) -> Result<String> {
     match op {
         "load" => load(&v()?),
         "search" => Ok(search_hits(&v()?)),
+        "read" => {
+            let v = v()?;
+            Ok(con(|a| super::names::read::read(a, &v)))
+        }
         "get" => Ok(one(&v()?)),
         "adducts" => {
             let mut j = Out::default();

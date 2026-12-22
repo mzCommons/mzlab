@@ -63,7 +63,7 @@ LANES = {
               "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
         _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-feat-slots-wasm",
-              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
+              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_package", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
         # the modules on mzlab-core with every isotope, then the MSn graph
         _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm"),
         # Attributio and the regulatory lists
@@ -71,6 +71,11 @@ LANES = {
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
     "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
+}
+# a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
+SAME = {
+    "host|mzlab-lettori|||synthetic": "host|mzlab-lettori||tutte|synthetic",
+    "host|mzlab-lettori|||thermo_synthetic": "host|mzlab-lettori||thermo|thermo_synthetic",
 }
 # GROUP -> its builds, lane after lane
 GROUPS = {g: [line for lane in lanes for line in lane] for g, lanes in LANES.items()}

@@ -18,14 +18,14 @@ You need a recent browser and nothing else. Your files, and these, never leave y
 5. Check the peak. Both transitions should peak at the same time (about 14.3 min here). A qualifier that peaks elsewhere means the quantifier is not your compound.
 6. Drag across the peak, from just before it to just after it (14.2 to 14.55 min). Every visible file is integrated in the same window. If one file needs another window, drag its bars. Ctrl/⌘+Z undoes the whole drag.
 7. Drag a stretch with no peak to mark the noise. The S/N column appears for every trace.
-8. Open the table with the table icon of the panel. Each row has the file, the apex RT, the area, the height, the S/N and the concentration of the standards.
+8. Read the "Manual integrations" table below the panels. Each row has the file, the apex RT, the area, the height, the S/N and the concentration of the standards.
 
    ![An integrated peak and the table of areas](../manual/img/integration.png)
 
 9. Check the apex RT of each standard. A shift of a few seconds is normal; a jump of half a minute is a wrong peak.
-10. Click "Download" in the table. You get an Excel file.
-11. In Excel (or R, or Python), plot the area of the four standards against their concentration and fit a line. Report the slope, the intercept and R². Look at the residuals before you trust the line: at the lowest standard a curve can bend.
-12. Apply the line to the sample areas. Keep only results inside the range of the standards (0.6 to 18 ppm here) and say so in the report.
+10. Click "Download xlsx" in the table. You get an Excel file with the areas.
+11. Click "Calibration line from the standards of the sample table". The Calibration window fits the area of the four standards against their concentration; choose the model and the weight. Report the equation and R². Look at the accuracy of each standard before you trust the line: at the lowest standard a curve can bend. You can also fit the line in Excel, R or Python from the file of step 10.
+12. Read the amount in each sample in the same window. Keep only results inside the range of the standards (0.6 to 18 ppm here) and say so in the report.
 13. Write down what a reader needs to repeat the work: the mzLab version (the "i" button), the transitions, the integration window, the S/N definition, and that areas come from the raw signal, whatever smoothing you chose for the drawing.
 14. [Cite mzLab](../manual/about/cite.md).
 
@@ -45,10 +45,10 @@ Use the same files and the same window. Each command writes data on stdout and p
    mzlab-cli peak table MRM-Std-0.6ppm.mzML MRM-Std-2.4ppm.mzML MRM-Std-7.2ppm.mzML MRM-Std-18ppm.mzML --auto --json
    ```
 
-3. Write your window to a file. `file` is the position of the file in the list above (0 is the first) and `tr` the transition (0 is the quantifier).
+3. Write your window to a file. `a` and `b` are the edges in minutes, `"baseline":"edges"` draws the baseline between them as the browser does (without it the area goes down to zero), `file` is the position of the file in the list above (0 is the first) and `tr` the transition (0 is the quantifier).
 
    ```
-   echo '{"windows":[{"file":0,"tr":0,"a":14.2,"b":14.55},{"file":1,"tr":0,"a":14.2,"b":14.55},{"file":2,"tr":0,"a":14.2,"b":14.55},{"file":3,"tr":0,"a":14.2,"b":14.55}]}' > window.json
+   echo '{"windows":[{"file":0,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"},{"file":1,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"},{"file":2,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"},{"file":3,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"}]}' > window.json
    ```
 
 4. Integrate the windows. The table is CSV with area, height, S/N and the apex RT of each file.
@@ -69,12 +69,12 @@ One line per scene, in order.
 3. 0:30. "+ MRM transitions": quantifier and qualifier, same apex.
 4. 0:50. Drag over the peak; all files integrate at once. Undo and redo with Ctrl/⌘+Z.
 5. 1:15. Drag a stretch of baseline: the S/N column.
-6. 1:30. Open the table; show the apex RT column and the areas.
-7. 1:50. "Download"; open the Excel file, plot area against concentration, fit the line.
-8. 2:20. Apply the line to a sample; show that it falls inside the standards.
+6. 1:30. Scroll to the table; show the apex RT column and the areas.
+7. 1:50. Open the Calibration window from the table; show the line and the accuracy of the standards.
+8. 2:20. Read the amount in a sample; show that it falls inside the standards.
 9. 2:35. The same job in a terminal with `peak table --windows`: same areas.
-10. 2:50. The "i" button: the version and "How to cite". End on the citation.
+10. 2:50. The "i" button: the version and "Cite mzLab". End on the citation.
 
 ## Check yourself
 
-The areas from the browser and from `peak table` come from the same engine and must agree for the same window. If they do not, the window differs; compare the start and end columns first.
+The areas from the browser and from `peak table` come from the same engine and must agree for the same window and the same baseline. If they do not, compare the start and end columns first (the browser moves each edge to a measured point), then the baseline.
