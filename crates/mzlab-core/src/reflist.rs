@@ -123,7 +123,10 @@ fn error(line: usize, key: &str, field: &str, value: &str) -> Value {
 
 /// How many different names the items have.
 fn names(items: &[Value]) -> usize {
-    let mut v: Vec<&str> = items.iter().filter_map(|v| v.get("name").and_then(Value::str)).collect();
+    let mut v: Vec<&str> = items
+        .iter()
+        .filter_map(|v| v.get("name").and_then(Value::str))
+        .collect();
     crate::sortc::slice_ord(&mut v);
     v.dedup();
     v.len()
