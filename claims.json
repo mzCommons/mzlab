@@ -140,6 +140,7 @@
   },
   "OPEN-TRIO": {
     "branch": "codex/trio-level",
+    "checkout": "c7374d3e18a74841a6c0b8dd2b808561",
     "created": 1797925162,
     "expires": 1797939562,
     "lease": 14400,
