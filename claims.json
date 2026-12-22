@@ -279,6 +279,7 @@
   },
   "RAW-EVENTS-CLI": {
     "branch": "claude/project-thread-o5nymg",
+    "checkout": "8e2bbd5340ad4b9e94d4af141c5aebd2",
     "created": 1797903001,
     "expires": 1797931801,
     "lease": 28800,
