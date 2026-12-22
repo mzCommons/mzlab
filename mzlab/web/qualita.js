@@ -18,9 +18,11 @@ function start() {
     worker = new Worker(URL_WORKER, { type: "module" });
   } catch (_) { dead = true; return; }
   const w = worker;
-  setup = compile().then(module => { w.postMessage({ op: "module", module }); });
+  // an error does not end a worker by itself: it is stopped, and every request that waits for it is answered
+  const fail = () => { dead = true; worker = null; w.terminate(); for (const p of pending.values()) p(null); pending.clear(); };
+  setup = compile().then(module => { w.postMessage({ op: "module", module }); }).catch(fail);
   worker.onmessage = ev => { const p = pending.get(ev.data.id); if (p) { pending.delete(ev.data.id); p(ev.data.error ? null : ev.data.v); } };
-  worker.onerror = () => { dead = true; worker = null; for (const p of pending.values()) p(null); pending.clear(); };
+  worker.onerror = fail;
 }
 
 // The app has no engine .wasm: the same operations go to the native engine (peaks-kernel.js, rpc op "peaks"), loaded only there.

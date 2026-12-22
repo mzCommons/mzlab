@@ -52,7 +52,7 @@ I18N.add("en", {
   "dc.c.score": "Score",
   "dc.labels": "Labels",
   "dc.labels.tip": "Write z and neutral mass on the spectrum; again to remove",
-  "dc.label": "z={z} · M {m}",
+  "dc.label": "z={z}, M {m}",
   "dc.file": "charges",
   "lblf.z": "Charge in the labels",
   "lblf.z.title": "Write z under peaks that belong to an isotope cluster",

@@ -256,11 +256,12 @@ function ms2Toggle(/** @type {number | string} */ prec, /** @type {boolean} */ o
     if (on && f && !ms2Drawn().includes(f)) { STATO.file(k, "file"); fileViewDo(() => sibsOf(f).forEach((/** @type {MzFile} */ g) => { g.vis = true; })); c = ms2PairOf(prec); }
     const cur = c ? (c.ks || ms2Holders(prec)) : [];
     const ks = on ? [...new Set([...cur, k])] : cur.filter((/** @type {number} */ q) => q !== k);
-    if (c) c.ks = ks;
+    // the pair closes when none of the files it keeps is drawn (it would be blank); it closes with the files it had, or its undo would bring back a blank one
+    const shut = !on && c && !ms2Drawn().some((/** @type {MzFile} */ g) => ks.includes(g.k));
+    if (c && !shut) c.ks = ks;
     if (on && !c) { const e = ms2Exps().find(x => String(x.prec) === String(prec)); if (e) { c = addMs2Chrom(e, tabPanels().reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h + pnlGap()), 0)); c.ks = ks; relayout(); fitHost(); } }
     if (on) redrawAll();
-    // the pair closes when none of the files it keeps is drawn (it would be blank)
-    if (!on && c && !ms2Drawn().some((/** @type {MzFile} */ g) => ks.includes(g.k))) { [...E.panels.filter((/** @type {Pannello} */ q) => q.link === c.id || q.src === c.id), c].forEach(q => q.el.querySelector(".x").click()); }
+    if (shut) { [...E.panels.filter((/** @type {Pannello} */ q) => q.link === c.id || q.src === c.id), c].forEach(q => q.el.querySelector(".x").click()); }
     else if (c) draw(c);
     renderFileList(); uiSave(); return;
   }
