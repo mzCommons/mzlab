@@ -18,7 +18,7 @@ usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--
 
   --format FORMAT   the file to write (mgf, msp, massbank, sirius, amdis: the NIST MSP library AMDIS imports, nominal masses, base peak 999, RT in minutes; use --ms-level 1 for an EI scan)
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]};
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ...} or {spectra: [...]};
                 for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export
   --options     the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest
   --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
@@ -116,6 +116,10 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
     o.raw(",\"sid\":").int(sc.number(i));
     o.raw(",\"file\":").str(&s.name);
     o.raw(",\"polarity\":").int(i64::from(sc.polarity));
+    // only when the file states it: without a charge the export writes 1
+    if let Some(z) = sc.charge {
+        o.raw(",\"charge\":").int(z);
+    }
     o.raw(",\"ce\":").opt(sc.collision_energy);
     o.raw(",\"act\":").str(sc.act.as_deref().unwrap_or(""));
     Ok(o.raw("}").0.clone())
@@ -278,3 +282,7 @@ pub fn export(args: Vec<String>) -> Outcome {
     }
     o
 }
+
+#[cfg(test)]
+#[path = "spectrum_export_tests.rs"]
+mod tests;

@@ -124,10 +124,11 @@ fn exports_get_a_last_tags_column_only_with_tags() {
     for (x, y) in a.iter().zip(&b).skip(1) {
         assert!(x.starts_with(&format!("{y},")), "{x}");
     }
+    // two tags hold the separator of this file: one quoted cell, not two
     let sheet = csv_semicolon(&ctx(&tagged));
     assert!(
         sheet.lines().next().unwrap().ends_with(";tags")
-            && sheet.lines().nth(3).unwrap().ends_with(";IS;check"),
+            && sheet.lines().nth(3).unwrap().ends_with(";\"IS;check\""),
         "{sheet}"
     );
     assert!(!csv_semicolon(&ctx(&plain)).contains("tags"));
