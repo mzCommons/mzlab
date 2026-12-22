@@ -1,4 +1,19 @@
 {
+  "LIB-FIRST-USE-LOOK": {
+    "branch": "codex/lib-first-use-look",
+    "created": 1797937421,
+    "expires": 1797951821,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1797937421
+  },
   "WIFF-SMRM-MEMORY": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
