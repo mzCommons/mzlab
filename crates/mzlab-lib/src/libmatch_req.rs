@@ -40,6 +40,9 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
     }
 }
 
+/// The fragment window of an EI search. Most EI libraries hold integer masses, and a hydrogen-rich ion above m/z 270 weighs over 0.3 more than its integer.
+const EI_FRAG_DA: f64 = 0.5;
+
 /// The EI search settings of a request (`top`, `ri`, `ri_window`, `names`).
 fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
     Ok(EiParams {
@@ -111,7 +114,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         _ => return Err(bad("tol_unit")),
     };
     let frag = FragTol::from_params(
-        num(&v, "frag_da", if ei { 0.3 } else { 0.01 })?,
+        num(&v, "frag_da", if ei { EI_FRAG_DA } else { 0.01 })?,
         num(&v, "frag_ppm", 0.0)?,
     );
     let mask = match v.get("mask") {

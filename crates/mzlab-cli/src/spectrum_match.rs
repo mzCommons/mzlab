@@ -28,7 +28,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
                 ei (true: a spectrum with no precursor, electron ionization: it is matched by its fragments against the library entries that have none, with the Stein
-                composite cosine; frag_da defaults to 0.3, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
+                composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
                 Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.

@@ -270,7 +270,7 @@ pub fn analyse_families<R: ReadAt>(
     base: &Params,
     p: &FamParams,
 ) -> Result<Families> {
-    let pol = base.polarity.unwrap_or(1);
+    let pol = crate::facts::polarity_of(index, base.polarity);
     let with_ms2: Vec<u32> = (0..f.len() as u32)
         .filter(|&i| pairs::eligible(f, i as usize) && f.ms2_n[i as usize] > 0)
         .collect();

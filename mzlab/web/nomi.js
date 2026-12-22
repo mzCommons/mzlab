@@ -172,7 +172,12 @@ const NOMI = (function () {
   // Synchronous migration on load
   migrateStorage();
 
+  // Cross-origin isolation (sw.js, browser.js isolateOnce) is off in WebKit (Safari, every browser of iPadOS): under COEP it refuses most of the workers
+  // that a worker starts together on the same module, so files were missing from a load of many and the index helpers did not start
+  const ISOLATES = !/AppleWebKit(?!.*Chrom)/.test((typeof navigator !== "undefined" && navigator.userAgent) || "");
+
   const res = {
+    ISOLATES,
     DB,
     DB_NAME: DB,
     DB_OLD,

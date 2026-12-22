@@ -36,15 +36,43 @@ fn validate(r: &[u8], f: Shape) -> Option<Shape> {
     ok.then_some(f)
 }
 
-/// The layout of a `.qgd` record: `kind` (the width of the intensity, +100 for MRM) and the point count sit at `ko` (20 in the files with a 32-bit index, 24 in the others).
+/// The bytes of the header of a `.qgd` record.
+const GC_HEAD: usize = 32;
+/// The two places of `kind` in a `.qgd` record: a full scan has it at 20, SIM and MRM at 24. The other place is zero.
+const GC_SCAN: usize = 20;
+const GC_SIM: usize = 24;
+
+/// Where `kind` sits in this `.qgd` record. One file can hold both (a Scan/SIM method writes a scan and a SIM record in turn), so each record is asked.
+pub(super) fn gc_place(r: &[u8]) -> usize {
+    match u16_at(r, GC_SCAN) {
+        Some(k) if k != 0 => GC_SCAN,
+        _ => GC_SIM,
+    }
+}
+
+/// A SIM (or MRM) record of a `.qgd`, told by the place of its `kind`.
+pub(super) fn gc_is_sim(r: &[u8]) -> bool {
+    gc_place(r) == GC_SIM
+}
+
+/// (bytes of an intensity, MRM) from the `kind` of a `.qgd` record: the width, +100 for MRM; the width 1 stands for 4 bytes.
+fn gc_kind(kind: usize) -> (usize, bool) {
+    let mrm = kind >= 100;
+    match if mrm { kind - 100 } else { kind } {
+        1 => (4, mrm),
+        w => (w, mrm),
+    }
+}
+
+/// The layout of a `.qgd` record: `kind` and the point count sit at `ko` (`gc_place`).
 pub(super) fn gc_shape(r: &[u8], ko: usize) -> Option<Shape> {
     let (kind, npk) = (usize::from(u16_at(r, ko)?), usize::from(u16_at(r, ko + 2)?));
-    let mrm = kind >= 100;
+    let (w, mrm) = gc_kind(kind);
     validate(
         r,
         Shape {
-            head: 32,
-            w: if mrm { kind - 100 } else { kind },
+            head: GC_HEAD,
+            w,
             npk,
             mrm,
             ev: 0,
@@ -79,6 +107,10 @@ pub(super) fn point(r: &[u8], f: &Shape, j: usize) -> (u16, Option<u16>, u64) {
     for (i, b) in r.get(y0..y0 + f.w).unwrap_or(&[]).iter().enumerate() {
         y |= u64::from(*b) << (8 * i);
     }
+    // the top bit of a 4-byte intensity of a `.qgd` is a mark, not counts: without it the points add up to the TIC
+    if f.head == GC_HEAD && f.w == 4 {
+        y &= 0x7FFF_FFFF;
+    }
     (a, q3, y)
 }
 
@@ -97,13 +129,8 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
     let (head, w, npk, mrm) = match gc {
         Some(ko) => {
             let kind = usize::from(u16_at(r, ko)?);
-            let mrm = kind >= 100;
-            (
-                32,
-                if mrm { kind - 100 } else { kind },
-                usize::from(u16_at(r, ko + 2)?),
-                mrm,
-            )
+            let (w, mrm) = gc_kind(kind);
+            (GC_HEAD, w, usize::from(u16_at(r, ko + 2)?), mrm)
         }
         None => (
             64,
@@ -123,33 +150,24 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
 }
 
 /// Where the records start when `Spectrum Index` is lost (a copy cut short): walks the raw stream record by record, each as long as its head says, and stops at the first one that is not
-/// whole. Returns the start of every whole record (at most `n`) and the end of the last. For a `.qgd` the place of `kind` (20 or 24) is the one that walks further.
+/// whole. Returns the start of every whole record (at most `n`) and the end of the last.
 pub(super) fn rebuild(raw: &[u8], gc: bool, n: usize) -> Vec<u64> {
-    let walk = |ko: Option<usize>| {
-        let (mut at, mut v) = (0usize, Vec::new());
-        while v.len() < n {
-            let Some(len) = raw.get(at..).and_then(|r| own_len(r, ko)) else {
-                break;
-            };
-            if at + len > raw.len() {
-                break;
-            }
-            v.push(at as u64);
-            at += len;
+    let (mut at, mut v) = (0usize, Vec::new());
+    while v.len() < n {
+        let Some(len) = raw
+            .get(at..)
+            .and_then(|r| own_len(r, gc.then(|| gc_place(r))))
+        else {
+            break;
+        };
+        if at + len > raw.len() {
+            break;
         }
         v.push(at as u64);
-        v
-    };
-    if gc {
-        let (a, b) = (walk(Some(20)), walk(Some(24)));
-        if b.len() > a.len() {
-            b
-        } else {
-            a
-        }
-    } else {
-        walk(None)
+        at += len;
     }
+    v.push(at as u64);
+    v
 }
 
 /// The offsets of `Spectrum Index`: `n` 32-bit values, or 2 bytes and `n` 64-bit values (newer `.qgd`).

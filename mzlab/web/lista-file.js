@@ -398,6 +398,9 @@ function bindFileReorder() {
       }, 350);
     };
 
+    // the native drag of a mouse takes over: WebKit sends no pointercancel then, so the long press would start a second drag after the drop and the list would stay on hold
+    el.addEventListener("dragstart", () => { if (touchTimer) { clearTimeout(touchTimer); touchTimer = null; } });
+
     el.onpointermove = (/** @type {PointerEvent} */ e) => {
       if (!touchDragging && touchTimer) {
         if (Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY) > 8) {
