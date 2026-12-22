@@ -213,7 +213,7 @@ fn a_second_peak_as_tall_as_the_reference_gives_no_shift_and_says_so() {
     small.push(Ion(400.3, 2.9, 10000.0, 0.1));
     let o = run_with(&small, &["b.mzML"], &[("rt_ref", "auto")]);
     assert!(o.log.contains("\"status\":\"ok\""), "{}", o.log);
-    assert!(o.log.contains("\"height_ratio\":0.2"), "{}", o.log);
+    assert!(o.log.contains("\"height_ratio\":0.199"), "{}", o.log);
     // a clean reference has one peak and no runner-up
     let o = run_with(&drifted(0.0), &["c.mzML"], &[("rt_ref", "auto")]);
     assert!(

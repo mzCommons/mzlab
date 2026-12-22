@@ -185,5 +185,12 @@ fn a_cell_the_file_does_not_cover_is_not_applicable_and_a_low_number_is_below_lo
         "\"Beta, test\",300.2,7,a1.mzML,,,mg/L,not_applicable,na,7.5"
     );
     assert!(!csv.contains("NaN"), "{csv}");
+    // an intercept above the signal of a1: -1 mg/L is under the range too
+    std::fs::write(d.join("curves.csv"), "name,mz,rt,slope,intercept,unit,range_min,range_max,dilution\nAlpha,250.0,6.1,1000,2000,mg/L,1.5,20,1\n").unwrap();
+    let (csv, _) = run(&d, "{}").unwrap();
+    assert!(
+        csv.contains("a1.mzML,1000,-1.000000e0,mg/L,negative,below_loq,"),
+        "{csv}"
+    );
     let _ = std::fs::remove_dir_all(&d);
 }

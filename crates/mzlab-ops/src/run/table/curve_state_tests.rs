@@ -127,13 +127,3 @@ fn an_exclusion_of_a_row_with_no_response_is_still_logged() {
     assert_eq!(note_of(line(&csv, "A,u1,")), "excluded_by_user");
     assert!(warn.contains(&"warn.flow.curve.excluded".to_string()));
 }
-
-#[test]
-fn a_negative_concentration_is_under_the_range_too() {
-    let (r, s) = exact();
-    // area 50 under the intercept of 100: -1 ng/mL, the lowest standard is 1
-    let r = r.replace("b,A,100,,", "b,A,50,,");
-    let (_, csv, _) = run(&[], &r, &s);
-    assert_eq!(note_of(line(&csv, "A,b,blank,")), "negative");
-    assert_eq!(state_sn(line(&csv, "A,b,blank,")), ("below_loq", ""));
-}
