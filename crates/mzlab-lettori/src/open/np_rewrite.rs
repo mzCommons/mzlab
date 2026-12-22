@@ -208,7 +208,7 @@ fn expand_planes(
     let bad = || error("invalid shuffled mzML array");
     let entries = values.len() / width;
     let count = match indices {
-        Some((bytes, w)) if bytes.len() % w == 0 => bytes.len() / w,
+        Some((bytes, w)) if bytes.len().is_multiple_of(w) => bytes.len() / w,
         Some(_) => return Err(bad()),
         None => entries,
     };
@@ -265,7 +265,7 @@ fn dictionary(raw: &[u8], width: usize, expected: usize, cap: u64) -> Result<Vec
     // Writers differ at 255/256 and 65535/65536. Only accept alternate
     // widths when the actual length and the declared count agree exactly.
     let mut w = index_width(n);
-    if expected > 0 && bytes.len() % expected == 0 {
+    if expected > 0 && bytes.len().is_multiple_of(expected) {
         let actual = bytes.len() / expected;
         if actual == index_width(n.saturating_sub(1)) || actual == index_width(n + 1) {
             w = actual;
