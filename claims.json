@@ -21,33 +21,6 @@
     ],
     "seen": 1797975173
   },
-  "APP-INSTALLERS-E2E": {
-    "branch": "claude/installers-e2e-6938",
-    "checkout": "0b52e51d1d93428eb90ed47673a899f1",
-    "created": 1797973909,
-    "expires": 1798002709,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/open.rs",
-      "crates/mzlab-desktop/src/quit_guard.rs",
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/selfupdate_pending.rs",
-      "crates/mzlab-desktop/src/selfupdate_pending_tests.rs",
-      "crates/mzlab-desktop/src/selfupdate_quit.rs",
-      "crates/mzlab-desktop/src/selfupdate_try.rs",
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
-      "crates/mzlab-desktop/tests/store_check.py",
-      "docs/agenti/microsoft-store.md",
-      "docs/agenti/rust-desktop-selfupdate.md",
-      "tools/store_msix.py"
-    ],
-    "seen": 1797973909
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-lzw",
     "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
