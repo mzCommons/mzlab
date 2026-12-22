@@ -204,6 +204,7 @@
   },
   "OPFS-OVERWRITE-SAFE": {
     "branch": "claude/opfs-overwrite-safe",
+    "checkout": "c02c6bb1836c47f191d78bda49700b07",
     "created": 1797963989,
     "expires": 1797974789,
     "lease": 10800,
