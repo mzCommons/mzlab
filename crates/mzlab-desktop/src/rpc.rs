@@ -371,7 +371,7 @@ impl State {
     }
 
     /// One operation of the page's engine. `p` holds the parameters (a file of the page is its number `fid`), `body` the bytes of a POST.
-    pub fn rpc(&self, op: &str, p: &Value, _body: &[u8]) -> Result<Answer> {
+    pub fn rpc(&self, op: &str, p: &Value, body: &[u8]) -> Result<Answer> {
         if op == "lr_index" {
             return self.lr_index_kept(p["name"].as_str().unwrap_or(""));            // the build takes its time: it does not hold the engine (`kept.rs`: or the index kept from an earlier run)
         }
@@ -406,6 +406,7 @@ impl State {
             "flow/read" => return self.flow_read(p),
             "flow/liste" => return text(mzlab_feat::lists::route(&p.to_string())?),     // checks a list of the user and gives its SHA-256 (`liste::route`)
             "flow/line" => return text(mzlab_core::flow::line_route(&p.to_string(), Some(&mzlab_cli::flow::steps()))?),   // the short line of a plan, or the plan with its --set applied
+            "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::route(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
             "flow/progress" => return self.flow_progress(p),
             "flow/report" => return self.flow_report(p),
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)

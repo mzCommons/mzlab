@@ -20,6 +20,7 @@ VERSION_FILES = [
 # files that may name any version and are not a fixture the tests compare with the build
 ALLOWED = {
     "Cargo.lock": "lists the workspace crates",
+    "fuzz/Cargo.lock": "lists the workspace crates the fuzz targets use; cargo rewrites their versions at the next build",
     "CHANGELOG.md": "one section per version",
     "codemeta.json": "generated from CITATION.cff by tools/metadati_software.py, whose check fails until a bump is regenerated",
     "THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",

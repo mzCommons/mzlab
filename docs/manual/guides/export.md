@@ -4,9 +4,10 @@ Goal: keep what you found in files other people can open.
 
 | What | How | Format |
 |---|---|---|
-| A plot | "Download" in the panel bar, image | PNG, SVG |
-| Plot data | "Download" in the panel bar, data | for Excel |
-| Areas and S/N | table icon of the panel, "Download" | Excel (.xlsx) |
+| A plot | "Download" in the panel bar: image, or "Export figure" | PNG, SVG, PDF |
+| Plot data | "Download" in the panel bar, data | Excel (.xlsx), CSV |
+| Areas and S/N | "Manual integrations" table, "Download xlsx" or "Download CSV" | Excel (.xlsx), CSV |
+| Calibration line | Calibration window | Excel (.xlsx) |
 | Converted files | "Save converted mzML" on a file, or "Download all the mzML files" | indexed mzML |
 | Structures | Drawing view | see [Draw molecules](../tools/draw.md) |
 | Feature tables | `mzlab-cli features --out` | CSV |

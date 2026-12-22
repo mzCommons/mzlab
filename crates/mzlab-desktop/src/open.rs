@@ -78,9 +78,6 @@ pub fn take_opened(
         .partition(|p| opening::is_drawing(p));
     let refused = pending.take_refused();
     let drawings: Vec<Drawing> = draw.iter().map(|p| read_drawing(p)).collect();
-    if !data.is_empty() {
-        super::recent_cmd::note(&app, &data, mzlab_desktop::recent::Kind::File);
-    }
     let files = register(&state, data);
     let ask = !(files.is_empty() && drawings.is_empty())
         && data_dir(&app).is_ok_and(|d| {

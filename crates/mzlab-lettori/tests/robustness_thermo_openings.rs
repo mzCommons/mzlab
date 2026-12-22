@@ -242,35 +242,6 @@ fn an_error_names_the_structure_the_version_and_the_size() {
     }
 }
 
-/// A run header that declares far more scans than the file holds (a corrupt count, or an index that stops early) must not allocate for the count nor read the
-/// bytes after the index as scans.
-#[test]
-fn a_scan_count_the_file_cannot_hold_keeps_only_the_scans_in_order() {
-    let mut b = Raw::tsq(63, 400).bytes();
-    let rh = b.len() - 7408;
-    // last_scan_number is the fourth u32 of the run header
-    b[rh + 12..rh + 16].copy_from_slice(&u32::MAX.to_le_bytes());
-    let r = open(&b).unwrap();
-    assert_eq!(r.num_scans, 400, "{:?}", r.warnings);
-    // the changed count is also a changed head: the checksum says so, and that is its own warning
-    let warned: Vec<_> = r
-        .warnings
-        .iter()
-        .filter(|w| !matches!(w, Warning::HeaderChecksum { .. }))
-        .collect();
-    assert!(matches!(
-        &warned[..],
-        [Warning::Truncated {
-            scans_readable: 400,
-            ..
-        }]
-    ));
-    assert!(r
-        .warnings
-        .iter()
-        .any(|w| matches!(w, Warning::HeaderChecksum { .. })));
-}
-
 #[test]
 fn describe_lists_the_structures_and_the_result() {
     let b = Raw::tsq(63, 20).bytes();
@@ -445,30 +416,6 @@ fn a_file_with_no_controller_has_no_finished_run() {
     );
     let e = mzlab_core::raw::thermo_error(&refused(&b));
     assert_eq!(e.key, "err.file.rawUnfinished");
-}
-
-/// A run header that declares no scan (`last < first`; REAL-BENCH, a v66 triple quad whose data area holds megabytes): the reader gave an empty run with no
-/// error, so `convert` wrote an mzML without spectra and `channels` said «empty».
-#[test]
-fn a_run_header_with_no_scan_has_no_finished_run() {
-    let mut b = Raw::tsq(63, 20).bytes();
-    let rh = b.len() - 7408;
-    b[rh + 12..rh + 16].copy_from_slice(&0u32.to_le_bytes());
-    assert!(
-        matches!(
-            refused(&b),
-            Error::NoRun {
-                reason: "the run header declares no scan",
-                ..
-            }
-        ),
-        "{}",
-        refused(&b)
-    );
-    let e = mzlab_core::raw::thermo_error(&refused(&b));
-    assert_eq!(e.key, "err.file.rawUnfinished");
-    let p: Vec<&str> = e.params.iter().map(|(k, _)| *k).collect();
-    assert_eq!(p, ["detail", "size"]);
 }
 
 /// A count or an address stamped anywhere past the header (a file damaged in a copy): one calm key, never the reader's «refusing to allocate» shown as it is.

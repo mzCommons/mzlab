@@ -4,9 +4,9 @@
 use super::reader::WiffReader;
 use crate::mzml::Spectrum;
 
-/// The userParam of an MS3 spectrum that holds the m/z of its first precursor (`Spectrum::precursor` is the second).
 /// userParam of a product-ion spectrum: the collision energy spread (eV) of its experiment (`CES`), which no PSI-MS term covers.
 pub const CES_PARAM: &str = "collision energy spread (eV)";
+/// The userParam of an MS3 spectrum that holds the m/z of its first precursor (`Spectrum::precursor` is the second).
 pub const PARENT_PARAM: &str = "ms3 first precursor m/z";
 
 /// The number after `key` in a spectrum id (`sample=2 ... experiment=1`).
@@ -55,6 +55,18 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
     extra.declustering = e.dp;
     if let Some(p) = e.parent {
         extra.params.push((PARENT_PARAM.into(), p.to_string()));
+    }
+    if e.code == Some(super::modes::CODE_PRECURSOR_ION) {
+        // Q3 stays on a product and Q1 is scanned: the fixed mass is no precursor (`Wiff::precursor_of`), as ProteoWizard writes it
+        (extra.product, extra.product_half) = (e.precursor, extra.iso_half.take());
+    }
+    // no precursor, so no `<activation>` for the energy
+    if let (Some(super::modes::CODE_PRECURSOR_ION | super::modes::CODE_NEUTRAL_LOSS), Some(ce)) =
+        (e.code, e.ce)
+    {
+        extra.ce = None;
+        let ce = energy_magnitude(ce).to_string();
+        extra.params.push((super::modes::CE_PARAM.into(), ce));
     }
     if let (Some(super::modes::CODE_NEUTRAL_LOSS), Some(l)) = (e.code, e.fixed) {
         extra.no_window = true;

@@ -72,8 +72,10 @@ fn on_disk(folder: &Path, rel: &str) -> PathBuf {
 }
 
 fn listing(folder: &Path, dir: &str) -> Vec<Entry> {
-    let mut out: Vec<Entry> = std::fs::read_dir(on_disk(folder, dir))
+    let at = on_disk(folder, dir);
+    let mut out: Vec<Entry> = std::fs::read_dir(&at)
         .into_iter()
+        .filter(|_| crate::fence::allowed(&at))
         .flatten()
         .flatten()
         .map(|e| Entry {
@@ -133,7 +135,12 @@ fn answer(j: &Job) -> mzlab_core::error::Result<String> {
         let toml = j.folder.join("campaign.toml");
         return Err(Error::new("err.cli.file").with("path", toml.display().to_string()));
     }
-    let read = |p: &str| std::fs::read(on_disk(&j.folder, p)).ok();
+    let read = |p: &str| {
+        let at = on_disk(&j.folder, p);
+        crate::fence::allowed(&at)
+            .then(|| std::fs::read(&at).ok())
+            .flatten()
+    };
     let list = |d: &str| listing(&j.folder, d);
     let io = Io::new(&read, &list);
     let root = j
@@ -145,13 +152,16 @@ fn answer(j: &Job) -> mzlab_core::error::Result<String> {
     if write {
         let to = inside(&j.folder, &s.path).ok_or_else(|| {
             Error::new("err.cli.out")
-                .with("path", format!("{}: outside the campaign folder", s.path))
+                .with("path", &s.path)
+                .with("detail", "outside the campaign folder")
         })?;
         if let Some(dir) = to.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
         crate::emit::write_whole(&to, s.text.as_bytes()).map_err(|e| {
-            Error::new("err.cli.out").with("path", format!("{}: {e}", to.display()))
+            Error::new("err.cli.out")
+                .with("path", to.display())
+                .with("detail", e)
         })?;
     }
     Ok(summary(&s, write))

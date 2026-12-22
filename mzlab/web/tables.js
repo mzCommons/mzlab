@@ -16,7 +16,9 @@
 
   // periodic table: markup, layout and behaviour live in tavola-periodica.js, loaded when the dialog first opens (not in the start-up list)
   /** @type {any} */ let PT = null;
-  const ptLoad = async () => { if (!PT) { await Promise.all([loadScript("tavola-periodica.js"), loadScript("ricerca.js")]); const data = await (await fetch("api/elements")).json(); PT = TAVOLA.create({ data, t: (/** @type {string} */ k, /** @type {Bag | undefined} */ p) => I18N.t(k, p), ions: ADD.map(a => a.n), ask: J, read: (/** @type {string} */ q) => RICERCA.ion(q), spec: PT_SPEC }); } return PT; };
+  /** The formula of «Build a formula» with its adduct, or the default one, as the engine reads it (read/1). */
+  const ptRead = async (/** @type {string} */ text) => (await (await fetch("api/read", { method: "POST", body: JSON.stringify({ text, pol: 1, want: ["formula"] }) })).json()).readings?.[0] || null;
+  const ptLoad = async () => { if (!PT) { await loadScript("tavola-periodica.js"); const data = await (await fetch("api/elements")).json(); PT = TAVOLA.create({ data, t: (/** @type {string} */ k, /** @type {Bag | undefined} */ p) => I18N.t(k, p), ions: ADD.map(a => a.n), ask: J, read: ptRead, spec: PT_SPEC }); } return PT; };
   // «On spectrum» of «Build a formula»: the pattern over the active spectrum panel (iso-overlay.js), one undo step, zoomed on it
   const ptSpecOf = () => { const a = E.active; return a && a.type === "spec" && E.panels.includes(a) ? a : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"); };
   const PT_SPEC = {

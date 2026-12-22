@@ -181,3 +181,88 @@ fn ten_thousand_names_are_searched_fast() {
     assert!(!h.is_empty());
     assert!(first.as_millis() < 100);
 }
+
+/// The `name` readings of a typed text: `[name, formula, adduct, offset, exact]` of each.
+fn readings(t: &str) -> Vec<(String, String, String, Option<f64>, bool)> {
+    let body = format!("{{\"text\":{}}}", json_str(t));
+    let a = parse(route("read", &body).unwrap().as_bytes()).unwrap();
+    assert_eq!(text(&a, "schema"), "read/1");
+    let list = a.get("readings").unwrap().arr();
+    assert_eq!(list.is_empty(), a.get("error").is_some(), "{t}");
+    list.iter()
+        .map(|r| {
+            assert_eq!(text(r, "kind"), "name");
+            (
+                text(r, "name").to_string(),
+                text(r, "formula").to_string(),
+                text(r, "adduct").to_string(),
+                r.get("offset_da").and_then(Value::f64),
+                r.get("exact").and_then(Value::bool) == Some(true),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_typed_name_is_read_with_its_adduct_and_shift() {
+    let _g = ARCHIVE.lock().unwrap_or_else(|e| e.into_inner());
+    load();
+    let dbp = |ad: &str, off: Option<f64>| {
+        (
+            "dibutylphthalo (DBP)".to_string(),
+            "C16H22O4".to_string(),
+            ad.to_string(),
+            off,
+            true,
+        )
+    };
+    for (t, ad, off) in [
+        ("DBP", "[M+H]+", None),
+        ("Dibutylphthálo", "[M+H]+", None),
+        ("dibutylphthalo (DBP)", "[M+H]+", None),
+        ("dibutylphthalo [M+Na]+", "[M+Na]+", None),
+        ("DBP+Na", "[M+Na]+", None),
+        ("DBP+16", "[M+H]+", Some(16.0)),
+        ("DBP − 18,5", "[M+H]+", Some(-18.5)),
+        ("DBP [M+Na]+ +16", "[M+Na]+", Some(16.0)),
+        ("DBP+", "[M+H]+", None),
+    ] {
+        assert_eq!(readings(t), [dbp(ad, off)], "{t}");
+    }
+    // the count written as a suffix is expanded; an entry of the catalogue has no adduct of its own
+    assert_eq!(readings("PEG invented n=2")[0].1, "C8H16O2");
+    assert_eq!(readings("Exa-1")[0].0, "Exampline");
+    assert_eq!(readings("Exampline")[0].2, "");
+    // the same compound in the catalogue and in a list is one reading, with the adduct of the list
+    assert_eq!(
+        readings("cafferol")[0],
+        (
+            "Cafferol".into(),
+            "C7H8N4O2".into(),
+            "[M+H]+".into(),
+            None,
+            true
+        )
+    );
+    assert!(readings("zzqq nothing").is_empty() && readings("").is_empty());
+}
+
+#[test]
+fn a_part_of_a_name_or_a_typo_suggests_and_a_shared_name_keeps_every_compound() {
+    let _g = ARCHIVE.lock().unwrap_or_else(|e| e.into_inner());
+    load();
+    let near = readings("caff");
+    assert!(near.len() == 2 && near.iter().all(|r| !r.4), "{near:?}");
+    assert!(readings("cafeinol").iter().any(|r| r.0 == "Caffeinol"));
+    let lists = r#"{"lists":[{"name":"One","items":[
+        {"name":"alpha (dimer)","formula":"C2H4O2","adduct":"[M+H]+"},
+        {"name":"beta (dimer)","formula":"C3H6O2","adduct":"[M+H]+"},
+        {"name":"gamma","formula":"C4H8O","adduct":"[M]+"},
+        {"name":"delta (gamma)","formula":"C5H8O","adduct":"[M+H]+"}]}]}"#;
+    route("load", lists).unwrap();
+    let both = readings("dimer");
+    assert_eq!(both.iter().filter(|r| r.4).count(), 2, "{both:?}");
+    // the whole name wins over the same word in the brackets of another entry
+    let g = readings("gamma");
+    assert_eq!((g[0].0.as_str(), g[0].4, g[1].4), ("gamma", true, false));
+}

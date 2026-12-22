@@ -41,6 +41,21 @@ fn want_keeps_only_the_asked_kinds() {
 }
 
 #[test]
+fn a_name_alone_is_looked_up_in_the_catalogue_and_the_lists() {
+    let ask = |t: &str| run(&["ion", "read", t, "--set", "want=name"]);
+    let o = ask("imidacloprid [M+Na]+");
+    let s = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(s.starts_with("{\"schema\":\"read/1\""), "{s}");
+    assert!(
+        s.contains("\"formula\":\"C9H10ClN5O2\",\"adduct\":\"[M+Na]+\"")
+            && s.contains("\"exact\":true"),
+        "{s}"
+    );
+    assert_eq!(ask("zzqqxx").code, 2);
+}
+
+#[test]
 fn no_valid_reading_exits_2_with_the_answer() {
     let o = run(&["ion", "read", "((("]);
     assert_eq!(o.code, 2);

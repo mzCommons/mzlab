@@ -14,8 +14,13 @@
   /** @param {any} S @param {{ place: (box: HTMLElement) => void, root: HTMLElement, say: (msg: string) => void }} c */
   F.runActions = (S, c) => {
     const { el, btn } = F;
-    /** @type {HTMLElement | null} */ let shown = null, arrow = null;
-    const shut = () => { c.root.querySelectorAll(".fl-cli").forEach(n => n.remove()); shown = null; if (arrow) arrow.setAttribute("aria-expanded", "false"); };
+    /** @type {HTMLElement | null} */ let shown = null, arrow = null, opener = null;
+    // a panel closed from inside gives the focus back to the button that opened it
+    const shut = () => {
+      const inside = !!document.activeElement?.closest(".fl-cli");
+      c.root.querySelectorAll(".fl-cli").forEach(n => n.remove()); shown = null; if (arrow) arrow.setAttribute("aria-expanded", "false");
+      if (inside) opener?.focus();
+    };
 
     const panel = async () => {
       shut();
@@ -29,6 +34,7 @@
       /** runs the plan here if a runner exists; else shows the command line */
       start: async () => {
         const make = F.runners.desktop.available() ? F.desktopRunUi : F.runners.web.available() ? F.webRunUi : null;
+        opener = /** @type {HTMLElement | null} */ (document.activeElement);
         if (!make) { await panel(); return; }
         shut();
         const box = el("div", { class: "fl-cli fl-runbox" }, make(S), btn("x", "Close", shut, "Close"));
@@ -38,7 +44,7 @@
       },
       /** the Terminal button: show or hide the panel @param {HTMLElement} a */
       toggle: async a => {
-        arrow = a;
+        arrow = opener = a;
         if (shown && shown.isConnected && shown.querySelector(".fl-line")) { shut(); return; }
         await panel(); a.setAttribute("aria-expanded", "true");
       },

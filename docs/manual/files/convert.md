@@ -11,10 +11,12 @@ Every mzML mzLab writes is indexed (`indexedmzML`, with the offsets of every spe
 ## From the command line
 
 ```
-mzlab-cli file convert run.raw --out run.mzML
+mzlab-cli file convert run.raw --out converted
 ```
 
-`--report` writes what was converted and what was skipped; `--dry-run` checks the input without writing anything. See [mzlab-cli](../cli/index.md).
+`--out` is the folder that receives the mzML files, one per run or sample; mzLab creates it if it is missing.
+
+`--report` writes what was converted and what was skipped; `--dry-run` checks the input without writing anything (it still needs `--out`). See [mzlab-cli](../cli/index.md).
 
 ## Validate an mzML
 

@@ -1,5 +1,5 @@
-//! The table of the step `features.mrm@1`: the MRM files of a series (mzML, read by offset) to one `.mzfeat`, with no list of transitions asked: the
-//! transitions are the ones the files hold. `flow run` and the browser module `flowtab` both call `mrm_table`, so they write the same bytes.
+//! The table of the step `features.mrm@1`: the MRM files of a series (mzML, or the chromatograms a reader took out of a vendor file) to one `.mzfeat`, with no list of transitions asked: the
+//! transitions are the ones the files hold. `flow run` and the browser module `flowstat` both call `mrm_table`, so they write the same bytes.
 //!
 //! Transitions are matched by Q1 and Q3 (`key`). A method can acquire the same Q1 > Q3 twice (two collision energies, two time segments, both
 //! polarities): each acquisition is a layer of its own (`layers`), aligned and filled apart, so its peaks are never merged into the row of another.
@@ -31,6 +31,15 @@ pub const WARN_CUT: &str = "warn.flow.mrm.cut";
 pub struct Tabled {
     pub table: Vec<u8>,
     pub warnings: Vec<String>,
+}
+
+/// What the caller knows of a file whose bytes are not the file itself: the chromatograms a reader wrote as mzML (`readers_mzml::guscio`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Shell {
+    /// SHA-256 of the dataset the user chose.
+    pub sha256: String,
+    /// The reader could not read all of it: a transition it does not show is "not measured", not absent.
+    pub cut: bool,
 }
 
 impl MrmParams {
@@ -134,11 +143,22 @@ fn polarity_of(files: &[Vec<Channel>]) -> Option<i8> {
 /// files held and the chromatograms already read) must fit in `cap` bytes, else `error.memoryBudget`. An error of one file names it (`file`);
 /// `err.flow.mrm.noTransitions` when no file has a transition.
 pub fn mrm_table(params: &[(String, Value)], files: &mut [Source], cap: usize) -> Result<Tabled> {
+    mrm_table_of(params, files, &[], cap)
+}
+
+/// `mrm_table` where `shells[k]`, when there is one, says of which dataset the bytes of file `k` are.
+pub fn mrm_table_of(
+    params: &[(String, Value)],
+    files: &mut [Source],
+    shells: &[Option<Shell>],
+    cap: usize,
+) -> Result<Tabled> {
     let p = MrmParams::of(params);
     let held: usize = files.iter().map(|(_, d)| d.len()).sum();
     let (mut read, mut kept, mut inputs) = (Vec::new(), 0usize, Vec::new());
     let mut cut = Vec::new();
-    for (name, data) in files.iter_mut() {
+    for (k, (name, data)) in files.iter_mut().enumerate() {
+        let shell = shells.get(k).and_then(Option::as_ref);
         let of = |e: Error| e.with("file", &name);
         let x = data.inputs().map_err(of)?;
         mzml_estimate::check(mzml_estimate::bytes(&x, held + data.len() + kept), cap)?;
@@ -149,10 +169,13 @@ pub fn mrm_table(params: &[(String, Value)], files: &mut [Source], cap: usize) -
         }
         // `</mzML>` or `</indexedmzML>`
         let end = bytes_at(data, size.saturating_sub(256), 256).map_err(of)?;
-        cut.push(!end.contains("mzML>"));
+        cut.push(!end.contains("mzML>") || shell.is_some_and(|s| s.cut));
         kept += c.iter().map(|c| 16 * c.t.len()).sum::<usize>();
         read.push(c);
-        let sha = sha256_hex_at(&mut *data.at(), size).map_err(of)?;
+        let sha = match shell {
+            Some(s) => s.sha256.clone(),
+            None => sha256_hex_at(&mut *data.at(), size).map_err(of)?,
+        };
         inputs.push((name.to_string(), sha));
     }
     let with_q3 = |c: &Vec<Channel>| c.iter().any(|c| c.q3.is_some());

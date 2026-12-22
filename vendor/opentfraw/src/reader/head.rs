@@ -101,7 +101,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
 
     // 6. Select the MS controller RunHeader, or fall back to an analog/UV controller on 0-MS files.
     // Multi-controller files (e.g. UV + MS) have one RunHeader per controller.
-    let (run_header, run_header_end, is_ms_run) = {
+    let (mut run_header, run_header_end, is_ms_run) = {
         let addrs = &raw_file_info.preamble.run_header_addrs;
         let mut chosen = None;
         let mut second = None;
@@ -216,9 +216,25 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         });
     }
 
-    let first_scan = run_header.sample_info.first_scan_number;
-    let last_scan = run_header.sample_info.last_scan_number;
-    let num_scans = compute_num_scans(first_scan, last_scan);
+    let declared = |rh: &RunHeader| {
+        compute_num_scans(
+            rh.sample_info.first_scan_number,
+            rh.sample_info.last_scan_number,
+        )
+    };
+    // a guessed layout is judged by its own checks below, never helped
+    if robust::is_verified(header.found_version, version) {
+        let said = declared(&run_header);
+        let addrs = &raw_file_info.preamble.run_header_addrs;
+        warnings.extend(super::run_check::rebuild(
+            r,
+            &mut run_header,
+            version,
+            addrs,
+            said,
+        )?);
+    }
+    let num_scans = declared(&run_header);
     if num_scans == 0 {
         return Err(Error::NoRun {
             reason: "the run header declares no scan",
@@ -367,6 +383,21 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         scan_index.truncate(whole);
     }
     let num_scans = scan_index.len() as u32;
+    // a scan whose index entry was overwritten (zero bytes, a time that falls back) keeps its row and reads no points: it is counted, never believed
+    let misplaced = robust::misplaced(&scan_index);
+    if !misplaced.is_empty() {
+        warnings.push(Warning::Skipped {
+            stage: "ScanData",
+            offset: run_header.scan_index_addr,
+            detail: format!(
+                "{} of {num_scans} scans have an index entry that is blank or out of time order: left without data",
+                misplaced.len()
+            ),
+        });
+        damaged.extend(misplaced);
+        damaged.sort_unstable();
+        damaged.dedup();
+    }
 
     // 8. Scan event trailer. Without it the scans keep their index (time, size) and lose level, polarity and filter.
     // the first LCQ files (50) share the container of 57 but write their scan events in a layout of their own

@@ -31,6 +31,7 @@ impl<R: ReadAt> Routes<R> {
         let opts = Opts {
             group: group_of(q, "mtol", "mce")?,
             sum: q.get("mode") == Some("sum"),
+            only: q.get("sid").and_then(|v| v.parse().ok()),
         };
         let before = std::mem::replace(&mut self.msn.opts, opts);
         let out = f(self);
@@ -121,6 +122,8 @@ impl<R: ReadAt> Routes<R> {
 pub(crate) struct Opts {
     pub group: Grouping,
     pub sum: bool,
+    /// `sid=N`: the one scan of the window a spectrum is made of (the scans of an ion mobility frame share their time).
+    pub only: Option<usize>,
 }
 
 /// What `filt` / `filter` keeps: a filter string or scan key, or the scans of a node of the MSn tree (`msn:<id>`, a mask over the scans).

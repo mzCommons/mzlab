@@ -111,6 +111,7 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.combination.map(f64::from));
     o.number(e.rt_end);
     o.number(e.product);
+    o.number(e.product_half);
     o.texts(&e.params);
     #[cfg(feature = "precursori")]
     {
@@ -283,6 +284,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
             .filter(|v| combination_name(*v).is_some()),
         rt_end: i.number()?,
         product: i.number()?,
+        product_half: i.number()?,
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;

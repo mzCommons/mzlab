@@ -1,6 +1,8 @@
 //! Cleaning of a spectrum as Flash entropy search does it (Li & Fiehn, Nat. Methods 2023): ions at or above the precursor − 1.6 Da are removed,
 //! then the noise (< 1% of the highest peak), then peaks closer than 0.05 Da are merged (the most intense one takes the neighbours: m/z is the
 //! intensity-weighted mean, intensity the sum), then at most `max_peaks` are kept. Intensities are not normalised here.
+//! One difference: `ms_entropy.clean_spectrum` merges first and cuts the noise after, so weak neighbours that add up past 1% stay there and go here.
+//! The libraries already built hold the peaks of this order.
 
 use mzlab_picchi::sortc;
 

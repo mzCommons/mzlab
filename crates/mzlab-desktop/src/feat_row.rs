@@ -40,6 +40,9 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             links,
         );
     }
+    if kind == "attrib" {
+        return t::attrib_json(at, size, samples, p["request"].as_str().unwrap_or(""));
+    }
     if kind == "tags" {
         return t::tags_json(at, size, samples, p["request"].as_str().unwrap_or(""));
     }

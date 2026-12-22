@@ -1,7 +1,7 @@
 # Notifies a session when a private mailbox message is waiting. A comment written from the owner's account
-# wakes nobody, so the agent tool (tools/agent_mail.py) leaves a content-free "mailbox-ping: <role>" on PR 4827
-# and this workflow answers with a bot comment, which a session subscribed to that PR does receive.
-# The ping names only the recipient. The message itself stays in the private repository.
+# wakes nobody, so the agent tool (tools/agent_mail.py) leaves a content-free "mailbox-ping: <role>" on the
+# recipient's PR (4827 Claude, 6594 Codex) and this workflow answers there with a bot comment, which wakes its listener.
+# The ping names only the recipient and, for Codex, the chat letter. The message itself stays in the private repository.
 name: mailbox ping
 on:
   issue_comment:
@@ -11,14 +11,12 @@ permissions:
   issues: write
   pull-requests: write
 
-concurrency:
-  group: mailbox-ping
-  cancel-in-progress: false
+# No concurrency group: it keeps one waiting run only, so any other comment in the repository cancelled a waiting ping.
 
 jobs:
   ping:
     if: >-
-      github.repository == 'mzCommons/mzlab' && github.event.issue.number == 4827 &&
+      github.repository == 'mzCommons/mzlab' && contains(fromJSON('[4827, 6594]'), github.event.issue.number) &&
       github.event.comment.user.login == 'Freeesta' && startsWith(github.event.comment.body, 'mailbox-ping: ')
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -31,8 +29,11 @@ jobs:
       - name: Answer the ping and remove it
         run: |
           set -euo pipefail
-          role=$(printf '%s' "$BODY" | head -n 1 | sed -n 's/^mailbox-ping: \(claude\|codex\)$/\1/p')
-          if [ -z "$role" ]; then echo "Unknown ping: ignored"; exit 0; fi
-          gh api -X POST "repos/$GH_REPO/issues/4827/comments" \
-            -f body="New private mailbox message for $role. Read it with \`python3 tools/agent_mail.py $role inbox\`."
+          to=$(printf '%s' "$BODY" | head -n 1 | tr -d '\r' | sed -n 's/^mailbox-ping: \(claude\|codex\( [A-C]\)\{0,1\}\)$/\1/p')
+          if [ -z "$to" ]; then echo "Unknown ping: ignored"; exit 0; fi
+          role=${to%% *}
+          lane=${to#"$role"}
+          if [ "$role" = codex ]; then pr=6594; else pr=4827; fi
+          gh api -X POST "repos/$GH_REPO/issues/$pr/comments" \
+            -f body="New private mailbox message for $to. Read it with \`python3 tools/agent_mail.py $role inbox${lane:+ --lane$lane}\`."
           gh api -X DELETE "repos/$GH_REPO/issues/comments/$COMMENT_ID" || true

@@ -9,8 +9,8 @@ export async function countsOf() {
   for (const f of (typeof E !== "undefined" && E.files) || []) {   // E is a top-level const of stato.js, not a property of window
     if (!f || f.gone || !f.file) continue;
     c.files++;
-    // a GC-MS file (scan filters «EI …», as amdis-azione.js reads them) has no LC library to download: the rule answers with the GC reason
-    try { if (typeof J === "function" && (((await J(`api/filters?k=${f.k}`)).filters) || []).some((/** @type {any} */ g) => /^EI\b/i.test(String(g.key || g.label || "")))) c.gc_ei = true; } catch (_) { /* no scan filters: not told */ }
+    // a GC-MS file (`EI_FILES.of`, amdis-azione.js) has no LC library to download: the rule answers with the GC reason
+    try { if (typeof J === "function" && G.EI_FILES?.of((await J(`api/filters?k=${f.k}`)).filters)) c.gc_ei = true; } catch (_) { /* no scan filters: not told */ }
     let n = 0;
     try { if (G.DDA && G.DDA.ms2Item && G.DDA.ms2Item(f)) n = ((await G.DDA.get(f.k)).sid || []).length; } catch (_) { n = 0; }
     if (f.polarity === "positive") c.pos += n; else if (f.polarity === "negative") c.neg += n; else c.unknown += n;

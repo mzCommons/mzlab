@@ -8,7 +8,7 @@ Current state of the list of what the app opened last (`crates/mzlab-desktop`). 
 - **Rules**: the paths of an entry are sorted, so one dialog or drop of the same files is one entry whatever the order; adding the same
   set again moves it to the top; the 13th drops the oldest.
 - **For the page** (`Recent::view`): name, number of files, parent folder name, date, `missing` (any path gone); never the full path.
-- **Noted** (`recent_cmd.rs::note`): the files of the system dialog, a drop, a double click or second launch (`open.rs::take_opened`), the folder dialog and an entry opened again; only paths that exist.
+- **Noted** (`recent_cmd.rs::note`): the files of the system dialog, a drop, the folder dialog and an entry opened again; only paths that exist.
   Files of the remembered data folder are not noted (they have their own list).
 - **Commands**: `recent_list` (names only), `recent_open {i}` (registers the paths like the dialog and returns the stubs; a path that is gone
   is an error), `recent_remove {i}`, `recent_clear`.

@@ -2,10 +2,11 @@
 //! (`[{"name","transitions":[{"rt":[..],"y":[..],..}]}]`, the input of `peak table`). Every automatic choice is returned as a log line.
 use crate::json::{parse, write_value, Out, Value};
 use crate::trace_fondo::{apply, Fondo, Stat, ZONE_MIN};
+use crate::trace_fondo_arpls::{DEFAULT_LAM, DEFAULT_RATIO};
 
 /// SPEC grammar: `auto[:w=MIN][,zd=MIN]` (SNIP, default w=1, zone=0.5), `mean:A-B`, `median:A-B`, `line:A-B,C-D` (times in minutes).
 pub const GRAMMAR: &str =
-    "auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | mean:A-B | median:A-B | line:A-B,C-D";
+    "auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | arpls[:lam=L,ratio=R] | mean:A-B | median:A-B | line:A-B,C-D";
 
 fn num(s: &str, what: &str) -> Result<f64, String> {
     s.trim()
@@ -65,6 +66,25 @@ fn parse_poly(rest: &str) -> Result<Fondo, String> {
     Ok(Fondo::Poly { order, below, tol })
 }
 
+/// `arpls[:lam=L,ratio=R]`: defaults stiffness 1e5 (for a trace of 1000 points), stop 1e-6.
+fn parse_arpls(rest: &str) -> Result<Fondo, String> {
+    let (mut lam, mut ratio) = (DEFAULT_LAM, DEFAULT_RATIO);
+    for kv in rest.split(',').filter(|s| !s.is_empty()) {
+        let bad = || format!("background arpls takes lam>0 and ratio>0, not \"{kv}\"");
+        let (k, v) = kv.split_once('=').ok_or_else(bad)?;
+        let v = v.trim().parse().ok();
+        let v = v
+            .filter(|t: &f64| t.is_finite() && *t > 0.0)
+            .ok_or_else(bad)?;
+        match k {
+            "lam" => lam = v,
+            "ratio" => ratio = v,
+            _ => return Err(bad()),
+        }
+    }
+    Ok(Fondo::Arpls { lam, ratio })
+}
+
 /// Parses a SPEC (see `GRAMMAR`); the error names what is wrong.
 pub fn parse_spec(spec: &str) -> Result<Fondo, String> {
     let (mode, rest) = spec.split_once(':').map_or((spec, ""), |(m, r)| (m, r));
@@ -93,6 +113,7 @@ pub fn parse_spec(spec: &str) -> Result<Fondo, String> {
             Ok(Fondo::Auto { w, zd })
         }
         "poly" => parse_poly(rest),
+        "arpls" => parse_arpls(rest),
         "mean" | "median" => Ok(Fondo::Tract {
             stat: if mode == "mean" {
                 Stat::Mean
@@ -116,7 +137,7 @@ pub fn parse_spec(spec: &str) -> Result<Fondo, String> {
     }
 }
 
-/// The wasm form of a background: `[mode, w, zd (NaN = default), a0, a1, b0, b1]` with mode 1 = auto, 2 = mean, 3 = median, 4 = line, 5 = poly (`[5, order, below, tol]`); `None` for any other mode.
+/// The wasm form of a background: `[mode, w, zd (NaN = default), a0, a1, b0, b1]` with mode 1 = auto, 2 = mean, 3 = median, 4 = line, 5 = poly (`[5, order, below, tol]`), 6 = arpls (`[6, lam, ratio]`); `None` for any other mode.
 pub fn from_slice(p: &[f64]) -> Option<Fondo> {
     let g = |i: usize| p.get(i).copied().unwrap_or(f64::NAN);
     let a = (g(3), g(4));
@@ -143,6 +164,10 @@ pub fn from_slice(p: &[f64]) -> Option<Fondo> {
                 10.0
             },
             tol: if g(3) > 0.0 { g(3) } else { 0.001 },
+        }),
+        6 => Some(Fondo::Arpls {
+            lam: if g(1) > 0.0 { g(1) } else { DEFAULT_LAM },
+            ratio: if g(2) > 0.0 { g(2) } else { DEFAULT_RATIO },
         }),
         4 => Some(Fondo::Tract {
             stat: Stat::Line,
@@ -171,6 +196,13 @@ pub fn params_json(fo: &Fondo) -> String {
                 .num(below)
                 .raw(",\"tol\":")
                 .num(tol)
+                .raw("}");
+        }
+        Fondo::Arpls { lam, ratio } => {
+            o.raw("{\"mode\":\"arpls\",\"lam\":")
+                .num(lam)
+                .raw(",\"ratio\":")
+                .num(ratio)
                 .raw("}");
         }
         Fondo::Tract { stat, a, b } => {

@@ -4,15 +4,15 @@
 // Here: which files are EI, the query, the retention-index row and the texts that differ from an MS² search. Imported by ident-pannello.js.
 const t = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a);
 /** The fragment window of the engine for an EI search, in Da (its own default: the request does not send one). */
-export const EI_FRAG = 0.3;
+export const EI_FRAG = 0.5;
 
 /** @type {WeakMap<object, boolean>} */ const SEEN = new WeakMap();
-/** Whether the file is electron ionisation: its scan filters say so («EI Scan», «EI SIM …»), as in amdis-azione.js. A file not indexed yet has no filters: asked again at the next draw. */
+/** Whether the file is electron ionisation: its scan filters say so (`EI_FILES.of`, amdis-azione.js). A file not indexed yet has no filters: asked again at the next draw. */
 async function isEiFile(/** @type {any} */ f) {
   if (!f || f.k == null) return false;
   const known = SEEN.get(f); if (known !== undefined) return known;
   try {
-    const l = (await J(`api/filters?k=${f.k}`)).filters || [], ei = l.some((/** @type {any} */ g) => /^EI\b/i.test(String(g.key || g.label || "")));
+    const l = (await J(`api/filters?k=${f.k}`)).filters || [], ei = !!(/** @type {any} */ (window)).EI_FILES?.of(l);
     if (l.length) SEEN.set(f, ei);
     return ei;
   } catch (_) { return false; }
@@ -40,6 +40,14 @@ export function wireRi(/** @type {HTMLElement} */ b, /** @type {() => void} */ c
     if (i) i.onchange = () => { RI[k] = i.value; changed(); };
   }
 }
+
+/** The retention index of a hit in its second line: the library's, the difference to the one typed and the score without it (`ri` of libmatch/1). */
+export const riOf = (/** @type {any} */ r) => {
+  const e = r.ri; if (!e) return "";
+  if (e.library == null) return read(RI.ri) == null ? "" : t("bn.idn.ei.riNone");
+  const ri = e.library.toFixed(0);
+  return e.delta == null ? t("bn.idn.ei.riLib", { ri }) : t("bn.idn.ei.riDelta", { ri, d: (e.delta >= 0 ? "+" : "") + e.delta.toFixed(0), s: e.spectrum_score.toFixed(2) });
+};
 
 /** Whether a library can hold EI spectra: what it says about itself; a library that says nothing can. */
 export const hasEi = (/** @type {any} */ l) => !l.tech || l.tech === "gc_ei";

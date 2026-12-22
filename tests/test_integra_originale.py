@@ -203,8 +203,9 @@ Object.assign(globalThis, {
   addPanel: (type, options) => ({...options, type})
 });
 Object.assign(window, {QUALITA, MZLAB_VERSION: "test"});
-const explore = readFileSync("explore.js", "utf8");
+const explore = readFileSync("explore.js", "utf8"), index = readFileSync("file-index.js", "utf8");
 const {intRec, snapBase, intSnap, panelRec, reopenPanel} = Function(
+  index.slice(0, index.indexOf("/** Moves the file")) +
   picchi.slice(picchi.indexOf("const intSnap ="), picchi.indexOf("// noise stretch")) +
   picchi.slice(picchi.indexOf("function intRec("), picchi.indexOf("// [t0, y0, t1, y1]")) +
   explore.slice(explore.indexOf("function panelRec("), explore.indexOf("let uiTimer")) +

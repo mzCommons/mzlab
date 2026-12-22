@@ -78,7 +78,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
  body #flst .fgh{min-height:44px;margin:0;gap:0;padding:0 14px 0 10px}
  body #flst .fgh>input.gall[type=checkbox]{margin:0 0 0 -10px}
  body #flst .fgh .chv{width:44px;height:44px;margin:0}
- body #flst .fgh>span:not(.chv){padding-left:4px}
+ body #flst .fgh>span:not(.chv){padding-left:4px}body #flst .fgh .mk{margin-left:4px}
  #sb-header{padding-right:14px}   /* clear of the 24 px resize handle on the panel edge */
  #sb-header button,#sb-by{min-width:44px;min-height:44px}
  #tools button,#tools select{min-height:44px}
@@ -119,13 +119,13 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #flist tr.gdnd-before td{box-shadow:inset 0 3px 0 var(--accent)}#flist tr.gdnd-after td{box-shadow:inset 0 -3px 0 var(--accent)}
 #flist .tg-grip{display:inline-block;min-width:24px;min-height:24px;line-height:24px;text-align:center;cursor:grab;color:var(--muted)}.ldtab.tg-on col.c-use{width:64px}#tb-by{margin-left:10px}
 /* below 900 px the sample table is the file list: it keeps its columns and scrolls inside its box (the page never scrolls sideways) */
-@media(max-width:900px){#flist .ldtab{min-width:1060px}#wtable{min-width:0;max-width:100%}}
+@media(max-width:900px){#flist .ldtab{min-width:max(1060px,var(--ldmin,0px))}#wtable{min-width:0;max-width:100%}}
 /* On narrow touch screens the pinned actions can intercept a tap on the Role arrow. */
 @media(pointer:coarse) and (max-width:900px){.ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:static}}
 @media(pointer:coarse){#sb-toggle{min-height:40px}}
 
 /* The sample table needs the vertical space. Keep the full drop surface and let its two targets wrap independently. */
-#v-data:has(#wtable:not([hidden])) :is(#opening-options,#dlrow){display:none}
+#wdata:has(>#wtable:not([hidden])) :is(#opening-options,#dlrow){display:none}
 #wdata:has(>#wtable:not([hidden])) #start #dropwrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;min-height:0;padding:4px 8px}
 #wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{width:auto;flex-direction:row;gap:8px;min-height:36px}
 #wdata:has(>#wtable:not([hidden])) #start #droplink{margin:0}

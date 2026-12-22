@@ -203,6 +203,36 @@ pub(super) fn srm(index: usize, q1: f64, q3: f64, ce: f64, name: &str) -> Chrom 
     }
 }
 
+/// The polarity of a chromatogram channel is the one its id says; an id that says nothing leaves it unknown (0).
+#[test]
+fn a_transition_and_a_sim_ion_carry_the_polarity_of_their_id() {
+    let ids = [
+        ("srm", "- SRM SIC Q1=311.1 Q3=122.2", -1),
+        ("srm", "SRM SIC Q1=211.1 Q3=112.2 polarity=positive", 1),
+        ("srm", "SRM SIC Q1=212.1 Q3=113.2", 0),
+        ("srm", "SRM SIC Q1=213.1 Q3=114.2 polarity=negative", -1),
+        ("sim", "- SIM SIC 411.3", -1),
+        ("sim", "SIM SIC Q1=412.3 polarity=positive", 1),
+        ("sim", "SIM SIC 413.3", 0),
+    ];
+    let chroms: Vec<Chrom> = (ids.iter().enumerate())
+        .map(|(i, (kind, id, _))| Chrom {
+            id: id.to_string(),
+            // the reader lists a SIM trace of msconvert as `srm` without Q3
+            kind: "srm".into(),
+            q3: (*kind == "srm").then_some(100.0 + i as f64),
+            ..srm(i, 200.0 + i as f64, 0.0, 20.0, "")
+        })
+        .collect();
+    let c = Channels::da(&[], &chroms, &Facts::default(), "mixed");
+    for (i, (_, id, pol)) in ids.iter().enumerate() {
+        let ch = (c.v.iter())
+            .find(|x| matches!(x.source, Source::Cromatogramma(k) if k == i as i64))
+            .unwrap_or_else(|| panic!("no channel for {id}"));
+        assert_eq!(ch.pol, *pol, "{id}");
+    }
+}
+
 #[test]
 fn mrm_file_has_a_summed_tic_and_one_channel_per_transition() {
     let chroms = vec![
@@ -395,14 +425,17 @@ fn mrm_label_is_the_method_name_else_the_transition() {
 #[test]
 fn sim_channels_of_a_wiff_are_labelled_by_their_ion() {
     assert_eq!(
-        sim_label("SIM SIC Q1=237.1 sample=1 period=1 experiment=1 transition=0 dwell=50 polarity=positive name=ion A"),
+        sim_label("SIM SIC Q1=237.1 sample=1 period=1 experiment=1 transition=0 dwell=50 polarity=positive name=ion A", None),
         "SIM 237.1 (+) 50 ms «ion A»"
     );
     assert_eq!(
-        sim_label("SIM SIC sample=2 period=1 experiment=2 transition=3 polarity=negative"),
+        sim_label(
+            "SIM SIC sample=2 period=1 experiment=2 transition=3 polarity=negative",
+            None
+        ),
         "SIM #4 (−)"
     );
-    assert_eq!(sim_label("SIC 180.10"), "SIM SIC 180.10");
+    assert_eq!(sim_label("SIC 180.10", None), "SIM SIC 180.10");
 }
 
 #[test]

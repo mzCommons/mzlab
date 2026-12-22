@@ -22,6 +22,14 @@ pub mod not_carried;
     feature = "tutte"
 ))]
 pub mod open;
+#[cfg(any(
+    feature = "aperti",
+    feature = "hdf5",
+    feature = "mzpeak",
+    feature = "shimadzu",
+    feature = "tutte"
+))]
+pub mod order;
 pub mod pair;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;

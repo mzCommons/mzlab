@@ -326,6 +326,18 @@ fn lay_out(d: &mut Drawn) {
         d.choices
             .push(note("layout_budget", "cleaning stopped at the work limit"));
     }
+    // A double bond the layout could not draw as written (a trans bond inside a ring it cannot bend) is named, never drawn in silence.
+    let wrong = d.mol.ez_mismatches();
+    if !wrong.is_empty() {
+        let bonds: Vec<String> = wrong
+            .iter()
+            .map(|&(a, b)| format!("{}-{}", a + 1, b + 1))
+            .collect();
+        d.warnings.push(note(
+            "ez_not_drawn",
+            format!("cis/trans not drawn as written: {}", bonds.join(" ")),
+        ));
+    }
 }
 
 fn blank(kind: &'static str, mol: Mol) -> Drawn {

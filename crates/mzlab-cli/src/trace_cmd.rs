@@ -33,7 +33,7 @@ usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N | --wh
               default N = 2000 for the JSON answer (a trace of up to 4000 points stays whole); the CSV, the input of the `peak` commands, stays whole; the evidence logs it (thinning: points kept and dropped, cap default)
   --whole     every point, no cap (the answer can be large: an SRM channel of 20000 points is about 250 KB); not with --n
   --format F  json (default) or csv with the header rt_min,intensity, the input of every `peak` command
-  --background SPEC  background of the Data view taken off the whole trace before --rt: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | mean:A-B | median:A-B | line:A-B,C-D; not for uv:auto
+  --background SPEC  background of the Data view taken off the whole trace before --rt: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | arpls[:lam=L,ratio=R] | mean:A-B | median:A-B | line:A-B,C-D; not for uv:auto
   --with-mz   bpc only: add the m/z of the base peak of every point (`mz` array beside `y`, `null` where a scan has no peak; CSV: a third column `mz`), cut and thinned with the points
   --out PATH  write there instead of the standard output
 

@@ -151,7 +151,7 @@ export async function draw(p) {
   const y0 = p.zoomY ? p.zoomY[0] : yfull[0], y1 = p.zoomY ? p.zoomY[1] : p.ymaxFix > 0 ? p.ymaxFix : p.lock && p.lock.y != null ? p.lock.y : yfull[1];
   const pw = W - M.l - M.r, ph = H - M.t - M.b, X = (/** @type {number} */ v) => M.l + (v - x0) / (x1 - x0) * pw, Y = (/** @type {number} */ v) => H - M.b - (v - y0) / (y1 - y0) * ph;
   g.clearRect(0, 0, W, H);
-  frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), String(+t.toFixed(2))]), nice(y0, y1, 6).map(t => [Y(t), String(+t.toFixed(2))]), T("uv.axis.x"), T("uv.axis.y"));
+  frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), String(t)]), nice(y0, y1, 6).map(t => [Y(t), String(t)]), T("uv.axis.x"), T("uv.axis.y"));
   g.save(); g.beginPath(); g.rect(M.l, M.t, pw, ph); g.clip();
   if (p.wl) {                                        // the wavelength of the PDA trace the spectrum comes from (a band, at least 2 px)
     const a = X(Math.min(p.wl[0], p.wl[1])), b = X(Math.max(p.wl[0], p.wl[1]));
