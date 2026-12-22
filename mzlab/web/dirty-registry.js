@@ -9,7 +9,7 @@
 let armed = false, mounted = false;
 
 const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => /** @type {any} */ (window).I18N.t(k, p);
-const warn = (/** @type {Event} */ e) => { e.preventDefault(); /** @type {any} */ (e).returnValue = ""; };       // the browser shows its own generic prompt
+const warn = (/** @type {Event} */ e) => { if (/** @type {any} */ (window).QQ_RESETTING) return; e.preventDefault(); /** @type {any} */ (e).returnValue = ""; };       // the browser shows its own generic prompt; a reload the page makes itself has saved or asked already
 
 /** @param {Area} area added in call order; the same id again replaces the area and keeps its place */
 export function register(area) { const old = areas.get(area.id); areas.set(area.id, { ...area, dirty: old ? old.dirty : false }); }
