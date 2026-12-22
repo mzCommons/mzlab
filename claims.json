@@ -57,6 +57,24 @@
     ],
     "seen": 1797954049
   },
+  "HIDE-GROUP-INTEGRATIONS": {
+    "branch": "claude/hide-group-keeps",
+    "created": 1797954798,
+    "expires": 1797965598,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/hidden-panels.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/nb-tabs.js",
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_hide_group.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797954798
+  },
   "LIB-FLAGS-POLARITY": {
     "branch": "claude/match-flags-pol-179795180825830",
     "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
