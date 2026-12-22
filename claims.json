@@ -83,6 +83,7 @@
   },
   "FIGURE-DARK-THEME": {
     "branch": "claude/cascade-figure-light",
+    "checkout": "d396e679a5954039a1c7eaf9bc8acd92",
     "created": 1797907065,
     "expires": 1797935865,
     "lease": 28800,
