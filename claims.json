@@ -39,6 +39,17 @@
     ],
     "seen": 1797928059
   },
+  "BARRA-FIT-FLAKE": {
+    "branch": "claude/barra-fit-820-1797928345",
+    "created": 1797928669,
+    "expires": 1797971869,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_barra_fit.py"
+    ],
+    "seen": 1797928669
+  },
   "BUG-HUNT-REST-CLI-FEAT": {
     "branch": "claude/project-thread-bkluc7",
     "checkout": "e00ef6e97586454282094f7ad57542a8",
