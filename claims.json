@@ -65,6 +65,7 @@
   },
   "DOCS-SIDE-PANEL": {
     "branch": "codex/docs-side-panel",
+    "checkout": "237e7d3d6bc04793b55177f0a2e7ec34",
     "created": 1797957278,
     "expires": 1797986078,
     "lease": 28800,
