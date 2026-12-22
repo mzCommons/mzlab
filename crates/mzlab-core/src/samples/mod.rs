@@ -12,6 +12,7 @@ mod csv;
 mod csv_fields;
 #[cfg(test)]
 mod csv_tests;
+mod facts;
 mod file_names;
 mod from_file;
 mod import;

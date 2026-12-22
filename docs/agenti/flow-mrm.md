@@ -1,0 +1,13 @@
+# MRM files in Flow: `features.mrm@1`
+Nearby areas: `mzfeat-lr.md` (the MRM engine), `transitions.md` (a list of your own, SIM channels), `flow-batch.md`.
+
+- What it does: the peaks of every SRM transition the files hold, aligned by Q1, Q3 (to 0.01) and RT into one `.mzfeat`; no transition list is asked. It is the first step of the preset `mrm` of `flow auto` and `flow batch`, followed by `export.table_csv`. Q1 is the m/z of a row and Q3 its `q3` column; the step descriptor is `steps/mrm.rs`.
+- Engine: `mrm_table(params, files, cap)` (`crates/mzlab-feat/src/mrm/step.rs`) over `detect`, `align` and `fill_file` of `mrm.rs`. Files are read by offset in the order of the plan, one after the other, each after its memory estimate; the bytes do not depend on the workers.
+- Cells: `detected`; `filled` = the file has the transition and a peak that rises half the `snr` asked, measured as a detected one (averaged chromatogram, area above the line between its feet); `absent` = no such peak, or the file does not have the transition; not acquired (`CELL_NA`, NaN area) = the trace does not cover the RT of the row, or the file ends early and the transition may be lost.
+- No count is used twice: a cell is filled only outside the peaks already detected on that trace and only up to half way to the next row of the same transition.
+- A transition acquired twice in a file (two collision energies, two time segments) gives a row for each acquisition, matched between files by their order in the file: `warn.flow.mrm.repeated`. The two polarities are apart only when the series holds the transition in both; a file that writes no polarity meets the others.
+- Other warnings: `warn.flow.mrm.noTransitions` (a file has none), `warn.flow.mrm.cut` (a file ends early). Errors: `err.flow.mrm.noTransitions` when no file has one; an error of one file has the parameter `file`, so `flow batch` takes that file out and goes on.
+- Input: mzML only. A vendor file goes first through `convert.mzml` or `import.raw`. SIM channels have no Q3 and are left out.
+- Routes: CLI `flow_mrm.rs`; browser `flow_mrm` of `flowstat` (`run_mrm.rs`; inside `flowtab` it was +13 %, over the cap), `OPS.flow_mrm` of `feat-worker.js`, runner `flow-web-transitions.js` (the table is in OPFS under the key of the job, as an alignment is); MCP from the catalog.
+- In the browser `export.table_csv`, `export.mztab`, `table.filter` and the steps that read their table through `F.liveJobs.tableOf` take the MRM table; the ones that need an index (`features.ms2_link`, `table.match`, `qc.mass_accuracy`) stay with the computer.
+- Tests: `mrm/step_tests.rs`, `flow_mrm_tests.rs`, `flow_batch_mrm_tests.rs`, `test_flowstat_mrm_wasm.py` (browser = CLI bytes), `test_flow_web_mrm_js.py` (the page).

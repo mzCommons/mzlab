@@ -28,6 +28,8 @@ pub struct Cand {
     pub nlib: Option<f64>,
     /// The share of the query's intensity found in the shared peaks (`explained_share` of a `candidates/1` hit); none when the hit does not say.
     pub explained: Option<f64>,
+    /// The entropy similarity without the weak unmatched peaks of the query (`entropy_denoised` of a `candidates/1` hit); none when the hit does not say.
+    pub ent_denoised: Option<f64>,
 }
 
 /// A modified-cosine hit with another precursor mass: a structural analogue.
@@ -312,16 +314,26 @@ fn by_best(p: &Value, e: &Evidence, list: &[Cand], score: &str, res: &mut Assess
         .and_then(Value::str)
         .map_or(f64::NAN, |s| threshold(p, s));
     let provisional = from.and_then(|f| field(best, f)).is_some_and(|v| v >= at);
-    let few = !provisional && few_peaks(p, best);
-    if provisional || few {
-        res.level = "3a".into();
-        res.why = if provisional {
-            "provvisorio"
-        } else {
-            "few_peaks"
-        };
-    }
-    provisional || few
+    let why = if provisional {
+        "provvisorio"
+    } else if few_peaks(p, best) {
+        "few_peaks"
+    } else if noisy(p, best, &bad) {
+        "noisy"
+    } else {
+        return false;
+    };
+    res.level = "3a".into();
+    res.why = why;
+    true
+}
+
+/// 3a for a match under weak noise (rule of `noisyMatch` in `livelli.js`): the entropy is the only source gate that fails, and it passes `noisy_entropy_min`
+/// without the weak unmatched peaks of the query; never 2a. Without the number or the threshold the rule does not apply.
+fn noisy(p: &Value, b: &Cand, bad: &[&GateResult]) -> bool {
+    bad.iter().all(|g| g.role != "source" || g.id == "score")
+        && b.ent_denoised
+            .is_some_and(|v| v >= threshold(p, "noisy_entropy_min"))
 }
 
 /// 3a for a short library entry (rule of `fewPeaks` in `livelli.js`): precursor in tolerance, enough of its peaks found and enough of the query's intensity explained; never 2a.
@@ -385,6 +397,7 @@ pub(super) fn from_hits(docs: &[Value]) -> Vec<(String, Evidence)> {
                 dprec: get("mass_ppm"),
                 nlib: get("library_peaks"),
                 explained: get("explained_share"),
+                ent_denoised: get("entropy_denoised"),
             });
         }
     }

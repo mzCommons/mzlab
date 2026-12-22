@@ -19,6 +19,7 @@ use crate::seq_row::SeqRow;
 mod coherence;
 mod guess;
 mod head;
+mod run_check;
 pub use head::ScanHead;
 
 /// Low-level binary reading helpers.
@@ -597,6 +598,11 @@ impl RawFileReader {
             }
             let after_error_log = r.position();
             let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
+                if version >= 64 && !run_check::trailer_schema_fits(&run_header) {
+                    return Err(Error::RunHeaderMisfit {
+                        check: "the error log starts after the scan events".into(),
+                    });
+                }
                 // the files of 50, 60 and 62 keep the schema of the trailer after the error log as 64 and later do (checked on a real file of each)
                 Ok(
                     if version >= 64

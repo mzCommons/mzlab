@@ -1,0 +1,7 @@
+InChI,InChIKey,SMILES,Synonyms,PUBCHEM_CID,Molecular formula,Major Isotope Mass,ALogP,Lipinski_Violations,Insecticide_Likeness_Violations,Post_Em_Herbicide_Likeness_Violations,Metabolite ID,cdk:Title,Reaction,Reaction ID,Enzyme(s),Biosystem,Precursor ID,Precursor SMILES,Precursor InChI,Precursor InChIKey,Precursor ALogP,Precursor Major Isotope Mass
+,,CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1,"invented one
+invented, two",,C12H17ClN2O4S,320.0597,,,,,BTM00001,BTM00001,Hydroxylation,BTMR0001,"CYP3A4
+CYP2C9
+CYP2D6",HUMAN,,CCCCNS(=O)(=O)c1ccc(Cl)cc1,,,,304.0648
+,,CC=CCNS(=O)(=O)c1ccc(Cl)c(O)c1,,,C12H15ClN2O4S,318.0441,,,,,BTM00002,BTM00002,Dehydrogenation,N/A,Unspecified enzyme,ENVMICRO,BTM00001,CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1,,,,320.0597
+,,Nc1ccc(Cl)cc1,,,,127.0189,,,,,BTM00003,BTM00003,Hydrolysis,BTMR0002,,GUTMICRO,,CCCCNS(=O)(=O)c1ccc(Cl)cc1,,,,304.0648

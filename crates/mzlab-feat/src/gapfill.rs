@@ -120,18 +120,7 @@ pub(crate) fn expected_window(
 
 /// Area (counts x seconds) and apex height (counts) of the strongest trace whose apex lies in the scans `i0..i1`; `y` holds the summed intensity
 /// of the scans `s0..`. The height goes with the area so that a rule on `height` sees a filled cell as what was integrated, not as 0.
-pub(crate) fn trace_area(
-    y: &[f64],
-    s0: usize,
-    i0: usize,
-    i1: usize,
-    dt: f64,
-    p: &FillParams,
-) -> Option<(f64, f64)> {
-    trace_area_in(y, (s0, None), i0, i1, dt, p, &mut Vec::new())
-}
-
-/// `trace_area` with `x` as the buffer of the thresholded series, so that a file's cells share one allocation; `rt` (minutes, aligned with `y`)
+/// `x` is the buffer of the thresholded series, so that a file's cells share one allocation; `rt` (minutes, aligned with `y`)
 /// gives the trapezoid on the real retention times instead of the sum times `dt`.
 fn trace_area_in(
     y: &[f64],

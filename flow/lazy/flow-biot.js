@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): BioTransformer by file exchange (docs/agenti/biotransformer.md). The parent card downloads the input file of the tool (`ID,SMILES`, the bytes of
+// Flow (administrator mode): BioTransformer by file exchange (docs/agenti/biotransformer.md). The parent card downloads the input of the tool (the SMILES on one line, the bytes of
 // `mzlab-cli mol biot`: `tp_biot` of the hr .wasm on the site, `feat/grafo` kind `biot` in the app); the form of tp.generate takes its output files on the optional `imported`
 // input (inputs of type structure whose text the run reads, checked by the engine when picked); the view of the registry lists what the lists gave and the rows left out.
 (() => {
@@ -25,7 +25,7 @@
     const b = F.btn("export", T("flow.card.biot.inputTip"), async () => {
       note.textContent = "";
       try {
-        const text = await ask({ parent: JSON.stringify(card) }), a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: "biotransformer-input.csv" });
+        const text = await ask({ parent: JSON.stringify(card) }), a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: "biotransformer-input.txt" });
         a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       } catch (e) { note.textContent = T("flow.card.biot.fail", { message: reason(e) }); }
     }, T("flow.card.biot.input"));

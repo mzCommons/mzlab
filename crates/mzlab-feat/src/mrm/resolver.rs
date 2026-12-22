@@ -90,6 +90,25 @@ pub(super) struct Span {
     pub rise: f64,
 }
 
+/// The highest point of `z` in `lo..hi` with the lowest point on each side of it (the nearest of equal ones); its rise is over the higher of the two, so
+/// a slope that only passes through the window has none. `None` for less than three points.
+pub(super) fn strongest(z: &[f64], lo: usize, hi: usize) -> Option<Span> {
+    if hi < lo + 3 {
+        return None;
+    }
+    let apex = (lo..hi).fold(lo, |b, i| if z[i] > z[b] { i } else { b });
+    let left = (lo..apex)
+        .rev()
+        .fold(apex, |b, i| if z[i] < z[b] { i } else { b });
+    let right = (apex + 1..hi).fold(apex, |b, i| if z[i] < z[b] { i } else { b });
+    Some(Span {
+        apex,
+        lo: left,
+        hi: right,
+        rise: z[apex] - z[left].max(z[right]),
+    })
+}
+
 /// The local maxima of `z` that rise at least `snr` over the higher of their two valleys (the lowest point before a higher one on each side; of two
 /// equal maxima the first one is the higher, so a flat top is one peak).
 fn maxima(z: &[f64], snr: f64) -> Vec<(usize, f64)> {

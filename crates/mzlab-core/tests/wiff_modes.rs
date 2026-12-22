@@ -396,4 +396,5 @@ fn neutral_loss_has_no_precursor_no_window_and_keeps_its_loss() {
         pis.contains("name=\"selected ion m/z\" value=\"184\""),
         "PIS: selected ion"
     );
+    assert!(pis.contains("MS:1000422") && !pis.contains("MS:1000133"));
 }

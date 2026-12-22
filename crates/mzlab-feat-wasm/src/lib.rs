@@ -67,12 +67,14 @@ mod run_meta_js;
 pub mod spill_js; pub mod series_js;
 #[cfg(any(feature = "flow_ms2", feature = "flow_formula"))]
 pub mod run_ms2;
-#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab"))]
+#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab", feature = "flow_stat"))]
 mod run_read;
 #[cfg(feature = "flow_ms2")]
 mod run_noise;
 #[cfg(feature = "flow_tab")]
 pub mod run_tab;
+#[cfg(feature = "flow_stat")]
+pub mod run_mrm;
 #[cfg(feature = "flow_stat")]
 pub mod run_stat;
 #[cfg(feature = "flow_compare")]

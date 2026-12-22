@@ -126,7 +126,7 @@ pub(crate) fn path_from_synopsis(synopsis: &str) -> String {
     words.join(" ")
 }
 
-/// The `args` of a compact command as the listing would show them: its own list, else the operands of the synopsis, each a path (`...` a rest).
+/// The `args` of a compact command as the listing would show them: its own list, else the operands of the synopsis (the kind from the name; `...` a rest).
 pub(crate) fn restored_args(c: &Value) -> Vec<Value> {
     if let Some(a) = c.get("args") {
         return a.as_array().unwrap().clone();
@@ -142,6 +142,15 @@ pub(crate) fn restored_args(c: &Value) -> Vec<Value> {
             let name = w.text.trim_end_matches("...");
             let name = name.strip_suffix("|-").unwrap_or(name);
             let mut a = json!({ "name": if w.text == "..." { "..." } else { name } });
+            // the kind from the name (`flag_help_note`): a path when it has one of these words, else a value
+            let words = [
+                "FILE", "PATH", "DIR", "TRACE", "RECORD", "PLAN", "GRAPH", "MOLFILE", "REQUEST",
+                "CSV", "INPUT", "OUT", "RUNDIR", "TABLE", "REG", "CASES", "LINES", ".json", ".csv",
+                ".mzML", ".wiff",
+            ];
+            if w.text != "..." && !words.iter().any(|k| name.contains(k)) {
+                a["kind"] = json!("value");
+            }
             if w.optional {
                 a["optional"] = json!(true);
             }

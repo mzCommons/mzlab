@@ -1,4 +1,5 @@
 {
+  "err.flow.instance.output": "Flow check error message; {first}, {second} = step names, {name} = file (or kept result) both would write.",
   "err.oplog.read": "Operation-log engine error (api/oplog): the request body is not JSON; no parameter.",
   "err.oplog.field": "Operation-log engine error (api/oplog). {field} = op, t, actor or details when missing or of the wrong type, or a key of details that repeats op, t or actor.",
   "err.oplog.actor": "Operation-log and run-record error. {actor} = the word given as actor (who made a choice), which is not user, auto or agent.",

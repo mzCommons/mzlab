@@ -6,7 +6,7 @@ window.DROPLIB = (() => {
   const isLibrary = async (/** @type {File} */ f) => {
     // a .mzlib is a library by its name: the writer checks its header before it replaces a stored library (MZLIB-SAFE-ADD)
     if (/\.mzlib$/i.test(f.name)) return true;
-    if (/\.(msp|mgf|jsonl|ndjson)$/i.test(f.name)) return true;
+    if (/\.(msp|msl|mgf|jsonl|ndjson)$/i.test(f.name)) return true;
     if (!/\.(json|txt)$/i.test(f.name)) return false;
     const t = (await f.slice(0, 4096).text()).replace(/^\uFEFF/, "");
     if (/"schema"\s*:\s*"msn-graph\//.test(t)) return false;     // a saved fragmentation graph has «peaks» too: it opens through its own reader

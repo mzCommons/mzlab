@@ -122,6 +122,8 @@ export function tipSet(svg, id) {
   if (!svg) return;
   const text = nameOf(id);
   if (text) svg.dataset.tip = text; else delete svg.dataset.tip;
+  // a pointer that arrived while the object still moved found no name: it starts its wait now that the name is armed (tooltip.js)
+  if (text && svg.matches(":hover")) document.dispatchEvent(new CustomEvent("qtip:arm", { detail: svg }));
 }
 
 /** @param {SVGSVGElement | null} svg */

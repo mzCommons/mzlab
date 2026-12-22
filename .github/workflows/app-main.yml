@@ -1,7 +1,7 @@
 # Rolling desktop app of main: builds the installers by calling desktop.yml (the bundles release.yml ships: macOS universal .dmg, Windows .exe, Linux AppImage and .deb)
 # and attaches them to the pre-release `app-prebuilt`, so the app is always one download away without waiting for a version.
 # NOT a release: a pre-release never reaches releases/latest (the app's update notice and release.yml ignore it), nothing is signed
-# or notarised (Apple signing is the owner's later decision) and no secret is used. Its notes name the commit and say how to open an unsigned app: docs/download-app.md.
+# or notarised (Apple signing is the owner's later decision) and no secret is used. Its notes name the commit and say how to open an unsigned app: DOWNLOAD.md.
 # Runs three times a day (06:07, 12:07, 18:07 UTC), on a version tag and by hand, not on every merge: one build per merge was ~20 runner-hours a day and most
 # were cancelled by the next merge (stat-ci, 7-8 Dec 2026, owner's choice 9 Dec). `plan` skips a scheduled or tag run when nothing the app is built from changed
 # since the published commit; a run by hand always builds. A newer run cancels the build in progress.

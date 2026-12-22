@@ -78,7 +78,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
  body #flst .fgh{min-height:44px;margin:0;gap:0;padding:0 14px 0 10px}
  body #flst .fgh>input.gall[type=checkbox]{margin:0 0 0 -10px}
  body #flst .fgh .chv{width:44px;height:44px;margin:0}
- body #flst .fgh>span:not(.chv){padding-left:4px}
+ body #flst .fgh>span:not(.chv){padding-left:4px}body #flst .fgh .mk{margin-left:4px}
  #sb-header{padding-right:14px}   /* clear of the 24 px resize handle on the panel edge */
  #sb-header button,#sb-by{min-width:44px;min-height:44px}
  #tools button,#tools select{min-height:44px}
@@ -119,7 +119,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #flist tr.gdnd-before td{box-shadow:inset 0 3px 0 var(--accent)}#flist tr.gdnd-after td{box-shadow:inset 0 -3px 0 var(--accent)}
 #flist .tg-grip{display:inline-block;min-width:24px;min-height:24px;line-height:24px;text-align:center;cursor:grab;color:var(--muted)}.ldtab.tg-on col.c-use{width:64px}#tb-by{margin-left:10px}
 /* below 900 px the sample table is the file list: it keeps its columns and scrolls inside its box (the page never scrolls sideways) */
-@media(max-width:900px){#flist .ldtab{min-width:1060px}#wtable{min-width:0;max-width:100%}}
+@media(max-width:900px){#flist .ldtab{min-width:max(1060px,var(--ldmin,0px))}#wtable{min-width:0;max-width:100%}}
 /* On narrow touch screens the pinned actions can intercept a tap on the Role arrow. */
 @media(pointer:coarse) and (max-width:900px){.ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:static}}
 @media(pointer:coarse){#sb-toggle{min-height:40px}}

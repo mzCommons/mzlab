@@ -126,6 +126,12 @@ fn number(v: Option<String>, k: &str) -> std::result::Result<f64, String> {
         .ok_or(format!("{k} needs a number"))
 }
 
+/// The word after the option `k`: an option without its value is an error, never an option that was not given.
+pub(crate) fn value(v: Option<String>, k: &str) -> std::result::Result<String, String> {
+    v.filter(|x| !x.starts_with("--"))
+        .ok_or(format!("{k} needs a value"))
+}
+
 /// The text of the file named after `--molfile`.
 fn molfile(p: Option<String>) -> std::result::Result<String, String> {
     let p = p.ok_or("--molfile needs a file")?;
@@ -156,21 +162,21 @@ pub fn parse_args(
     while let Some(x) = a.next() {
         match x.as_str() {
             "--help" | "-h" => return Ok(None),
-            "--formula" => o.formula = a.next(),
-            "--smiles" => o.smiles = a.next(),
+            "--formula" => o.formula = Some(value(a.next(), &x)?),
+            "--smiles" => o.smiles = Some(value(a.next(), &x)?),
             "--molfile" => o.molfile = Some(molfile(a.next())?),
             "--ppm-formula" => o.ppm_formula = number(a.next(), &x)?,
             "--low-mz" => o.mz_low = number(a.next(), &x)?,
             "--wide-ppm" => o.ppm_low = number(a.next(), &x)?,
             "--min-evidence" => o.evidence_min = number(a.next(), &x)? as usize,
-            "--activation" => o.activation = a.next(),
+            "--activation" => o.activation = Some(value(a.next(), &x)?),
             "--isotopes" => o.isotopi = true,
             "--pick" => {
                 let v = a.next().unwrap_or_default();
                 let (m, f) = v.split_once('=').ok_or("--pick needs MZ=ION")?;
                 o.choices.push((number(Some(m.into()), &x)?, f.into()));
             }
-            "--truth" => truth = a.next().map(PathBuf::from),
+            "--truth" => truth = Some(PathBuf::from(value(a.next(), &x)?)),
             "--summary" => summary = true,
             "--export" => {
                 export = Some(
@@ -179,8 +185,8 @@ pub fn parse_args(
                 )
             }
             "--clean" => clean = true,
-            "--node" => node = a.next(),
-            "--structures" => structures = a.next(),
+            "--node" => node = Some(value(a.next(), &x)?),
+            "--structures" => structures = Some(value(a.next(), &x)?),
             "--interpret" => interpret = true,
             "--loss-ppm" => loss_ppm = number(a.next(), &x)?,
             "--rules" => rules = true,
@@ -190,7 +196,7 @@ pub fn parse_args(
             "--figure" => figure = crate::msn_outputs::formats(&a.next().unwrap_or_default())?,
             "--view" => view = view_of(a.next())?,
             "--budget-mb" => o.budget = MemBudget::mb(number(a.next(), &x)?).cap(),
-            "--out" => out = a.next().map(PathBuf::from),
+            "--out" => out = Some(PathBuf::from(value(a.next(), &x)?)),
             f if !f.starts_with("--") && file.is_none() => file = Some(PathBuf::from(f)),
             f => return Err(format!("unknown argument {f}")),
         }
