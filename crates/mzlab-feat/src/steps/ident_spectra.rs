@@ -40,7 +40,7 @@ pub(super) fn chimeric() -> Step {
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "spectra.chimeric",
-            "Handle chimeric MS2 spectra",
+            "Chimeric MS2 spectra",
             "Finds the other ions co-isolated in the precursor window of each MS2 spectrum, writes the purity of the precursor and the intruders, and leaves the spectrum as it is: the scores that read it discount the peaks an intruder can explain. Nothing is removed from the spectrum.",
         )
     }

@@ -27,6 +27,7 @@ let calcMod; const calc = () => calcMod || (calcMod = require(path.join(process.
 let ionMod; const ion = () => ionMod || (ionMod = require(path.join(process.argv[2], "mzlab_ion_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_cascadefig_wasm.js")));   // the cascade figure (crates/mzlab-cascadefig-wasm)
 let fuzzyMod; const cmdfuzzy = () => fuzzyMod || (fuzzyMod = require(path.join(process.argv[2], "mzlab_cmdfuzzy_wasm.js")));
+let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_estimate_wasm.js")));   // estimate/1 of several files (crates/mzlab-estimate-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `rawxic`; "" = a channel with no scans
 const specSum = s => {
@@ -62,7 +63,7 @@ const run = s => {
     case "diff": return { s: e.diff_traces(s.path, s.query || "") };
     case "flow_command": return { s: rotte().flow_command(s.body) };
     case "flow_defaults": return { s: rotte().flow_defaults(s.body) };
-    case "estimate_set": return { s: rotte().estimate_set(s.body) };
+    case "estimate_set": return { s: estimate().estimate_set(s.body) };
     case "union_tables": return { s: rotte().union_tables(s.body) };
     case "layout_check": return { s: rotte().layout_check(s.body) };
     case "lr_ricerca": return { s: wasm.search_number(s.body) };

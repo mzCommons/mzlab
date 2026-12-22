@@ -1,0 +1,8 @@
+uscita = "wasm-feat/figure"
+pacchetto = "mzlab-figure-wasm"
+chiavi = { figure = 74 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 114688
+misura = 103891
+nota = "figure files PDF, SVG and TIFF (`figure_scene`, `figure_tiff`, `mzlab-cli figure`); lazy, loaded by the export worker of figure-scene.js, which fetched and compiled the whole `rotte` before (#7064); NEW module, 103,891 B local build with the binaryen of the CI, cap = measurement x 1.10 rounded up to 4 KiB"

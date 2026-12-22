@@ -193,6 +193,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--date", "date to record"),
     ("--clear", "row id"),
     ("--identities", "identities JSON"),
+    ("--return", "SIRIUS or GNPS2 table"),
     ("--kind", "which file"),
     ("--tsv", "tabs"),
     ("--annot", "annot.level output"),
