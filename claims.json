@@ -25,6 +25,30 @@
     ],
     "seen": 1797907454
   },
+  "FILE-ERROR-WRONG-CAUSE": {
+    "branch": "claude/file-error-cause",
+    "created": 1797908266,
+    "expires": 1797922666,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/llm_facts.rs",
+      "crates/mzlab-cli/src/mzml_variants_tests.rs",
+      "crates/mzlab-core/src/upload/not_mzml.rs",
+      "crates/mzlab-core/tests/upload_not_mzml.rs",
+      "crates/mzlab-feat/src/mrm/step.rs",
+      "docs/agenti/mzml-matrix.md",
+      "docs/mzml-corpus.md",
+      "mzlab/reader/mzml.py",
+      "mzlab/web/diagnosi.js",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/libreria-scarica.js",
+      "mzlab/web/shell.js",
+      "tests/test_diagnosi.py",
+      "tools/mzml_corpus_expected.json"
+    ],
+    "seen": 1797908266
+  },
   "FLOW-LEVELS-2": {
     "branch": "claude/flow-levels-2",
     "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
