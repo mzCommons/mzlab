@@ -63,6 +63,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
     #libdlg [hidden]{display:none!important}
+    #libdlg #lib-avail-run{position:sticky;z-index:1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--panel);margin-bottom:-14px;padding-bottom:14px;bottom:-14px}      /* the download in progress: always in view, whatever row it was started from */
+    #libdlg #lib-avail-st{flex:1 1 260px;min-width:0}
     #libdlg .lib-tabs{display:flex;gap:clamp(8px,2vw,24px);overflow:auto;border-bottom:1px solid var(--line);margin:8px 0 14px}
     #libdlg .lib-tabs button{min-height:44px;background:transparent;color:var(--muted);padding:4px 2px;border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:500;white-space:nowrap}
     #libdlg .lib-tabs button[aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:650}
@@ -179,13 +181,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       <input type="file" id="lib-file" accept=".msp,.msl,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <details class="lib-more" id="lib-find"><summary>${I18N.t("lib.find.title")}</summary><div id="lib-find-box"></div></details>
-    <div id="lib-ff"></div><div id="lib-coverage"></div><div id="lib-zip" class="lib-row"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
+    <div id="lib-ff"></div><div id="lib-coverage"></div><div id="lib-zip" class="lib-row"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
     </section><section class="lib-more" id="lib-cont-more" hidden role="tabpanel" aria-labelledby="lib-tab-cont"><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></section>
     <section class="lib-more" id="lib-reg-more" hidden role="tabpanel" aria-labelledby="lib-tab-reg"><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></section>
     <p class="sm muted" id="lib-fpersist" role="note" hidden>${I18N.t("lib.folder.persistNo")}</p>
     <details class="lib-more lib-folder" id="lib-fmore"><summary id="lib-fsum">${I18N.t("lib.folder")}: <span id="lib-fwhere"></span> <span class="sm muted" id="lib-space"></span></summary>
       <div class="sm lib-row"><button id="lib-fchoose" hidden></button> <button id="lib-fgrant" hidden>${I18N.t("lib.folder.grant")}</button> <button id="lib-fbrowser" hidden>${I18N.t("lib.folder.browser")}</button> <button id="lib-fscan">${I18N.t("lib.folder.scan")}</button></div>
-      </details>`;
+      </details>
+    <div id="lib-avail-run"><div id="lib-avail-st" class="sm" aria-live="polite"></div><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div>`;
   async function open() {
     ensureCss(); await folderStart();
     let d = /** @type {any} */ (document.getElementById("libdlg"));
@@ -441,7 +444,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       if (!R) { body.innerHTML = ""; cv.hidden = true; return; }
       if (!R.libs) { body.innerHTML = `<p>${I18N.t("lib.loadFirst")}</p><p><button id="lr-open">${I18N.t("lib.openLibs")}</button></p>`; body.querySelector("#lr-open").onclick = () => open(); cv.hidden = true; return; }
       if (!R.results.length) { body.innerHTML = `<p>${I18N.t("lib.noPrec", { tol: st.v + " " + st.unit })}</p>`; cv.hidden = true; return; }
-      const dp = (/** @type {Bag} */ r) => st.unit === "ppm" ? r.dprec.toFixed(1) + " ppm" : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4) + " Da";
+      const dp = (/** @type {Bag} */ r) => st.unit === "ppm" ? r.dprec.toFixed(1).replace(/^-0\.0$/, "0.0") + " ppm" : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4) + " Da";
       body.innerHTML = `<div class="tbl"><table><tr><th class="num">#</th><th>${I18N.t("lib.col.name")}</th><th class="num">${I18N.t("lib.col.entropy")}</th><th class="num">${I18N.t("lib.col.cosine")}</th><th class="num">${I18N.t("lib.col.shared")}</th><th class="num">${I18N.t("lib.col.dprecHtml")}</th><th>CE</th><th>${I18N.t("lib.col.instrument")}</th><th>${I18N.t("lib.col.adduct")}</th><th>${I18N.t("lib.col.library")}</th></tr>${R.results.map((/** @type {Bag} */ r, /** @type {number} */ i) => `<tr class="row${i === st.sel ? " sel" : ""}" data-i="${i}"><td class="num">${i + 1}</td><td>${EHt(r.name)}</td><td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td>${EHt(r.ce)}</td><td>${EHt(r.inst)}</td><td>${EHt(r.type)}</td><td>${EHt(r.lib)}</td></tr>`).join("")}</table></div>`;
       body.querySelectorAll("tr.row").forEach((/** @type {HTMLElement} */ tr) => tr.onclick = () => { st.sel = Number(tr.dataset.i); body.querySelectorAll("tr.row").forEach((/** @type {Bag} */ x) => x.classList.toggle("sel", x === tr)); draw(); });
       cv.hidden = false; draw();
