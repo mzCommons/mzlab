@@ -1,6 +1,6 @@
 //! What the readers of this crate leave out of the mzML (`Lettore::not_carried`), with the reason; written in `conversion/1` (docs/agenti/extending.md).
 
-use mzlab_core::conv::{NOT_DECODED, OUT_OF_MODEL, WITHOUT_TERM};
+use mzlab_core::conv::{IDENTITY, NOT_DECODED, OUT_OF_MODEL, WITHOUT_TERM};
 
 /// Gaps of the numpress reader.
 pub const NUMPRESS: &[(&str, &str)] = &[
@@ -41,4 +41,15 @@ pub const BRUKER: &[(&str, &str)] = &[
         "chromatography-data.sqlite, .mcf and .baf next to the data",
         OUT_OF_MODEL,
     ),
+];
+
+/// Gaps of the reader of a Q-TOF `.lcd`.
+pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
+    ("centroids of a scan that has a profile", OUT_OF_MODEL),
+    (
+        "collision energy and isolation width of the dependent scans, method, Acquisition Status, temperature and vacuum logs",
+        NOT_DECODED,
+    ),
+    ("UV (LSS Raw Data, PDA 3D Raw Data)", NOT_DECODED),
+    ("operator, computer, paths and file names", IDENTITY),
 ];
