@@ -112,7 +112,7 @@ with sync_playwright() as pw:
         step("a large molecule waits for Calculate, and Cancel stops it", large)
         def leave():
             draw(pg, "CCO", "C2H6O"); wait_for_js(pg, DONE, 120000); first = top_atoms(pg)
-            pg.click("#draw-structure"); draw(pg, "CCN", "C2H7N"); pg.wait_for_timeout(900)
+            pg.click("#draw-structure"); draw(pg, "CCN", "C2H7N")
             assert not pg.is_visible("#fk-grp")
             pg.click("#draw-reactivity"); wait_for_js(pg, DONE + " && document.querySelector('#fk-high').textContent.startsWith('N3')", 120000)
             assert top_atoms(pg) != first and len(top_atoms(pg)) == 3, top_atoms(pg)

@@ -6,7 +6,7 @@ use crate::Outcome;
 use mzlab_core::error::Error;
 use mzlab_core::json;
 
-pub const HELP: &str = "mzlab-cli mol fukui: the condensed Fukui indices (f+, f0, f-) of a 3D structure, as JSON (fukui-fixed/1).
+pub const HELP: &str = "mzlab-cli mol fukui: the condensed Fukui indices (f+, f0, f-) of a 3D structure or of a drawing, as JSON (fukui-fixed/1, fukui-view/1).
 
 usage: mzlab-cli mol fukui REQUEST.json|- [--out PATH]
 
@@ -21,7 +21,7 @@ molecule of H, C, N, O, F, Si, P, S, Cl, Br or I, that has a flat stereo center 
 the atom (1-based) to look at. The answer lists, for every atom in the order of the molfile (0-based \"i\"), the charges q of N, N-1 and N+1 electrons,
 f_plus, f_zero and f_minus; \"energy_eh\" and \"scc\" give the three total energies and the iterations in the same order. A state that does not converge is an error.
 
-fukui-view/1 is what the Reactivity card of Draw shows: x, y, z turned to the plane of the picture, q, f_plus, f_zero and f_minus of every atom, the bonds,
+fukui-view/1 is what the Reactivity tab of Draw shows: x, y, z turned to the plane of the picture, q, f_plus, f_zero and f_minus of every atom, the bonds,
 and \"map\": the electron densities of f+ and f- summed along z (electrons per square angstrom, rows from the lowest y), each with a sum of 1 over the plane.
 For a drawing the shape is the one of lowest GFN2-xTB energy among up to 12 ETKDG conformers; \"open_stereo\" counts the stereo that the drawing leaves open.";
 

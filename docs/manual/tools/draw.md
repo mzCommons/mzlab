@@ -25,3 +25,4 @@ The cards beside the editor work on the structure on the canvas, and each has a 
 - [Check and stereodescriptors](draw-check.md): "Drawing check" and "Stereodescriptors (CIP)".
 - [Substructure search and evidence colors](draw-search.md): "Substructure search" and "Evidence colors".
 - [Cuts, mechanism and formula](draw-pieces.md): "Bond cuts" ("Fragments" tab), "Mechanism" ("Scheme" tab) and "Formula analysis" ("Structure" tab).
+- [Reactivity](draw-reactivity.md): where the molecule may react, with the Fukui indices.
