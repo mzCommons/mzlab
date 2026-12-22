@@ -207,28 +207,6 @@
     ],
     "seen": 1797972353
   },
-  "KBD-ONLY-PASS": {
-    "branch": "claude/names-turn-lcq-179796879529588",
-    "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
-    "created": 1797970914,
-    "expires": 1797981714,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/header.rs",
-      "crates/mzlab-core/tests/thermo_single_quad.rs",
-      "docs/agenti/reader-coverage.md",
-      "mzlab/web/azioni-barra.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/index.html",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/origine.js",
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_keyboard_only.py",
-      "tests_e2e/e2e_tablet_turn.py"
-    ],
-    "seen": 1797970914
-  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "checkout": "c38bb64cb3f3490aa9f295d6fd9f1602",
