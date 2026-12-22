@@ -38,7 +38,8 @@ const DROP = (() => {
     if (!dt || e.defaultPrevented || !has(e)) return;
     e.preventDefault(); e.stopPropagation();
     keep(dt);
-    const files = withoutSequences([...dt.files]);
+    const files = withoutSequences([...dt.files]).filter(f => !/\.flowpkg$/i.test(f.name)), saved = [...dt.files].find(f => /\.flowpkg$/i.test(f.name));
+    if (saved) document.dispatchEvent(new CustomEvent("flowpkg", { detail: saved }));   // a saved Flow result opens in the Flow page (tpmine-loader.js)
     if (!files.length && [...dt.files].length) { reset(); return; }
     // CartCarica.fromDrop reads entries, not just Files: a directory's File is only a placeholder.
     const items = [...dt.items || []].filter(i => i.kind === "file").map(i => {
