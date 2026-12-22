@@ -176,6 +176,7 @@
   },
   "LIB-PLAN-PREVIEW": {
     "branch": "codex/lib-plan-preview",
+    "checkout": "e5959611327f417da5c4bc4885a39331",
     "created": 1797939840,
     "expires": 1797954240,
     "lease": 14400,
