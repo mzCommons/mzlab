@@ -82,7 +82,7 @@ def test_cleaning_removes_old_part_files_and_week_old_orphan_indexes_never_a_sou
 # ---- a fake OPFS (in memory) for the lease, copy and rawSink tests: files are Uint8Arrays, sync handles obey a byte quota and an optional opening delay
 FAKE_OPFS = """
 const files = new Map(), log = [];
-let quotaLeft = Infinity, openDelay = {};
+let quotaLeft = Infinity, openDelay = {}, overCount = false;
 class FileSystemFileHandle {
   constructor(name) { this.kind = "file"; this.name = name; if (!files.has(name)) files.set(name, new Uint8Array(0)); }
   async getFile() { const u = files.get(this.name); return Object.assign(new Blob([u]), { lastModified: Date.now() }); }
@@ -91,14 +91,14 @@ class FileSystemFileHandle {
     const name = this.name;
     return { closed: false,
       read(buf, { at }) { const u = files.get(name); const n = Math.max(0, Math.min(buf.length, u.length - at)); buf.set(u.subarray(at, at + n)); return n; },
-      write(data, { at }) { const n = Math.min(data.length, quotaLeft); quotaLeft -= n; const u = files.get(name); const v = new Uint8Array(Math.max(u.length, at + n)); v.set(u); v.set(data.subarray(0, n), at); files.set(name, v); return n; },
-      truncate(n) { files.set(name, files.get(name).slice(0, n)); }, getSize() { return files.get(name).length; }, flush() {}, close() { this.closed = true; } };
+      write(data, { at }) { const n = Math.min(data.length, quotaLeft); quotaLeft -= n; const u = files.get(name); const v = new Uint8Array(Math.max(u.length, at + n)); v.set(u); v.set(data.subarray(0, n), at); files.set(name, v); return overCount && n < data.length ? 2 ** 32 - 8 : n; },
+      truncate(n) { const u = files.get(name), v = new Uint8Array(n); v.set(u.subarray(0, n)); files.set(name, v); quotaLeft += Math.max(0, u.length - n); }, getSize() { return files.get(name).length; }, flush() {}, close() { this.closed = true; } };
   }
 }
 class Dir {
   async getDirectoryHandle() { return new Dir(); }
-  async getFileHandle(n, o) { if (!files.has(n) && !(o && o.create)) throw new Error("NotFound"); return new FileSystemFileHandle(n); }
-  async removeEntry(n) { files.delete(n); }
+  async getFileHandle(n, o) { if (!files.has(n) && !(o && o.create)) throw Object.assign(new Error("NotFound"), { name: "NotFoundError" }); return new FileSystemFileHandle(n); }
+  async removeEntry(n) { quotaLeft += (files.get(n) || []).length; files.delete(n); }
   async *entries() { for (const n of files.keys()) yield [n, new FileSystemFileHandle(n)]; }
 }
 globalThis.FileSystemFileHandle = FileSystemFileHandle;
@@ -230,6 +230,46 @@ def test_a_partial_copy_refuses_ranges_that_are_not_ascending_whole_and_inside_t
     assert got["good"] == [True, True, True]
     assert got["bad"] == [False] * 6
     assert got["key"] == "error.copyRanges"
+
+
+# every way to replace a file (put, putChunks, putSparse, putStream, promote), with move(), with no move() and with a move() that fails, on a disk that takes only `quotaLeft` bytes
+OVERWRITE = FAKE_OPFS + """
+  const old = new Uint8Array(4).fill(1), neu = new Uint8Array(9).fill(2), piece = async (o, n) => neu.subarray(o, o + n);
+  const OPS = { put: () => A.put("files", "t", neu), putChunks: () => A.putChunks("files", "t", 9, piece), putSparse: () => A.putSparse("files", "t", 9, [[0, 9]], piece),
+    putStream: () => { let k = 0; return A.putStream("files", "t", async () => k++ ? null : neu); }, promote: () => A.promote("files", "s.part", "t") };
+  const MOVES = { move: async function (d, n) { files.set(n, files.get(this.name)); files.delete(this.name); }, none: undefined, fails: async () => { throw new Error("move failed"); } };
+  const sweep = async quota => { const out = {};
+    for (const [m, fn] of Object.entries(MOVES)) for (const [k, op] of Object.entries(OPS)) {
+      files.clear(); files.set("t", old); if (k === "promote") files.set("s.part", neu);
+      FileSystemFileHandle.prototype.move = fn; quotaLeft = quota;
+      const err = await op().then(() => null, e => JSON.parse(e).error_key);
+      out[k + " " + m] = [err, [...files.get("t") || []].join(""), [...files.keys()].filter(n => n !== "t" && n !== "s.part")];
+    }
+    return out; };
+"""
+
+
+def test_a_file_is_replaced_whole_whatever_the_browser_has():
+    got = run(OVERWRITE + "await out(() => sweep(Infinity));")
+    assert len(got) == 15 and all(v == [None, "2" * 9, []] for v in got.values()), got
+
+
+def test_a_write_that_fails_leaves_the_file_of_before():
+    """#6947: the old file was removed or cut before the new one was whole, so a full disk left neither."""
+    # 0 bytes: nothing fits; 5: the new file stops halfway (or, for a copy in place of move(), the old one is kept aside and the new one does not fit)
+    # `over`: Chromium at its quota gives back a count near 2^32 for a short write, which is not a success
+    for quota, over in ((0, "false"), (5, "false"), (0, "true"), (5, "true")):
+        got = run(OVERWRITE + f"overCount = {over}; await out(() => sweep({quota}));")
+        moved = got.pop("promote move")                                       # move() writes nothing: a full disk does not stop it
+        assert moved == [None, "2" * 9, []]
+        assert len(got) == 14 and all(v == ["error.quotaWrite", "1111", []] for v in got.values()), (quota, over, got)
+
+
+def test_promote_waits_for_the_writer_of_the_same_file():
+    got = run(FAKE_OPFS + """
+  const keys = []; navigator.locks = { request: (key, o, fn) => { keys.push(key); return Promise.resolve(fn()); } };
+  await out(async () => { files.set("s.part", new Uint8Array(3)); await A.promote("files", "s.part", "t"); return keys; });""")
+    assert got == ["mzlab-file:files/t"]
 
 
 def test_a_folder_is_looked_up_once_and_a_filtered_list_asks_only_the_files_it_wants():

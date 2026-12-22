@@ -50,6 +50,11 @@ def test_a_spacing_that_is_not_a_whole_number_of_units_is_never_a_series():
     assert all(GOLDEN["intruder"]["rows"][i]["series"] is None for i in (4, 5))
 
 
+def test_two_series_whose_windows_overlap_are_both_found():
+    """The second one ends past the KMD window of the first: it was skipped with it (#6942)."""
+    assert [s["members"] for s in GOLDEN["overlap"]["series"]] == [[0, 1, 2], [3, 4, 5]]
+
+
 def test_another_unit_regroups_the_same_ions():
     ch2 = GOLDEN["ch2"]
     assert len(ch2["series"]) == 1

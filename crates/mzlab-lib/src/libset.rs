@@ -112,13 +112,21 @@ pub struct LibSet<S: Source> {
     sidecar: Option<Sidecar>,
 }
 
+/// Refuses more than `MAX_LIBS` libraries, with both numbers.
+pub fn at_most(n: usize) -> Result<()> {
+    if n > MAX_LIBS {
+        return Err(Error::new("err.lib.tooMany")
+            .with("n", n)
+            .with("max", MAX_LIBS));
+    }
+    Ok(())
+}
+
 /// Key of a duplicate: InChIKey hash, polarity, precursor to 0.001, the `KEY_PEAKS` highest peaks (by rank, m/z to 0.01 Da).
 type DupKey = (u64, i8, i64, u64);
 impl<S: Source> LibSet<S> {
     pub fn new(libs: Vec<Library<S>>) -> Result<Self> {
-        if libs.len() > MAX_LIBS {
-            return Err(Error::too_large("libraries"));
-        }
+        at_most(libs.len())?;
         let mut base = vec![0u32];
         for l in &libs {
             let next = base[base.len() - 1]

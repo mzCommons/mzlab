@@ -33,7 +33,7 @@ function start() {
 }
 function fail(/** @type {Worker} */ w) {
   if (w !== worker) return;
-  worker = null;
+  w.terminate(); worker = null;      // an error does not end a worker by itself
   const e = Object.assign(new Error("err.file.wiffLoad"), { json: { error: "err.file.wiffLoad", error_key: "err.file.wiffLoad", params: { family: "", detail: "worker" } } });
   for (const p of wait.values()) p.no(e);
   wait.clear();

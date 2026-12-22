@@ -32,6 +32,7 @@ I18N.add("en", {
   "qcal.istd": "Internal standard",
   "qcal.istd.tip": "Divide each response by this analyte's response in the same file",
   "qcal.istd.none": "None",
+  "qcal.istd.gone": "{a} (not in the table, not used)",
   "qcal.why": "Reason",
   "qcal.why.tip": "Reason logged for the standards you untick",
   "qcal.why.need": "Write the reason before leaving a standard out",

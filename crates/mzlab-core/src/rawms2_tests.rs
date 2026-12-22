@@ -191,6 +191,43 @@ fn xic_judges_each_product_and_correlates_it_with_the_precursor() {
 }
 
 #[test]
+fn the_points_of_a_trace_are_those_of_the_precursors_scans_inside_the_window() {
+    let q = format!("op=xic&precursor={P1}&product=232.3,206.3&rt=3.6,4.4&da=0.0004");
+    let plain = route(&q).unwrap();
+    assert!(plain.get("points").is_none());
+    let v = route(&format!("{q}&points=1")).unwrap();
+    let list = |v: &Value| -> Vec<f64> { v.arr().iter().filter_map(Value::f64).collect() };
+    let p = v.get("points").unwrap();
+    let rt = list(p.get("rt").unwrap());
+    let want: Vec<(f64, f64)> = (0..200)
+        .map(|i| (1.0 + i as f64 * 0.03 + 0.01, ions(i)))
+        .filter(|(t, _)| *t >= 3.6 && *t <= 4.4)
+        .collect();
+    assert_eq!(rt.len(), want.len());
+    let y: Vec<Vec<f64>> = p.get("y").unwrap().arr().iter().map(list).collect();
+    assert_eq!(y.len(), 2);
+    for (k, (t, n)) in want.iter().enumerate() {
+        assert!((rt[k] - t).abs() < 1e-3);
+        assert_eq!((y[0][k], y[1][k]), (n * 400.0, n * 200.0));
+    }
+    // the MS1 trace of the precursor, then the one of the ion named
+    let ms1 = |v: &Value| {
+        list(
+            v.get("points")
+                .unwrap()
+                .get("ms1")
+                .unwrap()
+                .get("y")
+                .unwrap(),
+        )
+    };
+    assert!(ms1(&v).iter().any(|&a| a >= 11_000.0));
+    let named = route(&format!("{q}&points=1&ion=150.3")).unwrap();
+    assert_eq!(num(&named, "ion"), 150.3);
+    assert!(ms1(&named).iter().all(|&a| a == 200.0));
+}
+
+#[test]
 fn an_unknown_precursor_names_the_nearest_and_bad_values_are_refused() {
     let e = route("op=spectrum&precursor=400").unwrap_err();
     assert_eq!(e.key, "err.raw.ms2.precursor");

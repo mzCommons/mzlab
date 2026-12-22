@@ -83,6 +83,12 @@ fn list_spectrum_and_xic_print_the_bytes_of_the_route() {
             ],
             "op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2",
         ),
+        (
+            "xic --precursor 250.3 --product 232.3 --rt 2.8,3.2 --ion 250.4 --points"
+                .split(' ')
+                .collect(),
+            "op=xic&precursor=250.3&product=232.3&rt=2.8,3.2&ion=250.4&points=1",
+        ),
     ] {
         let mut a = vec!["raw", "ms2", args[0], &f];
         a.extend(&args[1..]);
