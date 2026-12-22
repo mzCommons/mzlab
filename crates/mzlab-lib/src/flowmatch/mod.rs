@@ -381,6 +381,39 @@ pub fn match_text(job: &MatchJob, query: Named, library: Named) -> Result<String
     match_text_set(job, query, &[library])
 }
 
+/// The retention time difference of a hit: query, library, entry.
+type RtDeltas = std::collections::HashMap<(usize, u16, u32), f64>;
+
+/// The hits of all the ions of a row (`ion::rows`), each with the position of its query, and their retention time differences.
+fn hits_of_row(
+    lib: &Libs,
+    spectra: &[Spectrum],
+    queries: &[Option<Query>],
+    ions: &[ion::Ion],
+    job: &MatchJob,
+    alg: &str,
+    filters: &Filters,
+) -> Result<(Vec<Cand>, RtDeltas)> {
+    let terms = flag(job, "score_terms", |v| v.bool() == Some(true));
+    let (mut c, mut deltas) = (Vec::new(), RtDeltas::new());
+    for k in ions.iter().map(|i| i.query) {
+        let Some(q) = &queries[k] else {
+            continue;
+        };
+        let rt = spectra[k].rt;
+        let keep = |l, i| filters.admits(lib, l, i, rt);
+        let mut mine = exact(lib, q, job, alg, terms, &keep)?;
+        if alg == "modified_cosine" {
+            mine.extend(analogues(lib, q, job, terms, &keep)?);
+        }
+        let found = filters.apply(lib, &mut mine, rt);
+        deltas.extend(found.into_iter().map(|((l, i), d)| ((k, l, i), d)));
+        mine.iter_mut().for_each(|h| h.query = k);
+        c.extend(mine);
+    }
+    Ok((c, deltas))
+}
+
 /// `match_text` against several libraries at once (`table.match`, at most `libset::MAX_LIBS`): the same spectrum found in more than one file is one candidate,
 /// named after the first file that holds it, with the others in `also_in`. With one file the text is the one of `match_text`.
 pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Result<String> {
@@ -394,7 +427,6 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     if decoys && alg == "tree" {
         return Err(Error::new("err.flow.match.decoysAlgorithm"));
     }
-    let terms = flag(job, "score_terms", |v| v.bool() == Some(true));
     if alg == "tree" {
         // the tree search reads msn-lib/1 texts, not spectra: it is the wrapper's (`mzlab-cli`)
         return Err(Error::new("err.flow.match.algorithm"));
@@ -423,23 +455,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     };
     let mut first = true;
     for (qid, ions) in ion::rows(job.step, &spectra) {
-        let mut c = Vec::new();
-        let mut rt_delta = std::collections::HashMap::new();
-        for ion in &ions {
-            let k = ion.query;
-            let Some(q) = &queries[k] else {
-                continue;
-            };
-            let rt = spectra[k].rt;
-            let keep = |l, i| filters.admits(&lib, l, i, rt);
-            let mut mine = exact(&lib, q, job, &alg, terms, &keep)?;
-            if alg == "modified_cosine" {
-                mine.extend(analogues(&lib, q, job, terms, &keep)?);
-            }
-            rt_delta.extend(filters.apply(&lib, &mut mine, rt));
-            mine.iter_mut().for_each(|h| h.query = k);
-            c.extend(mine);
-        }
+        let (mut c, rt_delta) = hits_of_row(&lib, &spectra, &queries, &ions, job, &alg, &filters)?;
         if decoys {
             // the decoys are scored to count the errors, never listed
             c.retain(|h| {
@@ -462,7 +478,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                 &alg,
                 h,
                 fdr.as_ref().map(|f| &f[h.query]),
-                rt_delta.get(&(h.lib, h.index)).copied(),
+                rt_delta.get(&(h.query, h.lib, h.index)).copied(),
                 ions.iter().find(|i| i.query == h.query),
             )?;
         }
