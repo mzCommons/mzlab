@@ -237,7 +237,7 @@ fn settle(
                 act.cached = false;
                 // the first error is the one recorded; every failed input is named, so a caller can leave those files out
                 let err = act.error.get_or_insert_with(|| error_record(&e));
-                err.files.extend(item);
+                err.files.extend(item.map(|f| (f, e.key.to_string())));
             }
         }
     }
