@@ -217,15 +217,16 @@
   "OPFS-SAFE-REPLACE": {
     "branch": "codex/opfs-safe-replace",
     "checkout": "d4ed9f276f6448319665f29497265aa3",
-    "created": 1797954040,
-    "expires": 1797982840,
+    "created": 1797954220,
+    "expires": 1797983020,
     "lease": 28800,
     "owner": "Codex",
     "paths": [
       "mzlab/web/esporta-dati-worker.js",
-      "tests_e2e/e2e_work_copy.py"
+      "tests_e2e/e2e_work_copy.py",
+      "tools/safari_api_ammesse.txt"
     ],
-    "seen": 1797954040
+    "seen": 1797954220
   },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/shimadzu-profile-count",
