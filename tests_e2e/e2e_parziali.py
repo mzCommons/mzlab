@@ -77,7 +77,7 @@ try:
                 try: pg.locator("#ctx div", has_text="Remove brackets").first.wait_for(state="visible", timeout=1500); break
                 except Exception: pg.keyboard.press("Escape")
             pg.locator("#ctx div", has_text="Remove brackets").first.wait_for(state="visible", timeout=5000)
-            assert "With +O: C8H10O2 · 138" in " ".join(pg.inner_text("#ctx").split())                        # the same line as on an atom
+            assert "With +O: C8H10O2, 138" in " ".join(pg.inner_text("#ctx").split())                        # the same line as on an atom
             pg.keyboard.press("Escape")
         step("right click on the bracket line offers «Remove brackets»", ctx_line)
         NS = f"(()=>{{let n=0;{KJ}.editor.struct().sgroups.forEach(()=>n++);return n}})()"

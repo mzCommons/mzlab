@@ -17,6 +17,9 @@ pub(super) struct Row {
 /// The block of the pass over the file.
 const BLOCK: usize = 1 << 20;
 
+const COMMENT: &[u8] = b"<!--";
+const CDATA: &[u8] = b"<![CDATA[";
+
 /// What the pass over the file finds.
 pub(super) struct Pass {
     /// The intact scans.
@@ -74,13 +77,22 @@ fn intact_rows(starts: &[u64], nul: &[u64], fine: u64, dim: u64, closed: u64) ->
     starts.iter().enumerate().map(row).filter(intact).collect()
 }
 
+/// What ends the comment or the CDATA section that opens at the start of `b`, whose tags are not tags, and the length of its opening.
+fn section(b: &[u8]) -> Option<(&'static [u8], usize)> {
+    if b.starts_with(COMMENT) {
+        Some((b"-->", COMMENT.len()))
+    } else {
+        b.starts_with(CDATA).then_some((b"]]>", CDATA.len()))
+    }
+}
+
 /// One pass over the file in blocks of 1 MB: the starts of the scans, the nesting depth against the limit, the end of the run, and what is damaged.
 fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
     let (mut starts, mut fine_run): (Vec<u64>, Option<u64>) = (Vec::new(), None);
     let (mut pos, mut depth, mut closed) = (0u64, 0usize, 0u64);
     let (mut remainder, mut nul): (Vec<u8>, Vec<u64>) = (Vec::new(), Vec::new());
-    // inside a comment, whose tags are not tags
-    let mut comment = false;
+    // inside a `section`: what ends it
+    let mut until: Option<&[u8]> = None;
     'file: while pos < dim || !remainder.is_empty() {
         let n = (dim - pos).min(BLOCK as u64);
         let mut buf = std::mem::take(&mut remainder);
@@ -90,14 +102,14 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
         let last_one = pos >= dim;
         let mut i = 0;
         loop {
-            if comment {
-                let Some(p) = buf[i..].windows(3).position(|w| w == b"-->") else {
+            if let Some(end) = until {
+                let Some(p) = buf[i..].windows(3).position(|w| w == end) else {
                     if !last_one {
                         remainder = buf[buf.len().saturating_sub(2).max(i)..].to_vec();
                     }
                     continue 'file;
                 };
-                (comment, i) = (false, i + p + 3);
+                (until, i) = (None, i + p + 3);
             }
             let Some(p) = buf[i..].iter().position(|&c| c == b'<' || c == 0) else {
                 break;
@@ -114,9 +126,13 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
                 i = at + 1;
                 continue;
             }
-            if !last_one && buf.len() - at < 8 {
+            if !last_one && buf.len() - at < CDATA.len() {
                 remainder = buf[at..].to_vec();
                 continue 'file;
+            }
+            if let Some((end, long)) = section(&buf[at..]) {
+                (until, i) = (Some(end), at + long);
+                continue;
             }
             match tag(&buf[at..]) {
                 1 => {
@@ -134,9 +150,9 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
                     break 'file;
                 }
                 4 => closed = base + at as u64,
-                _ => comment = buf[at..].starts_with(b"<!--"),
+                _ => {}
             }
-            i = at + if comment { 4 } else { 1 };
+            i = at + 1;
         }
         if last_one {
             break;

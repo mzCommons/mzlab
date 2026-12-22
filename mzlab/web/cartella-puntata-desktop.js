@@ -26,10 +26,17 @@ const CartPuntDesk = (() => {
   // a stub File carrying its number in `type`, as the shim makes it for the system dialog
   async function fileOf(x) {
     const f = await T().invoke("data_register", { path: x.path });
+    if (f.err) throw new Error(I18N.err(JSON.parse(f.err)).message);        // moved, or its disk is away: said beside the list (openMany)
     const file = new File([], f.name, { type: "application/x-mzlab-file;id=" + f.id });
     Object.defineProperty(file, "size", { value: f.size });
     return file;
   }
-  return { available, start, rescan, choose, forget, fileOf };
+  // a folder dataset (a .D, a Waters .raw): the stubs of every file under it, with their path from the pointed folder, as a dropped folder gives them
+  async function filesOf(x) {
+    const list = await T().invoke("data_register_folder", { path: x.path }), bad = list.find((/** @type {any} */ f) => f.err);
+    if (bad) throw new Error(I18N.err(JSON.parse(bad.err)).message);
+    return list.map((/** @type {any} */ f) => { const g = /** @type {any} */ (window).MZLAB_TOFILE(f); return CartCarica.setDir(g, (x.dir || "") + CartCarica.dir(g)); });
+  }
+  return { available, start, rescan, choose, forget, fileOf, filesOf };
 })();
 if (typeof module !== "undefined") module.exports = CartPuntDesk;

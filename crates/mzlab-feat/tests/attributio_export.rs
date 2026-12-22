@@ -321,7 +321,7 @@ fn the_decided_features_are_those_whose_last_level_is_2b_or_2() {
     let read = |p: &str| files.read(p);
     let list = |dir: &str| files.list(dir);
     let io = Io::new(&read, &list);
-    let b = Bench::load(&io, "campagna_banco").expect("bench");
+    let mut b = Bench::load(&io, "campagna_banco").expect("bench");
     let got = decided_features(&d, &b.features);
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!((got[0].row, got[0].note.as_str()), (1, "note only"));
@@ -343,6 +343,12 @@ fn the_decided_features_are_those_whose_last_level_is_2b_or_2() {
         decided_features(&d4, &b.features).is_empty(),
         "the last level wins"
     );
+    // a neighbour within the tolerances does not take the decision of 15
+    let mut near = b.feature("POS", 15).expect("feature 15").clone();
+    (near.id, near.rt) = (915, near.rt.map(|t| t + 0.05));
+    b.features.push(near);
+    let got = decided_features(&d, &b.features);
+    assert_eq!((got.len(), b.features[got[0].feature].id), (1, 15));
 }
 
 #[test]

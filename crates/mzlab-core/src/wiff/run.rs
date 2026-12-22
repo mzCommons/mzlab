@@ -193,6 +193,12 @@ impl Wiff {
             .get(r.experiment)
             .cloned()
             .unwrap_or_default();
+        let intensity: Vec<f32> = p.intensity.iter().map(|&v| v as f32).collect();
+        // 64-bit only when 32 bits lose something, as the transport of the readers module gives them (`transport.rs`): the same mzML in site and app
+        let exact = intensity
+            .iter()
+            .zip(&p.intensity)
+            .all(|(&a, &b)| f64::from(a) == b);
         Spectrum {
             index: n,
             id: format!(
@@ -208,8 +214,8 @@ impl Wiff {
             filter: String::new(),
             precursor: self.precursor_of(r),
             mz: p.mz,
-            intensity: p.intensity.iter().map(|&v| v as f32).collect(),
-            wide: Some(p.intensity),
+            intensity,
+            wide: (!exact).then_some(p.intensity),
         }
     }
 
@@ -268,14 +274,14 @@ impl Wiff {
     /// The header of the mzML of `name` (the `.wiff`); `scan_sha1`: SHA-1 of the `.wiff.scan` when it could be read.
     pub(crate) fn header(&self, name: &str, scan_sha1: Option<String>, centroid: bool) -> Header {
         let (instrument, run_params) = self.instrument_terms();
-        // a TOF sample ends in a time-of-flight analyzer where a 3200 QTRAP has its linear ion trap
-        let last = match self
-            .experiments
-            .iter()
-            .any(|e| e.code.is_some_and(super::modes::is_tof))
-        {
-            true => ("analyzer", "MS:1000084", "time-of-flight"),
-            false => ("analyzer", "MS:1000078", "axial ejection linear ion trap"),
+        // a TOF sample ends in a time-of-flight analyzer, a triple quadrupole in a quadrupole, a QTRAP in its linear ion trap
+        let tof = |e: &super::Experiment| e.code.is_some_and(super::modes::is_tof);
+        let last = if self.experiments.iter().any(tof) {
+            ("analyzer", "MS:1000084", "time-of-flight")
+        } else if self.model.as_deref().is_some_and(triple_quad) {
+            ("analyzer", "MS:1000081", "quadrupole")
+        } else {
+            ("analyzer", "MS:1000078", "axial ejection linear ion trap")
         };
         Header {
             run: name.trim_end_matches(".wiff").to_string(),
@@ -316,6 +322,12 @@ impl Wiff {
             ),
         }
     }
+}
+
+/// Whether the model of the Log is a triple quadrupole with no linear ion trap (`Triple Quad 5500`, `API 4000`; a `QTRAP Ready` one has no trap yet).
+fn triple_quad(model: &str) -> bool {
+    let m = model.replace(' ', "").to_lowercase();
+    m.contains("triplequad") || (m.contains("api") && !m.contains("qtrap"))
 }
 
 /// The cps of an MRM block, read dense. A scheduled (sMRM) block, which starts with `-(N + 0.01)`, is `err.file.wiff`: only the readers module
@@ -404,5 +416,24 @@ mod tests {
         let h = sample(None).header("a.wiff", None, false);
         assert_eq!(h.instrument, Some(generic));
         assert!(h.run_params.is_empty() && h.source_sha1 == ["aa"]);
+    }
+
+    #[test]
+    fn a_triple_quadrupole_has_no_linear_ion_trap() {
+        let last = |m| {
+            let h = sample(m).header("a.wiff", None, false);
+            h.components.into_iter().nth(3).map(|c| c.2)
+        };
+        for m in [
+            "Triple Quad 5500",
+            "API 4000",
+            "Triple Quad 5500+ QTRAP Ready",
+        ] {
+            assert_eq!(last(Some(m)).as_deref(), Some("quadrupole"), "{m}");
+        }
+        for m in [Some("QTRAP 5500"), Some("4000 QTRAP"), None] {
+            let want = Some("axial ejection linear ion trap");
+            assert_eq!(last(m).as_deref(), want, "{m:?}");
+        }
     }
 }

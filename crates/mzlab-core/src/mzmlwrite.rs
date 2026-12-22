@@ -238,11 +238,12 @@ pub struct SpectrumExtra {
     /// `MS:1000285` total ion current as the maker reports it (a `.wiff` takes the header of the block, in every build); `None`: summed from the points.
     pub tic: Option<f64>,
     /// `MS:1000504` / `MS:1000505` base peak (m/z, intensity) as the maker reports it; `None`: found in the points.
-    #[cfg(feature = "precursori")]
     pub base_peak: Option<(f64, f64)>,
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
+    pub fill_ms: Option<f64>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
@@ -380,7 +381,7 @@ mod source_terms;
 mod compression;
 pub use compression::compression_options;
 mod matrix;
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 mod uv;
 mod thread;
 pub use thread::default_threads;
@@ -415,6 +416,10 @@ fn scan_into(s: &mut String, extra: &SpectrumExtra) {
     if let Some(v) = extra.declustering {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
+    }
+    if let Some(v) = extra.fill_ms {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000927\" name=\"ion injection time\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\" unitName=\"millisecond\"/>");
     }
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);

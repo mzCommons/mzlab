@@ -100,6 +100,10 @@ fn index_mzidx() -> Step {
             .unit("bytes")
             .doc("Bytes of peaks held in memory while the index is built; the rest goes to a scratch file and the bytes of the index do not change")
             .noresult()
+            .advanced(),
+            Param::text("functions", "Waters functions")
+            .doc("Your reading of a Waters function, [FILE:]N=lock or [FILE:]N=ms2, comma-separated; empty: the automatic reading")
+            .tip("Example: 2=ms2 keeps function 2 as MS2 spectra; 2=lock leaves it out.")
             .advanced()],
         runs_in: RunsIn {
             wasm: Some("engine"),

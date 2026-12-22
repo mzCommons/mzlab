@@ -25,4 +25,18 @@ assert.strictEqual(p.v.length, 100); assert.strictEqual(p.v[0].w, "e50");
 p = new P(); for (let i = 0; i < 10; i++) p.push(mk(5e5, "full", "g" + i));
 assert.ok(p.bytes <= 2e6 && p.v.length === 4 && p.v[0].w === "g6", `size cap: ${p.v.length} ${p.bytes}`);
 p.clear(); assert.strictEqual(p.v.length + p.r.length + p.bytes, 0);
+// a removal undone and done again frees its file, once and only while it is removed
+{
+  let now = 0, id = 0; const timers = new Map(), run = ms => { now += ms; for (const [k, t] of [...timers]) if (t.at <= now) { timers.delete(k); t.f(); } };
+  const doc = { getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {} }), body: { appendChild() {} }, addEventListener() {}, querySelector: () => null, activeElement: null };
+  const page = vm.createContext({ document: doc, S: {}, E: { panels: [] }, I18N: { t: k => k }, console, setTimeout: (f, ms) => { timers.set(++id, { f, at: now + ms }); return id; }, clearTimeout: k => timers.delete(k) });
+  page.window = page;
+  vm.runInContext(fs.readFileSync(__dirname + "/../mzlab/web/history.js", "utf8"), page);
+  const H = vm.runInContext("HISTORY", page); let removed = true, freed = 0;
+  H.removed({ what: "a.mzML", data: "a.mzML", undo: () => { removed = false; }, redo: () => { removed = true; }, expires: () => { freed++; } });
+  H.undo(); run(60000); assert.ok(!removed && freed === 0, "undone: never freed");
+  H.redo(); assert.ok(removed); H.undo(); run(60000); assert.ok(!removed && freed === 0, "undone twice: never freed");
+  H.redo(); run(5000); assert.strictEqual(freed, 0, "still inside the time of the undo"); run(60000); assert.ok(removed && freed === 1, "removed again: freed");
+  H.undo(); assert.ok(removed, "a final removal is no longer undone");
+}
 console.log("ok");
