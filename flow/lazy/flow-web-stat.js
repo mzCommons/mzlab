@@ -7,10 +7,10 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // step -> the .wasm function and the plan files it reads besides the table
   /** @type {Record<string, [string, string[]]>} */
-  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples", "hits", "keys"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
+  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples", "hits", "keys", "levels"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
   // the plan files a step may leave unwired (an empty text goes to the .wasm)
   /** @type {Record<string, string[]>} */
-  const OPTIONAL = { "table.background": ["samples", "hits", "keys"], "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"] };
+  const OPTIONAL = { "table.background": ["samples", "hits", "keys", "levels"], "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"] };
   const STEPS = Object.keys(OPS);
   /** the words of the warnings of the step on its card (`ev.note` of flow-live.js), none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w */
   const note = (x, inst, w) => { if (w && w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
@@ -44,7 +44,7 @@
     const [fn, ports] = OPS[base(inst)], j = J().job(spec), p = await kit().getPool();
     const optional = OPTIONAL[base(inst)] || [];
     // an optional port that is not wired is an empty text; a wired one the browser does not hold still waits for the computer
-    // table.trend reads `levels` (annot/1) from the step of this plan that wrote it (F.webIdent.textOf)
+    // table.trend and table.background read `levels` (annot/1) from the step of this plan that wrote it (F.webIdent.textOf)
     const texts = await Promise.all(ports.map(async port => (optional.includes(port) && !F.refs(inst, port).length ? "" : port === "levels" || port === "hits" ? ((await F.webIdent.textOf(x, p, inst, port)) || { text: null }).text : fileText(x, inst, port))));
     const tab = await J().tableOf(x, p, inst, "table");
     // table.compare and table.kinetic_class: with the index port wired, the noise of each row in the time-0 files judges presence (`flow_row_noise`, the text `row_noise` of the parameters)
