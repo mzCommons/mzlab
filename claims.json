@@ -1,6 +1,7 @@
 {
   "CLI-SEARCH-COMMANDS": {
     "branch": "claude/project-thread-y2ildz",
+    "checkout": "4e0c6b9733b2492282243a2078812ff9",
     "created": 1797945411,
     "expires": 1797959811,
     "lease": 14400,
