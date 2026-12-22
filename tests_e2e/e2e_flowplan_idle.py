@@ -34,9 +34,9 @@ try:
             assert time.time() - t < 3, "a click was answered late while the module came down"
         step("a click is answered at once while the module comes down", clicks_during)
         def later_low():
-            for _ in range(240):          # up to 60 s: the module waits for an idle page
-                if any(u.endswith("_bg.wasm") and "flowplan" in u for _, u, _ in seen): break
-                pg.wait_for_timeout(250)
+            if not any(u.endswith("_bg.wasm") and "wasm-feat/flowplan" in u for _, u, _ in seen):          # up to 60 s: the module waits for an idle page
+                pg.wait_for_event("request", lambda q: q.url.endswith("_bg.wasm") and "wasm-feat/flowplan" in q.url, timeout=60000)
+                pg.wait_for_load_state("networkidle")
             mine = [(t, u, pr) for t, u, pr in seen if "wasm-feat/flowplan" in u]
             assert mine, "the module files were never requested"
             assert all(t > loaded[0] for t, _, _ in mine), "a file of the module came before the page was loaded"
