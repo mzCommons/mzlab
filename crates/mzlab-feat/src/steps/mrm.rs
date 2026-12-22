@@ -1,5 +1,5 @@
 //! The `step/1` descriptor of `features.mrm@1` (`mrm/step.rs`): the feature table of a series of MRM files, from the transitions the files hold. In
-//! `flowtab` in the browser and native in `flow run`; exported with the steps of `mzlab-cli` (`docs/schemi/steps-cli-1.json`).
+//! `flowstat` in the browser and native in `flow run`; exported with the steps of `mzlab-cli` (`docs/schemi/steps-cli-1.json`).
 
 use super::FEAT_CEILING;
 use crate::mrm::MrmParams;
@@ -21,7 +21,8 @@ fn params(d: &MrmParams) -> Vec<Param> {
             .min(0.0)
             .default_num(d.min_width_s)
             .unit("s")
-            .doc("Shortest peak at its base: the chromatogram is averaged over half of it and a peak spans at least all of it"),
+            .doc("Shortest peak at its base: the chromatogram is averaged over half of it and a peak spans at least all of it")
+            .tip("Shortest peak at its base; it also sets the averaging of the chromatogram."),
         Param::number("rt_gap", "RT gap")
             .min(0.0)
             .default_num(d.rt_gap)
@@ -29,7 +30,8 @@ fn params(d: &MrmParams) -> Vec<Param> {
             .doc("Peaks of one transition in different files closer than this are one row"),
         Param::boolean("fill", "Fill cells")
             .default_bool(d.fill)
-            .doc("Integrates the chromatogram where a file has the transition and no peak: the cell is filled, or not acquired when the file did not cover that RT; off: these cells are absent"),
+            .doc("Integrates the chromatogram where a file has the transition and no peak: the cell is filled, or not acquired when the file did not cover that RT; off: these cells are absent")
+            .tip("Integrates a file that has the transition but no peak at the RT of the row."),
         Param::number("fill_tol", "Fill RT margin")
             .min(0.0)
             .default_num(d.fill_tol)
@@ -46,7 +48,7 @@ pub fn mrm() -> Step {
         outs: vec![Port::new("table", DataType::Table, "Feature table, one row per transition and peak")],
         params: params(&MrmParams::default()),
         runs_in: RunsIn {
-            wasm: Some("flowtab"),
+            wasm: Some("flowstat"),
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },
