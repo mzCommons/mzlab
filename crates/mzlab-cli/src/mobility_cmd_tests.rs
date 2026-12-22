@@ -64,7 +64,13 @@ fn the_mobilogram_and_its_csv() {
 #[test]
 fn the_map_and_its_csv() {
     let f = write("map.mzML", false);
-    let args = [f.as_str(), "--range", "100,400", "--bins", "3,100"];
+    let args = [
+        f.as_str(),
+        "--mz-range",
+        "100,400",
+        "--set",
+        "nmz=3,nmob=100",
+    ];
     let v = mzlab_core::json::parse(text(&run(&args)).as_bytes()).unwrap();
     let n = |k: &str| v.get(k).unwrap().f64();
     assert_eq!(
@@ -87,10 +93,10 @@ fn a_file_without_mobility_is_a_data_error_and_wrong_options_are_usage() {
     assert_eq!(run(&[&f, "--ms-level", "2"]).code, 1);
     for bad in [
         &["--da", "0.1"][..],
-        &["--mz", "150", "--range", "1,2"],
+        &["--mz", "150", "--mz-range", "1,2"],
         &["--mz", "150", "--da", "0.1", "--ppm", "5"],
-        &["--range", "100"],
-        &["--bins", "0,10"],
+        &["--mz-range", "100"],
+        &["--set", "nmz=0"],
         &["--polarity", "x"],
     ] {
         assert_eq!(run(&[&[f.as_str()], bad].concat()).code, 2, "{bad:?}");

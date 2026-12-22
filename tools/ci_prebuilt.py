@@ -58,7 +58,7 @@ LANES = {
     ],
     "wasm-a": [
         # the engine and the small route modules (one mzlab-core), the libraries (mzlab-core without features), the MSn figure
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm",
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-mobility-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm",
               "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-sequence-wasm", "mzlab-functions-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-zip-wasm", "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-ion-wasm", "mzlab-cascadefig-wasm", "mzlab-specdeconv-wasm",
               "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants

@@ -10,14 +10,14 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli trace mobility: the ion mobility of a file, as a map of m/z against mobility or as the mobilogram of one ion.
 
-usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [--range LO,HI] [--bins MZ,MOBILITY] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH]
+usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [--mz-range LO,HI] [--set NAME=VALUE,...] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH]
 
   FILE          a timsTOF .d folder, or an mzML with a mobility array or one mobility per scan
   --rt A,B      the scans with A <= rt <= B (minutes); default the whole run, which is slow on a large file; a time between two scans takes the nearest
   --mz M        the mobilogram of this ion: the intensity at each step of the ramp; --da D or --ppm P is half the window (default 20 ppm)
-  --range LO,HI the m/z range of the map; default that of the level
-  --bins A,B    the cells of the map: A columns of m/z (default 600, at most 2000) and at most B rows of mobility (default 300, at most 1000).
-                A row is a whole number of steps of the ramp (`steps`)
+  --mz-range LO,HI  the m/z range of the map; default that of the level
+  --set NAME=VALUE  the cells of the map: nmz, columns of m/z (default 600, at most 2000), and nmob, the most rows of mobility (default 300, at most
+                1000). A row is a whole number of steps of the ramp (`steps`)
   --ms-level N  default 1
   --format F    json (default) or csv: mz,mobility,intensity of the cells that are not empty, or mobility,intensity for a mobilogram
   --out PATH    write there instead of the standard output
@@ -64,15 +64,21 @@ fn read(p: &Parsed) -> Result<Ask, String> {
             put(key, v.to_string());
         }
     }
-    for (option, a, b) in [("--range", "mz0", "mz1"), ("--bins", "nmz", "nmob")] {
-        if let Some((x, y)) = pair(p, option)? {
-            put(a, x);
-            put(b, y);
+    if let Some((lo, hi)) = pair(p, "--mz-range")? {
+        put("mz0", lo);
+        put("mz1", hi);
+    }
+    for one in p.all("--set").iter().flat_map(|v| v.split(',')) {
+        match one.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
+            Some((k @ ("nmz" | "nmob"), v)) if v.parse::<u32>().is_ok_and(|n| n > 0) => {
+                put(k, v.into());
+            }
+            _ => return Err(format!("--set takes nmz=N or nmob=N, not {one}")),
         }
     }
     let ion = p.get("--mz").is_some();
-    if ion && (p.get("--range").is_some() || p.get("--bins").is_some()) {
-        return Err("--range and --bins are for the map, not with --mz".into());
+    if ion && (p.get("--mz-range").is_some() || p.get("--set").is_some()) {
+        return Err("--mz-range and --set are for the map, not with --mz".into());
     }
     if !ion && (p.get("--da").is_some() || p.get("--ppm").is_some()) {
         return Err("--da and --ppm need --mz".into());
@@ -102,8 +108,8 @@ pub fn run(args: Vec<String>) -> Outcome {
         "--mz",
         "--da",
         "--ppm",
-        "--range",
-        "--bins",
+        "--mz-range",
+        "--set",
         "--ms-level",
         "--polarity",
         "--sample",

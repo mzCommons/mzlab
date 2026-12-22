@@ -301,6 +301,7 @@
     "../../mzlab/web/rust-msngrafo.js",
     "../../mzlab/web/rust-masscal.js",
     "../../mzlab/web/rust-ticfondo.js",
+    "../../mzlab/web/rust-mobility.js",
     "../../mzlab/web/rust-dad.js",
     "../../mzlab/web/rust-raw.js",
     "../../mzlab/web/rust-pack.js",

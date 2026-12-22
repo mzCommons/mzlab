@@ -9,6 +9,8 @@ const { Engine } = wasm;
 let rotteMod; const rotte = () => rotteMod || (rotteMod = require(path.join(process.argv[2], "mzlab_rotte_wasm.js")));
 // api/tic_background lives in the lazy module `ticfondo` (crates/mzlab-ticfondo-wasm), which opens the index itself
 let ticMod; const tic = () => ticMod || (ticMod = require(path.join(process.argv[2], "mzlab_ticfondo_wasm.js")));
+// api/mobility lives in the lazy module `mobility` (crates/mzlab-mobility-wasm), which opens the index and the mzML itself
+let mobMod; const mob = () => mobMod || (mobMod = require(path.join(process.argv[2], "mzlab_mobility_wasm.js")));
 // api/rawinfo lives in the lazy module `raw` (crates/mzlab-raw-wasm), api/rawxic and api/xicions in `rawxic` (crates/mzlab-rawxic-wasm), api/rawscan in `rawscan` (crates/mzlab-rawscan-wasm), api/rawiso in `rawiso` (crates/mzlab-rawiso-wasm), api/rawms2 in `rawms2` (crates/mzlab-rawms2-wasm), api/rawcomp in `rawcomp` (crates/mzlab-rawcomp-wasm), api/specpeak in `specpeak` (crates/mzlab-specpeak-wasm): rust-worker.js sends each route to its module, so does this runner
 let rawMod, xicMod, scanMod, ms2Mod, isoMod, checksMod, compMod, peakMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
 const xic = () => xicMod || (xicMod = require(path.join(process.argv[2], "mzlab_rawxic_wasm.js")));
@@ -57,6 +59,7 @@ const run = s => {
     case "scanbin": return { b: Buffer.from(e.scanbin(s.slot, s.query || "", rdMzml)).toString("hex") };
     case "specexact": return { s: e.spectrum_exact(s.slot, s.query || "", rdMzml) };
     case "ticbg": return { s: tic().tic_background(idx.length, rdIdx, 0, idx.length, s.blank >= 0 ? rdIdx : null, 0, s.query || "") };   // every slot holds the same index
+    case "mobility": return { s: mob().mobility(idx.length, rdIdx, slotPol, rdMzml, s.query || "") };
     case "map": return { s: e.map_route(s.path, s.items, s.query || "") };
     case "origin": return { s: e.origin(s.items, s.k, s.query || "") };
     case "diff": return { s: e.diff_traces(s.path, s.query || "") };
