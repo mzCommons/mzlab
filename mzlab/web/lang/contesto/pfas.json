@@ -1,0 +1,10 @@
+{
+  "pfas.plot.aria": "Accessible label of the MD/C versus m/C chart. {n} = ions with a candidate formula.",
+  "pfas.point.tip": "Tooltip on a point of the PFAS chart. {mz} = m/z, {f} = candidate formula, {mdc} = MD/C, {n} = evidence in the MS2.",
+  "pfas.progress": "Progress of the formula calculation. {n} = ions done, {m} = total ions.",
+  "pfas.noengine": "Message in the PFAS panel when the page has no Rust engine worker to ask (the numbers are never computed in the page).",
+  "pfas.row.aria": "Accessible label of a PFAS row or point. {mz} = m/z, {rt} = RT.",
+  "pfas.sum": "Summary above the PFAS chart. {n} = ions, {f} = ions with a candidate formula, {e} = ions with at least one piece of evidence in the MS2.",
+  "pfas.capped": "Below the PFAS summary, only if the table has more ions than the view cap. {m} = ions in the table, {n} = ions examined (the cap; the ones with the largest area), {go} = label of the Calculate button (kmd.go).",
+  "pfas.labelled.f": "{f} = formula of the labelled ion, e.g. [13C]4C4F15O2"
+}

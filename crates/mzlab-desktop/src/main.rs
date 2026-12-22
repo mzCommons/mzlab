@@ -446,6 +446,7 @@ fn main() {
     // portable on Windows: a `webview2` folder beside the program is the web view (for a PC without one); set before any thread starts
     #[cfg(windows)]
     if let Some(d) = mzlab_desktop::portable::runtime() {
+        mzlab_desktop::portable::grant_runtime(&d);
         // SAFETY: the program is still single-threaded here, nothing else reads the environment yet
         unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", d) };
     }

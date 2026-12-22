@@ -22,6 +22,7 @@ Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIE
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. |
 | bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. |
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. |
+| bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. |
 | andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. |
@@ -37,7 +38,7 @@ Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIE
 | mz5 | hdf5 | N | R | .mz5 HDF5 tables. |
 | mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. |
 
-Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .baf, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Routing evidence
 
