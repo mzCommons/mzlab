@@ -339,6 +339,34 @@
     ],
     "seen": 1797927422
   },
+  "RED-CHECKS-BLOCK": {
+    "branch": "claude/red-checks-block",
+    "created": 1797928209,
+    "expires": 1797957009,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/sito-rust.yml",
+      ".github/workflows/test.yml",
+      "crates/mzlab-desktop/examples/serve.rs",
+      "crates/mzlab-desktop/src/early.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/tests/shim_first_window.py",
+      "docs/agenti/ci-fast.md",
+      "docs/agenti/ci-selection.md",
+      "docs/agenti/tic-provisional.md",
+      "tests/test_ci_inputs.py",
+      "tests/test_ci_pytest_doppi.py",
+      "tests/test_ci_red_blocks_merge.py",
+      "tests_e2e/e2e_barra_fit.py",
+      "tools/ci_inputs.py",
+      "tools/ci_other_run.py",
+      "tools/ci_pytest_doppi.py"
+    ],
+    "seen": 1797928209
+  },
   "RESOLVE-SHOULDER": {
     "branch": "claude/project-thread-x8snad",
     "checkout": "0eb39087b7ba4195a00711dce0f6c618",
