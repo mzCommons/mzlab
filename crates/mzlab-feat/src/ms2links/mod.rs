@@ -16,7 +16,7 @@ use mzlab_core::json::{round, Value};
 
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
-/// Mass of a proton, for the neutral nominal mass of `[M+H]+` / `[M-H]-`.
+/// Mass of a proton, for the neutral nominal mass of the (de)protonated ion.
 const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 
 /// The thresholds of the step; the defaults are those of the descriptor.
@@ -85,6 +85,8 @@ pub(crate) struct Ms2 {
     pub prec: f64,
     pub ce: Option<f64>,
     pub polarity: i8,
+    /// The charge the scan declares, without sign; 0: none.
+    pub charge: u64,
     pub tic: f64,
 }
 
@@ -125,6 +127,8 @@ pub(crate) struct Link {
 pub(crate) struct Run {
     pub params: Params,
     pub rows: Vec<Row>,
+    /// The charge the isotopes of each row gave, without sign; 0: none.
+    pub charges: Vec<u64>,
     pub files: Vec<File>,
     pub links: Vec<Link>,
     pub decisions: Vec<apply::Applied>,
@@ -153,6 +157,7 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
                 prec: s.isolated_ion()?,
                 ce: s.collision_energy,
                 polarity: s.polarity,
+                charge: s.charge.map_or(0, i64::unsigned_abs),
                 tic: s.tic,
             })
         })
@@ -166,12 +171,19 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
     })
 }
 
-/// The rows of the table and the polarity it was detected in (`None` when the detection took the file as it came).
-fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Option<i8>)> {
+/// The rows of the table, their charges and the polarity it was detected in (`None` when the detection took the file as it came).
+fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Vec<u64>, Option<i8>)> {
     let (t, meta) = crate::store_read::read_table(table)?;
     let pol = crate::recipe::polarity_text(meta.get("recipe").and_then(|x| x.str()).unwrap_or(""));
+    let charges = (0..t.len())
+        .map(|r| match t.meta.is_empty() {
+            true => 0,
+            false => u64::from(t.meta.get(r).charge.unsigned_abs()),
+        })
+        .collect();
     Ok((
         (0..t.len()).map(|r| (t.id(r), t.mz[r], t.rt[r])).collect(),
+        charges,
         pol,
     ))
 }
@@ -247,13 +259,14 @@ pub(crate) fn apex<'a>(f: &'a File, l: &Link) -> &'a Ms2 {
     best
 }
 
-/// Neutral nominal mass of the precursor as `[M+H]+` (polarity + or not recorded) or `[M-H]-`, and the ion assumed.
-pub(crate) fn nominal(prec: f64, polarity: i8) -> (i64, &'static str) {
-    if polarity < 0 {
-        ((prec + PROTON).round() as i64, "[M-H]-")
-    } else {
-        ((prec - PROTON).round() as i64, "[M+H]+")
-    }
+/// Neutral nominal mass of the precursor of `charge` as its protonated ion (polarity + or not recorded) or its deprotonated one, and the ion assumed.
+pub(crate) fn nominal(prec: f64, polarity: i8, charge: u64) -> (i64, String) {
+    let proton = if polarity < 0 { -PROTON } else { PROTON };
+    let mass = (prec - proton) * charge.max(1) as f64;
+    (
+        mass.round() as i64,
+        mzlab_core::specwrite::proton_ion(polarity < 0, charge),
+    )
 }
 
 pub(crate) fn r4(x: f64) -> f64 {
@@ -270,7 +283,7 @@ pub fn link_text(
     params: &Value,
 ) -> Result<String> {
     let p = Params::from_value(params)?;
-    let (rows, pol) = rows_of(table)?;
+    let (rows, charges, pol) = rows_of(table)?;
     let mut files = Vec::with_capacity(names.len());
     for (k, n) in names.iter().enumerate() {
         let (r, size) = open(k)?;
@@ -285,6 +298,7 @@ pub fn link_text(
     let run = Run {
         params: p,
         rows,
+        charges,
         files,
         links,
         decisions,
