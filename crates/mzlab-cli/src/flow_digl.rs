@@ -184,6 +184,6 @@ fn notes(dig: &str) {
         return;
     };
     for l in log.arr().iter().filter_map(|x| x.str()) {
-        eprintln!("note: {l}");
+        crate::said::say(&format!("note: {l}"));
     }
 }

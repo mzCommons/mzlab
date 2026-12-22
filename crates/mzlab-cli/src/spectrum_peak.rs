@@ -2,7 +2,7 @@
 //! `factor` x FWHM around it, and the summed spectrum of that window minus the mean of the two sides (the engine's `/api/specpeak`, the route the site and
 //! the app answer too). The document is `spectrum/1`; `evidence.peak` is the route's answer without its lines, so every choice is in it.
 
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 
 use crate::extract::{self, Parsed, Sample};
 use crate::spectrum_cmd::{query, At};
@@ -137,7 +137,7 @@ pub(crate) fn run(
     }
     let q = query(&pairs);
     let text = mzlab_core::rawinfo::handle(&mut s.routes, "/api/specpeak", &q)?
-        .ok_or_else(|| Error::new("err.scan.none"))?;
+        .ok_or_else(|| s.routes.unanswered(level))?;
     let bad = || crate::error_text::answer_error("/api/specpeak");
     // the lines are the last two members of the answer: the evidence is what comes before them
     let cut = text.rfind(",\"mz\":[").ok_or_else(bad)?;

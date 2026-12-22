@@ -166,7 +166,7 @@ function cbKey(/** @type {CbState} */ s, /** @type {KeyboardEvent} */ e) {
     eat();
     if (s.busy) s.last.then(() => cbPick(s, s.at)); else cbPick(s, s.at);      // a fast typist: the rows of the last key first
   } else if (e.key === "Escape") {
-    if (!s.ul.hidden) { eat(); cbClose(s); s.live.textContent = ""; }
+    if (!s.ul.hidden || s.busy) { eat(); s.seq++; clearTimeout(s.wait); s.busy = false; cbClose(s); s.live.textContent = ""; }      // rows still on their way do not open the list after the Esc
     else if (input.value && (o.clearOnEsc ?? !input.closest("dialog"))) { eat(); input.value = ""; cbError(s, null); cbChip(s, ""); input.dispatchEvent(new Event("input", { bubbles: true })); }
   } else if (e.key === "Tab" && open) {
     if (o.tab === "mark") { eat(); cbMark(s, s.at + (e.shiftKey ? -1 : 1)); }

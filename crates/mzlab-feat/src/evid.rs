@@ -22,7 +22,7 @@ pub use graph::{
     ExternalHit, Facts, Identity, Inputs, Kinetics, LibHit, Member, Node, HYPOTHESIS_PPM,
 };
 pub use identities::identities;
-pub use out::{graph_json, GraphStream, EVID_GRAPH_FORMAT};
+pub use out::{graph_json, GraphStream, HeldGraph, EVID_GRAPH_FORMAT};
 
 use mzlab_core::json::{round, Out};
 pub use points::{Grade, PointsTable};

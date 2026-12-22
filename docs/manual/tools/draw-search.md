@@ -16,7 +16,7 @@ Command line: `mzlab-cli mol search`; `mzlab-cli mol find` looks up a compound b
 
 ## Evidence colors
 
-The card paints on the drawing the parts that other results point to:
+The card paints on the drawing the parts that other results point to. It appears when a result asks for it: "Show" of the substructure search colors the moiety, and the [fragmentation graph](../hr/ms2.md#precursor-tree-and-fragmentation-graph) colors a cut.
 
 ![The evidence colors on a drawing, with the legend that names each layer.](../img/draw-evidence.png)
 

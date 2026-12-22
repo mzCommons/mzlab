@@ -109,6 +109,8 @@ impl Dirs {
                 PathBuf::from("/usr/share"),
             ],
         };
+        // an AppImage puts its own folder in XDG_DATA_DIRS: the `.desktop` in there is not one the system can start
+        let data_dirs = outside(data_dirs, env("APPDIR").as_deref());
         Some(Dirs {
             config_home,
             data_home,
@@ -121,10 +123,20 @@ impl Dirs {
     }
 }
 
-/// The `.desktop` file of the installed app (package), by its usual names, in the folders of the user and of the system.
+/// `dirs` without the ones inside `inner` (the mounted AppImage).
+pub fn outside(dirs: Vec<PathBuf>, inner: Option<&Path>) -> Vec<PathBuf> {
+    dirs.into_iter()
+        .filter(|d| !inner.is_some_and(|i| d.starts_with(i)))
+        .collect()
+}
+
+/// The `.desktop` file of the installed app, by its usual names: the package's first (the one written for an AppImage may be of a file long gone).
 pub fn find_desktop(d: &Dirs) -> Option<String> {
-    let folders = std::iter::once(d.data_home.join("applications"))
-        .chain(d.data_dirs.iter().map(|p| p.join("applications")));
+    let folders = d
+        .data_dirs
+        .iter()
+        .chain(std::iter::once(&d.data_home))
+        .map(|p| p.join("applications"));
     for f in folders {
         for n in ["mzlab.desktop", "mzLab.desktop"] {
             if f.join(n).is_file() {
@@ -253,22 +265,32 @@ fn refresh(tool: &str, arg: &Path) {
     let _ = std::process::Command::new(tool).arg(arg).output();
 }
 
-/// The program of the user's choice for the four kinds: the installed `.desktop`, or one written for the AppImage that is running.
+/// The `.desktop` written for an AppImage, in the folder of the user.
+const OWN: &str = "mzlab.desktop";
+
+/// Writes the user's `.desktop` for this AppImage; the reason when it cannot.
+fn write_own(d: &Dirs, image: &Path) -> Result<(), &'static str> {
+    let exec =
+        exec_safe(image).ok_or("the path of the AppImage cannot be written in a .desktop file")?;
+    let apps = d.data_home.join("applications");
+    write_if_changed(&apps.join(OWN), &desktop_text(&exec))
+        .map_err(|_| "the .desktop file could not be written")?;
+    refresh("update-desktop-database", &apps);
+    Ok(())
+}
+
+/// The program of the user's choice for the four kinds: a running AppImage gets its own `.desktop` (always written again: the file may have moved),
+/// otherwise the installed one.
 pub fn apply_linux(d: &Dirs, appimage: Option<&Path>) -> Applied {
-    let desktop = match find_desktop(d) {
-        Some(n) => n,
-        None => {
-            let Some(exec) = appimage.and_then(exec_safe) else {
-                return Applied::steps("no mzlab.desktop file");
-            };
-            let name = "mzlab.desktop".to_string();
-            let apps = d.data_home.join("applications");
-            if write_if_changed(&apps.join(&name), &desktop_text(&exec)).is_err() {
-                return Applied::steps("the .desktop file could not be written");
-            }
-            refresh("update-desktop-database", &apps);
-            name
-        }
+    let desktop = match appimage {
+        Some(image) => match write_own(d, image) {
+            Ok(()) => OWN.to_string(),
+            Err(why) => return Applied::steps(why),
+        },
+        None => match find_desktop(d) {
+            Some(n) => n,
+            None => return Applied::steps("no mzlab.desktop file"),
+        },
     };
     let mime_dir = d.data_home.join("mime");
     if write_if_changed(&mime_dir.join("packages/mzlab.xml"), &mime_xml()).is_err() {
@@ -288,15 +310,34 @@ pub fn apply_linux(d: &Dirs, appimage: Option<&Path>) -> Applied {
     }
 }
 
-/// `Default` when the user's `mimeapps.list` names the installed program for all four kinds, `Other` when it does not (or names none).
-pub fn standing_linux(d: &Dirs) -> Standing {
-    let Some(desktop) = find_desktop(d).or_else(|| {
-        d.data_home
-            .join("applications/mzlab.desktop")
-            .is_file()
-            .then(|| "mzlab.desktop".into())
-    }) else {
-        return Standing::Unknown;
+/// After Yes, a new version is often a new AppImage beside the old one, which is then deleted: the `.desktop` written for the old file is
+/// pointed at the running one, only when the program it starts is gone. True when it was written.
+pub fn follow_appimage(d: &Dirs, image: &Path) -> bool {
+    let Ok(text) = std::fs::read_to_string(d.data_home.join("applications").join(OWN)) else {
+        return false;
+    };
+    let Some(old) = text.split_once("Exec=\"").and_then(|x| x.1.split_once('"')) else {
+        return false;
+    };
+    // only a file written here, and not one whose program still works
+    text == desktop_text(old.0) && !Path::new(old.0).exists() && write_own(d, image).is_ok()
+}
+
+/// `Default` when the user's `mimeapps.list` names the installed program (or the `.desktop` of the running AppImage) for all four kinds,
+/// `Other` when it does not (or names none).
+pub fn standing_linux(d: &Dirs, appimage: Option<&Path>) -> Standing {
+    let desktop = match appimage {
+        Some(image) => {
+            let ours = std::fs::read_to_string(d.data_home.join("applications").join(OWN));
+            match (ours, exec_safe(image)) {
+                (Ok(t), Some(e)) if t == desktop_text(&e) => OWN.to_string(),
+                _ => return Standing::Other,
+            }
+        }
+        None => match find_desktop(d) {
+            Some(n) => n,
+            None => return Standing::Unknown,
+        },
     };
     let text = std::fs::read_to_string(d.mimeapps()).unwrap_or_default();
     if KINDS

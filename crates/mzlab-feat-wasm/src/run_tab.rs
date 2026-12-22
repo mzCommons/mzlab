@@ -276,3 +276,20 @@ pub fn flow_table_with_kin(table: &[u8], kin: &[u8]) -> std::result::Result<Vec<
     })?;
     mzlab_feat::flow_kinetic_cols::table_with_kin(table, &k).map_err(crate::js_err)
 }
+
+/// Optional reports of an attribution table. Retain the session across edits.
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct ReportSession(mzlab_feat::flow_reports::Cache);
+
+#[wasm_bindgen]
+impl ReportSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn run(&mut self, request: &[u8]) -> std::result::Result<String, JsValue> {
+        self.0.run(request).map_err(crate::js_err)
+    }
+}
