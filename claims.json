@@ -221,5 +221,16 @@
       "crates/mzlab-feat/src/flow_semi_tests.rs"
     ],
     "seen": 1797973631
+  },
+  "TABLE-ORIGINAL-SHA": {
+    "branch": "claude/table-original-sha",
+    "created": 1797983265,
+    "expires": 1797986865,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat-wasm/src/lib.rs"
+    ],
+    "seen": 1797983265
   }
 }
