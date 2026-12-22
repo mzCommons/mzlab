@@ -42,9 +42,9 @@ try:
                 clear(); pg.evaluate("t => navigator.clipboard.writeText(t)", text)
                 pg.mouse.click(box["x"] + 650, box["y"] + 650); pg.keyboard.press("Escape"); pg.keyboard.press("Control+v")
                 if not want: wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
-                pg.wait_for_timeout(1500)
-                pg.mouse.move(box["x"] + 500, box["y"] + 300); pg.mouse.move(box["x"] + 520, box["y"] + 320); pg.mouse.down(); pg.mouse.up()       # the pasted drawing follows the pointer until a click
-                pg.wait_for_timeout(700)
+                for _ in range(60):       # the pasted drawing follows the pointer until a click: try until it is on the canvas; a refused name has its note already, one try
+                    pg.mouse.move(box["x"] + 500, box["y"] + 300); pg.mouse.move(box["x"] + 520, box["y"] + 320); pg.mouse.down(); pg.mouse.up(); frames(pg, 10)
+                    if smi() or not want: break
                 assert smi() == want, (text, smi(), note())
             clear()
         step("Ctrl+V on the canvas draws a structure with its title and refuses a name", keyboard_paste)
