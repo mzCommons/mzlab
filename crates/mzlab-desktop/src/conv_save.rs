@@ -48,6 +48,20 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// `from` copied over `dest`, through a file beside it that takes the place of `dest` only when it is whole. A direct copy empties `dest` first: when the two are
+/// one file (the same path, or the hard link `Queue::save` made) nothing is left of it, and a full disk leaves half a file where a good one was.
+pub(crate) fn replace_with_copy(from: &Path, dest: &Path) -> std::io::Result<u64> {
+    let dest = dest.canonicalize().unwrap_or_else(|_| dest.to_path_buf()); // through a symbolic link: the file it names is replaced, not the link
+    let mut part = dest.clone().into_os_string();
+    part.push(format!(".{}.part", std::process::id()));
+    let part = PathBuf::from(part);
+    std::fs::copy(from, &part)
+        .and_then(|n| std::fs::rename(&part, &dest).map(|()| n))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&part);
+        })
+}
+
 impl Queue {
     /// Puts every ready mzML in the folder `dest` (a hard link where the system allows, else a copy). `names` maps a page file to the name it is saved under (the
     /// names of `mzlab_core::samples::mzml_names` the page asked for with «Name files by sample name»); a file it does not list keeps its own. A name that
@@ -99,3 +113,7 @@ impl Queue {
         Ok(out)
     }
 }
+
+#[cfg(test)]
+#[path = "conv_save_tests.rs"]
+mod tests;

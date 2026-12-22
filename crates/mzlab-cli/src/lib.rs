@@ -208,6 +208,7 @@ mod functions_cmd;
 mod functions_opt;
 pub mod idx_cache;
 mod idx_open;
+mod idx_wait;
 pub mod insilico_pack;
 mod ion_pattern_cmd;
 mod items_cmd;

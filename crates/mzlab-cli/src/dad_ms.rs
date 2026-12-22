@@ -50,7 +50,7 @@ impl<R: ReadAt, M: ReadAt> MsSide for Side<'_, R, M> {
     fn spectrum(&mut self, q: &Query) -> Result<String> {
         Ok(self
             .r
-            .handle("/api/spectrum", q)?
+            .mzml_route("/api/spectrum", q, &mut self.m.r)?
             .unwrap_or_else(|| "null".into()))
     }
     fn tic(&mut self, q: &Query) -> Result<String> {

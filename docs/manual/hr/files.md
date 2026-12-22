@@ -7,7 +7,8 @@ Orbitrap and Q-TOF files hold survey scans (MS1) and fragmentation scans (MS²) 
 ## What changes
 
 - Spectra show m/z to four decimals; hovering a peak gives the exact m/z and intensity.
-- The menu of the spectrum cell chooses which scans it shows (survey or fragmentation); the pin keeps a spectrum from following the cursor.
+- The menu "all types" of the chromatogram chooses the scans it draws: the survey, or one type of MS² scan. The pin keeps a spectrum from following the cursor.
+- A triangle on a peak marks an ion that was fragmented. A click on the peak opens its MS² spectrum in the panel below.
 - XIC windows are set in ppm, in Settings, not in Da.
 - Hovering a peak shows "Compatible with a known contaminant" when its m/z matches a list within the tolerance.
 

@@ -46,7 +46,7 @@ async function ask() {
 
 /** The line of a curve as SVG: standards used (filled), left out (hollow, reason on hover), the fit from a, b, c only. */
 function plot(c) {
-  const W = 340, H = 200, L = 46, B = 26, pts = (c.points || []).filter(p => p.x != null && p.y != null);
+  const W = 340, H = 200, L = 56, B = 26, pts = (c.points || []).filter(p => p.x != null && p.y != null);
   if (!pts.length) return "";
   const f = x => +c.a + +c.b * x + +(c.c || 0) * x * x;
   const xs = pts.map(p => +p.x), x1 = hi(xs) * 1.05 || 1, ys = [...pts.map(p => +p.y), ...(c.error ? [] : [f(0), f(x1)])];
