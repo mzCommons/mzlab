@@ -1,6 +1,7 @@
 {
   "ATTRIB-DECISION-LOST": {
     "branch": "claude/bug-hunt-uncovered-2",
+    "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
     "created": 1797954451,
     "expires": 1797976051,
     "lease": 21600,
