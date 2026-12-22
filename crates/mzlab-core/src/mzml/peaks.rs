@@ -269,7 +269,9 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     };
     let damaged = !sani || rt_bad || s.odd;
     // one m/z seen at several mobilities is one peak of the spectrum, as in the readers of the makers' files
-    let ((mz, it, wide, extra), mob, apart) = one_per_mz((mz, it, wide, extra), mob);
+    let (mut points, mut mob) = ((mz, it, wide, extra), mob);
+    let apart = one_per_mz(&mut points, &mut mob);
+    let (mz, it, wide, extra) = points;
     let mobility = (mob.is_some() || s.mobility_scan.is_some()).then_some(Mobility {
         index: s.index,
         values: mob,

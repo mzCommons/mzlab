@@ -14,19 +14,16 @@ pub(super) type Points = (
 /// The m/z and the intensity of each point of the file.
 type Apart = Option<(Vec<f64>, Vec<f64>)>;
 
-/// The points `p` of a spectrum with the mobility `mob`, each m/z once, and the points as they were. A build without the feature `mobility` does not
-/// keep them: where points were added it has no mobility per point either.
-#[cfg_attr(feature = "mobility", allow(unused_mut))]
-pub(super) fn one_per_mz(
-    mut p: Points,
-    mut mob: Option<Vec<f64>>,
-) -> (Points, Option<Vec<f64>>, Apart) {
-    let mut apart = mob.as_ref().and_then(|_| added(&mut p));
-    #[cfg(not(feature = "mobility"))]
-    if apart.take().is_some() {
-        mob = None;
+/// Leaves in `p`, the points of a spectrum with the mobility `mob`, each m/z once and returns the points as they were. A build without the feature
+/// `mobility` does not keep them: where points were added it has no mobility per point either.
+#[inline(always)]
+pub(super) fn one_per_mz(p: &mut Points, mob: &mut Option<Vec<f64>>) -> Apart {
+    let apart = mob.as_ref().and_then(|_| added(p));
+    if cfg!(feature = "mobility") || apart.is_none() {
+        return apart;
     }
-    (p, mob, apart)
+    *mob = None;
+    None
 }
 
 /// Adds the points of equal m/z that follow each other in `p` (an extra array keeps the first value of each m/z) and returns the m/z and the
