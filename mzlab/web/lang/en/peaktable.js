@@ -79,7 +79,7 @@ I18N.add("en", {
   "ims.sum": "{n} scans, {rt0}–{rt1} min",
   "ims.apex": "m/z {mz}: top at {mob} {unit}, intensity {y}",
   "ims.width": ", width {w}",
-  "ims.ccs": ", CCS {ccs} Å² (z {z}, gas {gas} Da, {temp} K)",
+  "ims.ccs": ", CCS {ccs} Å² (z {z}, {gas}, {temp} K)",
   "ims.noCcs": ", no CCS: the file gives a drift time, not 1/K₀",
   "ims.noIon": "m/z {mz}: no signal in this window",
   "ims.desc": "Map of m/z {mz0} to {mz1} against ion mobility {lo} to {hi}.",

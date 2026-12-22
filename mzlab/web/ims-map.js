@@ -3,7 +3,7 @@
 // (`api/mobility`, crates/mzlab-core/src/mobility_map.rs; docs/agenti/mobility-map.md). A click on the map, or an m/z typed, gives the mobilogram of that ion;
 // without one the strip shows the sum of the map. Opened by the panel action `imob`; loaded on first use. Interface only: every number comes from the engine.
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
-const PPM = 20, STRIP = 0.24;
+const PPM = 20, STRIP = 0.24, N2 = 28.0134;
 /** the axis title of each unit of the engine */
 const AXIS = { k0: "ims.axis.k0", ms: "ims.axis.ms" };
 const COLOR = (/** @type {string} */ v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -25,9 +25,9 @@ export function open(p) {
   if (p.r0 == null) return;
   const pop = document.createElement("div");
   pop.className = "sp-pop im-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("ims.title"));
-  pop.innerHTML = h`<div class="im-ctl"><b>${T("ims.title")}</b><label title="${T("ims.mz.tip")}">m/z <input data-f="mz" inputmode="decimal" placeholder="${T("ims.mz.none")}"></label>
-    <label title="${T("ims.ppm.tip")}">± <input data-f="ppm" inputmode="decimal" value="${PPM}"> ppm</label>
-    <label title="${T("ims.z.tip")}">z <input data-f="z" inputmode="numeric" placeholder="–"></label>
+  pop.innerHTML = h`<div class="im-ctl"><b>${T("ims.title")}</b><label title="${T("ims.mz.tip")}">m/z <input data-f="mz" inputmode="decimal" autocomplete="off" placeholder="${T("ims.mz.none")}"></label>
+    <label title="${T("ims.ppm.tip")}">± <input data-f="ppm" inputmode="decimal" autocomplete="off" value="${PPM}"> ppm</label>
+    <label title="${T("ims.z.tip")}">z <input data-f="z" inputmode="numeric" autocomplete="off" placeholder="–"></label>
     <button type="button" class="bt" data-f="table">${T("ims.table")}</button><button type="button" class="x" data-f="no" aria-label="${T("panel.close")}" title="${T("panel.close")}">&times;</button></div>
     <canvas tabindex="0" role="img"></canvas><div class="sm muted im-st" role="status" aria-live="polite"></div>`;
   p.el.append(pop);
@@ -82,7 +82,7 @@ async function ion(p) {
 const unit = (/** @type {Bag} */ j) => j.unit === "k0" ? "V·s/cm²" : j.unit;
 /** The apex of a mobilogram in words, with its width and, when the charge is typed, its CCS and what it was computed with. @param {Bag} j */
 const top = j => T("ims.apex", { mz: j.mz.toFixed(4), mob: j.apex.mob.toFixed(4), unit: unit(j), y: fmt(j.apex.y) }) + (j.apex.width != null ? T("ims.width", { w: j.apex.width.toFixed(4) }) : "")
-  + (j.apex.ccs != null ? T("ims.ccs", { ccs: j.apex.ccs.toFixed(1), z: j.z, gas: j.gas, temp: j.temp }) : j.z ? T("ims.noCcs") : "");
+  + (j.apex.ccs != null ? T("ims.ccs", { ccs: j.apex.ccs.toFixed(1), z: j.z, gas: j.gas === N2 ? "N₂" : j.gas + " Da", temp: j.temp }) : j.z ? T("ims.noCcs") : "");
 
 /** Where the map is on the canvas, in CSS pixels. @param {HTMLCanvasElement} cv */
 function box(cv) {
@@ -124,7 +124,7 @@ function paint(p) {
   for (const v of ty.o) { g.fillRect(B.x - 4, Math.round(Y(v)), 4, 1); g.fillText(v.toFixed(Math.max(1, ty.dec)), B.x - 6, Y(v)); }
   g.save(); g.translate(7 * B.z, B.y + B.h / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText(T(/** @type {any} */ (AXIS)[j.unit] || "ims.axis.ms"), 0, 0); g.restore();
   strip(g, s, B, Y, ink);
-  if (s.ion) { g.strokeStyle = "#fff"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(Math.round(X(s.ion.mz)) + .5, B.y); g.lineTo(Math.round(X(s.ion.mz)) + .5, B.y + B.h); g.stroke(); g.setLineDash([]); }
+  if (s.ion && s.ion.mz >= j.mz0 && s.ion.mz <= j.mz1) { g.strokeStyle = "#fff"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(Math.round(X(s.ion.mz)) + .5, B.y); g.lineTo(Math.round(X(s.ion.mz)) + .5, B.y + B.h); g.stroke(); g.setLineDash([]); }
   const at = s.ion ? s.ion.apex : null;
   TDATI.describe(cv, T("ims.desc", { mz0: j.mz0.toFixed(1), mz1: j.mz1.toFixed(1), lo: lo.toFixed(3), hi: hi.toFixed(3) }) + (at ? " " + top(s.ion) : ""));
 }

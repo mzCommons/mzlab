@@ -1,6 +1,6 @@
 {
   "ims.apex": "Status line of the ion mobility box of a spectrum; {mz} = the m/z asked, {mob} = mobility of the top of its mobilogram, {unit} = V·s/cm² or ms, {y} = intensity.",
-  "ims.ccs": "Added to ims.apex: the collision cross section of the ion; {ccs} = square angstrom, {z} = charge, {gas} = mass of the gas, {temp} = kelvin. Starts with a comma.",
+  "ims.ccs": "Added to ims.apex: the collision cross section of the ion; {ccs} = square angstrom, {z} = charge, {gas} = the gas, or its mass in Da, {temp} = kelvin. Starts with a comma.",
   "ims.desc": "Description of the ion mobility map for screen readers; {mz0}, {mz1} = m/z range, {lo}, {hi} = mobility range.",
   "ims.noCcs": "Added to ims.apex when a charge is typed but the file has drift times. Starts with a comma.",
   "ims.noIon": "Status line of the ion mobility box: the m/z typed has no signal in the window; {mz} = that m/z.",
