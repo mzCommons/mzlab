@@ -282,23 +282,6 @@
     ],
     "seen": 1797954315
   },
-  "MSCONVERT-DIFF-REST": {
-    "branch": "claude/project-thread-umixbg",
-    "checkout": "2565869c3d994c6194f2b0c6fecab835",
-    "created": 1797944575,
-    "expires": 1797958975,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs",
-      "crates/mzlab-core/src/rawreader_reactions.rs",
-      "docs/agenti/reader-coverage.md",
-      "vendor/opentfraw/src/mzml.rs",
-      "vendor/opentfraw/src/reaction.rs"
-    ],
-    "seen": 1797944575
-  },
   "MZML-ZSTD-SHUFFLE": {
     "branch": "codex/mzml-zstd-shuffle",
     "checkout": "bd992ccf0de84679a59f2c1626d655e1",
