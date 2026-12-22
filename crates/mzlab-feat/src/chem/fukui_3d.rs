@@ -65,7 +65,7 @@ pub(super) fn keyed(e: Error) -> mzlab_core::error::Error {
 }
 
 /// `fukui-gate/1` of a request `{"molfile": "..."}`: the atomic numbers `el` and the coordinates `xyz` (x, y, z in angstrom per atom, flat) of a record
-/// that passed the gate, as the page hands them to the solver (`.wasm` `chem`, `fukui_fixed`); a refusal is the `error.fukui.*` key of `gate`.
+/// that passed the gate, as the page hands them to the solver (`.wasm` `chem`, `fukui_view`), and its `bonds` for the picture (rows of atom, atom, order); a refusal is the `error.fukui.*` key of `gate`.
 /// A request `{"drawn": "..."}` holds a flat drawing instead: `fukui-drawn/1` (`fukui_drawn`), for `fukui_view`.
 pub fn gate_json(request: &str) -> Result<String, mzlab_core::error::Error> {
     use mzlab_core::json::{self, Out};
@@ -88,7 +88,12 @@ pub fn gate_json(request: &str) -> Result<String, mzlab_core::error::Error> {
     for (i, v) in xyz.iter().flatten().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).num(*v);
     }
-    o.raw("]}");
+    o.raw("]");
+    // The bonds are for the picture only: the engine does not read them.
+    let mol = Mol::from_molfile(molfile).map_err(|_| keyed(Error::Parse))?;
+    let bonds = super::fukui_drawn::bond_rows(&mol);
+    super::fukui_drawn::list(&mut o, "bonds", bonds.into_iter());
+    o.raw("}");
     Ok(o.0)
 }
 

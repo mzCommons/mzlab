@@ -10,7 +10,17 @@ use mzlab_mol::{Cfg, Mol, Parity, Stereo};
 /// Elements the shape can be built of: those of the engine without Si (no ETKDG lengths for it here).
 const BUILT: [u16; 10] = [1, 6, 7, 8, 9, 15, 16, 17, 35, 53];
 
-fn list(o: &mut Out, name: &str, v: impl Iterator<Item = i64>) {
+/// Rows of atom, atom and order, 4 for an aromatic bond.
+pub(super) fn bond_rows(mol: &Mol) -> Vec<i64> {
+    let row = |(b, arom): (&mzlab_mol::Bond, bool)| {
+        let order = if arom { 4 } else { i64::from(b.o) };
+        [i64::from(b.a), i64::from(b.b), order]
+    };
+    let aromatic = mol.aromatic_bonds();
+    mol.bonds.iter().zip(aromatic).flat_map(row).collect()
+}
+
+pub(super) fn list(o: &mut Out, name: &str, v: impl Iterator<Item = i64>) {
     o.raw(",\"").raw(name).raw("\":[");
     for (i, x) in v.enumerate() {
         o.raw(if i > 0 { "," } else { "" }).int(x);
@@ -79,15 +89,7 @@ pub fn drawn_json(molfile: &str) -> Result<String> {
         el.push(z.ok_or_else(|| keyed(Refusal::UnsupportedElement(i as u32 + 1)))?);
     }
     super::fukui_3d_chem::valences_ok(&mol).map_err(keyed)?;
-    let aromatic = mol.aromatic_bonds();
-    let mut bonds: Vec<i64> = Vec::new();
-    for (b, &arom) in mol.bonds.iter().zip(&aromatic) {
-        bonds.extend([
-            i64::from(b.a),
-            i64::from(b.b),
-            if arom { 4 } else { i64::from(b.o) },
-        ]);
-    }
+    let mut bonds = bond_rows(&mol);
     let mut first_h = Vec::new();
     for (i, a) in mol.atoms.iter().enumerate() {
         first_h.push(el.len());
