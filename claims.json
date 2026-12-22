@@ -478,6 +478,7 @@
   },
   "SHIMADZU-TIC-HUGE": {
     "branch": "claude/shimadzu-tic-huge",
+    "checkout": "aecbdc08e958498983b38db43b276805",
     "created": 1797942367,
     "expires": 1797956767,
     "lease": 14400,
