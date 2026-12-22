@@ -1,6 +1,7 @@
 {
   "APP-LINUX-OPEN": {
     "branch": "claude/linux-open-files",
+    "checkout": "c8c22284d4fb4fbfba177b194e335b7e",
     "created": 1797902674,
     "expires": 1797931474,
     "lease": 28800,
