@@ -214,3 +214,19 @@ def test_a_failed_last_file_leaves_no_unfinished_count():
       const said=[el.textContent];R.rows=[];R.add('c.mzML','index');R.ready();R.drop('c.mzML');said.push(el.textContent);
       console.log(JSON.stringify(said));process.exit(0)""")
     assert got == ["1 of 1", ""]
+
+
+def test_preview_moves_off_cancelled_and_failed_files_before_late_scans_arrive():
+    got = run(LIVE + """
+      const shown = [];
+      globalThis.window = { TICPROV: { sync() {
+        shown.push(R.running()[0]?.name ?? null);
+      } } };
+      for (const name of ['a', 'b', 'c']) R.add(name, 'index');
+      R.finish('a', 'cancel');
+      R.finish('a', 'fail');
+      R.finish('b', 'fail');
+      R.finish('c', 'done');
+      console.log(JSON.stringify(shown));
+    """)
+    assert got == ["b", "c"]

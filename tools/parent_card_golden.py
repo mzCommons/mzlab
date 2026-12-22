@@ -31,6 +31,7 @@ CASES = [
     {"name": "carboxylic_acid_chloro", "request": {"spec": "smiles:O=C(O)c1ccccc1Cl"}, "cli": ["smiles:O=C(O)c1ccccc1Cl"]},
     {"name": "amino_acid", "request": {"spec": "smiles:NCC(=O)O"}, "cli": ["smiles:NCC(=O)O"]},
     {"name": "quaternary_ion", "request": {"spec": "smiles:C[N+](C)(C)C"}, "cli": ["smiles:C[N+](C)(C)C"]},
+    {"name": "labelled_d3_13c", "request": {"spec": "smiles:[2H][13C]([2H])([2H])N"}, "cli": ["smiles:[2H][13C]([2H])([2H])N"]},
     {"name": "inchi_text", "request": {"spec": "InChI=1S/C6H5ClO/c7-5-1-3-6(8)4-2-5/h1-4,8H"}, "cli": ["InChI=1S/C6H5ClO/c7-5-1-3-6(8)4-2-5/h1-4,8H"]},
     {"name": "inchi_anion", "request": {"spec": "InChI=1S/C7H6O2/c8-7(9)6-4-2-1-3-5-6/h1-5H,(H,8,9)/p-1"}, "cli": ["InChI=1S/C7H6O2/c8-7(9)6-4-2-1-3-5-6/h1-5H,(H,8,9)/p-1"]},
     {"name": "molfile", "request": {"spec": "molfile:" + molfile("OC(=O)CCN")}, "cli": ["molfile:" + molfile("OC(=O)CCN")]},

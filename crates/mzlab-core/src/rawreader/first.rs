@@ -95,6 +95,9 @@ fn pick(which: Which, rt: &[f64], tic: &[f64], rows: &[(f64, u8)]) -> Option<usi
     }
 }
 
+/// Rows looked at for the first MS2 of a survey: several cycles of any method.
+const CHILD_ROWS: usize = 256;
+
 /// A `.raw` kept open after its head is read: the container opened once from that head, so each scan asked later reads its own trailer and points
 /// and nothing else (the clicks on the provisional TIC of the site while the index is built). Each answer is the one [`first`] gives for the same
 /// [`Which`], byte for byte.
@@ -136,21 +139,58 @@ impl Warm {
         scan(&self.raw, &mut self.src, self.rows.len(), k)
     }
 
-    /// The first MS2 of this survey when its immediate successor proves the link. A gap, a different master, a missing event or
-    /// ambiguous isolation waits for the full scan table. Only one extra packet is read, even when the file has thousands of cycles.
+    /// The first MS2 started by this survey: the next row, or, on an instrument that records the next surveys while it still fragments, the first
+    /// later row whose trailer names this one as its master. Only trailers are read on the way, and one packet.
     pub fn child(&mut self, parent: usize) -> Option<Vec<u8>> {
-        self.child_at(parent, parent.checked_add(1)?)
-    }
-
-    /// Read one requested product in the same uninterrupted run of MS2 rows.
-    /// Check the in-memory levels before decoding, never search by retention time.
-    pub fn child_at(&mut self, parent: usize, k: usize) -> Option<Vec<u8>> {
-        if self.rows.get(parent)?.1 != 1
-            || k <= parent
-            || self.rows.get(parent + 1..=k)?.iter().any(|r| r.1 != 2)
-        {
+        if self.rows.get(parent)?.1 != 1 {
             return None;
         }
+        for k in parent + 1..self.rows.len().min(parent + 1 + CHILD_ROWS) {
+            if self.rows[k].1 != 2 {
+                continue;
+            }
+            match self.master(parent, k)? {
+                (p, source) if p == parent => return self.child_with(parent, k, source),
+                (p, _) if p > parent => return None,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// The survey that started row `k`, and how the file says it: `master` when the trailer names it, `dependent` when no trailer names one (then it is
+    /// the survey before, `after` or later: `None` otherwise). As rawreader::extra::scan_extra: "Master Index" is not a scan number.
+    fn master(&mut self, after: usize, k: usize) -> Option<(usize, &'static str)> {
+        let first = self.raw.run_header.sample_info.first_scan_number;
+        let number = first.checked_add(u32::try_from(k).ok()?)?;
+        let named = self
+            .raw
+            .scan_params_known(&mut self.src, number)
+            .and_then(|t| t.0.get_i32("Master Scan Number:"));
+        match named {
+            None | Some(0) => (after..k)
+                .rev()
+                .find(|&p| self.rows[p].1 == 1)
+                .map(|p| (p, "dependent")),
+            Some(n) => Some((
+                u32::try_from(n).ok()?.checked_sub(first)? as usize,
+                "master",
+            )),
+        }
+    }
+
+    /// One requested product of this survey: its level and its master are checked before it is decoded, never a retention time.
+    pub fn child_at(&mut self, parent: usize, k: usize) -> Option<Vec<u8>> {
+        if self.rows.get(parent)?.1 != 1 || k <= parent || self.rows.get(k)?.1 != 2 {
+            return None;
+        }
+        let (p, source) = self.master(parent, k)?;
+        (p == parent)
+            .then(|| self.child_with(parent, k, source))
+            .flatten()
+    }
+
+    fn child_with(&mut self, parent: usize, k: usize, source: &'static str) -> Option<Vec<u8>> {
         let raw = &self.raw;
         if raw.flat_peaks || crate::raw::events_refused(raw) {
             return None;
@@ -174,18 +214,6 @@ impl Warm {
         {
             return None;
         }
-        // Match rawreader::extra::scan_extra: "Master Index" is not a scan number. Without a named master the previous MS1
-        // is the parent. No survey intervenes and the child has an explicit dependent event.
-        let master = params
-            .as_ref()
-            .and_then(|t| t.0.get_i32("Master Scan Number:"));
-        let first = raw.run_header.sample_info.first_scan_number;
-        let expected = first.checked_add(u32::try_from(parent).ok()?)?;
-        let source = match master {
-            None | Some(0) => "dependent",
-            Some(n) if u32::try_from(n).ok()? == expected => "master",
-            _ => return None,
-        };
         let row = super::entry(raw, &m);
         let prec = row.precursore.filter(|x| x.is_finite() && *x > 0.0)?;
         let isolation = match (p.target_mz, p.isolation_width) {
