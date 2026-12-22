@@ -63,6 +63,7 @@
   },
   "EI-RESULTS": {
     "branch": "claude/ei-results",
+    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
     "created": 1797907454,
     "expires": 1797921854,
     "lease": 14400,
