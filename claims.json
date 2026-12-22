@@ -355,6 +355,21 @@
     ],
     "seen": 1797935375
   },
+  "PROFILE-MZ-DECIMALS": {
+    "branch": "claude/profile-mz-decimals-1797936375",
+    "created": 1797936437,
+    "expires": 1797950837,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/profspec.rs",
+      "crates/mzlab-core/src/specpeaks.rs",
+      "crates/mzlab-core/tests/profile_mixed.rs",
+      "mzlab/explore.py",
+      "mzlab/peaks.py"
+    ],
+    "seen": 1797936437
+  },
   "RAW-MULTI-DETECTOR": {
     "branch": "claude/project-thread-tf4qi3",
     "checkout": "1c48fd0ef5fa43b1b6c8034c1a02ddc2",
