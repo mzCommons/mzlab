@@ -326,6 +326,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip
+      # the case of a PC without WebView2: the same zip with a fixed runtime in its `webview2` folder. It downloads 260 MB, so only the nightly run and a run by hand
+      - name: Portable zip with its own web view (Windows x64)
+        if: ${{ matrix.name == 'Windows' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.published }}
+        shell: bash
+        run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip --own-webview
       # what a user gets, not the program of the build folder: the last release is installed and used, the new installer goes over it, a data file is opened
       # by its type, then the uninstall (crates/mzlab-desktop/tests/installer_check.py). Not in the calls that publish (release.yml, app-main.yml): a check of the runner's own
       # system must not hold a release back; the night and the pull requests see it
