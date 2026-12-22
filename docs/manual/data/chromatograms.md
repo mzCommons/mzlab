@@ -14,7 +14,7 @@ A chromatogram panel shows the TIC (sum of all ions in each scan) or the BPC (th
 
 With the cursor on the chromatogram, ← and → move one scan; held down they scroll at about 15 scans per second. Shift + ← → jumps 5 scans. Space starts and stops automatic scrolling, from the cursor to the end or back and forth inside a selected range; Esc or a click stops it. Watching the spectrum while you pass over a peak shows which ions rise and which fall.
 
-The padlock in the spectrum locks the intensity axis while you scroll, so the same peak keeps the same height.
+The padlock ("Lock y scale") is in the panel bar when a spectrum is the active panel. It locks the intensity axis while you scroll, so the same peak keeps the same height.
 
 ## Options
 
@@ -24,9 +24,9 @@ The padlock in the spectrum locks the intensity axis while you scroll, so the sa
 | Overlaid, stacked, cascaded | all traces on one baseline, one row per file, or each trace shifted from the one before |
 | Peaks | labels with the RT of each peak (where peaks are, not what they are) |
 | Log scale | shows weak signals next to strong ones |
-| Correction | none, subtract a blank file, subtract the average of a stretch without peaks, automatic background, or a polynomial fitted under the peaks |
+| Correction | none, subtract another file (a blank), subtract the average of a stretch without peaks, automatic background, or a baseline fitted under the peaks (flat window, polynomial, arPLS) |
 
-"Amplify region…" in the right-click menu draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
+"Amplify region…" (right click, under "More panel actions") draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
 
 ## Zoom
 

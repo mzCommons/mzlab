@@ -1,8 +1,8 @@
 //! Peaks that hide two ions: a trace with several maxima is cut at its valleys.
 //!
 //! A feature is looked at again when its trace is long (more scans than `Params::long_trace`), its shape is poor (below
-//! `ResolveParams::max_shape`) or a valley deeper than `valley_frac` crosses it: the trace within `window_ppm` is searched for maxima with `peakq::detect_prominence`. Two neighbouring maxima
-//! are two ions when the valley between them is lower than `valley_frac` of the lower maximum and their apexes are at least `min_sep` minutes
+//! `ResolveParams::max_shape`) or a clear valley crosses it: the trace within `window_ppm` is searched for maxima with `peakq::detect_prominence`. Two neighbouring maxima
+//! are two ions when the valley between them is lower than `valley_frac` of the lower maximum (or `shallow_frac`, when the dip is clear of the noise) and their apexes are at least `min_sep` minutes
 //! apart; the feature becomes one row per ion (`FLAG_RESOLVED`; area, height, edges and quality come from the trace of the piece). Maxima
 //! that are not separated stay one feature; `mark_mixtures` sets `FLAG_MIXTURE` on it when the MS2 spectra before and after the deepest valley
 //! differ (cosine of the square-rooted spectra binned at `bin` m/z below `mix_cosine`). Runs after `quality::assess` and before the
@@ -27,6 +27,10 @@ pub struct ResolveParams {
     pub max_shape: f64,
     /// The valley must be lower than this fraction of the lower of the two maxima.
     pub valley_frac: f64,
+    /// ... or lower than this fraction, when the dip is at least `dip_snr` times the scatter of the points around it. Not on a long trace: a
+    /// background ion undulates this much.
+    pub shallow_frac: f64,
+    pub dip_snr: f64,
     /// Minimum distance between the apexes of two ions, minutes.
     pub min_sep: f64,
     pub prom: ProminenceParams,
@@ -42,6 +46,8 @@ impl Default for ResolveParams {
             pad: 15,
             max_shape: 0.9,
             valley_frac: 0.5,
+            shallow_frac: 0.8,
+            dip_snr: 5.0,
             min_sep: 0.04,
             prom: ProminenceParams::default(),
             bin: 0.05,
@@ -92,6 +98,31 @@ fn may_split(y: &[f64], depth: f64, least: f64) -> Result<bool> {
     Ok(false)
 }
 
+/// Whether the dip `v` between the maxima `x` and `z` stands out of the scatter of the points (around the line of their neighbours) of the two
+/// peaks, so that a ripple on the top of one peak is not a valley. The three levels are means of three points.
+fn clear_dip(y: &[f64], (x, v, z): (usize, usize, usize), snr: f64) -> bool {
+    let n = y.len();
+    let mean = |i: usize| {
+        let (a, b) = (i.saturating_sub(1), (i + 2).min(n));
+        y[a..b].iter().sum::<f64>() / (b - a) as f64
+    };
+    let half = (z - x).max(4);
+    let (a, b) = (
+        x.saturating_sub(half).max(2),
+        (z + half).min(n - 1).min(n.saturating_sub(3)),
+    );
+    // the residue of the smoothing by a parabola of five points: free of the slope and the curvature of a peak
+    let res = |i: usize| {
+        (y[i - 2] - 4.0 * y[i - 1] + 6.0 * y[i] - 4.0 * y[i + 1] + y[i + 2]) / 70f64.sqrt()
+    };
+    if a > b {
+        return false;
+    }
+    let ss: f64 = (a..=b).map(|i| res(i).powi(2)).sum();
+    let noise = (ss / (b - a + 1) as f64).sqrt();
+    mean(x).min(mean(z)) - mean(v) >= snr * noise
+}
+
 /// Pieces and unseparated maxima found while the traces go by.
 #[derive(Default)]
 struct Found {
@@ -120,11 +151,16 @@ fn look(
     if f.npts[i] < 2 * p.min_points as u16 {
         return Ok(());
     }
-    let suspect = f.scan_hi[i] - f.scan_lo[i] + 1 > p.long_trace || (shape as f64) < rp.max_shape;
-    let (depth, least) = if suspect {
+    let long = f.scan_hi[i] - f.scan_lo[i] + 1 > p.long_trace;
+    let shallow = if long {
+        rp.valley_frac
+    } else {
+        rp.shallow_frac
+    };
+    let (depth, least) = if long || (shape as f64) < rp.max_shape {
         (0.9, 0.05)
     } else {
-        (rp.valley_frac, rp.prom.rel_prominence)
+        (shallow, rp.prom.rel_prominence)
     };
     if !may_split(&y[slo - w0..=shi - w0], depth, least)? {
         return Ok(());
@@ -152,7 +188,9 @@ fn look(
             }
         }
         let ratio = y[v] / y[x].min(y[z]).max(1e-300);
-        if ratio < rp.valley_frac && rt[w0 + z] - rt[w0 + x] >= rp.min_sep {
+        let deep =
+            ratio < rp.valley_frac || (ratio < shallow && clear_dip(y, (x, v, z), rp.dip_snr));
+        if deep && rt[w0 + z] - rt[w0 + x] >= rp.min_sep {
             cuts.push(v);
         } else if deepest.is_none_or(|d| ratio < d.0) {
             deepest = Some((ratio, v));

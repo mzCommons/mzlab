@@ -51,7 +51,7 @@ For every ion of the feature table, the view looks for a candidate formula with 
 - "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances; "Smallest peak (%)" drops weak MS2 peaks.
 - The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot.
 - The table gives the candidate formula with the smallest mass error and how many candidates are left (at high resolution several formulas can fit), the fragments, the losses (Δm) and the CF2 pairs. Evidence is the diagnostic fragments plus the neutral losses, plus 1 if there are peaks a CF2 apart.
-- A table of more ions than the view takes is cut at the first rows, and a note says how many.
+- The view looks at up to 5000 ions. In a longer table it takes the ions with the largest area, and a note says how many.
 
 An open high-resolution file with MS2 is needed for the evidence. Click a point or a row to open the XIC and the MS2 scan.
 
