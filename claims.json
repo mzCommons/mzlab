@@ -1,4 +1,23 @@
 {
+  "BUG-HUNT-REST": {
+    "branch": "claude/hunt-rest-6618-179795706332668",
+    "created": 1797958325,
+    "expires": 1797972725,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/inclusion.rs",
+      "crates/mzlab-core/src/method_raw/inclusion/tests.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/src/rpc_metodo.rs",
+      "crates/mzlab-desktop/src/rpc_metodo_tests.rs",
+      "mzlab/web/ident-specchio.js",
+      "mzlab/web/rust-metodo.js",
+      "tests_e2e/e2e_metodo.py",
+      "tests_e2e/e2e_mirror_svg_long.py"
+    ],
+    "seen": 1797958325
+  },
   "CAP-LIVE-COVERS-START": {
     "branch": "codex/cap-live-controls",
     "checkout": "aa9738b0b8194198bf520b639ecf3fee",
