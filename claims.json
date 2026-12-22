@@ -132,6 +132,28 @@
     ],
     "seen": 1797921584
   },
+  "INT-FEATURE-AREAS": {
+    "branch": "claude/feature-areas-6618",
+    "created": 1797931106,
+    "expires": 1797945506,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-feat/src/centwave.rs",
+      "crates/mzlab-feat/src/centwave/before.rs",
+      "crates/mzlab-feat/src/centwave/known.rs",
+      "crates/mzlab-feat/src/massacc/analyse.rs",
+      "crates/mzlab-feat/src/massacc/istd_tests.rs",
+      "crates/mzlab-feat/src/massacc/measure.rs",
+      "crates/mzlab-feat/src/mrm/resolver.rs",
+      "crates/mzlab-feat/tests/lr_mrm_radi.rs",
+      "crates/mzlab-feat/tests/massacc.rs",
+      "docs/agenti/mzfeat.md",
+      "docs/agenti/qc-mass.md"
+    ],
+    "seen": 1797931106
+  },
   "MS2-ID-ISOLATED-ION": {
     "branch": "claude/project-thread-h3wx54",
     "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
