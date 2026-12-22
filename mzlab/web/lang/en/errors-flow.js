@@ -1,4 +1,7 @@
 I18N.add("en", {
+  "err.flow.report.duplicateFile": "Duplicate file name “{file}”. Use a unique name in both the sample list and the attribution table.",
+  "err.flow.report.unknown": "Unknown report “{report}”. Choose an id from the report registry.",
+  "err.flow.report.setting": "Unknown setting “{setting}” for report “{report}”. Valid settings are {valid}.",
   "err.flow.compare.few": "Compare algorithms needs at least two variants to compare.",
   "err.flow.compare.sameVariant": "Two variants have the same algorithm, preset and parameters: change one of them.",
   "err.flow.compare.step": "The step “{step}” to compare is not a known step written as name@version.",

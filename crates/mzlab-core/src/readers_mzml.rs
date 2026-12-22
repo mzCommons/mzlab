@@ -45,10 +45,12 @@ pub(crate) fn shown_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
 
 /// The header the scan table reads (`Lettore::table_header`).
 pub(crate) fn table_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
-    Ok(match l.table_header(c)? {
+    let mut h = match l.table_header(c)? {
         Some(h) => h,
         None => simple(l, c),
-    })
+    };
+    crate::scantable::reader_names_it(l, c, &mut h)?;
+    Ok(h)
 }
 
 /// Which points of a scan the file gets.

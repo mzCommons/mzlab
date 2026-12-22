@@ -1,5 +1,4 @@
 //! The lock-mass function and the resolution of a file that names no analyzer, on invented files.
-use super::undeclared::FROM_DATA;
 use super::*;
 use crate::idxread::LOCK;
 
