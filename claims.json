@@ -206,6 +206,17 @@
     ],
     "seen": 1797971514
   },
+  "INFUSION-MEAN": {
+    "branch": "claude/project-thread-tf4qi3",
+    "created": 1797974418,
+    "expires": 1797978018,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/method_tests.rs"
+    ],
+    "seen": 1797974418
+  },
   "RAW-PEAK-CHARGE": {
     "branch": "claude/raw-peak-charge-1797966549",
     "checkout": "da814178c5bb4e948a427f6328dfc91b",
