@@ -191,6 +191,7 @@
   },
   "OFFLINE-PACK": {
     "branch": "claude/offline-pack",
+    "checkout": "5fc61e9232a94f2c85484ece47289c44",
     "created": 1797919053,
     "expires": 1797947853,
     "lease": 28800,
