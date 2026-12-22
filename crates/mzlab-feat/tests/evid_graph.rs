@@ -490,3 +490,26 @@ fn the_stream_of_the_graph_is_the_same_bytes_in_pieces() {
         );
     });
 }
+
+#[test]
+fn the_graph_of_identities_already_made_is_the_same_bytes_in_small_pieces() {
+    let t = PointsTable::bundled().unwrap();
+    let w = world();
+    let one = graph(&w, &t);
+    for times in [0, 1, 400] {
+        let ids: Vec<_> = std::iter::repeat_n(&one, times).flatten().cloned().collect();
+        let json = graph_json(&ids, &t);
+        let mut g = HeldGraph::new(ids, &t);
+        assert_eq!(Section::len(&g), json.len());
+        let (mut all, mut longest) = (Vec::new(), 0);
+        g.emit(&mut |b| {
+            all.extend_from_slice(b);
+            longest = longest.max(b.len());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(all, json.as_bytes());
+        assert!(longest < 1 << 17, "a piece of {longest} bytes");
+        assert!(times < 400 || json.len() > 1 << 19, "{} bytes try no piece", json.len());
+    }
+}
