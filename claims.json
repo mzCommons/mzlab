@@ -53,18 +53,6 @@
     ],
     "seen": 1797913032
   },
-  "FLOW-BATCH-TP": {
-    "branch": "claude/flow-batch-tp",
-    "checkout": "89bfcc53c5d34100860cd79511bbcf02",
-    "created": 1797917166,
-    "expires": 1797931566,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-flowplan-wasm/src/batch.rs"
-    ],
-    "seen": 1797917166
-  },
   "FLOW-LEVELS-3": {
     "branch": "claude/flow-levels-3",
     "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
