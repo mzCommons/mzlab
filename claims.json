@@ -190,6 +190,7 @@
   },
   "MANUAL-INDEX-CAP": {
     "branch": "codex/flow-rpt-trim",
+    "checkout": "c9a0c9a5b09a42fc8e2757f91a5404d5",
     "created": 1797959147,
     "expires": 1797987947,
     "lease": 28800,
