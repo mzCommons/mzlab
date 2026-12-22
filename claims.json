@@ -1,4 +1,21 @@
 {
+  "COMPAT-WRITE-SAFE": {
+    "branch": "claude/compat-write-safe",
+    "created": 1797966518,
+    "expires": 1797988118,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/compat-safari.md",
+      "mzlab/web/compat-scrivi-worker.js",
+      "mzlab/web/compat.js",
+      "tests/compat_node.mjs",
+      "tests/test_archivio.py",
+      "tests/test_compat.py",
+      "tests/test_opfs_write_counts.py"
+    ],
+    "seen": 1797966518
+  },
   "CONV-SOURCE-CHANGED": {
     "branch": "codex/conv-source-changed",
     "checkout": "669b671e342544dcb4338c4500f4ccec",
