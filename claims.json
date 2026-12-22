@@ -280,20 +280,6 @@
     ],
     "seen": 1797933177
   },
-  "OPEN-PANELS": {
-    "branch": "codex/panels-keys",
-    "checkout": "780b631e7d8a447d8a84421620ef77aa",
-    "created": 1797932751,
-    "expires": 1797947151,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_scan_provvisorio.py"
-    ],
-    "seen": 1797932751
-  },
   "OPEN-READERS": {
     "branch": "codex/open-mzxml",
     "checkout": "a9dafddbb8e14a309730a10b8ba87106",
