@@ -303,16 +303,17 @@ const WORKFLOW = (() => {
     const isHr = f && typeof HR !== "undefined" ? HR.isHr(f, 2) : false;
     const isLr = !isHr;
 
-    const peaks = [];
+    const peaks = [], y = d.y0 || d.y;      // y0: the intensities of the file, when the axis of the panel is in % of the base peak
     for (let i = 0; i < d.mz.length; i++) {
-      if (d.y[i] > 0) peaks.push([d.mz[i], d.y[i]]);
+      if (y[i] > 0) peaks.push([d.mz[i], y[i]]);
     }
-    const sid = d.sid != null ? d.sid : (p.sid != null ? p.sid : (p.si != null ? p.si : 0));
+    const row = d.sid != null ? d.sid : (p.sid != null ? p.sid : (p.si != null ? p.si : 0));      // the row of the scan table, from 0
     const sc = d.scan || {};          // a DDA panel keeps the scan record (precursor, RT, activation) in d.scan
     const rt = d.rt != null ? d.rt : sc.rt != null ? sc.rt : (p.r0 != null ? (p.r0 + (p.r1 ?? p.r0)) / 2 : 0.0);
     const prec = d.prec != null ? d.prec : sc.prec != null ? sc.prec : (p.prec != null ? p.prec : null);
     const pol = f && f.polarity === "negative" ? -1 : 1;
-    const D = typeof DDA !== "undefined" ? DDA.ready(p.k) : null, charge = (D && D.z && D.z[D.idx.get(sid)]) || 1;      // the charge the file states for the precursor
+    const D = typeof DDA !== "undefined" ? DDA.ready(p.k) : null, charge = (D && D.z && D.z[D.idx.get(row)]) || 1;      // the charge the file states for the precursor
+    const sid = sc.no ?? d.no ?? (D && D.no && D.no[D.idx.get(row)]) ?? row + 1;      // the scan number of the file, as `mzlab-cli spectrum export` writes it
 
     return {
       spec: { sid, rt, prec, charge, polarity: pol, file: fn, peaks },
@@ -350,7 +351,7 @@ const WORKFLOW = (() => {
     const isLr = !isHr;
     const fn = f ? (f.label || f.file || "file") : "file";
     const spectra = queries.map(q => ({
-      sid: q.key,
+      sid: q.no ?? q.key + 1,
       rt: q.rt,
       prec: q.prec,
       charge: q.z || 1,
@@ -370,7 +371,7 @@ const WORKFLOW = (() => {
     const isLr = !isHr;
     const fn = f ? (f.label || f.file || "file") : "file";
     const spectra = queries.map(q => ({
-      sid: q.key,
+      sid: q.no ?? q.key + 1,
       rt: q.rt,
       prec: q.prec,
       charge: q.z || 1,

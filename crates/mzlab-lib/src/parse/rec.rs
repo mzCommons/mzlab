@@ -17,12 +17,12 @@ macro_rules! keys {
 
 keys! {
     PrecursorMz = "precursormz", Precursor = "precursor", PrecursorSlash = "precursorm/z", PepMass = "pepmass",
-    PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct",
+    PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct", Ion = "ion",
     IonMode = "ionmode", Polarity = "polarity", IonizationMode = "ionizationmode", Charge = "charge",
     Name = "name", Title = "title", CompoundName = "compoundname", ChName = "chname", RecordTitle = "recordtitle",
     CollisionEnergy = "collisionenergy", Ce = "ce", InstrumentType = "instrumenttype", Instrument = "instrument",
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
-    InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
+    InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", InchiAux = "inchiaux", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
     Accession = "accession", SpectrumId = "spectrumid", LibId = "libid", Usi = "usi", Db = "db#", Id = "id",
     Authors = "authors", Author = "author", License = "license", Licence = "licence",
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
@@ -63,6 +63,9 @@ impl Default for Rec {
             mz: Vec::new(),
             it: Vec::new(),
             extra_peaks: false,
+            stated: 0,
+            pairs: 0,
+            beside: Vec::new(),
         }
     }
 }
@@ -74,6 +77,11 @@ pub(super) struct Rec {
     pub(super) mz: Vec<f64>,
     pub(super) it: Vec<f64>,
     pub(super) extra_peaks: bool,
+    /// `Num Peaks` of the record, and the pairs read as the first two numbers of a line.
+    pub(super) stated: usize,
+    pairs: usize,
+    /// The other pairs of the lines made of numbers only, `41 120  42 30`: peaks when the stated count says so (`take_beside`), else further columns.
+    beside: Vec<(f64, f64)>,
 }
 
 impl Rec {
@@ -83,6 +91,17 @@ impl Rec {
         self.mz.clear();
         self.it.clear();
         self.extra_peaks = false;
+        (self.stated, self.pairs) = (0, 0);
+        self.beside.clear();
+    }
+
+    /// Adds the pairs written beside the first one of their line when they make up exactly the stated number of peaks.
+    fn take_beside(&mut self) {
+        if !self.beside.is_empty() && self.pairs + self.beside.len() == self.stated {
+            for (m, i) in std::mem::take(&mut self.beside) {
+                self.peak(m, i);
+            }
+        }
     }
 
     pub(super) fn field(&mut self, k: K, v: &str) {
@@ -120,13 +139,29 @@ impl Rec {
 
     /// Peak text: segments split by «;», the first two numbers of each (JS `LibParser.peak`).
     /// A line that starts with «(» is the AMDIS `.msl` layout, `(41 120) (42 30)`: there each pair is a segment.
+    /// Text in quotes is an annotation: its numbers and «;» are not peaks. `70:12 71:5` holds one pair per word.
     pub(super) fn peaks_text(&mut self, line: &str) {
+        let line = &unquoted(line);
         let sep = if line.trim_start().starts_with('(') {
             '('
         } else {
             ';'
         };
         for seg in line.split(sep) {
+            if seg.contains(':')
+                && seg
+                    .split_whitespace()
+                    .nth(1)
+                    .is_some_and(|w| w.contains(':'))
+            {
+                let pairs = seg.split_whitespace().map_while(|w| {
+                    let (m, i) = w.split_once(':')?;
+                    m.parse().ok().zip(i.parse().ok())
+                });
+                pairs.for_each(|(m, i)| self.peak(m, i));
+                continue;
+            }
+            self.further_pairs(seg);
             let b = seg.as_bytes();
             let mut pos = 0;
             // «100,5 10,2»: decimals with a comma, when the two values are told apart by a space
@@ -135,7 +170,22 @@ impl Rec {
                 find_number_c(b, &mut pos, comma),
                 find_number_c(b, &mut pos, comma),
             ) {
+                self.pairs += 1;
                 self.peak(m, i);
+            }
+        }
+    }
+
+    /// Keeps the pairs after the first one of a line of four or more numbers, in even count, for `take_beside`.
+    fn further_pairs(&mut self, seg: &str) {
+        let n = seg.split_whitespace().count();
+        if self.stated == 0 || n < 4 || n % 2 == 1 || self.beside.len() >= MAX_RAW_PEAKS {
+            return;
+        }
+        let v: Option<Vec<f64>> = seg.split_whitespace().map(|w| w.parse().ok()).collect();
+        for p in v.unwrap_or_default().chunks_exact(2).skip(1) {
+            if let [m, i] = *p {
+                self.beside.push((m, i));
             }
         }
     }
@@ -146,6 +196,27 @@ impl Rec {
             .and_then(|k| self.vals.get(*k as usize))
             .map(|s| s.as_str())
     }
+}
+
+/// The line without what stands between quotes (an open quote ends the line).
+fn unquoted(line: &str) -> std::borrow::Cow<'_, str> {
+    if !line.contains('"') {
+        return line.into();
+    }
+    line.split('"')
+        .step_by(2)
+        .collect::<Vec<_>>()
+        .join(" ")
+        .into()
+}
+
+/// The first positive precursor of the record: some sources write 0 in one field and the value in another.
+fn precursor_of(c: &Rec) -> Option<f64> {
+    [K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass]
+        .iter()
+        .filter_map(|k| c.get(&[*k]))
+        .map(parse_float)
+        .find(|p| p.is_finite() && *p > 0.0)
 }
 
 /// The retention time of a record in minutes: minute keys as they are (a trailing «s»/«sec» unit means seconds), «rtinseconds» (MGF) divided by 60.
@@ -267,11 +338,31 @@ fn is_placeholder(v: &str) -> bool {
         .any(|p| v.eq_ignore_ascii_case(p))
 }
 
+/// `AAAAAAAAAAAAAA-BBBBBBBBBB-N`, or its first block alone: `INCHIAUX` can also hold other text.
+fn looks_like_key(v: &str) -> bool {
+    let first = v.trim().split('-').next().unwrap_or("");
+    first.len() == 14 && first.bytes().all(|c| c.is_ascii_uppercase())
+}
+
+/// The collision energy as text: mzmine writes a list even for one value (`[30.0]`, `[20.0, 40.0]`), so its brackets go.
+fn energy_of(c: &Rec) -> String {
+    let v = c.get(&[K::CollisionEnergy, K::Ce]).unwrap_or("").trim();
+    limit(
+        v.strip_prefix('[')
+            .and_then(|v| v.strip_suffix(']'))
+            .unwrap_or(v),
+    )
+}
+
 /// The InChIKey of a record; when it gives only an InChI, the first block derived from it (14 letters, never a made-up second block).
 fn inchikey_of(c: &Rec) -> String {
-    let key = limit(c.get(&[K::InchiKey, K::InchiKeySmiles]).unwrap_or(""));
-    if !is_placeholder(&key) && !crate::inchikey::is_empty_key(&key) {
-        return key;
+    // GNPS and mzmine write the InChIKey of an MGF record in `INCHIAUX`
+    let aux = c.get(&[K::InchiAux]).filter(|k| looks_like_key(k));
+    for key in [c.get(&[K::InchiKey, K::InchiKeySmiles]), aux] {
+        let key = limit(key.unwrap_or(""));
+        if !is_placeholder(&key) && !crate::inchikey::is_empty_key(&key) {
+            return key;
+        }
     }
     c.get(&[K::Inchi])
         .and_then(crate::inchikey::skeleton_from_inchi)
@@ -302,18 +393,16 @@ pub(super) fn adduct_in_name(name: &str) -> &str {
 
 /// Turns a record into a spectrum or counts why not; `msp` = the record comes from the MSP family, where an EI record may not name its ionisation.
 pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectrum> {
-    let prec = parse_float(
-        c.get(&[K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass])
-            .unwrap_or(""),
-    );
+    c.take_beside();
+    let stated = precursor_of(c);
     let (ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
     let prec = if ei && is_ms1(c) {
         0.0
-    } else if prec.is_finite() && prec > 0.0 {
-        prec
+    } else if let Some(p) = stated {
+        p
     } else if none_ok {
         0.0
     } else {
@@ -337,6 +426,8 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     // GNPS writes the adduct only at the end of the name («Caffeine M+H»): the effective adduct is known before the polarity is
     let adduct = c
         .get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+        // the MGF of MS-DIAL names the adduct in `ION`
+        .or_else(|| c.get(&[K::Ion]).filter(|v| v.trim_start().starts_with('[')))
         .unwrap_or("");
     let adduct = if adduct.is_empty() {
         adduct_in_name(&name).to_string()
@@ -353,7 +444,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     let meta = Meta {
         name,
         adduct: limit(&adduct),
-        ce: g(&[K::CollisionEnergy, K::Ce]),
+        ce: energy_of(c),
         instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
         formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
         inchikey: inchikey_of(c),

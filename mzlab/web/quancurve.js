@@ -13,8 +13,9 @@ const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "
 let tables = [], last = null, revision = 0, sampleRevision = 0;
 document.addEventListener("samples", () => { sampleRevision++; });
 
-/** The rows of a CSV of the engine (quotes as written by `Out` and the curve). */
+/** The rows of a CSV of the engine (quotes as written by `Out` and the curve), without the `'` it puts before a name that starts like a formula. */
 function csvRows(text) {
+  const plain = v => /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v;
   const out = []; let row = [], cur = "", q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -22,7 +23,7 @@ function csvRows(text) {
     if (c === '"') q = true; else if (c === ",") { row.push(cur); cur = ""; } else if (c === "\n") { row.push(cur); out.push(row); row = []; cur = ""; } else if (c !== "\r") cur += c;
   }
   if (cur || row.length) { row.push(cur); out.push(row); }
-  return out;
+  return out.map(r => r.map(plain));
 }
 
 /** The analytes of a peak table (the curve's order: `label`, else `channel`), for the internal standard choice. */
@@ -46,7 +47,7 @@ async function ask() {
 
 /** The line of a curve as SVG: standards used (filled), left out (hollow, reason on hover), the fit from a, b, c only. */
 function plot(c) {
-  const W = 340, H = 200, L = 46, B = 26, pts = (c.points || []).filter(p => p.x != null && p.y != null);
+  const W = 340, H = 200, L = 56, B = 26, pts = (c.points || []).filter(p => p.x != null && p.y != null);
   if (!pts.length) return "";
   const f = x => +c.a + +c.b * x + +(c.c || 0) * x * x;
   const xs = pts.map(p => +p.x), x1 = hi(xs) * 1.05 || 1, ys = [...pts.map(p => +p.y), ...(c.error ? [] : [f(0), f(x1)])];
@@ -103,11 +104,13 @@ function controls() {
 function xlsx() {
   if (!last || last.error) return;
   const num = v => v !== "" && Number.isFinite(+v) ? +v : v, all = csvRows(last.csv);
-  const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || ""].map(v => v == null ? "" : v));
+  const { model, weight, zero } = last.cal, limit = (l, k) => (l || []).find(v => v.method.startsWith(k))?.value;
+  const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || "",
+    model, weight, String(!!zero), limit(c.lod, "ich_"), limit(c.loq, "ich_"), limit(c.lod, "sn_"), limit(c.loq, "sn_")].map(v => v == null ? "" : v));
   const log = (last.cal.log || []).map(l => [l.analyte, l.sample, l.choice, l.reason, l.note]);
   G.dlx(t("qcal.xlsx.file"), [
     { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
-    { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error"], rows: curves, widths: Array(12).fill(14) },
+    { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error", "model", "weight", "through_zero", "lod_ich", "loq_ich", "lod_sn", "loq_sn"], rows: curves, widths: Array(19).fill(14) },
     { name: t("qcal.xlsx.log"), head: ["analyte", "sample", "choice", "reason", "note"], rows: log, widths: [14, 16, 20, 24, 30] },
   ], { table: "calibration" });
 }

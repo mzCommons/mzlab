@@ -303,3 +303,7 @@ impl Regulatory {
         write_into(self, o);
     }
 }
+
+#[cfg(test)]
+#[path = "run_report_reg_tests.rs"]
+mod tests;

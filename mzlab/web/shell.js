@@ -28,7 +28,7 @@ function smooth(/** @type {number[]} */ y,/** @type {number} */ k){if(!k)return 
 const M={l:66,r:14,t:14,b:40};   // plot margins (px): room for tick labels and axis titles
 
 async function init(){try{await bootSession();await Promise.all(E.panels.map((/** @type {{ ready?: unknown }} */ p)=>p.ready).filter(Boolean)).catch(()=>{});
-  const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);if(typeof loadScript==="function")loadScript("leggera.js").catch(()=>{});const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
+  const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);if(typeof loadScript==="function"){loadScript("leggera.js").catch(()=>{});loadScript("print-page.js").catch(()=>{})}const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
 
 // ------------------------------------------------------------------ views: Dati (landing, loading table or panels), Disegno
 let _addY=/** @type {number | null} */ (null),_wasAdd=false;
@@ -86,7 +86,7 @@ const GORD=/** @type {Record<string, number>} */ ({full:0,ms2:1,mrm:2,infusion:3
 const loadGrp=(/** @type {FileRiga} */ f)=>{const b=GORD[f.kind];if(b==null)return {o:30,key:"other"};const mx=!!(f.mixed&&f.mixed.length>1),hr=!!f.hr;return {o:(hr?10:0)+(mx?4:b),key:(hr?"hr:":"lr:")+(mx?"mix:"+mixedText(f.mixed):f.kind)}};
 function sortFiles(){const c=fileComparator(ST.files,(/** @type {FileRiga} */ f)=>f.conc==null?null:f.conc*CU[ST.unit][1]);const mo=new Map((ST.order||[]).map((/** @type {string} */ n,/** @type {number} */ i)=>/** @type {[string, number]} */ ([n,i])));ST.files.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>{const p=mo.get(a.name),q=mo.get(b.name);if(p!=null||q!=null)return p==null?1:q==null?-1:p-q;const x=loadGrp(a),y=loadGrp(b);return x.o-y.o||(x.key<y.key?-1:x.key>y.key?1:0)||TYPORD[a.type]-TYPORD[b.type]||c(a,b)})}
 // the formats of instrument methods the program reads TODAY (one line per format)
-const METHOD_FORMATS=[{ext:".dam",maker:"SCIEX"}];
+const METHOD_FORMATS=[{ext:".dam",maker:"SCIEX"},{ext:".exp",maker:"Waters"}];
 const isMethodFile=(/** @type {string} */ name)=>METHOD_FORMATS.some(x=>name.toLowerCase().endsWith(x.ext));
 // each method is a chip «Method: name» with ×; the method goes with the data file of the same base name, else with the selected file (api.method)
 function renderMethods(){const el=$("#mlist");
@@ -372,14 +372,15 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
     if(CONVROWS.skip.size){const sk=CONVROWS.skip;CONVROWS.skip=new Set();if(demo)demo=demo.filter(n=>!sk.has(n));else files=files.filter(f=>!sk.has(f.name));if(!(demo||files).length){syncWork();return}}
     PRE.push(...pre)}
   else if(typeof AVVIO!=="undefined"&&!(await AVVIO.pronto()))return;
-  const box=$("#up");fail();
-  if(demo){demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return;files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files);if(!files.length)return;files.forEach(f=>INFLIGHT.add(fkey(f)))}
+  // a row of the wait whose file entered under another name (converted) or not at all goes with the batch, also when the saved session brought every file back meanwhile
+  const rowsOut=()=>pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});
+  const box=$("#up");fail();await filesFreed();
+  if(demo){demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files);if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
   if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
   try{if(demo){files=await fetchDemo(demo,ctl.signal);files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
-    // a row of the wait whose file entered under another name (converted) or not at all goes with the batch
-    pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.skip.clear();CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note();window.ZIPOPEN&&window.ZIPOPEN.sweep()}}}
+    rowsOut();FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.skip.clear();CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note();window.ZIPOPEN&&window.ZIPOPEN.sweep()}}}
 // a file the user gives with "#" in its name enters with "_" (hashFree, conversione.js) and the notice says so, once per .wiff pair
 function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
   return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
@@ -391,7 +392,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   files=await zipToFiles(files,rep);
   files=hashRename(clashRename(files,rep),rep);
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
-  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
+  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam|exp)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     if(signal.aborted||CONVROWS.skip.delete(f.name)){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // also the × of its queued row (upload-rows.js)
     if(into&&isDam!==(into==="dam"))rep.moved[isDam?"dam":"data"].push(f.name);
@@ -429,13 +430,13 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const dedupeNotice=()=>{if(rep.unopen.length){const h=groupHash(/** @type {FileCarica[]} */ (rep.unopen.map(x=>rejected.find(f=>f.name===x.name))));if(groupSeen(h)){rep.unopen=[];rep.other=[]}else groupMark(h)}};
   // a batch of up to 50 files is pipelined: each file is read as soon as it is ready (the first sample opens while the next ones convert); a bigger batch asks first (below) and goes as a whole
   const piped=files.filter(f=>!isMethodFile(f.name)).length<=50,runs=/** @type {Promise<void>[]} */ ([]);let chain=/** @type {Promise<void>} */ (Promise.resolve());
-  if(piped&&files.some(f=>!/\.(mzml|dam)$/i.test(f.name)))await loadScript("m:formati-noti.js");
+  if(piped&&files.some(f=>!/\.(mzml|dam|exp)$/i.test(f.name)))await loadScript("m:formati-noti.js");
   const early=piped?(/** @type {FileCarica} */ f,/** @type {any} */ g)=>{if(g)panel=g;if(!keep(f))return;PROGRESSO.begin(f.name,NATIVO.size(f));CONVROWS.add(f.name,"wait",f.mzlabNat?memDesc(f.mzlabNat.members.map(m=>({name:m.name,size:m.blob.size}))):"");CONVROWS.base(f.name,0);
     // browser: the engine's pool of workers queues the reads; desktop: one at a time
     if(window.MZLAB_BROWSER)runs.push(one(f));else chain=chain.then(()=>one(f))}:undefined;
   files=await moduloToMzml(files,box,rep,early);panel=/** @type {FileCarica[] & { panel?: typeof panel }} */ (files).panel||panel;
   if(piped){dedupeNotice();await Promise.all(runs);await chain;FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep);return}
-  if(files.some(f=>!/\.(mzml|dam)$/i.test(f.name)))await loadScript("m:formati-noti.js");
+  if(files.some(f=>!/\.(mzml|dam|exp)$/i.test(f.name)))await loadScript("m:formati-noti.js");
   files=files.filter(keep);
   dedupeNotice();
   // a folder of more than 50 data files asks once: «Choose» brings them in unticked
@@ -456,7 +457,7 @@ function showStart(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d)
 $("#cartpick").onclick=()=>{if(typeof CartPunt!=="undefined"&&(CartPP.supported()||CartPP.S.native))CartPunt.choose();else $("#pickdir").click()};$("#pickdir").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{CartCarica.fromInput(e.target.files);e.target.value=""};
 // Chromium: the picker that gives file handles, so a .wiff / .wiff.scan alone can open the folder dialog in its own folder (wiff-pair.js); automated browsers and the others use the input
 async function pickFiles(){const g=/** @type {any} */ (window);if(!g.showOpenFilePicker||!(g.MZLAB_FS_PICKER??!navigator.webdriver)){$("#pick").click();return}
-  try{const hs=await g.showOpenFilePicker({multiple:true,id:"mzlab-data",types:[{description:I18N.t("load.pick.types"),accept:{"application/octet-stream":[".mzml",".mzxml",".raw",".wiff",".scan",".gz",".json"]}}]});
+  try{const hs=await g.showOpenFilePicker({multiple:true,id:"mzlab-data",types:[{description:I18N.t("load.pick.types"),accept:{"application/octet-stream":[".mzml",".mzxml",".raw",".wiff",".scan",".gz",".json",".zip"]}}]});
     const files=await Promise.all(hs.map((/** @type {any} */ h)=>h.getFile()));hs.forEach((/** @type {any} */ h)=>DROP.handles.set(h.name.toLowerCase(),h));upload(files,"data")}catch(x){if(!x||/** @type {{ name?: string }} */ (x).name!=="AbortError")$("#pick").click()}}
 $("#drop").onclick=()=>pickFiles();$("#drop").onkeydown=(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#drop").click()}};$("#pick").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{upload(withoutSequences([...e.target.files]),"data");e.target.value=""};
 DROP.target($("#drop"),{over:()=>{}});

@@ -21,9 +21,9 @@ impl State {
         eng.labs.iter().map(|(l, _)| l.clone()).collect()
     }
 
-    /// The methods (`.dam`) of the store, oldest first, loaded again whenever the set changes.
+    /// The methods (`.dam`, `.EXP`) of the store, oldest first, loaded again whenever the set changes.
     pub(crate) fn lab_sync(&self, eng: &mut Eng) -> Result<()> {
-        let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().filter(|(n, _, _)| n.to_ascii_lowercase().ends_with(".dam")).collect();
+        let mut dams: Vec<_> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().filter(|(n, _, _)| labmethods::is_kept(n)).collect();
         dams.sort_by(|a, b| (a.1.mtime, a.1.seq, &a.0).cmp(&(b.1.mtime, b.1.seq, &b.0)));
         let sig = dams.iter().map(|(n, e, _)| format!("{n}:{}:{}", e.size, e.mtime)).collect::<Vec<_>>().join("|");
         if eng.labs_sig.as_deref() == Some(sig.as_str()) {
@@ -238,21 +238,27 @@ impl State {
                 self.store.lock().unwrap_or_else(|e| e.into_inner()).kv_set(s("key"), s("value"))?;
                 text("{}")
             }
-            "lr_clear" => {
-                eng.idx.retain(|k, _| *k < LR_BASE);
-                eng.nat.clear();
-                eng.lr_slot.clear();
-                eng.labs.clear();
-                eng.labs_sig = None;
-                eng.wiff_docs.clear();
-                self.clear_store(p)?;                                                       // a cold start first keeps the files of the run that ends as the last session
-                text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
-            }
+            "lr_clear" => self.clear_lr(eng, p),
             "lr_session_back" => text(self.session_back(s("pending"))?),                                 // «Reopen last session»: files and notebook of the last run (`session_work.rs`)
+            "lr_drawing_back" => text(self.drawing_back()?),                                              // «Reopen last drawing»: the drawing of a run that held no file
 
             // ---- the methods (.dam) and how an item was acquired
             _ => Err(Error::new("rpc.unknown")),
         }
+    }
+
+    /// Empties the store. A cold start first keeps the files of the run that ends as the last session; `stay`: they could not be kept, nothing is cleared.
+    fn clear_lr(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
+        eng.idx.retain(|k, _| *k < LR_BASE);
+        eng.nat.clear();
+        eng.lr_slot.clear();
+        eng.labs.clear();
+        eng.labs_sig = None;
+        eng.wiff_docs.clear();
+        if !self.clear_store(p)? {
+            return text(json!({ "stay": true }).to_string());
+        }
+        text(self.clear_indexes(p)?) // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
     }
 
     /// «Validate mzML»: the report of `mzlab-cli file validate --json` for a registered mzML (the page's `valida` module gives the same bytes).
@@ -387,6 +393,7 @@ impl State {
             "lr_estimate_opt" => Some(self.estimate_opt(p)),                           // «Variants» of the map feature table: minutes of detection (`feat_estimate.rs`)
             "peaks" => Some(crate::rpc_peaks::run(p)),                                 // the peak measures of qualita.js, no engine .wasm in the app (`rpc_peaks.rs`)
             "msncomplete" => Some(crate::rpc_peaks::msn_complete(p)),                  // a saved graph without its view (open graph window), no wasm-feat in the app
+            "fragatoms" => Some(crate::rpc_peaks::frag_atoms(p)),                      // the atoms behind the matched peaks of a library candidate (ident-atoms.js)
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
             "msngrafo" if self.msn_native(p) => Some(self.msn_native_run(p)),
             _ => None,

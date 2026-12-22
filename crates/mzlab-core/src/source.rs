@@ -208,7 +208,7 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
             .iter()
             .find(|c| c.id == id)
             .cloned()
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))?;
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         let (time, intensity) = self.m.chromatogram(&c)?;
         Ok(Chromatogram {
             index: c.index,
@@ -298,7 +298,7 @@ impl Traces for ReaderSource<'_> {
 
     /// The header `readers_mzml::write` writes for the sample.
     fn file_header(&mut self) -> Result<String> {
-        let h = crate::readers_mzml::file_header(&mut *self.l, self.c)?;
+        let h = crate::readers_mzml::shown_header(&mut *self.l, self.c)?;
         let mut doc = MzmlWriter::new(Vec::new(), &h)?.finish()?;
         let tail = b"</run>\n</mzML>\n".len();
         doc.truncate(doc.len().saturating_sub(tail));

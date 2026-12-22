@@ -56,3 +56,15 @@ pub(super) fn with_texts(block: &str, names: &mut [String]) {
         }
     }
 }
+
+/// The name of a program of the original file that has no term of its own (`mzmlwrite::header_term`): the value of its `custom unreleased software tool`. `software` is the
+/// text from the id of the element, `term` its first cvParam. Our own programs keep the name of the term.
+pub(super) fn unregistered(software: &str, term: &str) -> Option<String> {
+    if !software.starts_with("acq") || !term.contains("accession=\"MS:1000799\"") {
+        return None;
+    }
+    let v = &term[term.find("value=\"")? + 7..];
+    let v = &v[..v.find('"')?];
+    let v = quick_xml::escape::unescape(v).map_or_else(|_| v.to_string(), |c| c.into_owned());
+    Some(v).filter(|v| !v.is_empty())
+}

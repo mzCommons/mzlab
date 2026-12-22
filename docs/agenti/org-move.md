@@ -11,7 +11,7 @@ The repository moved from `Freeesta/mzlab` to `mzCommons/mzlab` on 14 December 2
 
 ## Known losses (cannot be fixed from this repo)
 - **Apps built before the move was prepared** ask `api.github.com/repos/Freeesta/mzlab`. GitHub answers with a redirect they do not follow, so they never see a new release. They keep working with their embedded web part. Users must install the new app by hand.
-- **Site data.** OPFS and localStorage belong to the origin. `mzcommons.github.io` cannot read what `freeesta.github.io` saved. Way to migrate: Settings, Data and privacy, "Export all my data" at the old address, then "Import my data" at the new one (`esporta-dati.js`, `importa-dati.js`). The notice page tells users this.
+- **Site data.** OPFS, IndexedDB and localStorage belong to the origin. `mzcommons.github.io` cannot read what `freeesta.github.io` saved. The notice page does not offer a copy of it: nobody used the old links yet (owner, 22 December 2026).
 - **Pages is not redirected** by the transfer: the notice page serves the old path `freeesta.github.io/mzlab/`.
 
 ## Notice page at the old address

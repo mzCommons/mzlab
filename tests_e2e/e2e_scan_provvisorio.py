@@ -70,13 +70,14 @@ def apex_then_cursor():
             pg.mouse.down()
             pg.mouse.move(rect["x"] + rect["width"] * 0.7, y, steps=4)
             pg.mouse.up()
-            pg.evaluate("window.__survey = document.querySelector('#scanprov canvas'); window.__go()")
+            pg.evaluate("window.__tic = TICPROV.panel().cv; window.__survey = document.querySelector('#scanprov canvas'); window.__go()")
             open_first(pg); ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
             assert pg.evaluate("E.panels.some(p => p.type === 'spec' && p.cv === window.__survey)"), "the indexed survey must reuse the preview canvas"
             wait_for_js(pg, "E.panels.some(p => p.cv === window.__survey && p.si != null && p._a?.data?.[0]?.d?.sid != null)", 30000)
             result = pg.evaluate("""async h => {
               const sp = E.panels.find(p => p.cv === window.__survey), c = E.panels.find(p => p.id === sp.link);
+              if (!window.__tic || c.cv !== window.__tic) throw Error('The linked TIC canvas changed during indexing');
               const exact = await J('api/nearest_scan?k='+sp.k+'&level=1&exact=1&rt='+h.rt+'&scank='+h.k+'&polarity='+h.polarity);
               const data = sp._a.data[0].d;
               return {sid:data.sid, si:sp.si, scans:data.scans, rt:c.cur, exact};
