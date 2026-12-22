@@ -328,6 +328,17 @@
     ],
     "seen": 1797910270
   },
+  "SAMPLES-SAVE-FLAKE": {
+    "branch": "claude/samples-save-flake",
+    "created": 1797912463,
+    "expires": 1797919663,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_samples_save.py"
+    ],
+    "seen": 1797912463
+  },
   "SPECTRUM-TYPE-SPARSE-PROFILE": {
     "branch": "claude/spectrum-type-sparse-1797909249",
     "checkout": "08576fa5de2b4154a492b862d9552518",
