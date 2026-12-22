@@ -202,6 +202,7 @@
   },
   "MAILBOX-WAKE": {
     "branch": "claude/project-thread-ryvsq0",
+    "checkout": "a26a1b06d2244d0fb9ce2b6c25a3854a",
     "created": 1797908378,
     "expires": 1797922778,
     "lease": 14400,
