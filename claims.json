@@ -285,6 +285,7 @@
   },
   "PBAR-TABLET-HIDDEN": {
     "branch": "claude/pbar-end-beside",
+    "checkout": "ebca545211f4435c9dae0f473e574c58",
     "created": 1797909506,
     "expires": 1797938306,
     "lease": 28800,
