@@ -85,30 +85,65 @@ fn shown(all: &[String], path: &str) -> String {
     }
 }
 
-/// A `--standards` name that is the file name of several inputs cannot say which one is the standard: the error asks for the path.
-fn same_name(all: &[String], std_names: &[&str]) -> Option<String> {
-    let n = std_names
-        .iter()
-        .find(|n| all.iter().filter(|x| base(x) == **n).count() > 1)?;
-    Some(format!(
-        "--standards {n} matches more than one file: give the path of the standard (the files have the same name in different folders)"
-    ))
+/// Which files (by position) a `--standards` name says: its path, else its file name or the end of its path (`day2/run.mzML`). Through MCP the files arrive
+/// with the root in front and the names as written, so the end of the path has to be enough.
+fn named(all: &[String], name: &str) -> Vec<usize> {
+    let of = |hit: &dyn Fn(&str) -> bool| -> Vec<usize> {
+        (0..all.len()).filter(|&i| hit(&all[i])).collect()
+    };
+    let same = of(&|p| p == name);
+    if !same.is_empty() {
+        return same;
+    }
+    let end = Path::new(name.strip_prefix("./").unwrap_or(name));
+    of(&|p| Path::new(p).ends_with(end))
 }
 
-/// A `--standards` name that is no input file: without this the file would pass for a sample and the check would have no reference.
-fn no_such_standard(all: &[String], std_names: &[&str]) -> Option<Outcome> {
-    let names: Vec<String> = all.iter().map(|p| shown(all, p)).collect();
-    let n = std_names.iter().find(|n| !names.iter().any(|x| x == **n))?;
-    let message = format!("--standards {n} is none of the files: {}", names.join(", "));
-    let mut o = Outcome::fail_error(&Error::new("err.cli.usage").with("message", message));
-    o.code = crate::exit::SELECTOR;
-    Some(o)
+/// Whether each file is a standard. A name that no file has would leave the check without its reference, and one that several files have cannot say which:
+/// both are refused. A file name may hold commas: the pieces of the list are joined until they name a file.
+fn standards(all: &[String], list: &str) -> Result<Vec<bool>, Outcome> {
+    let pieces: Vec<&str> = list.split(',').collect();
+    let mut is_std = vec![false; all.len()];
+    let mut i = 0;
+    while i < pieces.len() {
+        if pieces[i].trim().is_empty() {
+            i += 1;
+            continue;
+        }
+        let found = (i + 1..=pieces.len()).find_map(|j| {
+            let name = pieces[i..j].join(",").trim().to_string();
+            let hits = named(all, &name);
+            (!hits.is_empty()).then_some((j, name, hits))
+        });
+        let Some((next, name, hits)) = found else {
+            let names: Vec<String> = all.iter().map(|p| shown(all, p)).collect();
+            let mut o = usage(&format!(
+                "--standards {} is none of the files: {}",
+                pieces[i].trim(),
+                names.join(", ")
+            ));
+            o.code = crate::exit::SELECTOR;
+            return Err(o);
+        };
+        if hits.iter().any(|&h| all[h] != all[hits[0]]) {
+            return Err(usage(&format!(
+                "--standards {name} matches more than one file: give the path of the standard (the files have the same name in different folders)"
+            )));
+        }
+        hits.iter().for_each(|&h| is_std[h] = true);
+        i = next;
+    }
+    if is_std.contains(&true) {
+        Ok(is_std)
+    } else {
+        Err(usage("--standards is empty: name one or more of the files"))
+    }
 }
 
 /// Every file read as a standard or a sample, or the answer to give when one cannot be read.
-fn read_files(paths: &[String], std_names: &[&str]) -> Result<Vec<mrm::MrmFile>, Outcome> {
+fn read_files(paths: &[String], is_std: &[bool]) -> Result<Vec<mrm::MrmFile>, Outcome> {
     let mut files = Vec::new();
-    for path in paths {
+    for (path, &standard) in paths.iter().zip(is_std) {
         let Ok(f) = File::open(path) else {
             return Err(Outcome::fail_error(
                 &Error::new("err.session.fileNotFound").with("name", path),
@@ -119,12 +154,7 @@ fn read_files(paths: &[String], std_names: &[&str]) -> Result<Vec<mrm::MrmFile>,
         let meta = FileLr {
             name: name.clone(),
             label: name.clone(),
-            kind_type: if std_names.contains(&name.as_str()) {
-                "standard"
-            } else {
-                "sample"
-            }
-            .into(),
+            kind_type: if standard { "standard" } else { "sample" }.into(),
             kind: "mrm".into(),
             ..FileLr::default()
         };
@@ -156,22 +186,15 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let tol = match p.get("--rt-tol") {
         None => 0.25,
         Some(t) => match t.parse::<f64>() {
-            Ok(v) if v > 0.0 => v,
+            Ok(v) if v > 0.0 && v.is_finite() => v,
             _ => return usage("--rt-tol must be a number of minutes above 0"),
         },
     };
-    let std_names: Vec<&str> = stds
-        .split(',')
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .collect();
-    if let Some(e) = same_name(&p.pos, &std_names) {
-        return usage(&e);
-    }
-    if let Some(o) = no_such_standard(&p.pos, &std_names) {
-        return o;
-    }
-    let files = match read_files(&p.pos, &std_names) {
+    let is_std = match standards(&p.pos, stds) {
+        Ok(v) => v,
+        Err(o) => return o,
+    };
+    let files = match read_files(&p.pos, &is_std) {
         Ok(v) => v,
         Err(o) => return o,
     };
