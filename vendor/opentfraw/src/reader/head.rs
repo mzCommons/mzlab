@@ -323,7 +323,9 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
 
     // Flat-peak (TSQ/SRM) layout: a run without scan events, or a first record too small to be a packet.
     let lcq = header.found_version == crate::scan_legacy::VERSION;
-    let flat_peaks = !lcq
+    // the first LCQ files (50) and the later ones of the same trap share the records; only the first also have scan events of their own
+    let peak_list = lcq || crate::scan_legacy::is_peak_list(&scan_index);
+    let flat_peaks = !peak_list
         && (run_header.ntrailer == 0
             || scan_index
                 .first()
@@ -332,7 +334,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
                         && !super::guess::packet_header_fits(r, run_header.data_addr, e)
                 })
                 .unwrap_or(false));
-    let scan_format = if lcq {
+    let scan_format = if peak_list {
         crate::scan_format::ScanDataFormat::FixedPointV50
     } else {
         crate::scan_format::ScanDataFormat::detect(version, flat_peaks)
