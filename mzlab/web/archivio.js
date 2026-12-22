@@ -77,7 +77,13 @@ export const available = () => {
 };
 
 const root = () => rootP || (rootP = navigator.storage.getDirectory().then(d => d.getDirectoryHandle(ROOT, { create: true })).catch(e => { rootP = null; throw e; }));
-const dir = async (/** @type {string} */ kind) => (await root()).getDirectoryHandle(kind, { create: true });
+// the handle of a folder is asked for once (every lookup is a trip through the browser process, and a file of a big load takes about twenty); one that fails is asked for again
+/** @type {Map<string, Promise<FileSystemDirectoryHandle>>} */ const dirs = new Map();
+const dir = (/** @type {string} */ kind) => {
+  let p = dirs.get(kind);
+  if (!p) { p = root().then(r => r.getDirectoryHandle(kind, { create: true })).catch(e => { dirs.delete(kind); throw e; }); dirs.set(kind, p); }
+  return p;
+};
 
 // Writes all of `data` at `at` into a sync handle. A full disk (or the quota of the origin) does not always throw: write() can return fewer bytes than asked, and a file silently
 // cut short is unreadable later ("this file cannot be read"). A short write or a QuotaExceededError is the error.quota of the page, with the room needed and left.
@@ -290,10 +296,11 @@ export async function get(/** @type {string} */ kind, /** @type {string} */ name
 
 // the file of files/ an entry of idx/ belongs to: its index, centroid index and key (rust-flow-centroid.js), and the parts of an index still being written
 export const idxOwner = (/** @type {string} */ name) => name.replace(/((\.cen)?\.(mzidx(\.sp)?(\.part)?|key)|\.sul)$/, "");
-export async function list(/** @type {string} */ kind) {
+/** the files of a folder; `want(name)` chooses them before their size and date are asked (one trip per file: with 200 files open, the whole folder costs hundreds) */
+export async function list(/** @type {string} */ kind, /** @type {((name: string) => boolean) | undefined} */ want = undefined) {
   const out = [], d = await dir(kind);
   for await (const [name, h] of d.entries()) {
-    if (h.kind !== "file") continue;
+    if (h.kind !== "file" || (want && !want(name))) continue;
     try { const f = await /** @type {FileSystemFileHandle} */ (h).getFile(); out.push({ name, size: f.size, lastModified: f.lastModified }); } catch (_) { /* vanished meanwhile */ }
   }
   return out;

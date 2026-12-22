@@ -105,7 +105,7 @@ const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 // the loading table follows the Files panel (rename, delete, group, role, experiment), repainted unless the student is typing in it; roles, times and concentrations of the open files go into the rows first: one source of truth
 function pullOpen(){const open=new Map(SAMPLES.files().map((/** @type {any} */ g)=>[g.file,g]));for(const f of ST.files){const g=open.get(f.name);if(!g)continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
     if(isCal(f)&&g.conc!=null){const a=Object.keys(CU).find(k=>CU[k][0]===g.cunit);f.conc=a?roundc(g.conc*CU[a][1]/CU[ST.unit][1]):g.conc}}}
-document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();renderFiles()});
+document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();if(UPBUSY>0||OPENNOW.busy()>0)FILETAB.soon();else renderFiles()});      // while files arrive the table keeps the pace of FILETAB
 function expSet(/** @type {string[]} */ names,/** @type {string | null | undefined} */ kind){names.forEach(n=>TIPOF.set(n,kind||null));ST.files.forEach((/** @type {FileRiga} */ f)=>{if(names.includes(f.name))Object.assign(f,TIPOF.apply(f,f.name))});TIPOF.viewer(names);CONVROWS.thaw();sortFiles();renderFiles()}
 function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.files,el=$("#flist");
   const xh=(/** @type {string} */ h)=>window.COLS?COLS.head(h):h,xr=(/** @type {FileRiga} */ f,/** @type {string} */ h)=>window.COLS?COLS.row(f,h):h,hasCal=F.some((/** @type {FileRiga} */ f)=>f.use&&(isCal(f)||(f.conc!=null&&f.conc!==""))),tu=tunitGet(),tuSel=`<select id="tunit" title="${I18N.t("load.table.tunit.title")}" aria-label="${I18N.t("load.table.tunit.title")}">${Object.keys(TIME_UNITS).map(k=>`<option value="${k}" ${k===tu?"selected":""}>${tunitLabel(k)}</option>`).join("")}</select>`,unitSel=`<select id="cunit" title="${I18N.t("load.table.unit.title")}">${Object.entries(CU).map(([k,v])=>`<option value="${k}" ${k===ST.unit?"selected":""}>${v[0]}</option>`).join("")}</select>`;
@@ -162,6 +162,8 @@ function modeNote(){hrMixNote();const h=$("#hrnote");if(h){h.hidden=!ST.files.so
 // a file of the table that can be opened (an mzML with no data cannot)
 const usable=(/** @type {FileRiga} */ f)=>f.use&&["full","ms2","mrm","infusion"].includes(f.kind);
 // names of the files that could not be read: mzFinder warns that they are missing from its series
+// the progress of each file being loaded: one listener for all of them (one each cost 100 calls per message with 100 files)
+const IDXTELL=/** @type {Map<string, (e: Event) => void>} */(new Map());addEventListener("mzlab-index",e=>IDXTELL.get(/** @type {CustomEvent} */(e).detail.name)?.(e));
 let UPBUSY=0;const LOADFAIL=window.MZLAB_LOADFAIL=new Set();
 // hook for a progress bar on the loading screen: loadingStato("phase", 40) shows the phase and 40 % in place of the phrase, loadingStato(null) gives the phrases back
 /** @param {number | null} [pct] */ function loadingStato(/** @type {string | null} */ text,pct){ldMsg=text?{text,pct:pct==null?null:pct}:null;ldRefresh()}
@@ -407,7 +409,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
       if(d.wait){CONVROWS.set(f.name,"wait",null);return}      // queued for a free builder: no percent, the bar keeps what is done
       if(d.phase==="load"){put(d.frac,"load",null,{done:d.done,total:d.total});return}
       put(d.frac,d.phase,d.total?{done:d.done,total:d.total}:null)};
-    addEventListener("mzlab-index",onIdx);
+    IDXTELL.set(f.name,onIdx);
     try{const j=await sendFile("api/upload?name="+encodeURIComponent(f.name),f,(/** @type {number} */ a,/** @type {number} */ b)=>{const pc=Math.min(99,mono());CONVROWS.set(f.name,"index",pc);if(pn)pn.index(f.name,pc)});
       if(j.error)throw I18N.err(j);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(j.files,true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam&&typeof methodWarn==="function")methodWarn();if(!isDam)OPENNOW.add(f.name);
       LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
@@ -417,7 +419,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
       const d=DIAG.da(e,{name:f.name,size:NATIVO.size(f)},await DIAG.leggiTesta(f.mzlabNat||f.mzlabModulo?new Blob([]):f));
       // a sample of a maker's file: the error stays on its row, with «Details» and the trace of the loading
       if(CONVROWS.find(f.name)&&f.mzlabNat){CONVROWS.finish(f.name,"fail",{msg:e.message,diag:d});return}
-      CONVROWS.drop(f.name);(rep.errs[e.message]=rep.errs[e.message]||[]).push(f.name);if(!(rep.diag||(rep.diag={}))[e.message])rep.diag[e.message]=d}finally{removeEventListener("mzlab-index",onIdx);PROGRESSO.end(f.name)}};
+      CONVROWS.drop(f.name);(rep.errs[e.message]=rep.errs[e.message]||[]).push(f.name);if(!(rep.diag||(rep.diag={}))[e.message])rep.diag[e.message]=d}finally{if(IDXTELL.get(f.name)===onIdx)IDXTELL.delete(f.name);PROGRESSO.end(f.name)}};
   // a saved fragmentation graph (g.json) opens by itself, without raw data: infusione-grafo-apri.js
   if(files.some(f=>/\.json$/i.test(f.name))){await loadScript("m:infusione-grafo-apri.js");files=await INFGAPRI.take(files,rep)}
   let panel=/** @type {{ index(name: string, pc: number): void, end(): void } | null} */ (null);

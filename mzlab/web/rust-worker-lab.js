@@ -14,7 +14,7 @@ export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, 
   // Thermo `.meth` methods of this session: name -> { doc: the method/1 document the thermo module read from the file, size }; not kept in OPFS (the file is read once, at the load)
   const meths = new Map(), enc = new TextEncoder();
   async function sync() {
-    const list = (await ARCH.list("files")).filter(e => /\.dam$/i.test(e.name) && !/\.part$/.test(e.name)).sort((a, b) => a.lastModified - b.lastModified || (seq.get(a.name) || 0) - (seq.get(b.name) || 0) || (a.name < b.name ? -1 : 1));
+    const list = (await ARCH.list("files", (/** @type {string} */ n) => /\.dam$/i.test(n))).sort((a, b) => a.lastModified - b.lastModified || (seq.get(a.name) || 0) - (seq.get(b.name) || 0) || (a.name < b.name ? -1 : 1));
     const now = list.map(e => `${e.name}:${e.size}:${e.lastModified}`).join("|") + "#" + [...meths.keys()].join("|");
     if (now === sig) return;
     const e = engine();

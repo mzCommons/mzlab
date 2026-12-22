@@ -350,6 +350,8 @@ function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} *
   return `<div class="fgh" data-gt="${EH(G.g)}" data-ug="${EH(n)}" style="cursor:pointer"><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every(f => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${EH(I18N.t("files.ugrp.toggle", { g: n }))}"></span><span>${EH(n)}</span><em>${G.fs.length}</em></div>`;
 }
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
+const _nameW = { font: "", w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
+document.fonts?.addEventListener?.("loadingdone", () => _nameW.w.clear());
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
 function namesWidth(/** @type {number} */ dflt) {
   let names = E.files.filter((/** @type {any} */ f) => !f.gone).map((/** @type {any} */ f) => String(f.label || ""));
@@ -358,7 +360,8 @@ function namesWidth(/** @type {number} */ dflt) {
   if (!names.length) return dflt;
   const g = (_nameCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"))), nm = document.querySelector("#flst .nm");
   g.font = nm ? getComputedStyle(nm).font : "600 13px system-ui, sans-serif";
-  return Math.ceil(maxOf(names.map(n => g.measureText(n).width)) + 110);
+  if (_nameW.font !== g.font) { _nameW.font = g.font; _nameW.w.clear(); }
+  return Math.ceil(maxOf(names.map(n => { let w = _nameW.w.get(n); if (w === undefined) _nameW.w.set(n, w = g.measureText(n).width); return w; })) + 110);
 }
 
 // index of the file opened first: the first one that is not a blank (the list order stays), the first of all when every file is a blank
