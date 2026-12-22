@@ -87,12 +87,10 @@
   }
   /** TSV + html on the clipboard; plain text alone when the browser has no ClipboardItem @param {any} p */
   async function copy(p) {
-    const r = rows(p), t = tsv(r), s = st(p);
-    try {
-      await clipboardCopy({ "text/plain": t, "text/html": html(r) });
-    } catch (_) { return; }
+    const r = rows(p), t = tsv(r), s = st(p); let ok = true;
+    try { await clipboardCopy({ "text/plain": t, "text/html": html(r) }); } catch (_) { ok = false; }
     const m = s.pop && s.pop.querySelector(".tp-ok"); if (!m) return;
-    m.textContent = T("tabp.copied"); clearTimeout(s.tm); s.tm = setTimeout(() => { m.textContent = ""; }, 2000);
+    m.textContent = T(ok ? "tabp.copied" : "pal.copyfail"); clearTimeout(s.tm); s.tm = setTimeout(() => { m.textContent = ""; }, ok ? 2000 : 6000);
   }
   /** @param {any} p */
   function open(p) {

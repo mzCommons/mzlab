@@ -358,7 +358,7 @@ function ms2Subcommand(item, lab) {
       rows: (/** @type {CtxSpec} */ c) => ms2Annotations?.commands(c, id) || [] });
   }
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has, tip: /** @param {any} c */ c => c.has ? "" : T("ctx.spec.nopeak"),
-    name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).catch(() => { /* clipboard unavailable */ }); } });
+    name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).then(() => nearMsg(T("int.copy.done")), () => nearMsg(T("mapnav.copyFail"))); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan
   reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp, needs: "ms2lr", available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
     run: /** @param {any} c */ c => { const e2 = ms2OfPeak(c.p, c.m); if (e2) extractMs2(c.p, e2); } });

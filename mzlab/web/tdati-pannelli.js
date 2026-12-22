@@ -4,6 +4,7 @@
 const T = (k, p) => I18N.t(k, p);
 const MAXROWS = 300;
 const nm = (v, n = 3) => TDATI.num(v, n);
+const val = v => nm(v, Math.abs(v) < 100 ? 4 : 1);      // a small signal is not rounded to 0
 const ptitle = p => String(p.title || "").replace(/<[^>]*>/g, "");
 
 // at most MAXROWS indices of x inside [lo, hi], evenly spread; a sorted x (decima.js, loaded by the first drawing) gives the window by binary search, not a pass over 10^6 points
@@ -23,13 +24,13 @@ function lineData(p) {
   const a = p._a; if (!a || !a.sr) return null;
   const rows = [], dec = p.kind === "press" ? 1 : 0, reg = p.kind === "reg";
   a.sr.forEach(s => {
-    pick(s.x, a.x0, a.x1).forEach(i => rows.push([s.name, nm(s.x[i], 4), reg ? nm(s.y[i], 6) : nm(s.y[i], dec || 1)]));
-    if (window.ETPK) ETPK.rows(p, s).forEach(r => rows.push([`${s.name} · ${T("tdati.etpk", { v: r.text })}`, nm(r.rt, 4), nm(s.y[r.apex], 1)]));
+    pick(s.x, a.x0, a.x1).forEach(i => rows.push([s.name, nm(s.x[i], 4), reg ? nm(s.y[i], 6) : dec ? nm(s.y[i], dec) : val(s.y[i])]));
+    if (window.ETPK) ETPK.rows(p, s).forEach(r => rows.push([`${s.name} · ${T("tdati.etpk", { v: r.text })}`, nm(r.rt, 4), val(s.y[r.apex])]));
     (p.ints || []).filter(it => it.key === s.key).forEach(it => {
       let b = -1; for (let i = 0; i < s.x.length; i++) if (s.x[i] >= it.a && s.x[i] <= it.b && (b < 0 || s.y[i] > s.y[b])) b = i;
-      if (b >= 0) rows.push([`${s.name} · ${T("tdati.apex", { a: nm(it.a, 2), b: nm(it.b, 2) })}`, nm(s.x[b], 4), nm(s.y[b], 1)]);
+      if (b >= 0) rows.push([`${s.name} · ${T("tdati.apex", { a: nm(it.a, 2), b: nm(it.b, 2) })}`, nm(s.x[b], 4), val(s.y[b])]);
       const W = /** @type {any} */ (window).INTEND, w = { ...it, a: iLo(it), b: iHi(it) };        // the two ends where the area meets its baseline (integra-estremi.js), as dragged
-      if (W) [["a", "tdati.int.a"], ["b", "tdati.int.b"]].forEach(([e, k]) => { const t = W.shown(s, w, e); rows.push([`${s.name} · ${T(k, { a: nm(w.a, 2), b: nm(w.b, 2) })}`, nm(t, 4), nm(W.baseY(s, w, t), 1)]); });
+      if (W) [["a", "tdati.int.a"], ["b", "tdati.int.b"]].forEach(([e, k]) => { const t = W.shown(s, w, e); rows.push([`${s.name} · ${T(k, { a: nm(w.a, 2), b: nm(w.b, 2) })}`, nm(t, 4), val(W.baseY(s, w, t))]); });
     });
   });
   const unit = p.kind === "press" ? `${T("axis.pressure")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : reg ? `${T("tdati.col.value")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : T("tdati.col.int");
@@ -42,19 +43,21 @@ function specData(p) {
     const d = x.d, top = Math.max(topOf(d.y), 1e-9), thr = (p.thr ?? 5) / 100 * top, sel = [], [i0, i1] = spanOf(d.mz, a.x0, a.x1);      // the top kept per spectrum, the window by binary search
     for (let i = i0; i < i1; i++) if (d.mz[i] >= a.x0 && d.mz[i] <= a.x1 && d.y[i] >= thr) sel.push(i);
     sel.sort((u, v) => d.y[v] - d.y[u]).splice(MAXROWS);
-    sel.sort((u, v) => d.mz[u] - d.mz[v]).forEach(i => rows.push([x.f ? x.f.label : "", nm(d.mz[i], a.dec || 4), nm((d.y0 || d.y)[i], 1), nm(100 * d.y[i] / top, 1)]));
+    sel.sort((u, v) => d.mz[u] - d.mz[v]).forEach(i => rows.push([x.f ? x.f.label : "", nm(d.mz[i], a.dec || 4), val((d.y0 || d.y)[i]), nm(100 * d.y[i] / top, 1)]));
   });
   return { title: ptitle(p), head: [T("tdati.col.file"), "m/z", T("tdati.col.int"), T("tdati.col.rel")], rows, rowHeader: true, note: T("tdati.note.spec", { thr: p.thr ?? 5, a: nm(a.x0, 2), b: nm(a.x1, 2) }) };
 }
+// the cells that are drawn: the finer region of a zoomed map when it is ready, else the whole grid; a difference map is ranked by size, both signs
 function mapData(p) {
   const a = p._a; if (!a || !a.mapv) return null;
-  const N = 60, cells = [];
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-    const rt = a.x0 + (i + 0.5) / N * (a.x1 - a.x0), mz = a.y0 + (j + 0.5) / N * (a.y1 - a.y0), v = a.mapv(rt, mz);
-    if (v != null && v > 0) cells.push([rt, mz, v]);
+  const R = ((p.zoom || p.zoomY) && window.MAPPA && MAPPA.st(p).reg) || a.grid, ds = (R.rt1 - R.rt0) / R.nrt, w = new Float32Array(R.nrt * R.nmz);
+  const at = c => [R.rt0 + (c[0] + 0.5) * ds, R.mz0 + (c[1] + (a.pda ? 0 : 0.5)) * R.dmz];      // PDA: a column is one wavelength, not an interval
+  for (let i = 0; i < R.nrt; i++) for (let j = 0; j < R.nmz; j++) {
+    const [rt, mz] = at([i, j]);
+    if (rt >= a.x0 && rt <= a.x1 && mz >= a.y0 && mz <= a.y1) w[i * R.nmz + j] = Math.abs(R.v[i * R.nmz + j]);
   }
-  cells.sort((u, v) => v[2] - u[2]).splice(100);
-  return { title: ptitle(p), head: [T("tdati.col.rt"), a.pda ? "nm" : "m/z", a.pda ? T("tdati.col.mau") : T("tdati.col.int")], rows: cells.map(c => [nm(c[0], 3), nm(c[1], a.pda ? 0 : 2), nm(c[2], 1)]), note: T("tdati.note.map", { n: cells.length }) };
+  const cells = TDATI.topCells(w, R.nrt, R.nmz, 100), dec = R.dmz >= 0.9 ? 1 : Math.min(5, Math.ceil(-Math.log10(R.dmz)) + 1);
+  return { title: ptitle(p), head: [T("tdati.col.rt"), a.pda ? "nm" : "m/z", a.pda ? T("tdati.col.mau") : T("tdati.col.int")], rows: cells.map(c => { const [rt, mz] = at(c); return [nm(rt, 3), nm(mz, dec), val(R.v[c[0] * R.nmz + c[1]])]; }), note: T("tdati.note.map", { n: cells.length }) };
 }
 function uvData(p) {
   const a = p._a; if (!a || !a.uvd) return null;

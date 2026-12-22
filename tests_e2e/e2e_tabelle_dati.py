@@ -1,6 +1,6 @@
 """Data tables of the charts (tdati.js): the «Dati» button and the T key on a focused chart open a real <table> (headers with scope) whose values are those
 of the API; D reads the description through the polite live region; every chart canvas has a role, a label and a description."""
-# covers: mzlab/web/mappa-tabella.js, mzlab/web/integra-estremi.js, mzlab/web/tdati.js, mzlab/web/tdati-pannelli.js, mzlab/web/mappa.js
+# covers: mzlab/web/tabella-picchi.js, mzlab/web/mappa-tabella.js, mzlab/web/integra-estremi.js, mzlab/web/tdati.js, mzlab/web/tdati-pannelli.js, mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -75,10 +75,29 @@ try:
             pg.evaluate(f"{M_}.cv.focus()"); pg.keyboard.press("t"); pg.wait_for_selector("#tdati[open]")
             t = tbl(); assert t["cols"][1][0] == "m/z" and 1 <= len(t["rows"]) <= 100, t["cols"]
             vals = [float(r[2]) for r in t["rows"]]; assert vals == sorted(vals, reverse=True)
-            top = pg.evaluate(f"(()=>{{const a={M_}._a;let m=0;for(let i=0;i<60;i++)for(let j=0;j<60;j++){{const v=a.mapv(a.x0+(i+.5)/60*(a.x1-a.x0),a.y0+(j+.5)/60*(a.y1-a.y0));if(v>m)m=v}}return m}})()")
-            assert abs(vals[0] - top) <= max(1.0, top * 0.001), (vals[0], top)
+            # the whole grid, not a coarse sampling of it: the strongest cell is in the first row, with its own RT and m/z
+            top = pg.evaluate(f"(()=>{{const g={M_}._a.grid;let k=0;g.v.forEach((v,q)=>{{if(v>g.v[k])k=q}});return [g.v[k],g.rt0+(Math.floor(k/g.nmz)+.5)*(g.rt1-g.rt0)/g.nrt,g.mz0+(k%g.nmz+.5)*g.dmz]}})()")
+            row = [float(v) for v in t["rows"][0]]
+            assert abs(row[2] - top[0]) <= max(1.0, top[0] * 0.001) and abs(row[0] - top[1]) < 2e-3 and abs(row[1] - top[2]) < 0.06, (row, top)
             close()
+            z = pg.evaluate(f"(async([rt,mz])=>{{const p={M_};p.zoom=[rt-.5,rt+.5];p.zoomY=[mz-1.5,mz+1.5];await draw(p);return p.zoomY}})({top[1:]})")
+            wait_for_js(pg, f"!!MAPPA.st({M_}).reg", 20000)
+            rows = [[float(v) for v in r] for r in pg.evaluate(f"TDATI_P.data({M_}).rows")]
+            assert rows and all(z[0] <= r[1] <= z[1] for r in rows), (z, rows[:3])
+            assert abs(rows[0][2] - pg.evaluate(f"(()=>{{const p={M_},R=MAPPA.st(p).reg;let m=0;for(let i=0;i<R.nrt;i++)for(let j=0;j<R.nmz;j++){{const rt=R.rt0+(i+.5)*(R.rt1-R.rt0)/R.nrt,mz=R.mz0+(j+.5)*R.dmz;if(rt>=p._a.x0&&rt<=p._a.x1&&mz>=p._a.y0&&mz<=p._a.y1)m=Math.max(m,R.v[i*R.nmz+j])}}return m}})()")) <= 1, rows[0]
         step("T on the map: the most intense cells of the visible region, in decreasing order", map_table)
+        def small_values():
+            ys = pg.evaluate("TDATI_P.data({type:'chrom',title:'t',ints:[],_a:{x0:0,x1:9,sr:[{name:'a',key:'a',x:[1,2],y:[0.0123,1234.56]}]}}).rows.map(r=>r[2])")
+            assert ys == ["0.0123", "1234.6"], ys
+        step("a small signal is not written as 0 in the table", small_values)
+        def refused():
+            pg.evaluate("() => { window.__copy = window.clipboardCopy; window.clipboardCopy = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); }")
+            pg.evaluate(f"{CH}.cv.focus()"); pg.keyboard.press("t"); pg.wait_for_selector("#tdati[open]"); pg.click("#tdati [data-td=c]")
+            wait_for_js(pg, "document.getElementById('tdati-n').textContent === I18N.t('mapnav.copyFail')", 5000); close()
+            pg.evaluate(f"TABPICCHI.open({SP})"); pg.click(".tp-pop [data-f=copy]")
+            wait_for_js(pg, "document.querySelector('.tp-ok').textContent === I18N.t('pal.copyfail')", 5000); pg.keyboard.press("Escape")
+            pg.evaluate("() => { window.clipboardCopy = window.__copy; }")
+        step("a copy the browser refuses is said, never reported as done", refused)
         def small_chart():
             pg.evaluate("document.body.insertAdjacentHTML('beforeend','<canvas id=zz width=100 height=50></canvas>')")
             pg.evaluate("TDATI.series(document.getElementById('zz'), {title:'Prova', xl:'x', yl:'y', series:[{x:[1,2,3],y:[4,5,6],name:'a'}]})")
