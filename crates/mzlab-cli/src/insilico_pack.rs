@@ -175,7 +175,7 @@ pub fn pack_with(
         return Err(Error::new("err.flow.insilico.suspects"));
     }
     rows.sort_by(|a, b| a.mass.total_cmp(&b.mass).then_with(|| a.id.cmp(&b.id)));
-    std::fs::create_dir_all(out).map_err(io)?;
+    std::fs::create_dir_all(out).map_err(|e| crate::emit::output_error(out, e))?;
     let mut pieces: Vec<Piece> = Vec::new();
     let mut whole = Vec::new();
     let (mut raw, mut n, mut lo) = (header(), 0usize, 0.0f64);
@@ -187,7 +187,7 @@ pub fn pack_with(
      -> Result<()> {
         let z = deflate(raw.as_bytes())?;
         let file = format!("{:03}.bin", pieces.len());
-        std::fs::write(out.join(&file), &z).map_err(io)?;
+        crate::emit::save(&out.join(&file), &z)?;
         whole.extend_from_slice(raw.as_bytes());
         pieces.push(Piece {
             file,
@@ -224,7 +224,7 @@ pub fn pack_with(
         doi: doi.to_string(),
     };
     let text = catalog(&cat, &pieces);
-    std::fs::write(out.join("catalogo.json"), &text).map_err(io)?;
+    crate::emit::save(&out.join("catalogo.json"), text.as_bytes())?;
     Ok(format!(
         "{} candidates, {} row(s) without SMILES or mass not packed; {} B raw, {} B compressed in {} piece(s)",
         cat.rows,

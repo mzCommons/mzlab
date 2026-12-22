@@ -182,7 +182,7 @@ fn propose(server: &Server, args: &Value) -> Result<Reply, Error> {
     let dir = server.root.join("plans");
     let file = dir.join(format!("{name}.json"));
     std::fs::create_dir_all(&dir)
-        .and_then(|_| std::fs::write(&file, write(plan)))
+        .and_then(|_| crate::emit::write_whole(&file, write(plan).as_bytes()))
         .map_err(|e| {
             Error::new("err.cli.out")
                 .with("path", file.display())
@@ -228,7 +228,7 @@ fn review(server: &Server, args: &Value) -> Result<Reply, Error> {
     let dir = server.root.join("reviews");
     let file = dir.join(format!("{id}.json"));
     std::fs::create_dir_all(&dir)
-        .and_then(|_| std::fs::write(&file, write(&record)))
+        .and_then(|_| crate::emit::write_whole(&file, write(&record).as_bytes()))
         .map_err(|e| {
             Error::new("err.cli.out")
                 .with("path", file.display())

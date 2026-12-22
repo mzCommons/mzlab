@@ -316,7 +316,7 @@ fn write_csv(args: &[String], to: &Path) -> std::result::Result<(), Stop> {
     if let Some(d) = to.parent() {
         std::fs::create_dir_all(d).map_err(out)?;
     }
-    std::fs::write(to, o.stdout).map_err(out)?;
+    crate::emit::save(to, &o.stdout)?;
     Ok(())
 }
 
@@ -331,11 +331,11 @@ pub fn run(args: Vec<String>) -> Outcome {
             let t = t + "\n";
             if let (false, Some(out)) = (j.dry, &j.out)
                 && let Err(e) = std::fs::create_dir_all(out)
-                    .and_then(|_| std::fs::write(out.join("render.json"), &t))
+                    .and_then(|_| crate::emit::write_whole(&out.join("render.json"), t.as_bytes()))
             {
                 return Outcome::fail_error(
                     &Error::new("err.cli.out")
-                        .with("path", out.display())
+                        .with("path", out.join("render.json").display())
                         .with("detail", e),
                 );
             }
