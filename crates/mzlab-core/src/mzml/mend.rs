@@ -8,6 +8,7 @@ use std::io::{BufRead, Read, Result};
 /// Name of the empty element that stands for a broken place.
 pub(super) const TORN: &str = "mzlab-torn";
 const MARK: &[u8] = b"<mzlab-torn/>";
+const BOM: &[u8] = b"\xEF\xBB\xBF";
 const BLOCK: usize = 1 << 16;
 /// A DOCTYPE longer than this is not one.
 const DOCTYPE_MAX: usize = 1 << 20;
@@ -29,6 +30,8 @@ pub(super) struct Mend<R> {
     until: Option<&'static [u8]>,
     /// The text the check stands in is marked already: once is enough up to the next tag.
     marked: bool,
+    /// Nothing of the file is checked yet.
+    first: bool,
 }
 
 /// What the check finds at `buf[ok..]`.
@@ -177,6 +180,7 @@ impl<R: Read> Mend<R> {
             given: 0,
             until: None,
             marked: false,
+            first: true,
         }
     }
 
@@ -204,6 +208,16 @@ impl<R: Read> Mend<R> {
         let h = &self.buf[self.ok..self.n];
         if h.is_empty() {
             return Step::More;
+        }
+        if self.first {
+            // the byte order mark of UTF-8 is not text of the file
+            if h.len() < BOM.len() && BOM.starts_with(h) && !self.eof {
+                return Step::More;
+            }
+            self.first = false;
+            if h.starts_with(BOM) {
+                return Step::Pass(BOM.len());
+            }
         }
         if let Some(end) = self.until {
             return match find(h, end) {
