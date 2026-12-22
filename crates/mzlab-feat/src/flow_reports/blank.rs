@@ -179,7 +179,7 @@ impl Counts {
 fn measured(c: &Value) -> Option<f64> {
     (c.get("signal")?.str()? == "detected"
         && c.get("acquisition")?.str()? == "acquired"
-        && c.get("detection_exclusion")?.str()? == "")
+        && c.get("detection_exclusion")?.str()?.is_empty())
         .then(|| c.get("area")?.f64().filter(|x| x.is_finite()))
         .flatten()
 }
