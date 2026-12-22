@@ -200,6 +200,7 @@ def _step(name: str, w: Watch, fn) -> dict:
 
 def _flow(d: Driver, timeout: float):
     d.js("document.querySelector('#nav button[data-v=\"flow\"]').click()")
+    d.js("document.querySelector('#flow-advanced').click()")
     d.wait("document.querySelector('#flx-run')", timeout)
     d.js("document.querySelector('#flx-run').click()")
     end = time.monotonic() + timeout

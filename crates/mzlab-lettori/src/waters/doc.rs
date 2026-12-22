@@ -286,7 +286,7 @@ fn origin(l: &mut WatersReader) -> Source {
                 bytes: m.dim,
             })
             .collect();
-    files.sort_by(|a, b| a.name.cmp(&b.name));
+    mzlab_core::sortc::slice_by(&mut files, |a, b| a.name.cmp(&b.name));
     files.truncate(FILE_MAX);
     Source {
         format: FORMAT,
