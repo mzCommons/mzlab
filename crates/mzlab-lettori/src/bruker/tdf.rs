@@ -61,7 +61,7 @@ impl BrukerReader {
         let Some(db_m) = take(&mut fs, base) else {
             return Err(match fs.find(&bin) {
                 Some(_) => absent(&first_one, base),
-                None => Error::new(legacy_key(&fs).unwrap_or("err.file.brukerBaf")),
+                None => legacy_key(&fs).map_or_else(|| fs.not_accepted(), Error::new),
             });
         };
         let bin_m = take(&mut fs, &bin).ok_or_else(|| absent(&db_m.name, &bin))?;

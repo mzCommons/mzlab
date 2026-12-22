@@ -1,7 +1,7 @@
 //! The arrays of one spectrum decoded (`decode_peaks`) and put together with its header (`assemble`): `finish_spectrum` does both on the parser,
 //! the browser's helper workers (`help::corriere`) do the first in another instance and send the arrays back.
 
-use super::peaks_mobility::added;
+use super::peaks_mobility::one_per_mz;
 use super::{Array, ArrayKind, Extra, Item, Mobility, Spec, Spectrum};
 use crate::error::Result;
 use crate::mzmlarray::{decode_array, Inflate, Want};
@@ -269,17 +269,7 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     };
     let damaged = !sani || rt_bad || s.odd;
     // one m/z seen at several mobilities is one peak of the spectrum, as in the readers of the makers' files
-    let mut points = (mz, it, wide, extra);
-    #[cfg_attr(feature = "mobility", allow(unused_mut))]
-    let mut mob = mob;
-    let apart = mob.as_ref().and_then(|_| added(&mut points));
-    // a build that does not keep the points has no mobility per peak either
-    #[cfg(not(feature = "mobility"))]
-    let apart = {
-        mob = mob.filter(|_| apart.is_none());
-        None
-    };
-    let (mz, it, wide, extra) = points;
+    let ((mz, it, wide, extra), mob, apart) = one_per_mz((mz, it, wide, extra), mob);
     let mobility = (mob.is_some() || s.mobility_scan.is_some()).then_some(Mobility {
         index: s.index,
         values: mob,

@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): the shell around the canvas. One-row top bar (Canvas | List, templates, add a step, Simple | Advanced, undo, redo, fit, status, Auto-run, Run, Terminal, more),
+// Flow (administrator mode): the shell around the canvas. One-row top bar (Canvas | List, templates, add a step, Main steps | All steps, undo, redo, fit, status, Auto-run, Run, Terminal, more),
 // the views (Canvas, List, and Plan from the «⋯» menu) over ONE plan, the inspector, the empty-state template cards and small menus. The List view is the editor of F.mount (also the accessible alternative to
 // the canvas); both draw the same plan and redraw on `flow:changed`. Running goes through F.runners: the command line, and «This computer» in the desktop app (flow-desktop.js).
 (() => {
@@ -131,7 +131,7 @@
     };
     const applyTemplate = (/** @type {any} */ t) => { go(() => { S.plan = F.templatePlan(reg0, t); }); selected = tableKey(); closeTpl(); cv.fit(); };
 
-    const modeBtns = ["simple", "advanced"].map(m => el("button", { type: "button", "data-mode": m, "aria-pressed": String((m === "simple") === simple), onclick: () => { simple = m === "simple"; try { localStorage.setItem("mzlab.flow.mode", m); } catch (_) { /* ignore */ } selected = ""; redraw(); cv.fit(); } }, el("span", { text: m === "simple" ? "Simple" : "Advanced" })));
+    const modeBtns = ["simple", "advanced"].map(m => el("button", { type: "button", "data-mode": m, "aria-pressed": String((m === "simple") === simple), onclick: () => { simple = m === "simple"; try { localStorage.setItem("mzlab.flow.mode", m); } catch (_) { /* ignore */ } selected = ""; redraw(); cv.fit(); } }, el("span", { text: m === "simple" ? "Main steps" : "All steps" })));
     const tplBtn = btn("flow", "Start from template", () => { if (tplBox.classList.contains("show")) { tplMode = "closed"; redraw(); return; } tplMode = "open"; tplCards(); tplBox.classList.add("show"); const f = tplBox.querySelector("button"); if (f) /** @type {HTMLElement} */ (f).focus(); }, "Templates");
     const addBtn = btn("plus", "Add step to base", (/** @type {Event} */ e) => F.menu(/** @type {HTMLElement} */ (e.currentTarget), F.ADDONS.map((/** @type {any} */ a) => ({ label: a.name, line: a.line, on: a.steps.every((/** @type {string} */ s) => F.findStep(S.plan, s)),
       run: () => { let made = /** @type {any} */ (null); go(() => { made = F.addAddon(S, a); }); if (made) { const n = nodeOfStep(made.id); selected = n ? n.key : ""; redraw(); if (n) cv.reveal(n.key); } } })), root), "Add step");

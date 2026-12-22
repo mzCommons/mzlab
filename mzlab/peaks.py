@@ -47,7 +47,7 @@ def profile_peaks(mz, y, min_rel: float = 0.002):
     _, first = np.unique(g[cand], return_index=True)
     j = cand[first]                                  # the highest top of each window
     gj = g[j]
-    ok = s[j] >= min_rel * max(smax, 1e-12)
+    ok = s[j] >= min_rel * smax
     j, gj = j[ok], gj[ok]
     if len(j) == 0:
         return np.zeros(0), np.zeros(0)
@@ -61,7 +61,7 @@ def profile_peaks(mz, y, min_rel: float = 0.002):
     w = np.where(keep, s, 0.0)
     sw = np.bincount(g, weights=w, minlength=len(starts))[gj]
     sm = np.bincount(g, weights=w * mz, minlength=len(starts))[gj]
-    return sm / np.maximum(sw, 1e-12), s[j]
+    return sm / np.maximum(sw, np.finfo(float).tiny), s[j]
 
 
 def merge_unit(mz, y):
@@ -75,7 +75,7 @@ def merge_unit(mz, y):
     nom = nominal(mz)
     starts = np.flatnonzero(np.r_[True, nom[1:] != nom[:-1]])
     sy = np.add.reduceat(y, starts)
-    smz = np.add.reduceat(mz * y, starts) / np.maximum(sy, 1e-12)
+    smz = np.add.reduceat(mz * y, starts) / np.maximum(sy, np.finfo(float).tiny)
     return smz, sy
 
 

@@ -14,7 +14,23 @@ pub const NUMPRESS: &[(&str, &str)] = &[
     ),
 ];
 
-/// Gaps of the bruker reader.
+/// Gaps of the reader of `analysis.baf`.
+pub const BRUKER_BAF: &[(&str, &str)] = &[
+    (
+        "lines of a spectrum that has a profile, and the third array of the lines",
+        OUT_OF_MODEL,
+    ),
+    (
+        "variables of each spectrum beyond isolation, energy, charge and scan range",
+        OUT_OF_MODEL,
+    ),
+    (
+        ".u2 traces, analysis.baf_xtr, .mcf and result files next to the data",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
     (
         "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",

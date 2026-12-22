@@ -9,7 +9,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
-use crate::profspec::peaks_and_line;
+use crate::profspec::{line_decimals, peaks_and_line};
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::specpeaks::merge_unit;
@@ -132,13 +132,14 @@ impl<R: ReadAt> Routes<R> {
             Some(p) if p < 0 || p as usize >= scans.len() => return Ok(None),
             p => p,
         };
-        let d = hr_profile(scans, s.level == 1, q.get("hr") != Some("0")).dec + 1;
+        let hr = hr_profile(scans, s.level == 1, q.get("hr") != Some("0"));
+        let (d, line_nd) = (hr.dec + 1, line_decimals(&hr));
         let ((mz, y), mobility) = mzml.spettro_mobilita(s)?;
         let extra = mzml.extra_arrays(s)?;
         // a profile scan answers its peaks and, apart, its line, as `/api/spectrum` does; not where the file gives a value per point
         let per_point = !extra.is_empty() || mobility.as_ref().is_some_and(|m| m.values.is_some());
         let level = s.level;
-        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, 1.0)) } else { None };
+        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, 1.0, line_nd)) } else { None };
         let scans = &self.idx.scans;
         let s = &scans[sid];
         let mut o = Out::default();
@@ -185,19 +186,8 @@ impl<R: ReadAt> Routes<R> {
         if let Some(e) = s.rt_end() {
             o.raw(",\"rt_end\":").num(round(e, 4));
         }
-        // ion mobility, only for a scan that has it: `mob` per peak (when the file gives an array as long as the peaks), `mob_scan` for the whole scan
-        if let Some(m) = mobility {
-            // where peaks of one m/z were added the points are many times the peaks: they come only when asked (`mobility=1`), with their own m/z and y
-            let asked = m.apart.is_none() || q.get("mobility") == Some("1");
-            if let Some(v) = m.values.as_ref().filter(|v| asked && v.len() == m.apart.as_ref().map_or(mz.len(), |a| a.0.len())) {
-                o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
-                if let Some((pm, py)) = &m.apart {
-                    o.raw(",\"mob_mz\":").rounded(pm, d).raw(",\"mob_y\":").rounded(py, 1);
-                }
-            }
-            if let Some((v, u)) = m.scan {
-                o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
-            }
+        if let Some(m) = &mobility {
+            write_mobility(&mut o, m, mz.len(), d, q.get("mobility") == Some("1"));
         }
         write_extra(&mut o, &extra);
         o.raw("}");
@@ -248,7 +238,7 @@ impl<R: ReadAt> Routes<R> {
         if let Some(step) = grid {
             crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits());        // m/z above zero: the bits sort as the numbers
             let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().unzip();
-            o.raw(",").raw(&peaks_and_line(&mz, &y, step, div)).raw("}");
+            o.raw(",").raw(&peaks_and_line(&mz, &y, step, div, line_decimals(&hr))).raw("}");
             return Ok(Some(o.0));
         }
         let (mz, y) = cells.finish(div);
@@ -349,6 +339,22 @@ impl Cells {
             y.push(a.sy / div);
         }
         (mz, y)
+    }
+}
+
+/// The ion mobility of a scan that has it: `mob` per peak (when the file gives an array as long as the peaks), `mob_scan` for the whole scan. Where
+/// points of one m/z were added they are many times the peaks: they come only when asked (`mobility=1`), with their own m/z (`d` decimals) and y.
+fn write_mobility(o: &mut Out, m: &crate::mzml::Mobility, peaks: usize, d: i32, asked: bool) {
+    let points = m.apart.as_ref().filter(|_| asked);
+    let n = points.map_or(peaks, |p| p.0.len());
+    if let Some(v) = m.values.as_ref().filter(|v| v.len() == n && (asked || m.apart.is_none())) {
+        o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
+        if let Some((mz, y)) = points {
+            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").rounded(y, 1);
+        }
+    }
+    if let Some((v, u)) = m.scan {
+        o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
     }
 }
 
