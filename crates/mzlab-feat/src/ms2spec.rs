@@ -27,25 +27,33 @@ pub(crate) fn read_peaks<R: ReadAt>(
     wanted: &[u32],
 ) -> Result<HashMap<u32, Peaks>> {
     let mut out = HashMap::new();
-    let Some(si) = index.section_of(2, Some(polarity)) else {
-        return Ok(out);
-    };
-    let ids = index.arrays(si)?.scan_ids.clone();
     let want: HashSet<u32> = wanted.iter().copied().collect();
-    let mut pos_of: HashMap<u32, u32> = HashMap::new();
-    for (p, &g) in ids.iter().enumerate() {
-        if g >= 0 && want.contains(&(g as u32)) {
-            pos_of.insert(p as u32, g as u32);
+    for pol in [Some(polarity), (polarity != 0).then_some(0)]
+        .into_iter()
+        .flatten()
+    {
+        let Some(si) = index.section_of(2, Some(pol)) else {
+            continue;
+        };
+        let ids = index.arrays(si)?.scan_ids.clone();
+        let mut pos_of: HashMap<u32, u32> = HashMap::new();
+        for (p, &g) in ids.iter().enumerate() {
+            if g >= 0 && want.contains(&(g as u32)) {
+                pos_of.insert(p as u32, g as u32);
+            }
         }
+        if pos_of.is_empty() {
+            continue;
+        }
+        let n = index.sections[si].n_peaks;
+        index.each_peak(si, 0, n, |p, mz, it| {
+            if let Some(&g) = pos_of.get(&(p as u32)) {
+                let e: &mut (Vec<f64>, Vec<f64>) = out.entry(g).or_default();
+                e.0.push(mz);
+                e.1.push(it);
+            }
+        })?;
     }
-    let n = index.sections[si].n_peaks;
-    index.each_peak(si, 0, n, |p, mz, it| {
-        if let Some(&g) = pos_of.get(&(p as u32)) {
-            let e: &mut (Vec<f64>, Vec<f64>) = out.entry(g).or_default();
-            e.0.push(mz);
-            e.1.push(it);
-        }
-    })?;
     Ok(out)
 }
 
