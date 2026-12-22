@@ -3,7 +3,8 @@
 `crates/mzlab-lettori/src/brukerflex/` (feature and `.wasm` module `brukerflex`, loaded at the first such sample). Registry entry `bruker-flex`: microflex, autoflex, ultraflex, rapifleX. The formulas below were worked out on public files and their references. Do not take code from `readBrukerFlexData` (GPL-3) or `readbrukermaldi` (LGPL).
 
 ## Sample
-- A sample is a folder with any name: `<sample>/<spot>/<run>/[<parent>.LIFT/]1SRef/fid`. The spot is `0_B1` (chip, row, column) or `0_R00X012Y034` (a pixel). No file names the sample, so the names of the spots tell it: `flexname.rs` (core), `folder.rs` (`is_run`, for CLI and app), `BrukerFlex` in `agilent-d.js` and `flexOf` in `cartella-puntata.js` (page). Keep the four alike.
+- A sample is a folder with any name: `<sample>/<spot>/<run>/[<parent>.LIFT/]1SRef/fid`. The spot is `0_B1` (chip, row, column) or `0_R00X012Y034` (a pixel). No file names the sample, so the names of the spots tell it: `flexname.rs` (core), `folder.rs` (`is_run`, for CLI and app) and `BrukerFlex` in `agilent-d.js` (page). Keep the three alike.
+- Not done: "Open folder" and `mzlab-cli file list` do not list a flex sample yet; `--out` inside one is refused only by the general rules.
 - One spot, or the folder of one spectrum, opens alone.
 - Files read: `fid` and `acqus` (`acqu` when there is no `acqus`). The maker's results (`pdata/`, methods) are left.
 - `recognize` wants "flex" in `##SPECTROMETER/DATASYSTEM`: an NMR experiment has the same two names (`err.file.brukerFlex`), and a `fid` in a `.d` folder is an FT-ICR (`bruker.md`).
