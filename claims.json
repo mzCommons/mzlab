@@ -179,20 +179,6 @@
     ],
     "seen": 1797910025
   },
-  "FLOW-PLAN-PAGE": {
-    "branch": "claude/flow-plan-page",
-    "checkout": "89bfcc53c5d34100860cd79511bbcf02",
-    "created": 1797909472,
-    "expires": 1797923872,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/js/flow-tool.js",
-      "flow/lazy/flowplan-wasm.js",
-      "tests_e2e/e2e_flowplan_idle.py"
-    ],
-    "seen": 1797909472
-  },
   "FLOW-QTOF-LEVELS": {
     "branch": "claude/project-thread-3ogvhh",
     "checkout": "bbe0d93022e64289b824951edf4b9b6f",
