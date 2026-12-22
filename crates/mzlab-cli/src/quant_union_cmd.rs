@@ -267,6 +267,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         flagged.unwrap_or_else(|| text(&v, "csv").to_string())
     };
     let mut done = crate::emit(body, &out);
-    done.stderr = lines(&v);
+    if done.code == 0 {
+        done.stderr = lines(&v);
+    }
     done
 }

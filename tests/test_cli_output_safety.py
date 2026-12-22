@@ -30,6 +30,22 @@ def binary():
 # Exercise the real dispatcher, including commands with their own writers.
 # Keep arguments local and deterministic, with no vendor data or network.
 CASES = {
+    "quant union": "targets.csv",
+    "quant targets": "--targets targets.csv msn.mzML",
+    "table pfas": "tablediff/a.mzfeat",
+    "table row": "tablediff/a.mzfeat --id 1",
+    "table slots": "tablediff/a.mzfeat --id 1",
+    "table card": "tablediff/a.mzfeat --id 1",
+    "table kinetics": "tablediff/a.mzfeat --id 1",
+    "table pair": "pair/pos.mzfeat pair/neg.mzfeat",
+    "table polpair": "polpair/pos.mzfeat polpair/neg.mzfeat",
+    "table diff": "tablediff/a.mzfeat tablediff/b.mzfeat",
+    "file sequence": "sequence/synthetic-v66.sld",
+    "file functions": "msn.mzML",
+    "file index": "msn.mzML",
+    "trace cascade": "msn.mzML",
+    "raw masscal": "msn.mzML",
+    "raw cache": "msn.mzML",
     "file list": ".",
     "file info": "msn.mzML",
     "file items": "msn.mzML",
@@ -63,8 +79,13 @@ def test_keep_previous_output(binary, tmp_path, command, mode):
         pytest.skip("root can write through directory permissions")
     folder = tmp_path / "results"
     folder.mkdir()
-    args = command.split() + CASES[command].split()
+    data = ROOT / "crates/mzlab-feat/tests/data"
+    if command == "file sequence":
+        data = ROOT / "crates/mzlab-cli/tests/data"
+    args = command.split() + [str(data / x) if "/" in x else x for x in CASES[command].split()]
     shutil.copy(MZML, tmp_path / "msn.mzML")
+    if command.startswith("quant "):
+        (tmp_path / "targets.csv").write_text("id,mz,rt,rt_min,rt_max\n1,100,1,0,2\n")
     target = folder / "previous.json"
     if command == "msn lib build":
         manifest = tmp_path / "manifest.tsv"
