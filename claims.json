@@ -77,6 +77,29 @@
     ],
     "seen": 1797966518
   },
+  "DIA-LIB-PRECURSOR": {
+    "branch": "codex/dia-lib-precursor",
+    "created": 1797968410,
+    "expires": 1797982810,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_export.rs",
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/src/spectrum_match_tests.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/dda.js",
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-dia.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria.js",
+      "mzlab/web/provenienza.js",
+      "tests_e2e/e2e_library_dia.py"
+    ],
+    "seen": 1797968410
+  },
   "FLOW-ATTRIB": {
     "branch": "claude/attrib-names-cli-17979559968680",
     "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
