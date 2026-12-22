@@ -71,7 +71,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        a.el.addEventListener("pointermove", e => { if (e.movementX || e.movementY) lit(true); }); a.el.addEventListener("mouseleave", () => lit(false));      // a real move, not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
+        let at = ""; a.el.addEventListener("pointermove", e => { const p = e.clientX + "," + e.clientY; if (e.movementX || e.movementY || (at && at !== p)) lit(true); at = p; }); a.el.addEventListener("mouseleave", () => { at = ""; lit(false); });      // a real move (the coordinates too: movementX of a pointermove stays 0 in WebKit), not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
         a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
       }
       a._mate = b;
