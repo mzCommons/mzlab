@@ -312,6 +312,19 @@
     ],
     "seen": 1797958270
   },
+  "PCA-NCOMP": {
+    "branch": "codex/pca-ncomp",
+    "created": 1797959397,
+    "expires": 1797988197,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/pca.rs",
+      "crates/mzlab-core/src/statroute.rs",
+      "crates/mzlab-core/tests/pca_ncomp.rs"
+    ],
+    "seen": 1797959397
+  },
   "WATERS-MSE-CE": {
     "branch": "claude/waters-mse-energy",
     "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
