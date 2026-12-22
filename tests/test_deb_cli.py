@@ -9,7 +9,7 @@ WORKFLOW = (ROOT / ".github/workflows/desktop.yml").read_text()
 def test_deb_installs_plain_cli_from_the_ci_build():
     conf = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text())
     files = conf["bundle"]["linux"]["deb"]["files"]
-    assert files == {"/usr/bin/mzlab-cli": "cli-bin/mzlab-cli"}
+    assert files["/usr/bin/mzlab-cli"] == "cli-bin/mzlab-cli"
     assert "crates/mzlab-desktop/cli-bin/mzlab-cli" in WORKFLOW  # the step that creates the source file
     assert "cli-bin/" in (ROOT / ".gitignore").read_text()
 

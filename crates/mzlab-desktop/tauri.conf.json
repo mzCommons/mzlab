@@ -34,8 +34,8 @@
       "minimumSystemVersion": "11.0",
       "dmg": { "background": "dmg-background.png", "windowSize": { "width": 660, "height": 400 }, "appPosition": { "x": 180, "y": 190 }, "applicationFolderPosition": { "x": 480, "y": 190 } }
     },
-    "windows": { "nsis": { "installerIcon": "icons/icon.ico", "sidebarImage": "windows-sidebar.bmp", "headerImage": "windows-header.bmp" } },
-    "linux": { "deb": { "files": { "/usr/bin/mzlab-cli": "cli-bin/mzlab-cli" } } },
+    "windows": { "nsis": { "installerIcon": "icons/icon.ico", "sidebarImage": "windows-sidebar.bmp", "headerImage": "windows-header.bmp", "installerHooks": "windows/associations.nsh" } },
+    "linux": { "deb": { "desktopTemplate": "linux/main.desktop", "files": { "/usr/bin/mzlab-cli": "cli-bin/mzlab-cli", "/usr/share/mime/packages/mzlab.xml": "linux/mzlab-mime.xml" } } },
     "fileAssociations": [
       { "ext": ["mzML"], "name": "mzML", "description": "mzML mass spectrometry data", "mimeType": "application/x-mzml", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzXML"], "name": "mzXML", "description": "mzXML mass spectrometry data", "mimeType": "application/x-mzxml", "role": "Viewer", "rank": "Default" },

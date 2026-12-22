@@ -10,9 +10,14 @@ Issue #6127. The app asks once, with a clear choice, whether mzLab should open `
 - Page: `mzlab/web/predefinito.js` (`DESKDEF`), keys `predef.*`, test `tests_e2e/e2e_predefinito.py` with simulated Tauri.
 
 ## What Yes does
-- Linux: user files only. `mimeapps.list` gets the default for the four types. `~/.local/share/mime/packages/mzlab.xml` defines the types; `.raw` also has a content rule (the Thermo header), so a photo `.raw` is not taken by name. An AppImage gets its own `.desktop` file. Without a `.desktop` file and without an AppImage the page shows the steps.
+- Linux: user files only. `mimeapps.list` gets the default for the four types. `~/.local/share/mime/packages/mzlab.xml` defines the types; `.raw` also has a content rule (the Thermo header), so a photo `.raw` is not taken by name. A running AppImage gets its own `.desktop` file, written again at each Yes; the one inside the mounted image (`APPDIR`) does not count as installed. After Yes, a start of a new AppImage points that file at itself when the old AppImage is gone (`follow_appimage`). Without a `.desktop` file and without an AppImage the page shows the steps.
 - macOS: Launch Services (`LSSetDefaultRoleHandlerForContentType`), only for a dynamic type (`dyn.…`): nobody else declares it. A type another program declares is left alone and listed (`partial`), with the Finder steps. macOS sees only the last extension, so `.wiff.scan` is the `scan` type.
 - Windows: no program may set itself as default. `ms-settings:defaultapps` is opened and the user confirms. Nothing is written to the registry; the installer already registers the types.
+
+## What the installers do
+- `.deb`: `linux/mzlab-mime.xml` (installed in `/usr/share/mime/packages`) defines the types that the `.desktop` file claims; without it an mzML is plain XML and another program opens it. `linux/main.desktop` is the Tauri template plus `%F`: files selected together start one process.
+- Windows: `windows/associations.nsh` (NSIS hooks). A type that another program owns, for the user or for the machine, stays with it and mzLab is in "Open with"; a free type opens with mzLab; the uninstall leaves no empty value.
+- Check with the real packages: `crates/mzlab-desktop/tests/installer_check.py` (step of `desktop.yml`, not in the publishing calls): last release, new build over it, a file opened by its type, uninstall.
 - `.raw` folders (Waters), Agilent `.D` and Bruker `.d` cannot be associated by any system: the text says so.
 
 ## Not proven in the cloud

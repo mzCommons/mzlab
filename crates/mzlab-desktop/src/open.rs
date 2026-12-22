@@ -78,6 +78,9 @@ pub fn take_opened(
         .partition(|p| opening::is_drawing(p));
     let refused = pending.take_refused();
     let drawings: Vec<Drawing> = draw.iter().map(|p| read_drawing(p)).collect();
+    if !data.is_empty() {
+        super::recent_cmd::note(&app, &data, mzlab_desktop::recent::Kind::File);
+    }
     let files = register(&state, data);
     let ask = !(files.is_empty() && drawings.is_empty())
         && data_dir(&app).is_ok_and(|d| {
@@ -127,9 +130,13 @@ pub fn assoc_get(app: AppHandle, start: Option<bool>) -> serde_json::Value {
         .as_ref()
         .map(|d| libraries::read_config(d))
         .unwrap_or_default();
+    let first = start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed);
+    if first && c.risposta.as_deref() == Some("si") {
+        assoc_os::follow();
+    }
     let standing = standing(&app);
     let mut due = false;
-    if start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed) {
+    if first {
         due = opening::record_launch(&mut c) && standing != Standing::Default;
         if let Ok(d) = &dir {
             let _ = libraries::write_config(d, &c);

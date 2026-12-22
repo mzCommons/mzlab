@@ -1,0 +1,90 @@
+; Hooks of the Tauri installer (bundle.windows.nsis.installerHooks): mzLab never takes a file type from the program that already opens it.
+; The template makes every type of bundle.fileAssociations ours for the user, backs up only the user's own choice (not the one of the whole
+; machine) and at an update backs up itself. Here a type with an owner goes back to the owner, mzLab stays in its "Open with" list, and the
+; uninstall leaves no empty or dead entry. Types and classes as in tauri.conf.json (tests/test_nsis_associations.py). Check: crates/mzlab-desktop/tests/installer_check.py.
+
+!macro MZLAB_EACH DO
+  !insertmacro ${DO} "mzML" "mzML"
+  !insertmacro ${DO} "mzXML" "mzXML"
+  !insertmacro ${DO} "mzdata" "mzData"
+  !insertmacro ${DO} "mzMLb" "mzMLb"
+  !insertmacro ${DO} "mz5" "mz5"
+  !insertmacro ${DO} "mzpeak" "mzPeak"
+  !insertmacro ${DO} "raw" "raw"
+  !insertmacro ${DO} "meth" "meth"
+  !insertmacro ${DO} "wiff" "wiff"
+  !insertmacro ${DO} "lcd" "lcd"
+  !insertmacro ${DO} "qgd" "qgd"
+  !insertmacro ${DO} "cdf" "cdf"
+  !insertmacro ${DO} "ket" "ket"
+  !insertmacro ${DO} "scan" "wiff.scan"
+!macroend
+
+; An update: the type is ours, so the backup of the first install is put back before the template overwrites it with our own name.
+!macro MZLAB_BEFORE EXT CLASS
+  ReadRegStr $R8 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $R8 == "${CLASS}"
+    ReadRegStr $R9 SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
+    ${If} $R9 == ""
+    ${OrIf} $R9 == "${CLASS}"
+      DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
+    ${Else}
+      WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "$R9"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro MZLAB_AFTER EXT CLASS
+  WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}" ""
+  ReadRegStr $R8 SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
+  ReadRegStr $R9 HKLM "Software\Classes\.${EXT}" ""
+  ${If} $R8 != ""
+    WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "$R8"
+  ${ElseIf} $R9 != ""
+  ${AndIf} $R9 != "${CLASS}"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
+  ${EndIf}
+!macroend
+
+; The template restores the backup: when another program took the type meanwhile, that one is what must stay.
+!macro MZLAB_BEFORE_REMOVE EXT CLASS
+  ReadRegStr $R8 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $R8 != "${CLASS}"
+    WriteRegStr SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup" "$R8"
+  ${EndIf}
+!macroend
+
+!macro MZLAB_AFTER_REMOVE EXT CLASS
+  ReadRegStr $R8 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $R8 == ""
+  ${OrIf} $R8 == "${CLASS}"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""      ; an empty value would hide the program of the whole machine
+  ${EndIf}
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}"
+  DeleteRegKey /ifnosubkeys /ifnovalues SHCTX "Software\Classes\.${EXT}\OpenWithProgids"
+  DeleteRegKey /ifnosubkeys /ifnovalues SHCTX "Software\Classes\.${EXT}"
+!macroend
+
+; SHChangeNotify(SHCNE_ASSOCCHANGED): the file manager reads the types again
+!macro MZLAB_TELL_SHELL
+  System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)"
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro MZLAB_EACH MZLAB_BEFORE
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  !insertmacro MZLAB_EACH MZLAB_AFTER
+  !insertmacro MZLAB_TELL_SHELL
+!macroend
+
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro MZLAB_EACH MZLAB_BEFORE_REMOVE
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  !insertmacro MZLAB_EACH MZLAB_AFTER_REMOVE
+  !insertmacro MZLAB_TELL_SHELL
+!macroend
