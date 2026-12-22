@@ -23,7 +23,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_input_files("#pick", [write("blank.mzML", 0), write("run_1.mzML", 5000)])
-        pg.wait_for_timeout(1000); pg.click("text=Load data"); ready(pg)
+        pg.click("text=Load data"); ready(pg)
         pg.evaluate("setVisOf(E.files, true)"); ready(pg); frames(pg, 3)
         P = "E.panels.find(q => q.type === 'mrm')"
         def opened():
