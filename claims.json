@@ -126,6 +126,22 @@
     ],
     "seen": 1797905544
   },
+  "FLOW-LEVELS-2": {
+    "branch": "claude/flow-levels-2",
+    "created": 1797907097,
+    "expires": 1797921497,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attrib/route.rs",
+      "crates/mzlab-feat/src/flow_level",
+      "crates/mzlab-feat/tests/attrib.rs",
+      "crates/mzlab-feat/tests/flow_level_states.rs",
+      "docs/agenti/attrib.md",
+      "docs/agenti/levels.md"
+    ],
+    "seen": 1797907097
+  },
   "FLOW-QTOF-LEVELS": {
     "branch": "claude/project-thread-3ogvhh",
     "checkout": "bbe0d93022e64289b824951edf4b9b6f",
