@@ -1,4 +1,30 @@
 {
+  "EI-DETECT": {
+    "branch": "claude/gc-source-type",
+    "created": 1797909746,
+    "expires": 1797924146,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
+      "crates/mzlab-core/src/agilent/info.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent_ext/mod.rs",
+      "crates/mzlab-core/src/ei.rs",
+      "crates/mzlab-core/src/fileroutes.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/tests/agilent_datams.rs",
+      "crates/mzlab-lettori/src/andi/chromato.rs",
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/tests/andi_ms.rs",
+      "crates/mzlab-lettori/tests/common/andi.rs",
+      "docs/agenti/agilent.md",
+      "docs/agenti/readers-andi.md",
+      "mzlab/app.py"
+    ],
+    "seen": 1797909746
+  },
   "EI-RESULTS": {
     "branch": "claude/ei-results",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
