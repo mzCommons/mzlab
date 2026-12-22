@@ -396,18 +396,5 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
-  },
-  "VENDOR-SILENT-LOSSES": {
-    "branch": "claude/project-thread-zw1fy2",
-    "checkout": "888d2f21d8e84a75907689fe8f84b8a1",
-    "created": 1797903366,
-    "expires": 1797932166,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent_ext/lcms.rs",
-      "crates/mzlab-core/src/agilent_ext/lcms_tests.rs"
-    ],
-    "seen": 1797903366
   }
 }
