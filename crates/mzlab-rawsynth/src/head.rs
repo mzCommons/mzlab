@@ -35,6 +35,8 @@ pub enum Device {
     Ms = 0,
     /// A sampled signal (pressure, temperature): evenly spaced values.
     Analog = 2,
+    /// A diode array: a UV spectrum per instant.
+    Pda = 3,
     /// A UV or other channel with a time per value.
     Uv = 4,
 }

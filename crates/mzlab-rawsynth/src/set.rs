@@ -1,11 +1,12 @@
 //! A set of small synthetic `.raw` files, one per layout the writer knows, for the comparison with other readers (msconvert on the owner's Mac,
 //! `tools/rawsynth_msconvert.py`) and for a test that opens each of them. Invented numbers; each file holds a few scans of every kind it shows.
+use crate::channel::{Analog, Pda};
 use crate::checksum::Checksum;
 use crate::event::{Event, Precursor};
 use crate::index::FlatPeaks;
 use crate::logs::{logs, trailer_record, TRAILER};
 use crate::packet::{FtPacket, Orbitrap, Profile, Window, LAYOUT};
-use crate::writer::{Analog, IndexRow, Instrument, MsTail, RawWriter, NO_METHOD_EVENT};
+use crate::writer::{IndexRow, Instrument, MsTail, RawWriter, NO_METHOD_EVENT};
 use std::io::Cursor;
 
 /// One file of the set.
@@ -405,6 +406,20 @@ fn uv_file() -> SetFile {
     )
 }
 
+/// A band of absorbance in the middle of a small diode-array field.
+fn pda_file() -> SetFile {
+    let times: Vec<f64> = (0..20).map(|k| 0.003 * f64::from(k)).collect();
+    let near = |i: i32, top: i32| (8 - (i - top).abs()).max(0);
+    let row = |k: i32| (0..21).map(|j| 1000 * near(k, 10) * near(j, 12)).collect();
+    let rows: Vec<Vec<i32>> = (0..20).map(row).collect();
+    let (name, what) = ("exploris_pda_v66.raw", "MS run and a diode array");
+    file(name, what, EXPLORIS, &dda(), |f| {
+        let nm = (200.0, 300.0, 5.0);
+        let (times, rows) = (&times, &rows);
+        f.pda(&Pda { times, nm, rows }).expect("memory");
+    })
+}
+
 fn two_ms_file() -> SetFile {
     let s = dda();
     file(
@@ -474,6 +489,7 @@ pub fn files() -> Vec<SetFile> {
         faims_file(),
         v64_file(),
         uv_file(),
+        pda_file(),
         two_ms_file(),
         tsq_file(),
     ]

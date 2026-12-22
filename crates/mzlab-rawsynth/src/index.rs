@@ -62,32 +62,6 @@ pub(crate) fn index_entry(
     b
 }
 
-/// An index entry of a channel value: 72 bytes from version 64 on, 64 before. The value stands in for the total.
-pub(crate) fn signal_entry(
-    version: u32,
-    i: u32,
-    off: u64,
-    time: f64,
-    value: f64,
-    timed: bool,
-) -> Vec<u8> {
-    let mut b = Vec::with_capacity(72);
-    put_u32(&mut b, if version >= 64 { 0 } else { off as u32 });
-    put_u32(&mut b, i + 1);
-    // packet code, packets, channels, evenly spaced or not
-    for x in [if timed { 12 } else { 13 }, 1, 1, u32::from(!timed)] {
-        put_u32(&mut b, x);
-    }
-    // rate, time, shortest and longest wavelength, total
-    for x in [0.0, time, 0.0, 0.0, value] {
-        put_f64(&mut b, x);
-    }
-    if version >= 64 {
-        put_u64(&mut b, off);
-    }
-    b
-}
-
 /// What a run header says besides addresses.
 pub(crate) struct RunFacts {
     pub scans: u32,

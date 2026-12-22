@@ -2,7 +2,7 @@
 //! not. The tool passes on public instrument files, which the readers' own tests cannot say of a synthetic one. Invented numbers.
 #![allow(clippy::unwrap_used)]
 use mzlab_rawsynth::tsq::Raw;
-use mzlab_rawsynth::{set, Checksum};
+use mzlab_rawsynth::{set, Checksum, RawWriter};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -46,6 +46,14 @@ fn the_blocks_of_every_file_follow_one_another() {
         raw.trailer = vec![(12.5, 1), (13.5, 2), (14.5, 3)];
         all.push((format!("tsq_{version}.raw"), raw.bytes()));
     }
+    let mut optical = RawWriter::memory(66, "synthetic");
+    optical
+        .uv_channels(&[(0.0, vec![1.0; 3]), (0.1, vec![2.0; 3])])
+        .unwrap();
+    all.push((
+        "uv_channels.raw".into(),
+        optical.bytes_with(None, Checksum::Right),
+    ));
     let files = write("rawsynth-layout", all);
     let (ok, text) = check(&files);
     assert!(ok, "{text}");

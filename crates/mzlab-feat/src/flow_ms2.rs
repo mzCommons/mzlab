@@ -5,6 +5,7 @@
 use crate::dia::{pseudo_ms2, DiaParams, DiaScan, Prec};
 use crate::flow_ms2_index::FeatureIndex;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::isolated_ion::isolated_ion_of;
 use mzlab_core::json::Value;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzml_estimate;
@@ -158,7 +159,7 @@ fn stem(name: &str) -> &str {
 fn record(
     out: &mut String,
     (title, id): (&str, &str),
-    s: &Spectrum,
+    (s, ion): (&Spectrum, Option<f64>),
     e: Extra,
     peaks: &[(f64, f64)],
 ) {
@@ -169,7 +170,7 @@ fn record(
     };
     out.push_str(&format!(
         "BEGIN IONS\nTITLE={title}\nSPECTRUMID={id}\nPEPMASS={:.5}",
-        s.precursor.unwrap_or(0.0)
+        ion.unwrap_or(0.0)
     ));
     out.push_str(&format!(
         "\nRTINSECONDS={:.3}\nSCANS={}\nMSLEVEL=2\n",
@@ -201,12 +202,12 @@ fn feature_of(
     t: &Table,
     idx: &FeatureIndex,
     file: &str,
-    s: &Spectrum,
+    (ion, rt): (Option<f64>, f64),
     tol: (f64, f64),
 ) -> Option<String> {
-    let prec = s.precursor?;
+    let prec = ion?;
     let area = t.areas.iter().position(|a| a.0 == file);
-    let row = idx.find(area, prec, s.rt, tol).0?;
+    let row = idx.find(area, prec, rt, tol).0?;
     t.rows[row].get(t.id).cloned()
 }
 
@@ -246,15 +247,18 @@ pub fn ms2_text_of(p: &Ms2Params, files: &mut [Source], features: Option<&[u8]>)
             if s.level != 2 || s.precursor.is_none() {
                 continue;
             }
+            let ion = isolated_ion_of(s.precursor, e.target, e.offsets, &s.filter, e.charge);
             if widest.zip(e.width).is_some_and(|(max, w)| w > max) {
                 continue;
             }
             let title = format!("{}.{}", stem(name), s.index + 1);
             let id = match &table {
-                Some(t) => match feature_of(t, index.as_ref().unwrap(), stem(name), s, tol) {
-                    Some(id) => id,
-                    None => continue,
-                },
+                Some(t) => {
+                    match feature_of(t, index.as_ref().unwrap(), stem(name), (ion, s.rt), tol) {
+                        Some(id) => id,
+                        None => continue,
+                    }
+                }
                 None => title.clone(),
             };
             let peaks: Vec<(f64, f64)> = (0..s.mz.len())
@@ -262,7 +266,7 @@ pub fn ms2_text_of(p: &Ms2Params, files: &mut [Source], features: Option<&[u8]>)
                 .filter(|p| p.1 >= floor && p.1 > 0.0)
                 .collect();
             if !peaks.is_empty() {
-                record(&mut out, (&title, &id), s, e, &peaks);
+                record(&mut out, (&title, &id), (s, ion), e, &peaks);
             }
         }
     }
@@ -372,7 +376,13 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
             };
             let peaks: Vec<(f64, f64)> = ps.peaks.iter().map(|q| (q.0, q.1)).collect();
             let title = format!("{}.{}.pseudo", stem(name), ps.id);
-            record(&mut out, (&title, &ps.id), &head, Extra::default(), &peaks);
+            record(
+                &mut out,
+                (&title, &ps.id),
+                (&head, head.precursor),
+                Extra::default(),
+                &peaks,
+            );
         }
     }
     if out.is_empty() && files.is_empty() {

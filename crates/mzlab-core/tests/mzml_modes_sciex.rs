@@ -23,7 +23,7 @@ fn sim_sic_id_is_a_sic_with_its_q1() {
             "SIM SIC Q1=228.1 sample=1 period=1 experiment=2",
             "MS:1000627"
         ),
-        chrom("SIC 301.5", "MS:1000627")
+        chrom("SIC 301.5", "MS:1001472")
     ));
     assert_eq!(run.chromatograms[0].kind, ChromKind::Sic);
     assert_eq!(run.chromatograms[0].q1, Some(228.1));

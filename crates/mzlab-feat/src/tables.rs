@@ -116,6 +116,9 @@ pub fn entry<R: ReadAt + ?Sized>(
         // the class counts of a table with kinetic columns (`kinetic-cols/1`), written with the meta so that no column is read
         o.raw(",\"kinetic\":{");
         for (i, k) in KIN_CLASSES.iter().enumerate() {
+            if *k == "unavailable" && c.get(k).is_none() {
+                continue;
+            }
             let n = c.get(k).and_then(|v| v.f64()).unwrap_or(0.0) as i64;
             o.raw(if i > 0 { ",\"" } else { "\"" })
                 .raw(k)

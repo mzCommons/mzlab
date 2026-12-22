@@ -218,6 +218,14 @@ fn pick<'a>(
             true,
         ));
     }
+    // the reading of the file can be wrong or not what the user wants: named, the full-scan preset takes a DIA file and leaves its MS2 scans out
+    if want == "hrms" && acq == "dia" && res == "hr" {
+        return Ok((
+            def,
+            "preset hrms chosen on a DIA file: MS1 only".into(),
+            true,
+        ));
+    }
     let fits = def.acquisition.iter().any(|a| a == acq) && def.resolution.iter().any(|r| r == res);
     if !fits {
         return Err((

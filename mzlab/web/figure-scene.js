@@ -151,9 +151,10 @@ function capturePlot(p, chrom) {
     g.stroke = () => { primitives.push({Polyline: { points, width:g.lineWidth*s, color:rgb(String(g.strokeStyle)) }}); };
     g.fillText = (text, x, y) => {
       const w = g.measureText(text).width;
-      const left = x - (g.textAlign === "center" ? w/2 : w);
+      const anchor = g.textAlign === "center" ? "middle" : g.textAlign === "right" || g.textAlign === "end" ? "end" : "start";
+      const left = x - (anchor === "middle" ? w/2 : anchor === "end" ? w : 0);
       if (left < 0 || left + w > W || y < 0 || y > H) throw new RangeError();
-      primitives.push({Label:{at:[left*s, y*s], text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
+      primitives.push({Label:{at:[x*s, y*s], anchor, text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
     };
     const n = Math.max(chrom ? 8 : 10, Math.round((W - M.l - M.r) / ((chrom ? 75 : 48)*z)));
     const ticks = nice(x0, x1, n).map((/** @type {number} */ x) => [a.X(x), x]);

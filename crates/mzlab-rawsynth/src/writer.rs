@@ -3,10 +3,11 @@
 //! After its data a controller is one chain, each block starting where the one before ends, as in instrument files (`tools/raw_layout_check.py` walks it):
 //! run header, instrument strings, status-log fields and records, error log, for an MS run also the method events, the trailer fields and the tune
 //! fields and values, then the index, the scan events and the trailer records.
-use crate::bytes::{pascal, put_f64, put_u32};
+use crate::bytes::{pascal, put_u32};
+use crate::channel::{uv_channels, Analog, Channel, Pda};
 use crate::checksum::{seal_stream, Checksum};
 use crate::head::{file_info, header, Controller, Device, HEADER_LEN};
-use crate::index::{index_entry, run_header, signal_entry, Addresses, PacketKind, RunFacts};
+use crate::index::{index_entry, run_header, Addresses, PacketKind, RunFacts};
 use std::io::{BufWriter, Cursor, Read, Seek, SeekFrom, Write};
 
 /// The instrument strings after a run header.
@@ -90,68 +91,6 @@ pub struct MsTail<'a> {
     pub mass: (f64, f64),
 }
 
-/// An analog controller: one value per point, with its time when `with_times` (16 bytes a point), else 8 bytes a point.
-pub struct Analog<'a> {
-    pub points: &'a [(f64, f64)],
-    pub with_times: bool,
-    pub instrument: Instrument<'a>,
-    pub mass: (f64, f64),
-}
-
-impl Analog<'_> {
-    pub(crate) fn device(&self) -> Device {
-        if self.with_times {
-            Device::Uv
-        } else {
-            Device::Analog
-        }
-    }
-
-    /// The whole controller, `place`th of the file, from byte `data`: values, run header, strings, empty logs, index; and the run-header address.
-    pub(crate) fn chain(&self, version: u32, data: u64, place: u32) -> (Vec<u8>, u64) {
-        let mut b = Vec::new();
-        for &(t, y) in self.points {
-            put_f64(&mut b, y);
-            if self.with_times {
-                put_f64(&mut b, t);
-            }
-        }
-        let rh = data + b.len() as u64;
-        let inst = self.instrument.bytes();
-        let log = rh + run_header_len(version) + inst.len() as u64 + 4;
-        let facts = RunFacts {
-            scans: self.points.len() as u32,
-            events: 0,
-            trailers: 0,
-            status: 0,
-            mass: self.mass,
-            times: (
-                self.points.first().map_or(0.0, |p| p.0),
-                self.points.last().map_or(0.0, |p| p.0),
-            ),
-            device: (self.device(), place),
-        };
-        let at = Addresses {
-            index: log + 4,
-            data,
-            status: log,
-            errors: log,
-            own: rh,
-            ..Addresses::default()
-        };
-        b.extend(run_header(version, &facts, &at));
-        b.extend(inst);
-        // no status fields, no errors
-        b.extend([0u8; 8]);
-        let step = if self.with_times { 16 } else { 8 };
-        for (i, &(t, y)) in self.points.iter().enumerate() {
-            let off = i as u64 * step;
-            b.extend(signal_entry(version, i as u32, off, t, y, self.with_times));
-        }
-        (b, rh)
-    }
-}
-
 /// The writer of one file.
 pub struct RawWriter<W: Write + Seek> {
     w: BufWriter<W>,
@@ -226,11 +165,25 @@ impl<W: Read + Write + Seek> RawWriter<W> {
 
     /// Writes an analog controller; its run-header address.
     pub fn analog(&mut self, a: &Analog<'_>) -> std::io::Result<u64> {
-        let device = a.device();
+        self.channel(&a.channel())
+    }
+
+    /// Writes a diode-array controller; its run-header address.
+    pub fn pda(&mut self, p: &Pda<'_>) -> std::io::Result<u64> {
+        assert!(self.version >= 64, "a diode array has 64-bit addresses");
+        self.channel(&p.channel())
+    }
+
+    /// Writes a UV detector that puts several channels in one sample: `points` are a time and one value (millionths of an absorbance unit) per channel.
+    pub fn uv_channels(&mut self, points: &[(f64, Vec<f64>)]) -> std::io::Result<u64> {
+        self.channel(&uv_channels(points))
+    }
+
+    fn channel(&mut self, c: &Channel<'_>) -> std::io::Result<u64> {
         let place = self.controllers.len() as u32;
-        let (bytes, rh) = a.chain(self.version, self.pos, place);
+        let (bytes, rh) = c.chain(self.version, self.pos, place);
         self.put(&bytes)?;
-        self.controllers.push((device, rh));
+        self.controllers.push((c.device, rh));
         Ok(rh)
     }
 

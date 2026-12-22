@@ -220,7 +220,23 @@ impl TolUsed {
     }
 }
 
-/// The product-ion scans of the sample grouped by precursor: sorted by m/z, a new group where the next precursor is more than the tolerance away.
+/// The end of the group that starts at `ps[a]` in the sorted precursors `ps[a..b]`, a run without a gap wider than the tolerance. A dense run chains ions
+/// that are far apart (each within the tolerance of the next), so a run wider than twice the tolerance is cut at its widest gap until each part is not.
+fn cut(ps: &[(f64, usize)], a: usize, mut b: usize, tol: Tol) -> usize {
+    while ps[b - 1].0 - ps[a].0 > 2.0 * tol.at(ps[a].0) {
+        let mut at = a + 1;
+        for i in a + 1..b {
+            if ps[i].0 - ps[i - 1].0 > ps[at].0 - ps[at - 1].0 {
+                at = i;
+            }
+        }
+        b = at;
+    }
+    b
+}
+
+/// The product-ion scans of the sample grouped by precursor: sorted by m/z, a new group where the next precursor is more than the tolerance away (`cut`: or
+/// where a chain of close precursors is widest).
 pub(crate) struct Groups {
     pub si: Option<usize>,
     pub n_level: usize,
@@ -298,17 +314,20 @@ impl<R: ReadAt> Routes<R> {
             if i < ps.len() && ps[i].0 - ps[i - 1].0 <= tol.at(ps[i - 1].0) {
                 continue;
             }
-            let part = &ps[start..i];
-            let mut mz: Vec<f64> = part.iter().map(|x| x.0).collect();
-            let mut pos: Vec<usize> = part.iter().map(|x| x.1).collect();
-            crate::sortc::slice_ord(&mut pos);
-            g.v.push(Group {
-                mz: crate::rawinfo::median(&mut mz).unwrap_or(f64::NAN),
-                lo: part[0].0,
-                hi: part[part.len() - 1].0,
-                pos,
-            });
-            start = i;
+            while start < i {
+                let end = cut(&ps, start, i, tol);
+                let part = &ps[start..end];
+                let mut mz: Vec<f64> = part.iter().map(|x| x.0).collect();
+                let mut pos: Vec<usize> = part.iter().map(|x| x.1).collect();
+                crate::sortc::slice_ord(&mut pos);
+                g.v.push(Group {
+                    mz: crate::rawinfo::median(&mut mz).unwrap_or(f64::NAN),
+                    lo: part[0].0,
+                    hi: part[part.len() - 1].0,
+                    pos,
+                });
+                start = end;
+            }
         }
         Ok(g)
     }

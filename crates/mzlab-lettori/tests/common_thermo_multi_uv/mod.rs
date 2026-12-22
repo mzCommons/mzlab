@@ -21,7 +21,7 @@ fn new_file() -> RawWriter<Cursor<Vec<u8>>> {
 }
 
 /// An MS run of `scans` centroid full scans (two peaks each).
-fn ms_run(f: &mut RawWriter<Cursor<Vec<u8>>>, scans: u32) {
+pub fn ms_run(f: &mut RawWriter<Cursor<Vec<u8>>>, scans: u32) {
     let mut ms = f.ms();
     for k in 0..scans {
         let p = FtPacket {
@@ -45,7 +45,7 @@ fn ms_run(f: &mut RawWriter<Cursor<Vec<u8>>>, scans: u32) {
             base_mz,
             low: LOW,
             high: HIGH,
-            event_number: 1,
+            event_number: mzlab_rawsynth::NO_METHOD_EVENT,
             index_offset: None,
         };
         ms.scan(&p.bytes(), row).unwrap();

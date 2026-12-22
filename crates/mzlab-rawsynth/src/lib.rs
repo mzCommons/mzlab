@@ -4,6 +4,7 @@
 //! Every file gets a valid head checksum (Adler-32 at byte 148) unless the caller asks for another value ([`Checksum`]).
 
 mod bytes;
+mod channel;
 pub mod checksum;
 mod event;
 mod head;
@@ -14,15 +15,14 @@ pub mod set;
 pub mod tsq;
 mod writer;
 
+pub use channel::{Analog, Pda, COUNTS_PER_AU};
 pub use checksum::Checksum;
 pub use event::{Event, Precursor};
 pub use event::{EVENT_LEN, PREAMBLE_V64};
 pub use head::{header, Device, HEADER_LEN};
 pub use index::FlatPeaks;
 pub use packet::{FtPacket, Orbitrap, Profile, ProfileChunk, Window, LAYOUT, WIDE_MZ};
-pub use writer::{
-    Analog, Fields, IndexRow, Instrument, MsTail, MsWriter, RawWriter, NO_METHOD_EVENT,
-};
+pub use writer::{Fields, IndexRow, Instrument, MsTail, MsWriter, RawWriter, NO_METHOD_EVENT};
 
 /// An index offset past the end of every synthetic file: an entry that points nowhere.
 pub const PAST_THE_END: u64 = 0x7fff_0000;

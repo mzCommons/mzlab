@@ -1,10 +1,11 @@
 //! A TSQ run of versions 57 to 63: one flat peak list per scan, no scan events, 32-bit addresses. Invented numbers; the cut, unverified-version and
 //! unreadable-stream cases of the tests start from it. Analog controllers and stray controller addresses on request.
+use crate::channel::Analog;
 use crate::checksum::{seal, Checksum};
 use crate::event::Event;
 use crate::head::{file_info, header, Controller, Device};
 use crate::index::{index_entry, run_header, Addresses, FlatPeaks, PacketKind, RunFacts};
-use crate::writer::{field_block, run_header_len, Analog, IndexRow, Instrument, NO_METHOD_EVENT};
+use crate::writer::{field_block, run_header_len, IndexRow, Instrument, NO_METHOD_EVENT};
 
 /// Where the scan data sits relative to the streams that describe it.
 #[derive(Clone, Copy, PartialEq)]
@@ -171,7 +172,9 @@ impl Raw {
                 instrument: Instrument::analog(&name, "", "", "", &label),
                 mass: (100.0, 900.0),
             };
-            let (bytes, own) = a.chain(self.layout_version, at, listed.len() as u32);
+            let (bytes, own) = a
+                .channel()
+                .chain(self.layout_version, at, listed.len() as u32);
             at += bytes.len() as u64;
             listed.push((Device::Analog, own));
             out.extend(bytes);
