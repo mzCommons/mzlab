@@ -52,6 +52,7 @@
   },
   "FLOW-BUTTON": {
     "branch": "codex/flow-button",
+    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
     "created": 1797908439,
     "expires": 1797994839,
     "lease": 86400,
