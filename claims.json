@@ -305,6 +305,7 @@
   },
   "RAW-RECOVERY-SITE": {
     "branch": "claude/raw-recovery-1797938086",
+    "checkout": "5da4c258696e4348a6690078a3918014",
     "created": 1797938969,
     "expires": 1797960569,
     "lease": 21600,
