@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rowfilter/1",
+  "title": "rowfilter/1: the rows of a table that meet a filter text",
+  "description": "The answer of `mzlab-cli ion read TEXT --rows FILE` (route `api/read` with `rows`), the one rule of the filter fields of the page. Every term must hold; a missing value never meets a condition. `keep` holds the row numbers from 0. `error` (key, params, `from`/`to` = character span of the text) names the first condition that is not finished and was left out. Code: crates/mzlab-core/src/textread/rowfilter.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "text",
+    "terms",
+    "rows",
+    "keep"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rowfilter/1"
+    },
+    "text": {
+      "type": "string"
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "word",
+              "range",
+              "number"
+            ],
+            "description": "word: found in the text of the row; range: a numeric column inside lo..hi; number: a bare number, in the text or in the first column."
+          },
+          "word": {
+            "type": "string",
+            "description": "Lower case, without accents."
+          },
+          "col": {
+            "type": "string"
+          },
+          "lo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null: no lower end."
+          },
+          "hi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null: no upper end."
+          },
+          "lo_open": {
+            "type": "boolean",
+            "description": "true: the end itself is left out."
+          },
+          "hi_open": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "keep": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "key",
+        "params"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

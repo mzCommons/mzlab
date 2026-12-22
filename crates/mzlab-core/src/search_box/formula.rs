@@ -189,3 +189,29 @@ pub fn for_formula_text<const M: u8>(q: &Req, text: &str, out: &mut Answer) {
     out.groups.push(("formula", "pal.res.formula", rows));
     out.groups.extend(table_rows(q, hr, &Ask::Mz(ions), fm));
 }
+
+/// The ion of a typed neutral mass («M+H 363.07»): its m/z to copy, its XIC, then the features of the table at that m/z.
+#[inline(never)]
+pub(super) fn for_adduct_mass(q: &Req, mass: f64, adduct: &str, out: &mut Answer) {
+    let shifts = crate::elements::adducts();
+    let Some((_, shift)) = shifts.iter().find(|(n, _)| *n == adduct) else {
+        return;
+    };
+    let mz = crate::json::round(mass + shift, 4);
+    if mz <= 0.0 {
+        return; // [M-H]- of a mass below one hydrogen
+    }
+    let shown = if out.hr { fixed(mz, 4) } else { unit(mz) };
+    let mz = shown.parse().unwrap_or(mz); // the m/z extracted is the one shown
+    let ion = Row::new("ion", "")
+        .v("adduct", adduct)
+        .v("mz", &shown)
+        .v("mass", &short(mass))
+        .act("pal.ion.ofmass", "copy", &super::row::copy_args(&shown));
+    out.groups.push(("formula", "pal.res.ion", vec![ion]));
+    out.groups
+        .extend(super::jump_rows(q, Some(mz), None, false));
+    out.groups
+        .extend(table_rows(q, out.hr, &Ask::Mz(vec![mz]), ""));
+    out.mz = Some(mz);
+}
