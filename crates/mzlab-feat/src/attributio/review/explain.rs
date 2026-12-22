@@ -57,6 +57,9 @@ fn adducts(pol: &str) -> &'static [(&'static str, &'static [(&'static str, i64)]
     }
 }
 
+mod metal;
+pub use metal::without_metal;
+
 // ------------------------------------------------------------------------------ formulas
 
 /// `C10H22O6` → `{C: 10, H: 22, O: 6}` (see `elements::parse_formula_lenient`).
