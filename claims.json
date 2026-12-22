@@ -1,34 +1,4 @@
 {
-  "ATTRIB-DECISION-LOST": {
-    "branch": "claude/bug-hunt-uncovered-2",
-    "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
-    "created": 1797954451,
-    "expires": 1797976051,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/campaign_decide_cmd_tests.rs",
-      "crates/mzlab-cli/src/cmd/features.rs",
-      "crates/mzlab-cli/src/flow_package_cmd.rs",
-      "crates/mzlab-cli/src/flow_package_cmd_tests.rs",
-      "crates/mzlab-cli/src/table_attrib_cmd.rs",
-      "crates/mzlab-cli/src/table_attrib_cmd_tests.rs",
-      "crates/mzlab-feat/src/attrib/decide.rs",
-      "crates/mzlab-feat/src/attrib/route.rs",
-      "crates/mzlab-feat/src/attributio/readers/decision_merge.rs",
-      "crates/mzlab-feat/src/attributio/readers/feature_decisions.rs",
-      "crates/mzlab-feat/src/attributio/review/evidence.rs",
-      "crates/mzlab-feat/src/attributio/review/save.rs",
-      "crates/mzlab-feat/tests/attributio_export.rs",
-      "crates/mzlab-feat/tests/attributio_standard.rs",
-      "crates/mzlab-ops/src/flowpkg.rs",
-      "crates/mzlab-ops/src/flowpkg/tests.rs",
-      "docs/agenti/attrib.md",
-      "docs/agenti/attributio-banco.md",
-      "docs/agenti/flow-package.md"
-    ],
-    "seen": 1797954451
-  },
   "CLAIM-SLOTS-36": {
     "branch": "claude/claim-slots-36",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
