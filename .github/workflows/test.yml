@@ -168,7 +168,7 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
-      # test files that rust.yml runs on the same diff (rust-det; rust-wasm-guardie on main) are left out here (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
+      # slow test files that rust.yml runs on main (rust-det, rust-wasm-guardie) are left out here, except the test of a .wasm the diff can change (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
       - id: doppi
         if: steps.solo.outputs.solo != 'true' && matrix.python == '3.11'
         env:
@@ -244,7 +244,7 @@ jobs:
           echo "MZLAB_PREBUILT_MISSES=$RUNNER_TEMP/prebuilt-misses.txt" >> "$GITHUB_ENV"
       # the tests spread over the 4 CPUs of the runner; --dist loadfile keeps the tests of one file in one worker (their fixtures build the .wasm once);
       # the slowest files go first (tools/ci_pytest_ordine.py). The `rest` shard skips tools/pytest_solo_311.txt: tests where Python only drives the Rust
-      # binaries and .wasm and compares their output, identical on every Python; the 3.11 `solo311` shard runs only them, minus the files that rust-wasm runs on the same diff.
+      # binaries and .wasm and compares their output, identical on every Python; the 3.11 `solo311` shard runs only them, minus the files of tools/ci_pytest_doppi.py.
       - name: Unit tests
         if: steps.solo.outputs.solo != 'true'
         timeout-minutes: 30
@@ -260,7 +260,7 @@ jobs:
             # --ignore does not drop a file named on the command line, so the files rust-wasm already runs are left out of the list here
             alvo=()
             while read -r t; do case "$ign" in *" --ignore=${t%%::*} "*) ;; *) alvo+=("$t") ;; esac; done < tools/pytest_solo_311.txt
-            if [ ${#alvo[@]} -eq 0 ]; then echo "every solo311 test is run by rust-wasm"; exit 0; fi
+            if [ ${#alvo[@]} -eq 0 ]; then echo "no solo311 test is left for this diff"; exit 0; fi
           else
             while read -r t; do skip+=(--deselect "$t"); done < tools/pytest_solo_311.txt
           fi
