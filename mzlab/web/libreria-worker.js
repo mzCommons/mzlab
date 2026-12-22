@@ -186,7 +186,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     if (!FOLD.tried) await setFolder({ mode: "opfs" });
     if (!FOLD.dir) return { voci: [] };
     // the one the user fetched last time: «update available» without a network call
-    if (!FOLD.cat && !FOLD.catTried) { FOLD.catTried = true; try { FOLD.cat = SCARICA.parseCatalog(await (await FOLD.dir.file(CARTELLA.META + "/catalogo.json")).text()); } catch (e) { /* no catalog seen yet */ } }
+    if (!FOLD.cat && !FOLD.catTried) { FOLD.catTried = true; try { const old = SCARICA.parseCatalog(await (await FOLD.dir.file(CARTELLA.META + "/catalogo.json")).text()); FOLD.cat = FOLD.cat || old; /* the site's catalog may have come during the read: the kept one never replaces it (the weekly update compared with the old one and waited a week) */ } catch (e) { /* no catalog seen yet */ } }
     const s = /** @type {{ voci: LibVoce[] }} */ (await CARTELLA.scan(FOLD.dir, FOLD.cat));
     FOLD.map = new Map(s.voci.map(v => [v.id, v]));
     FOLD.infos = s.voci.filter(v => (v.stato === "pronta" || v.stato === "aggiornamento") && v.info).map(v => ({ ...v.info, id: v.id, name: CARTELLA.stem(v.nome), file: v.nome, size: v.tipo === "pacchetto" ? v.size : (v.info.bytes || 0),
