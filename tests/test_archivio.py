@@ -286,3 +286,22 @@ def test_a_folder_is_looked_up_once_and_a_filtered_list_asks_only_the_files_it_w
     return [first, some, one, all, looked];
   });""")
     assert got == ["busy", ["m.dam"], ["m.dam"], ["a.mzML", "m.dam", "b.mzML"], 2]
+
+
+def test_the_writer_for_old_safari_keeps_the_old_file_when_the_write_fails():
+    """compat-scrivi-worker.js stands for createWritable, which leaves the file of before until the stream closes."""
+    body = OVERWRITE + f"""
+  globalThis.self = globalThis; const got = [], replies = []; globalThis.postMessage = m => replies.push(m.ok || m.name);
+  await import({(WEB / "compat-scrivi-worker.js").as_uri()!r});
+  await out(async () => {{
+    for (const [m, fn] of Object.entries(MOVES)) for (const [quota, over] of [[Infinity, false], [0, false], [5, false], [5, true]]) for (const there of [true, false]) {{
+      files.clear(); if (there) files.set("t", old);
+      FileSystemFileHandle.prototype.move = fn; quotaLeft = quota; overCount = over; replies.length = 0;
+      await self.onmessage({{ data: {{ id: 1, path: ["d", "t"], blob: new Blob([neu]) }} }});
+      got.push([quota === Infinity, there, replies[0], [...files].map(([n, u]) => n + ":" + [...u].join(""))]);
+    }}
+    return got; }});"""
+    got = run(body)
+    assert len(got) == 24
+    for fits, there, reply, files in got:
+        assert [reply, files] == ([True, ["t:" + "2" * 9]] if fits else ["QuotaExceededError", ["t:1111"] if there else []]), got

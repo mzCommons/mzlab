@@ -66,7 +66,7 @@ TIFF starts at **300 dpi**, the minimum both ask for. The entry is in the Scale 
 
 Any other plot gets its screen pixels enlarged, and the status line says so. A figure over 16.7 Mpixel is refused with the usual message: 1× and 2× remain, with a tag of `96 × screen ratio × scale` dpi. The preview image stays the PNG. Save writes `figure.tiff` and the status line gives size and dpi.
 
-The website sends the raster to its own short-lived worker, which calls the shared `figure_tiff` of the lazy `rotte` module and ends after each encode, so the WASM memory returns to the browser. The desktop app posts the same bytes to `figure/tiff?width&height&dpi`. Both refuse anything but a TIFF reply. In the app the TIFF entry stays only if a 1 × 1 probe passes, like SVG and PDF.
+The website sends the raster to its own short-lived worker, which calls the shared `figure_tiff` of the lazy `figure` module (`mzlab-figure-wasm`) and ends after each encode, so the WASM memory returns to the browser. The desktop app posts the same bytes to `figure/tiff?width&height&dpi`. Both refuse anything but a TIFF reply. In the app the TIFF entry stays only if a 1 × 1 probe passes, like SVG and PDF.
 
 `tests_e2e/e2e_figure_tiff.py` saves four TIFFs from a live spectrum (1×, 2× and 300 dpi, solid and transparent), parses and decompresses them without a TIFF library, compares every pixel with the PNG preview, checks the dpi tag and that the live analysis does not change. It also checks the printed width at 300 dpi, the sharp edges of a redrawn line and that the menu has no TIFF without the flag. Byte parity of the writer between CLI, WASM and desktop stays in `tests/test_figure_tiff_wasm.py` and `crates/mzlab-desktop/tests/parity_figure_tiff.rs`.
 

@@ -15,11 +15,14 @@ window.COLS = (() => {
   const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null, dis: Array.isArray(s && s.dis) ? s.dis : [], src: s && s.src && typeof s.src === "object" ? s.src : {}, pat: s && typeof s.pat === "string" ? s.pat : "" }; };
   const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null, dis?: string[], src?: Record<string, string[]>, pat?: string }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
-  // acquisition time the files state, by file name ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook
-  const fromFile = /** @type {Map<string, string>} */ (new Map()), asked = /** @type {Set<string>} */ (new Set());
+  // acquisition time the open files state ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook. Kept by content, not by name: another file may take the same name
+  const dates = /** @type {Map<string | MzFile, string>} */ (new Map()), flying = /** @type {Map<string | MzFile, Promise<void>>} */ (new Map());
+  const idOf = (/** @type {MzFile} */ f) => f.sha256 ? `${f.file}|${f.sha256}` : f;
+  const entry = (/** @type {string} */ name, gone = false) => E.files.find((/** @type {MzFile} */ x) => !!x.gone === gone && fileBase(x.file) === name), live = (/** @type {string} */ name) => entry(name);
+  const fromFile = (/** @type {string} */ name) => { const f = live(name) || entry(name, true); return f && dates.get(idOf(f)) || ""; };      // a file just taken out keeps its date while its row is there
   const shown = (/** @type {string} */ a) => a.replace("T", " ");
   /** what the cell holds: the typed text, else the date of the file @param {string} name */
-  const acqOf = name => { const m = values()[name], v = m && m.acq; return v != null && v !== "" ? String(v) : (fromFile.get(name) || ""); };
+  const acqOf = name => { const m = values()[name], v = m && m.acq; return v != null && v !== "" ? String(v) : fromFile(name); };
   // sort state: the rows are sorted when the order the sort produced is still the order of the table (a drag or another sort puts the arrow out)
   const sorted = /** @type {{ id: string, dir: "ascending" | "descending", sig: string }} */ ({ id: "", dir: "ascending", sig: "" });
   const sortOn = (/** @type {string} */ id) => sorted.id === id && sorted.sig === JSON.stringify(ST.order || null);
@@ -56,7 +59,7 @@ window.COLS = (() => {
     const at = h.lastIndexOf('<td style="white-space:nowrap">'), mine = values()[f.name] || {}, src = st().src;
     if (at < 0) return h;
     return h.slice(0, at) + cols.map(c => {
-      const own = mine[c.id] ?? "", auto = c.id === "acq" && own === "" ? fromFile.get(f.name) || "" : "", read = (src[c.id] || []).includes(f.name);
+      const own = mine[c.id] ?? "", auto = c.id === "acq" && own === "" ? fromFile(f.name) : "", read = (src[c.id] || []).includes(f.name);
       return `<td${c.type === "number" ? ' class="num"' : ""}><input type="text" ${c.type === "number" ? 'inputmode="decimal" ' : ""}autocomplete="off" size="${c.id === "acq" ? 19 : 9}" data-xk="${EH(c.id)}" data-xf="${EH(f.name)}" value="${EH(auto ? shown(auto) : own)}"${auto ? ` class="fromfile" title="${EH(t("load.cols.fromfile"))}"` : read ? ` class="guess" title="${EH(t("load.cols.n.from"))}"` : ""} aria-label="${EH(`${c.name} · ${f.name}`)}"></td>`;
     }).join("") + h.slice(at);
   };
@@ -155,24 +158,32 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   }
 
   // ---------------------------------------------------------------- the date of the file
-  /** the acquisition time of one open file, read once (`fromFile`, "" = the file has none); the cell of the table is filled in place @param {string} n */
-  async function readOne(n) {
-    if (fromFile.has(n)) return;
-    const f = E.files.find((/** @type {any} */ x) => !x.gone && fileBase(x.file) === n);
-    if (!f) return;
-    const o = await J(`api/metodo?k=${f.k}`).then((/** @type {any} */ r) => ((r || {}).method || {}).origin || {}, () => ({}));
-    const a = typeof o.acquired === "string" ? o.acquired : "";
-    fromFile.set(n, a);
-    const c = /** @type {HTMLInputElement | undefined} */ ([...document.querySelectorAll("#flist input[data-xk=acq]")].find(x => /** @type {HTMLElement} */ (x).dataset.xf === n));
-    if (c && a && c.value === "" && document.activeElement !== c) { c.value = shown(a); c.classList.add("fromfile"); c.title = t("load.cols.fromfile"); }
+  /** the acquisition time of one open file, read once; the cell of the table is filled in place. A failed read is not kept: the next drawing of the table asks again @param {string} n @returns {Promise<void>} */
+  function readOne(n) {
+    const f = live(n), id = f && idOf(f);
+    if (!f || !id || dates.has(id)) return Promise.resolve();
+    const go = flying.get(id) || ask(n, f, id).finally(() => flying.delete(id));
+    flying.set(id, go);
+    return go;
   }
-  /** asks the open files of the table for their acquisition time, two at a time (once per file) */
+  /** @param {string} n @param {MzFile} f @param {string | MzFile} id */
+  async function ask(n, f, id) {
+    const k = f.k, r = await J(`api/metodo?k=${k}`).catch(() => null), now = live(n);
+    if (!r || !now || now.k !== k || idOf(now) !== id) return;      // asked by index: the file may have left, or moved, in the meantime
+    const o = (r.method || {}).origin || {}, a = typeof o.acquired === "string" ? o.acquired : "";
+    dates.set(id, a);
+    const c = /** @type {HTMLInputElement | undefined} */ ([...document.querySelectorAll("#flist input[data-xk=acq]")].find(x => /** @type {HTMLElement} */ (x).dataset.xf === n));
+    if (!c || document.activeElement === c || (c.value !== "" && !c.classList.contains("fromfile"))) return;
+    c.value = shown(a); c.classList.toggle("fromfile", !!a);
+    if (a) c.title = t("load.cols.fromfile"); else c.removeAttribute("title");
+  }
+  let queue = /** @type {string[]} */ ([]), readers = 0;
+  /** asks the open files of the table for their acquisition time, two at a time */
   function readFiles() {
     if (!st().on.includes("acq")) return;
-    const todo = ST.files.map((/** @type {{ name: string }} */ f) => f.name).filter((/** @type {string} */ n) => !asked.has(n) && E.files.some((/** @type {any} */ x) => !x.gone && fileBase(x.file) === n));
-    todo.forEach((/** @type {string} */ n) => asked.add(n));
-    const next = async () => { for (let n; (n = todo.shift()) !== undefined;) await readOne(n); };
-    next(); next();
+    queue = ST.files.map((/** @type {{ name: string }} */ f) => f.name);
+    const next = async () => { readers++; for (let n; (n = queue.shift()) !== undefined;) await readOne(n); readers--; };
+    while (readers < 2 && queue.length) next();
   }
   /** the rows of the table by a column: the first click oldest first, the next ones turn it round; a row with no value goes last either way @param {string} id */
   async function sortBy(id) {

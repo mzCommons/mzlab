@@ -13,7 +13,8 @@ function css() {
   const s = document.createElement("style"); s.id = "cap-css";
   s.textContent = ".cap-note{display:block;margin:4px 0;padding:4px 8px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;background:var(--panel);color:var(--ink);font-size:.9em}"
     + ".cap-note a{color:var(--accent);display:inline-block;min-height:24px;min-width:24px;line-height:24px}"
-    + "#cap-live{position:fixed;left:12px;bottom:12px;z-index:7000;max-width:min(420px,90vw)}"
+    + "#cap-live{display:flex;align-items:center;gap:8px;margin:4px 12px;overflow-wrap:anywhere}"
+    + "#cap-live button{margin-left:auto;flex:none;min-width:32px;min-height:32px;cursor:pointer}"
     + "[aria-disabled=true].cap-off{opacity:var(--off)}";
   document.head.appendChild(s);
 }
@@ -43,7 +44,25 @@ export function segnala(/** @type {string} */ funzione, /** @type {HTMLElement |
   if (told.has(funzione)) return;
   told.add(funzione);
   let live = document.getElementById("cap-live");
-  if (!live) { live = document.createElement("div"); live.id = "cap-live"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); document.body.appendChild(live); }
-  // one line for the session, listing the functions turned off
-  live.className = "cap-note"; live.innerHTML = [...told].map(line).join("<br>");
+  if (!live) {
+    // Reserve space in normal flow. A fixed overlay can hide the last command
+    // even after the user has scrolled all the way to the bottom.
+    live = document.createElement("div");
+    live.id = "cap-live";
+    live.className = "cap-note";
+    live.setAttribute("role", "status");
+    live.setAttribute("aria-live", "polite");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", t("cap.browser.close"));
+    close.onclick = () => close.parentElement?.remove();
+    live.append(document.createElement("div"), close);
+    const header = document.querySelector("body > header");
+    if (header) header.after(live); else document.body.prepend(live);
+  }
+  // Dismissal removes the visible lines only. A later notice must not replay them.
+  const item = document.createElement("div");
+  item.innerHTML = line(funzione);
+  live.firstElementChild?.append(item);
 }

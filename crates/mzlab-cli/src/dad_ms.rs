@@ -1,6 +1,5 @@
 //! The MS side of `dad ms-at|delay|peaks`: the routes and the mzML (or the shell of a vendor file) of a file, opened on a temporary index that lives while a step runs.
 
-use std::fs::File;
 use std::path::Path;
 
 use mzlab_core::error::Result;
@@ -97,26 +96,23 @@ fn ms_inner<T>(
     )?;
     let mut r = Routes::new(crate::open(&idx)?);
     let end = r.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
-    if mzml {
-        let f = File::open(file).map_err(idx_err)?;
-        let size = f.metadata().map_err(idx_err)?.len();
-        let mut m = Mzml::new(f, size);
-        let chroms = m.chromatograms(end)?;
-        return body(&mut Side {
-            r: &mut r,
-            m: &mut m,
-            chroms: &chroms,
-        });
+    let l = if mzml {
+        None
+    } else {
+        Some(mzlab_lettori::open(
+            crate::flow_set::file_set(file)?,
+            &mzlab_core::readers::Limits::desktop(),
+        )?)
+    };
+    let ids: Vec<u32> = l
+        .iter()
+        .flat_map(|l| l.samples().iter().map(|s| s.id).collect::<Vec<_>>())
+        .collect();
+    if l.is_some() {
+        sample_at(&ids, sample)?;
     }
-    let mut l = mzlab_lettori::open(
-        crate::flow_set::file_set(file)?,
-        &mzlab_core::readers::Limits::desktop(),
-    )?;
-    let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
-    let k = sample_at(&ids, sample)?;
-    let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
-    let size = shell.len() as u64;
-    let mut m = Mzml::new(shell, size);
+    // the reader stays behind the shell: the peaks of a scan of a vendor file come from it
+    let (mut m, _) = crate::extract::open_mzml(file, l, &label, &ids)?;
     let chroms = m.chromatograms(end)?;
     body(&mut Side {
         r: &mut r,

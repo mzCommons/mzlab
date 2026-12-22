@@ -284,7 +284,7 @@ export function checkDesktopFormats(format, dialog) {
 // This module doubles as the dialog's short-lived encoding worker. Never send
 // canvas pixels, live traces or unselected identifiers across the boundary.
 if (typeof document === "undefined" && typeof self !== "undefined") {
-  const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "rotte"));
+  const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "figure"));
   /** @param {(write:(offset:number, bytes:Uint8Array)=>void)=>number} run @param {string} type @param {number} limit */
   function collect(run, type, limit) {
     /** @type {BlobPart[]} */
