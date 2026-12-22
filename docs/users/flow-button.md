@@ -14,3 +14,13 @@ The number beside Flow counts each open file once. Canvas opens the step editor.
 The batch engine cannot search for transformation products (TP). The TP box stays off. The TP filter shows only signals already marked as products in the table.
 
 An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+
+## Optional reports
+
+Flow opens the attribution table by default. Expand **Optional reports** in settings to select reports for each group. You can also select them after the run. Choose **Run selected reports** to apply a changed selection. Cancel stops the optional work and keeps the previous evidence visible.
+
+Each report lists missing inputs. Expand an input to see what to supply. **Add report inputs (JSON)** selects a local supplement for this group. Run the reports again to use it. The supplement can contain the samples, columns, quantities and report settings described in the [report input format](../agenti/flow-reports.md). Only selected reports run. The table and run record always come from the group. If a run has no record, rerun it with complete inputs.
+
+**Inputs ready** describes the available data. A method may still have too few observations to produce a result. Expand **Results and methods** where available to inspect the engine's counts, denominators and method. A partial or failed report does not remove other results.
+
+In **Source evidence**, filter by signal name or row key. The count shows matching rows out of all rows. Open a row for injection states, measured areas and exclusions. Select a linked injection to leave the dialog and open its file. Export filtered evidence to keep the current order, filter and source keys across all matching pages. Full report JSON and the run manifest are separate downloads.
