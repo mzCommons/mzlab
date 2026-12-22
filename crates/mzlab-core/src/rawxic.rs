@@ -294,6 +294,12 @@ pub struct XicOut {
     pub rows: Vec<String>,
 }
 
+/// The points of a trace as the answers write them: RT to 4 decimals, y to 1.
+fn rounded(rt: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let r = |v: &[f64], d| v.iter().map(|&x| round(x, d)).collect();
+    (r(rt, 4), r(y, 1))
+}
+
 impl<R: ReadAt> Routes<R> {
     /// `/api/rawxic?mz=LIST&rt=A,B[&da=..][&ms_level=..][&mz_offset=..][&min_sn=..]...`: the members of `raw-xic/1` for this sample and its rows.
     pub fn raw_xic_route(&mut self, q: &Query) -> Result<Option<String>> {
@@ -398,24 +404,26 @@ impl<R: ReadAt> Routes<R> {
             let m = if n == 0 {
                 None
             } else {
-                Some(self.sweep_matrix(&centres, &vec![ask.da; centres.len()], ask.level, None)?)
+                Some(self.sweep_by_type(&centres, &vec![ask.da; centres.len()], ask.level, None)?)
             };
-            let rt: Vec<f64> = m
-                .as_ref()
-                .map_or(Vec::new(), |m| m.rt.iter().map(|&x| round(x, 4)).collect());
-            if k == 0 {
-                dt_s = step_seconds(&rt);
-            }
             for (c, &i) in chunk.iter().enumerate() {
-                let y: Vec<f64> = m.as_ref().map_or(Vec::new(), |m| {
-                    m.y[c].iter().map(|&v| round(v, 1)).collect()
-                });
+                let (rt, y) = match &m {
+                    Some(m) => {
+                        let (rt, y) = m.column(c);
+                        rounded(&rt, &y)
+                    }
+                    None => (Vec::new(), Vec::new()),
+                };
+                let step = step_seconds(&rt);
+                if k == 0 && c == 0 {
+                    dt_s = step;
+                }
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {
                     judge(&rt, &y, ask.rt, q, &ask.t)
                 };
-                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
+                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (step, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();

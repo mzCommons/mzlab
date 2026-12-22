@@ -3,9 +3,8 @@
 //! writers of the index route, so the bytes are those of `Routes::raw_xic`. A question that needs the index (`ions`, a measured offset) is not
 //! answered here: the caller builds the index as before.
 
-use super::{judge, members_json, no_level, row_json, step_seconds, Ask, XicOut, PROBE};
+use super::{judge, members_json, no_level, rounded, row_json, step_seconds, Ask, XicOut, PROBE};
 use crate::error::Result;
-use crate::json::round;
 use crate::mzcal::{Offset, Spec};
 use crate::mzidx_reader::cut;
 use crate::rawinfo::{quantum_of, Probe};
@@ -83,20 +82,21 @@ pub fn direct(
     let t = &state.trace;
     let probe = probe(open()?.as_mut(), c, t, ask.level, PROBE)?;
     let q = quantum_of(Some(&probe)).filter(|q| q.accepted).map(|q| q.q);
-    let rt: Vec<f64> = t.raw(0).0.iter().map(|&x| round(x, 4)).collect();
     // no mass, no sweep: the index route leaves the scan time at 0
     let dt_s = if ask.mz.is_empty() {
         0.0
     } else {
-        step_seconds(&rt)
+        let (rt, y) = t.one(0);
+        step_seconds(&rounded(&rt, &y).0)
     };
     let applied = shift != 0.0;
     let rows = (0..ask.mz.len())
         .map(|i| {
+            let (rt, y) = t.one(i);
+            let (rt, y) = rounded(&rt, &y);
             let j = if rt.is_empty() {
                 no_level(ask.level)
             } else {
-                let y: Vec<f64> = t.raw(i).1.iter().map(|&v| round(v, 1)).collect();
                 judge(&rt, &y, ask.rt, q, &ask.t)
             };
             row_json(
@@ -104,7 +104,7 @@ pub fn direct(
                 ask.da,
                 ask.rt,
                 &j,
-                (dt_s, q),
+                (step_seconds(&rt), q),
                 applied,
                 &ask.t.gates,
             )
