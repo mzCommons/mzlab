@@ -13,6 +13,23 @@ function sampleFileWarning(key, names) {
   if (alert) alert.textContent = I18N.t(key, { list: names.join(", ") });
 }
 
+/** Resolve every edit before writing any. A container name can identify one injection.
+ * @param {any[]} open @param {any[]} entries */
+function sampleEditTargets(open, entries) {
+  const exact = new Map(), containers = new Map();
+  for (const f of open) {
+    for (const [index, key] of [[exact, f.file], [containers, f.file.split("#")[0]]]) {
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(f);
+    }
+  }
+  const targets = entries.map(e => exact.get(e.file) || containers.get(e.file) || []);
+  const conflicts = targets.filter(group => group.length > 1).flat();
+  if (!conflicts.length) return targets;
+  sampleFileWarning("err.file.ambiguousTable", conflicts.map(f => f.file));
+  return null;
+}
+
 const SAMPLES = (() => {
   // sample_type of the table (an old export may say «t0»: a sample at 0 minutes)
   const TYPES = ["sample", "blank", "qc", "standard", "dark", "infusion"];
@@ -108,19 +125,8 @@ const SAMPLES = (() => {
   // apply the edits {file, role? (or type: the sample_type of the table), time? (minutes), tconf?, conc?, cunit?, rep?} to the open files and tell everyone
   // (`quiet`: the views are not redrawn, for the loading of files). The only writer of roles, subtypes, times and their confirmation.
   function apply(entries, quiet = false) {
-    const srv = [], open = files(), exact = new Map(), containers = new Map();
-    for (const f of open) {
-      for (const [index, key] of [[exact, f.file], [containers, f.file.split("#")[0]]]) {
-        if (!index.has(key)) index.set(key, []);
-        index.get(key).push(f);
-      }
-    }
-    const targets = entries.map(e => exact.get(e.file) || containers.get(e.file) || []);
-    const conflicts = targets.filter(group => group.length > 1).flat();
-    if (conflicts.length) {
-      sampleFileWarning("err.file.ambiguousTable", conflicts.map(f => f.file));
-      return 0;
-    }
+    const srv = [], targets = sampleEditTargets(files(), entries);
+    if (!targets) return 0;
     entries.forEach((e, i) => {
       const f = targets[i][0]; if (!f) return;
       const rt = e.role || e.type, k = Object.hasOwn(KIND, rt) ? KIND[rt] : rt;
