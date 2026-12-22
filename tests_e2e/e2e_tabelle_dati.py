@@ -87,7 +87,7 @@ try:
             assert abs(rows[0][2] - pg.evaluate(f"(()=>{{const p={M_},R=MAPPA.st(p).reg;let m=0;for(let i=0;i<R.nrt;i++)for(let j=0;j<R.nmz;j++){{const rt=R.rt0+(i+.5)*(R.rt1-R.rt0)/R.nrt,mz=R.mz0+(j+.5)*R.dmz;if(rt>=p._a.x0&&rt<=p._a.x1&&mz>=p._a.y0&&mz<=p._a.y1)m=Math.max(m,R.v[i*R.nmz+j])}}return m}})()")) <= 1, rows[0]
         step("T on the map: the most intense cells of the visible region, in decreasing order", map_table)
         def small_values():
-            ys = pg.evaluate("TDATI_P.data({type:'chrom',title:'t',ints:[],_a:{x0:0,x1:9,sr:[{name:'a',key:'a',x:[1,2],y:[0.0123,1234.56]}]}}).rows.map(r=>r[2])")
+            ys = pg.evaluate("TDATI_P.data({type:'chrom',title:'t',etpk:false,ints:[],_a:{x0:0,x1:9,sr:[{name:'a',key:'a',x:[1,2],y:[0.0123,1234.56]}]}}).rows.map(r=>r[2])")
             assert ys == ["0.0123", "1234.6"], ys
         step("a small signal is not written as 0 in the table", small_values)
         def refused():
