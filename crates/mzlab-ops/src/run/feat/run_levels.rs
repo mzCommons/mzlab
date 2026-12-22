@@ -4,8 +4,10 @@
 use mzlab_core::error::Result;
 use mzlab_core::flow::Layer;
 use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::json::Value;
 use mzlab_feat::lrscreen;
 use mzlab_feat::recipe::Recipe;
+use mzlab_feat::steps::recipe_map;
 
 use super::{apply_layers, layers_in, recipe_on};
 
@@ -42,23 +44,54 @@ fn recipe_for_levels<R: ReadAt>(
         };
         return recipe_on(text, base).and_then(|r| lrscreen::adjusted(index, r));
     };
-    let mut r = recipe_on(text, estimated_base(index, measured)?)?;
+    let pol = polarity_of(&layers, recipe_on(text, Recipe::default())?.detect.polarity)?;
+    let mut r = recipe_on(text, estimated_base(index, pol, measured)?)?;
     apply_layers(&mut r, &layers)?;
     lrscreen::adjusted(index, r)
 }
 
-fn estimated_base<R: ReadAt>(index: &mut Index<R>, measured: bool) -> Result<Recipe> {
-    let pol = Recipe::default().detect.polarity;
+/// The estimated recipe on the MS1 scans of `polarity`: with the wrong one a file has no section to measure and every constant stays.
+fn estimated_base<R: ReadAt>(
+    index: &mut Index<R>,
+    polarity: Option<i8>,
+    measured: bool,
+) -> Result<Recipe> {
     if measured {
-        Recipe::for_index_estimated_measured_in(index, pol)
+        Recipe::for_index_estimated_measured_in(index, polarity)
     } else {
-        Recipe::for_index_estimated(index)
+        Recipe::for_index_estimated_in(index, polarity)
     }
+}
+
+/// The polarity the detection of `layers` runs in, `or` when they write none (`None`: every MS1 scan, as the detection then reads them).
+fn polarity_of(layers: &[Layer], or: Option<i8>) -> Result<Option<i8>> {
+    let detect = layers.iter().filter(|l| l.0 == "features.detect");
+    detect.fold(Ok(or), |was, l| written_polarity(&l.1, was?))
+}
+
+/// The polarity among the parameters of a detection, `or` when it is not there.
+pub(crate) fn written_polarity(params: &[(String, Value)], or: Option<i8>) -> Result<Option<i8>> {
+    let Some(p) = params.iter().find(|p| p.0 == "polarity") else {
+        return Ok(or);
+    };
+    let mut r = Recipe::default();
+    recipe_map::apply(&mut r, "features.detect", std::slice::from_ref(p))?;
+    Ok(r.detect.polarity)
 }
 
 /// `recipe_for` with the minimum height estimated from the noise of the file (`Recipe::for_index_estimated`): the recipe of the Flow steps.
 pub fn recipe_for_estimated<R: ReadAt>(text: &str, index: &mut Index<R>) -> Result<Recipe> {
-    recipe_on(text, estimated_base(index, true)?)
+    let pol = Recipe::default().detect.polarity;
+    recipe_on(text, estimated_base(index, pol, true)?)
+}
+
+/// `recipe_for_estimated` for the detection a plan writes with `params`: measured on the scans of its polarity. The parameters themselves are not applied.
+pub fn recipe_for_detection<R: ReadAt>(
+    params: &[(String, Value)],
+    index: &mut Index<R>,
+) -> Result<Recipe> {
+    let pol = written_polarity(params, None)?;
+    recipe_on("", estimated_base(index, pol, true)?)
 }
 
 /// The recipe of a Flow run: the one of the panel on the first index, then the parameters of each feature step in order (`steps::recipe_map`). The native
@@ -77,7 +110,10 @@ pub(super) fn recipe_of_layers_levels<R: ReadAt>(
     layers: &[Layer],
     measured: bool,
 ) -> Result<Recipe> {
-    let mut r = recipe_on("", estimated_base(first, measured)?)?;
+    let mut r = recipe_on(
+        "",
+        estimated_base(first, polarity_of(layers, None)?, measured)?,
+    )?;
     apply_layers(&mut r, layers)?;
     lrscreen::adjusted(first, r)
 }

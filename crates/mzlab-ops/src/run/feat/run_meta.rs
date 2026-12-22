@@ -3,7 +3,7 @@
 //! (`prov/1`) names the same estimates in both. The lineage it reads comes from `mzlab_core::flow::lineage` (the `rotte` `.wasm` in the browser). Used by
 //! `mzlab-cli` (`flow_base.rs`) and the feature `.wasm` (`flow_job_meta`).
 
-use super::{recipe_for_estimated, recipe_of_layers};
+use super::{recipe_for_detection, recipe_of_layers};
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{lineage_from_text, value_text, Job, Layer};
@@ -312,7 +312,7 @@ pub fn job_meta_series<R: ReadAt>(
     let l = lineage_from_text(lineage)?;
     let detect = l.step == "features.detect";
     let base = if detect {
-        recipe_for_estimated("", own)?
+        recipe_for_detection(&l.params, own)?
     } else {
         let mut r = recipe_of_layers(first, &l.layers)?;
         with_file_floors(&mut r, n, open, &l.layers)?;

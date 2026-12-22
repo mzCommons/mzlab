@@ -112,7 +112,7 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // one open of the index serves the recipe and the detection
     let gate = r.gate(job);
     let mut index = open_gated(&path, &gate)?;
-    let base = run::recipe_for_estimated("", &mut index)?;
+    let base = run::recipe_for_detection(&written(job), &mut index)?;
     // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`); the record names the values after
     // that adjustment, the ones the detection used
     let (recipe, estimates) =

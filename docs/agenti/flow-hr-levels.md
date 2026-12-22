@@ -11,6 +11,7 @@ The steps `features.detect`, `features.align` and `features.gapfill` of a plan t
 
 - `Recipe::set_mz_tol` scales the channels, the isotope steps, the quality and split windows and the family windows with `det.mz_tol`, each at its old ratio. At 6 ppm nothing changes and the recipe text is the old one.
 - The scatter grows as an ion gets weaker, several times over on a time-of-flight file. A tolerance read on the strong ions breaks the traces of the others.
+- They are read on the scans of the polarity the plan writes, or on all MS1 scans when it writes none, as the detection does (`run_levels.rs`).
 - Too few ions (5 ions and 40 centroids in a file, 20 ions shared by two files) or no noise lump: the constant stays.
 - `flow auto` lists these values as `estimate`: they are measured at the run. The numbers and their evidence (`sigma_ppm`, `centroids`, `offsets_ppm`, `pairs`) are in the `estimates` of `prov/1`.
 - One code for site, app and CLI: every alignment path goes through `mztol::resolved` (`resolved_tables` for tables in memory). A new path must do the same, or its bytes differ.

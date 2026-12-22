@@ -51,8 +51,10 @@ pub(super) fn apply_layers(r: &mut Recipe, layers: &[Layer]) -> Result<()> {
 }
 
 use levels::recipe_of_layers_levels;
+pub(crate) use levels::written_polarity;
 pub use levels::{
-    recipe_for, recipe_for_estimated, recipe_for_fixed, recipe_of_layers, recipe_of_layers_fixed,
+    recipe_for, recipe_for_detection, recipe_for_estimated, recipe_for_fixed, recipe_of_layers,
+    recipe_of_layers_fixed,
 };
 pub use meta::{with_file_floors, with_file_floors_fixed};
 /// The parameters one feature step writes: its id and the (name, value) pairs (`mzlab_core::flow::lineage`).
