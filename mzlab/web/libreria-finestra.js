@@ -315,7 +315,7 @@ function dlBind(/** @type {View} */ V) {
     const rs = rowsOf(), an = analogRows();
     if (!rs.length && !an.length) return msg(t("lib.nothingSave"));
     dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
-      { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], meta);
+      { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file, ...LIB().libraryWindow.windowMeta(q) });
   };
 }
 
@@ -418,7 +418,7 @@ async function readQueries(/** @type {() => number} */ slot, /** @type {number} 
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
     const q = `k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`, b = typeof scBin === "function" && E.files[slot()].spectrum_mode === "centroid" ? await scBin(`api/scanbin?${q}`) : await J(`api/spectra?${q}`); n = b.n;      // no binary block for a file saved as profile
     slot(); // Reject a page returned after the file slots changed.
-    for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, isolation: LIB().isolationQuery(E.files[slot()], dda.lo?.[i], dda.hi?.[i], pr), no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
+    for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, isolation: dda.lo && dda.hi ? LIB().isolationQuery(E.files[slot()], dda.lo[i], dda.hi[i], pr) : null, no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
   }
   return queries;

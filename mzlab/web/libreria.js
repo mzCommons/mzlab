@@ -36,7 +36,7 @@ const libraryWindow = (() => {
     const sid = p.sid ?? sc.sid, D = !p.avg?.length && sid != null && f?.k != null ? window.DDA?.ready(f.k) : null;
     const j = D?.idx.get(sid), lo = D?.lo?.[j], hi = D?.hi?.[j], dia = f?.acq?.includes("DIA");
     const picked = dia && sid != null && p.diaPeak?.sid === sid ? p.diaPeak.mz : null;
-    const isolation = isolationQuery(f, lo, hi, prec, picked);
+    const isolation = D ? isolationQuery(f, lo, hi, prec, picked) : null;
     return { peaks, isolation, prec: isolation?.search_mz ?? prec, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
   }
 
