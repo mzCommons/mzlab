@@ -98,6 +98,9 @@ fn a_model_without_a_term_keeps_its_name_in_the_mzml() {
     }
     // a model with its own term needs no text, a file that names none has none
     for name in ["ISQ", "Another instrument"] {
-        assert!(!written(name).contains("name=\"instrument model\""), "{name}");
+        assert!(
+            !written(name).contains("name=\"instrument model\""),
+            "{name}"
+        );
     }
 }

@@ -100,7 +100,7 @@ function turnHeights() {
   const top = Q("#dpanels").getBoundingClientRect().top + scrollY, mine = (/** @type {Bag} */ q) => q.full && q.el && !q._hand && !("names" in q) && !dockedP(/** @type {any} */ (q)) && !LAYOUT.inRiga(q, E.panels.filter((/** @type {Bag} */ x) => x.tab === q.tab && x.full));
   E.panels.filter((/** @type {Bag} */ c) => c.type === "chrom" && c.tab !== "pre").forEach((/** @type {Bag} */ c) => {
     const sp = E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.id && q.dda == null), s2 = sp && E.panels.find((/** @type {Bag} */ q) => q.dda === sp.id && !dockedP(/** @type {any} */ (q)));
-    if (!sp || ESP.voce(c.tab)?.vista !== "tic-spettro" || ![c, sp, ...(s2 ? [s2] : [])].every(mine)) return;
+    if (!sp || !["full", "infusion"].includes(c.tab) || ![c, sp, ...(s2 ? [s2] : [])].every(mine)) return;
     [c.h, sp.h] = firstPlotHeights(innerHeight - top - 14, pnlGap(), !!s2); if (s2) s2.h = sp.h;
   });
   relayout(); fitHost();
