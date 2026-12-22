@@ -1,28 +1,4 @@
 {
-  "CLI-CLOSED-STDERR": {
-    "branch": "claude/cli-pipes-1797961027",
-    "checkout": "0b52e51d1d93428eb90ed47673a899f1",
-    "created": 1797963016,
-    "expires": 1797991816,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_guard.rs",
-      "crates/mzlab-cli/src/cmd/serve.rs",
-      "crates/mzlab-cli/src/flow_out.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/src/stderr.rs",
-      "crates/mzlab-cli/src/stdout.rs",
-      "crates/mzlab-cli/tests/closed_output.rs",
-      "crates/mzlab-desktop/src/cli_mode.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/src/update_watch.rs",
-      "crates/mzlab-desktop/src/webkit_features.rs",
-      "docs/agenti/cli-agenti.md"
-    ],
-    "seen": 1797963016
-  },
   "CLI-OUT-SAFE": {
     "branch": "codex/cli-out-safe",
     "checkout": "da5739c0dff6485c89206b8af2744e58",
