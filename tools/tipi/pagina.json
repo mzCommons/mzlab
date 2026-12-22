@@ -168,6 +168,7 @@
     "../../mzlab/web/impostazioni-comp.js",
     "../../mzlab/web/settings.js",
     "../../mzlab/web/leggera.js",
+    "../../mzlab/web/print-page.js",
     "../../mzlab/web/aggiorna.js",
     "../../mzlab/web/aggiorna-errore.js",
     "../../mzlab/web/aggiorna-indietro.js",
