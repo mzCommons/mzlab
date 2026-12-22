@@ -49,7 +49,7 @@ fn map_values(dad: &DadData) -> (std::borrow::Cow<'_, [f32]>, usize, usize, usiz
 
 /// Appends the values as little-endian `f32`, base64, to `out`: in pieces of a multiple of 3 bytes, so no padding falls inside and no copy of the
 /// whole array is made.
-fn encode_f32(vals: &[f32], out: &mut String) {
+pub(crate) fn encode_f32(vals: &[f32], out: &mut String) {
     use base64::Engine;
     // 3 values = 12 bytes, a multiple of 3
     const PIECE: usize = 3 * 1024;
