@@ -105,6 +105,18 @@
     ],
     "seen": 1797921584
   },
+  "FLOW-RPT-HUB": {
+    "branch": "codex/flow-rpt-hub",
+    "created": 1797925861,
+    "expires": 1797940261,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/flow-reports.md",
+      "tools/parity_flow_reports.py"
+    ],
+    "seen": 1797925861
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
