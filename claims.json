@@ -357,6 +357,7 @@
   },
   "RESET-ENGINE-RACE": {
     "branch": "claude/reset-engine-race-17979108604830",
+    "checkout": "4786c5ba23db48de8e18bbc5233c8067",
     "created": 1797911013,
     "expires": 1797925413,
     "lease": 14400,
