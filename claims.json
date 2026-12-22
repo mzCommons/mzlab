@@ -246,6 +246,7 @@
   },
   "MRM-INTS-BY-MASS": {
     "branch": "claude/mrm-ints-by-mass",
+    "checkout": "3331a8e9b59f492cb67625c0ad4227e5",
     "created": 1797907836,
     "expires": 1797922236,
     "lease": 14400,
