@@ -287,6 +287,31 @@
     ],
     "seen": 1797908608
   },
+  "MOL-HASH": {
+    "branch": "claude/mol-hash-6353",
+    "created": 1797908726,
+    "expires": 1797923126,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_export_cmd.rs",
+      "crates/mzlab-feat/src/chem/sdf.rs",
+      "crates/mzlab-feat/tests/sdf.rs",
+      "crates/mzlab-mol/src/canon.rs",
+      "crates/mzlab-mol/src/canon_kekule.rs",
+      "crates/mzlab-mol/src/canon_tests.rs",
+      "crates/mzlab-mol/src/lib.rs",
+      "crates/mzlab-mol/src/transform_chain.rs",
+      "crates/mzlab-mol/tests/canon_kekule.rs",
+      "crates/mzlab-mol/tests/data/golden_canon.json",
+      "crates/mzlab-mol/tests/sort_unchanged.rs",
+      "crates/mzlab-mol/tests/transform.rs",
+      "docs/agenti/mol.md",
+      "mzlab/web/disegno-esporta.js",
+      "tests_e2e/e2e_disegno_esporta.py"
+    ],
+    "seen": 1797908726
+  },
   "NIGHT-STABLE": {
     "branch": "claude/night-follow-up",
     "checkout": "213399f4d0804cd187269c9a0046fa50",
