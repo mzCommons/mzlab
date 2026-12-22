@@ -80,6 +80,12 @@ def renumbered(pg):
         const it = { id: 990, k: 0, file: 'MRM-Sample-0min', key: 'm|0|1', ion: '300.1>150.1', a: 7, b: 8, ...(old ? { old } : {}) }; p.ints = [it]; await run(two, t => t.ion); out.push([it.key, it.old || 0]); }
       window.fetch = real; return out; }""")
     assert got == [[1, 0], [0, 0], 1, ["m|0|none", 1], ["m|0|1", 0], ["m|0|1", 0], ["m|0|1", 0]], got
+def hidden_renumbered(pg):
+    show(pg, MRM[:1]); wait_for_js(pg, "(E.panels.find(p => p.type === 'mrm')?._a?.sr || []).length > 1", 60000)
+    pg.locator(".tg[data-h^='m|']").first.click(); hid = "JSON.stringify(E.panels.find(p => p.type === 'mrm').hid)"; want = pg.evaluate(hid); assert ">" in want, "a hidden transition is saved with its masses: " + want
+    # the same masses under the number of the other transition, as saved by a reader that numbered them another way
+    pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'), [k, ion] = Object.entries(p.hid)[0]; p.hid = { [p._a.sr.find(s => s.key !== k).key]: ion }; }"); assert pg.evaluate(hid) != want
+    reload(pg); wait_for_js(pg, f"{hid} === {json.dumps(want)}")
 def undo_after_reorder(pg):
     before = integrated(pg)
     pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
@@ -123,6 +129,22 @@ def two_tabs():
             two.click("#nb-tabs-keep"); one.wait_for_selector("#nb-tabs"); assert saved() == [["second tab", 0]], saved()
             one.click("#nb-tabs-load"); wait_for_js(one, "!document.querySelector('#nb-tabs') && window.qqReady && typeof E !== 'undefined' && E.panels.length > 0", 60000); assert one.evaluate(chrom + ".note") == "second tab"
     finally: r.close()
+def closed_tab():
+    """A tab closed before its write arrives, and a write made on an older copy that covers the one of the open tab: neither change is lost."""
+    r = Run(port=8892, wd="/tmp/wd_session_files_8892"); clean = "nbLast === JSON.stringify(NB)"; fields = "(n => [n.drawIon, n.drawName])"
+    try:
+        with sync_playwright() as p:
+            r.b = p.chromium.launch(); ctx = r.b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
+            def tab(): pg = ctx.new_page(); pg.goto(f"http://127.0.0.1:{r.port}/"); ready_page(pg); pg.evaluate("nbEnsure()"); return pg
+            one, two = tab(), tab()
+            two.evaluate("() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('api/notebook') && o?.method === 'POST' ? new Promise(() => {}) : f(u, o); NB.drawName = 'closed'; nbSave(true); }"); two.close()
+            wait_for_js(one, f"Date.now() > {one.evaluate('Date.now()') + 20}"); one.evaluate("() => { NB.drawIon = 'open'; return nbSave(true); }"); wait_for_js(one, clean); three = tab(); assert three.evaluate(fields + "(NB)") == ["open", "closed"], three.evaluate(fields + "(NB)")
+            # a third tab writes on the copy it read before the last change of the first one
+            wait_for_js(three, clean); old = three.evaluate("JSON.stringify(nbRemote)"); one.evaluate("() => { NB.drawIon = 'open 2'; return nbSave(true); }"); wait_for_js(one, clean)
+            three.evaluate("old => { const n = JSON.parse(old), t = Date.now(); n.drawName = 'third'; n._f.drawName = n._t = t; return fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", old); assert three.evaluate(SAVED)["drawIon"] == "open"
+            one.evaluate("nbSync()"); wait_for_js(one, clean); assert one.evaluate(fields + "(NB)") == ["open 2", "third"]; assert one.evaluate(f"{SAVED}.then({fields})") == ["open 2", "third"]
+    finally: r.close()
 def no_panel(pg):
     show(pg, FULL); wait_for_js(pg, "E.panels.length > 0"); pg.evaluate("() => { E.files[1].label = 'renamed'; E.files[1].color = '#123456'; E.files[1].colorSet = true; closeAllPanels(); uiSave(true); }")
     wait_for_js(pg, "nbLast === JSON.stringify(NB)"); pg.reload(); ready_page(pg); wait_for_js(pg, "E.files.length === 2 && E.files[1].color === '#123456' && E.files[1].label === 'renamed'", 60000)
@@ -138,6 +160,7 @@ def failed_read(times, port):
         pg.add_init_script("""(() => { let left = %d, cur = window.fetch; const wrap = f => (u, i) => { const s = typeof u === 'string' ? u : u.url;
           if (left > 0 && /api\\/notebook/.test(s) && !(i && i.method === 'POST')) { left--; return Promise.resolve(new Response('{"error":"x","error_key":"err.store.read"}', { status: 500 })); } return f.call(window, u, i); };
           cur = wrap(cur); Object.defineProperty(window, 'fetch', { configurable: true, get: () => cur, set: v => { cur = wrap(v); } }); window.__again = () => { left = 0; }; })()""" % times)
+        pg.wait_for_load_state('networkidle')      # Firefox reports the scripts still loading in the page left as errors
         pg.reload(); ready_page(pg); pg.evaluate("nbEnsure()"); pg.evaluate("() => { NB.drawIon = 'x'; return nbSave(true); }")
         if times > 3:
             pg.wait_for_selector("#nb-lost"); pg.evaluate("window.__again()"); got = pg.evaluate(SAVED); assert got.get("ket") == ket and "drawIon" not in got, list(got)
@@ -150,6 +173,8 @@ step("an integration deleted before a new order comes back on its file", lambda:
 step("channels numbered another way: each integration goes back to its transition, one with none is kept and named", lambda: session(8887, renumbered))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
 step("two tabs: the second does not erase the work of the first, the user chooses", two_tabs)
+step("two tabs saving at the same moment, one closed: every change stays", closed_tab)
+step("a hidden transition numbered another way: the same masses stay hidden", lambda: session(8893, hidden_renumbered))
 step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
 step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))

@@ -119,12 +119,33 @@ fn sequence(c: &Ctx) -> Option<String> {
     (n > 0).then(|| format!("injection order recorded for {n} of {all} files; {reps} replicate injection(s) beyond the first"))
 }
 
+/// The polarity the plan read from the file `i` itself (`facets.polarity` of the plan input with the same hash).
+fn facet_polarity(c: &Ctx, i: &Value) -> Option<&'static str> {
+    let sha = s(i, "sha256")?;
+    let inputs = c.rec.get("plan")?.get("inputs")?.arr();
+    let of = inputs.iter().find(|p| s(p, "sha256") == Some(sha))?;
+    let signs = of.get("facets")?.get("polarity")?.arr();
+    let has = |up: bool| {
+        signs
+            .iter()
+            .filter_map(Value::f64)
+            .any(|v| v != 0.0 && (v > 0.0) == up)
+    };
+    match (has(true), has(false)) {
+        (true, true) => Some("positive and negative"),
+        (true, false) => Some("positive"),
+        (false, true) => Some("negative"),
+        _ => None,
+    }
+}
+
+/// The sample table comes first; a table that says nothing leaves the word to the data.
 fn polarity(c: &Ctx) -> Option<String> {
     some(counts(c.scans.iter().filter_map(|i| {
         match s(i, "polarity") {
             Some("+") => Some("positive"),
             Some("-") => Some("negative"),
-            _ => None,
+            _ => facet_polarity(c, i),
         }
     })))
 }

@@ -31,9 +31,26 @@ function nzLine(p, it) {
   return [nzT("noise.line", { a: nzFmt(lo), b: nzFmt(hi), n: f.n, scope: sc }), val, ...f.flags.map(nzFlagText)].join(" · ");
 }
 
-/** The text on the shaded band (bottom, small); a warning shows as a mark so it is never colour alone. */
-function nzPaint(g, p, s, it, xa, xb, yb) {
-  const f = nzFact(p, it), txt = (f && f.flags.length ? "⚠ " : "") + nzLine(p, it);
+/** The shaded bands of the chart, one per region: a region shared by many traces is painted once, else its grey and its text pile up. */
+function nzBands(p, g, its, sr, X, H, right) {
+  const by = new Map();
+  for (const it of its) {
+    const z = sr.some(q => q.key === it.key) && nzZone(p, it); if (!z) continue;
+    const k = [Math.min(z[0], z[1]), Math.max(z[0], z[1])].join("|"), e = by.get(k);
+    if (e) e.its.push(it); else by.set(k, { a: Math.min(z[0], z[1]), b: Math.max(z[0], z[1]), its: [it] });
+  }
+  for (const e of by.values()) {
+    const xa = Math.max(X(e.a), M.l), xb = Math.min(X(e.b), right); if (!(xb > xa)) continue;
+    g.fillStyle = "rgba(120,120,120,.18)"; g.fillRect(xa, M.t, xb - xa, H - M.t - M.b);
+    nzPaint(g, p, e.its, xa, xb, H - M.b);
+  }
+}
+
+/** The text on the shaded band (bottom, small); a warning shows as a mark so it is never colour alone. With more than one trace each has its own SD
+ * (in the table), so the band names only the interval and its scope. */
+function nzPaint(g, p, its, xa, xb, yb) {
+  const warn = its.some(it => nzFact(p, it)?.flags.length), it = its[0], z = nzZone(p, it);
+  const txt = (warn ? "⚠ " : "") + (its.length === 1 ? nzLine(p, it) : nzT("noise.pending", { a: nzFmt(Math.min(z[0], z[1])), b: nzFmt(Math.max(z[0], z[1])), scope: nzT(nzScope(it) === "trace" ? "noise.scope.trace" : "noise.scope.file") }));
   g.save(); g.font = "11px system-ui"; g.fillStyle = ecss("--ink"); g.textBaseline = "bottom";
   g.beginPath(); g.rect(xa, yb - 16, Math.max(0, xb - xa), 16); g.clip(); g.fillText(txt, xa + 3, yb - 3); g.restore();
 }
@@ -53,7 +70,7 @@ function nzToTrace(p, it) {
   draw(p); uiSave(); window.MANINT?.sync();
 }
 
-window.NOISEINFO = { line: nzLine, paint: nzPaint, pick: nzPick, toTrace: nzToTrace, zoneOf: nzZone, fact: nzFact, setFact: nzSet, keepFacts: nzKeep, dropFact: nzDrop, facts: { delete: () => false } };   // `facts.delete(id)` is what eventi.js calls on a pick: a fact of an old region is ignored by region (nzFact), so nothing to drop there
+window.NOISEINFO = { line: nzLine, bands: nzBands, pick: nzPick, toTrace: nzToTrace, zoneOf: nzZone, fact: nzFact, setFact: nzSet, keepFacts: nzKeep, dropFact: nzDrop, facts: { delete: () => false } };   // `facts.delete(id)` is what eventi.js calls on a pick: a fact of an old region is ignored by region (nzFact), so nothing to drop there
 
 // the entry of the context menu of a chromatogram: shown on a window that has a region of its own
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.noise", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],
