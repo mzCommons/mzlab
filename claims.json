@@ -339,6 +339,18 @@
     ],
     "seen": 1797907242
   },
+  "OPEN-APEX-RACE": {
+    "branch": "codex/apex-race",
+    "created": 1797912897,
+    "expires": 1797927297,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tic-provvisorio.js",
+      "tests_e2e/e2e_scan_provvisorio.py"
+    ],
+    "seen": 1797912897
+  },
   "PRINT-PAGE": {
     "branch": "claude/print-page",
     "checkout": "2d702ea550ac49b38a8237408f6915c0",
