@@ -421,6 +421,20 @@
     ],
     "seen": 1797959397
   },
+  "WASM-NEAR-CAP": {
+    "branch": "claude/wasm-near-cap",
+    "created": 1797960616,
+    "expires": 1797975016,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-potential.md",
+      "tools/cargo_wasm.sh",
+      "tools/moduli/calc.toml",
+      "tools/moduli/textread.toml"
+    ],
+    "seen": 1797960616
+  },
   "WATERS-MSE-CE": {
     "branch": "claude/waters-mse-energy",
     "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
