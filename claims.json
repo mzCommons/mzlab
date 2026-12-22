@@ -246,6 +246,7 @@
   },
   "SITE-WORKER-BENCH": {
     "branch": "claude/site-worker-bench-1797915993",
+    "checkout": "25182fdf15fc4e82b3c0feb18edb2b1a",
     "created": 1797925808,
     "expires": 1797933008,
     "lease": 7200,
