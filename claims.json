@@ -438,6 +438,18 @@
     ],
     "seen": 1797944575
   },
+  "NOISE-MANY-ZEROS": {
+    "branch": "claude/gcms-noise-zeros",
+    "created": 1797947148,
+    "expires": 1797961548,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs"
+    ],
+    "seen": 1797947148
+  },
   "PORTABLE-WEBVIEW2": {
     "branch": "claude/portable-webview2-5852",
     "checkout": "4e0c6b9733b2492282243a2078812ff9",
