@@ -600,6 +600,7 @@
   },
   "WASM-BUILD-LANES": {
     "branch": "claude/wasm-build-lanes",
+    "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
     "created": 1797949944,
     "expires": 1797964344,
     "lease": 14400,
