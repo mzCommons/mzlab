@@ -10,5 +10,19 @@
       "docs/release/AUTO"
     ],
     "seen": 1797907546
+  },
+  "WIFF-TOF-READ": {
+    "branch": "claude/reader-coverage-table",
+    "created": 1797907642,
+    "expires": 1797922042,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reader-coverage.md",
+      "docs/reader-coverage.md",
+      "tests/test_reader_coverage.py",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1797907642
   }
 }
