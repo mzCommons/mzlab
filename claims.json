@@ -1,6 +1,7 @@
 {
   "AGILENT-ONE-TEXT": {
     "branch": "claude/project-thread-xhof2y",
+    "checkout": "ba51b6beb3f74b9a88a3a88da0c1494c",
     "created": 1797959944,
     "expires": 1797963544,
     "lease": 3600,
