@@ -265,15 +265,10 @@ pub fn fukui_view_json(request: &str) -> Result<String> {
         }
         o.raw("}");
     }
-    o.raw("],\"bonds\":[");
-    for (k, b) in m.bonds.iter().enumerate() {
-        o.raw(if k > 0 { ",[" } else { "[" }).int(b.0 as i64);
-        o.raw(",")
-            .int(b.1 as i64)
-            .raw(",")
-            .int(i64::from(b.2))
-            .raw("]");
-    }
+    bonds(&mut o, m);
+    o.raw("],\"energy_eh\":[").num(round(n.energy, 8));
+    o.raw(",").num(round(c.energy, 8));
+    o.raw(",").num(round(a.energy, 8));
     o.raw("],\"map\":{\"unit\":\"e/A2\",\"step\":").num(STEP);
     o.raw(",\"nx\":").int(g.n[0] as i64);
     o.raw(",\"ny\":").int(g.n[1] as i64);
@@ -303,3 +298,16 @@ const ATOM_KEYS: [&str; 7] = [
     ",\"f_zero\":",
     ",\"f_minus\":",
 ];
+
+/// Rows atom, atom, order (4 = aromatic).
+fn bonds(o: &mut Out, m: &Mol3d) {
+    o.raw("],\"bonds\":[");
+    for (k, b) in m.bonds.iter().enumerate() {
+        o.raw(if k > 0 { ",[" } else { "[" }).int(b.0 as i64);
+        o.raw(",")
+            .int(b.1 as i64)
+            .raw(",")
+            .int(i64::from(b.2))
+            .raw("]");
+    }
+}

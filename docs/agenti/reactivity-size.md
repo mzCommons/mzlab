@@ -23,7 +23,7 @@ Water (ALPB) with four conformers: 183-187 ms. Native timing: `cargo test --rele
 All of it is already listed in `THIRD-PARTY-LICENSES.md`: sci-form (MIT, parameters and integrals), dxtb and tad-mctc (Apache-2.0, formulas taken over and cited), the ALPB water table (numbers of a published paper, cited). OCC.js and its data would need a new check; this choice avoids it.
 
 ## The density view in the module (22 Dec 2026)
-`fukui_view` (density maps, drawing to 3D shape) fits in the size of before: local build 680,229 B before, 680,192 B after, cap 655,360 B with the 5 % tolerance. The room comes from the extended Hückel fallback, which calls the parts of sci-form instead of `solve_eht` and its support notes (about 10 kB), fewer `format!` calls and `mzlab-core` built at `opt-level = "z"` for this module only (`tools/cargo_wasm.sh`).
+`fukui_view` (density maps, drawing to 3D shape) fits in the size of before: local build 680,229 B before, 680,606 B after, cap 655,360 B with the 5 % tolerance. The room comes from the extended Hückel fallback, which calls the parts of sci-form instead of `solve_eht` and its support notes (about 10 kB), fewer `format!` calls and `mzlab-core` built at `opt-level = "z"` for this module only (`tools/cargo_wasm.sh`).
 
 ## What is still open
 - A check on a real tablet.
