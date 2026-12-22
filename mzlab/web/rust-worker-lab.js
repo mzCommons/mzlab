@@ -18,7 +18,7 @@ export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, 
   let last = Promise.resolve();
   const sync = () => { const p = last.then(load); last = p.catch(() => {}); return p; };
   async function load() {
-    const list = (await ARCH.list("files")).filter(e => KEPT.test(e.name) && !/\.part$/.test(e.name)).sort((a, b) => a.lastModified - b.lastModified || (seq.get(a.name) || 0) - (seq.get(b.name) || 0) || (a.name < b.name ? -1 : 1));
+    const list = (await ARCH.list("files", (/** @type {string} */ n) => KEPT.test(n) && !/\.part$/.test(n))).sort((a, b) => a.lastModified - b.lastModified || (seq.get(a.name) || 0) - (seq.get(b.name) || 0) || (a.name < b.name ? -1 : 1));
     const now = list.map(e => `${e.name}:${e.size}:${e.lastModified}`).join("|") + "#" + [...meths.keys()].join("|");
     if (now === sig) return;
     const e = engine();
