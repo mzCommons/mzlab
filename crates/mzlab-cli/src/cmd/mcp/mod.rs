@@ -3,6 +3,7 @@
 
 mod config;
 mod log;
+mod notes;
 mod paths;
 mod plan;
 mod rpc;

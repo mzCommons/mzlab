@@ -35,7 +35,7 @@ pub fn auto_json(a: &Auto) -> String {
 }
 
 /// How the molecule of the TP option was read: `state`, and what was found or why not.
-fn parent_json(o: &mut Out, p: &Parent) {
+pub(super) fn parent_json(o: &mut Out, p: &Parent) {
     o.raw("{\"state\":").str(p.key());
     match p {
         Parent::Found(c) => {
@@ -70,7 +70,7 @@ fn parent_json(o: &mut Out, p: &Parent) {
     o.raw("}");
 }
 
-fn group_tp(o: &mut Out, t: &GroupTp) {
+pub(super) fn group_tp(o: &mut Out, t: &GroupTp) {
     o.raw(",\"tp\":{\"status\":")
         .str(t.status)
         .raw(",\"adduct\":")

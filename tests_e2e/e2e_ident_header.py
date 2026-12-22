@@ -75,6 +75,16 @@ def survey_active(page):
     assert delta == ["0.0", "0.0", "-1.3", "+0.0000", "+0.0012", "-0.0012"], delta
 
 
+def filtered_chromatogram(page):
+    # one MS2 scan type chosen in the chromatogram: the survey cell itself shows that MS2 spectrum, and the library search has its precursor
+    menu = "E.panels.find(p => p.id === _ms1.link).el.querySelector('select[data-a=filt], select.filt') || [...E.panels.find(p => p.id === _ms1.link).el.querySelectorAll('select')].find(s => /MS²/.test(s.textContent) && s.options.length > 2)"
+    page.evaluate(f"window._sel = {menu}")
+    page.evaluate("(() => { const i = [..._sel.options].findIndex(o => /^MS² /.test(o.textContent.trim())); _sel.selectedIndex = i; _sel.dispatchEvent(new Event('change', {bubbles: true})); })()")
+    wait_for_js(page, "_ms1.level === 2 && _ms1._a?.data?.[0]?.d.mz.length && _ms1._prec > 0", timeout=60000)
+    assert page.evaluate("LIB.queryOf(_ms1).prec > 0")
+    wait_for_js(page, "_ms1.el.querySelector('.hd [data-a=libid]') && !SPIDENT.reason(_ms1)")
+
+
 def narrow(page):
     word = "getComputedStyle(_ms2.el.querySelector('.hd [data-a=libid] .libid-l')).display"
     page.set_viewport_size({"width": 2300, "height": 900})
@@ -109,6 +119,8 @@ try:
         print("OK the word gives way to the icon in a narrow panel")
         levels(page)
         print("OK every level from MS2 up, never a survey spectrum")
+        filtered_chromatogram(page)
+        print("OK the MS2 spectrum of a chromatogram filtered to one scan type has its precursor")
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
 finally:
     run.close()

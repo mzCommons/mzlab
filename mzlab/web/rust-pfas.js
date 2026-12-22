@@ -6,7 +6,7 @@ import { load } from "./rust-msngrafo.js";
 import * as ARCH from "./archivio.js";
 
 /**
- * @param {{params: string, table: Uint8Array, slots: number[], budgetMb?: number}} m  `table` = the CSV `id,mz,rt` of the features
+ * @param {{params: string, table: Uint8Array, slots: number[], budgetMb?: number}} m  `table` = the CSV `id,mz,rt` and one area of the features
  * @param {{nameOf: (slot: number) => string | undefined, readerFor: (blob: Blob, held?: string[]) => any}} env
  */
 export async function pfas(m, { nameOf, readerFor }) {
@@ -18,5 +18,5 @@ export async function pfas(m, { nameOf, readerFor }) {
     // the feature modules ask `read(file number, offset, length)`, the reader of the engine takes `(offset, length)`
     rows.push(mod.flow_pfas_ms2(m.params, m.table, slot + ".mzidx", (/** @type {number} */ _k, /** @type {number} */ at, /** @type {number} */ n) => rd(at, n), blob.size, m.budgetMb || 0));
   }
-  return mod.flow_pfas_join(m.params, feats, rows.join("\n"), rows.length);
+  return mod.flow_pfas_join(m.params, m.table, feats, rows.join("\n"), rows.length);
 }

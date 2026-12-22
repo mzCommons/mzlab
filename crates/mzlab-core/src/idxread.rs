@@ -69,13 +69,18 @@ pub struct Scan {
     pub fill: f32,
     /// The time range of a combined spectrum: its end time minus `rt`, in minutes (column 24 of the row); 0 for a spectrum of one scan or an index older than version 5.
     pub rt_span: f32,
+    /// The fixed loss or gain (Da) of a neutral-loss or gain scan, 0 for any other scan. The row keeps it in the precursor column; here it is never
+    /// a `precursor` (`scanrow`).
+    pub shift: f32,
 }
 
 /// The scan types as the row of the index names them: the first `SPECIAL` are not a plain full or product-ion scan (a part of their own); the
 /// others only name the SCIEX experiment of a plain scan (`wiff::modi::SCAN_TYPE_PARAM`): an EPI is an MS2 scan like a product-ion one.
-pub const KINDS: [&str; 11] = [
-    "PREC", "NL", "NG", "EMC", "TDF", "ER", "EPI", "PI", "EMS", "Q1", "MS3",
+pub const KINDS: [&str; 12] = [
+    "PREC", "NL", "NG", "EMC", "TDF", "ER", "EPI", "PI", "EMS", "Q1", "MS3", LOCK,
 ];
+/// The scans of a lock-mass function (`scantable::undeclared`): a part of their own, though listed after the plain types (the numbers of the others stay).
+pub const LOCK: &str = "LOCK";
 pub const SPECIAL: usize = 6;
 
 impl Scan {
@@ -100,11 +105,11 @@ impl Scan {
         (self.rt_span > 0.0 && self.rt_span.is_finite()).then(|| self.rt + f64::from(self.rt_span))
     }
 
-    /// `PREC`, `NL`, `NG`, `EMC`, `TDF` or `ER`, `None` for an ordinary scan.
+    /// `PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER` or `LOCK`, `None` for an ordinary scan.
     pub fn kind_name(&self) -> Option<&'static str> {
         usize::from(self.kind)
             .checked_sub(1)
-            .filter(|i| *i < SPECIAL)
+            .filter(|i| *i < SPECIAL || *i == KINDS.len() - 1)
             .and_then(|i| KINDS.get(i).copied())
     }
 
@@ -112,21 +117,34 @@ impl Scan {
     pub fn scan_type(&self) -> Option<&'static str> {
         usize::from(self.kind)
             .checked_sub(1)
-            .filter(|i| *i >= SPECIAL)
+            .filter(|i| (SPECIAL..KINDS.len() - 1).contains(i))
             .and_then(|i| KINDS.get(i).copied())
     }
 
+    /// A scan of the lock-mass function: a calibration of the instrument, never an MS2 spectrum of the sample.
+    pub fn is_lock(&self) -> bool {
+        usize::from(self.kind) == KINDS.len()
+    }
+
     /// The selected ion (the precursor the file states), else the centre of the isolation window, else `none` (the value the callers use for
-    /// "no precursor"). A neutral-loss scan keeps the window first: its selected ion is the loss, not the precursor.
+    /// "no precursor"). A neutral-loss or gain scan answers with its loss: it is what tells its experiment from the others. `ion` leaves it out.
     pub fn prec(&self, none: f64) -> f64 {
         let centre = self.iso.map(|(a, b)| (a + b) / 2.0);
         let selected = self.precursor.filter(|p| *p != 0.0);
-        let first = if self.kind_name() == Some("NL") {
-            centre.or(selected)
-        } else {
-            selected.or(centre)
-        };
-        first.unwrap_or(none)
+        self.fixed_shift().or(selected).or(centre).unwrap_or(none)
+    }
+
+    /// `prec` for a question about ions: a fixed loss is not one.
+    pub fn ion(&self, none: f64) -> f64 {
+        match self.fixed_shift() {
+            Some(_) => none,
+            None => self.prec(none),
+        }
+    }
+
+    /// The fixed loss or gain (Da, to 0.0001) of a neutral-loss or gain scan.
+    pub fn fixed_shift(&self) -> Option<f64> {
+        (self.shift > 0.0).then(|| (f64::from(self.shift) * 1e4).round() / 1e4)
     }
 
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.

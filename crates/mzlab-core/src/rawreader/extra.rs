@@ -263,12 +263,13 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
 
 /// The cvParams of `<scan>` msconvert writes for a Thermo scan: the resolving power the trailer gives (an FT scan; none for an ion trap), the scan
 /// event of the method (`preset scan configuration`, one-based; none when the scan has no readable event or the index stores 0xFFFF, where msconvert
-/// writes 0 on some files and nothing on others), the injection time and the FAIMS voltage.
+/// writes 0 on some files and nothing on others), the injection time, the FAIMS voltage and the source fragmentation voltage.
 fn scan_terms(
     resolution: Option<i32>,
     event: Option<u16>,
     injection_ms: Option<f64>,
     faims_cv: Option<f64>,
+    source_offset: Option<f64>,
 ) -> Vec<CvPar> {
     let mut out = Vec::new();
     if let Some(r) = resolution.filter(|&r| r > 0) {
@@ -291,6 +292,11 @@ fn scan_terms(
         out.push(
             CvPar::new("MS:1001581", "FAIMS compensation voltage", v)
                 .with_unit("UO:0000218", "volt"),
+        );
+    }
+    if let Some(v) = source_offset {
+        out.push(
+            CvPar::new("MS:1001879", "source offset voltage", v).with_unit("UO:0000218", "volt"),
         );
     }
     out
@@ -331,18 +337,20 @@ fn precursor_intensity(
         l.parent_points = Some((j, x, y));
     }
     let (_, x, y) = l.parent_points.as_ref()?;
-    Some(window_sum(x, y, mz))
+    window_sum(x, y, mz)
 }
 
-/// The intensities of the points of an ascending m/z array within `PRECURSOR_SUM_HALF` of `mz` (both ends included), added.
-fn window_sum(x: &[f64], y: &[f32], mz: f64) -> f64 {
+/// The intensities of the points of an ascending m/z array within `PRECURSOR_SUM_HALF` of `mz` (both ends included), added;
+/// `None` when there is no signal there (the parent shows nothing of the ion), where msconvert writes no peak intensity.
+fn window_sum(x: &[f64], y: &[f32], mz: f64) -> Option<f64> {
     let lo = x.partition_point(|&v| v < mz - PRECURSOR_SUM_HALF);
-    x[lo..]
+    let sum: f64 = x[lo..]
         .iter()
         .zip(&y[lo..])
         .take_while(|(v, _)| **v <= mz + PRECURSOR_SUM_HALF)
         .map(|(_, &i)| f64::from(i))
-        .sum()
+        .sum();
+    (sum > 0.0).then_some(sum)
 }
 
 #[cfg(test)]
@@ -354,9 +362,9 @@ mod window_tests {
         let x = [99.0, 100.0, 101.0, 101.5, 101.75, 150.0];
         let y = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
         // 100.0 and 101.0 and 101.5 lie within 1.5 of 100.0; 98.5 .. 101.5
-        assert_eq!(window_sum(&x, &y, 100.0), 1.0 + 2.0 + 4.0 + 8.0);
-        assert_eq!(window_sum(&x, &y, 120.0), 0.0);
-        assert_eq!(window_sum(&[], &[], 100.0), 0.0);
+        assert_eq!(window_sum(&x, &y, 100.0), Some(1.0 + 2.0 + 4.0 + 8.0));
+        assert_eq!(window_sum(&x, &y, 120.0), None);
+        assert_eq!(window_sum(&[], &[], 100.0), None);
     }
 }
 
@@ -393,6 +401,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         m.has_event.then_some(m.scan_event),
         m.ion_injection_time_ms,
         m.faims_cv,
+        m.source_offset,
     );
     if let Some(p) = &m.precursor {
         let master = params
