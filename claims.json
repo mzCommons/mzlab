@@ -48,22 +48,6 @@
     ],
     "seen": 1797912389
   },
-  "FLOW-ATTRIB-IDENT": {
-    "branch": "claude/flow-attrib-ident",
-    "checkout": "98cf91a7ca684051922c7d694edf6090",
-    "created": 1797908912,
-    "expires": 1797930512,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/attrib/from_annot.rs",
-      "crates/mzlab-feat/src/attrib/mod.rs",
-      "crates/mzlab-feat/src/attrib/route.rs",
-      "crates/mzlab-feat/tests/attrib.rs",
-      "docs/agenti/attrib.md"
-    ],
-    "seen": 1797908912
-  },
   "FLOW-AUTO-SAMPLES": {
     "branch": "claude/flow-auto-samples-1797908775",
     "checkout": "430bb1524958451fbe16e15a5152a242",
