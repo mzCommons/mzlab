@@ -166,6 +166,7 @@
   },
   "FORMULA-MS2-CHANCE": {
     "branch": "claude/sodium-free-6892",
+    "checkout": "0105e92a2c374127b94978e6527f7950",
     "created": 1797962960,
     "expires": 1797991760,
     "lease": 28800,
