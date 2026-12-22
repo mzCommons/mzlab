@@ -139,6 +139,7 @@
   },
   "LEAF-SOLID": {
     "branch": "claude/project-thread-lhaw1e",
+    "checkout": "faa82cdde3194a54abdc60432e4d8276",
     "created": 1797939913,
     "expires": 1797968713,
     "lease": 28800,
