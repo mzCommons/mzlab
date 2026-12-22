@@ -81,6 +81,17 @@ try:
             wait_for_js(pg, f"{note}?.textContent==='Loading the spectrum…'"); wait_for_js(pg, "!!window.__go")
             pg.evaluate("__go()"); pg.evaluate("__drawn"); assert not pg.evaluate(f"!!{note}"), "the note stays after the drawing"
         step("a slow spectrum says that it is loading, until it is drawn", slow_spectrum)
+        def parts():                                             # a very large map comes in parts (`steps=1`): image up to the m/z reached, share in the note, no values under the cursor
+            pg.evaluate(f"""(()=>{{CACHE.clear();const f0=window.fetch;let n=0;const held=new Promise(ok=>window.__whole=ok);window.fetch=async(u,...a)=>{{
+              if(!/api\\/map\\?.*steps=1/.test(String(u))||/warm/.test(String(u)))return f0(u,...a);
+              if(n++){{await held;window.fetch=f0;return f0(u,...a)}}
+              const j=await(await f0(u,...a)).json();return new Response(JSON.stringify({{...j,share:.4,reached:j.mz0+j.nmz*j.dmz/2}}))}};
+              const p={M};p._a=null;p.zoom=p.zoomY=null;window.__drawn=draw(p)}})()""")
+            note = "document.querySelector('.pnl.map .mapwait')"; wait_for_js(pg, f"!!{note}?.textContent.endsWith('40%')", timeout=15000)
+            ink = pg.evaluate(f"""(()=>{{const c={M}.cv,g=c.getContext('2d'),at=y=>g.getImageData(c.width/2,c.height*y,1,1).data[3];return [at(.2),at(.75)]}})()""")
+            assert ink == [0, 255], f"opacity above and below the m/z reached: {ink}"; assert not pg.evaluate(f"!!{M}._a"), "values are read from a map that is not whole"
+            pg.evaluate("__whole()"); pg.evaluate("__drawn"); wait_for_js(pg, f"!!{M}._a"); assert not pg.evaluate(f"!!{note}"), "the note stays after the drawing"
+        step("a very large map shows its parts, then the whole", parts)
         b.close()
     r.close()
 except Exception as e:

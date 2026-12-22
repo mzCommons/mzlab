@@ -4,6 +4,7 @@
 Run it again only when a fixture has to change: `python3 tests/mzpeak_fixtures.py`. It needs `pyarrow`. The files are small and committed; the tests never run this script.
 Files: synth_point.mzpeak (point layout, null marking), synth_chunked.mzpeak (chunk layout, delta and basic encodings), synth_future.mzpeak (a version this reader was not written for), synth_zstd.mzpeak (the chunk layout with zstd pages, the codec of the official examples),
 synth_grid.mzpeak (the chunk layout with the coordinate grid encoding, plain chunks beside it),
+synth_uv.mzpeak (the point archive with optical spectra: `wavelength_spectra_*`),
 synth_unpacked/ (the point archive as a folder). The Parquet encodings and codecs are in crates/mzlab-parquet/tests/data (the same script, `parquet` argument).
 """
 import json
@@ -180,6 +181,33 @@ def grid_entries():
                   entry("chunk.intensity_grid", "MS:1000515", "intensity array", "MS:1000521", "MS:1000131", "chunk_transform", "MS:1003826", None)]
 
 
+# Five optical spectra of five wavelengths: a band at 260 nm that rises and falls, on a sloping baseline. The fourth is typed as absorption; the last has its time in the scan table only.
+UV_NM = [240.0, 250.0, 260.0, 270.0, 280.0]
+UV_T = [0.05, 0.15, 0.25, 0.35, 0.45]
+UV_Y = [[round(h * b + 0.5 * k, 3) for k, b in enumerate((0.25, 0.5, 1.0, 0.5, 0.125))] for h in (0.0, 8.0, 40.0, 16.0, 4.0)]
+
+
+def optical(tmp):
+    """The members of the optical spectra; gives their rows of the index."""
+    kind = "wavelength_spectrum"
+    st = pa.struct([(f"{kind}_index", pa.uint64()), ("wavelength", pa.float32()), ("intensity", pa.float32())])
+    rows = [{f"{kind}_index": k, "wavelength": w, "intensity": y} for k, ys in enumerate(UV_Y) for w, y in zip(UV_NM, ys)]
+    ent = [entry(f"point.{kind}_index", "MS:1003870", "index array", "MS:1000522", None, "index", None, 0, kind),
+           entry("point.wavelength", "MS:1000617", "wavelength array", "MS:1000521", "UO:0000018", "point", None, 1, kind),
+           entry("point.intensity", "MS:1000515", "intensity array", "MS:1000521", "UO:0000269", "point", None, None, kind)]
+    write(tmp / "wavelength_spectra_data.parquet", pa.table({"point": pa.array(rows, st)}), footer("point", ent, 5, 25, kind))
+    write(tmp / "wavelength_spectra_metadata.parquet", pa.table({
+        "index": pa.array(range(5), pa.uint64()),
+        "id": pa.array([f"uv scan={k + 1}" for k in range(5)], pa.large_string()),
+        "time": pa.array([*UV_T[:4], None], pa.float64()),
+        "spectrum_type": pa.array(["MS:1000804"] * 3 + ["MS:1000806", "MS:1000804"]),
+        "number_of_data_points": pa.array([5] * 5, pa.uint64())}))
+    write(tmp / "wavelength_spectra_metadata_scans.parquet", pa.table({
+        "source_index": pa.array(range(5), pa.uint64()), "scan_index": pa.array(range(5), pa.uint64()), "scan_start_time": pa.array(UV_T, pa.float64())}))
+    names = [("data", "data_arrays"), ("metadata", "metadata"), ("metadata_scans", "scans")]
+    return [{"name": f"wavelength_spectra_{n}.parquet", "entity_type": kind, "data_kind": k, "parameters": [], "column_mapping": []} for n, k in names]
+
+
 def delta(v):
     return [round(b - a, 9) for a, b in zip(v, v[1:])]
 
@@ -203,7 +231,7 @@ def index_json(version, chunked):
                          "instrument_configuration_list": [], "data_processing_method_list": [], "scan_settings_list": []}}
 
 
-def members(version, chunked, tmp, grid=False):
+def members(version, chunked, tmp, grid=False, uv=False):
     peaks = point_table("spectrum_index", peak_rows())
     peak_entries = spectra_signal(tmp, False)
     write(tmp / "spectra_peaks.parquet", peaks, footer("point", peak_entries, 2, 7))
@@ -226,16 +254,19 @@ def members(version, chunked, tmp, grid=False):
           entry("point.time", "MS:1000595", "time array", "MS:1000523", "UO:0000031", "point", None, 1, "chromatogram"),
           entry("point.intensity", "MS:1000515", "intensity array", "MS:1000521", "MS:1000131", "point", None, None, "chromatogram")]
     write(tmp / "chromatograms_data.parquet", chrom_data(), footer("point", ce, 1, 4, "chromatogram"))
-    (tmp / "mzpeak_index.json").write_text(json.dumps(index_json(version, chunked), indent=1))
+    index = index_json(version, chunked)
+    if uv:
+        index["files"] += optical(tmp)
+    (tmp / "mzpeak_index.json").write_text(json.dumps(index, indent=1))
 
 
-def build_zip(name, version, chunked, codec="snappy", grid=False):
+def build_zip(name, version, chunked, codec="snappy", grid=False, uv=False):
     import tempfile
     global CODEC
     CODEC = codec
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        members(version, chunked, tmp, grid)
+        members(version, chunked, tmp, grid, uv)
         with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_STORED) as z:
             for p in sorted(tmp.iterdir()):
                 z.write(p, p.name)
@@ -278,6 +309,7 @@ def main():
     build_zip("synth_future.mzpeak", "7.3.0", False)
     build_zip("synth_zstd.mzpeak", "0.9.0", True, "zstd")
     build_zip("synth_grid.mzpeak", "0.9.0", True, grid=True)
+    build_zip("synth_uv.mzpeak", "0.9.0", False, uv=True)
     build_dir("synth_unpacked")
     for p in sorted(OUT.rglob("*")):
         if p.is_file():

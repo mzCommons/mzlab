@@ -83,6 +83,23 @@ try:
             out = tmp / "r.pdf"; pg.pdf(path=str(out)); assert out.stat().st_size > 2000
             pg.emulate_media(media="print"); assert not pg.is_visible(".rf .bar"); pg.emulate_media(media="screen")
         step("printing to PDF works and the toolbar is left out of the print", pdf)
+        def whole():
+            # as in the app: a dark theme, a sidebar and a box that scrolls
+            pg.evaluate("""() => { const r = document.documentElement.style; r.setProperty('--ink', '#e8eaed'); const n = document.createElement('nav'); n.id = 'side'; n.textContent = 'sidebar'; document.body.prepend(n);
+              const m = document.getElementById('m'); m.style.cssText = 'height:300px;overflow:auto;position:fixed;inset:0'; }""")
+            pg.evaluate(R % json.dumps(run_doc(12, 40)))
+            pg.emulate_media(media="print"); pg.evaluate("dispatchEvent(new Event('beforeprint'))")
+            q = pg.evaluate("""() => { const c = document.getElementById('rf-print'), s = e => getComputedStyle(e); return { side: s(document.getElementById('side')).display, main: s(document.getElementById('m')).display, h: c.offsetHeight, body: document.body.scrollHeight,
+              text: s(c.querySelector('.tx')).fill, brk: s(c.querySelector('table')).breakInside, row: s(c.querySelector('tr')).breakInside, bar: s(c.querySelector('.bar')).display, ids: c.querySelectorAll('[id]').length } }""")
+            assert q["side"] == q["main"] == q["bar"] == "none" and q["h"] > 5000 and q["body"] >= q["h"], q
+            assert q["text"] == "rgb(0, 0, 0)" and q["brk"] == "auto" and q["row"] == "avoid" and q["ids"] == 0, q
+            pg.emulate_media(media="screen"); pg.evaluate("dispatchEvent(new Event('afterprint'))"); assert pg.evaluate("!document.getElementById('rf-print') && !document.documentElement.className")
+            pg.evaluate("() => { document.documentElement.removeAttribute('style'); document.getElementById('side').remove(); document.getElementById('m').removeAttribute('style'); }"); pg.evaluate(R % json.dumps(run_doc()))
+        step("a print holds the whole report alone, in black, and long tables run over the pages", whole)
+        def names_fit():
+            d = run_doc(); d["steps"][0]["instance"] = "a_step_with_a_long_instance_name_of_forty"; pg.evaluate(R % json.dumps(d))
+            assert pg.evaluate("(()=>{const s=document.querySelector('#rf-timing svg').getBoundingClientRect(),x=document.querySelector('#rf-timing .tx').getBoundingClientRect();return x.left>=s.left-1})()"); pg.evaluate(R % json.dumps(run_doc()))
+        step("the longest step name fits beside its bar", names_fit)
         AXE = axe_path()
         def axe():
             pg.add_script_tag(path=AXE)
