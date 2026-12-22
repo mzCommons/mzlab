@@ -178,7 +178,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       });
     });
   }
-  const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
+  const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 id="lib-h" style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
     <div class="lib-tabs" role="tablist" aria-label="${I18N.t("lib.title")}">${tabs()}</div>
     <section id="lib-spectra-more" role="tabpanel" aria-labelledby="lib-tab-spectra"><div id="lib-list" class="lib-now"></div><div class="lib-row"><button id="lib-fall" hidden>${I18N.t("lib.indexAll")}</button></div>
     <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button>
@@ -197,7 +197,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     ensureCss(); await folderStart();
     let d = /** @type {any} */ (document.getElementById("libdlg"));
     if (!d) {
-      d = document.createElement("dialog"); d.id = "libdlg"; document.body.appendChild(d);
+      d = document.createElement("dialog"); d.id = "libdlg"; d.setAttribute("aria-labelledby", "lib-h"); document.body.appendChild(d);
       d.innerHTML = dlgHtml();
       bindTabs(d);
       d.querySelector("#lib-x").onclick = () => d.close();
