@@ -28,6 +28,8 @@ def exercise(page, touch):
     selected(page, "structure")
     tabs = page.locator("#draw-sections")
     assert tabs.evaluate("t => t.scrollWidth <= t.clientWidth"), tabs.inner_text()
+    # a wider letter (another system font, the font for dyslexia) puts the names on two lines: none goes out of sight
+    assert tabs.evaluate("t => { t.style.letterSpacing = '1.5px'; const all = t.scrollWidth <= t.clientWidth; t.style.letterSpacing = ''; return all; }")
     if touch:
         page.locator("#draw-fragments").tap()
         selected(page, "fragments")
@@ -35,7 +37,7 @@ def exercise(page, touch):
         page.locator("#draw-scheme").tap()
     else:
         page.focus("#draw-structure")
-        for key, name in [("ArrowRight", "fragments"), ("End", "scheme"), ("Home", "structure"), ("ArrowLeft", "scheme")]:
+        for key, name in [("ArrowRight", "fragments"), ("End", "reactivity"), ("Home", "structure"), ("ArrowLeft", "reactivity"), ("ArrowLeft", "scheme")]:
             page.keyboard.press(key)
             selected(page, name)
             assert page.evaluate("document.activeElement.id") == "draw-" + name

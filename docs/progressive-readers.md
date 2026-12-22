@@ -32,10 +32,10 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |
 | mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. | `open_gz.rs` |
-| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. | `open_gz.rs` |
+| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. | `open_gz.rs` |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. | `open_wrapped.rs` |
-| mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
-| mzdata | aperti | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
+| mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
+| mzdata | mzxml | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
 | mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
 | mz5 | hdf5 | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
 | mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
