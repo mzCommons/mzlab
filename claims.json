@@ -316,19 +316,6 @@
     ],
     "seen": 1797881904
   },
-  "PLOT-AXIS-VALUES": {
-    "branch": "claude/project-thread-n1jpog",
-    "checkout": "227b835a7a2840e6b1d6ee30ec7e9903",
-    "created": 1797905602,
-    "expires": 1797920002,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/canali.js",
-      "tests_e2e/e2e_trace_key.py"
-    ],
-    "seen": 1797905602
-  },
   "QGD-SCAN-SIM": {
     "branch": "claude/project-thread-hrbb30",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
