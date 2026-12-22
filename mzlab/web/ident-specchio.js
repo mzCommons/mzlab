@@ -95,7 +95,9 @@ export const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {s
 export function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} */ lines, /** @type {boolean} */ withLoss) {
   const m = /** @type {any} */ (cv)._mg, w = m.W, hh = m.H, top = 12 + lines.length * 18, ml = m.X(m.lo), mr = w - m.X(m.hi), base = top + hh;
   const pairs = /** @type {number[][]} */ (m.r.pairs || []), qm = new Set(pairs.map(p => p[0])), lm = new Set(pairs.map(p => p[1])), sh = new Set(pairs.filter(p => p[2]).map(p => p[0]));
-  const col = (/** @type {Set<number>} */ set, /** @type {number} */ i, /** @type {boolean} */ shifted) => (shifted ? "#009E73" : set.has(i) ? "#0072B2" : "#8a8f98");
+  // as on the screen (LIB.mirror): a peak with only its neutral loss in common has its own colour, and a rarer matched peak a thicker bar
+  const col = (/** @type {Set<number>} */ set, /** @type {number} */ i, /** @type {boolean} */ shifted, /** @type {boolean} */ loss) => (shifted ? "#009E73" : loss ? "#D55E00" : set.has(i) ? "#0072B2" : "#8a8f98");
+  const weight = W.mirrorWeight ? W.mirrorWeight(m.r) : () => 2;
   const f = (/** @type {number} */ v) => +v.toFixed(2), dec = m.r.prec > 0 && m.q.hr ? 4 : 2, out = /** @type {string[]} */ ([]);
   out.push(`<rect width="${w}" height="${base}" fill="#fff"/>`);
   // A caption or library name wider than the figure is cut with an ellipsis (about 0.6 em per character); the full text stays in a <title>.
@@ -103,8 +105,8 @@ export function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} 
   const label = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ size, /** @type {string} */ s, /** @type {string} */ extra = "") => { const c = fit(s, size, w - x - 14); return `<text x="${f(x)}" y="${f(y)}" font-size="${size}" ${extra} fill="#222">${c.full ? `<title>${EH(c.full)}</title>` : ""}${EH(c.text)}</text>`; };
   lines.forEach((l, i) => out.push(label(14, 18 + i * 18, i ? 12 : 14, l, `font-weight="${i ? 400 : 600}"`)));
   const bars = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir, /** @type {Set<number>} */ shifted) => mz.forEach((x, i) => {
-    const px = f(m.X(x)), len = it[i] * m.half, c = col(set, i, shifted.has(i));
-    out.push(`<line x1="${px}" y1="${f(top + m.mid)}" x2="${px}" y2="${f(top + m.mid - dir * len)}" stroke="${c}" stroke-width="${set.has(i) ? 2 : 1.3}"/>`);
+    const px = f(m.X(x)), len = it[i] * m.half, c = col(set, i, shifted.has(i), !!(dir > 0 ? m.nlq : m.nll)?.has(i));
+    out.push(`<line x1="${px}" y1="${f(top + m.mid)}" x2="${px}" y2="${f(top + m.mid - dir * len)}" stroke="${c}" stroke-width="${set.has(i) ? weight(dir, i) : 1.3}"/>`);
     if ((dir > 0 ? m.lblq : m.lbll).has(i)) out.push(`<text x="${px}" y="${f(top + m.mid - dir * len - (dir > 0 ? 4 : -13))}" font-size="11" text-anchor="middle" fill="${c}" ${HALO}>${x.toFixed(dec)}</text>`);
   });
   const lsh = new Set(pairs.filter(p => p[2]).map(p => p[1]));
