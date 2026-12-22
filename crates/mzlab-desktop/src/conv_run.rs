@@ -62,7 +62,7 @@ fn marker(out: &Path) -> PathBuf {
 }
 
 /// `convert` for a dataset whose output folder may hold files of other bytes: they are removed only when the dataset changed,
-/// so an unchanged one keeps the cache that makes a second run free.
+/// and only after every replacement succeeded. Keep the last good files on failure.
 pub(crate) fn convert_fresh(
     root: &Path,
     out: &Path,
@@ -71,14 +71,29 @@ pub(crate) fn convert_fresh(
     let now = stamp.map(|(a, b)| format!("{a} {b}"));
     let same = now.is_some() && std::fs::read_to_string(marker(out)).ok() == now;
     if !same {
-        for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
-            if e.path().extension().is_some_and(|x| x == "mzML") {
-                let _ = std::fs::remove_file(e.path());
-            }
-        }
         let _ = std::fs::remove_file(marker(out));
     }
+    if crate::conv_stamp::stamp(root) != stamp {
+        let _ = std::fs::remove_file(marker(out));
+        return Err("The file changed in the queue. Wait for the acquisition or copy to finish and try again.".into());
+    }
     let done = convert(root, out)?;
+    if !done.causes.is_empty() || done.files.is_empty() {
+        let _ = std::fs::remove_file(marker(out));
+        return Ok(done);
+    }
+    if crate::conv_stamp::stamp(root) != stamp {
+        let _ = std::fs::remove_file(marker(out));
+        return Err("The file changed during conversion. Wait for the acquisition or copy to finish and try again.".into());
+    }
+    if !same {
+        for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
+            let path = e.path();
+            if path.extension().is_some_and(|x| x == "mzML") && !done.files.contains(&path) {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
     if let Some(now) = now {
         let _ = std::fs::write(marker(out), now);
     }
