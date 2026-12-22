@@ -112,27 +112,16 @@ impl Store {
 
     /// The files whose path still exists, with the size and date they have now. The third value is true when the file changed since it was
     /// registered or last `restamp`ed (its index, if any, no longer belongs to it). The stored stamp is kept, so the flag stays until the owner of
-    /// the index restamps: a listing for another purpose (space, methods) cannot hide a change from the next boot.
+    /// the index restamps: a listing for another purpose (space, methods) cannot hide a change from the next boot. A file whose path does not answer now is
+    /// left out but stays registered: its stick or network disk may come back, and the file with it.
     pub fn list(&mut self) -> Result<Vec<(String, Entry, bool)>> {
         self.load();
-        let mut gone = Vec::new();
-        let mut out = Vec::new();
-        for (name, e) in &self.files {
-            match e.stamp() {
-                None => gone.push(name.clone()),
-                Some((size, mtime)) => {
-                    let changed = size != e.size || mtime != e.mtime;
-                    out.push((name.clone(), Entry { size, mtime, ..e.clone() }, changed));
-                }
-            }
-        }
-        if !gone.is_empty() {
-            for n in &gone {
-                self.files.remove(n);
-            }
-            self.save_files()?;
-        }
-        Ok(out)
+        let now = |(name, e): (&String, &Entry)| {
+            let (size, mtime) = e.stamp()?;
+            let changed = size != e.size || mtime != e.mtime;
+            Some((name.clone(), Entry { size, mtime, ..e.clone() }, changed))
+        };
+        Ok(self.files.iter().filter_map(now).collect())
     }
 
     /// Every registered entry as it is, the ones whose file is gone too (nothing is pruned): the last session names a file that vanished before quit.
@@ -323,7 +312,8 @@ pub fn clean(name: &str) -> Result<&str> {
 
 pub(crate) fn stamp(path: &Path) -> Option<(u64, u64)> {
     let m = std::fs::metadata(path).ok()?;
-    let t = m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
+    // a date before 1970 (a network disk that gives none, an instrument with a wrong clock) is 0, not a missing file
+    let t = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64);
     Some((m.len(), t))
 }
 
@@ -469,7 +459,9 @@ mod tests {
         t.restamp("a.mzML", now).unwrap();
         assert!(!t.list().unwrap()[0].2, "restamped: the index belongs to the file again");
         std::fs::remove_file(&f).unwrap();
-        assert!(t.list().unwrap().is_empty(), "a file that is gone is forgotten");
+        assert!(t.list().unwrap().is_empty(), "a file that is gone is not listed");
+        std::fs::write(&f, b"<mzML>x</mzML>").unwrap();
+        assert_eq!(t.list().unwrap().len(), 1, "a disk that comes back brings its file back");
     }
 
     #[test]

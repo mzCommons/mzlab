@@ -383,7 +383,7 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
 // a file the user gives with "#" in its name enters with "_" (hashFree, conversione.js) and the notice says so, once per .wiff pair
 function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
   return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
-    return CartCarica.setDir(new File([f],n,{type:f.type,lastModified:f.lastModified}),CartCarica.dir(f))})}
+    return CartCarica.renamed(f,n)})}
 async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | undefined} */ into,/** @type {unknown} */ box,/** @type {AbortSignal} */ signal){
   const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},moved:{dam:[],data:[]},notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken

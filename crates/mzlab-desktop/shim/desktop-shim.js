@@ -70,15 +70,17 @@
     Object.defineProperty(file, "webkitRelativePath", { value: f.name });
     return file;
   });
-  async function deliver(files, into) {
-    if (!files.length || typeof window.upload !== "function") return;
-    window.upload(files.map(toFile), into);
-  }
+  // files of a folder carry their path: they are grouped (a .D or a Waters .raw is one sample) as on the site; a web part older than this shim has no CartCarica.give
+  const give = (/** @type {File[]} */ files, /** @type {string} */ into) => {
+    if (!files.length || typeof window.upload !== "function") return undefined;
+    return typeof CartCarica !== "undefined" && CartCarica.give ? CartCarica.give(files, into) : window.upload(files, into);
+  };
+  const deliver = (files, into) => give(files.map(toFile), into);
   // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
-  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
+  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
   // «Reopen last session» above the Recent list (session-last.js): one click registers the files of the last run again
-  addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
+  addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });
@@ -102,8 +104,9 @@
     const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
     if ((!d || !d.offsetParent) && files.some(f => !/\.dam$/i.test(f.name)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
-    await deliver(files.filter(f => !/\.dam$/i.test(f.name)), "data");
-    await deliver(files.filter(f => /\.dam$/i.test(f.name)), "dam");
+    const dam = f => /\.dam$/i.test(f.name) && !f.name.includes("/");                 // a method inside a folder comes with its folder
+    await deliver(files.filter(f => !dam(f)), "data");
+    await deliver(files.filter(dam), "dam");
   });
 
   // The page's header is the title bar on every system. macOS: overlay title bar, the traffic lights sit at its left (desktop-titlebar.css), room is given back in full screen.
