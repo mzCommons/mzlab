@@ -193,7 +193,7 @@ fn vendor(
     if crate::flow_pace::reads_as_mzml(path) {
         return Ok(None);
     }
-    let (reader, sample) = crate::flow_base::open_label(path, label)?;
+    let (reader, sample, source) = crate::flow_base::open_label(path, label)?;
     if matches!(
         reader.format(),
         Format::Mzml | Format::Altro("mzml-numpress" | "mzxml" | "mzdata")
@@ -206,7 +206,7 @@ fn vendor(
     }
     let how = as_the_reader();
     let written =
-        crate::flow_base::write_reader(&mut reader, sample, path, target, how, step, stop)?;
+        crate::flow_base::write_reader(&mut reader, sample, source, target, how, step, stop)?;
     Ok(Some((reader.used(sample).cloned(), written.3)))
 }
 
@@ -232,10 +232,10 @@ fn as_mzml(
         });
     }
     let copy = target.with_extension("source.mzML");
-    let (mut reader, sample) = crate::flow_base::open_label(path, label)?;
+    let (mut reader, sample, source) = crate::flow_base::open_label(path, label)?;
     let how = as_the_reader();
     let written =
-        crate::flow_base::write_reader(&mut *reader, sample, path, &copy, how, step, stop)?;
+        crate::flow_base::write_reader(&mut *reader, sample, source, &copy, how, step, stop)?;
     Ok(Source {
         path: copy,
         lost: Some(written.3),

@@ -404,26 +404,33 @@ fn output_names(items: &[Item]) -> String {
         .collect()
 }
 
+fn conversion_counts(items: &[Item]) -> (usize, usize, usize, bool) {
+    let (mut skipped, mut converted, mut failed) = (0, 0, 0);
+    let mut changed = false;
+    for item in items {
+        match item {
+            Item::Done { skipped: true, .. } => skipped += 1,
+            Item::Done { .. } | Item::Planned { .. } => converted += 1,
+            Item::Left { .. } => {}
+            Item::Failed { cause, .. } => {
+                failed += 1;
+                changed |= cause.split_whitespace().next() == Some("err.file.gone");
+            }
+        }
+    }
+    (skipped, converted, failed, changed)
+}
+
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
-    let skipped = items
-        .iter()
-        .filter(|i| matches!(i, Item::Done { skipped: true, .. }))
-        .count();
-    let failed = items
-        .iter()
-        .filter(|i| matches!(i, Item::Failed { .. }))
-        .count();
-    let left = items
-        .iter()
-        .filter(|i| matches!(i, Item::Left { .. }))
-        .count();
-    let converted = items.len() - skipped - failed - left;
+    let (skipped, converted, failed, changed) = conversion_counts(items);
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
     let notes = note_lines(items);
     let partial = partial_lines(items);
     let notes = notes + &crate::convert::delay::spectrum_lines(items) + &merged_lines(items);
-    let hint = if converted + skipped == 0 {
+    let hint = if changed {
+        "wait for the acquisition or copy to finish, then try again"
+    } else if converted + skipped == 0 {
         NONE_WRITTEN
     } else {
         RETRY
@@ -465,7 +472,12 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
                 "{failed} of {} failed ({converted} converted, {skipped} skipped)",
                 items.len()
             );
-            failure(&counts, message, hint)
+            let mut error = failure(&counts, message, hint);
+            if changed {
+                code = crate::exit::GROWING;
+                error.key = "err.file.gone".into();
+            }
+            error
         })
     };
     Outcome {
