@@ -353,6 +353,7 @@
   },
   "NIGHT-REDS-22DEC-B": {
     "branch": "claude/nightly-reds-22dec-b",
+    "checkout": "dbe3443c54c14ad6afef83333ab24675",
     "created": 1797941405,
     "expires": 1797955805,
     "lease": 14400,
