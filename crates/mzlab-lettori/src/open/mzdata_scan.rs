@@ -169,7 +169,7 @@ pub(super) fn values(tag: Tag, body: &str, limits: &Limits) -> Result<(Vec<f64>,
     if clean.len() / 4 * 3 > max_bytes + 3 {
         return Err(Error::fixed_limit("mzData array", max_bytes as u64));
     }
-    let raw = base64::engine::general_purpose::STANDARD
+    let raw = mzlab_core::numarray::BASE64
         .decode(&clean)
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
     let n = raw.len() / width;
