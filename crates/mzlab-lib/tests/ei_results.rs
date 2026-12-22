@@ -104,6 +104,20 @@ fn only_an_msms_record_of_electron_ionisation_keeps_its_precursor() {
     assert_eq!((prec("MS1"), prec("MS"), prec("MS2")), (0.0, 0.0, 200.1));
 }
 
+/// The same rule in the MassBank record format, which names the level `MS_TYPE`; an ESI record keeps its precursor at every level.
+#[test]
+fn a_massbank_record_of_a_full_ei_scan_has_no_precursor() {
+    let prec = |level: &str, ionisation: &str| {
+        let text = format!(
+            "ACCESSION: MSBNK-Test-T1\nCH$NAME: x\nAC$MASS_SPECTROMETRY: MS_TYPE {level}\nAC$MASS_SPECTROMETRY: ION_MODE POSITIVE\n\
+             AC$MASS_SPECTROMETRY: IONIZATION {ionisation}\nMS$FOCUSED_ION: PRECURSOR_M/Z 200.1\nPK$NUM_PEAK: 1\nPK$PEAK: m/z int. rel.int.\n  51 100 999\n//\n"
+        );
+        parse_all(detect("a.txt", text.as_bytes()).unwrap(), text.as_bytes()).0[0].prec
+    };
+    assert_eq!((prec("MS", "EI"), prec("MS1", "EI")), (0.0, 0.0));
+    assert_eq!((prec("MS2", "EI"), prec("MS", "ESI")), (200.1, 200.1));
+}
+
 #[test]
 fn the_amdis_export_of_mzlab_reads_back() {
     // the text `specexport::amdis` writes (its own test holds the same lines)

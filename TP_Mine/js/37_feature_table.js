@@ -31,6 +31,13 @@
     if (tw && tw.value) rule({ rule: "tag", word: tw.value, has: !th || th.value !== "not" });
     return JSON.stringify({ normalize: { method: q("#ft-norm").value }, filter, ...(Object.keys(tags).length ? { tags } : {}) });
   }
+  /** the spec of the rows on screen: the ones detected in one file at the end, none removed; the exports keep the spec, and with it the order of the table @param {string} spec */
+  const byEvidence = spec => JSON.stringify({ ...JSON.parse(spec), order: "evidence" });
+  /** how many rows have a peak found in one file only; "" for a table of one file, where it says nothing @param {FtRow[]} rows @param {number} n */
+  const singles = (rows, n) => {
+    const k = n < 2 ? 0 : rows.filter(r => r.states.filter(s => s === "detected").length < 2).length;
+    return k ? ` · ${k.toLocaleString("en")} detected in one file only, at the end` : "";
+  };
   const html = () => `<details open><summary>Table</summary><div class="tp"><div class="ft-bar">
     <button type="button" class="tpt-chip" data-fc="blank" aria-pressed="false" data-tt="ft.chip.noblank">Not in blank</button><button type="button" class="tpt-chip" data-fc="det" aria-pressed="false" data-tt="ft.chip.det2">Detected in ≥ ${DETECTED_CHIP} files</button>
     <button type="button" class="tpt-chip" data-fc="ms2" aria-pressed="false" data-tt="ft.chip.ms2">With MS2</button><button type="button" class="tpt-chip" id="ft-moreb" aria-expanded="false" aria-controls="ft-more" data-tt="ft.more.filters">More filters</button>
@@ -254,7 +261,7 @@
       markers = visibleRows(last, chips.has("grp"), only, bg && bg.hides);
       T.setRows(markers);
       window.dispatchEvent(new Event("featmap"));
-      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + groupNote + (bg ? bg.note(last) : "");
+      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + singles(markers, n) + groupNote + (bg ? bg.note(last) : "");
     };
     const bg = G.PIPEBG ? G.PIPEBG.mount(box, o, chips, () => show()) : null;      // the chip «Known background ions» and its count (37_feature_bg.js)
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
@@ -263,7 +270,7 @@
     const update = async () => {
       const mine = ++seq;
       try {
-        const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, sheet = await o.session.rows(s), rows = sheet.slice(1);
+        const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, sheet = await o.session.rows(byEvidence(s)), rows = sheet.slice(1);
         if (mine !== seq) return;
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker

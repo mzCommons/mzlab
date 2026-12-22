@@ -12,8 +12,13 @@ use crate::rawms2::{ce_of, members_head, Ask, Group, Groups, CE_TOL, LEVEL};
 use crate::rawscan::ScanOut;
 use crate::routes::Routes;
 
-/// The group of `p`: the one whose median is nearest, within the tolerance at `p`; else `err.raw.ms2.precursor` naming the nearest three.
+/// The group of `p`: the one whose precursors span `p`, else the one whose median is nearest, within the tolerance at `p`; else `err.raw.ms2.precursor`
+/// naming the nearest three.
 fn pick(g: &Groups, p: f64) -> Result<&Group> {
+    // a precursor as `list` prints it, 4 decimals, is inside its own group
+    if let Some(b) = g.v.iter().find(|b| p >= b.lo - 5e-5 && p <= b.hi + 5e-5) {
+        return Ok(b);
+    }
     let mut by: Vec<&Group> = g.v.iter().collect();
     crate::sortc::slice_by(&mut by, |a, b| {
         (a.mz - p)
@@ -102,6 +107,7 @@ fn spectrum_rows(
     b: &Bins,
     n: f64,
     q: Option<f64>,
+    dia: bool,
 ) -> (Vec<String>, Vec<&'static str>) {
     let base = cells.first().map_or(1.0, |c| c.1 / n);
     let keep = if ask.top == 0 {
@@ -121,7 +127,7 @@ fn spectrum_rows(
         .map(|&(k, s)| {
             let mz = ask.bin.centre(k);
             let loss = round(pc - mz, nd);
-            let name = (loss > 0.0)
+            let name = (loss > 0.0 && !dia)
                 .then(|| crate::rawloss::name_of(loss, 0.3))
                 .flatten();
             if let Some(nm) = name.filter(|nm| !losses.iter().any(|l| l.1 == *nm)) {
@@ -131,7 +137,9 @@ fn spectrum_rows(
             o.raw("{\"bin\":").int(k).raw(",\"mz\":").num(mz);
             o.raw(",\"mean\":").num(round(s / n, 3));
             o.raw(",\"share\":").num(round(100.0 * s / n / base, 2));
-            o.raw(",\"loss_da\":").num(loss).raw(",\"loss_name\":");
+            o.raw(",\"loss_da\":")
+                .opt((!dia).then_some(loss))
+                .raw(",\"loss_name\":");
             match name {
                 Some(nm) => o.str(nm),
                 None => o.raw("null"),
@@ -289,7 +297,13 @@ impl<R: ReadAt> Routes<R> {
             .filter(|c| c.1 > 0.0)
             .collect();
         crate::sortc::slice_by(&mut cells, |a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-        let (rows, losses) = spectrum_rows(ask, grp, &cells, &b, pos.len() as f64, q);
+        // the centre of a DIA window is no ion: no loss is counted from it
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let dia = pos.iter().any(|&j| {
+            let s = scans.get(ar.scan_ids[j] as usize);
+            s.is_some_and(|s| s.wide_window().is_some())
+        });
+        let (rows, losses) = spectrum_rows(ask, grp, &cells, &b, pos.len() as f64, q, dia);
         let mut m = Out::default();
         m.raw(&members_head(ask, &g));
         match_json(&mut m, p, grp);
