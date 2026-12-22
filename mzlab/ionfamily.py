@@ -856,32 +856,65 @@ def _rate_grid(t, n: int):
     return np.array(ks)
 
 
+_LATE = math.log(1e10)  # k t of the first time from which time 0 cannot be the start of the reaction
+
+
+def _zero_of(start: float, k: float) -> float:
+    """The time a curve counts from: 0, or the first time when k * start passes _LATE (`t_zero` of the fit)."""
+    return start if k * start > _LATE else 0.0
+
+
+_SOLVED = 1e-9  # precision of a solved constant that the intervals allow for, as a share of it
+
+
+def _solve(ks, yy, shape, slope, clamp0: bool):
+    """(scale, k, sse): the best of the grid ks, then the zero of the slope of the sse between its two neighbours. shape(ks) gives one
+    profile per row, slope(k) the derivative of a profile with k. A grid alone gives k in steps, so an interval of zero width (#6943)."""
+    def rows(kk):
+        E = shape(kk)
+        A = (E * yy).sum(1) / np.maximum((E * E).sum(1), 1e-300)
+        if clamp0:
+            A = np.maximum(A, 0)
+        return E, A, ((yy[None, :] - A[:, None] * E) ** 2).sum(1)
+    def rise(k):  # half the derivative of the sse
+        E, A, _ = rows(np.array([k]))
+        return float((-A[0] * (yy - A[0] * E[0]) * slope(k)).sum())
+    _, A, S = rows(ks)
+    i = int(np.argmin(S))
+    best = float(A[i]), float(ks[i]), float(S[i])
+    lo, hi = float(ks[max(i - 1, 0)]), float(ks[min(i + 1, len(ks) - 1)])
+    if not (rise(lo) < 0 < rise(hi)):
+        return best
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if hi - lo <= 1e-13 * hi:
+            break
+        if rise(mid) < 0:
+            lo = mid
+        else:
+            hi = mid
+    k = 0.5 * (lo + hi)
+    _, A, S = rows(np.array([k]))
+    return (float(A[0]), k, float(S[0])) if S[0] <= best[2] else best
+
+
+def _interval(ks) -> list:
+    return [float(np.percentile(ks, 2.5)) * (1 - _SOLVED), float(np.percentile(ks, 97.5)) * (1 + _SOLVED)]
+
+
 def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
     """First-order decay y = A exp(-k t) (k >= 0) with residual-bootstrap 95% intervals (reported, but with 3-6 points they are
     wide and optimistic: `reliable` is False below 5 points). The curve is solved from the first time on (exp(-k t) of a series
-    that starts late is 0 in a double) and A is taken back to time 0."""
+    that starts late is 0 in a double) and A is taken back to time 0, or given at the first time (`t_zero`, see _zero_of)."""
     t, y = np.asarray(t, float), np.asarray(y, float)
     start = float(t.min())
     t = t - start
     first = np.concatenate([[0.0], _rate_grid(t, 160)])
     def solve(yy):
-        ks = first
-        for _ in range(2):
-            E = np.exp(-np.outer(ks, t))
-            A = (E * yy).sum(1) / np.maximum((E * E).sum(1), 1e-300)
-            S = ((yy[None, :] - A[:, None] * E) ** 2).sum(1)
-            i = int(np.argmin(S))
-            ks = np.linspace(ks[max(i - 1, 0)], ks[min(i + 1, len(ks) - 1)], 60)
-            ks = ks[ks >= 0]
-            if len(ks) == 0:
-                ks = np.array([0.0])
-        E = np.exp(-np.outer(ks, t))
-        A = (E * yy).sum(1) / np.maximum((E * E).sum(1), 1e-300)
-        S = ((yy[None, :] - A[:, None] * E) ** 2).sum(1)
-        i = int(np.argmin(S))
-        return float(A[i]), float(ks[i]), float(S[i])
+        return _solve(first, yy, lambda ks: np.exp(-np.outer(ks, t)), lambda k: -t * np.exp(-k * t), False)
     A, k, sse = solve(y)
-    out = {"A": A * math.exp(k * start), "k": k, "sse": sse, "half_life": float(math.log(2) / k) if k > 0 else float("inf"), "n": int(len(t)),
+    zero = _zero_of(start, k)
+    out = {"A": A * math.exp(k * (start - zero)), "k": k, "sse": sse, "half_life": float(math.log(2) / k) if k > 0 else float("inf"), "n": int(len(t)),
            "reliable": bool(len(t) >= 5)}
     res = y - A * np.exp(-k * t)
     rng = np.random.default_rng(seed)
@@ -889,7 +922,9 @@ def fit_decay(t, y, n_boot: int = 120, seed: int = 0) -> dict:
     for _ in range(n_boot):
         yb = A * np.exp(-k * t) + rng.choice(res, len(res), replace=True)
         ks_.append(solve(yb)[1])
-    out["k_ci"] = [float(np.percentile(ks_, 2.5)), float(np.percentile(ks_, 97.5))]
+    out["k_ci"] = _interval(ks_)
+    if zero > 0:
+        out["t_zero"] = zero
     return out
 
 
@@ -898,26 +933,32 @@ def _consecutive_shape(t, k1, k2):
     k2 = np.asarray(k2, float)
     if k2.ndim == 0:
         k2 = k2[None]
-    d = k2[:, None] - k1
+    d = np.abs(k2[:, None] - k1)  # the difference goes through expm1: it keeps its digits when the two constants are close
     with np.errstate(divide="ignore", invalid="ignore"):
-        g = k1 / d * (np.exp(-k1 * t)[None, :] - np.exp(-k2[:, None] * t[None, :]))
-    near = np.abs(d[:, 0]) < 1e-6 * max(k1, 1e-9)
-    g[near] = (k1 * t * np.exp(-k1 * t))[None, :]
+        g = -k1 / d * np.exp(-np.minimum(k2, k1)[:, None] * t[None, :]) * np.expm1(-d * t[None, :])
+    g[d[:, 0] == 0] = (k1 * t * np.exp(-k1 * t))[None, :]
     return g
+
+
+def _consecutive_slope(t, k1: float, k2: float):
+    """Derivative of _consecutive_shape with k2: k1 t^2 e^{-k1 t} (e^{-u} (1 + u) - 1) / u^2 with u = (k2 - k1) t, a series near 0."""
+    u, end = (k2 - k1) * t, np.exp(-k1 * t)
+    near = np.abs(u) < 1e-3
+    v = np.where(near, 1.0, u)
+    far = k1 * t * t * (np.exp(-k2 * t) * (1 + v) - end) / (v * v)
+    return np.where(near, k1 * t * t * end * (-0.5 + u / 3 - u * u / 8), far)
 
 
 def fit_consecutive(t, y, k1: float, n_boot: int = 300, seed: int = 0) -> dict:
     """Formation-decay of an intermediate B in A -> B -> C: y = s * k1/(k2-k1) (e^{-k1 t} - e^{-k2 t}), k1 known (parent decay),
-    s (scale) and k2 free; grid on k2, closed-form s. Residual bootstrap for the intervals."""
+    s (scale) and k2 free; closed-form s, k2 from _solve. Residual bootstrap for the intervals. A series that starts too late for k1
+    counts from its first time (`t_zero`, see _zero_of)."""
     t, y = np.asarray(t, float), np.asarray(y, float)
+    zero = _zero_of(float(t.min()), k1)
+    t = t - zero
     k2s = _rate_grid(t, 500)
     def solve(yy):
-        G = _consecutive_shape(t, k1, k2s)
-        s = (G * yy).sum(1) / np.maximum((G * G).sum(1), 1e-300)
-        s = np.maximum(s, 0)
-        S = ((yy[None, :] - s[:, None] * G) ** 2).sum(1)
-        i = int(np.argmin(S))
-        return float(s[i]), float(k2s[i]), float(S[i])
+        return _solve(k2s, yy, lambda ks: _consecutive_shape(t, k1, ks), lambda k: _consecutive_slope(t, k1, k), True)
     s, k2, sse = solve(y)
     res = y - s * _consecutive_shape(t, k1, k2)[0]
     rng = np.random.default_rng(seed)
@@ -925,8 +966,9 @@ def fit_consecutive(t, y, k1: float, n_boot: int = 300, seed: int = 0) -> dict:
     for _ in range(n_boot):
         yb = s * _consecutive_shape(t, k1, k2)[0] + rng.choice(res, len(res), replace=True)
         kk.append(solve(yb)[1])
-    return {"s": s, "k2": k2, "sse": sse, "k2_ci": [float(np.percentile(kk, 2.5)), float(np.percentile(kk, 97.5))], "n": int(len(t)),
-            "t_max": float(math.log(k2 / k1) / (k2 - k1)) if k2 > 0 and abs(k2 - k1) > 1e-9 else float(1 / k1)}
+    return {"s": s, "k2": k2, "sse": sse, "k2_ci": _interval(kk), "n": int(len(t)),
+            "t_max": zero + (float(math.log(k2 / k1) / (k2 - k1)) if k2 > 0 and abs(k2 - k1) > 1e-9 else float(1 / k1)),
+            **({"t_zero": zero} if zero > 0 else {})}
 
 
 def _aicc(sse, n, k):
@@ -973,7 +1015,8 @@ def kinetics(times, parent_area, ion_area, labels=None) -> dict:
     sse = float(((X - c * P) ** 2).sum())
     models["tracks_parent"] = {"c": c, "sse": sse, "n_par": 1, "aicc": _aicc(sse, n, 1)}
     de = fit_decay(t, X)
-    models["decay"] = {"A": de["A"], "k": de["k"], "k_ci": de["k_ci"], "sse": de["sse"], "n_par": 2, "aicc": _aicc(de["sse"], n, 2)}
+    models["decay"] = {"A": de["A"], "k": de["k"], "k_ci": de["k_ci"], "sse": de["sse"], "n_par": 2, "aicc": _aicc(de["sse"], n, 2),
+                       **({"t_zero": de["t_zero"]} if "t_zero" in de else {})}
     if k1 > 0:
         fc = fit_consecutive(t, X, k1)
         models["formation_decay"] = {**fc, "n_par": 2, "aicc": _aicc(fc["sse"], n, 2)}

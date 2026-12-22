@@ -13,6 +13,7 @@ fn full() -> SpectrumExtra {
         iso_half: None,
         tic: Some(1e300),
         declustering: Some(-20.0),
+        fill_ms: Some(20.0),
         ic: 2,
         combination: Some(573),
         rt_end: Some(0.1 + 0.7),
@@ -84,8 +85,8 @@ fn a_cut_or_swollen_block_is_a_broken_answer() {
     }
     // a count larger than the block
     let mut big = encode_extra(&SpectrumExtra::default());
-    // the array count is the last four bytes before the instrument configuration byte
-    let at = big.len() - 5;
+    // the array count is the last four bytes before the instrument configuration byte and the fill time (9 bytes)
+    let at = big.len() - 14;
     big[at..at + 4].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(decode_extra(&big).is_err());
 }
