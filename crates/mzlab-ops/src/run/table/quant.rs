@@ -230,7 +230,8 @@ fn cell_line(
     };
     let measured = (signal - c.intercept) / c.slope;
     let flag = flag_of(measured, c);
-    let state = under_loq(state, flag == "below_range");
+    // a negative concentration is under the lower end of the range too
+    let state = under_loq(state, c.lo.is_some_and(|lo| measured < lo));
     (
         format!(
             "{signal},{:.6e},{unit},{flag},{state},{row_sn}",

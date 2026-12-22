@@ -42,13 +42,14 @@ pub fn edges_measure(t: &[f64], y: &[f64], a: f64, b: f64) -> Option<EdgesMeasur
     for j in lo + 1..=hi {
         ar += (y[j] + y[j - 1]) / 2.0 * (t[j] - t[j - 1]) * 60.0;
     }
-    let at = (lo..=hi).fold(lo, |m, j| if y[j] > y[m] { j } else { m });
     let under = (ya + yb) / 2.0 * (t[hi] - t[lo]) * 60.0;
     let span = if t[hi] == t[lo] { 1.0 } else { t[hi] - t[lo] };
-    let hb = ya + (yb - ya) * (t[at] - t[lo]) / span;
+    // the apex is the highest point above the line, as for the other baselines: on a steep background the highest count is at an edge
+    let above = |j: usize| y[j] - (ya + (yb - ya) * (t[j] - t[lo]) / span);
+    let at = (lo..=hi).fold(lo, |m, j| if above(j) > above(m) { j } else { m });
     Some(EdgesMeasure {
         area: (ar - under).max(0.0),
-        height: (y[at] - hb).max(0.0),
+        height: above(at).max(0.0),
         rt: t[at],
         line,
     })

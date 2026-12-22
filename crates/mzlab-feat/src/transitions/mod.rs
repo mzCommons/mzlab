@@ -18,3 +18,5 @@ pub use traces::{channels, Channel};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod window_tests;

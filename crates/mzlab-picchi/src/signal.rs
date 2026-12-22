@@ -359,6 +359,19 @@ pub fn fwhm_walk(x: &[f64], y: &[f64], apex: usize) -> f64 {
 
 /// Asymmetric least squares baseline: `iters` weighted smoothing solves of a pentadiagonal system. More than `max_n` points are averaged down first.
 pub fn asls_baseline(y: &[f64], lam: f64, p: f64, iters: usize, max_n: usize) -> Vec<f64> {
+    asls_baseline_tall(y, lam, p, iters, max_n, f64::INFINITY)
+}
+
+/// `asls_baseline` where a point more than `tall` above the fit pulls it no harder than one at `tall`: with the constant weight `p` the pull
+/// grows with the height, so one very tall peak bends the baseline of the whole trace. `tall` infinite: `asls_baseline`, same bits.
+pub fn asls_baseline_tall(
+    y: &[f64],
+    lam: f64,
+    p: f64,
+    iters: usize,
+    max_n: usize,
+    tall: f64,
+) -> Vec<f64> {
     let n = y.len();
     if n < 5 {
         let m = y.iter().copied().fold(f64::INFINITY, f64::min);
@@ -374,7 +387,8 @@ pub fn asls_baseline(y: &[f64], lam: f64, p: f64, iters: usize, max_n: usize) ->
             .map(|b| y[b * k..(b + 1) * k].iter().sum::<f64>() / k as f64)
             .collect();
         let xd: Vec<f64> = (0..m).map(|b| (b as f64 + 0.5) * k as f64 - 0.5).collect();
-        let zd = asls_baseline(&yd, lam / (k as f64).powi(4), p, iters, usize::MAX / 4);
+        let lam = lam / (k as f64).powi(4);
+        let zd = asls_baseline_tall(&yd, lam, p, iters, usize::MAX / 4, tall);
         let mut j = 0;
         return (0..n)
             .map(|i| {
@@ -413,7 +427,11 @@ pub fn asls_baseline(y: &[f64], lam: f64, p: f64, iters: usize, max_n: usize) ->
             }
         };
         let w_new: Vec<f64> = (0..n)
-            .map(|i| if y[i] > z[i] { p } else { 1.0 - p })
+            .map(|i| match y[i] - z[i] {
+                r if r > tall => p * tall / r,
+                r if r > 0.0 => p,
+                _ => 1.0 - p,
+            })
             .collect();
         if w_new == w {
             break;

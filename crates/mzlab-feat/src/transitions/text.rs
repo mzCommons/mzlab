@@ -158,7 +158,8 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
             let inside: Vec<f64> =
                 c.t.iter()
                     .copied()
-                    .filter(|t| (*t - rt).abs() <= w)
+                    // the same comparison as the search of the apex: |t - rt| <= w rounds the ends another way
+                    .filter(|t| *t >= rt - w && *t <= rt + w)
                     .collect();
             let edge = inside.len() > 2
                 && (inside.first() == Some(&f.apex_rt) || inside.last() == Some(&f.apex_rt));

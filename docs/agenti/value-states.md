@@ -12,7 +12,7 @@ A number an agent receives never stands alone: it comes with one word saying how
 
 ## Where it is reported (this slice: concentrations)
 - `quant.curve` (`concentrations` CSV, last columns `state,sn`; `calibration/1` `points[]` keys `state`, `sn`): `na` = no row for the analyte and sample in the responses, `absent` = a row whose `peak` is not `ok`/`edge` (its S/N is kept as evidence), `below_loq` = note `below_range`, else `detected`. `sn` = the responses' own S/N column, empty when the file has none.
-- `quant.calibrate` (CSV `compound,mz,rt,sample,signal,concentration,unit,flag,state,row_sn`): state from the cell of the aligned table (`detected`, `forced` for targeted cells, `filled`, `absent`, `na`), `below_loq` where `flag` is `below_range`. `row_sn` is the median S/N of the row's detected peaks (the table keeps no S/N per cell); empty when the table has no row summary. A cell the file does not cover is `flag` `not_applicable`, `state` `na`, with empty numbers (it printed `NaN` before).
+- `quant.calibrate` (CSV `compound,mz,rt,sample,signal,concentration,unit,flag,state,row_sn`): state from the cell of the aligned table (`detected`, `forced` for targeted cells, `filled`, `absent`, `na`), `below_loq` under the lower limit of the range (`flag` `below_range`, or `negative` when the range has one). `row_sn` is the median S/N of the row's detected peaks (the table keeps no S/N per cell); empty when the table has no row summary. A cell the file does not cover is `flag` `not_applicable`, `state` `na`, with empty numbers (it printed `NaN` before).
 - Existing columns keep their names, order and values; the new ones are appended (`note`/`flag` stay as they were).
 
 ## Slice 2: the Dig, `peak auto-lr`, `peak table`, `chrom.transitions`
