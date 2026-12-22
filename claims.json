@@ -19,6 +19,7 @@
   },
   "FLOW-IN-RUN-FOLDER": {
     "branch": "claude/flow-in-folder-run",
+    "checkout": "04e9ca8aa23e46eea907a2644cad563b",
     "created": 1797983431,
     "expires": 1798005031,
     "lease": 21600,
