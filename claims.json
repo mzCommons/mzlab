@@ -365,18 +365,5 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1797970688
-  },
-  "WIFF-INVENTORY-RACE": {
-    "branch": "codex/wiff-inventory-race",
-    "checkout": "50f7aea6ff2844b090b3f9aeccc5db19",
-    "created": 1797972537,
-    "expires": 1798001337,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/tests/engine_reader_finite.rs",
-      "crates/mzlab-core/tests/wiff_inventory.rs"
-    ],
-    "seen": 1797972537
   }
 }
