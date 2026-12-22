@@ -1,12 +1,12 @@
-//! The LC/MS part of the Agilent reader (feature `estesi`): members read besides the data, calibration, method report, and the `variante` probe.
+//! The LC/MS part of the Agilent reader: members read besides the data, calibration, method report, and the `variante` probe.
 
 use super::*;
 
-/// The profile spectra of a Q-TOF run, where `MSPeak.bin` is empty or absent (feature `estesi`).
+/// The profile spectra of a Q-TOF run, where `MSPeak.bin` is empty or absent.
 pub const PROFILE: &str = "AcqData/MSProfile.bin";
 const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
-/// The method report of an LC/MS run (feature `estesi`).
+/// The method report of an LC/MS run.
 const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
 /// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (module traces, actuals, spectra of the DAD…).
 const UNDECODED_MAX: u64 = 4 << 20;
@@ -54,7 +54,7 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
 /// Records looked at by `variante`.
 const VARIANT_SCANS: usize = 64;
 
-/// True when the folder is a variant that the engine's reader (the one without `estesi`) opens or refuses but cannot read the points of: an xsd with nested types,
+/// True when the folder is a variant that the plain GC/MS layout does not describe: an xsd with nested types,
 /// or a record whose spectrum is not 16 bytes per point of the GC/MS layout (other formats, profile, compressed). Looks at the head of `MSScan.bin` and at the xsd
 /// only. A folder that is not an Agilent `.D` is not a variant.
 pub fn variant(fs: &mut FileSet) -> bool {

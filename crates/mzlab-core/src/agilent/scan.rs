@@ -497,7 +497,8 @@ pub fn parse(
             .offset
             .checked_add(rec.bytes as u64)
             .is_some_and(|e| e <= data_len(&rec));
-        if !rec.time_min.is_finite() {
+        // a record of zeros is a sector lost in the copy, not a scan at time 0
+        if !rec.time_min.is_finite() || r.iter().all(|b| *b == 0) {
             no_time += 1;
         } else if !inside {
             past += 1;
@@ -508,11 +509,11 @@ pub fn parse(
         }
     }
     let attese = scans.unwrap_or(0).max(whole + usize::from(fragment));
-    Ok((out, attese - whole + past, damaged + no_time))
+    let astray = super::points_check::leave_out_of_time(&mut out);
+    Ok((out, attese - whole + past, damaged + no_time + astray))
 }
 
-#[cfg(feature = "estesi")]
-#[path = "../agilent_ext/scan_lc.rs"]
+#[path = "scan_lc.rs"]
 mod lc;
-#[path = "../agilent/scan_spectra.rs"]
+#[path = "scan_spectra.rs"]
 mod spectra;

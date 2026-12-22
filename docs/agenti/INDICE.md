@@ -7,7 +7,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | panel actions (`actions/1` registry, right-click menu, Shift+F10); grey buttons the open files cannot use (`needs`, `NEEDS`); study of a shared panel bar: `docs/studies/PANEL_TOOLBAR_STUDY.md` | `docs/agenti/actions.md` |
 | who made a choice: `actor` (user, auto, agent) in the operation log (`oplog/2`, `api/oplog`), the "by assistant" Flow edits and the `mzrun/2` decisions (`mzlab_core::actor`) | `docs/agenti/actor.md` |
 | headless 2D depiction for agents (`mol draw` study: own Rust layout vs RDKit MinimalLib, Indigo, Rust crates; sizes, licences, quality on a synthetic set with RDKit as oracle, gates) | `docs/agenti/agent-draw.md` |
-| Agilent `.D` LC/MS: QqQ MRM/dMRM, Q-TOF profile/centroids/MS2, LC/MS method, DAD (`crates/mzlab-core/src/agilent_ext/`, feature `estesi`) | `docs/agenti/agilent-lcms.md` |
+| Agilent `.D` LC/MS: QqQ MRM/dMRM, Q-TOF profile/centroids/MS2, LC/MS method, DAD (`crates/mzlab-core/src/agilent/`) | `docs/agenti/agilent-lcms.md` |
 | Agilent `.D` folder reader (`crates/mzlab-core/src/agilent/`) | `docs/agenti/agilent.md` |
 | loading animation (`base`) and the switched-off animated analyzers (`an-*.js`: quadrupole, TOF, Orbitrap, ESI, trap, FT-ICR, QqQ, Paul, sector, IMS, MALDI) | `docs/agenti/analyzers.md` |
 | `flow archive`: one ZIP per run readable without mzLab (indexed mzML, CSV, mzTab-M, `prov.json`, schemas, `MANIFEST.sha256`, `README.txt`, `archive/1`); index added to a plain mzML (`mzmlwrite/reindex.rs`) | `docs/agenti/archive.md` |

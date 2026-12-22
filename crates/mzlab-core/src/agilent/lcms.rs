@@ -1,4 +1,4 @@
-//! The LC/MS variants of an Agilent MassHunter `.D` (feature `estesi`, served by the `agilent` module): QqQ runs (multiple reaction monitoring, one record per transition
+//! The LC/MS variants of an Agilent MassHunter `.D` (served to the page by the `agilent` module): QqQ runs (multiple reaction monitoring, one record per transition
 //! visit) and Q-TOF runs (centroids as flight times, profiles, MS/MS), in either polarity. Formats written in `docs/agenti/agilent.md`; the free reference for the
 //! idea of the layout is the `openaraw` crate (Apache-2.0), nothing is copied from it.
 //!
@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 pub use super::lccal::Calibration;
 use super::lccal::Miss;
 use super::lcprofile::{bad, f64_at, lzf, run_length};
+use super::points_check::positions;
 use super::scan::ScanRec;
 use super::AgilentD;
 use crate::error::{Error, Result};
@@ -113,16 +114,16 @@ impl AgilentD {
     }
 
     /// The points of a scan of an LC/MS run (and of a GC/MS one: the 16-byte layout is read as before). Sorted by m/z.
-    pub(crate) fn read_points_ext<R: ReadAt>(
+    pub(crate) fn stored_points<R: ReadAt>(
         &self,
         peak: &mut R,
         r: &ScanRec,
     ) -> Result<(Vec<f64>, Vec<f64>)> {
         let n = r.points as usize;
-        if Self::is_gc_block(r) && r.bytes as u64 != r.points as u64 * 8 {
-            return super::peak::read_points(peak, r);
-        }
         let (x, y) = match r.format {
+            1 if Self::is_gc_block(r) && r.bytes as u64 != r.points as u64 * 8 => {
+                super::peak::read_points(peak, r)?
+            }
             // a QqQ of the 2006 software: a profile as the first m/z, the step (f32) and `points` i32 intensities; its centroids are read by `split`
             2 if Self::is_linear_profile(r) => self.linear_profile(peak, r)?,
             3 if r.bytes as u64 == r.points as u64 * 8 => self.split(peak, r)?,
@@ -144,6 +145,7 @@ impl AgilentD {
                         f32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]) as f64
                     })
                     .collect();
+                positions(r, &x)?;
                 (if r.format == 2 { self.to_mz(r, &x)? } else { x }, y)
             }
             1 => self.profile(peak, r)?,
@@ -157,6 +159,23 @@ impl AgilentD {
         if x.iter().chain(&y).any(|v| !v.is_finite()) {
             return Err(bad(format!("scan {}: a value is not a number", r.id)));
         }
+        positions(r, &x)?;
+        Ok((x, y))
+    }
+
+    /// The points of a scan, m/z ascending: the stored ones when they are those of the record (`check_points`).
+    pub(crate) fn read_points_ext<R: ReadAt>(
+        &self,
+        peak: &mut R,
+        r: &ScanRec,
+    ) -> Result<(Vec<f64>, Vec<f64>)> {
+        let (x, y) = self.stored_points(peak, r)?;
+        self.check_points(r, &x, &y)?;
+        let (x, y) = if Self::is_linear_profile(r) {
+            trim_zeros(&x, &y)
+        } else {
+            (x, y)
+        };
         if x.windows(2).all(|w| w[0] <= w[1]) {
             return Ok((x, y));
         }
@@ -168,14 +187,14 @@ impl AgilentD {
         ))
     }
 
-    /// A QqQ profile of `MSProfile.bin` (see `linear_points`).
+    /// A QqQ profile of `MSProfile.bin` (see `linear_axis`).
     fn linear_profile<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
         let n = r.points as usize;
         crate::budget::points_fit(n, PROFILE_POINT, crate::budget::TARGET_BYTES)?;
         let raw = self.read_block(peak, r)?;
         let max_x = self.extra_of_record(r, "MeasuredMassRangeMax");
         let step = self.extra_of_record(r, "SamplingPeriod");
-        Ok(linear_points(&raw, n, max_x, step))
+        Ok(linear_axis(&raw, n, max_x, step))
     }
 
     /// A centroid block of `MSPeak.bin` of 8 bytes per point (see `split_points`).
@@ -384,8 +403,7 @@ mod tests;
 /// The points of a QqQ profile block of `8 + 4n` bytes: the first m/z and the step (`f32`), then `n` `i32` intensities. The step is stored with a cut mantissa
 /// (0.0999999 for 0.1), so the axis runs from the first m/z to the end of the measured mass range, as msconvert has it. The software of 2006
 /// writes no range: the step is then the `SamplingPeriod` of the record when it is the stored one before the cut, else the stored one.
-/// Like msconvert, a run of zeros is cut down to the zero on each side of a non-zero point.
-pub(super) fn linear_points(
+pub(super) fn linear_axis(
     raw: &[u8],
     n: usize,
     max_x: Option<f64>,
@@ -411,16 +429,24 @@ pub(super) fn linear_points(
         // a damaged axis is not a spectrum: the caller refuses the scan (a value is not a number)
         return (vec![f64::NAN], vec![0.0]);
     }
-    let keep =
-        |i: usize| y[i] != 0 || (i > 0 && y[i - 1] != 0) || y.get(i + 1).is_some_and(|v| *v != 0);
-    let at: Vec<usize> = (0..n).filter(|&i| keep(i)).collect();
     // the m/z of a point is single precision, as the instrument software states it
     (
-        at.iter()
-            .map(|&i| f64::from((x0 + i as f64 * dx) as f32))
+        (0..n)
+            .map(|i| f64::from((x0 + i as f64 * dx) as f32))
             .collect(),
-        at.iter().map(|&i| f64::from(y[i])).collect(),
+        y.into_iter().map(f64::from).collect(),
     )
+}
+
+/// Like msconvert, a run of zeros of a QqQ profile is cut down to the zero on each side of a non-zero point.
+pub(super) fn trim_zeros(x: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let keep = |i: usize| {
+        y[i] != 0.0 || (i > 0 && y[i - 1] != 0.0) || y.get(i + 1).is_some_and(|v| *v != 0.0)
+    };
+    (0..y.len())
+        .filter(|&i| keep(i))
+        .map(|i| (x[i], y[i]))
+        .unzip()
 }
 
 /// The points of a centroid block of `8n` bytes: `n` m/z (`f32`), then `n` intensities, `i32` in the QqQ software of 2006 and `f32` in the GC/TQ one. The

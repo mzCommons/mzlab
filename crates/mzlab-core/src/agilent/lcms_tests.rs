@@ -1,6 +1,17 @@
 use super::super::lccal::{Calibration, Miss, MASS_CAL_HEAD};
 use super::super::lcprofile::{lzf, run_length};
 
+/// The points a QqQ profile block gives: its axis, with the runs of zeros cut.
+fn linear_points(
+    raw: &[u8],
+    n: usize,
+    max_x: Option<f64>,
+    step: Option<f64>,
+) -> (Vec<f64>, Vec<f64>) {
+    let (x, y) = super::linear_axis(raw, n, max_x, step);
+    super::trim_zeros(&x, &y)
+}
+
 #[test]
 fn run_length_skips_and_changes_width() {
     // header 4 bytes, −first = −2 (points 0 and 1 skipped), then width 4: 7; −(1<<2|1)−1: skip 1, width 2: 300
@@ -128,7 +139,7 @@ fn a_qqq_profile_runs_on_the_measured_range_and_keeps_one_zero_beside_a_peak() {
     for y in [0i32, 0, 3, 0, 0, 0, 0, 5, 6, 0, 0] {
         raw.extend(y.to_le_bytes());
     }
-    let (x, y) = super::linear_points(&raw, 11, Some(101.0), None);
+    let (x, y) = linear_points(&raw, 11, Some(101.0), None);
     assert_eq!(y, [0.0, 3.0, 0.0, 0.0, 5.0, 6.0, 0.0]);
     let at = |i: f64| f64::from((100.0 + i * 0.1) as f32);
     assert_eq!(
@@ -144,10 +155,10 @@ fn a_qqq_profile_runs_on_the_measured_range_and_keeps_one_zero_beside_a_peak() {
         ]
     );
     // no measured range: the sampling period when it is the stored step before the cut, else the stored step
-    let (z, _) = super::linear_points(&raw, 11, None, Some(0.1));
+    let (z, _) = linear_points(&raw, 11, None, Some(0.1));
     assert_eq!(z, x);
     for step in [None, Some(0.25), Some(f64::NAN)] {
-        let (z, _) = super::linear_points(&raw, 11, None, step);
+        let (z, _) = linear_points(&raw, 11, None, step);
         assert!(z[6] < x[6] && (z[6] - 100.9).abs() < 1e-3, "{step:?}");
     }
 }
@@ -190,7 +201,7 @@ fn a_damaged_qqq_axis_is_not_trimmed_into_an_empty_scan() {
     raw.extend(f32::NAN.to_le_bytes());
     raw.extend(1.0f32.to_le_bytes());
     raw.extend([0u8; 12]);
-    let (x, _) = super::linear_points(&raw, 3, None, None);
+    let (x, _) = super::linear_axis(&raw, 3, None, None);
     assert!(x.iter().any(|v| !v.is_finite()));
 }
 
