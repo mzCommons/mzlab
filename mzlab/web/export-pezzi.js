@@ -16,13 +16,13 @@ const waiting = new Map();
 export const available = () => !!(typeof Worker !== "undefined" && navigator.storage && navigator.storage.getDirectory);
 function start() {
   if (worker) return worker;
-  worker = new Worker("static/export-worker.js", { type: "module" });
+  const me = worker = new Worker("static/export-worker.js", { type: "module" });
   worker.onmessage = ev => {
     const m = ev.data, w = waiting.get(m.id); if (!w) return;
     waiting.delete(m.id);
     if (m.op === "fail") w.ko(Object.assign(new Error(m.message), { name: m.name || "Error" })); else w.ok(m);
   };
-  worker.onerror = () => { for (const w of waiting.values()) w.ko(new Error("export worker")); waiting.clear(); worker = null; };
+  worker.onerror = () => { for (const w of waiting.values()) w.ko(new Error("export worker")); waiting.clear(); me.terminate(); worker = null; };
   return worker;
 }
 /** @param {any} msg @returns {Promise<any>} */

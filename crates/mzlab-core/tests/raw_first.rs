@@ -284,7 +284,15 @@ fn a_different_master_polarity_or_independent_event_defers_to_the_index() {
     let (h, _) = unpack(&good.child(1).unwrap());
     assert_eq!(h["parentSource"], "master");
     assert_eq!(h["parent"], 1);
-    assert!(open(1, true, true).child(1).is_none());
+    // the product recorded past the next survey belongs to the one its trailer names
+    let mut late = open(1, true, true);
+    assert!(late.child(1).is_none());
+    let (h, _) = unpack(&late.child(0).unwrap());
+    assert_eq!(
+        (&h["parentSource"], &h["parent"], &h["k"]),
+        (&"master".into(), &0.into(), &2.into())
+    );
+    assert!(open(0, true, true).child(0).is_none());
     assert!(open(2, false, true).child(1).is_none());
     assert!(open(2, true, false).child(1).is_none());
 }
@@ -366,6 +374,11 @@ fn equal_survey_times_do_not_override_the_physical_master() {
     let different = product_fixture(1, true, true, times, 1.0);
     let mut other = Warm::open(dataset(&different), &mut |_, _| {}).unwrap();
     assert!(other.child(1).is_none());
+    let mut reader = readers::open(dataset(&different), &Limits::sito()).unwrap();
+    let table = mzlab_core::mzidx_reader::righe(&mut *reader, 0).unwrap();
+    let rows: serde_json::Value = serde_json::from_str(&table.rows_json()).unwrap();
+    let (h, _) = unpack(&other.child(0).unwrap());
+    assert_eq!(h["parent"], rows[2][10]);
 }
 
 #[test]

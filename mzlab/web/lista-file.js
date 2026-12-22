@@ -14,7 +14,7 @@ COMMANDS.handler("files.view", {
     rows.map((/** @type {any[]} */ r) => r[0]).filter((/** @type {string} */ n) => E.files.some((/** @type {any} */ f) => f.file === n)).forEach((/** @type {string} */ n, /** @type {number} */ i) => {      // the order back, one move at a time (reorderFiles renumbers the panels)
       if (E.files[i].file !== n) { const j = E.files.findIndex((/** @type {any} */ f) => f.file === n); reorderFiles(E.files[j].k, E.files[i].k, true); }
     });
-    cleanupOrphanPanels();
+    HIDDEN.keep(cleanupOrphanPanels);
     const id = (/** @type {number} */ was) => HISTORY ? HISTORY.idNow(was) : was;      // closed and opened again since this step: the panel of now, not a second copy
     let made = false;
     panels.forEach((/** @type {any[]} */ [was, rec]) => {
@@ -27,7 +27,7 @@ COMMANDS.handler("files.view", {
   },
 });
 /** @param {() => void} fn */
-const fileViewNow = fn => { const had = E.files.filter(f => f.vis); fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); };
+const fileViewNow = fn => { const had = E.files.filter(f => f.vis); HIDDEN.keep(() => { fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); }); HIDDEN.back(); };
 /** @param {() => void} fn */
 const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => fileViewNow(fn));   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
@@ -301,7 +301,7 @@ function activeFile(k) {
   sibsOf(f).forEach(g => { g.vis = true; }); STATO.file(f.k, "file"); syncWork();
   followSpectra(f);
   if (f.kind !== E.tab) setTab(f.kind, false, "file");
-  cleanupOrphanPanels(); ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave();
+  HIDDEN.keep(cleanupOrphanPanels); HIDDEN.back(); ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave();
 }
 /** ‹ ›: the next file of the tab, among the ticked ones when several are shown. */
 function goFile(d) {
