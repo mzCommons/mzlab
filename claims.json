@@ -106,21 +106,6 @@
     ],
     "seen": 1797908333
   },
-  "MASSLIST-CSV-GUARD": {
-    "branch": "claude/masslist-csv-guard-17979166146981",
-    "checkout": "29b281a42576446b9f380c6b38879246",
-    "created": 1797916747,
-    "expires": 1797931147,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/reflist.rs",
-      "crates/mzlab-core/src/reflist/tests.rs",
-      "mzlab/web/liste.js",
-      "tests/test_liste.py"
-    ],
-    "seen": 1797916747
-  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
