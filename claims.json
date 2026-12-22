@@ -103,6 +103,28 @@
     ],
     "seen": 1797911877
   },
+  "FLOW-PANEL-TYPING": {
+    "branch": "claude/panel-keeps-typing",
+    "created": 1797919019,
+    "expires": 1797947819,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/combobox.md",
+      "docs/agenti/flow-graphics.md",
+      "flow/lazy/flow-meta-grid.js",
+      "flow/lazy/flow-shell.js",
+      "flow/lazy/flowplan-wasm.js",
+      "mzlab/web/combobox.js",
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_flow_meta_grid.py",
+      "tests_e2e/e2e_flow_parent.py",
+      "tests_e2e/e2e_lettori_modulo.py",
+      "tests_e2e/e2e_tutti.py",
+      "tests_e2e/e2e_zero_egress.py"
+    ],
+    "seen": 1797919019
+  },
   "FLOW-RPT-CORE": {
     "branch": "codex/flow-rpt-core",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
