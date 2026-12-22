@@ -76,26 +76,6 @@
     ],
     "seen": 1797912984
   },
-  "FIREFOX-LIBRARY-PERSIST": {
-    "branch": "claude/firefox-library-persist",
-    "checkout": "5ebe0431542e4c4aa5b6375654521573",
-    "created": 1797914187,
-    "expires": 1797928587,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/drop-biblioteca.js",
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_disegno_cdxml_rdkit.py",
-      "tests_e2e/e2e_disegno_taglia_incolla.py",
-      "tests_e2e/e2e_draw_sections.py",
-      "tests_e2e/e2e_drop_libreria.py",
-      "tests_e2e/e2e_foglia_pannelli.py",
-      "tests_e2e/e2e_groups_onto_file.py",
-      "tests_e2e/e2e_ident_contaminant.py"
-    ],
-    "seen": 1797914187
-  },
   "FLOW-AUTO-SAMPLES": {
     "branch": "claude/flow-auto-samples-1797908775",
     "checkout": "430bb1524958451fbe16e15a5152a242",
