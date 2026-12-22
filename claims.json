@@ -168,6 +168,7 @@
   },
   "MEM-UNDO": {
     "branch": "claude/closed-panel-memory",
+    "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
     "created": 1797913221,
     "expires": 1797920421,
     "lease": 7200,
