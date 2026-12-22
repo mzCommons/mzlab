@@ -5,7 +5,7 @@
 use crate::dia::{pseudo_ms2, DiaParams, DiaScan, Prec};
 use crate::flow_ms2_index::FeatureIndex;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::isolated_ion::isolated_ion;
+use mzlab_core::isolated_ion::isolated_ion_of;
 use mzlab_core::json::Value;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzml_estimate;
@@ -247,7 +247,7 @@ pub fn ms2_text_of(p: &Ms2Params, files: &mut [Source], features: Option<&[u8]>)
             if s.level != 2 || s.precursor.is_none() {
                 continue;
             }
-            let ion = isolated_ion(s.precursor, e.iso, e.picked, e.charge);
+            let ion = isolated_ion_of(s.precursor, e.target, e.offsets, &s.filter, e.charge);
             if widest.zip(e.width).is_some_and(|(max, w)| w > max) {
                 continue;
             }

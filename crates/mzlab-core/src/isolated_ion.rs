@@ -61,6 +61,23 @@ pub fn isolated_ion(
     })
 }
 
+/// `isolated_ion` from the values of an mzML header, as the index keeps them (`scantable/rows.rs`): the window is the target (else the selected ion) with its
+/// offsets `(lower, upper)`, 0.5 Da where the file states none; the picked peak is the last m/z of the scan filter.
+pub fn isolated_ion_of(
+    selected: Option<f64>,
+    target: Option<f64>,
+    offsets: (Option<f64>, Option<f64>),
+    filter: &str,
+    charge: Option<i64>,
+) -> Option<f64> {
+    let half = |o: Option<f64>| o.filter(|_| target.is_some()).unwrap_or(0.5);
+    let window = target
+        .or(selected)
+        .map(|t| (t - half(offsets.0), t + half(offsets.1)));
+    let picked = crate::scantable::filter_path(filter).and_then(|p| p.last().map(|p| p.0));
+    isolated_ion(selected, window, picked, charge)
+}
+
 impl Scan {
     /// The precursor of a library search (`isolated_ion`), `None` when the scan states none. A neutral-loss scan keeps the centre of its window (`prec`).
     pub fn isolated_ion(&self) -> Option<f64> {
