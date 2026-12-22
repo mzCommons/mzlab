@@ -7,10 +7,10 @@ use mzlab_lib::spec::{Meta, Spectrum};
 use super::compare_tests::mzml;
 use crate::extract::tests::run;
 
-const MZ: [f64; 6] = [60.0, 80.0, 100.0, 120.0, 150.0, 170.0];
-const IT: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
+pub(super) const MZ: [f64; 6] = [60.0, 80.0, 100.0, 120.0, 150.0, 170.0];
+pub(super) const IT: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
 
-fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
+pub(super) fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
     let s = Spectrum {
         prec: 200.0,
         pol: 1,
