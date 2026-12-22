@@ -206,19 +206,6 @@
     ],
     "seen": 1797971514
   },
-  "GZIP-CUT-SIZE": {
-    "branch": "codex/gzip-cut-size",
-    "checkout": "ec661f97f5cd45bda144d956f49aca91",
-    "created": 1797971702,
-    "expires": 1797993302,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/open/mzml_gz_spill.rs",
-      "crates/mzlab-lettori/src/open/mzml_gz_spill_tests.rs"
-    ],
-    "seen": 1797971702
-  },
   "HUGE-OTHER-BROWSERS": {
     "branch": "claude/huge-other-browsers-1797956994",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
