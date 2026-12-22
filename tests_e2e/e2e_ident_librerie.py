@@ -28,6 +28,11 @@ try:
             assert pg.locator("#hri-a").count() == 0 and pg.get_attribute("#idn-go", "aria-disabled") == "true" and pg.inner_text("#idn-add").startswith("Libraries")
             pg.click("#idn-add"); t = body(); assert "Open file" in t and "Open folder" in t and "Download" in t, t; pg.click("#idn-add")
         step("no introductory texts, no «identify all» button", texts)
+        def empty_action():
+            pg.get_by_role("button", name="Get a library", exact=True).click(timeout=5000)
+            pg.wait_for_selector("#libdlg[open]", timeout=10000)
+            pg.click("#lib-x")
+        step("the empty panel opens Spectral libraries directly", empty_action)
         def autoselect():
             for n, m in (("Pos", "Positive"), ("Neg", "Negative")):
                 pg.evaluate("(async t => { await LIB.call('add', {file: new File([t[0]], t[1])}) })(%s)" % __import__("json").dumps([msp("Entry " + n, m), n.lower() + ".msp"]))
@@ -83,6 +88,52 @@ try:
             pg.evaluate("(() => { window.__big = 0; LIB.whatIs = async p => { window.__big++; }; })()"); pg.click("#idn-big"); pg.wait_for_function("window.__big === 1", timeout=5000)
             pg.click("#idn-loss"); pg.wait_for_function("!document.querySelector('#idn-mir').dataset.loss", timeout=5000)
         step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy SVG, copy row, enlarge", mirror_tools)
+        def panel_sizes():
+            # Keep the synthetic search and supply the presentation field of an installed package.
+            pg.evaluate("""() => {
+              const call = LIB.call, paint = CanvasRenderingContext2D.prototype.fillText;
+              window.__restorePanel = () => { LIB.call = call; CanvasRenderingContext2D.prototype.fillText = paint; };
+              LIB.call = async (...args) => {
+                const reply = await call(...args);
+                if (args[0] === "list") for (const lib of reply.libs)
+                  if (lib.name === "pos") lib.catalogName = "Synthetic ESI+ library";
+                return reply;
+              };
+              CanvasRenderingContext2D.prototype.fillText = function(text,x,y,...rest) {
+                if (this.canvas.id === "idn-mir") {
+                  const w = this.measureText(text).width;
+                  if (text === "experimental") window.__experimental = [x+w,y];
+                  if (text.includes("shared peak")) window.__shared = [x-w,y];
+                }
+                return paint.call(this,text,x,y,...rest);
+              };
+            }""")
+            try:
+                for width, height in [(1440,900),(1280,800),(1180,820),(820,1180)]:
+                    pg.set_viewport_size({"width":width, "height":height})
+                    pg.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))")
+                    pg.evaluate("BARRA.setTab('idn')")
+                    pg.wait_for_selector("#idn-go", timeout=5000)
+                    pg.evaluate("""async () => {
+                      window.__experimental = window.__shared = null;
+                      await IDP.render(document.querySelector('#hri-body'), {level:2}, () => false);
+                    }""")
+                    pg.wait_for_function("window.__experimental && window.__shared", timeout=5000)
+                    state = pg.evaluate("""() => {
+                      const box = document.querySelector('#idn-res .idn-sc'), cell = box.querySelector('tbody td:last-child');
+                      return [box.clientWidth, box.scrollWidth, cell.innerText, cell.getBoundingClientRect().right,
+                        box.getBoundingClientRect().right, window.__experimental, window.__shared];
+                    }""")
+                    client, total, count, right, edge, exp, shared = state
+                    assert client > 0 and total <= client + 1 and right <= edge + 1 and count == "4/4", state
+                    assert abs(exp[1]-shared[1]) >= 14 or exp[0] < shared[0], state
+                    for selector in ["#idn-res .sub", "#idn-mirh"]:
+                        assert "Synthetic ESI+ library" in pg.inner_text(selector), body()
+                    assert "pos.msp" in pg.get_attribute("#idn-res .sub", "title")
+            finally:
+                pg.evaluate("window.__restorePanel()")
+                pg.set_viewport_size({"width":1500, "height":1500})
+        step("the peak count, mirror captions and catalog title fit desktop and tablet panels", panel_sizes)
         def label_room():
             # Ten matched peaks at the same x: the strongest labels keep a free row each, the rest are left out instead of overprinting.
             got = pg.evaluate("""async () => {
