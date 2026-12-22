@@ -1,6 +1,6 @@
 //! The module `aperti` reads an mzData 1.05 file and an mzML draft named `.xml` (docs/agenti/readers-open.md). The files are built here; the official PSI samples are
 //! checked by `tests/test_mzml_official_wasm.py`.
-#![cfg(feature = "aperti")]
+#![cfg(feature = "mzxml")]
 
 mod common;
 
