@@ -133,6 +133,18 @@ try:
             was = pg.evaluate(f"!!{SPEC}.log")
             undo(); assert pg.evaluate(f"!!{SPEC}.log") != was, "Ctrl+Z restores the panel choice"
         step("panel source: choice, undo", sorgente)
+        # the panels come back as other objects: the steps before the close or the removal still reach them
+        NOTES = "E.panels.flatMap(p=>p.anns||[]).filter(a=>a.t==='before').length"
+        def after_reopen(gone):
+            pg.evaluate(f"()=>{{const p={SPEC};COMMANDS.run('spec.annotation',p,()=>{{p.anns=(p.anns||[]).concat({{t:'before'}})}});}}"); assert pg.evaluate(NOTES) == 1
+            pg.evaluate(gone); assert pg.evaluate(NOTES) == 0; undo(); assert pg.evaluate(NOTES) == 1, "the panels come back"
+            undo(); assert pg.evaluate(NOTES) == 0, "the step before is undone too"
+        step("close all, undo: the earlier steps still undo", lambda: after_reopen("closeAllPanels()"))
+        step("remove all files, undo: the earlier steps still undo", lambda: after_reopen("removeAllFiles()"))
+        def ticks_after_removal():
+            pg.evaluate("()=>{E.files.forEach(f=>{f.vis=true});renderFileList();removeFile(E.files[0]);closeAllPanels();}"); assert pg.evaluate("E.files.some(f=>f.vis)") is False
+            wait_for_js(pg, "E.files.length===1", 30000); undo(); assert pg.evaluate("[E.files[0].vis, E.panels.length>0]") == [True, True], "the file of the panels is ticked again"
+        step("a file leaves the list while the panels are closed: undo ticks the right file", ticks_after_removal)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
