@@ -347,22 +347,5 @@
       "tests_e2e/e2e_tabui_rapporto.py"
     ],
     "seen": 1797931269
-  },
-  "THERMO-MZML-REST": {
-    "branch": "claude/project-thread-h032i7",
-    "checkout": "5da4c258696e4348a6690078a3918014",
-    "created": 1797933150,
-    "expires": 1797961950,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw/warnings.rs",
-      "crates/mzlab-lettori/tests/thermo_old_trailer.rs",
-      "crates/mzlab-rawsynth/src/tsq.rs",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/robust.rs"
-    ],
-    "seen": 1797933150
   }
 }
