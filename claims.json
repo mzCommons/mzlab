@@ -1,36 +1,4 @@
 {
-  "CI-FEATURE-TESTS": {
-    "branch": "claude/project-thread-ovhmyk",
-    "checkout": "0b52e51d1d93428eb90ed47673a899f1",
-    "created": 1797943355,
-    "expires": 1797972155,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/rust.yml",
-      "crates/mzlab-core/src/ionpattern_tests.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/quit_guard.rs",
-      "crates/mzlab-desktop/src/quit_guard_tests.rs",
-      "crates/mzlab-desktop/src/quit_hold.rs",
-      "crates/mzlab-desktop/src/quit_hold_tests.rs",
-      "crates/mzlab-feat/src/chem/draw_svg_tests.rs",
-      "crates/mzlab-feat/src/rtwarp.rs",
-      "crates/mzlab-feat/tests/contaminant.rs",
-      "crates/mzlab-feat/tests/parent_card.rs",
-      "crates/mzlab-lettori/Cargo.toml",
-      "docs/agenti/ci-selection.md",
-      "docs/agenti/parent-card.md",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "tests/dati/parent_card.json",
-      "tests/test_ci_tests_ran.py",
-      "tools/ci_binari_test.py",
-      "tools/ci_inputs.py",
-      "tools/ci_tests_ran.py",
-      "tools/parent_card_golden.py"
-    ],
-    "seen": 1797943355
-  },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
     "checkout": "c0823625be8c4252947fc327d725b233",
