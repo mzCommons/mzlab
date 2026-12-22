@@ -89,6 +89,14 @@ try:
             reopen(); assert pg.evaluate("NB.ket") == KET, "the drawing on the screen stays"
             assert pg.evaluate(WORK) == work["a"] and not prompts, prompts
         step("a drawing made before the click stays, the rest comes back", drawing)
+        def lone():                                          # a run that only draws, then stops: the next start offers the drawing
+            pg.evaluate("window.__before = 1"); ctx.add_init_script("window.__SESSION = { n: 2, missing: [], work: true, drawing: true };"); new_run()
+            pg.evaluate("async ket => { await nbEnsure(); NB.ket = ket; NB.drawName = 'mine'; await nbSave(true); }", KET); new_run()
+            assert not pg.evaluate("NB.ket || ''"), "the app starts empty"
+            pg.wait_for_selector("#last-session button >> nth=1", timeout=30000); assert pg.locator("#last-session button").first.inner_text().startswith("Reopen last session")
+            pg.evaluate("window.__before = 1"); pg.click("#last-drawing"); pg.wait_for_function(f"{RUNNING} && NB.drawName === 'mine'", timeout=120000)
+            got = pg.evaluate("[JSON.parse(NB.ket).mol0.atoms.map(a => a.label), location.hash, E.files.length]"); assert got == [["N"], "#/draw", 0], got      # the editor writes the same drawing in its own way
+        step("the drawing of a run without files comes back", lone)
         b.close()
 finally:
     eng.kill(); page.shutdown()
