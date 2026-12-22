@@ -127,23 +127,6 @@
     ],
     "seen": 1797908333
   },
-  "MAP-SYMMETRY": {
-    "branch": "claude/map-symmetry-6589",
-    "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
-    "created": 1797914828,
-    "expires": 1797929228,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-mol/src/canon.rs",
-      "crates/mzlab-mol/src/canon_auto.rs",
-      "crates/mzlab-mol/src/lib.rs",
-      "crates/mzlab-mol/src/transform_chain.rs",
-      "crates/mzlab-mol/tests/transform.rs",
-      "docs/agenti/mol.md"
-    ],
-    "seen": 1797914828
-  },
   "MEM-UNDO": {
     "branch": "claude/closed-panel-memory",
     "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
