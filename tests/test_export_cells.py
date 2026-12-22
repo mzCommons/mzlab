@@ -60,6 +60,17 @@ console.log(JSON.stringify([s.sid, s.spec.sid]));"""
     assert node(code) == [want, want]
 
 
+def test_the_export_of_a_panel_writes_every_spectrum_with_its_precursor():
+    """A low-resolution file with no precursor chosen: one spectrum for each precursor, a mean of the window, one of them with no peak."""
+    code = f"""globalThis.window = globalThis; globalThis.I18N = {{ t: k => k }}; let seen = null;
+globalThis.LIB = {{ call: async (_c, m) => {{ seen = JSON.parse(m.spectra).spectra; return {{ text: '{{"text":"T","warnings":[]}}' }}; }} }};
+globalThis.dl = (name, text) => console.log(JSON.stringify([name, text, seen.map(s => [s.sid, s.prec, s.peaks.length])]));
+require({str(WEB / 'workflow.js')!r});
+const f = {{ k: 0, file: "a.mzML", polarity: "positive" }}, s = (prec, y, scans) => ({{ f, prec, multi: true, d: {{ mz: [100, 120], y, scans }} }});
+WORKFLOW.exportSpectrumMgf({{ k: 0, prec: "", r0: 1, r1: 2, _a: {{ data: [s(200, [5, 0], 12), s(300, [0, 0], 12), s(400, [1, 2], 12)] }} }});"""
+    assert node(code) == ["a.mzML_2_spectra.mgf", "T", [["AVG12", 200, 1], ["AVG12", 400, 2]]]
+
+
 def test_the_export_of_all_ms2_carries_the_scan_numbers_of_the_file():
     code = f"""globalThis.window = globalThis; const seen = [];
 globalThis.LIB = {{ call: async (_c, m) => {{ seen.push(...JSON.parse(m.spectra).spectra.map(s => s.sid)); return {{ text: '{{"text":"","warnings":[]}}' }}; }} }};
