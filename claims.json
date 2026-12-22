@@ -1,4 +1,16 @@
 {
+  "BENCH-FLOW-WINDOWS": {
+    "branch": "claude/bench-flow-windows",
+    "created": 1797916611,
+    "expires": 1797931011,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_bench_flow.py",
+      "tools/bench/run_flow.py"
+    ],
+    "seen": 1797916611
+  },
   "COVERAGE-MAP": {
     "branch": "claude/project-thread-c72p9k",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
