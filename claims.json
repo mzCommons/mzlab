@@ -1,6 +1,7 @@
 {
   "BUG-HUNT-REST": {
     "branch": "claude/hunt-rest-6618-179795706332668",
+    "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
     "created": 1797957207,
     "expires": 1797971607,
     "lease": 14400,
