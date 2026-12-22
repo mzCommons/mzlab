@@ -341,7 +341,8 @@ pub(super) fn group(
         )
         .as_bytes(),
     )?;
-    apply_sets(&mut plan, reg, &opts.sets)?;
+    let mine = sets_of_plan(&plan, &opts.sets);
+    apply_sets(&mut plan, reg, &mine)?;
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
@@ -390,4 +391,15 @@ pub(super) fn group(
         tp: chain.map(|c| c.info),
         problems,
     })
+}
+
+/// The edits of the options whose step this plan holds; `compile` says so when no group holds the step.
+fn sets_of_plan(plan: &Plan, sets: &[String]) -> Vec<String> {
+    sets.iter()
+        .filter(|s| {
+            s.split_once('.')
+                .is_some_and(|(i, _)| plan.steps.iter().any(|x| x.id == i))
+        })
+        .cloned()
+        .collect()
 }

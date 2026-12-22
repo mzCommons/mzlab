@@ -1,6 +1,7 @@
 """pytest plugin of the CI (`-p ci_pytest_meta` with PYTHONPATH=tools): with CI_PYTEST_MITA=a|b only the tests of that half run, so the `rest` shard of
 test.yml is split in two parallel jobs. The files of tools/pytest_lenti.txt go to the halves by their measured seconds (slowest first, each to the lighter half);
-every other file goes by a hash of its path. The files of DIVISI split their tests between the halves; the two halves cover every test exactly once."""
+every other file goes by a hash of its path. The files of DIVISI split their tests between the halves; the two halves cover every test exactly once.
+CI_PYTEST_PARTE=K/N does the same with N parts (the Mac and Windows jobs of notte.yml, tools/ci_night_plan.py)."""
 import os
 import zlib
 from pathlib import Path
@@ -58,12 +59,33 @@ def outside_rest() -> frozenset:
     return frozenset(r.strip() for r in SOLO_311.read_text(encoding="utf-8").splitlines() if r.strip() and "::" not in r)
 
 
+def part_of(nodeids: list[str], slow: list[tuple[str, float]], n: int) -> list[int]:
+    """Part (1..n) of each node id, in order, by the rules of the halves: slow files to the part with the least seconds so far, a SPLIT_FILES file one test
+    per part in turn, any other file whole by a hash of its path. The whole suite: pytest_solo_311.txt is not left out (no other job of the night runs it)."""
+    load, place = [0.0] * n, {}
+    for f, s in sorted(slow, key=lambda x: (-x[1], x[0])):
+        if f in SPLIT_FILES:
+            load = [w + s / n for w in load]
+            continue
+        k = load.index(min(load))
+        place[f], load[k] = k, load[k] + s
+    split = sorted(x for x in nodeids if x.split("::", 1)[0] in SPLIT_FILES)
+    turn = {x: i % n for i, x in enumerate(split)}
+    return [1 + (turn[x] if x in turn else place.get(x.split("::", 1)[0], zlib.crc32(x.split("::", 1)[0].encode()) % n)) for x in nodeids]
+
+
 def pytest_collection_modifyitems(config, items):
-    mita = os.environ.get("CI_PYTEST_MITA")
-    if not mita:
+    mita, part = os.environ.get("CI_PYTEST_MITA"), os.environ.get("CI_PYTEST_PARTE")
+    if not mita and not part:
         return
-    assigned = assign(leggi(LIST.read_text(encoding="utf-8")), outside_rest())
-    halves = metà([it.nodeid for it in items], assigned)
+    slow, ids = leggi(LIST.read_text(encoding="utf-8")), [it.nodeid for it in items]
+    if part:
+        k, n = (int(x) for x in part.split("/"))
+        if not 1 <= k <= n:
+            raise ValueError(f"CI_PYTEST_PARTE wants K/N with 1 <= K <= N, not {part}")
+        mita, halves = k, part_of(ids, slow, n)
+    else:
+        halves = metà(ids, assign(slow, outside_rest()))
     tenuti = [it for it, h in zip(items, halves) if h == mita]
     discarded = [it for it, h in zip(items, halves) if h != mita]
     items[:] = tenuti

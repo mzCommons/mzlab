@@ -16,11 +16,11 @@ def test_last_column_fits_its_buttons():
     assert tim >= 170 and siz >= 108, "the Time header with its unit select and «Dimensione» are not clipped"
     lnk = re.search(r"\.ldtab button\.lnk\{[^}]*\}", css).group(0)
     assert "text-decoration:none" in lnk, "file names are not underlined (underscores stay readable)"
-    fixed = sum(int(m) for m in re.findall(r"\.ldtab col\.c-(?:use|tim|con|siz|act)\{width:(\d+)px\}", css))
-    pct = sum(int(m) for m in re.findall(r"\.ldtab col\.c-(?:exp|typ)\{width:(\d+)%\}", css))
-    minw = int(re.search(r"\.ldtab\{[^}]*min-width:(\d+)px", css).group(1))
-    # the file column (no width) keeps at least 160 px at the minimum width
-    assert minw * (100 - pct) / 100 - fixed >= 160, (minw, fixed, pct)
+    # the file column (no width) takes what the others leave: the page asks for a table (--ldmin) that leaves it 140 px, whatever columns are shown
+    col = {k: int(re.search(r"\.ldtab(?:\.tg-on)? col\.c-" + k + r"\{width:(\d+)px\}", css).group(1)) for k in ("exp", "typ", "tim", "con", "siz", "act", "x")}
+    use = max(int(m) for m in re.findall(r"col\.c-use\{width:(\d+)px\}", css))
+    src = re.search(r"const min = ([^;]+);", (WEB / "conversione.js").read_text(encoding="utf-8")).group(1)
+    assert "var(--ldmin" in css and src == f"140 + {use} + {col['exp']} + {col['typ']} + (time ? {col['tim']} : 0) + (conc ? {col['con']} : 0) + {col['siz']} + {col['x']} * extra + {col['act']}", src
 
 
 def test_native_rows_show_the_sum_of_the_members_when_the_sample_size_is_unknown():

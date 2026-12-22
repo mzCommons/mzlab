@@ -226,6 +226,16 @@
       "request": "{\"hr\":true,\"text\":\"InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3\"}"
     },
     {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"[Cs+].[Cl-]\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":80,\"smiles\":\"[Cs+].[Cl-]\",\"atoms\":2}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"[Cs+].[Cl-]\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"aspirin\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":50,\"formula\":\"AsIIrNP\",\"neutral_da\":439.7658,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true},{\"kind\":\"formula\",\"score\":45,\"formula\":\"AsInIrP\",\"neutral_da\":413.7622,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"aspirin\"}"
+    },
+    {
       "answer": "{\"schema\":\"read/1\",\"text\":\"Zn(HCOO)2\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C2H2O4Zn\",\"neutral_da\":153.9245,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
       "error": null,
       "request": "{\"hr\":true,\"text\":\"Zn(HCOO)2\"}"
@@ -321,6 +331,26 @@
       "request": "{\"hr\":true,\"text\":\"C9H8O4 [M6C13+H]+\"}"
     },
     {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CCO ethanol\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":20,\"smiles\":\"CCO\",\"atoms\":3,\"title\":\"ethanol\"}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"CCO ethanol\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CC=O.OCC>>CC(=O)OCC\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":80,\"smiles\":\"CC=O.OCC>>CC(=O)OCC\",\"atoms\":12,\"reaction\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"CC=O.OCC>>CC(=O)OCC\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C[C@H](N)C(=O)O |a:1|\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":80,\"smiles\":\"C[C@H](N)C(=O)O\",\"atoms\":6,\"cxsmiles\":\"|a:1|\"}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C[C@H](N)C(=O)O |a:1|\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"InChI=1S/CH4/h1H4 methane\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"inchi\",\"score\":100,\"inchi\":\"InChI=1S/CH4/h1H4\",\"formula\":\"CH4\",\"title\":\"methane\"}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"InChI=1S/CH4/h1H4 methane\"}"
+    },
+    {
       "answer": "{\"schema\":\"read/1\",\"text\":\"305.12\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":60,\"mz\":305.12}],\"not_wanted\":[\"number\",\"rt\"]}",
       "error": null,
       "request": "{\"text\":\"305.12\",\"want\":[\"mz\"]}"
@@ -339,6 +369,11 @@
       "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4\",\"context\":{\"hr\":false,\"pol\":1,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":\"[M+H]+\",\"default_mz\":181.0495,\"case_guessed\":false}],\"not_wanted\":[]}",
       "error": null,
       "request": "{\"hr\":false,\"pol\":1,\"text\":\"C9H8O4\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"(ZnO)5\",\"context\":{\"hr\":false,\"pol\":1,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"O5Zn5\",\"neutral_da\":399.6203,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":\"[M]+\",\"default_mz\":399.6197,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"pol\":1,\"text\":\"(ZnO)5\",\"want\":[\"formula\"]}"
     },
     {
       "answer": "{\"schema\":\"read/1\",\"text\":\"Ans*2\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":5},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":10,\"ans\":true}],\"not_wanted\":[]}",

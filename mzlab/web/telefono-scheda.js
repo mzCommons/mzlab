@@ -16,7 +16,7 @@
   $("#phtables").onclick = () => {
     card.classList.add("view"); view.hidden = false;
     view.addEventListener("phview:close", () => { card.classList.remove("view"); view.hidden = true; view.replaceChildren(); scrollTo(0, 0); $("#phtables").focus(); }, { once: true });
-    loadScript("m:telefono-tabelle.js").then(() => /** @type {any} */ (window).PHONE_TABLES.open(view)).catch(e => { view.textContent = I18N.t("phone.tables.fail") + " " + (e && e.message || e); });
+    loadScript("m:telefono-tabelle.js").then(() => /** @type {any} */ (window).PHONE_TABLES.open(view)).catch(e => { view.textContent = I18N.t("phone.tables.fail") + " " + I18N.why(e); });
   };
   let y0 = scrollY;
   // the header goes away scrolling down, comes back scrolling up

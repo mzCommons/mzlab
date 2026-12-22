@@ -358,7 +358,7 @@
     host.querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", async () => {
       const kind = /** @type {HTMLElement} */ (b).dataset.x, v = withNotes(exported(), st.list), name = o.exportName || "table";
       if (kind === "csv") {
-        const cell = (/** @type {any} */ v) => { const s = String(v ?? ""); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const cell = (/** @type {any} */ v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // the formula guard of csv_safe (#4920)
         G.dl(name + ".csv", "﻿" + [filtersText(), v.head.map(cell).join(";"), ...v.rows.map(r => r.map(cell).join(";"))].join("\r\n") + "\r\n", "text/csv;charset=utf-8", false);
       } else G.dlx(name + ".xlsx", [{ name: "View", head: v.head, rows: v.rows }], false);
     }));

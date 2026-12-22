@@ -26,10 +26,9 @@ SRC = ROOT / "docs" / "manual"
 SUMMARY = "mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML and vendor raw files in the browser, a desktop app or the command line, and your files stay on your computer."      # the one-line summary of the site, the docs and llms.txt (tests/test_ai_findable.py)
 SITE = "https://mzcommons.github.io/mzlab/"
 REPO = "https://github.com/mzCommons/mzlab"
-# Never in the public documentation: the hidden Flow interface, refused or private names, comparisons with other software.
+# Never in the public documentation: the old name of the Flow view, refused or private names, comparisons with other software.
 WORDS = [
-    (re.compile(r"\bmz ?flow\b", re.I), "the Flow interface is hidden: do not document it"),
-    (re.compile(r"\bFlow\b"), "the Flow interface is hidden: do not document it"),
+    (re.compile(r"\bmz ?flow\b", re.I), "the view is called Flow in the program: write Flow"),
     (re.compile(r"signpath", re.I), "no SignPath"),
     (re.compile(r"\bunito\b|universit[yà] (of|di) tori?n", re.I), "no university name"),
     (re.compile(r"\bbetter than\b|\bfaster than\b|\bbest\b.*\bsoftware\b", re.I), "no comparison with other software"),

@@ -119,7 +119,7 @@ fn set_json(p: &Parsed) -> std::result::Result<String, String> {
     Ok(o.raw("}").0.clone())
 }
 
-/// The scan nearest to `rt` among those of precursor `p`, by its number.
+/// The scan nearest to `rt` among those of precursor `p`, by its row.
 fn nearest_of(s: &mut Sample, rt: f64, p: f64, level: u8) -> Result<At> {
     let q = query(&[
         ("rt", rt.to_string()),
@@ -137,7 +137,7 @@ fn nearest_of(s: &mut Sample, rt: f64, p: f64, level: u8) -> Result<At> {
         .get("sid")
         .and_then(Value::f64)
         .ok_or_else(none)? as usize;
-    Ok(At::Scan(s.routes.idx.scans[sid].number(sid)))
+    Ok(At::Row(sid))
 }
 
 /// The distinct precursors and collision energies of the level-`level` scans in `lo..=hi` (of precursor `want`, when given).
@@ -167,7 +167,7 @@ fn scans_of(s: &Sample, lo: f64, hi: f64, level: u8, want: Option<f64>) -> (Vec<
 /// What one side selected: the scans' precursor and collision energies, and the route's bins.
 fn side(s: &mut Sample, pk: &Pick, level: u8) -> Result<String> {
     let mut at = pk.at;
-    // a time with a precursor: the nearest scan of that precursor, taken by its number so the route answers that scan alone
+    // a time with a precursor: the nearest scan of that precursor, taken by its row so the route answers that scan alone
     if let (At::Nearest(rt), Some(p)) = (&at, pk.precursor) {
         at = nearest_of(s, *rt, p, level)?;
     }

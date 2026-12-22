@@ -53,11 +53,30 @@ fn best_on_grid(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64, &mut Vec<f64>), clam
     (wk.scale[i], ks[i], wk.sse[i])
 }
 
+/// The falls `k dt` over the shortest interval between two times that the grids must reach: under 1 % is left after it.
+const FASTEST: f64 = 5.0;
+
+/// `n` constants from `1e-3 / span` to `50 / span`, continued with the same ratio up to `FASTEST` over the shortest interval: with uneven times
+/// (minutes and then one day) a constant read from the first points is far above `50 / span`.
+fn rate_grid(t: &[f64], n: usize) -> Vec<f64> {
+    let mut s = t.to_vec();
+    crate::sortc::by(&mut s, f64::total_cmp);
+    let span = s.last().zip(s.first()).map_or(0.0, |(b, a)| b - a).max(1e-9);
+    let step = s.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-6 * span).fold(span, f64::min);
+    let mut ks = geomspace(1e-3 / span, 50.0 / span, n);
+    let ratio = ks[n - 1] / ks[n - 2];
+    let mut k = ks[n - 1];
+    while k < FASTEST / step {
+        k *= ratio;
+        ks.push(k);
+    }
+    ks
+}
+
 /// The first grid of `solve_decay`: it depends on the times only, so the bootstrap of a fit shares it.
 fn decay_grid(t: &[f64]) -> Vec<f64> {
-    let span = (t.iter().copied().fold(f64::MIN, f64::max) - t.iter().copied().fold(f64::MAX, f64::min)).max(1e-9);
     let mut ks = vec![0.0];
-    ks.extend(geomspace(1e-3 / span, 50.0 / span, 160));
+    ks.extend(rate_grid(t, 160));
     ks
 }
 
@@ -91,13 +110,17 @@ fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &mut dyn F
 }
 
 /// First-order decay `y = A exp(-k t)`, `k >= 0`, with residual-bootstrap 95% interval of `k`.
+/// The curve is solved from the first time on (`exp(-k t)` of a series that starts late is 0 in a double) and `A` is taken back to time 0.
 pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
+    let start = t.iter().copied().fold(f64::INFINITY, f64::min);
+    let from_start: Vec<f64> = t.iter().map(|x| x - start).collect();
+    let t = from_start.as_slice();
     let (first, mut wk) = (decay_grid(t), Work::default());
     let (a, k, sse) = solve_decay(t, y, &first, &mut wk);
     let fit: Vec<f64> = t.iter().map(|x| a * libm::exp(-k * x)).collect();
     let ks = bootstrap(y, &fit, n_boot, seed, &mut |yb| solve_decay(t, yb, &first, &mut wk).1);
     Obj::new()
-        .n("A", a)
+        .n("A", a * libm::exp(k * start))
         .n("k", k)
         .n("sse", sse)
         .n("half_life", if k > 0.0 { std::f64::consts::LN_2 / k } else { f64::INFINITY })
@@ -124,8 +147,7 @@ fn solve_consecutive(t: &[f64], k1: f64, k2s: &[f64], yy: &[f64], wk: &mut Work)
 
 /// Formation-decay of an intermediate B in A -> B -> C with `k1` known (the decay of the parent), scale and `k2` free.
 pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) -> (Obj, f64) {
-    let span = (t.iter().copied().fold(f64::MIN, f64::max) - t.iter().copied().fold(f64::MAX, f64::min)).max(1e-9);
-    let k2s = geomspace(1e-3 / span, 50.0 / span, 500);
+    let k2s = rate_grid(t, 500);
     let mut wk = Work::default();
     let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y, &mut wk);
     let mut fit = Vec::new();

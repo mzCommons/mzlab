@@ -2,7 +2,8 @@
 //! a text over the name and the synonyms (the ranking of the Tabui name box: equal, starts with, starts a word, contains).
 
 use super::Molecule;
-use crate::elements::{fmt, parse_formula};
+use crate::elements::fmt;
+use crate::formula_any::parse_formula_any;
 
 /// Text score of `w` (lower case) in one name, as the Tabui box gave it: 0 equal, 1 starts with, 2 starts a word, 3 contains; None when absent.
 fn score(name: &str, w: &str) -> Option<u8> {
@@ -50,7 +51,7 @@ fn by_mass(ms: &[Molecule], q: f64, ppm: f64) -> Vec<(usize, f64)> {
 
 /// The Hill form of `q` when it reads as a formula: it needs a carbon or two elements, so that a short word is not taken for one.
 fn formula_of(q: &str) -> Option<String> {
-    let f = parse_formula(q).ok()?;
+    let f = parse_formula_any(q).ok()?;
     (f.iter().any(|(e, _)| e == "C") || f.len() > 1).then(|| fmt(&f))
 }
 

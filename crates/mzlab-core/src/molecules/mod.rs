@@ -21,7 +21,8 @@ pub use routes::route;
 pub use search::{search, search_wide};
 
 use crate::budget::sha256_hex;
-use crate::elements::{fmt, mass, parse_formula, ELECTRON};
+use crate::elements::{fmt, mass, ELECTRON};
+use crate::formula_any::parse_formula_any;
 use crate::json::round;
 
 pub const SCHEMA: &str = "molecules/1";
@@ -163,7 +164,7 @@ pub fn finalize(m: &mut Molecule, control: Option<f64>) -> Result<(), Bad> {
     match control.filter(|c| m.formula.is_empty() && *c > 0.0) {
         Some(c) => m.mass = round(c, 6),
         None => {
-            let f = parse_formula(&m.formula)
+            let f = parse_formula_any(&m.formula)
                 .map_err(|_| ("error.molecules.badFormula", m.formula.clone()))?;
             m.formula = fmt(&f);
             m.mass = round(mass(&f) - f64::from(m.load) * ELECTRON, 6);

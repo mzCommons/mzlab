@@ -1,8 +1,9 @@
 //! The reference ions of the check: the background list of the lab (`contaminanti.json`, Keller 2008, expanded into ions) and the CSV of the user (name, ion, RT, role).
 //! The m/z of a listed ion with an adduct of the engine table comes from the engine (`elements::ion_mz`), the listed m/z only where the table has no such adduct.
 
-use mzlab_core::elements::{ion_mz, ion_text_mz, mass, parse_formula};
+use mzlab_core::elements::{ion_mz, ion_text_mz, mass};
 use mzlab_core::error::{Error, Result};
+use mzlab_core::formula_any::parse_formula_any;
 use mzlab_core::json::{parse, Value};
 
 /// What a reference ion is checked for: its mass error only (`Reference`), its mass error and its retention (`Istd` in the files the samples mark with `istd`, `Standard` in all).
@@ -69,7 +70,7 @@ pub fn background(json: &[u8]) -> Result<Vec<RefIon>> {
             let single =
                 it.get("z").and_then(Value::f64) == Some(1.0) && it.get("series").is_none();
             let exact = single
-                .then(|| parse_formula(text("formula")).ok())
+                .then(|| parse_formula_any(text("formula")).ok())
                 .flatten()
                 .and_then(|f| ion_mz(mass(&f), adduct));
             let Some(mz) = exact.or(listed).filter(|m| *m > 0.0) else {

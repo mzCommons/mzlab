@@ -19,11 +19,11 @@ const V2000_MAX: usize = 999;
 const V3000_WIDTH: usize = 80;
 
 /// One bond as it is written: the atom it starts from first (a wedge belongs to that atom), order 1-3 and the stereo mark.
-struct OutBond {
-    a: usize,
-    b: usize,
-    o: u8,
-    mark: Wedge,
+pub(crate) struct OutBond {
+    pub a: usize,
+    pub b: usize,
+    pub o: u8,
+    pub mark: Wedge,
 }
 
 impl Mol {
@@ -181,6 +181,7 @@ impl Mol {
                 _ => {}
             }
         }
+        crate::molfile_write_ez::mark_open_doubles(self, &draft, &adj, &varb, &mut out);
         out
     }
 

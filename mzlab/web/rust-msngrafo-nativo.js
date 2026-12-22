@@ -3,6 +3,8 @@
 // written once as mzML on OPFS (conv/) with its own index (idx/), kept for the next request of the same sample; the page shows one bar over the phases.
 // Used by rust-worker.js (op "msngrafo"). docs/agenti/native-reading.md.
 
+import { readAhead } from "./rust-read-ahead.js";
+
 /** Share of the bar of each phase when the sample has to be converted first. */
 const PESI = { convert: [0, 0.5], index: [0.5, 0.65], graph: [0.65, 1] };
 const TICK = 250;
@@ -53,14 +55,15 @@ export function createDerivata({ nativo, ARCH, indexPlain }) {
 
 /**
  * `readerFor` that tells how far the graph has read of the mzML (bytes read over its size, at most one message per TICK ms): the bar rises while the module works.
+ * The graph asks for the spectra one by one, so the mzML is read in windows (`readAhead`); the index keeps its own blocks.
  * @param {(blob: Blob) => (offset: number, length: number) => Uint8Array} readerFor @param {Blob} blob @param {(p: Avanza) => void} annuncia
  * @returns {(b: Blob) => (offset: number, length: number) => Uint8Array}
  */
 export function conAvanzamento(readerFor, blob, annuncia) {
   let letti = 0, ultimo = 0;
   return b => {
-    const rd = readerFor(b);
-    if (b !== blob) return rd;
+    if (b !== blob) return readerFor(b);
+    const rd = readAhead(readerFor(b), b.size);
     return (offset, length) => {
       const out = rd(offset, length);
       letti += length;

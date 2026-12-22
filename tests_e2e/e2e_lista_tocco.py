@@ -108,6 +108,15 @@ try:
         load(pg, MS2)
         pg.evaluate("document.querySelectorAll('#flst .pr-container').forEach(c => { c.style.display = '' })")
         step("1024: the precursor rows of an MS2 file are 44 px targets", lambda: targets_ok(pg, "ms2"))
+        def narrow_header():
+            """Whatever the width of the panel (it depends on the font of the machine too), the «Formulas» button of the MS2 header is a 44 px target or in «⋯», and the × stays inside."""
+            bad = pg.evaluate("""() => { const p = E.panels.filter(p => p.type === 'spec').pop(), h = p.el.querySelector('.hd'), W = p.el.getBoundingClientRect().width, bad = [];
+              if (!h.querySelector('[data-ms2-setup]')) return ['no Formulas button'];
+              for (let w = W; w >= 500; w -= 3) { p.el.style.maxWidth = w + 'px'; fitHd(p); const b = p.el.querySelector('[data-ms2-setup]'), n = b.getBoundingClientRect().width, x = h.querySelector('.x').getBoundingClientRect().right - h.getBoundingClientRect().right;
+                if (h.contains(b) && !b.closest('.hmore') && n < 43.9 || x > 1.5) bad.push([Math.round(w), Math.round(n * 10) / 10, Math.round(x)]); }
+              p.el.style.maxWidth = ''; fitHd(p); return bad; }""")
+            assert not bad, f"{len(bad)} widths (panel, button, x outside): {bad[:6]}"
+        step("1024: at every panel width the Formulas button of the MS2 header is 44 px or in the overflow menu, and the x stays inside", narrow_header)
         def compact_add():
             pg.evaluate("""() => {
               const t = document.querySelector('#tools'), sp = t.querySelector('.sp');

@@ -70,7 +70,8 @@ fn reaches_out(root: &Path, piece: &str) -> bool {
     if matches!(piece, "" | "-") || piece.contains('\0') {
         return false;
     }
-    if piece.split(['/', '\\']).any(|c| c == "..") {
+    // a network share would be contacted by the lookup itself
+    if piece.starts_with("\\\\") || piece.split(['/', '\\']).any(|c| c == "..") {
         return true;
     }
     let p = Path::new(piece);

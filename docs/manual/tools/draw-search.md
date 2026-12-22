@@ -18,7 +18,7 @@ Command line: `mzlab-cli mol search`; `mzlab-cli mol find` looks up a compound b
 
 The card paints on the drawing the parts that other results point to:
 
-![The evidence colours on a drawing, with the legend that names each layer.](../img/draw-evidence.png)
+![The evidence colors on a drawing, with the legend that names each layer.](../img/draw-evidence.png)
 
 - blue: the moiety (the substructure searched);
 - green: reactive sites;

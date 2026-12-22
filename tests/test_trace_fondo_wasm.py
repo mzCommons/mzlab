@@ -1,5 +1,5 @@
 """The background correction of a chromatogram trace in the browser (`trace_fondo` of the engine .wasm, through Node, as QUALITA.fondo calls it) gives the same values as
-`mzlab-cli trace chrom --background SPEC` (the same `mzlab_core::trace_fondo`) on a synthetic full-scan file: six backgrounds, exact equality of every corrected intensity.
+`mzlab-cli trace chrom --background SPEC` (the same `mzlab_core::trace_fondo`) on a synthetic full-scan file: every background, exact equality of every corrected intensity.
 Skipped without cargo, wasm-bindgen or node on a machine; in CI it fails."""
 import json
 import sys
@@ -18,7 +18,8 @@ NAN = None   # NaN travels as null through the JSON of the Node helper
 # (CLI SPEC, wasm params [mode, w, zd, a0, a1, b0, b1])
 CASES = [("auto", [1, 1, NAN, 0, 0, 0, 0]), ("auto:w=0.5,zd=0.2", [1, 0.5, 0.2, 0, 0, 0, 0]), ("mean:1-3", [2, 0, NAN, 1, 3, 0, 0]),
          ("median:1-3", [3, 0, NAN, 1, 3, 0, 0]), ("line:1-3,5-8", [4, 0, NAN, 1, 3, 5, 8]),
-         ("poly", [5, 3, 10, 0.001, 0, 0, 0]), ("poly:order=2,below=25,tol=0.01", [5, 2, 25, 0.01, 0, 0, 0])]
+         ("poly", [5, 3, 10, 0.001, 0, 0, 0]), ("poly:order=2,below=25,tol=0.01", [5, 2, 25, 0.01, 0, 0, 0]),
+         ("arpls", [6, 1e5, 1e-6, 0, 0, 0, 0]), ("arpls:lam=2e4,ratio=0.001", [6, 2e4, 0.001, 0, 0, 0, 0])]
 
 
 @pytest.fixture(scope="module")

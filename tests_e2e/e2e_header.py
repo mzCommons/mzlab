@@ -88,8 +88,8 @@ try:
             assert pg.locator(".pnl.xic select[data-o=corr]").count() == 0, "no longer a plain select"
             b.click(); pg.wait_for_timeout(150)
             assert pg.locator(".pnl.xic .corrm legend").all_inner_texts() == ["From a file", "From the background"], "one menu, two labelled groups"
-            items = pg.locator('.pnl.xic .corrg[data-g="1"] .corri'); assert items.count() == 5 and all(items.nth(i).locator("svg").count() == 1 for i in range(items.count()))
-            t = pg.inner_text('.pnl.xic .corrg[data-g="1"]'); assert "None" in t and "Background of a stretch" in t and "Background: flat window" in t and "Automatic background" in t and "Background: polynomial" in t, t
+            items = pg.locator('.pnl.xic .corrg[data-g="1"] .corri'); assert items.count() == 6 and all(items.nth(i).locator("svg").count() == 1 for i in range(items.count()))
+            t = pg.inner_text('.pnl.xic .corrg[data-g="1"]'); assert "None" in t and "Background of a stretch" in t and "Background: flat window" in t and "Automatic background" in t and "Background: polynomial" in t and "Background: arPLS" in t, t
             pg.click('.pnl.xic .corri[data-c="snip"]'); pg.wait_for_timeout(800)
             assert pg.evaluate("E.panels.find(p=>p.type==='xic').fondo.mode") == "auto" and "Automatic background" in pg.get_attribute('.pnl.xic [data-o="corr"]', "aria-label")
             pg.screenshot(path=SH + "correzione.png")

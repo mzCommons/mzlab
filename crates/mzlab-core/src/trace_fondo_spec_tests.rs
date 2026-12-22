@@ -31,6 +31,28 @@ fn specs_parse_and_name_errors() {
         })
     );
     assert!(parse_spec("poly:order=9").is_err() && parse_spec("poly:below=101").is_err());
+    assert_eq!(
+        parse_spec("arpls"),
+        Ok(Fondo::Arpls {
+            lam: 1e5,
+            ratio: 1e-6
+        })
+    );
+    for bad in [
+        "arpls:lam=0",
+        "arpls:ratio=-1",
+        "arpls:lam=inf",
+        "arpls:p=1",
+    ] {
+        assert!(
+            parse_spec(bad).unwrap_err().contains("arpls takes"),
+            "{bad}"
+        );
+    }
+    assert_eq!(
+        params_json(&parse_spec("arpls:lam=2000").unwrap()),
+        "{\"mode\":\"arpls\",\"lam\":2000,\"ratio\":0.000001}"
+    );
     assert!(parse_spec("auto:x=1").is_err() && parse_spec("line:1-2").is_err());
     assert_eq!(
         params_json(&parse_spec("auto").unwrap()),
@@ -53,6 +75,11 @@ fn the_wasm_form_equals_the_text_form() {
         from_slice(&[5.0, 4.0, 20.0, 0.01]),
         parse_spec("poly:order=4,below=20,tol=0.01").ok()
     );
+    assert_eq!(
+        from_slice(&[6.0, 2e4, 1e-3]),
+        parse_spec("arpls:lam=2e4,ratio=0.001").ok()
+    );
+    assert_eq!(from_slice(&[6.0]), parse_spec("arpls").ok());
     assert_eq!(from_slice(&[0.0]), None);
 }
 

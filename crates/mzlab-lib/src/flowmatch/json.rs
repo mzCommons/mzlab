@@ -1,7 +1,7 @@
 //! The JSON face of the matcher for the `.wasm` of the site: parameters in as JSON, errors out as `{error_key, params}` texts; the same `match_text` the CLI calls.
 
 use super::set::Libs;
-use super::{evidence as ev, match_text_set, Cand, Fdr, MatchJob, Named};
+use super::{evidence as ev, match_text_set, rival, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
@@ -121,18 +121,24 @@ pub(crate) fn write_cand(
         }
         o.raw("]");
     }
-    // only the best target of the query carries a q-value (the score the decoys were counted on)
+    rival::write(o, &c.rival);
+    write_fdr(o, c, fdr);
+    o.raw("}");
+    Ok(())
+}
+
+/// Only the best target of the query carries a q-value (the score the decoys were counted on).
+fn write_fdr(o: &mut Out, c: &Cand, fdr: Option<&Fdr>) {
+    let quoted = |v: f64| round(v, 6);
     if let Some(f) = fdr {
         if f.best.index.is_some() && quantize(c.score) == f.best.target {
-            o.raw(",\"decoy_q\":").num(r(f.fdr.q_value as f64));
+            o.raw(",\"decoy_q\":").num(quoted(f.fdr.q_value as f64));
             o.raw(",\"decoy_targets_ge\":")
                 .int(f.fdr.n_target_ge as i64);
             o.raw(",\"decoy_ge\":").int(f.fdr.n_decoy_ge as i64);
-            o.raw(",\"best_decoy\":").num(r(f.best.decoy as f64));
+            o.raw(",\"best_decoy\":").num(quoted(f.best.decoy as f64));
         } else {
             o.raw(",\"decoy_q\":null");
         }
     }
-    o.raw("}");
-    Ok(())
 }

@@ -107,6 +107,9 @@ pub struct BlankOut {
 }
 
 /// `blank_filter`: a feature is kept when at least `min_detect` sample files are above (blank level × factor) and above 0.
+/// Roles that are not samples: blanks, dark controls, a re-injection of a sample that is there and a file without a normalisation factor.
+pub(crate) const NOT_SAMPLES: [&str; 4] = ["blank", "dark", "reinjection", "unscaled"];
+
 pub fn blank_filter(m: &[Vec<f64>], roles: &[String], factor: f64, stat: &str, min_detect: i64) -> R<BlankOut> {
     if stat != "max" && stat != "mean" {
         return user("err.stat.blank.stat", "stat must be 'max' or 'mean'");
@@ -115,7 +118,7 @@ pub fn blank_filter(m: &[Vec<f64>], roles: &[String], factor: f64, stat: &str, m
         return user("err.stat.blank.param", "factor must be >= 0 and the minimum of detections >= 1");
     }
     let bl: Vec<usize> = (0..roles.len()).filter(|&i| roles[i] == "blank").collect();
-    let sm: Vec<usize> = (0..roles.len()).filter(|&i| roles[i] != "blank" && roles[i] != "dark").collect();
+    let sm: Vec<usize> = (0..roles.len()).filter(|&i| !NOT_SAMPLES.contains(&roles[i].as_str())).collect();
     if bl.is_empty() {
         return user("err.stat.blank.none", "no file is marked as a blank");
     }

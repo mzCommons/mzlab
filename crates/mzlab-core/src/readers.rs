@@ -153,10 +153,10 @@ impl FileSet {
     }
     /// Index of the member whose name ends with `suffisso`, ignoring case.
     pub fn find(&self, suffisso: &str) -> Option<usize> {
-        let s = suffisso.to_lowercase();
+        let s = suffisso.to_ascii_lowercase();
         self.members
             .iter()
-            .position(|m| m.name.to_lowercase().ends_with(&s))
+            .position(|m| m.name.to_ascii_lowercase().ends_with(&s))
     }
     /// The first `n` bytes of member `i` (fewer when it is shorter): what `riconosci` looks at, never the extension alone.
     pub fn testa(&mut self, i: usize, n: usize) -> Vec<u8> {
@@ -225,8 +225,8 @@ pub struct ChromatogramEntry {
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
 pub use outcome::{
     cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH, BRUKER_CUT_BIN,
-    BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED, HEADER_DAMAGED, MEMBER_MISSING,
-    RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
+    BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT,
+    MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 

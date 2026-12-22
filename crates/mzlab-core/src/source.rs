@@ -5,7 +5,7 @@
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
 use crate::mzml::{ChromKind, Chromatogram};
-use crate::mzmlhead::{Chrom, Mzml};
+use crate::mzmlhead::{chromid::is_sim, Chrom, Mzml};
 use crate::mzmlwrite::MzmlWriter;
 use crate::readers::{ChromatogramEntry, Field, Reader};
 
@@ -54,7 +54,7 @@ impl<M: ReadAt> Scansioni for M {
         }
         let buf = read_line(self, sc)?;
         let mut found = None;
-        crate::mzml::parse(&buf[..], |it| {
+        crate::mzml::parse_one(&buf, |it| {
             if let crate::mzml::Item::Mobility(m) = it {
                 found.get_or_insert(m);
             }
@@ -70,7 +70,7 @@ impl<M: ReadAt> Scansioni for M {
         }
         let buf = read_line(self, sc)?;
         let mut out = Vec::new();
-        crate::mzml::parse(&buf[..], |it| {
+        crate::mzml::parse_one(&buf, |it| {
             if let crate::mzml::Item::Extra(e) = it {
                 out.push(e);
             }
@@ -106,7 +106,7 @@ fn read_line<M: ReadAt + ?Sized>(m: &mut M, sc: &Scan) -> Result<Vec<u8>> {
 /// The peaks and the ion mobility of the first spectrum in `buf`, from one parse.
 fn spectrum_and_mobility(buf: &[u8]) -> Result<(Peaks, Option<crate::mzml::Mobility>)> {
     let (mut found, mut mob) = (None, None);
-    crate::mzml::parse(buf, |it| match it {
+    crate::mzml::parse_one(buf, |it| match it {
         crate::mzml::Item::Spectrum(s) => {
             found.get_or_insert(s);
         }
@@ -173,7 +173,7 @@ impl<'a, M: ReadAt> MzmlTraces<'a, M> {
 /// The kind `mzml::read` gives a chromatogram, from the kind `Mzml::chromatograms` gives it: a SIM ion (`SIM SIC …`, no Q3) is listed with the SRM
 /// transitions there (`mzmlhead::chrom_of`), but it is a SIC, as `mzml::read` and the readers say. Shared by every reader of an mzML's chromatogram list.
 pub fn kind(c: &Chrom) -> ChromKind {
-    if c.id.starts_with("SIM SIC ") && c.q3.is_none() {
+    if is_sim(&c.id) && c.q3.is_none() {
         return ChromKind::Sic;
     }
     match c.kind.as_str() {
@@ -183,7 +183,7 @@ pub fn kind(c: &Chrom) -> ChromKind {
         "pressure" => ChromKind::Pressure,
         "srm" => ChromKind::Srm,
         "analog" => ChromKind::Analog,
-        _ if c.id.starts_with("SIC ") || c.id.starts_with("SIM SIC ") => ChromKind::Sic,
+        _ if c.id.starts_with("SIC ") || is_sim(&c.id) => ChromKind::Sic,
         _ => ChromKind::Other,
     }
 }

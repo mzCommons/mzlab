@@ -14,7 +14,7 @@ use crate::jsonb::{int, opt, text, Obj};
 const MAX_ALTS: usize = 4;
 
 /// The adduct written in a text (bracket form `[M+Na]+`, `[M+Na]`, or the short tail `+Na`, `-H`, `+H-H2O`): the text without it and its catalogue name.
-fn adduct_in(t: &str) -> (String, Option<&'static str>) {
+pub(crate) fn adduct_in(t: &str) -> (String, Option<&'static str>) {
     if let Some(i) = t.find('[') {
         let (head, tail) = (&t[..i], &t[i..]);
         let base = |n: &str| {
@@ -107,6 +107,21 @@ fn ion_of(m: f64, adduct: &str) -> Option<(f64, i64)> {
         .map(|(k, shift, z)| ((f64::from(k) * m + shift) / f64::from(z.abs()), pol_of(z)))
 }
 
+/// The elements of organic molecules: a formula of these alone takes a proton.
+const ORGANIC: [&str; 13] = [
+    "H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I", "Si", "B", "Se",
+];
+
+/// The adduct of a neutral formula by the polarity (0 = none): in positive mode an element beyond the organic ones (a metal) forms the ion itself.
+fn default_adduct(f: &crate::elements::Formula, pol: i32) -> Option<&'static str> {
+    match pol.signum() {
+        1 if f.iter().any(|(e, _)| !ORGANIC.contains(&e.as_str())) => Some("[M]+"),
+        1 => Some("[M+H]+"),
+        -1 => Some("[M-H]-"),
+        _ => None,
+    }
+}
+
 /// One reading of a parsed formula; `Err` carries an m/z below 1 (no ion has it).
 fn reading(
     f: &crate::elements::Formula,
@@ -127,8 +142,8 @@ fn reading(
     if let Some(z) = mz.filter(|z| *z < super::numeric::MZ_MIN) {
         return Err(z);
     }
-    let dflt = (p.adduct.is_none() && p.free.is_none() && p.charge == 0 && ctx.pol != 0)
-        .then_some(if ctx.pol > 0 { "[M+H]+" } else { "[M-H]-" });
+    let bare = p.adduct.is_none() && p.free.is_none() && p.charge == 0;
+    let dflt = default_adduct(f, ctx.pol).filter(|_| bare);
     let dmz = dflt.and_then(|a| ion_of(m, a)).map(|x| x.0);
     let bonus = if p.adduct.is_some() || p.free.is_some() {
         20

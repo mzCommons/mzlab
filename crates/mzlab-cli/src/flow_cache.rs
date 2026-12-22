@@ -69,6 +69,14 @@ fn take_more(
         .collect()
 }
 
+/// Whether every output of `e` is a file under the run folder: an entry that names another place is not used, and nothing of it is deleted.
+fn stays_in(e: &Entry) -> bool {
+    std::iter::once(&e.file)
+        .chain(e.extra.iter().map(|x| &x.1))
+        .chain(e.more.iter().map(|x| &x.1))
+        .all(|f| crate::fence::is_below(f))
+}
+
 /// Deletes the files of a cache entry that is no longer used, the weak candidates of a detection with them.
 fn forget(work: &Path, e: &Entry) {
     for file in std::iter::once(&e.file)
@@ -131,7 +139,10 @@ impl Cache {
         });
         let old = entries.map_or_else(HashMap::new, |v| {
             let list = v.get("entries").map(Value::arr).unwrap_or_default();
-            list.iter().filter_map(|e| read_entry(work, e)).collect()
+            list.iter()
+                .filter_map(|e| read_entry(work, e))
+                .filter(|(_, e)| stays_in(e))
+                .collect()
         });
         let cache = Cache {
             work: work.to_path_buf(),
