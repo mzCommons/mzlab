@@ -85,9 +85,7 @@ fn ms2(o: &mut H, e: &Value) {
             .n(num(k, "apex_rt"), 2)
             .t(" min · ")
             .n(num(k, "n_scans"), 0);
-        o.t(" scans · precursor ")
-            .n(num(k, "precursor"), 4)
-            .t(", ");
+        o.t(" scans · precursor ").n(num(k, "precursor"), 4).t(", ");
         o.e(text(k, "ion").unwrap_or(""))
             .t(if text(k, "by") == Some("user") {
                 ", linked by the user</p>"
