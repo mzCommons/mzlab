@@ -37,7 +37,7 @@ function build() {
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: p.kind === "pda" ? UV : "", s }); }
       wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}) });
-      recs.push({ p, it, panel, label, sample: sampleOf(e.name) });
+      recs.push({ p, it, panel, label, rt: s.x, sample: sampleOf(e.name) });
     }
   }
   return { files: [...files.values()], wins, recs, miss, signals };
@@ -104,9 +104,9 @@ async function sync() {
 
 const parsed = () => { const all = G.MANINT.rows(st.csv), head = all[0] || []; return { head, body: all.slice(1), c: n => head.indexOf(n) }; };
 const count = () => st.csv ? parsed().body.length : 0;
-/** The record of a row: same panel, channel and sample, the edges the engine wrote (three decimals). */
+/** The record of a row: same panel, channel and sample, the same nearest samples the integrator used. */
 function recOf(r, c) {
-  return st.recs.find(x => x.panel === r[c("panel")] && x.label === r[0] && x.sample === r[c("sample")] && +Math.min(x.it.a, x.it.b).toFixed(3) === +r[c("start_min")] && +Math.max(x.it.a, x.it.b).toFixed(3) === +r[c("end_min")]) || null;
+  return st.recs.find(x => x.panel === r[c("panel")] && x.label === r[0] && x.sample === r[c("sample")] && x.rt[nearIdx(x.rt, Math.min(x.it.a, x.it.b))] === +r[c("start_min")] && x.rt[nearIdx(x.rt, Math.max(x.it.a, x.it.b))] === +r[c("end_min")]) || null;
 }
 const COLS = ["panel", "channel", "sample", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "baseline", "below", "correction"];
 const KEY = ["apex_rt_min", "area"];      // the two columns the eye looks for, as in the card (app.css `.manint-key`)

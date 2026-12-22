@@ -65,7 +65,14 @@
       d.close();
       await closed; // Drain this close event before reusing the dialog for a cached result.
       body.oninput = null;
-      await run(guide, d, title, body, again, F, choice);
+      for (;;) {
+        await run(guide, d, title, body, again, F, choice);
+        let retry = false;
+        const omitted = body.querySelectorAll(".flow-omitted");
+        omitted[omitted.length - 1]?.after(button(I18N.t("flow.page.retry"), () => { retry = true; d.close(); }));
+        await new Promise(resolve => d.onclose = resolve);
+        if (!retry) return;
+      }
     } catch (error) {
       body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + T.guided.reason(error)));
       d.append(again);

@@ -1,4 +1,7 @@
 I18N.add("en", {
+  "flow.page.partial": "Partial results",
+  "flow.page.retry": "Retry with the same settings",
+  "flow.page.omitted": "File omitted",
   "flow.report.supply": "Add report inputs (JSON)",
   "flow.report.title": "Optional reports",
   "flow.report.loading": "Preparing reports…",

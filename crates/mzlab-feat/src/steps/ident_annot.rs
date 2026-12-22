@@ -63,7 +63,7 @@ pub(super) fn level() -> Step {
     Step {
         ins: vec![
             Port::new("candidates", DataType::Candidates, "Library, in silico and suspect candidates (candidates/1; screen/1 of screen.suspects gives suspect fragments)").requires(hr()).many(),
-            Port::new("formulas", DataType::Formulas, "Candidate formulas"),
+            optional(Port::new("formulas", DataType::Formulas, "Candidate formulas: a feature with a single one and no better evidence gets Level 4")),
             optional(Port::new("standards", DataType::Library, "Your standards, CSV: name, InChIKey, RT in min, optional precursor m/z and adduct: a library hit on one with the RT, score and mass in range is Level 1")),
             optional(Port::new("spectra", DataType::Spectra, "MS2 spectra of the same run (spectra.ms2): the RT of each query, needed for the standards")),
         ],

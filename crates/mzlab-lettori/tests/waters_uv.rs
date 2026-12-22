@@ -223,3 +223,72 @@ fn a_quadrupole_tof_says_its_analyzer() {
         .components
         .is_empty());
 }
+
+/// The energy of the high-energy function is in the scan table, the same from the folder (app, CLI) and from the mzML it writes (site), and in no
+/// scan of the low one or of the lock mass; the scan has no precursor and no window, because none was isolated.
+#[test]
+fn an_mse_scan_carries_its_energy_and_no_precursor() {
+    use mzlab_core::idxread::Index;
+    use mzlab_core::{mzidx, readers_mzml, upload};
+    let mut files = folder();
+    let method = (1..=3)
+        .map(|f| {
+            let ev = [6.0, 25.0, 6.0][f - 1];
+            format!("Function Parameters - Function {f} - TOF PARENT FUNCTION\r\nCollision Energy (eV)\t\t\t{ev:.1}\r\n")
+        })
+        .collect::<String>();
+    files.push(("_extern.inf".into(), method.into_bytes()));
+    let mut set = file_set(files);
+    let members = upload::impronte(&mut set).unwrap();
+    let mut l = mzlab_lettori::open(set, &Limits::desktop()).unwrap();
+    let mzml = readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap();
+    let text = String::from_utf8_lossy(&mzml);
+    assert_eq!(
+        text.matches("<precursor><activation>").count(),
+        SCANS as usize
+    );
+    assert!(!text.contains("<isolationWindow>") && !text.contains("<selectedIon>"));
+    let pa = upload::prepare(&mut mzml.clone(), mzml.len() as u64, "mse.mzML").unwrap();
+    let (a, _) = mzidx::build_mzml_to_vec(&pa.table, &mzml, mzidx::DEFAULT_BUDGET).unwrap();
+    let pb = upload::prepare_reader(&mut *l, 0, &members, "mse.mzML").unwrap();
+    let mut b = std::io::Cursor::new(Vec::new());
+    mzidx::build_reader(&pb.table, &mut *l, 0, &mut b, mzidx::DEFAULT_BUDGET).unwrap();
+    for bytes in [a, b.into_inner()] {
+        let n = bytes.len() as u64;
+        let idx = Index::open(bytes, n).unwrap();
+        let of = |level: u8| idx.scans.iter().filter(move |s| s.level == level);
+        assert_eq!(of(2).count(), SCANS as usize);
+        assert!(of(2).all(|s| s.collision_energy == Some(25.0) && s.precursor.is_none()));
+        assert!(of(1).all(|s| s.collision_energy.is_none()));
+        assert_eq!(
+            idx.scans
+                .iter()
+                .filter(|s| s.wide_window().is_some())
+                .count(),
+            0
+        );
+    }
+}
+
+/// A function that scans is a segment with its kind and its range: no transition is read from its channel records, and the UV range is no m/z.
+#[test]
+fn a_scanning_function_is_no_transition_in_the_method() {
+    let mut l = open(folder());
+    let method = l.method(0).unwrap();
+    common_waters::check_schema(&method, "UV folder");
+    let items = r#"{"schema":"items/1","items":[]}"#;
+    let text = mzlab_core::filemethod::document(None, Some(&method), items).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let rows: Vec<_> = doc["segments"].as_array().unwrap().iter().collect();
+    let of = |k: &str| rows.iter().map(|r| r[k].clone()).collect::<Vec<_>>();
+    assert_eq!(of("scan"), ["MS", "MS2", "lock mass", "DAD"]);
+    assert_eq!(
+        of("ms_level"),
+        [1.into(), 2.into(), 1.into(), serde_json::Value::Null]
+    );
+    assert!(rows
+        .iter()
+        .all(|r| r["precursor_mz"].is_null() && r["q3_mz"].is_null()));
+    assert_eq!(rows[0]["mz_range"], serde_json::json!([100, 1200]));
+    assert!(rows[3]["mz_range"].is_null());
+}
