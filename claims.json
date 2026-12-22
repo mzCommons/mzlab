@@ -332,6 +332,25 @@
     ],
     "seen": 1797944508
   },
+  "TSQ-SRM-TABLE": {
+    "branch": "claude/tsq-srm-table-1797942620",
+    "created": 1797945183,
+    "expires": 1797966783,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/tsq.rs",
+      "crates/mzlab-core/src/method_raw/tsq/fixed.rs",
+      "crates/mzlab-core/src/method_raw/tsq/tests.rs",
+      "crates/mzlab-lettori/src/srm_tests.rs",
+      "docs/agenti/method.md",
+      "docs/agenti/readers-module.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/scan_event.rs"
+    ],
+    "seen": 1797945183
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
