@@ -41,6 +41,14 @@ export function wireRi(/** @type {HTMLElement} */ b, /** @type {() => void} */ c
   }
 }
 
+/** The retention index of a hit in its second line: the library's, the difference to the one typed and the score without it (`ri` of libmatch/1). */
+export const riOf = (/** @type {any} */ r) => {
+  const e = r.ri; if (!e) return "";
+  if (e.library == null) return read(RI.ri) == null ? "" : t("bn.idn.ei.riNone");
+  const ri = e.library.toFixed(0);
+  return e.delta == null ? t("bn.idn.ei.riLib", { ri }) : t("bn.idn.ei.riDelta", { ri, d: (e.delta >= 0 ? "+" : "") + e.delta.toFixed(0), s: e.spectrum_score.toFixed(2) });
+};
+
 /** Whether a library can hold EI spectra: what it says about itself; a library that says nothing can. */
 export const hasEi = (/** @type {any} */ l) => !l.tech || l.tech === "gc_ei";
 /** The line that names the package to download when no loaded library has EI spectra. */
