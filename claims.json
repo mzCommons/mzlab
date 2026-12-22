@@ -60,36 +60,6 @@
     ],
     "seen": 1797942326
   },
-  "PFAS-LABELLED-STANDARD": {
-    "branch": "claude/labelled-standard-6803",
-    "checkout": "3e1acd74101b48cc94492db85b1feff3",
-    "created": 1797941037,
-    "expires": 1797969837,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_pfas_cmd.rs",
-      "crates/mzlab-core/src/bp4nta/pfas_level.rs",
-      "crates/mzlab-feat/src/flow_pfas.rs",
-      "crates/mzlab-feat/src/pfas.rs",
-      "crates/mzlab-feat/src/pfas/label.rs",
-      "crates/mzlab-feat/src/pfas/label_tests.rs",
-      "crates/mzlab-feat/tests/pfas.rs",
-      "docs/agenti/high-resolution-statistics.md",
-      "docs/manual/hr/series.md",
-      "docs/schemi/pfas-1.json",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/contesto/pfas.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/lang/en/pfas.js",
-      "mzlab/web/pfas.js",
-      "tests/test_bp4nta_wasm.py",
-      "tests/test_pfas_schema.py",
-      "tests/test_pfas_wasm.py"
-    ],
-    "seen": 1797941037
-  },
   "RAW-SYNTH-ONE": {
     "branch": "claude/raw-synth-vendor",
     "checkout": "14e288101c78402ba95e067b759124e7",
