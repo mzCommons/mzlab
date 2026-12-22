@@ -393,12 +393,13 @@ fn uv_file() -> SetFile {
                 ("UV_VIS_1", "UV_VIS_1 mAU", &uv),
                 ("UV_VIS_2", "UV_VIS_2 mAU", &uv2),
             ] {
-                let instrument = Instrument::analog(name, "Dionex", "DAD", "SN-UV", label);
+                let instrument =
+                    Instrument::analog(name, "Thermo.Vanquish.DAD", "VF-D11-A", "SN-UV", label);
                 let a = Analog {
                     points,
                     with_times: true,
                     instrument,
-                    mass: (LOW, HIGH),
+                    mass: (0.0, 0.0),
                 };
                 f.analog(&a).expect("memory");
             }

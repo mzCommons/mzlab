@@ -44,7 +44,7 @@ impl<'a> Instrument<'a> {
     pub(crate) fn bytes(&self) -> Vec<u8> {
         let (words, strings, empty): ([u32; 3], &[&str], usize) = match self {
             Instrument::Ms(s) => ([1, 0, 0], s, 3),
-            Instrument::Analog(s) => ([1, UNIT_OTHER, 1], s, 0),
+            Instrument::Analog(s) => ([1, unit_code(s[8]), 1], s, 0),
         };
         let mut b = Vec::new();
         for x in words {
@@ -58,8 +58,15 @@ impl<'a> Instrument<'a> {
     }
 }
 
-/// The unit code of a channel that names its unit in its label.
-const UNIT_OTHER: u32 = 8;
+/// The unit code of a channel from its label, as the instruments write it.
+fn unit_code(label: &str) -> u32 {
+    match label.rsplit(' ').next() {
+        Some("mAU") => 2,
+        Some("bar") => 3,
+        Some("pA") => 5,
+        _ => 8,
+    }
+}
 
 /// The event number of a scan in a run without method events (every run of [`MsWriter`]), as instrument files write it.
 pub const NO_METHOD_EVENT: u16 = u16::MAX;
@@ -247,6 +254,7 @@ pub(crate) fn run_header_len(version: u32) -> u64 {
         events: 0,
         trailers: 0,
         status: 0,
+        largest: 0.0,
         mass: (0.0, 0.0),
         times: (0.0, 0.0),
         device: (Device::Ms, 0),
@@ -277,7 +285,7 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
 
     /// Writes the record of the next scan of a triple quadrupole before version 66 ([`crate::FlatPeaks`]).
     pub fn flat_scan(&mut self, p: &crate::FlatPeaks, row: IndexRow) -> std::io::Result<()> {
-        let bytes = p.bytes(self.f.version);
+        let bytes = p.bytes(self.f.version, self.size);
         self.f.put(&bytes)?;
         // the entry points at the segment records after the peaks and counts them
         let segments = self.size + p.peak_bytes();
@@ -344,6 +352,7 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
             events: n,
             trailers: n,
             status: status.1,
+            largest: 1e9,
             mass: tail.mass,
             times: tail.times,
             device: (Device::Ms, f.controllers.len() as u32),

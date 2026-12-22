@@ -63,7 +63,7 @@ class Walker:
     def fields(self, what: str) -> int:
         """A field block; the bytes of one record of it."""
         size = 0
-        for _ in range(self.count(what, 5000)):
+        for _ in range(self.count(what, 50_000)):
             kind, length = self.take("II")
             if kind not in VALUE_BYTES and kind not in (12, 13):
                 raise LayoutError(f"{what}: field type {kind} before byte {self.at}")
@@ -170,7 +170,7 @@ def packet(data: bytes, at: int, size: int, scan: int) -> None:
 def ms_index(w: Walker, h: dict, own: int, method: list[int]) -> None:
     """Every packet lies between the data address and the run header, one after the other; every scan names an event of the method (`method`: how many
     each segment has) or none."""
-    end = 0
+    end = before = 0
     for i in range(h["scans"]):
         offset, trailer, event, segment, _, kind, size, *_ = w.take("IIHHIII6d")
         if w.version >= 64:
@@ -187,7 +187,14 @@ def ms_index(w: Walker, h: dict, own: int, method: list[int]) -> None:
         if offset < end or h["data_at"] + offset + size > own:
             raise LayoutError(f"scan {i + 1}: packet at {offset} of {size} bytes; the one before ends at {end}, the data at {own - h['data_at']}")
         end = offset + size
-        if kind != 24:
+        if kind == 24:
+            # the first segment record says where the peaks of the scan are; a vendor library reads them there
+            at = h["data_at"] + offset + (20 if w.version >= 64 else 0)
+            (peaks_at,) = struct.unpack_from("<q" if w.version >= 64 else "<I", w.data, at)
+            if peaks_at > offset or (i and peaks_at <= before):
+                raise LayoutError(f"scan {i + 1}: its first segment says the peaks are at {peaks_at}, the segments are at {offset}")
+            before = peaks_at
+        else:
             packet(w.data, h["data_at"] + offset, size, i + 1)
         if h["events"] and trailer >= h["events"]:
             raise LayoutError(f"scan {i + 1}: scan event {trailer} of {h['events']}")

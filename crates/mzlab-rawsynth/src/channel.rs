@@ -84,6 +84,7 @@ impl Channel<'_> {
             events: 0,
             trailers: 0,
             status: 0,
+            largest: self.rows.iter().map(|r| r.total).fold(0.0, f64::max),
             mass: self.range,
             times: (time(self.rows.first()), time(self.rows.last())),
             device: (self.device, place),

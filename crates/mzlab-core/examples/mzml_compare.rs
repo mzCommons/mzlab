@@ -6,6 +6,7 @@
 //! (paired by type, Q1 and Q3, then by order).
 //! Tolerances (declared in `docs/agenti/cli-convert.md`): m/z 0 ppm for the same source (`--f32`: 0.05 ppm, B writes 32-bit m/z), RT 1e-6 min,
 //! relative intensity 1e-6 (`--numpress`: 2e-4, the declared error of the codecs). `--tol-mz-ppm`, `--tol-rt`, `--tol-int` set them by hand.
+//! `--only spectra` or `--only chromatograms` leaves the others out of the comparison.
 //! Exit code: 0 within tolerance and nothing unpaired, 1 otherwise, 2 a file that cannot be read or a wrong option.
 
 use std::collections::HashMap;
@@ -148,11 +149,20 @@ fn compare_chrom(a: &ChromInfo, b: &ChromInfo, tol: &Tol, s: &mut Stats) {
 struct Options {
     files: [String; 2],
     by_scan: Option<bool>,
+    /// Only the spectra (`true`) or only the chromatograms (`false`).
+    only: Option<bool>,
     tol: Tol,
 }
 
+impl Options {
+    fn takes(&self, item: &Item) -> bool {
+        self.only
+            .is_none_or(|spectra| spectra == matches!(item, Item::Spectrum(_)))
+    }
+}
+
 fn options() -> Result<Options, String> {
-    let (mut files, mut by_scan) = (Vec::new(), None);
+    let (mut files, mut by_scan, mut only) = (Vec::new(), None, None);
     let mut tol = Tol {
         mz_ppm: 0.0,
         rt: 1e-6,
@@ -176,22 +186,29 @@ fn options() -> Result<Options, String> {
                 Some("indice") => by_scan = Some(false),
                 _ => return Err("--per needs scan or indice".into()),
             },
+            "--only" => match args.next().as_deref() {
+                Some("spectra") => only = Some(true),
+                Some("chromatograms") => only = Some(false),
+                _ => return Err("--only needs spectra or chromatograms".into()),
+            },
             o if o.starts_with("--") => return Err(format!("unknown option {o}")),
             _ => files.push(a),
         }
     }
-    let [a, b] = <[String; 2]>::try_from(files).map_err(|_| "usage: mzml_compare A.mzML B.mzML [--per scan|indice] [--f32] [--numpress] [--tol-mz-ppm N] [--tol-rt N] [--tol-int N]".to_string())?;
+    let [a, b] = <[String; 2]>::try_from(files).map_err(|_| "usage: mzml_compare A.mzML B.mzML [--per scan|indice] [--only spectra|chromatograms] [--f32] [--numpress] [--tol-mz-ppm N] [--tol-rt N] [--tol-int N]".to_string())?;
     Ok(Options {
         files: [a, b],
         by_scan,
+        only,
         tol,
     })
 }
 
-fn load(path: &str) -> Result<(Vec<SpecInfo>, Vec<ChromInfo>), String> {
+fn load(o: &Options, path: &str) -> Result<(Vec<SpecInfo>, Vec<ChromInfo>), String> {
     let (mut specs, mut chroms) = (Vec::new(), Vec::new());
     let f = File::open(path).map_err(|e| format!("{path}: {e}"))?;
     analyze(f, &mut |i| match i {
+        i if !o.takes(&i) => {}
         Item::Spectrum(s) => specs.push(s),
         Item::Chromatogram(c) => chroms.push(c),
     })
@@ -211,7 +228,7 @@ fn main() {
 }
 
 fn run(o: Options) -> Result<i32, String> {
-    let (specs, chroms) = load(&o.files[0])?;
+    let (specs, chroms) = load(&o, &o.files[0])?;
     let scans: Vec<Option<u64>> = specs.iter().map(|s| scan_of(&s.id)).collect();
     let unique = scans.iter().all(Option::is_some)
         && scans
@@ -240,6 +257,7 @@ fn run(o: Options) -> Result<i32, String> {
     let mut n_b = (0, 0);
     let f = File::open(&o.files[1]).map_err(|e| format!("{}: {e}", o.files[1]))?;
     analyze(f, &mut |item| match item {
+        item if !o.takes(&item) => {}
         Item::Spectrum(b) => {
             n_b.0 += 1;
             let i = if by_scan {

@@ -201,11 +201,12 @@ impl Event {
         p[120] = isolation;
         p[121] = ANY;
         p[122] = on(self.compensation, absent);
-        p[123] = 4;
+        // how many values the voltage has: one, or not said
+        p[123] = if self.compensation { 1 } else { 4 };
         if version >= 66 {
             p[124..131].fill(ANY);
             if family == Family::Trap {
-                p[129] = 0;
+                (p[124], p[128], p[129]) = (0, 0, 0);
             }
         }
         p.truncate(preamble_len(version));

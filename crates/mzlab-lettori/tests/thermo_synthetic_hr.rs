@@ -261,7 +261,7 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
 
 // #5895: the writer follows the layout of instrument files, block by block (`tools/raw_layout_check.py`). The method document changed with it: the header
 // has dates and names, the run its own instrument strings and its logs. The decoded scans keep their pin.
-const FILE_SHA256: &str = "ee2a94c0cbb3e11817a9c5d99f9b499af5120e6837704449f88e69dbf10ff49a";
+const FILE_SHA256: &str = "fcc46eb71cf1f998be5c381f085d64d6123a09edbd1e60347a65e64c4905c8ff";
 const METHOD_SHA256: &str = "f9904fa906a93f20e5cb346cbaba53573a2276a5bb069ce5db2641cc3001a6e6";
 // Centroid MS2 scans return Ok(None) from scan_profile instead of duplicating their centroid peaks.
 const DECODED_SHA256: &str = "832e7c10761fa6ecd4e8013e870d4d3b5a72e899b75170bf08f756bd53c42103";

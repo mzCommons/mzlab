@@ -73,7 +73,7 @@ impl Raw {
 
     /// Bytes of one scan: its peaks, their flags and its segment records.
     pub fn record_len(&self) -> usize {
-        record(self, 0).bytes(self.layout_version).len()
+        record(self, 0).bytes(self.layout_version, 0).len()
     }
 
     /// Where the run header starts.
@@ -89,7 +89,11 @@ impl Raw {
     pub fn bytes(&self) -> Vec<u8> {
         let v = self.layout_version;
         let records: Vec<FlatPeaks> = (0..self.scans).map(|k| record(self, k)).collect();
-        let data: Vec<u8> = records.iter().flat_map(|r| r.bytes(v)).collect();
+        let mut data = Vec::new();
+        for r in &records {
+            let start = data.len() as u64;
+            data.extend(r.bytes(v, start));
+        }
         let index = index(self, &records);
         let tail = after_run_header(self);
         let start = (header(v, "").len() + file_info(v, 0, &[]).len()) as u64;
@@ -117,6 +121,7 @@ impl Raw {
             events: 0,
             trailers: self.trailer.len() as u32,
             status: 0,
+            largest: 1e9,
             mass: (100.0, 900.0),
             times: (0.0, f64::from(self.scans) / 10.0),
             device: (Device::Ms, u32::from(self.stray_first)),
@@ -276,7 +281,7 @@ fn index(r: &Raw, records: &[FlatPeaks]) -> Vec<u8> {
             e[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
         }
         b.extend(e);
-        start += p.bytes(r.layout_version).len() as u64;
+        start += p.bytes(r.layout_version, start).len() as u64;
     }
     b
 }

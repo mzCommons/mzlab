@@ -69,6 +69,8 @@ pub(crate) struct RunFacts {
     pub trailers: u32,
     /// Records of the status log.
     pub status: u32,
+    /// The largest packet of an MS run, the largest value of a channel.
+    pub largest: f64,
     pub mass: (f64, f64),
     pub times: (f64, f64),
     /// The kind of the controller and its place in the file.
@@ -90,14 +92,14 @@ pub(crate) fn run_header(version: u32, f: &RunFacts, a: &Addresses) -> Vec<u8> {
     let wide = version >= 64;
     let old = |x: u64| if wide { 0 } else { x as u32 };
     let mut b = Vec::new();
-    // revision, dataset, first and last scan, status records, errors, unused, the old addresses, the largest packet
+    // revision, dataset, first and last scan, status records, errors, unused, the old addresses
     for x in [1, 0, 1, f.scans, f.status, 0, 0] {
         put_u32(&mut b, x);
     }
     for x in [a.index, a.data, a.status, a.errors, 0] {
         put_u32(&mut b, old(x));
     }
-    for x in [1e9, f.mass.0, f.mass.1, f.times.0, f.times.1] {
+    for x in [f.largest, f.mass.0, f.mass.1, f.times.0, f.times.1] {
         put_f64(&mut b, x);
     }
     // comments, then 13 temporary file names; after the sixth the mass resolution and the expected run time
@@ -135,7 +137,8 @@ pub(crate) fn run_header(version: u32, f: &RunFacts, a: &Addresses) -> Vec<u8> {
 }
 
 /// The peaks of one scan of a triple quadrupole before version 66 (one peak per monitored product): m/z and intensity of each, a flag byte each, then
-/// one segment record per peak and a closing one.
+/// one segment record per peak and a closing one. The first record holds the place of the scan in the data (a vendor library reads the peaks there), the last
+/// one the bytes of the peaks.
 #[derive(Clone, Debug, Default)]
 pub struct FlatPeaks(pub Vec<(f32, f32)>);
 
@@ -150,26 +153,28 @@ impl FlatPeaks {
         self.0.len() as u32 + 1
     }
 
-    pub fn bytes(&self, version: u32) -> Vec<u8> {
+    /// The scan at byte `start` of the data.
+    pub fn bytes(&self, version: u32, start: u64) -> Vec<u8> {
         let mut b = Vec::new();
         for &(mz, y) in &self.0 {
             put_f32(&mut b, mz);
             put_f32(&mut b, y);
         }
         b.resize(b.len() + self.0.len(), 0);
-        let mut segment = |at: u32, low: f32, high: f32, tick: f64| {
-            put_u32(&mut b, if version >= 64 { 0 } else { at });
+        let mut segment = |at: u64, low: f32, high: f32, tick: f64| {
+            put_u32(&mut b, if version >= 64 { 0 } else { at as u32 });
             put_f32(&mut b, low);
             put_f32(&mut b, high);
             put_f64(&mut b, tick);
             if version >= 64 {
-                put_u64(&mut b, at.into());
+                put_u64(&mut b, at);
             }
         };
-        for &(mz, _) in &self.0 {
-            segment(0, mz - 0.002, mz + 0.002, 0.0002);
+        for (i, &(mz, _)) in self.0.iter().enumerate() {
+            let at = if i == 0 { start } else { 0 };
+            segment(at, mz - 0.002, mz + 0.002, 0.0002);
         }
-        segment(8 * self.0.len() as u32, 0.0, 0.0, 0.0);
+        segment(8 * self.0.len() as u64, 0.0, 0.0, 0.0);
         b
     }
 }
