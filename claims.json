@@ -169,18 +169,5 @@
       "tools/site_packs.py"
     ],
     "seen": 1797919349
-  },
-  "SW-CACHE-TEST-FLAKY": {
-    "branch": "claude/sw-cache-test",
-    "checkout": "9c5f4bf2d3a64dd0af0e16ace8b0b3f3",
-    "created": 1797908994,
-    "expires": 1797923394,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/sw_cache_node.mjs",
-      "tests/test_sw_cache_node.py"
-    ],
-    "seen": 1797908994
   }
 }
