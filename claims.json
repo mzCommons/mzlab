@@ -1,4 +1,23 @@
 {
+  "AGILENT-MSPEAK-MISSING": {
+    "branch": "codex/agilent-missing",
+    "created": 1797954677,
+    "expires": 1797969077,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent_ext/lcms.rs",
+      "crates/mzlab-core/src/agilent_ext/mod.rs",
+      "crates/mzlab-core/src/agilent_ext/reader.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/tests/agilent_two_data_files.rs",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/en/errors-file.js"
+    ],
+    "seen": 1797954677
+  },
   "ATTRIB-DECISION-LOST": {
     "branch": "claude/bug-hunt-uncovered-2",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
