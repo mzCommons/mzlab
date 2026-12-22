@@ -156,6 +156,25 @@
     ],
     "seen": 1797914828
   },
+  "NIGHT-REDS-22": {
+    "branch": "claude/night-reds-22",
+    "created": 1797915057,
+    "expires": 1797943857,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/molecules/names/read.rs",
+      "crates/mzlab-core/tests/molecules_names.rs",
+      "mzlab/web/barra.js",
+      "mzlab/web/disegno-cerca.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/xic-nomi.js",
+      "tests_e2e/e2e_inglese_hr.py",
+      "tests_e2e/e2e_xic_nomi.py"
+    ],
+    "seen": 1797915057
+  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
