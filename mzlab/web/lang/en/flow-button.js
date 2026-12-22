@@ -10,7 +10,7 @@ I18N.add("en", {
   "flow.page.show": "Show the results",
   "flow.page.again": "New run",
   "flow.page.settings": "Files and settings",
-  "flow.page.running": "Flow is running. You can look at Data in the meantime.",
+  "flow.page.running": "Flow is running. Data stays open for other work.",
   "flow.page.failed": "The canvas could not load. Check the connection, go back and try again.",
   "flow.start.reading.the.selected.files": "Reading the selected files…",
   "flow.start.cancel": "Cancel",
