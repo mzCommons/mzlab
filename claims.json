@@ -484,6 +484,27 @@
     ],
     "seen": 1797937129
   },
+  "WATERS-SILENT-LOSS": {
+    "branch": "claude/waters-silent-loss",
+    "created": 1797942036,
+    "expires": 1797956436,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/analog.rs",
+      "crates/mzlab-lettori/src/waters/chroms.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/load.rs",
+      "crates/mzlab-lettori/src/waters/mod.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/src/waters/sides.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "crates/mzlab-lettori/tests/waters_energy.rs",
+      "crates/mzlab-lettori/tests/waters_losses.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1797942036
+  },
   "WIFF-SMRM-REAL-TIMES": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
