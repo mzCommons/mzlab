@@ -286,7 +286,7 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table",
     run,
 ), Entry::new(
     "table compare",

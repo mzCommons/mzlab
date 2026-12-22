@@ -1,7 +1,7 @@
 //! The JSON face of the matcher for the `.wasm` of the site: parameters in as JSON, errors out as `{error_key, params}` texts; the same `match_text` the CLI calls.
 
 use super::set::Libs;
-use super::{evidence as ev, match_text_set, rival, Cand, Fdr, MatchJob, Named};
+use super::{evidence as ev, ion::Ion, match_text_set, rival, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
@@ -54,6 +54,7 @@ pub fn match_json_set(
 }
 
 /// Serializes one candidate hit to JSON (`candidates/1` schema).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn write_cand(
     o: &mut Out,
     libs: &Libs,
@@ -62,6 +63,7 @@ pub(crate) fn write_cand(
     c: &Cand,
     fdr: Option<&Fdr>,
     rt_delta: Option<f64>,
+    ion: Option<&Ion>,
 ) -> Result<()> {
     let lib = libs.lib(c.lib);
     let m = lib
@@ -120,6 +122,9 @@ pub(crate) fn write_cand(
             o.raw(if i > 0 { "," } else { "" }).str(n);
         }
         o.raw("]");
+    }
+    if let Some(i) = ion {
+        i.write(o, &m.adduct);
     }
     rival::write(o, &c.rival);
     write_fdr(o, c, fdr);

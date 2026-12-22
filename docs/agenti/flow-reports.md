@@ -28,6 +28,40 @@ nonempty source. Unknown rows fail validation. Engines read this map beside
 `inputs.files`. Never join it by position. Method affects blank and quality
 keys. Instrument and qc_kind affect quality. Background evidence affects blank.
 
+## Browser limits for a dense coverage grid
+
+Run `python3 tools/bench_flow_reports.py --flowreports DIR --chromium PATH --chunked`
+with the optional engine build. Chromium runs offline. The fixture has 1,000 files,
+one detected cell per file and row, and no quantitative calibration. It exercises
+the missing-evidence path. The input is synthetic projected JSON. The experiment
+excludes file reading, readiness, table rendering and other report engines.
+
+One local Chromium 156.0.8078.79 run used the 129,267-byte optimized module
+(SHA-256 `c233a70e8fdb56cec213515717b7ffaa7e5d508dedcc46ce1f1c20a6fd4d7c9f`).
+Each trial starts a fresh worker. Elapsed time covers the bridge call, including
+serialization, without module load. Linear memory is the size after the call.
+It excludes JavaScript strings and browser overhead.
+
+| Rows | Cells | Input characters | Elapsed | Linear memory |
+|---:|---:|---:|---:|---:|
+| 10 | 10,000 | 1,283,833 | 374 ms | 32 MiB |
+| 100 | 100,000 | 11,731,843 | 3,061 ms | 273.75 MiB |
+| 5,000 | 5,000,000 | 580,576,843 | No call | 32 MiB at initialization |
+
+**The single-document path fails at this scale.** Chromium throws
+`RangeError: Invalid string length` while joining the 5,000 rows before
+the engine call. A synthetic split into 50 independent coverage calls of
+100 rows in one worker took 37.33 seconds including input assembly. Peak sampled
+linear memory was 273.75 MiB. The harness discarded each result after checking
+its schema marker. Total output was 2,016,055,640 characters. This measures a
+possible transport strategy only. Reports that need all rows require their own
+aggregation checks. Do not join these outputs into one JavaScript string.
+
+For cancellation, the harness terminates the 100-row worker five milliseconds
+after receiving its call-start message. No result is accepted. A new worker
+processed 10 rows in 121 ms. This tests worker replacement. It does not measure
+the time to reclaim memory or demonstrate cooperative cancellation inside Rust.
+
 ## Request
 
 Send `{"schema":"flow-report-input/1","reports":{}}` for the registry only. Each entry gives an id, version and required inputs. To select nodes, set `reports` to an object such as `{"blank":{},"quality":{},"follow_up":{}}`. Supply these sibling fields.

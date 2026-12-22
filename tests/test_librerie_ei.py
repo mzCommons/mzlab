@@ -157,9 +157,10 @@ def test_the_retention_index_and_the_ionization_are_read_like_the_engine_reads_t
         return f"Name: {name}\nIon_mode: P\n{fields}Comments: \"license=CC0\"\nNum Peaks: 1\n50 10\n\n"
     text = (rec("ok", "Retention-index: 900\n") + rec("too big", "Retention-index: 25000\n")
             + rec("first alias is zero", "RI: 0\nRetention-index: 900\n")
-            + rec("first ionization is ESI", "Ionization: ESI\nIonization-type: EI\n") + rec("EI", "Ionization-type: EI-B\n"))
+            + rec("first ionization is ESI", "Ionization: ESI\nIonization-type: EI\n") + rec("EI", "Ionization-type: EI-B\n")
+            + rec("EI+", "Ionization: EI+\n"))
     prov, _ = run(tmp_path, "mona", text)
-    assert prov["mona-ei"]["records"] == 2 and prov["mona-ei"]["left_out"] == {"not EI": 3}
+    assert prov["mona-ei"]["records"] == 3 and prov["mona-ei"]["left_out"] == {"not EI": 3}
 
 
 def test_records_are_split_where_the_engine_splits_them(tmp_path):
