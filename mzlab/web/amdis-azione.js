@@ -15,9 +15,18 @@ if (typeof AZIONI !== "undefined") {
     J(`api/filters?k=${k}`).then((/** @type {Bag} */ j) => {
       const l = (j && j.filters) || [];
       if (l.length) ei.set(k, l.some((/** @type {Bag} */ g) => /^EI\b/i.test(String(g.key || g.label || ""))));
+      if (ei.get(k)) W.BARRA?.syncMode();      // the Libraries tab opens for an EI file (barra.js)
     }).catch(() => { /* not a file with scan filters: stays unknown, which is grey */ }).finally(() => asking.delete(k));
   }
   addEventListener("mzlab-index", () => { if (typeof E !== "undefined") E.files.forEach((/** @type {Bag} */ f) => { if (f && !f.gone) probe(f.k); }); });
+  /** @type {Set<number>} */ const tried = new Set();
+  // the bar asks this at every repaint: a file not seen yet is probed once from here, then again only by mzlab-index
+  W.EI_FILES = { any: () => {
+    if (typeof E === "undefined") return false;
+    const shown = E.files.filter((/** @type {Bag} */ f) => f && !f.gone && f.vis !== false);
+    shown.forEach((/** @type {Bag} */ f) => { if (!tried.has(f.k)) { tried.add(f.k); probe(f.k); } });
+    return shown.some((/** @type {Bag} */ f) => !!ei.get(f.k));
+  } };
   /** the integrated peaks of the chart that belong to a file seen as EI @param {Bag} p */
   const peaksOf = p => (p.ints || []).filter((/** @type {Bag} */ it) => it.k != null && ei.get(it.k));
   /** @param {Bag} c */

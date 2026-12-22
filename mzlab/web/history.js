@@ -71,9 +71,11 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   };
   const label = (/** @type {any} */ e) => e.kind === "removed" ? e.what : e.kind === "cmd" ? T(e.w) : T(e.w || (e.kind === "int" ? "history.int" : e.kind === "fields" ? "history.fields" : "history.zoom"));
   function sync() {
-    const u = document.getElementById("np-undo"), r = document.getElementById("np-redo");
+    const u = document.getElementById("np-undo"), r = document.getElementById("np-redo"), a = document.activeElement;
     if (u) /** @type {HTMLButtonElement} */ (u).disabled = HistoryStack.last(stack.v, visible) < 0 && !(window.ARRANGE && ARRANGE.last() > 0);
     if (r) /** @type {HTMLButtonElement} */ (r).disabled = HistoryStack.last(stack.r, visible) < 0;
+    // a button that goes grey while it has the focus drops it on the page body: the other one takes it
+    if (a && (a === u || a === r) && /** @type {HTMLButtonElement} */ (a).disabled) (a === u ? r : u)?.focus();
   }
   /** Records the state of p BEFORE a change. @param {any} p @param {string} kind @param {string} [w] i18n key of the label @param {any} [snap] */
   function record(p, kind, w, snap) {

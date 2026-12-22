@@ -37,7 +37,7 @@ number or request; 4 a file that cannot be read; 6 --out.";
 
 fn read(path: &str) -> Result<String, Outcome> {
     let r = if path == "-" {
-        std::io::read_to_string(std::io::stdin())
+        std::io::read_to_string(crate::argv::stdin())
     } else {
         std::fs::read_to_string(path)
     };

@@ -8,11 +8,14 @@ mzlab-cli features t0.mzML t5.mzML t15.mzML t30.mzML --out features.csv
 
 Several files form a series, in the order given. Each file is processed in parallel; the alignment and gap filling use all of them.
 
+The input can be mzML or any other single file mzLab reads (`.raw`, `.wiff`, `.mzXML` and so on).
+
 ## Parameters
 
 - `--preset auto|pos|neg` picks the polarity; `auto` (the default) reads it from the files.
-- `--params FILE.json` gives the parameters as JSON, with the keys `polarity`, `mode`, `floor`, `min_height`, `min_points`, `ppm`, `rt_tol`, `fill`.
+- `--params FILE.json` gives the parameters as JSON, with the keys `polarity`, `mode`, `floor`, `min_height`, `min_points`, `ppm`, `rt_tol`, `fill`, `dedup_overlap`, `preset`.
 - `--centroid auto|on|off` and `--report PATH` control unit-resolution data and write what was done.
+- `--sample`, `--mz-offset` and `--rt-ref` choose the sample of a file that holds several, correct a known m/z shift and set the reference of the retention-time alignment.
 - `--dry-run` prints the plan (`features-plan/1`) and writes nothing.
 
 ## Outputs

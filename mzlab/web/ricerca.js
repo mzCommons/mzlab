@@ -325,12 +325,7 @@ async function ricRisultati(q) {
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }
-/** The ion a typed formula stands for, read as the search box reads it: null when no adduct is written after it.
- * @param {string} q  @returns {Promise<{formula: string, adduct: string} | null>} */
-async function ricIon(q) {
-  try { const r = await ricAsk(q.trim()); return r && r.ion ? r.ion : null; } catch (_) { return null; }
-}
 
-const RICERCA = { risultati: ricRisultati, ion: ricIon };
+const RICERCA = { risultati: ricRisultati };
 
 if (typeof window !== "undefined") window.RICERCA = RICERCA;

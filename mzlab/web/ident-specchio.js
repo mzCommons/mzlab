@@ -9,10 +9,10 @@ const ROW = 13;   // vertical pitch of the loss labels: an 11 px label and a hai
 const HALO = 'stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"';   // a white edge keeps a label readable where a bar of a neighbour crosses it
 const ELEMENTS = "C:0-12,H:0-24,N:0-4,O:0-6,S:0-2";   // the same small set «What is it?» uses for a mass difference
 
-/** The row of buttons under the mirror (empty string without a candidate): loss labels switch, enlarge, PNG, SVG, copy SVG, copy row. */
-export function toolsHtml(/** @type {boolean} */ lossOn) {
+/** The row of buttons under the mirror (empty string without a candidate): loss labels switch and enlarge (only with a precursor), PNG, SVG, copy SVG, copy row. */
+export function toolsHtml(/** @type {boolean} */ lossOn, /** @type {boolean} */ prec = true) {
   const btn = (/** @type {string} */ id, /** @type {string} */ key) => `<button type="button" id="idn-${id}" title="${EH(t(`bn.idn.mx.${key}Tip`))}">${EH(t(`bn.idn.mx.${key}`))}</button>`;
-  return `<div class="idn-row sm idn-mt" id="idn-mt"><label class="idn-sw" title="${EH(t("bn.idn.mx.lossTip"))}"><input type="checkbox" role="switch" id="idn-loss"${lossOn ? " checked" : ""}> ${EH(t("bn.idn.mx.loss"))}</label>${btn("big", "big")}${btn("png", "png")}${btn("svg", "svg")}${btn("svgc", "svgCopy")}${btn("row", "row")}</div>`;
+  return `<div class="idn-row sm idn-mt" id="idn-mt">${prec ? `<label class="idn-sw" title="${EH(t("bn.idn.mx.lossTip"))}"><input type="checkbox" role="switch" id="idn-loss"${lossOn ? " checked" : ""}> ${EH(t("bn.idn.mx.loss"))}</label>${btn("big", "big")}` : ""}${btn("png", "png")}${btn("svg", "svg")}${btn("svgc", "svgCopy")}${btn("row", "row")}</div>`;
 }
 
 /** The matched peaks of the experimental side with their loss from the precursor; a loss under 0.5 is the precursor itself and gets no label. */
@@ -82,9 +82,10 @@ export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => 
 
 export const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} */ unit, /** @type {string} */ bare) => {
   const d = r.dprec != null ? (unit === "ppm" ? r.dprec.toFixed(1) : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4)) + " " + unit : "–";
+  const prec = m.q.prec > 0 ? [t("bn.idn.mx.prec", { mz: Number(m.q.prec).toFixed(4) })] : [], ei = r.score != null ? [`${t("bn.idn.ei.score")} ${r.score.toFixed(2)}`, `${t("bn.idn.ei.rev")} ${r.rev.toFixed(2)}`] : [];
   return [
     [bare, r.formula, r.type, r.lib].filter(Boolean).join(" · "),
-    [t("bn.idn.mx.prec", { mz: m.q.prec > 0 ? Number(m.q.prec).toFixed(4) : "–" }), `${t("lib.col.entropy")} ${r.ent.toFixed(2)}`, `${t("lib.col.cosine")} ${r.cos.toFixed(2)}`, `${r.shared}/${m.q.mz.length}`, `Δ ${d}`].join(" · "),
+    [...prec, ...ei, `${t("lib.col.entropy")} ${r.ent.toFixed(2)}`, `${t("lib.col.cosine")} ${r.cos.toFixed(2)}`, `${r.shared}/${m.q.mz.length}`, ...(ei.length ? [] : [`Δ ${d}`])].join(" · "),
   ];
 };
 
@@ -137,8 +138,8 @@ async function saveFigure(/** @type {HTMLCanvasElement} */ cv, /** @type {"png" 
 
 /** The chosen candidate as a header line and one row, tab separated (the shape every table of the program copies). */
 function rowOf(/** @type {any} */ r, /** @type {number} */ nq, /** @type {string} */ unit, /** @type {string} */ bare) {
-  const head = [t("lib.col.name"), t("bn.idn.mx.formula"), t("lib.col.adduct"), t("lib.col.library"), t("lib.col.instrument"), "CE", t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.shared"), `${t("lib.col.dprec")} (${unit})`, t("bn.idn.mx.libPrec"), "InChIKey"];
-  const row = [bare, r.formula, r.type, r.lib, r.inst, r.ce, r.ent != null ? +r.ent.toFixed(3) : "", r.cos != null ? +r.cos.toFixed(3) : "", `${r.shared}/${nq}`, r.dprec != null ? +r.dprec.toFixed(unit === "ppm" ? 2 : 4) : "", r.prec != null ? +Number(r.prec).toFixed(4) : "", r.ik];
+  const head = [t("lib.col.name"), t("bn.idn.mx.formula"), t("lib.col.adduct"), t("lib.col.library"), t("lib.col.instrument"), "CE", t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.shared"), `${t("lib.col.dprec")} (${unit})`, t("bn.idn.mx.libPrec"), "InChIKey", ...(r.score != null ? [t("bn.idn.ei.score"), t("bn.idn.ei.rev")] : [])];
+  const row = [bare, r.formula, r.type, r.lib, r.inst, r.ce, r.ent != null ? +r.ent.toFixed(3) : "", r.cos != null ? +r.cos.toFixed(3) : "", `${r.shared}/${nq}`, r.dprec != null ? +r.dprec.toFixed(unit === "ppm" ? 2 : 4) : "", r.prec ? +Number(r.prec).toFixed(4) : "", r.ik, ...(r.score != null ? [+r.score.toFixed(3), +r.rev.toFixed(3)] : [])];
   return `${head.join("\t")}\n${row.map(v => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")}`;
 }
 

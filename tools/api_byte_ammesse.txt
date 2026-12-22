@@ -35,6 +35,8 @@ mzlab-wasm/courier.rs::decode_job
 mzlab-feat-wasm/run_tp_js.rs::table
 # table.kinetic_class (columns on): the input table with the class columns added, so about the size of the file the page already holds (flow-web-stat.js writes it to OPFS at once)
 mzlab-feat-wasm/run_tab.rs::flow_table_with_kin
+# features.mrm: the .mzfeat of an MRM series, one row per peak of a transition, taken once out of Rust (flow-web-transitions.js writes it to OPFS at once)
+mzlab-feat-wasm/run_mrm.rs::take_bytes
 # table.kinetic_class (columns on): the block of class columns, one row per feature and condition of the table (flow-web-stat.js hands it to flowtab at once)
 mzlab-feat-wasm/run_kinclass.rs::flow_kinetic_block
 # one scan of a maker's file read before its index (tic-nativo.js): the points of that scan alone, what the page draws at once
