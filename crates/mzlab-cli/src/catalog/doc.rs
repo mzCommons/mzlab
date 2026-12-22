@@ -386,7 +386,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                 name: n.to_string(),
                 kind: match *n {
                     "--cache" => "path",
-                    "--max-runtime" => "string",
+                    "--max-runtime" | "--function" => "string",
                     _ => "bool",
                 },
                 ..Flag::default()

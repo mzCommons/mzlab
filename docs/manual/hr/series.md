@@ -51,6 +51,7 @@ For every ion of the feature table, the view looks for a candidate formula with 
 - "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances; "Smallest peak (%)" drops weak MS2 peaks.
 - The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot.
 - The table gives the candidate formula with a small mass error and few rings and double bonds, because PFAS chains are saturated. It also gives how many candidates are left (at high resolution several formulas can fit), the fragments, the losses (Δm) and the CF2 pairs. Evidence is the diagnostic fragments plus the neutral losses, plus 1 if there are peaks a CF2 apart.
+- "Possible labeled standard" replaces the formula of an ion that may be an internal standard labeled with 13C. The ion elutes with the same compound without 13C, or it loses 13CO2 in the MS2. A standard with neither sign still gets an unlabeled formula.
 - The view looks at up to 5000 ions. In a longer table it takes the ions with the largest area, and a note says how many.
 
 An open high-resolution file with MS2 is needed for the evidence. Click a point or a row to open the XIC and the MS2 scan.

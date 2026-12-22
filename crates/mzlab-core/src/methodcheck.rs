@@ -226,10 +226,11 @@ fn polarity_row(declared: &[&str], file: &str) -> Option<Row> {
 
 /// Words an instrument name of a maker carries (ProteoWizard writes the model, often with no maker name). The default maker is SCIEX (`.dam`, `.wiff`);
 /// a new method format sets `Method::maker` and adds its words here.
-const MAKERS: [(&str, &[&str]); 3] = [
+const MAKERS: [(&str, &[&str]); 4] = [
     ("SCIEX", &["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"]),
     ("Thermo", &["thermo", "orbitrap", "exploris", "exactive", "astral", "tsq", "ltq", "lcq", "velos", "fusion", "altis", "quantiva", "endura", "vantage"]),
     ("Waters", &["waters", "micromass", "xevo", "synapt", "quattro", "acquity", "vion", "tqd", "tq-s", "tq-xs", "zspray", "select series", "lct premier", "q-tof micro", "q-tof premier", "q-tof ultima"]),
+    ("Shimadzu", &["shimadzu", "lcms-", "lcms 80", "gcms-", "nexera", "labsolutions"]),
 ];
 
 /// The instrument row: the maker of the method against the (named) instrument of the file.
@@ -276,7 +277,7 @@ mod tests {
     #[test]
     fn a_negative_mode_energy_matches_its_magnitude() {
         let t = Transition { q1: 364.1, q3: 194.1, dwell: 25.0, ce: Some(-20.0), ..Default::default() };
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None, maker: "", polarity: vec![] };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![], fill: None }], lc: None, maker: "", polarity: vec![] };
         let status = |ce: f64| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[{{"q1":364.1,"q3":194.1,"ce":{ce},"dwell":0.025}}]}}"#).as_bytes()).unwrap();
             check_against(&data, &lab)[1].status
@@ -288,7 +289,7 @@ mod tests {
     /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument (or no `instrument` key) has no row.
     #[test]
     fn the_instrument_row_compares_the_maker() {
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "", polarity: vec![] };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![], fill: None }], lc: None, maker: "", polarity: vec![] };
         let last = |inst: &str| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap();
             check_against(&data, &lab).last().map(|r| r.status)
@@ -311,7 +312,7 @@ mod tests {
     /// The polarity row: a method that declares one polarity agrees with a file of it, differs from the other, and says nothing when it declares none.
     #[test]
     fn the_polarity_row_compares_declared_and_file() {
-        let lab = |pol: Vec<&'static str>| Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "", polarity: pol };
+        let lab = |pol: Vec<&'static str>| Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![], fill: None }], lc: None, maker: "", polarity: pol };
         let last = |pol: Vec<&'static str>, file: &str| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"polarity":"{file}"}}"#).as_bytes()).unwrap();
             let rows = check_against(&data, &lab(pol));

@@ -149,8 +149,12 @@ pub struct Experiment {
     pub range: Option<[f64; 2]>,
     /// Detection window (s) of a scheduled MRM experiment (sMRM), when the method says it is scheduled.
     pub window_s: Option<u32>,
+    /// Start and end (min) of the acquisition of each transition, when the sample says them (the instrument made the windows longer during the run).
+    pub acquired: Vec<[f64; 2]>,
     /// Polarity of the scans from the header (1 positive, -1 negative); `None` when the header does not say.
     pub polarity: Option<i8>,
+    /// How the trap is filled for the scans of an EMS or EPI experiment, when the method says it.
+    pub fill: Option<crate::methodinfo::fill::Fill>,
 }
 
 /// A block of the index placed in the `.wiff.scan`.

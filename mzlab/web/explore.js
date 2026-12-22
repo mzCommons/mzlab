@@ -136,9 +136,9 @@ const subText = (/** @type {unknown} */ f) => String(f || "").replace(/\d/g, d =
 window.fmtFormula = fmtFormula; window.fmtAdduct = fmtAdduct;
 const KIND = /** @type {Record<string, string>} */ ({ full: "Full Scan", ms2: "MS2 (Product Ion)", mrm: "MRM" });
 const kindOf = (/** @type {FileAperto} */ f) => window.SIMUI && SIMUI.n(f) > 0 ? I18N.t("canali.sim.kind") : f.kind === "empty" ? I18N.t("kind.empty") : KIND[f.kind] || f.kind;
-// the experiment kinds (Full Scan, MS2, MRM) never share a graph: each has its block of panels; panels and files belong to one
+// the experiment kinds (Full Scan, MS2, MRM) never share a graph: each has its block of panels; panels and files belong to one ("pre": the file still being indexed, tic-provvisorio.js)
 // f.gone = removed from the session (the file on disk is untouched)
-const tabFiles = (t = E.tab) => E.files.filter((/** @type {FileAperto} */ f) => f.kind === t && !f.gone);
+const tabFiles = (t = E.tab) => E.files.filter((/** @type {FileAperto} */ f) => (f._pre ? t === "pre" && f.kind !== "ms2" : f.kind === t) && !f.gone);
 // every experiment type is on one page (blocks in low resolution, bench cells in high): tabPanels() = all the panels; a panel holds ONE type; E.tab = type of the current file
 const lrTog = () => !(window.BANCO && BANCO.on());
 /** @param {string} [t] */ const tabPanels = t => (t === undefined ? E.panels : E.panels.filter((/** @type {Bag} */ p) => p.tab === (t ?? E.tab)));
@@ -293,7 +293,7 @@ async function nbSync(again = false) {
   const r = await nbRead();
   if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false; if (nbCovered(r)) nbSave();      // null = offline engine: nothing to refresh
   for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
-  if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
+  if (nbHeld || !E.files.length || E.files[0]._pre || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
   const m = await import("./nb-tabs.js"); if (nbHeld || post !== nbPost || m.work(r) === m.work(nbBase)) return;
   nbHeld = true; m.ask({ keep: () => { nbHeld = false; nbBase.ui = nbBase.session = null; nbLast = ""; uiSave(true); } });
 }
@@ -343,14 +343,14 @@ let uiTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 function uiSave(now = false) {
   clearTimeout(/** @type {number} */ (uiTimer));
   const run = () => {
-    if (!E.files.length || readingBatch.has(E.files)) return;
+    if (!E.files.length || E.files[0]._pre || readingBatch.has(E.files)) return;
     if (typeof AVVIO !== "undefined" && AVVIO.segnaSessione) AVVIO.segnaSessione(true);
     NB.session = SAMPLES_DOC.session(E.files.filter((/** @type {FileAperto} */ f) => !f.gone));
     NB.ui = {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), mrmIds: 1
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), mrmIds: 1
     };
     nbSave(now);
   };
@@ -370,7 +370,7 @@ const lightTint = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.e
 const fz = () => EXPORTING ? 1 : window.QTZ || 1;        // text size of the graph labels: the Settings choice (settings.js sets QTZ), 1 in saved images; the browser zoom adds to it
 const fpx = (/** @type {number} */ n, st = "") => `${st}${+(n * fz()).toFixed(1)}px system-ui`;
 // ------------------------------------------------------------------ data (cached)
-const J = (/** @type {string} */ u) => fetch(u).then(async r => { const j = await r.json(); if (j.error) throw I18N.err(j); return j; });
+const J = (/** @type {string} */ u) => /** @type {Promise<any> | null | undefined} */ (/** @type {any} */ (window).TICPROV?.ask(u)) || fetch(u).then(async r => { const j = await r.json(); if (j.error) throw I18N.err(j); return j; });
 // precursor + scan filter (high-resolution bench: the type of scan chosen in a cell) travel together in the "precursor" slot of the caches and the requests
 const prk = (/** @type {unknown} */ pr, /** @type {string | undefined} */ ft) => ft ? `${pr ?? ""}~${ft}` : pr;
 const prSplit = (/** @type {unknown} */ pr) => { const t = String(pr ?? ""), i = t.indexOf("~"); return i < 0 ? [/** @type {string} */ (pr ?? ""), ""] : [t.slice(0, i), t.slice(i + 1)]; };
@@ -427,9 +427,9 @@ async function xicBin(/** @type {string} */ url) {
   return { mz: head.mz, tol: head.tol, traces };
 }
 // the caller in grafici.js spreads [mz, tol] from HR.xicArgs, so the middle arguments are a rest list for tsc
-// channel: the XIC inside the scans of a channel (api/xic, canali.js), otherwise the whole level
+// channel: the XIC inside the scans of a channel (api/xic, canali.js) or, "ms2:PRECURSOR", of a precursor (xic-spettro.js), otherwise the whole level
 const getXic = /** @type {(k: string | number, ...rest: (number | string | null | undefined)[]) => Promise<Bag>} */ ((k, mz, tol, lv, channel) => channel
-  ? memo(`x${k}|${mz}|${tol}|${lv}|${channel}`, () => J(`api/xic?k=${k}&mz=${mz}&tol=${tol}&level=${lv}&channel=${encodeURIComponent(channel)}`).then(j => j.traces ? j.traces[0] : j))
+  ? memo(`x${k}|${mz}|${tol}|${lv}|${channel}`, () => String(channel).startsWith("ms2:") ? XICBTN.frag(k, mz, tol, channel) : J(`api/xic?k=${k}&mz=${mz}&tol=${tol}&level=${lv}&channel=${encodeURIComponent(channel)}`).then(j => j.traces ? j.traces[0] : j))
   : memo(`x${k}|${mz}|${tol}|${lv}`, () => xicBin(`api/xicbin?k=${k}&mz=${mz}&tol=${tol}&level=${lv}`).then(j => j.traces[0])));
 // + "&hr=0" when high resolution is switched off (hr.js)
 const MERGE = () => (window.HR ? HR.q() : "");   // no merge flag: the engine decides (unit-resolution centroids are merged, profile and HR never)
@@ -482,9 +482,9 @@ async function bootSession0() {
   const j = await J("api/session"); if (!window.INF && j.session) await TIPOF.infusione(j.session);      // an infusion file brings its tools before any cell reads INF
   S.sess = j.session;
   if (typeof AVVIO !== "undefined" && AVVIO.segnaSessione) AVVIO.segnaSessione(!!j.session);
-  if (!j.session) { E.files = []; E.ugBy = E.ugOrder = E.ugNone = undefined; E.key = ""; E.pending = []; E._seq = false; E._mem = null; E.progTok = null; return; }
+  if (!j.session) { E.files = E.files.filter((/** @type {FileAperto} */ f) => f._pre); E.ugBy = E.ugOrder = E.ugNone = undefined; E.key = ""; E.pending = []; E._seq = false; E._mem = null; E.progTok = null; return; }
   const key = JSON.stringify(j.session.map((/** @type {Bag} */ s) => s.file));
-  if (key === E.key) return;
+  if (key === E.key) return; if (E.files[0]?._pre) E.files = [];      // the entries of the file being indexed (tic-provvisorio.js) give way to the session's
   const oldNames = E.files.map((/** @type {FileAperto} */ f) => f.file), mem = E._mem || {};
   // a list reopened file by file: the files not back yet keep their state (visibility, label, role) until they return
   E.files.forEach((/** @type {FileAperto} */ f) => { mem[f.file] = f; });
@@ -519,7 +519,7 @@ async function bootSession0() {
   const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
-  const files = E.files; AWAY?.clear();
+  const files = E.files; AWAY?.clear(); HIDDEN.load(NB.ui?.hidden);
   if (NB.ui && (NB.ui.away || awayFiles(NB.ui).length)) {      // some files of the saved work are not here: their part waits aside (session-away.js)
     readingBatch.add(files);
     try { const m = await import("./session-away.js"); if (E.files !== files) return; AWAY = m; m.part(); }
@@ -758,7 +758,7 @@ function renderFileList() {
   // files grouped by experiment type (Full scan, MS2, MRM...): the type is written once per group, not per file. ALL the files are listed, all of them live
   const groups = /** @type {{ g: string, fs: FileAperto[] }[]} */ ([]);
   // both worlds list the files of every experiment, all of them live
-  const side = window.BANCO && BANCO.on() ? E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind !== "mrm") : E.files.filter((/** @type {FileAperto} */ f) => !f.gone);
+  const side = window.BANCO && BANCO.on() ? E.files.filter((/** @type {FileAperto} */ f) => !f.gone && !f._pre && f.kind !== "mrm") : E.files.filter((/** @type {FileAperto} */ f) => !f.gone && !f._pre);
   const byG = /** @type {Map<string, { g: string, fs: FileAperto[] }>} */ (new Map()); side.forEach((/** @type {FileAperto} */ f) => { const g = grpOf(f); let G = byG.get(g); if (!G) { G = { g, fs: [] }; byG.set(g, G); groups.push(G); } G.fs.push(f); });
   groups.forEach(G => { G.fs = rowsOf(G.fs); });
   if (E.ugBy && E.ugBy.by !== "custom" && E.ugBy.by !== "flat") loadScript("groups.js").then(() => GROUPS.follow());
@@ -959,7 +959,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (it.id) d.dataset.azione = it.id; if (it.sub && !it.dim && window.MENUSUB) { MENUSUB.wire(d, it, m); return d; }   // an entry with a submenu (menu-sotto.js)
     // an action not available now: grey, still reachable from the keyboard
     if (it.dim) { d.className = "dim"; if (it.id) { d.tabIndex = -1; d.setAttribute("aria-disabled", "true"); } }
-    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); }; }
+    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); AZIONI.menuBack(m); }; }
     return d;
   };
   items.forEach((/** @type {Bag | string} */ it) => {
@@ -981,7 +981,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
     else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus(); }
   }); }
-  m._ret = ev.kbd ? document.activeElement : null; m._lp = !!ev.lp; m._t = Date.now();
+  m._from = document.activeElement; m._ret = ev.kbd ? m._from : null; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer

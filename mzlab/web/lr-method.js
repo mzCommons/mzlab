@@ -2,7 +2,7 @@
 // The routes of lr.js about the methods (.dam) and how an item was acquired, answered by the Rust engine: /api/method, /api/method_warnings, /api/analog,
 // /api/delay, /api/chrom?kind=pda, /api/gradient (GET and POST), /api/gradient_parse, POST /api/pdauv (the UV-Vis slot of a feature, feature-uv/1: `file` and `blank` are file names,
 // `query` the table's answer (table_uv_query), `delay` minutes or null = the engine's estimate). `get` and `post` return { status, text }, or undefined when the route is
-// not theirs, or null when it is not served (a part of a mixed file with a PDA for the delay, a reference file).
+// not theirs, or null when it is not served (a reference file).
 // The answers the Method window asks each time it opens. `method`: /api/method (a Thermo .raw reads hundreds of spectra for it) stays until the methods (.dam) change
 // (clear) or the session's items do (a file opened again may have other bytes). `metodo`: method/1 is only shared while in flight (filemethod and metodo ask it together;
 // a lone .wiff may give an open mzML its method later). A failed read is never kept.
@@ -41,7 +41,7 @@ export function createMethodRoutes({ rpc, json, items }) {
   api.get = async (path, q) => {
     if (path === "/api/method_warnings") {
       const its = items();
-      if (!its) return json({ warnings: [] });
+      if (!its || !methods.length) return json({ warnings: [] });      // no method loaded: nothing to compare (the page asks at every group of files that opens)
       return raw(await rpc({ op: "lr_method_warnings", have: [...new Set(its.map(x => x.kind))].sort() }));
     }
     if (!["/api/method", "/api/metodo", "/api/filemethod", "/api/analog", "/api/registro", "/api/delay", "/api/gradient", "/api/pdasub"].includes(path) && !(path === "/api/chrom" && q.get("kind") === "pda") && !(path === "/api/map" && q.get("kind") === "pda") && path !== "/api/uvspec" && path !== "/api/uvpropose" && path !== "/api/uvpurity") return undefined;
@@ -79,7 +79,7 @@ export function createMethodRoutes({ rpc, json, items }) {
       if (path === "/api/uvspec") return raw(await rpc({ op: "lr_pda_spectrum", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN) }));
       // the XWC band the engine proposes (at the strongest TWC peak, or in rt0..rt1)
       if (path === "/api/uvpropose") return raw(await rpc({ op: "lr_pda_propose", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN) })); if (path === "/api/uvpurity") return raw(await rpc({ op: "lr_pda_purity", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN), nm0: num(q, "nm0", NaN), nm1: num(q, "nm1", NaN), set: q.get("set") || "" }));      // UV peak purity (dad-purity/1), `set` = parameters as JSON
-      // a part of a mixed file with a PDA reads its own scans: not served (null)
+      // a part of a mixed file has the delay of its file
       return raw(await rpc({ op: "lr_delay", name }));
     } catch (e) { return fail(e, 500); }
   };

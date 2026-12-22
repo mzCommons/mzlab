@@ -6,10 +6,22 @@ use mzlab_core::readers::ScanEntry;
 use super::mzxml::number;
 use super::mzxml_scan::{attr, Head};
 
-/// Whether the file has the scan `id` (`scan=N`): the scans come in ascending number, so a bisection finds it.
-fn in_file(index: &[ScanEntry], id: &str) -> bool {
-    let n = |s: &str| s.strip_prefix("scan=").and_then(|x| x.parse::<u64>().ok());
+/// The number of the scan `id` (`scan=N`).
+fn n(id: &str) -> Option<u64> {
+    id.strip_prefix("scan=")?.parse().ok()
+}
+
+/// Whether the scans come in ascending number, as almost every file has them.
+pub(super) fn ascending(index: &[ScanEntry]) -> bool {
+    index.is_sorted_by_key(|v| n(&v.id).unwrap_or(0))
+}
+
+/// Whether the file has the scan `id`: a bisection finds it when the numbers are `ascending`.
+fn in_file((index, ascending): (&[ScanEntry], bool), id: &str) -> bool {
     let Some(want) = n(id) else { return false };
+    if !ascending {
+        return index.iter().any(|v| n(&v.id) == Some(want));
+    }
     index
         .binary_search_by_key(&want, |v| n(&v.id).unwrap_or(0))
         .is_ok()
@@ -17,7 +29,7 @@ fn in_file(index: &[ScanEntry], id: &str) -> bool {
 
 /// The precursors of a scan as the mzML has them, outermost first: the m/z, charge, intensity, isolation width and activation of each `precursorMz`
 /// and the collision energy of the scan (on the last one). The parent scan is named only if the file has it.
-pub(super) fn precursors_of(t: &Head, index: &[ScanEntry]) -> Vec<Precursore> {
+pub(super) fn precursors_of(t: &Head, index: (&[ScanEntry], bool)) -> Vec<Precursore> {
     let mut v: Vec<Precursore> = t
         .precursori
         .iter()

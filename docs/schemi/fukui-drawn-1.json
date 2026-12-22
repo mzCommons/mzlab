@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fukui-drawn/1",
+  "title": "fukui-drawn/1: what the Fukui engine needs of a flat drawing",
+  "description": "The answer of `fukui_gate` (molkit `.wasm`, app route `feat/grafo`) to `{\"drawn\": molfile}`. Atoms in molfile order, then the hydrogens that the drawing leaves out. Code: crates/mzlab-feat/src/chem/fukui_drawn.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "el",
+    "charge",
+    "bonds",
+    "tetra",
+    "double",
+    "open_stereo",
+    "xy"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fukui-drawn/1"
+    },
+    "el": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "charge": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Formal charges of the atoms of the molfile."
+    },
+    "bonds": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Rows of 3: atom, atom, order (4 = aromatic)."
+    },
+    "tetra": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Rows of 6: centre, four neighbours (-1 = lone pair), 1 when the last three run counterclockwise seen from the first, else 0."
+    },
+    "double": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Rows of 5: a, b, a neighbour of a, a neighbour of b, 1 = cis, 0 = trans."
+    },
+    "open_stereo": {
+      "type": "integer",
+      "description": "Stereo centers and double bonds that the drawing leaves open."
+    },
+    "xy": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Flat x, y of the molfile."
+    }
+  }
+}

@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cfb_write  # noqa: E402
 import wiff_dispersione  # noqa: E402
+import wiff_fill_time  # noqa: E402
 import wiff_dispositivi  # noqa: E402
 
 MARKER = b"\xfe\xff\xff\xff\x02\x00\x00\x00"
@@ -60,9 +61,9 @@ RANGES = {1: [HEAD[:4]], 2: [HEAD[:4], HEAD[4:]], 3: [HEAD[:4], HEAD[4:], [320.0
           4: [HEAD[:4], HEAD[4:], [320.02, 500.0, 0.06, 100000.0], [450.02, 800.0, 0.06, 150000.0]]}  # 4: a version no real file verified (one more range)  # the ranges of the block versions (the 3200 writes 2)
 
 
-def scan_block(points, version=2) -> bytes:
-    data = encode(points)
-    block = MARKER[:4] + struct.pack("<I", version) + b"".join(struct.pack("<4d", *r) for r in RANGES.get(version, RANGES[2])) + struct.pack("<I", len(points)) + data
+def scan_block(points, version=2) -> bytes:  # `version`: a block version, or the ranges themselves
+    data, ranges = encode(points), version if isinstance(version, list) else RANGES.get(version, RANGES[2])
+    block = MARKER[:4] + struct.pack("<I", len(ranges) if ranges is version else version) + b"".join(struct.pack("<4d", *r) for r in ranges) + struct.pack("<I", len(points)) + data
     return block if points else block + bytes(4)
 
 
@@ -226,6 +227,7 @@ def main():
     energia = energy(out)
     dispersione = wiff_dispersione.spread(out, Writer, header, ion_spray, FULL, PRODUCT)
     wiff_dispersione.damaged(out, Writer, header, FULL, PRODUCT)
+    wiff_fill_time.fill_time(out, Writer, header)
     unindexed(out)
     transizioni = transitions(out)
     programmati = scheduled(out)
@@ -369,16 +371,7 @@ def scheduled(out: Path):
     w = Writer()
     w.sample(1, blocks, method)
     w.save(out, "programmati")
-    # the same run with a window for each transition: the flag and the default window in `sMRMEX`, the windows (s) in `MassRangeExEx`; the targets have
-    # more than one decimal, the last transition has counts one cycle out of its window and its window opens after the end of the run
-    own = [(364.5, 176.0, 0.5468, "s0", 40.0, 10.0, 25.0, 5.0), (364.5, 159.0, 1.5312, "s1", 41.0, 10.0, 35.0, 6.0), (250.25, 100.5, 9.25, "s2", 30.0, 9.0, 15.0, 4.0)]
-    names = [t[3].encode("utf-16le") for t in own]
-    entries = b"".join(struct.pack("<H", len(n)) + n + struct.pack("<dIdd", s, 1, 1.0, 1.0) for n, s in zip(names, (40.0, 130.0, 40.0)))
-    method |= {"Experiment1/MassRangeEx/MassRangeEx": mrm_method(own), "Experiment1/sMRMEX": bytes(28) + struct.pack("<IIII", 30, 0, 1, 40),
-               "Experiment1/MassRangeExEx/MassRangeExEx": bytes(32) + entries}
-    w = Writer()
-    w.sample(1, blocks, method)
-    w.save(out, "programmati_finestre")
+    from wiff_scheduled_windows import own_windows; own_windows(out, Writer, mrm_method, blocks, method)  # noqa: E402,E702
     return {"targets": [t[2] for t in sched], "window_s": 60}
 
 

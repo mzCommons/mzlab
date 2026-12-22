@@ -317,7 +317,7 @@ mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=V
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | see usage line |
+| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | format |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 
@@ -449,7 +449,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sub` | string | substructure query |
+| `--sub` | string | substructure |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--db` | list | catalog CSV |

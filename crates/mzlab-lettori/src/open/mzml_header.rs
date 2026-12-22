@@ -109,6 +109,8 @@ struct State {
     gruppi: Vec<Group>,
     ic_seen: usize,
     component_with_cv: bool,
+    /// The last component is an attribute (a value, an inlet), not a type.
+    attribute: bool,
     /// The `software` being read: its version and its first term.
     soft: Option<(String, Option<(String, String)>)>,
 }
@@ -132,7 +134,12 @@ fn cv_param(h: &mut Header, st: &mut State, parent: &str, g: &Tag) {
         }
         "instrumentConfiguration" if st.ic_seen == 1 => model(h, a, n, v),
         "source" | "analyzer" | "detector" if st.ic_seen == 1 && !st.component_with_cv => {
-            st.component_with_cv = true;
+            // OpenMS writes the attributes of a component before its type: one is kept only until the type comes
+            let kind = v.is_empty() && !n.ends_with(" inlet") && !n.starts_with("reflectron");
+            if st.attribute {
+                h.components.pop();
+            }
+            (st.component_with_cv, st.attribute) = (kind, !kind);
             h.components.push((parent.to_string(), a.into(), n.into()));
         }
         "software" => {
@@ -221,7 +228,9 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
                 h.run = g.get("id").to_string();
                 h.acquired = Some(g.get("startTimeStamp").to_string()).filter(|t| !t.is_empty());
             }
-            "source" | "analyzer" | "detector" if st.ic_seen == 1 => st.component_with_cv = false,
+            "source" | "analyzer" | "detector" if st.ic_seen == 1 => {
+                (st.component_with_cv, st.attribute) = (false, false)
+            }
             "referenceableParamGroupRef"
                 if st.ic_seen == 1 && parent == "instrumentConfiguration" =>
             {

@@ -39,11 +39,18 @@ const NATIVO = {
   // the desktop app: its Files are stubs without bytes (desktop-shim.js) that no module of the page can read, and its native side reads every family. A file with an extension only a module
   // reads (`exts`) or an mzML the native readers take (`maybe(f)`, then MS-Numpress: a plain one is refused) becomes the samples the native side lists (`samplesOf`), named as the module names its mzML (`nameOf`)
   async desktop(files, exts, maybe, samplesOf, nameOf) {
+    // the questions to the native side go out together, a few at a time (one after the other they held up a list of 100 files for over a second); the names are given after, in the order of the list
+    const isOnly = (/** @type {any} */ f) => exts.some(e => f.name.toLowerCase().endsWith(e)), found = new Map(), todo = files.filter(f => !f.mzlabNat && !f.mzlabModulo);
+    const ask = async () => {
+      for (let f = todo.shift(); f; f = todo.shift()) {
+        if (!isOnly(f) && !(f.name.toLowerCase().endsWith(".mzml") && await maybe(f))) continue;
+        const mem = [{ name: f.name, blob: f }]; found.set(f, { mem, s: await samplesOf(mem).then(r => r.samples, () => null) });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(8, todo.length) }, ask));
     const out = [];
     for (const f of files) {
-      const n = f.name.toLowerCase(), only = exts.some(e => n.endsWith(e));
-      if (f.mzlabNat || f.mzlabModulo || !(only || n.endsWith(".mzml") && await maybe(f))) { out.push(f); continue; }
-      const mem = [{ name: f.name, blob: f }], s = await samplesOf(mem).then(r => r.samples, () => null);
+      const { mem, s } = found.get(f) || {}, only = isOnly(f);
       if (!s || !s.length) { out.push(f); continue; }
       const key = NATIVO.key(f.name);
       s.forEach((x, c) => out.push(NATIVO.sample(!only ? f.name : nameOf(s.length > 1 ? x.name : f.name), key, mem, c, x.id, false, s.length > 1 ? x.size : undefined)));

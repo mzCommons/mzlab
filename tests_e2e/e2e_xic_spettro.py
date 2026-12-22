@@ -151,8 +151,8 @@ try:
             has = pg2.evaluate(f"!!({S2}&&{S2}._a&&{S2}._a.lbls&&{S2}._a.lbls.length)")
             if not has: return
             pg2.evaluate(f"{S2}.cv.focus()"); pg2.keyboard.press("."); frames(pg2, 4)
-            assert pg2.evaluate(f"XICBTN.chosen({S2})") is None and bar_of(pg2, S2, "xicb").is_hidden(), "HR MS2: no XIC button, the keys choose nothing"
-        step("HR: the MS2 spectrum has no XIC button and the keys choose nothing", hr_ms2)
+            assert pg2.evaluate(f"XICBTN.chosen({S2})") is not None and bar_of(pg2, S2, "xicb").is_visible(), "HR MS2: the keys choose a fragment, the bar has the XIC button"
+        step("HR: the keys choose a fragment of the MS2 spectrum (its trace: e2e_frag_traces)", hr_ms2)
         step("STATO.verifica() is empty", lambda: (lambda v: v == [] or v is None or (_ for _ in ()).throw(AssertionError(v)))(pg2.evaluate("window.STATO&&STATO.verifica?STATO.verifica():[]")))
         assert not pg.evaluate("window.MZLAB_LR_MISS&&window.MZLAB_LR_MISS.length"), pg.evaluate("window.MZLAB_LR_MISS")
         print([e for e in r.errs if e[0] != "console.warning"])

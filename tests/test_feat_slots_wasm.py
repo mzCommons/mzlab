@@ -353,7 +353,7 @@ def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(bui
     both = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
     assert node(acc)["s"] == both and "accepted" not in page.lower()
     line = "<p>Accepted structure: <b>a chlorocatechol</b> · <code>Oc1cc(Cl)ccc1O</code> · accepted by the user · origin <code>assistant</code></p>"
-    assert line in both and "C6H5ClO2 · monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
+    assert line in both and "C6H5ClO2, monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
     assert both.count("<svg ") == page.count("<svg ") + 1
     acc.write_text('{"schema":"feature-decisions/1","id":3,' + ACCEPTED + "}", encoding="utf-8")
     alone = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout

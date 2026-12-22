@@ -108,3 +108,15 @@ fn component_id_is_read_in_any_case_so_sciex_os_model_names_are_extracted() {
     assert_eq!(find_ci(b"Component Id:", b"COMPONENT id:"), Some(0));
     assert_eq!(find_ci(b"abc", b"zz"), None);
 }
+
+#[test]
+fn the_instrument_record_of_sciex_os_has_no_config_table() {
+    let os = "Mass Spectrometer: SCIEX QTRAP 5500,Firmware Version: 1,Component Id: SCIEX QTRAP 5500,Serial Number: S1".to_string();
+    let state = "Mass Spectrometer:QTRAP 5500:0:,Start of Run - Detailed Status".to_string();
+    let analyst = "Mass Spectrometer:M:0:,Config Table Version: 01,Component ID: M".to_string();
+    let pump = "LCPump: P,Component Id: P,Serial Number: S2".to_string();
+    let log = [pump.clone(), state.clone(), os.clone()];
+    assert_eq!(instrument_record(&log), Some(&os));
+    assert_eq!(instrument_record(&[os, analyst.clone()]), Some(&analyst));
+    assert_eq!(instrument_record(&[pump, state]), None);
+}

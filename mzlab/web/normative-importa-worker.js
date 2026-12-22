@@ -18,7 +18,19 @@ async function load(/** @type {string} */ base) {
 async function put(/** @type {string} */ name, /** @type {Uint8Array | string} */ body) {
   const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("normative-imported", { create: true });
   const h = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle();
-  try { const u = typeof body === "string" ? new TextEncoder().encode(body) : body; h.truncate(0); h.write(u, { at: 0 }); h.flush(); } finally { h.close(); }
+  const u = typeof body === "string" ? new TextEncoder().encode(body) : body;
+  let incomplete = false;
+  try {
+    h.truncate(0);
+    incomplete = true;
+    if (h.write(u, { at: 0 }) !== u.length) throw new Error("storage full");
+    h.flush();
+    if (h.getSize() !== u.length) throw new Error("storage full");
+    incomplete = false;
+  } finally {
+    h.close();
+    if (incomplete) await d.removeEntry(name).catch(() => {});
+  }
 }
 
 self.onmessage = async (/** @type {MessageEvent<any>} */ ev) => {

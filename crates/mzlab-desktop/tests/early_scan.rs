@@ -88,3 +88,26 @@ fn a_scan_is_answered_before_the_index_and_after_it() {
     assert_eq!(&bytes(&st, json!({"name": "x.raw", "k": 1})), &again[1]);
     assert_eq!(head(&again[1])["scans"].as_u64(), Some(again.len() as u64));
 }
+
+#[test]
+fn the_products_of_a_survey_scan_are_asked_by_their_parent() {
+    let dir = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    let path = dir.path().join("x.raw");
+    let made = mzlab_rawsynth::set::files();
+    let dda = made.iter().find(|f| f.name == "exploris_dda_v66.raw");
+    std::fs::write(&path, &dda.unwrap().bytes).unwrap();
+    put(&st, &path);
+    let survey = head(&bytes(&st, json!({"name": "x.raw"})))["k"].clone();
+    let first = bytes(&st, json!({"name": "x.raw", "parent": survey}));
+    let h = head(&first);
+    assert_eq!((&h["level"], &h["parent"]), (&json!(2), &survey));
+    // the same product by its number; the survey itself and a missing row are nobody's product
+    let k = h["k"].as_u64().unwrap();
+    let ask = |k: u64| bytes(&st, json!({"name": "x.raw", "parent": survey, "k": k}));
+    assert_eq!(ask(k), first);
+    assert!(ask(survey.as_u64().unwrap()).is_empty());
+    assert!(ask(h["scans"].as_u64().unwrap()).is_empty());
+}
