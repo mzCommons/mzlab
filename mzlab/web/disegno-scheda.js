@@ -14,6 +14,13 @@ export function mountMolecule(convert, solubility) {
   host.id = "ds-properties";
   host.className = "sm";
   analysis.before(host);
+  const formula = document.getElementById("ds-formula");
+  const status = document.getElementById("ds-status");
+  if (status) formula?.after(status);
+  const mass = document.getElementById("ds-mass");
+  if (mass) document.getElementById("ds-precision")?.parentElement?.prepend(mass);
+  const heading = analysis.querySelector("summary");
+  if (heading) heading.hidden = true;
   // The summary still owns the legacy elements until its template is migrated.
   const ions = document.getElementById("ds-ions");
   if (ions) {
@@ -32,12 +39,14 @@ export function mountMolecule(convert, solubility) {
     const piece = shownPiece();
     host.replaceChildren();
     host.hidden = !piece;
+    analysis.hidden = !piece;
     if (!piece) return;
     analysis.open = true;
     const {molfile} = piece;
     try {
       const checked = JSON.parse(await ask(JSON.stringify({molfile})));
       if (shownPiece() !== piece) return;
+      document.dispatchEvent(new CustomEvent("mzlab-check-done", {detail:{n:checked.warnings.length}}));
       if (checked.warnings.length) {
         for (const w of checked.warnings) {
           const problem = document.createElement("p");
@@ -72,6 +81,12 @@ export function mountMolecule(convert, solubility) {
         b.onclick = item.run;
         links.append(b);
       }
+      const bank = document.createElement("a");
+      bank.href = "https://massbank.eu/MassBank/";
+      bank.target = "_blank";
+      bank.rel = "noopener noreferrer";
+      bank.textContent = "MassBank";
+      links.append(bank);
       host.append(links);
     } catch { /* External links are optional. Keep the local analysis. */ }
   }

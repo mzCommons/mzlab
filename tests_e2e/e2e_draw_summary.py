@@ -14,13 +14,16 @@ def molecule(page):
     assert page.inner_text("#ds-name").lower() == "aspirin"
     assert page.text_content("#ds-formula") == "C9H8O4" and page.locator("#ds-formula sub").count() == 3   # counts are subscripts
     assert page.locator("#ds-unit, #ds-source").count() == 0 and not any(w in page.inner_text("#draw-summary") for w in ("rounded exact", "QQQ", "MS1"))   # no label under the mass, no «QQQ MS1»
-    assert page.get_attribute("#ds-mass", "title") and page.locator("#ds-status").is_hidden()   # the unit is the tooltip; «not checked» shows no icon
+    assert page.get_attribute("#ds-mass", "title")
+    wait_for_js(page, "document.querySelector('#ds-status').dataset.state === 'ok'", 15000)
+    assert page.locator("#ds-status").is_visible()
+    assert page.locator("#ds-formula + #ds-status").count() == 1
+    assert "Structure checked" not in page.inner_text("#ds-properties")
     assert page.inner_text("#ds-mass") == "180.0423 Da"
     assert page.is_visible("#ds-properties")
-    # The icon above the tabs says "not checked" until a check ran; the check of the card marks it too.
-    assert page.get_attribute("#ds-status", "data-state") == "check"
-    page.evaluate("document.querySelector('#chk-run').click()")
-    wait_for_js(page, "document.querySelector('#ds-status').dataset.state === 'ok'", 15000)
+    assert page.get_attribute("#ds-status", "title") == page.get_attribute("#ds-status", "aria-label")
+    assert page.locator("#anal-card > summary").is_hidden()
+    page.locator("#anal-pattern svg").first.wait_for(state="visible", timeout=10000)
     assert page.get_attribute("#ds-status", "aria-label") == "No mistakes found in the drawing."
     page.select_option("#ds-precision", "0")
     assert page.inner_text("#ds-mass") == "180 Da" and page.input_value("#lb-dec") == "0"
@@ -29,7 +32,11 @@ def molecule(page):
     page.locator("#ctx [data-row]").first.wait_for(state="visible")
     assert "SMILES" in page.inner_text("#ctx")
     page.keyboard.press("Escape")
-    page.click("#draw-fragments")
+    cutters = page.frame_locator("#kframe").locator("[data-palette]").first
+    cutters.press("Enter")
+    page.locator("#cut-grp").wait_for(state="visible", timeout=5000)
+    if page.get_attribute("#cut-line", "aria-pressed") == "true":
+        cutters.press("Enter")
     page.evaluate("""() => {
         window.drawTest = document.querySelector('#kframe').contentWindow.ketcher;
         const editor = drawTest.editor;
@@ -41,8 +48,11 @@ def molecule(page):
     page.click("#ds-all")
     page.get_by_text("Bond cleavages", exact=True).first.wait_for(state="visible")
     page.keyboard.press("Escape")
+    page.click("#draw-reactivity")
     page.click("#draw-structure")
-    page.click("#draw-fragments")
+    assert not page.is_visible("#cut-grp")
+    cutters.press("Enter")
+    cutters.press("Enter")
     if not page.is_visible("#cut-line"):
         page.click("#cut-card .rq-tg")
     before = page.evaluate("drawTest.editor.struct().bonds.size")

@@ -5,7 +5,7 @@
 /** @type {Record<string,Choice[]>} */
 const tools = {
   "draw.cut.heading": [
-    ["draw.cut.line", "#cut-line", "M3 20L21 4M4 5L9 10M14 15L19 20"],
+    ["draw.cut.line", "#cut-line", "M9 6a3 3 0 1 1-6 0a3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M8 8L21 20M8 16L21 4"],
     ["draw.cut.add", "#cut-add", "M3 21L16 8M14 5H22M18 1V9M10 21L20 11"],
     ["draw.palette.homolytic", "[name=cut-mode][value=homolytic]", "M2 12H8M16 12H22M9 8V9M15 8V9"],
     ["draw.palette.heterolytic", "[name=cut-mode][value=heterolytic]", "M3 12H10M6.5 8.5V15.5M15 12H22"],
@@ -94,7 +94,9 @@ export function mountPalette(bar, owner, arrows) {
       const [key, , path] = choices[current];
       const corner = icon(doc, "M3 21L21 3V21Z");
       corner.classList.add("tpb-caret");
-      button.replaceChildren(icon(doc, path), corner);
+      const symbol = label === "draw.palette.scheme" ? "M2 9H22L17 4M22 15H2L7 20"
+        : label === "draw.palette.groups" ? "M8 3H4V21H8M16 3H20V21H16M9 12H15" : path;
+      button.replaceChildren(icon(doc, symbol), corner);
       button.title = [I18N.t(label), I18N.t(key)].join(" · ");
       button.setAttribute("aria-label", button.title);
     }

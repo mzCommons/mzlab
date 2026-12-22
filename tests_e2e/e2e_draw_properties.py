@@ -17,10 +17,11 @@ def main():
           const {renderProperties} = await import(url);
           URL.revokeObjectURL(url);
           const host = document.body.appendChild(document.createElement('aside'));
-          const structure = {text:'Ion', charge:1, unpaired:0};
+          const structure = {text:'Ion', charge:1, unpaired:0, odd:false};
           const neutral = {molfile:'parent', hydrogenDelta:-1, logp:2, tpsa:27, hbd:1, hba:2};
           const sidebar = {neutral, dbe:0, nitrogenRule:true};
           const result = {analysis:{structure}, sidebar, mw:10, tpsa:4, hba:1, hbd:0};
+          window.radical = () => Object.assign(structure, {odd:true, unpaired:1});
           window.show = (n, check, blocked) => {
             window.used = [];
             sidebar.neutral = blocked ? null : neutral;
@@ -50,6 +51,10 @@ def main():
         assert page.get_by_text("No clear neutral form").count() == 1
         assert not page.evaluate("used") and not page.get_by_text("logP").count()
         assert "TPSA" not in page.locator("aside").inner_text()
+        page.evaluate("show(1)")
+        assert "Even" in page.inner_text("aside") and "Unpaired electrons" not in page.inner_text("aside")
+        page.evaluate("radical(); show(1)")
+        assert "Odd" in page.inner_text("aside") and "Unpaired electrons" in page.inner_text("aside")
         page.evaluate("show(2)")
         page.get_by_role("button", name="Select unit1").press("Enter")
         assert page.evaluate("picked") == 1

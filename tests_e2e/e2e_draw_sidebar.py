@@ -21,6 +21,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         panel = page.locator("#ds-properties")
         panel.get_by_text("PubChem", exact=True).wait_for(timeout=20000)
         assert panel.get_by_text("BioTransformer", exact=True).is_visible()
+        assert panel.get_by_role("link", name="MassBank").get_attribute("rel") == "noopener noreferrer"
+        assert "Even" in panel.inner_text() and "Unpaired electrons" not in panel.inner_text()
         assert all(s in panel.inner_text() for s in ("DBE", "Nitrogen rule", "logP", "logS"))
         assert not page.is_visible("#ds-ions") and not page.is_visible("#prop-card")
         assert page.is_visible("#ds-formula") and not page.is_visible("#anal-title")

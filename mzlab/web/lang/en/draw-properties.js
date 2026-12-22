@@ -1,5 +1,8 @@
 I18N.add("en", {
   "draw.side.molecule": "Molecule",
+  "draw.side.electrons": "Electrons",
+  "draw.side.even": "Even",
+  "draw.side.odd": "Odd",
   "draw.side.checked": "Structure checked",
   "draw.side.empty": "Select a molecule",
   "draw.side.count": "{n} molecules selected",
