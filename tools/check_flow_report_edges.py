@@ -15,6 +15,13 @@ from check_flow_report_engines import (
 )
 
 CASES = ("complete", "one", "singleton", "missing", "constant", "duplicate", "unknown", "bad_id", "large")
+EXPECTED_ERRORS = {
+    "duplicate": ("err.flow.report.duplicateFile", {"file": "run-2"}),
+    "unknown": ("err.flow.report.setting", {
+        "report": "blank", "setting": "unknown_option", "valid": "sources, blank_types, statistic",
+    }),
+    "bad_id": ("err.flow.report.unknown", {"report": "xyz"}),
+}
 ERROR_KEYS = {"schema", "code", "error_key", "params", "message", "hint", "command"}
 
 
@@ -38,9 +45,9 @@ def example(case):
     data = request(files, False)
     reports = data["reports"]
     for name in IDS:
-        spec = reports.setdefault(name, {})
-        if case == "unknown":
-            spec["unknown_option"] = True
+        reports.setdefault(name, {})
+    if case == "unknown":
+        reports["blank"]["unknown_option"] = True
     if case == "complete":
         reports["emerging"]["sources"] = dict(history="synthetic")
     if case == "bad_id":
@@ -75,7 +82,7 @@ def invoke(cli, root, case):
 
 def check(cli, root, case):
     raw, result, answer = invoke(cli, root, case)
-    expected = 2 if case in ("bad_id", "duplicate") else 0
+    expected = 2 if case in EXPECTED_ERRORS else 0
     if raw.returncode != expected or result.returncode != expected or raw.stdout != result.stdout:
         raise ValueError(f"CLI exits {raw.returncode}, {result.returncode} or --json mismatch")
     if answer["isError"] != bool(expected):
@@ -92,6 +99,10 @@ def check(cli, root, case):
     if expected:
         if not ERROR_KEYS <= obj.keys() or obj["schema"] != "error/1" or obj["code"] != expected:
             raise ValueError("error/1 envelope")
+        if (obj["error_key"], obj["params"]) != EXPECTED_ERRORS[case]:
+            raise ValueError(f"wrong diagnostic for {case}: {obj['error_key']} {obj['params']}")
+        if not obj["hint"]:
+            raise ValueError(f"missing hint for {case}")
         print(case, expected, obj["error_key"], obj["message"])
         return set()
     if obj["schema"] != "flow-reports/1" or set(obj) != {"schema", "registry", "inputs", "nodes"}:
