@@ -87,23 +87,6 @@
     ],
     "seen": 1797907454
   },
-  "EZ-TPSA": {
-    "branch": "claude/ez-tpsa-6351",
-    "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
-    "created": 1797902904,
-    "expires": 1797917304,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-mol/src/descr.rs",
-      "crates/mzlab-mol/src/lib.rs",
-      "crates/mzlab-mol/src/molfile_write.rs",
-      "crates/mzlab-mol/src/molfile_write_ez.rs",
-      "crates/mzlab-mol/tests/descr.rs",
-      "crates/mzlab-mol/tests/molfile_write.rs"
-    ],
-    "seen": 1797902904
-  },
   "FIGURE-DARK-THEME": {
     "branch": "claude/cascade-figure-light",
     "checkout": "d396e679a5954039a1c7eaf9bc8acd92",
