@@ -17,6 +17,8 @@ mod structure;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use formula::adduct_in;
+
 use crate::error::{Error, Result};
 use crate::json::{parse, Value};
 use crate::jsonb::{int, text, write, Obj};

@@ -20,7 +20,9 @@ usage: mzlab-cli ion read TEXT [--set NAME=VALUE...] [--out PATH]
                  an expression (305.1 - 261.1), a formula with an optional adduct (C9H8O4 [M-H]-), a SMILES or an InChI
   --set res=hr|lr   high or unit resolution: it changes the ranking of the readings (default lr)
   --set pol=+|-     the polarity: the adduct a formula gets by default (default: unknown)
-  --set want=K,K    keep only these kinds (mz, rt, range, expr, number, formula, smiles, inchi, name, command)
+  --set want=K,K    keep only these kinds (mz, rt, range, expr, number, formula, smiles, inchi, name, command);
+                    want=name alone looks TEXT up in the built-in catalog and the contaminant lists: every compound of that name with its
+                    formula and adduct, the one written after the name (DBP [M+Na]+, DBP+16) if any, and names that hold the text
   --set ans=N       the value `Ans` stands for in an expression (default 0)
   --rows FILE    TEXT filters the rows of this table (CSV, TSV or `;`, first line = names; - = standard input), as the filter fields of the page do
   --format csv   with --rows: the names and the kept lines as they are in the file (default json)
@@ -112,6 +114,14 @@ fn filtered(typed: &str, ask: &rows::Ask, out: &Option<PathBuf>) -> Outcome {
     o
 }
 
+/// The text of a request that asks for names alone: they come from the catalogue and the lists, which the reader of the other kinds does not hold.
+fn names_only(req: &str) -> Option<String> {
+    let v = mzlab_core::json::parse(req.as_bytes()).ok()?;
+    let want = v.get("want")?.arr();
+    (want.len() == 1 && want[0].str() == Some("name"))
+        .then(|| v.get("text").and_then(Value::str).map(str::to_string))?
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let (req, out) = match request(args) {
         Ok(Some(r)) => r,
@@ -122,7 +132,14 @@ pub fn run(args: Vec<String>) -> Outcome {
         Job::Read(r) => r,
         Job::Rows(t, ask) => return filtered(&t, &ask, &out),
     };
-    match mzlab_core::textread::route_counted(&req) {
+    let answer = match names_only(&req) {
+        Some(t) => crate::plain::mol_find_cmd::read_names(&t).map(|j| {
+            let n = usize::from(!j.contains("\"readings\":[]"));
+            (j, n)
+        }),
+        None => mzlab_core::textread::route_counted(&req),
+    };
+    match answer {
         Ok((j, n)) => {
             let mut o = crate::emit(format!("{j}\n"), &out);
             if n == 0 && o.code == 0 {
