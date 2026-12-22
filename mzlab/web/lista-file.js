@@ -351,13 +351,13 @@ function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} *
 }
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
 const _nameW = { font: "", w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
-document.fonts?.addEventListener?.("loadingdone", () => _nameW.w.clear());
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
 function namesWidth(/** @type {number} */ dflt) {
   let names = E.files.filter((/** @type {any} */ f) => !f.gone).map((/** @type {any} */ f) => String(f.label || ""));
   // while the files are being opened the panel already has its final width: the labels are the ticked file names without extension
   if (!names.length && S.opening) names = ST.files.filter(usable).map((/** @type {FileRiga} */ f) => f.name.replace(/\.[^.]+$/, ""));
   if (!names.length) return dflt;
+  if (!_nameCtx) document.fonts?.addEventListener?.("loadingdone", () => _nameW.w.clear());
   const g = (_nameCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"))), nm = document.querySelector("#flst .nm");
   g.font = nm ? getComputedStyle(nm).font : "600 13px system-ui, sans-serif";
   if (_nameW.font !== g.font) { _nameW.font = g.font; _nameW.w.clear(); }
