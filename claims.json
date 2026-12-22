@@ -79,6 +79,7 @@
   },
   "COPY-NO-HASH-WAIT": {
     "branch": "claude/project-thread-bjasx3",
+    "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
     "created": 1797968598,
     "expires": 1797982998,
     "lease": 14400,
