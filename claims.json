@@ -44,22 +44,6 @@
     ],
     "seen": 1797981244
   },
-  "FLOW-IN-RUN-FOLDER": {
-    "branch": "claude/flow-in-folder-run",
-    "checkout": "04e9ca8aa23e46eea907a2644cad563b",
-    "created": 1797983431,
-    "expires": 1798005031,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/archive_gather.rs",
-      "crates/mzlab-cli/src/flow_run.rs",
-      "crates/mzlab-cli/src/flow_set.rs",
-      "crates/mzlab-cli/src/flow_set_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt"
-    ],
-    "seen": 1797983431
-  },
   "FLOW-ROW-HISTORY": {
     "branch": "claude/flow-row-history3",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
