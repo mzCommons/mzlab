@@ -29,6 +29,24 @@
     ],
     "seen": 1797938353
   },
+  "FLOW-RUN-BLOCKED-TEXT": {
+    "branch": "claude/flow-live-words-17979091335639",
+    "created": 1797939457,
+    "expires": 1797982657,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-map-feature-table.md",
+      "flow/lazy/flow-live-card.js",
+      "flow/lazy/flow-ui.js",
+      "mzlab/web/mappa-tabella-plan.js",
+      "mzlab/web/mappa-tabella-run.js",
+      "tests/test_map_plan_names.py",
+      "tests_e2e/e2e_flow_live.py",
+      "tests_e2e/e2e_mappa_tabella.py"
+    ],
+    "seen": 1797939457
+  },
   "WIFF-SMRM-MEMORY": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
