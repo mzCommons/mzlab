@@ -102,24 +102,6 @@
     ],
     "seen": 1797927011
   },
-  "DRAW-SIDEBAR-INFO": {
-    "branch": "codex/draw-sidebar-info",
-    "checkout": "73b46c0cfd4547ec868900171cfb189b",
-    "created": 1797937019,
-    "expires": 1797951419,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "strategia/barra-draw/LEGGIMI-codex.md",
-      "strategia/barra-draw/codex-A-1280.png",
-      "strategia/barra-draw/codex-A-1440.png",
-      "strategia/barra-draw/codex-A-820.png",
-      "strategia/barra-draw/codex-B-1280.png",
-      "strategia/barra-draw/codex-B-1440.png",
-      "strategia/barra-draw/codex-B-820.png"
-    ],
-    "seen": 1797937019
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
