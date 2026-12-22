@@ -164,10 +164,32 @@ try:
             pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'grp2.msp')}) })(%s)" % __import__("json").dumps(other))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
             pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (!c.checked && ['grp', 'grp2'].includes(c.getAttribute('aria-label'))) c.click(); })")
-            pg.click("#idn-go"); pg.wait_for_selector("#idn-res .nsp", timeout=20000)
+            ready = "#idn-res[aria-busy=false] .nsp:enabled"
+            pg.click("#idn-go"); pg.wait_for_selector(ready, timeout=20000)
+            # Keep the current rows on screen while the next real search waits for its reply.
+            pg.evaluate("""() => {
+                const call = LIB.call, wait = new Promise(resolve => { window.finishGroup = resolve; });
+                LIB.call = async function (...args) {
+                    if (args[0] === "match") await wait;
+                    return call.apply(this, args);
+                };
+                window.resumeGroup = () => { LIB.call = call; window.finishGroup(); };
+                document.querySelector("#idn-go").click();
+            }""")
+            try:
+                assert pg.locator("#idn-res[aria-busy=true] .nsp").is_disabled(timeout=5000)
+                pg.evaluate("document.querySelector('#idn-res .nsp').click()")
+                assert pg.locator("#idn-res tr.alt").count() == 0
+            finally:
+                pg.evaluate("window.resumeGroup()")
+            pg.wait_for_selector(ready, timeout=20000)
             heads = pg.locator("#idn-res tbody tr:not(.alt) th").all_inner_texts(); assert sum(h.strip().lower().startswith("entry g") for h in heads) == 1, heads
             assert pg.inner_text("#idn-res .nsp") == "×3" and "2 libraries" in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody")
             assert "[M+H]+" not in pg.locator("#idn-res tbody tr:not(.alt) th").first.inner_text().split("\n")[0], "the adduct is not part of the name"
+            pg.locator(ready).press("Enter")
+            assert pg.locator("#idn-res tr.alt").count() == 2
+            pg.locator(ready).press("Space")
+            assert pg.locator("#idn-res tr.alt").count() == 0
             pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tbody") and pg.locator("#idn-res tr.alt").count() == 2
             pg.evaluate("[...document.querySelectorAll('#idn-res tbody tr')].find(tr => tr.innerText.includes('CE 40')).querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
             assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links

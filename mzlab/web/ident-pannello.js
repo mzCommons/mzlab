@@ -218,6 +218,37 @@ const group = (/** @type {string} */ title, /** @type {[string, string][]} */ li
 };
 const ignHtml = () => (S.ign && S.open ? h`<div class="ign" id="idn-ignl" role="region" aria-label="${I18N.t("bn.idn.ign.title")}">${raw(group(I18N.t("bn.idn.ign.miss"), S.ign.miss))}${raw(group(I18N.t("bn.idn.ign.part"), S.ign.part))}</div>` : "");
 
+// Keep the old table visible during a search. Its groups disappear with the next reply.
+function lockGroups(/** @type {HTMLElement} */ b) {
+  const results = b.querySelector("#idn-res");
+  results?.setAttribute("aria-busy", "true");
+  results?.querySelectorAll("button.nsp").forEach(el => el.setAttribute("disabled", ""));
+}
+
+function wireRows(/** @type {HTMLElement} */ b, /** @type {() => void} */ draw) {
+  if (S.busy) lockGroups(b);
+  b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => {
+    const r = /** @type {HTMLElement} */ (t);
+    const pick = () => {
+      S.pick = Number(r.dataset.i);
+      draw();
+      const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`));
+      n?.focus();
+    };
+    r.onclick = e => {
+      const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp");
+      if (!nb) return pick();
+      if (S.busy) return;
+      const k = String(/** @type {HTMLElement} */ (nb).dataset.g);
+      if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k);
+      draw();
+    };
+    r.onkeydown = e => {
+      if (e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(); }
+    };
+  });
+}
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale, /** @type {any} */ camp = null) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
   const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? (sp._q || LIBS.queryOf(sp)) : await eiQuery(sp, LIBS); if (stale()) return; fileChrom(q); if (q && q.ei) riFor(keyOfQ(q));
@@ -248,8 +279,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     /** @type {HTMLElement} */ (b.querySelector("#idn-file")).onclick = () => { setPop(false); fin.click(); }; /** @type {HTMLElement} */ (b.querySelector("#idn-dir")).onclick = () => { setPop(false); din.click(); };
     fin.onchange = () => { load([...(fin.files || [])]); fin.value = ""; }; din.onchange = () => { load([...(din.files || [])]); din.value = ""; };
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")), S);
-    b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
-      r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
+    wireRows(b, draw);
     drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp, q, mutedList()); mountTrend(b, q, prof);
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
@@ -275,7 +305,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const use = ids(); if (!use.length) { say(I18N.t("bn.idn.noSel")); return; }
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
-    const cu = S.chrom, my = ++S.seq; S.busy = true; S.wait = null; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
+    const cu = S.chrom, my = ++S.seq; S.busy = true; S.wait = null; lockGroups(b);
     // each search has a number; only the latest one writes, so a slow older answer never covers a newer peak list
     let res = null, msg = "";
     try { const fl = camp || q.ei ? undefined : await flagsRequest(q, !!prof.hr), ask = (/** @type {string[] | undefined} */ c) => askMatch(LIBS, q, prof, use, extra, c, fl); res = adapt(await ask(cmpKeys()).catch((/** @type {any} */ e) => { if (!cmpKeys()) throw e; clearCmp(); return ask(undefined); }), q, prof.unit);
