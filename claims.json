@@ -64,31 +64,6 @@
     ],
     "seen": 1797899309
   },
-  "FIELDS-QUICK-DRAW": {
-    "branch": "claude/fields-quick-draw",
-    "checkout": "0add896ef24d43f8bd8b44f61ffcb07f",
-    "created": 1797899190,
-    "expires": 1797927990,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/textread/structure.rs",
-      "crates/mzlab-core/src/textread/tests.rs",
-      "crates/mzlab-desktop/tests/parity_read.rs",
-      "docs/agenti/combobox.md",
-      "docs/agenti/drawing.md",
-      "docs/agenti/text-read.md",
-      "docs/schemi/read-1.json",
-      "mzlab/web/combobox.js",
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-file.js",
-      "mzlab/web/molecules-field.js",
-      "tests/dati/text_read.json",
-      "tests/test_disegno_file.py",
-      "tests_e2e/e2e_draw_input.py"
-    ],
-    "seen": 1797899190
-  },
   "FLOW-ATTRIB": {
     "branch": "claude/flow-attrib-6264",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
