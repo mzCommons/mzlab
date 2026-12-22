@@ -42,7 +42,7 @@ def test_a_function_of_the_shrunk_script_is_found_in_its_source(tmp_path):
     a, inner = served.index("function used"), served.index("x=>") if "x=>" in served else served.index("x =>")
     end = served.index("}", a) + 1
     stop = served.index(")", served.index("y", inner))
-    (tmp_path / "runs" / "e2e_a-1-2.json").write_text(json.dumps({"http://127.0.0.1:1/static/x.js?v=3": [f"{a}-{end}", f"{inner}-{stop}"]}), encoding="utf-8")
+    (tmp_path / "runs" / "e2e_a-1-2.json").write_text(json.dumps({"http://127.0.0.1:1/static/x.js?v=3": [f"0-{len(served)}", f"{a}-{end}", f"{inner}-{stop}"]}), encoding="utf-8")
     p = subprocess.run(["node", "--expose-internals", "--no-warnings", str(ROOT / "tools" / "coverage" / "functions.mjs"), str(tmp_path / "site"), str(tmp_path / "runs")],
                        input=json.dumps([[str(tmp_path / "x.js"), "x.js"]]), capture_output=True, text=True, encoding="utf-8", check=True)
     got = json.loads(p.stdout)

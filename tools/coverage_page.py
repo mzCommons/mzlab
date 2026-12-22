@@ -28,7 +28,7 @@ PUBLISHED = "https://mzcommons.github.io/mzlab/static/"
 NOT_OURS = {"vendor", "esempi", "lang", "wasm", "wasm-feat", "wasm-lettori", "wasm-lib"}
 
 
-def pairs() -> list[tuple[str, str]]:
+def pairs(static: Path) -> list[tuple[str, str]]:
     """(source, served path under static/) of every script of the site."""
     parts: dict[str, list[Path]] = {}
     for folder in ("js", "files", "lazy"):
@@ -36,8 +36,8 @@ def pairs() -> list[tuple[str, str]]:
             for f in (ROOT / top / folder).glob("*.js"):
                 parts.setdefault(f.name, []).append(f)
     out = []
-    for f in sorted(STATIC.rglob("*.js")):
-        rel = f.relative_to(STATIC)
+    for f in sorted(static.rglob("*.js")):
+        rel = f.relative_to(static)
         if rel.parts[0] in NOT_OURS:
             continue
         source = parts.get(f.name, [None])[0] if rel.parts[0] == "mzfinder" else ROOT / "mzlab" / "web" / rel
@@ -75,7 +75,10 @@ def commit() -> str:
 
 
 def read(runs: Path) -> dict:
-    p = subprocess.run(["node", "--expose-internals", "--no-warnings", str(HERE / "functions.mjs"), str(STATIC), str(runs)], input=json.dumps(pairs()), capture_output=True, text=True, check=True)
+    with tempfile.TemporaryDirectory(prefix="mzlab-coverage-site-") as tmp:        # not site/: some tests put unshrunk scripts there
+        subprocess.run([sys.executable, "tools/build_site.py", "--out", tmp], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        static = Path(tmp) / "static"
+        p = subprocess.run(["node", "--expose-internals", "--no-warnings", str(HERE / "functions.mjs"), str(static), str(runs)], input=json.dumps(pairs(static)), capture_output=True, text=True, check=True)
     got = json.loads(p.stdout)
     for line in got["trouble"]:
         print("not read: " + line, file=sys.stderr)

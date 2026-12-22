@@ -4,7 +4,9 @@ import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const [port, out] = process.argv.slice(2);
-const OURS = /^(?!.*\/(?:vendor|esempi)\/).*(?:static\/|\/sw\.js)/;       // pack scripts have the bare address static/NAME
+// pack scripts have the bare address static/NAME; a test may serve a script of its own folder or add one by path: functions.mjs knows them by name
+const OURS = /^(?!.*\/(?:vendor|esempi)\/).*(?:static\/|\.js(?:$|\?))/;
+const INLINE = 1000;         // characters: a shorter text is a line of the test
 const POLL_MS = 700;        // a worker that ends by itself loses at most this much
 const sessions = new Set(), waiting = new Map(), seen = new Map();
 let id = 0, ws;
@@ -30,9 +32,11 @@ async function start(sessionId) {
 async function take(sessionId) {
   const r = await send("Profiler.takePreciseCoverage", {}, sessionId).catch(() => null);
   for (const s of r?.result ?? []) {
-    if (!OURS.test(s.url)) continue;
-    if (!seen.has(s.url)) seen.set(s.url, new Set());
-    for (const f of s.functions) { const g = f.ranges[0]; if (g.count > 0) seen.get(s.url).add(`${g.startOffset}-${g.endOffset}`); }
+    // a test may put the text of a script in its page: it has no address, functions.mjs knows it by the ends of its functions
+    const at = OURS.test(s.url) ? s.url : !/\.m?js/.test(s.url) && s.functions.some(f => f.ranges[0].endOffset > INLINE) ? `inline/${sessionId}-${s.scriptId}` : "";
+    if (!at) continue;
+    if (!seen.has(at)) seen.set(at, new Set());
+    for (const f of s.functions) { const g = f.ranges[0]; if (g.count > 0) seen.get(at).add(`${g.startOffset}-${g.endOffset}`); }
   }
 }
 // each target on its own: one that does not answer (a page that is closing) must not stop the others

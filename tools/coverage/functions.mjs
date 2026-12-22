@@ -35,12 +35,15 @@ function functions(text) {
   return out;
 }
 
-const ran = new Map();        // served path -> Map(end -> Set(start))
+// name of a script -> what each browser ran of it. By name and not by path: a test may serve a script from a folder of its own, shrunk or as it is in the source
+const ran = new Map(), inline = new Set();
 for (const f of readdirSync(runs).filter(f => f.endsWith(".json"))) {
   for (const [url, list] of Object.entries(JSON.parse(readFileSync(join(runs, f), "utf8")))) {
-    const path = url.replace(/^https?:\/\/[^/]+\//, "").replace(/[?#].*$/, "").replace(/^static\//, "");
-    if (!ran.has(path)) ran.set(path, new Map());
-    for (const r of list) { const [a, b] = r.split("-").map(Number), m = ran.get(path); if (!m.has(b)) m.set(b, new Set()); m.get(b).add(a); }
+    const name = url.replace(/[?#].*$/, "").split("/").pop();
+    const line = list.sort().join(" ");
+    if (url.startsWith("inline/")) { if (list.length > 4) inline.add(line); continue; }
+    if (!ran.has(name)) ran.set(name, new Set());
+    ran.get(name).add(line);
   }
 }
 const result = {}, trouble = [];
@@ -48,11 +51,20 @@ for (const [src, served] of JSON.parse(readFileSync(0, "utf8"))) {
   let a, b;
   try { a = functions(readFileSync(src, "utf8")); b = functions(readFileSync(join(site, served), "utf8")); } catch (e) { trouble.push(`${src}: ${e.message}`); continue; }
   if (a.length !== b.length) { trouble.push(`${src}: ${a.length} functions, served ${b.length}`); continue; }
-  const m = ran.get(served.replace("../", "")), hit = new Set();
-  for (const [end, starts] of m ?? []) {
-    const same = b.map((f, i) => [f, i]).filter(([f]) => f.end === end);       // `a => b => c`: several functions end together
-    for (const s of starts) if (same.length) hit.add(same.reduce((x, y) => Math.abs(y[0].start - s) < Math.abs(x[0].start - s) ? y : x)[1]);
+  const texts = [b, a].map(list => { const at = new Map(); list.forEach((f, i) => at.set(f.end, [...at.get(f.end) ?? [], [f, i]])); return at; });
+  const hit = new Set();
+  let loaded = false;
+  for (const line of [...ran.get(served.split("/").pop()) ?? [], ...inline]) {
+    const all = line.split(" ").filter(Boolean).map(r => r.split("-").map(Number)), last = Math.max(...all.map(([, end]) => end));
+    const spans = all.filter(([start, end]) => start || end !== last);       // the widest is the script itself
+    const known = texts.map(at => spans.filter(([, end]) => at.has(end)).length), k = known[1] > known[0] ? 1 : 0;
+    if (known[k] < 0.8 * spans.length) continue;        // another script with the same name
+    loaded = true;
+    for (const [start, end] of spans) {
+      const same = texts[k].get(end);       // `a => b => c`: several functions end together
+      if (same) hit.add(same.reduce((x, y) => Math.abs(y[0].start - start) < Math.abs(x[0].start - start) ? y : x)[1]);
+    }
   }
-  result[src] = { loaded: !!m, functions: a.map((f, i) => ({ name: f.name, line: f.line, last: f.last, size: f.end - f.start, named: f.named, run: hit.has(i) })) };
+  result[src] = { loaded, functions: a.map((f, i) => ({ name: f.name, line: f.line, last: f.last, size: f.end - f.start, named: f.named, run: hit.has(i) })) };
 }
 process.stdout.write(JSON.stringify({ files: result, trouble }));
