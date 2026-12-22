@@ -77,6 +77,13 @@ try:
             pg.wait_for_function("EI_FILES.any()", timeout=15000); pg.evaluate("BARRA.setTab('idn')"); pg.evaluate(RENDER); pg.wait_for_selector("#idn-ri-row", timeout=15000)
             assert "0.5" in pg.inner_text("#hri-body") or pg.locator("#hri-body [title*='0.5 Da']").count(), pg.inner_text("#hri-body")
         step("a GC-MS file whose filter is «+ c EI Full ms» is searched as EI, fragments within 0.5 Da", thermo)
+        def msconvert():
+            # the same run without scan filters, as MSConvert writes it: the source of the header says EI
+            t = re.sub(r'\s*<cvParam[^>]*name="filter string"[^>]*/>', "", (ROOT / "mzlab/web/esempi/GC-EI.mzML").read_text()); assert "MS:1000389" in t and "filter string" not in t
+            f = D / "plain_gc.mzML"; f.write_text(t); load(pg, [f], 3000, 4)
+            assert pg.evaluate("EI_FILES.ask(E.files.find(f => /plain_gc/.test(f.file)).k)") is True
+            assert pg.evaluate("EI_FILES.ask(E.files.find(f => !/gc/i.test(f.file)).k)") is False
+        step("a GC-MS file without scan filters is known by the source of its header", msconvert)
         step("no page or console error", lambda: check_errors(r.errs))
 finally:
     r.close()
