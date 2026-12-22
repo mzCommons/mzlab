@@ -27,13 +27,16 @@ def test_a_test_behind_a_feature_or_outside_every_module_is_found(tmp_path):
     assert ci_tests_ran.missing(ran[1:], tmp_path) == []
 
 
-def test_the_runner_writes_the_names_and_the_crates_tested_whole(tmp_path):
-    out = "test tests::one ... ok\ntest tests::two - should panic ... ok\ntest tests::three ... ignored, slow\ntest result: ok. 2 passed; 0 failed; 1 ignored\n"
-    done = [("a::unit [lib]", 0, out, 0.1)]
+def test_the_runner_writes_the_names_and_the_crates_tested_whole(tmp_path, monkeypatch):
+    listed = "tests::one: test\ntests::two: test\nspeed: benchmark\n\n2 tests, 1 benchmark\n"
+    asked = []
+    monkeypatch.setattr(ci_binari_test.subprocess, "run", lambda cmd, **_: asked.append(cmd) or ci_binari_test.subprocess.CompletedProcess(cmd, 0, listed))
     f = tmp_path / "ran"
-    ci_binari_test.record(f, ["--locked", "-p", "a", "-p", "b"], done)
+    ci_binari_test.record(f, ["--locked", "-p", "a", "-p", "b"], [("a::unit [lib]", "unit-1", "a", "a")])
     ci_binari_test.record(f, ["-p", "c", "--test", "t"], [])
-    assert f.read_text().splitlines() == ["test a unit tests::one", "test a unit tests::two", "test a unit tests::three", "crate a", "crate b"]
+    # from `--list`, not from the output of the run, where a message of another test can stand before the name
+    assert asked == [["unit-1", "--list"]]
+    assert f.read_text().splitlines() == ["test a unit tests::one", "test a unit tests::two", "crate a", "crate b"]
 
 
 def test_the_files_that_run_elsewhere_exist():

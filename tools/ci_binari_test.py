@@ -18,7 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-TEST = re.compile(r"^test (\S+)(?: - should panic)? \.\.\. ", re.M)
+TEST = re.compile(r"^(\S+): test$", re.M)     # a line of `--list`
 RESULT = re.compile(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored")
 # cargo skips the doctests when a target is selected, so do we
 SELECTORS = ("--test", "--lib", "--bin", "--bins", "--tests", "--example", "--examples", "--bench", "--benches")
@@ -75,10 +75,15 @@ def totals(out):
     return passed, failed, ignored
 
 
-def record(path, cargo_args, done):
+def names(exe):
+    """The tests of a binary. Asked with `--list`: in the output of the run a message of another test can stand on the same line."""
+    return TEST.findall(subprocess.run([exe, "--list"], stdout=subprocess.PIPE, text=True, check=True).stdout)
+
+
+def record(path, cargo_args, items):
     """Adds `test CRATE TARGET NAME` per test and, when no target is selected, `crate NAME` per crate of `-p` (or of the workspace without `--exclude`)."""
     pairs = list(zip(cargo_args, cargo_args[1:]))
-    lines = [f"test {label.split('::')[0]} {label.split('::')[1].split()[0]} {name}" for label, _code, out, _secs in done for name in TEST.findall(out)]
+    lines = [f"test {label.split('::')[0]} {label.split('::')[1].split()[0]} {name}" for label, exe, _root, _pkg in items for name in names(exe)]
     if not any(a in SELECTORS for a in cargo_args):
         crates = [v for k, v in pairs if k == "-p"]
         if "--workspace" in cargo_args:
@@ -101,7 +106,7 @@ def main():
         done = list(pool.map(run_binary, [t for t in items if t not in alone]))
     done += map(run_binary, alone)
     if os.environ.get("MZLAB_TESTS_RAN"):
-        record(os.environ["MZLAB_TESTS_RAN"], cargo_args, done)
+        record(os.environ["MZLAB_TESTS_RAN"], cargo_args, items)
     for label, code, out, secs in done:
         p, f, i = totals(out)
         passed, failed, ignored = passed + p, failed + f, ignored + i
