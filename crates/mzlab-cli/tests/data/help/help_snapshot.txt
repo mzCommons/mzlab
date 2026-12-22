@@ -138,7 +138,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json)   MS2 peak formulas
        mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
-       mzlab-cli ion read TEXT [--set NAME=VALUE...]   readings of a text; row filter
+       mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements   periodic table
@@ -325,7 +325,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json)   MS2 peak formulas
        mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
-       mzlab-cli ion read TEXT [--set NAME=VALUE...]   readings of a text; row filter
+       mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements   periodic table
@@ -512,7 +512,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json)   MS2 peak formulas
        mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
-       mzlab-cli ion read TEXT [--set NAME=VALUE...]   readings of a text; row filter
+       mzlab-cli ion read TEXT [--set NAME=VALUE...]   reads text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements   periodic table

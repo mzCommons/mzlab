@@ -98,7 +98,7 @@ See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
 
 ## `ion read`
 
-Readings of a text; row filter.
+Reads text or rows.
 
 ```
 mzlab-cli ion read TEXT [--set NAME=VALUE...]
