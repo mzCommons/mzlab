@@ -395,20 +395,6 @@
     ],
     "seen": 1797973631
   },
-  "WATERS-HEADER-INF": {
-    "branch": "ag/waters-header-inf",
-    "checkout": "b1b0ba2f066d48eaa05b3c896fd96dc7",
-    "created": 1797975091,
-    "expires": 1797989491,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/counts.rs",
-      "crates/mzlab-lettori/src/waters/cuts.rs",
-      "crates/mzlab-lettori/tests/waters_damaged.rs"
-    ],
-    "seen": 1797975091
-  },
   "WIFF-READ-FAST": {
     "branch": "claude/wiff-read-fast-1797973700",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
