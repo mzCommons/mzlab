@@ -39,6 +39,8 @@ impl Engine {
         out.flush().map_err(|_| {
             error_json(&mzlab_core::Error::new("err.file.mzmlWrite").with("detail", "write"))
         })?;
-        Ok(did.map_or_else(String::new, |e| mzlab_core::centroids::Note::of(&e, false).json()))
+        Ok(did.map_or_else(String::new, |e| {
+            mzlab_core::centroids::Note::of(&e, false).json()
+        }))
     }
 }
