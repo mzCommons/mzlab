@@ -129,6 +129,29 @@ FILE_MODE_BYTES = 300 << 20
 WORKERFS_ROOT = "/big"
 
 
+def _waters_function(native: str) -> str | None:
+    """The function of a Waters native id (`function=2 process=0 scan=1`), without leading zeros."""
+    m = re.match(r"function=0*([1-9][0-9]*)(?: |$)", native)
+    return m.group(1) if m else None
+
+
+def _beside_the_survey(scans) -> set:
+    """The MS1 functions of a Waters file, as (function, polarity), that run beside one with more scans (the lock mass above all): no ion was chosen there."""
+    seen: dict = {}
+    for s in scans:
+        f = _waters_function(s.native) if s.level == 1 else None
+        if f:
+            n, a, b = seen.get((f, s.polarity), (0, s.rt, s.rt))
+            seen[(f, s.polarity)] = (n + 1, min(a, s.rt), max(b, s.rt))
+    found = list(seen.items())
+
+    def beside(p, q):
+        return min(p[2], q[2]) - max(p[1], q[1]) >= 0.5 * min(p[2] - p[1], q[2] - q[1])
+
+    return {k for i, (k, p) in enumerate(found) for j, (o, q) in enumerate(found)
+            if o[1] == k[1] and (q[0] > p[0] or (q[0] == p[0] and j < i)) and beside(p, q)}
+
+
 class _FileBuf:
     """The small part of the mmap interface the reader uses (find, slicing, len, close), over a plain file.
 
@@ -414,14 +437,18 @@ class Run:
         return self._ic.get(ic_ref or "", self._ic.get(self._ic_default or "", "?"))
 
     def _link_parents(self, refs: dict):
-        """Parent of every MSn scan. MS2: the Full Scan its spectrumRef names; when that is missing, the last MS1 before it with the same polarity.
+        """Parent of every MSn scan. MS2: the Full Scan its spectrumRef names; when that is missing, the last MS1 before it with the same polarity
+        (of a Waters file: the survey, never the lock mass, `_beside_the_survey`).
         MS3 and above: the last scan of the level below whose path is this path without its last stage (nominal masses); without a path, the scan the
         spectrumRef names if it is one level below; otherwise None (in a direct infusion the generations between are often not in the file)."""
         by_native = {s.native: s.index for s in self.scans}
         last: dict = {}
         last_path: dict = {}
+        aside = _beside_the_survey(self.scans)
         for s in self.scans:
             if s.level == 1:
+                if (_waters_function(s.native), s.polarity) in aside:
+                    continue
                 last[s.polarity] = s.index
                 continue
             if s.level == 2:
