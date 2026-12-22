@@ -182,27 +182,6 @@
     ],
     "seen": 1797960352
   },
-  "FORMULA-MS2-CHANCE": {
-    "branch": "claude/sodium-free-6892",
-    "checkout": "0105e92a2c374127b94978e6527f7950",
-    "created": 1797962960,
-    "expires": 1797991760,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_formula_web_tests.rs",
-      "crates/mzlab-feat/src/attributio/review/explain.rs",
-      "crates/mzlab-feat/src/attributio/review/explain/metal.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/rank.rs",
-      "crates/mzlab-feat/src/steps/ident_formula.rs",
-      "docs/agenti/rust-flow.md",
-      "docs/schemi/steps-attributio-1.json",
-      "flow/lazy/flow-views-attributio.js",
-      "tests/flow_modello_nodo.js"
-    ],
-    "seen": 1797962960
-  },
   "GC-SCAN-SIM-TRACE": {
     "branch": "claude/scan-sim-trace",
     "checkout": "dd8d77dc063c49a68929b5ff09ee7247",
