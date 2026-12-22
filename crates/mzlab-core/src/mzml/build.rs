@@ -198,10 +198,12 @@ pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<
         .iter()
         .flat_map(|l| l.iter())
         .find_map(|t| mobility_of(&t.acc).zip(t.float()).map(|(u, v)| (v, u)));
+    // before the arrays are taken out of the header
+    let len = h.declared().unwrap_or(0);
     let (arrays, unreadable) = arrays_loose(&mut h, &item)?;
     Ok(Some(Spec {
         index: h.index.unwrap_or(n),
-        len: h.length.unwrap_or(0),
+        len,
         level,
         rt: h.rt_minutes(),
         polarity: h.polarity(),
@@ -210,6 +212,7 @@ pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<
         precursor,
         mobility_scan,
         arrays,
+        odd: h.odd(),
         unreadable,
         id: h.id,
     }))
@@ -313,10 +316,12 @@ pub(super) fn chromatogram(mut h: Head, n: usize) -> Result<Chrom> {
     // Q1 and Q3 are the targets of the precursor and product isolation windows; an id in the msconvert form is the fallback
     let q1 = h.precursors.first().and_then(Stage::target);
     let q3 = h.products.first().and_then(Stage::target);
+    // before the arrays are taken out of the header
+    let len = h.declared().unwrap_or(0);
     let (arrays, unreadable) = arrays_loose(&mut h, &item)?;
     Ok(Chrom {
         index: h.index.unwrap_or(n),
-        len: h.length.unwrap_or(0),
+        len,
         arrays,
         unreadable,
         unit,

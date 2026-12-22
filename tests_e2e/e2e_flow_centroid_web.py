@@ -1,5 +1,5 @@
 """Flow «This browser» centroids low-resolution profile mzML itself (spectra.centroid -> rb.flowCentroid, the engine call of Settings; flow/lazy/flow-live-jobs.js): the «Feature table» plan on two profile P_FullMass files runs to the end,
-no job is blocked by platform.computer, MZLAB_LR_MISS stays empty and series.mzfeat is the file of `mzlab-cli flow run`, byte for byte; a second run reuses the copy. Decoys: a high-resolution profile file still needs the desktop
+no job is blocked by platform.computer, MZLAB_LR_MISS stays empty and series.mzfeat is the file of `mzlab-cli flow run`, byte for byte; a second run reuses the copy; the «Feature table» of the map does it at its first run too. Decoys: a high-resolution profile file still needs the desktop
 app, a file of centroids is «already centroided» and makes no copy. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_centroid_web.py"""
 # covers: flow/lazy/flow-live
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -57,13 +57,14 @@ JOBS = """async () => { const S = document.querySelector('.flx-list').__flow, c 
 def open_flow(pg):
     pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
     pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
-def fresh(b, files):
+def fresh(b, files, flow=True):
     pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
     pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
     pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
     pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.QTOOLS", timeout=120000)
-    lib.stage(pg, files); lib.ready(pg); open_flow(pg)
+    lib.stage(pg, files); lib.ready(pg)
+    if flow: open_flow(pg)
     return pg
 
 PORT = lib.free_port()
@@ -97,6 +98,17 @@ try:
         step("a second run takes the copies it made", again)
         step("no request was left unserved by the engine", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
         pg.context.close()
+
+        # the same table from the panel of the map, on a page that never opened the Flow view: the copies do not exist before the first run
+        def map_panel():
+            q = fresh(b, [run / n for n in NAMES], flow=False); assert q.locator(".flx-list").count() == 0
+            q.click("#np-map"); q.wait_for_selector(".pnl.map [data-mz=ftab]"); q.click(".pnl.map [data-mz=ftab]"); q.wait_for_selector(".pnl.map .mzft-t tbody tr")
+            q.click(".pnl.map [data-ft=run]")
+            q.wait_for_function("/^Done|stopped|fail|error|not start/i.test((document.querySelector('.pnl.map .mzft-s') || {}).textContent || '')", timeout=240000)
+            said = q.inner_text(".pnl.map .mzft-s"); assert said.startswith("Done"), (said, q.inner_text(".pnl.map .mzft-l"))
+            assert len(q.evaluate(CENS)) == 4 and len(q.evaluate(READ)) > 100, q.evaluate(CENS)
+            q.context.close()
+        step("the first run of the map's Feature table centroids the files and reaches the table, the Flow view never opened", map_panel)
 
         def decoy_hr():
             q = fresh(b, [hr / "HR_profile.mzML"]); pl = q.evaluate(BUILD, ["HR_profile.mzML"]); q.evaluate(RUN, pl)

@@ -48,7 +48,8 @@ if __name__ == "__main__":
                     check(f"{which}: axe", not n, n)
                 click_lists(pg) if which == "lists" else pg.click('#stbar [data-cmd="addloss"]'); frames(pg, 6)
             # motion allowed: the home leaf falls lazily after qqReady, settles to 0% CPU, reacts to cursor wind gusts, and stays inside the 280px panel
-            ctx = pg.context.browser.new_context(viewport={"width": 1100, "height": 800}, reduced_motion="no-preference")
+            # r.b, not pg.context.browser: in WebKit only the contexts made by lib.py have the browser storage the page needs to start
+            ctx = r.b.new_context(viewport={"width": 1100, "height": 800}, reduced_motion="no-preference")
             pm = ctx.new_page()
             pm.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');}catch(_){}")
             pm.goto(f"http://127.0.0.1:{r.port}/?telefono=0")

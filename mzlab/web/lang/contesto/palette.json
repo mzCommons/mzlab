@@ -24,6 +24,8 @@
   "pal.go.zoommz": "Search row of «zoom mz 300-310»: zooms the active panel to an m/z range; {a}, {b} = m/z.",
   "pal.zoom.none": "Message when «zoom rt/mz» is run with no panel that has that axis.",
   "pal.go.xictol": "Search row: extract the ion chromatogram of a typed m/z with a typed half-width window («xic 305.1234 5 ppm»); {mz} = the m/z, {tol} = the window with its unit.",
+  "pal.res.ion": "Title of the group with the ion of a typed neutral mass («M+H 363.07»).",
+  "pal.ion.ofmass": "Detail of the ion row in the search; {mass} = the neutral mass typed.",
   "pal.go.mz": "Search row: extract the ion chromatogram of a typed m/z; {mz} = the number typed.",
   "pal.go.rt": "Search row: move the chromatogram cursor to a typed retention time; {rt} = the number typed, in minutes.",
   "pal.go.xic": "Search row: extract the ions of a formula in one panel; {f} = formula, {ad} = list of adducts.",

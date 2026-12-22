@@ -95,6 +95,20 @@ def test_the_test_seeds_refuse_a_tuned_value(tmp_path):
         U.main([str(tmp_path), "--set", "test", "--param", "det.floor=1"])
 
 
+def test_a_command_is_timed_where_wait4_is_missing_too(tmp_path, monkeypatch):
+    """Windows has no `os.wait4`: the exit code, the seconds and the output stay, the processor time and the memory are None."""
+    cmd = [sys.executable, "-c", "print('x'); raise SystemExit(3)"]
+    monkeypatch.delattr(F.os, "wait4", raising=False)
+    r = F._timed(cmd, tmp_path / "log")
+    assert (r["code"], r["stdout"].strip(), r["cpu_s"], r["peak_mb"]) == (3, "x", None, None) and r["seconds"] >= 0
+
+
+@pytest.mark.skipif(not hasattr(F.os, "wait4"), reason="no os.wait4 on Windows")
+def test_the_processor_time_and_the_memory_are_measured(tmp_path):
+    r = F._timed([sys.executable, "-c", "raise SystemExit(3)"], tmp_path / "log")
+    assert r["code"] == 3 and r["cpu_s"] >= 0 and 1 < r["peak_mb"] < 1000
+
+
 @pytest.mark.skipif(shutil.which("cargo") is None, reason="needs cargo to build mzlab-cli")
 def test_the_runner_takes_the_plan_of_flow_auto_to_a_table(tmp_path):
     truth = G.generate(tmp_path / "mzml", "yeast", "orbitrap", 5, reps=1)
