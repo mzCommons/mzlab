@@ -150,8 +150,13 @@ fn a_name_that_is_not_file_or_sample_is_a_usage_error() {
 }
 
 #[test]
-fn another_input_never_replaces_a_named_mzml_without_fresh() {
-    let dir = folder("name_overwrite");
+fn another_input_never_replaces_an_mzml_without_fresh() {
+    never_replaces("name_overwrite", &["--name", "sample"], "c_s1.mzML");
+    never_replaces("file_overwrite", &[], "c-1.mzML");
+}
+
+fn never_replaces(tag: &str, naming: &[&str], first: &str) {
+    let dir = folder(tag);
     let src = dir.join("in");
     let (one, two) = (src.join("a"), src.join("b"));
     std::fs::create_dir_all(&one).unwrap();
@@ -162,8 +167,8 @@ fn another_input_never_replaces_a_named_mzml_without_fresh() {
     let out = dir.join("out");
     let run = |from: &std::path::Path, extra: &[&str]| {
         let wiff = from.join("c.wiff");
-        let mut args = vec![p(&wiff), "--out", p(&out), "--name", "sample"];
-        args.extend(extra);
+        let mut args = vec![p(&wiff), "--out", p(&out)];
+        args.extend(naming.iter().chain(extra));
         convert(&args)
     };
     assert_eq!(run(&one, &[]).code, 0);
@@ -191,8 +196,32 @@ fn another_input_never_replaces_a_named_mzml_without_fresh() {
     // `--fresh` is the explicit replacement
     assert_eq!(run(&two, &["--fresh"]).code, 0);
     // a file the table does not know (made by hand) is refused too
-    std::fs::write(out.join("c_s1.mzML"), b"mine").unwrap();
+    std::fs::write(out.join(first), b"mine").unwrap();
     let o = run(&one, &[]);
     assert_eq!(o.code, 2, "{}", o.stderr);
+    assert_eq!(std::fs::read(out.join(first)).unwrap(), b"mine");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A dataset converted with another of the same name (`0-c.wiff-1.mzML`), then alone (`c-1.mzML`): the second run makes its own files.
+#[test]
+fn a_dataset_converted_in_a_pair_converts_alone_too() {
+    let dir = folder("name_subset");
+    let (one, two, out) = (dir.join("a"), dir.join("b"), dir.join("out"));
+    std::fs::create_dir_all(&one).unwrap();
+    std::fs::create_dir_all(&two).unwrap();
+    if !wiff(&one, "c", 2) || !wiff(&two, "c", 2) {
+        return;
+    }
+    let (a, b) = (one.join("c.wiff"), two.join("c.wiff"));
+    assert_eq!(convert(&[p(&a), p(&b), "--out", p(&out)]).code, 0);
+    let pair = mzmls(&out);
+    for _ in 0..2 {
+        let o = convert(&[p(&a), "--out", p(&out)]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+    }
+    let now = mzmls(&out);
+    assert_eq!(now.len(), pair.len() + 2, "{:?}", names(&out));
+    assert!(pair.iter().all(|f| now.contains(f)));
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -38,7 +38,7 @@ pub fn nearest_rows(rows: &[(f64, u8)], rt: f64) -> Option<usize> {
 }
 
 /// Scan `k` of sample `c` as bytes: the length of a JSON head (u32, little endian), the head
-/// `{"schema":"early_scan/1","k","scans","rt","level","polarity","profile","filter","id","n"}`, then `n` m/z and `n` intensities as little-endian doubles.
+/// `{"schema":"early_scan/1","k","scans","rt","level","polarity","profile","filter","id","no","window","prof","n"}`, then `n` m/z and `n` intensities as little-endian doubles.
 /// `err.scan.outside` for a `k` beyond the index.
 pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     let index = l.index(c)?;
@@ -53,6 +53,35 @@ pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
 /// The bytes of [`bytes`] for scan `k` of `scans`, its row `e` and its points `s`.
 pub fn bytes_of(e: &ScanEntry, k: usize, scans: usize, s: &crate::mzml::Spectrum) -> Vec<u8> {
     packet(e, k, scans, s, None)
+}
+
+/// What the page needs to draw the scan in the panels of the open file: its number (`no`), the m/z range of its filter (`window`), the profile of its
+/// analyzer (`prof`, as `prof1` of the file) and, for a product scan, the activation and energy that `/api/scan` states. `null` where the filter is silent.
+fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8) {
+    o.raw(",\"no\":")
+        .int(crate::idxread::scan_number(id, k))
+        .raw(",\"window\":");
+    match crate::samples::filter_range(filter) {
+        Some((a, b)) => o.raw("[").num(a).raw(",").num(b).raw("]"),
+        None => o.raw("null"),
+    };
+    let an = filter.split(' ').next().unwrap_or("");
+    o.raw(",\"prof\":");
+    crate::iteminfo::profile_json(o, an);
+    if level > 1 {
+        let path = crate::scantable::filter_path(filter);
+        let last = path.as_ref().and_then(|p| p.last());
+        o.raw(",\"act\":");
+        match last {
+            Some(p) => o.str(&p.1),
+            None => o.raw("null"),
+        };
+        // a filter that states an energy is Thermo's, where the energy is normalized
+        o.raw(",\"ce\":")
+            .opt(last.map(|p| p.2))
+            .raw(",\"nce\":")
+            .raw(if last.is_some() { "true" } else { "false" });
+    }
 }
 
 /// Optional origin of a dependent product scan. The parent is a physical row, never an RT or a displayed scan number.
@@ -86,6 +115,7 @@ pub(crate) fn packet(
     o.raw(",\"profile\":")
         .raw(if s.profile { "true" } else { "false" });
     o.raw(",\"filter\":").str(filter).raw(",\"id\":").str(id);
+    header(&mut o, filter, id, k, level);
     if let Some(p) = product {
         o.raw(",\"parent\":")
             .int(p.parent as i64)
@@ -107,3 +137,6 @@ pub(crate) fn packet(
     (0..n).for_each(|i| out.extend_from_slice(&s.intensity_f64(i).to_le_bytes()));
     out
 }
+
+#[cfg(test)]
+mod tests;

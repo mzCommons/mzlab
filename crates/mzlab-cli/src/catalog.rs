@@ -152,6 +152,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--tol", "10ppm or 0.2da"),
     ("--smooth", "points"),
     ("--n", "points per extreme"),
+    ("--points", "every trace point"),
     ("--whole", "every point, no cap"),
     ("--with-mz", "bpc: base-peak m/z"),
     ("--scan", "scan number"),
