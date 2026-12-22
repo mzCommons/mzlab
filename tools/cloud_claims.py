@@ -20,7 +20,8 @@ import pr_queue
 STORES = ("refs/heads/agent-claims", "refs/heads/claude/agent-claims")
 ROOT = Path(__file__).resolve().parents[1]
 NOTE_MAX, NOTES_KEPT = 280, 5  # a note is a hint for the next owner, not a log
-DEFAULT_SLOTS = 24  # active tasks; MZLAB_CLAIM_SLOTS overrides
+DEFAULT_SLOTS = 36  # active tasks; MZLAB_CLAIM_SLOTS overrides
+CODEX_RESERVED = 10  # of those, slots only Codex may take, so open PRs can always be refreshed
 
 
 def coordinator():
@@ -118,9 +119,12 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     busy = list(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
     if busy:
         raise SystemExit("Overlap with " + " / ".join(busy))
-    # Slots count tasks, not agents. Expired leases free their slot. The coordinator always fits.
-    active = sum(c["expires"] > time.time() for c in claims.values())
-    if owner != coordinator() and active >= int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS)):
+    # Slots count tasks, not agents, and the limit holds for every owner, the coordinator included.
+    # Expired leases free their slot. The last CODEX_RESERVED slots are for Codex only.
+    live = [c for c in claims.values() if c["expires"] > time.time()]
+    slots = int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS))
+    mine = len(live) if owner == "Codex" else sum(c["owner"] != "Codex" for c in live)
+    if mine >= (slots if owner == "Codex" else max(slots - CODEX_RESERVED, 0)):
         raise SystemExit("All task slots occupied. Check pending reviews.")
     claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), created=int(time.time()), seen=int(time.time()), lease=hours * 3600, expires=int(time.time()) + hours * 3600)
 

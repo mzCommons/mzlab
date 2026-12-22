@@ -1,4 +1,4 @@
-"""The Fukui worker of Draw (mzlab/web/reactivity.js, reactivity-worker.js) in Chromium on the real modules `molkit` (3D gate) and `chem` (GFN2-xTB): an answer of `fukui-fixed/1` for a water
+"""The Fukui worker of Draw (mzlab/web/reactivity.js, reactivity-worker.js) in Chromium on the real modules `molkit` (3D gate) and `chem` (GFN2-xTB): an answer of `fukui-view/1` for a water
 molfile with its sum rules, the same request answered from the cache, a refused flat record with its key, a newer request making the running one stale, `cancel`, and a module with the
 wrong SHA-256 that gives no number. Uses site/static/wasm-feat when built there, else builds both modules (cargo, wasm-bindgen); SKIP without cargo or wasm-bindgen.
 Run from the repo root: python3 tests_e2e/e2e_reactivity_worker.py"""
@@ -56,15 +56,16 @@ try:
         b = p.chromium.launch(); pg = b.new_page()
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("window.ready === true")
-        run = lambda mol, water=False: pg.evaluate("([m, w]) => R.fukuiFixed(m, { water: w })", [mol, water])
+        run = lambda mol, water=False: pg.evaluate("([m, w]) => R.fukuiView({ molfile: m }, { water: w })", [mol, water])
         def first():
             o = run(WATER)
             assert o["ok"] and not o["cached"], o
             r = json.loads(o["text"])
-            assert r["schema"] == "fukui-fixed/1" and r["solvent"] == "none" and len(r["atoms"]) == 3, r
+            assert r["schema"] == "fukui-view/1" and r["solvent"] == "none" and len(r["atoms"]) == 3, r
             for k in ("f_plus", "f_zero", "f_minus"): assert abs(sum(a[k] for a in r["atoms"]) - 1) < 1e-3, k
-            assert abs(r["atoms"][0]["q"][0] + 0.5611) < 0.005, r["atoms"][0]
-        step("water: the answer of the worker is fukui-fixed/1 and keeps the sum rules", first)
+            assert abs(r["atoms"][0]["q"] + 0.5611) < 0.005, r["atoms"][0]
+            assert r["geometry"] == "file" and len(r["map"]["f_minus"]) == r["map"]["nx"] * r["map"]["ny"], r["map"]["nx"]
+        step("water: the answer of the worker is fukui-view/1 and keeps the sum rules", first)
         def cached():
             o = run(WATER); assert o["ok"] and o["cached"], o
             assert pg.evaluate("R.fukuiCacheSize()") == 1
@@ -75,18 +76,18 @@ try:
             o = run(FLAT); assert not o["ok"] and o["key"] == "error.fukui.notThreeD", o
         step("a flat record is refused by the gate with its key", refused)
         def stale():
-            r = pg.evaluate("""async ([a, b]) => { R.clearFukuiCache(); const p1 = R.fukuiFixed(a, {}); const p2 = R.fukuiFixed(b, { water: true }); return [await p1, await p2]; }""", [WATER, WATER])
+            r = pg.evaluate("""async ([a, b]) => { R.clearFukuiCache(); const p1 = R.fukuiView({ molfile: a }, {}); const p2 = R.fukuiView({ molfile: b }, { water: true }); return [await p1, await p2]; }""", [WATER, WATER])
             assert r[0].get("stale") is True and r[1]["ok"], r
         step("a newer request makes the running one stale", stale)
         def cancelled():
-            r = pg.evaluate("""async (m) => { R.clearFukuiCache(); const p = R.fukuiFixed(m, {}); R.cancelFukui(); const a = await p; const c = await R.fukuiFixed(m, {}); return [a, c]; }""", WATER)
+            r = pg.evaluate("""async (m) => { R.clearFukuiCache(); const p = R.fukuiView({ molfile: m }, {}); R.cancelFukui(); const a = await p; const c = await R.fukuiView({ molfile: m }, {}); return [a, c]; }""", WATER)
             assert r[0].get("stale") is True and r[1]["ok"], r
         step("cancel ends the request and the next one starts a new worker", cancelled)
         def wrong_sha():
             (feat / "manifest.json").write_text(manifest("chem"), encoding="utf-8")
             pg2 = b.new_page(); pg2.on("pageerror", lambda e: None)
             pg2.goto(f"http://127.0.0.1:{PORT}/index.html"); pg2.wait_for_function("window.ready === true")
-            o = pg2.evaluate("([m]) => R.fukuiFixed(m, {})", [WATER])
+            o = pg2.evaluate("([m]) => R.fukuiView({ molfile: m }, {})", [WATER])
             assert o["ok"] is False and "text" not in o, o
         step("a module with the wrong SHA-256 gives no number", wrong_sha)
         b.close()

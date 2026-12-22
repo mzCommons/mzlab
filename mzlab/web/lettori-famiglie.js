@@ -8,7 +8,8 @@
 /** @typedef {{ ext: string[], membri: string[], errori: string[], soloModulo: string[], sonda?: boolean }} Famiglia */
 /** @type {Record<string, Famiglia>} */
 const LETTORI_FAM = {
-  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata"] },
+  aperti: { ext: [".mzml", ".mzml.gz"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz"] },
+  mzxml: { ext: [".mzxml", ".mzdata"], membri: [], errori: [], soloModulo: [".mzxml", ".mzdata"] },
   hdf5: { ext: [".mzmlb", ".mz5"], membri: [], errori: [], soloModulo: [".mzmlb", ".mz5"] },
   mzpeak: { ext: [".mzpeak"], membri: [], errori: [], soloModulo: [".mzpeak"] },
   andi: { ext: [".cdf", ".nc"], membri: [], errori: [], soloModulo: [".cdf", ".nc"] },
