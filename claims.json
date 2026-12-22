@@ -352,20 +352,6 @@
     ],
     "seen": 1797970378
   },
-  "PCA-NCOMP": {
-    "branch": "codex/pca-ncomp",
-    "checkout": "94fedf4043524aa2b58598b658f5c5a0",
-    "created": 1797971570,
-    "expires": 1798000370,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/pca.rs",
-      "crates/mzlab-core/src/statroute.rs",
-      "crates/mzlab-core/tests/pca_ncomp.rs"
-    ],
-    "seen": 1797971570
-  },
   "RAW-PEAK-CHARGE": {
     "branch": "claude/raw-peak-charge-1797966549",
     "checkout": "da814178c5bb4e948a427f6328dfc91b",
