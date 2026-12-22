@@ -320,6 +320,18 @@
     ],
     "seen": 1797964787
   },
+  "THERMO-UV-REST": {
+    "branch": "claude/project-thread-tf4qi3",
+    "created": 1797964832,
+    "expires": 1797975632,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/titoli.js",
+      "tests_e2e/e2e_uv_delay_panels.py"
+    ],
+    "seen": 1797964832
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
