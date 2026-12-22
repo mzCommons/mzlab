@@ -99,6 +99,18 @@ try:
             names = pg.eval_on_selector_all("#sub-list li b", "bs => bs.map(b => b.textContent)")
             assert names == ["phenol-A", "hydroquinone-E"], names
         step("selection + own SMILES list (in memory): 2 candidates of 4, one unreadable entry counted", own_list_and_selection)
+
+        def inside_card():
+            pg.set_input_files("#sub-file", files=[{"name": "a-long-name-without-spaces-" * 3 + ".smi", "mimeType": "text/plain", "buffer": LIST.encode()}])
+            pg.wait_for_function("document.querySelector('#sub-fname').textContent.length > 60", timeout=10000)
+            for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 4)
+                if not pg.is_visible("#draw-editor"): pg.get_by_role("button", name="Show panels").click()   # portrait: the side panel starts closed
+                open_editor(pg); pg.wait_for_selector("#sub-file", timeout=5000); frames(pg, 2)
+                out = pg.evaluate("""(() => { const c = document.querySelector('#sub-card'), r = c.getBoundingClientRect();
+                  return [c.scrollWidth - c.clientWidth, [...c.querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > r.right + .5).map(x => x.id || x.tagName)]; })()""")
+                assert out[0] <= 0 and not out[1], (w, out)
+        step("no control of the card goes past its edge (desktop, tablet in both orientations, a long file name)", inside_card)
 finally:
     r.close()
 r.report()

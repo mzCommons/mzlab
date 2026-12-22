@@ -176,3 +176,5 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 /* the substructure search is a row of the Editor menu like its neighbours */
 #v-draw #draw-editor-body #sub-open{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:42px;margin:8px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left}
 #v-draw #draw-editor-body #sub-open::after{content:none}
+/* its card is narrower in the menu: the two choices wrap and the file box stays inside (a fieldset is min-content wide by default) */
+#sub-card .sub-src{min-width:0}#sub-card .sub-src label{display:inline-block;max-width:100%}#sub-card #sub-file{max-width:100%;box-sizing:border-box}#sub-fname{overflow-wrap:anywhere}
