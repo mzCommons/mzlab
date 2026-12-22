@@ -81,7 +81,8 @@ impl Together {
         let mut lines: Vec<(f64, f64)> = Vec::with_capacity(tops.len());
         for k in tops {
             let (sum, moment) = sums[k];
-            lines.push((if sum > 0.0 { moment / sum } else { mz[k] }, sum));
+            // a line alone keeps its m/z as it is
+            lines.push((if sum == y[k] { mz[k] } else { moment / sum }, sum));
         }
         crate::sortc::by(&mut lines, |a, b| a.0.total_cmp(&b.0));
         lines.into_iter().unzip()

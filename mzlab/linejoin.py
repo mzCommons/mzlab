@@ -30,7 +30,7 @@ def join_lines(line, scan, mz, y, ppm: float) -> tuple:
         at = sums.setdefault(top, [0.0, 0.0])
         at[0] += float(y[k])
         at[1] += float(y[k] * mz[k])
-    out = [(m / t if t > 0 else float(mz[k]), t) for k, (t, m) in sums.items()]
+    out = [(float(mz[k]) if t == float(y[k]) else m / t, t) for k, (t, m) in sums.items()]
     out.sort(key=lambda p: p[0])
     return np.array([p[0] for p in out]), np.array([p[1] for p in out])
 

@@ -181,7 +181,7 @@ impl<R: ReadAt> Routes<R> {
                 if c != cell {
                     if cell != i64::MIN && cm.len() <= cap {
                         cm.push(acc.mz());
-                        cy.push(acc.sy / div);
+                        cy.push(acc.sy);
                     }
                     cell = c;
                     acc = Default::default();
@@ -193,7 +193,7 @@ impl<R: ReadAt> Routes<R> {
             })?;
             if cell != i64::MIN {
                 cm.push(acc.mz());
-                cy.push(acc.sy / div);
+                cy.push(acc.sy);
             }
             if cm.len() > cap {
                 return Err(Error::new("err.msn.cells").with("n", cap));
@@ -202,6 +202,7 @@ impl<R: ReadAt> Routes<R> {
                 Some((t, ppm)) => t.join(&cm, &cy, ppm),
                 None => (cm, cy),
             };
+            y.iter_mut().for_each(|v| *v /= div);
         }
         Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids }))
     }
