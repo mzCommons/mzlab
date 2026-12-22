@@ -220,6 +220,7 @@
   },
   "LIB-FIRST-USE-FIXES": {
     "branch": "claude/lib-delta-zero-6548",
+    "checkout": "cd6ab75cfa674f049c260075a9ebe225",
     "created": 1797912326,
     "expires": 1797926726,
     "lease": 14400,
