@@ -19,7 +19,7 @@ LANES = {
         # mzlab-feat without it; ms2annot is a variant of its own
         "flowcompare flowkinclass flowpillars flowpkg flowreports flowtab flowtrend quanttargets import llm msnfigura ms2annot flowplan",
         # the viewer's modules (one variant of mzlab-core) at one and at two codegen units
-        "calc filemethod ion ionfacts isofit manions methodview rawcomp rawiso rawms2 rawprofile rawscan rawxic rolewords rotte samplepair search sequence "
+        "agilentm calc filemethod ion ionfacts isofit manions methodview rawcomp rawiso rawms2 rawprofile rawscan rawxic rolewords rotte samplepair search sequence "
         "specdeconv specpeak textread ticfondo cmdfuzzy raw rawchecks dad",
         "flowstat formula msngrafo msnregole flowtp cascadefig",
     ),
@@ -31,7 +31,7 @@ LANES = {
     ),
     "lettori": (
         "lettori-andi lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
-        "lettori-aperti lettori-bruker lettori-hdf5 lettori-mzpeak lettori-valida",
+        "lettori-aperti lettori-mzxml lettori-bruker lettori-brukerbaf lettori-hdf5 lettori-mzpeak lettori-valida",
         "lettori-thermo lettori-thermo-cold lettori-agilent",
         "lettori-sciex lettori-sciex-cold lettori-sciexmetodo",
     ),

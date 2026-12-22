@@ -322,12 +322,12 @@ pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
 
 /// An LCMS-2020 `.lcd` of four records: a positive scan, a negative one, one whose intensities need 4 bytes (width code 1), and a profile scan.
 pub fn lcd2020_kinds() -> Vec<u8> {
-    let head = |flags: u8, code: u16, npk: u16, bytes: u32| {
+    let head = |flags: u8, code: u16, npk: u16, samples: u32| {
         let mut r = vec![0u8; 64];
         r[44] = flags;
         r[52..54].copy_from_slice(&code.to_le_bytes());
         r[54..56].copy_from_slice(&npk.to_le_bytes());
-        r[60..64].copy_from_slice(&bytes.to_le_bytes());
+        r[60..64].copy_from_slice(&samples.to_le_bytes());
         r
     };
     let mut raw = Vec::new();
@@ -345,7 +345,7 @@ pub fn lcd2020_kinds() -> Vec<u8> {
         }
     }
     off.push(raw.len() as u32);
-    raw.extend(head(0x51, 0, 0, 200));
+    raw.extend(head(0x51, 0, 0, 100));
     raw.extend(vec![1u8; 200]);
     ole(&[
         ("Mass Raw Data/MS Raw Data", raw),

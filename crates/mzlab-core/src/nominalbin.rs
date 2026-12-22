@@ -120,24 +120,32 @@ impl<R: ReadAt> Routes<R> {
 /// zero otherwise); a bin keeps the sample's m/z (the blank's where only the blank has it) and the sample's point count.
 pub fn subtract_bins(a: &[Bin], b: &[Bin], factor: f64, clip: bool) -> Vec<Bin> {
     let key = |x: &Bin| (x.centre * 1e6).round() as i64;
-    let rb: std::collections::BTreeMap<i64, &Bin> = b.iter().map(|x| (key(x), x)).collect();
-    let mut seen = std::collections::BTreeSet::new();
+    // sorted lists: a map made with `collect` brings a sort of its own (#7045); of two bins with one centre the last counts
+    let mut rb: Vec<(i64, &Bin)> = b.iter().map(|x| (key(x), x)).collect();
+    crate::sortc::slice_by(&mut rb, |p, q| p.0.cmp(&q.0));
+    let mut ka: Vec<i64> = a.iter().map(key).collect();
+    crate::sortc::slice_ord(&mut ka);
     let mut out: Vec<Bin> = Vec::new();
     for x in a {
-        let r = rb.get(&key(x)).map(|r| {
-            seen.insert(key(x));
-            r.y * factor
-        });
+        let k = key(x);
+        let r = rb[..rb.partition_point(|r| r.0 <= k)]
+            .last()
+            .filter(|r| r.0 == k)
+            .map(|r| r.1.y * factor);
         out.push(Bin {
             y: x.y - r.unwrap_or(0.0),
             ..x.clone()
         });
     }
-    out.extend(b.iter().filter(|x| !seen.contains(&key(x))).map(|x| Bin {
-        y: -x.y * factor,
-        points: 0,
-        ..x.clone()
-    }));
+    out.extend(
+        b.iter()
+            .filter(|x| ka.binary_search(&key(x)).is_err())
+            .map(|x| Bin {
+                y: -x.y * factor,
+                points: 0,
+                ..x.clone()
+            }),
+    );
     out.retain(|x| x.y != 0.0 && (!clip || x.y > 0.0));
     crate::sortc::slice_by(&mut out, |p, q| p.centre.total_cmp(&q.centre));
     out

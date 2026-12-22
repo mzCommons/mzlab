@@ -14,6 +14,7 @@ use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{is_sep, time_of};
 use super::{minutes_per, number_replicates, Sample};
 use crate::project::{guess_conc, guess_sample as guess_stem, guess_type};
+use crate::readers::label::without_tie;
 
 /// `project::guess_sample` plus the blank words of `data/blank-names.json` (`MQ_Wash_1`), which the parity with `project.py` does not carry.
 /// The stem and the type of a name (`blank`, `standard`, `sample`) without reading its time, with the blank words of `blank-names.json`.
@@ -25,8 +26,10 @@ fn guess_kind(name: &str) -> (String, &'static str) {
     (stem, guess)
 }
 
-fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
-    let (stem, time, guess) = guess_stem(name);
+/// `guess_stem` with the blank words, on the name of the sample alone (`without_tie`): what the file list of the page and the sample table read.
+#[inline(never)]
+pub(crate) fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
+    let (stem, time, guess) = guess_stem(&without_tie(name));
     if guess == "sample" && is_blank_name(&stem.to_lowercase()) {
         return (stem, None, "blank");
     }
@@ -117,6 +120,7 @@ fn base_kind(low: &str, stem: &[char], guess: &str, time_min: Option<f64>) -> &'
 
 /// The role a name gets in the table model of mzlab-feat, which has no infusion role: the one `propose` would give without the infusion words.
 pub fn table_kind_of_name(name: &str) -> &'static str {
+    let name = &without_tie(name);
     let (stem, time, guess) = guess_sample(name);
     let stem: Vec<char> = stem.to_lowercase().chars().collect();
     base_kind(&name.to_lowercase(), &stem, guess, time)
@@ -288,6 +292,7 @@ fn assign_matrix(out: &mut [Sample]) {
 
 /// The role (`propose` names) and the time of one name as `(minutes, start, end)`, the span in characters of the file stem: what `variables` needs.
 pub(crate) fn role_and_time(name: &str) -> (&'static str, Option<(f64, usize, usize)>) {
+    let name = &without_tie(name);
     let (stem, guess) = guess_kind(name);
     let lowc: Vec<char> = stem.to_lowercase().chars().collect();
     let time = (guess == "sample").then(|| time_of(&lowc)).flatten();
@@ -346,9 +351,10 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
     let mut written = Vec::with_capacity(files.len());
     let mut spans = Vec::with_capacity(files.len());
     for (i, (name, sha, file_kind)) in files.iter().enumerate() {
+        let bare = without_tie(name);
         let (stem, _, guess) = guess_sample(name);
         let lowc: Vec<char> = stem.to_lowercase().chars().collect();
-        let low = name.to_lowercase();
+        let low = bare.to_lowercase();
         let mut time = if guess == "sample" {
             time_of(&lowc)
         } else {
@@ -378,7 +384,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         if c.kind == "blank" {
             c.blank_kind = blank_kind(&low);
         }
-        if let (Some((v, u)), "standard") = (guess_conc(name), guess) {
+        if let (Some((v, u)), "standard") = (guess_conc(&bare), guess) {
             c.conc = Some(v);
             c.unit = u;
         }

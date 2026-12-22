@@ -2,7 +2,7 @@
 //! function behind the one-click integration of the page (`QUALITA.autoIntegrate`). The `--set` names are the snake_case of the page settings (`PK`).
 
 use mzlab_core::area_unit::AreaUnit;
-use mzlab_core::baseline::{integrate, Baseline};
+use mzlab_core::baseline::{integrate_held, Baseline};
 use mzlab_core::peakq_auto::{auto_integrate, AutoParams, AutoPeak};
 use mzlab_core::peakq_auto_click::hr_click;
 use mzlab_core::peakq_click::ClickGuard;
@@ -71,7 +71,7 @@ fn peak_json(x: &[f64], y: &[f64], k: &AutoPeak, base: &Baseline, f: f64) -> Str
         );
     }
     let at = |t: f64| base.at(t).unwrap_or(0.0);
-    let r = integrate(x, y, k.lo, k.hi, at);
+    let r = integrate_held(x, y, k.lo, k.hi, at, base.corner());
     let ends = if base.name() == "zero" {
         String::new()
     } else {

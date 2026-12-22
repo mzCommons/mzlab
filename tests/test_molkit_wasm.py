@@ -331,6 +331,8 @@ def test_fukui_gate_through_wasm_equals_the_app_fixture_and_refusals_keep_their_
     fx = json.loads((ROOT / "tests" / "dati" / "fukui_gate.json").read_text(encoding="utf-8"))
     site = run("node", "tests/molkit_wasm_node.js", str(pkg), json.dumps(fx["request"]), "fgate")
     assert site.strip() == fx["gate"]
+    view = json.loads((ROOT / "tests" / "dati" / "fukui_view.json").read_text(encoding="utf-8"))   # a flat drawing for the Reactivity tab
+    assert run("node", "tests/molkit_wasm_node.js", str(pkg), json.dumps({"drawn": view["molfile"]}), "fgate").strip() == view["drawn"]
     r = subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), json.dumps({"molfile": fx["flat_molfile"]}), "fgate"], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "error.fukui.notThreeD"
     req = tmp_path / "flat.json"
