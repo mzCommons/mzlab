@@ -125,7 +125,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @media(pointer:coarse){#sb-toggle{min-height:40px}}
 
 /* The sample table needs the vertical space. Keep the full drop surface and let its two targets wrap independently. */
-#v-data:has(#wtable:not([hidden])) :is(#opening-options,#dlrow){display:none}
+#wdata:has(>#wtable:not([hidden])) :is(#opening-options,#dlrow){display:none}
 #wdata:has(>#wtable:not([hidden])) #start #dropwrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;min-height:0;padding:4px 8px}
 #wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{width:auto;flex-direction:row;gap:8px;min-height:36px}
 #wdata:has(>#wtable:not([hidden])) #start #droplink{margin:0}
