@@ -1,30 +1,4 @@
 {
-  "APP-REOPEN-WORK": {
-    "branch": "claude/app-reopen-work",
-    "checkout": "69b14d977722486db34ba805c09c3d32",
-    "created": 1797904084,
-    "expires": 1797932884,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/session_cmd.rs",
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_work.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "crates/mzlab-desktop/tests/e2e_shim_session.py",
-      "crates/mzlab-desktop/tests/session_last_run.rs",
-      "docs/agenti/quit-results.md",
-      "docs/agenti/reset.md",
-      "mzlab/web/dirty-registry.js",
-      "mzlab/web/lang/contesto/recent.json",
-      "mzlab/web/lang/en/recent.js",
-      "mzlab/web/reset.js"
-    ],
-    "seen": 1797904084
-  },
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
