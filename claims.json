@@ -310,31 +310,5 @@
       "tests/flow_modello_nodo.js"
     ],
     "seen": 1797957821
-  },
-  "WATERS-MSE-CE": {
-    "branch": "claude/waters-mse-energy",
-    "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
-    "created": 1797958946,
-    "expires": 1797973346,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/filemethod.rs",
-      "crates/mzlab-core/src/mzmlwrite/head.rs",
-      "crates/mzlab-core/src/mzmlwrite/head_terms.rs",
-      "crates/mzlab-core/src/scantable/direct.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/scantable/rows/surveys.rs",
-      "crates/mzlab-core/src/scantable/rows/tests_surveys.rs",
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/src/waters/inf_tests.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/tests/waters_uv.rs",
-      "docs/agenti/waters.md",
-      "mzlab/reader/mzml.py",
-      "mzlab/web/schemi/method-1.json"
-    ],
-    "seen": 1797958946
   }
 }
