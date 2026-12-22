@@ -135,6 +135,18 @@
     ],
     "seen": 1797956285
   },
+  "FLOW-RPT-MANUAL": {
+    "branch": "codex/flow-rpt-manual",
+    "created": 1797956821,
+    "expires": 1797971221,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/manual/SUMMARY.md",
+      "docs/manual/guides/flow-reports.md"
+    ],
+    "seen": 1797956821
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
