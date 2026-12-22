@@ -9,11 +9,13 @@ use std::fmt::Write;
 use std::path::Path;
 use std::process::Command;
 
-const QUERIES: [&str; 8] = [
+const QUERIES: [&str; 10] = [
     "",
     "&rt0=0.02&rt1=0.05&mz0=299&mz1=302&nmz=40&nmob=7",
     "&mz=300.1&ppm=30",
     "&mz=450.2&tol=0.01&rt0=0.04&rt1=0.04",
+    "&mz=300.1&ppm=30&z=-2&gas=Ar&temp=298.15",
+    "&mz=300.1&z=0",
     "&mz=700",
     "&nmz=0",
     "&mz=-1",

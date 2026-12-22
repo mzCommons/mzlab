@@ -25,6 +25,27 @@ Output: JSON, schema `ion_mz/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 6 (output write or external source failure).
 
+## `ion ccs`
+
+CCS or 1/K0.
+
+```
+mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MZ` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: Text, schema `ccs/1`.
+
+Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
+
 ## `ion pattern`
 
 Isotope pattern.

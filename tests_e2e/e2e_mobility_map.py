@@ -52,7 +52,7 @@ try:
 
         get = """async u => { const x = await fetch(u); return [x.status, await x.text()]; }"""
         k, no = pg.evaluate("['ims_run', 'no_ims'].map(n => E.files.find(f => String(f.file).startsWith(n)).k)")
-        for q, args in (("", []), ("&rt0=0.3&rt1=0.4&mz0=299&mz1=302&nmz=50&nmob=40", ["--rt", "0.3,0.4", "--mz-range", "299,302", "--set", "nmz=50,nmob=40"]), ("&mz=300.1&ppm=50", ["--mz", "300.1", "--ppm", "50"])):
+        for q, args in (("", []), ("&rt0=0.3&rt1=0.4&mz0=299&mz1=302&nmz=50&nmob=40", ["--rt", "0.3,0.4", "--mz-range", "299,302", "--set", "nmz=50,nmob=40"]), ("&mz=300.1&ppm=50&z=2&gas=He&temp=300", ["--mz", "300.1", "--ppm", "50", "--set", "z=2,gas=He,temp=300"]), ("&mz=300.1&ppm=50", ["--mz", "300.1", "--ppm", "50"])):
             st, txt = pg.evaluate(get, f"api/mobility?k={k}&level=1{q}")
             assert st == 200, (st, txt[:300])
             assert txt == cli(*args), f"the site and mzlab-cli differ: {q}"
@@ -76,6 +76,9 @@ try:
         pg.fill(".im-pop [data-f=mz]", "300.1"); pg.press(".im-pop [data-f=mz]", "Enter")
         pg.wait_for_function(f"{SP}._ims.ion && {SP}._ims.ion.mz === 300.1", timeout=60000)
         top = pg.evaluate(f"{SP}._ims.ion.apex.mob"); assert abs(top - 0.9) < 0.01 and f"{top:.4f}" in pg.inner_text(".im-st"), (top, pg.inner_text(".im-st"))          # at 0.3-0.36 min the early ion is the tall one
+        pg.fill(".im-pop [data-f=z]", "1"); pg.press(".im-pop [data-f=z]", "Enter")
+        pg.wait_for_function(f"{SP}._ims.ion.z === 1", timeout=60000)
+        ccs = pg.evaluate(f"{SP}._ims.ion.apex.ccs"); assert 150 < ccs < 250 and f"CCS {ccs:.1f}" in pg.inner_text(".im-st"), (ccs, pg.inner_text(".im-st"))
         if SHOT:
             for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(700); pg.screenshot(path=os.path.join(SHOT, f"ims-map-{w}.png"))

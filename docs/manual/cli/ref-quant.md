@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json quant`. Every command also has `--json
 
 ## `quant targets`
 
-Targets integrated per file.
+Targets per file.
 
 ```
 mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]
