@@ -116,9 +116,17 @@ pub(super) type Skipped = (String, String, usize, &'static str);
 
 /// The channels with a window of their own. There an unnamed row of `origin` `unmatched` (a peak the automatic integration found in one sample alone, at
 /// another time: noise, another compound) is not the analyte, and it would be a second peak of the same channel.
-fn grouped<'a>(csv: &'a Csv, origin: Option<usize>, names: &[Option<usize>; 4]) -> Vec<&'a str> {
+/// A row that holds no peak of a sample (`unused`) says nothing about its channel.
+fn grouped<'a>(
+    csv: &'a Csv,
+    origin: Option<usize>,
+    names: &[Option<usize>; 4],
+    unused: impl Fn(&[String]) -> Option<&'static str>,
+) -> Vec<&'a str> {
     let mut out: Vec<&str> = Vec::new();
-    for (_, f) in (csv.rows.iter()).filter(|(_, f)| cell(f, origin) != "unmatched") {
+    for (_, f) in
+        (csv.rows.iter()).filter(|(_, f)| unused(f).is_none() && cell(f, origin) != "unmatched")
+    {
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
         if let Some(n) = name.filter(|n| !out.contains(n)) {
             out.push(n);
@@ -150,15 +158,17 @@ pub(super) fn parse_responses(
     let (snr, peak) = (csv.col("snr"), csv.col("peak"));
     let mut out: Vec<Resp> = Vec::new();
     let mut skipped: Vec<Skipped> = Vec::new();
-    let matched = grouped(&csv, origin, &names);
+    let unused = |f: &[String]| {
+        let s = cell(f, Some(sample));
+        let total = s == "sum" && bounds.iter().all(|&i| i.is_some() && cell(f, i).is_empty());
+        (s.is_empty().then_some("no_sample")).or(total.then_some("sum_row"))
+    };
+    let matched = grouped(&csv, origin, &names, unused);
     for (n, f) in &csv.rows {
         let s = cell(f, Some(sample)).to_string();
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
-        let total = s == "sum" && bounds.iter().all(|&i| i.is_some() && cell(f, i).is_empty());
-        if s.is_empty() || total {
-            let why = if s.is_empty() { "no_sample" } else { "sum_row" };
-            let who = if total { "sum" } else { "" };
-            skipped.push((name.unwrap_or("").to_string(), who.into(), *n, why));
+        if let Some(why) = unused(f) {
+            skipped.push((name.unwrap_or("").to_string(), s, *n, why));
             continue;
         }
         let analyte = name

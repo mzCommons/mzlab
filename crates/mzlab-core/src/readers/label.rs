@@ -41,22 +41,33 @@ pub fn clean(name: &str) -> String {
         .collect()
 }
 
-/// `name` without the ` (FILE #ID)` that `labels` adds to samples of one name (` (FILE _ID)` in the mzML the site makes), its extension kept: the words and
-/// numbers of the container's name say nothing about the sample.
+/// Where the bracket closed at `close` opens, the brackets inside it paired (a file name can have its own: `Run (2)`).
+fn opening(name: &str, close: usize) -> Option<usize> {
+    let mut depth = 0;
+    name[..=close].char_indices().rev().find_map(|(i, c)| {
+        depth += i32::from(c == ')') - i32::from(c == '(');
+        (depth == 0).then_some(i)
+    })
+}
+
+/// `name` without the ` (FILE #ID)` that `labels` adds to samples of one name (` (FILE _ID)` in the mzML the site makes) and the ` [N]` of a file given
+/// twice, its extension kept: the words and numbers of the container's name say nothing about the sample.
 pub fn without_tie(name: &str) -> String {
-    let cut = |at: usize| {
-        let (head, rest) = name.split_at(at);
-        let end = rest.rfind(')')?;
-        let (_, id) = rest[2..end].rsplit_once([' '])?;
-        let id = id.strip_prefix(['#', '_'])?;
-        let digits = !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit());
-        let ext = &rest[end + 1..];
-        (digits && !head.is_empty() && (ext.is_empty() || ext.starts_with('.')))
+    let cut = || {
+        let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+        let close = name.rfind(')')?;
+        // a file name with a lone bracket has no pair: the last ` (` then
+        let open = opening(name, close).or_else(|| name[..close].rfind(" (").map(|i| i + 1))?;
+        let head = name[..open].strip_suffix(' ').filter(|h| !h.is_empty())?;
+        let (_, id) = name[open + 1..close].rsplit_once(' ')?;
+        let rest = &name[close + 1..];
+        let ext = (rest.strip_prefix(" [").and_then(|r| r.split_once(']')))
+            .filter(|(n, _)| digits(n))
+            .map_or(rest, |(_, e)| e);
+        (digits(id.strip_prefix(['#', '_'])?) && (ext.is_empty() || ext.starts_with('.')))
             .then(|| format!("{head}{ext}"))
     };
-    name.rfind(" (")
-        .and_then(cut)
-        .unwrap_or_else(|| name.into())
+    cut().unwrap_or_else(|| name.into())
 }
 
 /// How a label came about: the sample name as it is, the tie-break `NAME (FILE #ID)` (two samples have the name), or a ` [N]` number (the same file name twice).
@@ -164,8 +175,31 @@ mod tests {
             ("MQ (a _7) b.mzML", "MQ (a _7) b.mzML"),
             ("(a _7).mzML", "(a _7).mzML"),
             ("é (à _7).mzML", "é.mzML"),
+            ("MQ (Run (5ppm) #7).wiff", "MQ.wiff"),
+            ("MQ (Run ((a) b) (2) _7).mzML", "MQ.mzML"),
+            ("MQ (day 2) (Run (5ppm) #7).wiff", "MQ (day 2).wiff"),
+            ("MQ (Run a) #7).wiff", "MQ.wiff"),
+            ("MQ (Run #7) [2].wiff", "MQ.wiff"),
+            ("MQ (Run #7) [b].wiff", "MQ (Run #7) [b].wiff"),
         ] {
             assert_eq!(without_tie(name), want);
+        }
+    }
+
+    #[test]
+    fn the_tie_that_labels_adds_is_the_one_cut() {
+        for file in [
+            "Run.wiff",
+            "Run (5ppm).wiff",
+            "a.b (1) (2).wiff",
+            "(x).wiff",
+        ] {
+            for sample in ["MQ", "MQ (day 2)", "S (a) (b)"] {
+                let m = |id| Member { file, id, sample };
+                for (l, _) in labels(&[m(1), m(7), m(7)]) {
+                    assert_eq!(without_tie(&l), format!("{sample}.wiff"), "{l}");
+                }
+            }
         }
     }
 

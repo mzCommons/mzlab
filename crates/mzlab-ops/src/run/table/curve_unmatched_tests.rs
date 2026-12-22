@@ -52,6 +52,18 @@ fn a_channel_with_only_lone_peaks_keeps_them() {
     assert!(rows(&doc, "unmatched_peak").is_empty());
 }
 
+/// A total or a row without a sample is no peak of the channel: the lone peaks of the standards are then the only ones, and they stay.
+#[test]
+fn a_total_or_a_row_without_a_sample_does_not_drop_the_lone_peaks() {
+    let lone = "200>100,s1,,100,9,9,1,2,unmatched\n200>100,s2,,200,9,9,3,4,unmatched\n200>100,s3,,400,9,9,5,6,unmatched\n";
+    for extra in ["200>100,,,50,9,9,1,2,auto\n", "200>100,sum,,700,,,,,auto\n"] {
+        let (doc, _, _) = run(&[("weight", "1")], &format!("{HEAD}{extra}{lone}"), STDS);
+        let c = doc.get("curves").unwrap().at(0).unwrap();
+        assert_eq!(c.get("n").and_then(Value::f64), Some(3.0), "{extra}");
+        assert!(rows(&doc, "unmatched_peak").is_empty(), "{extra}");
+    }
+}
+
 #[test]
 fn a_dilution_is_in_the_log() {
     let stds = "sample,concentration,role,dilution\ns1,1,standard,\ns2,2,standard,1\ns3,4,standard,\nb,,blank,\nu,,sample,10\n";
