@@ -8,6 +8,7 @@ developer machine; in CI (GITHUB_ACTIONS) a missing tool or a failed download fa
 import hashlib
 import json
 import subprocess
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -18,7 +19,8 @@ from cargo_util import CI, build, cli_bin, run, wasm_leg, wasm_module
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "tests/data/mzml_official/manifest.json").read_text(encoding="utf-8"))
 FILES = {f["name"]: f for f in MANIFEST["files"]}
-CACHE = ROOT / "target/mzml-official"
+CACHE = ROOT / "target/mzml-official"   # notte.yml keeps this folder between nights (key: the manifest), so a host that is down is no red
+PAUSES = (0, 10, 40) if CI else (0,)
 
 WASM, test_the_tools_are_there_in_ci = wasm_leg()   # only the site leg needs wasm-bindgen and node
 
@@ -29,16 +31,21 @@ def fetch(entry):
     if dst.exists() and hashlib.sha256(dst.read_bytes()).hexdigest() == entry["sha256"]:
         return dst
     data, last = None, None
-    for url in [entry["url"], *entry.get("mirrors", [])]:   # the original host first, then the pinned Internet Archive copies
-        try:
-            with urllib.request.urlopen(url, timeout=60) as r:
-                data = r.read()
-        except OSError as e:
-            last = (url, e)
-            continue
-        if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+    # the original host first, then the pinned copies; again after a pause in CI: these hosts answer 503 for some seconds at a time
+    for wait in PAUSES:
+        time.sleep(wait)
+        for url in [entry["url"], *entry.get("mirrors", [])]:
+            try:
+                with urllib.request.urlopen(url, timeout=60) as r:
+                    data = r.read()
+            except OSError as e:
+                last = (url, e)
+                continue
+            if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+                break
+            data = None
+        if data is not None:
             break
-        data = None
     if data is None:
         if CI:
             raise AssertionError(f"{entry['name']}: no source gave the pinned file (last: {last})")
@@ -49,9 +56,44 @@ def fetch(entry):
     return dst
 
 
+class Files(dict):
+    """name -> path, fetched at the first use: a sample no host gives fails its own tests, not those of the other samples. The outcome is kept, so it is asked once."""
+    def __init__(self):
+        super().__init__()
+        self.lost = {}
+
+    def __missing__(self, name):
+        if name in self.lost:
+            raise self.lost[name]
+        try:
+            self[name] = fetch(FILES[name])
+        except (AssertionError, pytest.skip.Exception) as e:
+            self.lost[name] = e
+            raise
+        return self[name]
+
+
 @pytest.fixture(scope="module")
 def files():
-    return {name: fetch(e) for name, e in FILES.items()}
+    return Files()
+
+
+def test_a_sample_no_host_gives_fails_alone_and_is_asked_once(monkeypatch):
+    asked = []
+    good, bad = sorted(FILES)[:2]
+
+    def fake(entry):
+        asked.append(entry["name"])
+        if entry["name"] == bad:
+            raise AssertionError(f"{bad}: no source gave the pinned file")
+        return Path(entry["name"])
+    monkeypatch.setitem(globals(), "fetch", fake)
+    got = Files()
+    for _ in range(2):
+        with pytest.raises(AssertionError, match="no source"):
+            got[bad]
+        assert got[good] == Path(good)
+    assert asked == [bad, good]
 
 
 def xml_counts(path):

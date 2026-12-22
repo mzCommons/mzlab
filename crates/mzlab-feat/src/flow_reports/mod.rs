@@ -1,6 +1,8 @@
 //! Readiness and evidence for opt-in reports. No inference from area alone.
 //! Engines consume this contract separately from report/2 and run-report/2.
 mod input;
+mod payload;
+pub use payload::with_payloads;
 #[cfg(test)]
 mod tests;
 
@@ -10,20 +12,41 @@ use mzlab_core::flow::value_text;
 use mzlab_core::json::{parse, Out, Value};
 
 const VERSION: &str = "flow-reports/1";
-const REPORTS: &[(&str, &[&str])] = &[
-    ("blank", &["blank", "order"]),
-    ("quality", &["order", "qc"]),
-    ("occurrence", &["sample", "limits", "blank"]),
-    ("paired", &["sample", "pair", "group", "limits"]),
-    ("coverage", &["sample", "limits", "threshold"]),
-    ("emerging", &["sample", "campaign", "history"]),
-    ("mixtures", &["sample", "limits"]),
-    ("fingerprint", &["sample", "group"]),
-    ("campaigns", &["sample", "campaign", "limits", "history"]),
-    ("follow_up", &["sample"]),
-    ("libraries", &["library_before", "library_after"]),
-    ("agreement", &["sample", "aliquot", "methods", "limits"]),
-];
+// Keep dispatch separate from readiness. The browser registry must not retain
+// function pointers to the optional statistical engines in the flowtab binary.
+macro_rules! reports {
+    ($($name:ident => $needs:expr),+ $(,)?) => {
+        $(mod $name;)+
+        const REPORTS: &[(&str, &[&str])] = &[$((stringify!($name), $needs)),+];
+
+        /// Evaluate one engine on the projected inputs of a readiness response.
+        /// Null denotes a registered engine without a payload. Never cache an error.
+        pub fn report_payload(id: &str, inputs: &Value, settings: &Value) -> Result<Value> {
+            if !matches!(inputs, Value::Obj(_)) || !matches!(settings, Value::Obj(_)) {
+                return Err(bad());
+            }
+            match id {
+                $(stringify!($name) => $name::evaluate(inputs, settings),)+
+                _ => Err(bad()),
+            }
+        }
+    };
+}
+
+reports! {
+    blank => &["blank", "order"],
+    quality => &["order", "qc"],
+    occurrence => &["sample", "limits", "blank"],
+    paired => &["sample", "pair", "group", "limits"],
+    coverage => &["sample", "limits", "threshold"],
+    emerging => &["sample", "campaign", "history"],
+    mixtures => &["sample", "limits"],
+    fingerprint => &["sample", "group"],
+    campaigns => &["sample", "campaign", "limits", "history"],
+    follow_up => &["sample"],
+    libraries => &["library_before", "library_after"],
+    agreement => &["sample", "aliquot", "methods", "limits"],
+}
 
 fn bad() -> Error {
     Error::new("error.badView")
@@ -124,6 +147,16 @@ impl Cache {
             src.raw(r#","source":"#).str(&data.source);
             if needs.contains(&"limits") {
                 src.raw(r#","limits":"#).str(&data.limits);
+            }
+            for (field, digest) in &data.sources {
+                let uses = match id {
+                    "blank" => matches!(*field, "method" | "known_background"),
+                    "quality" => matches!(*field, "method" | "instrument" | "qc_kind"),
+                    _ => false,
+                };
+                if uses {
+                    src.raw(",").str(field).raw(":").str(digest);
+                }
             }
             let hash = sha256_hex(src.0.as_bytes());
             let slot = &mut self.slots[i];

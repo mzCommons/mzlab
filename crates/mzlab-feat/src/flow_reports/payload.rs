@@ -1,0 +1,80 @@
+//! Enrich the same readiness document on native and in the on-demand module.
+use super::{array, bad, field, key, parse, report_payload, Result, Value, VERSION};
+use mzlab_core::jsonb::{text, write};
+
+/// Consume the exact JSON from ReportSession.run. Keep the registry and
+/// readiness-only results byte-for-byte stable if no engine produces data.
+pub fn with_payloads(readiness: &str) -> Result<String> {
+    let mut doc = parse(readiness.as_bytes())?;
+    if key(&doc, "schema")? != VERSION {
+        return Err(bad());
+    }
+    if array(&doc, "nodes")?.is_empty() {
+        return Ok(readiness.to_owned());
+    }
+    let Value::Obj(entries) = &mut doc else {
+        return Err(bad());
+    };
+    let index = entries
+        .iter()
+        .position(|(k, _)| k == "nodes")
+        .ok_or_else(bad)?;
+    let Value::Arr(mut nodes) = std::mem::replace(&mut entries[index].1, Value::Null) else {
+        return Err(bad());
+    };
+    let inputs = field(&doc, "inputs")?;
+    let mut changed = false;
+    for node in &mut nodes {
+        if node.get("payload").is_some() {
+            return Err(bad());
+        }
+        if key(node, "status")? == "failed" {
+            continue;
+        }
+        let id = key(node, "id")?;
+        let settings = field(node, "settings")?;
+        // Registry clients may request readiness before selecting targets.
+        if id == "occurrence" && settings.get("targets").is_none() {
+            continue;
+        }
+        let payload = report_payload(id, inputs, settings);
+        let Value::Obj(fields) = node else {
+            return Err(bad());
+        };
+        match payload {
+            Ok(Value::Null) => continue,
+            Ok(value) => fields.push(("payload".into(), value)),
+            Err(_) => {
+                let status = fields
+                    .iter_mut()
+                    .find(|(k, _)| k == "status")
+                    .ok_or_else(bad)?;
+                status.1 = text("failed");
+                fields.push(("reason".into(), text("engine_error")));
+            }
+        }
+        changed = true;
+    }
+    if !changed {
+        return Ok(readiness.to_owned());
+    }
+    let Value::Obj(entries) = &mut doc else {
+        return Err(bad());
+    };
+    entries[index].1 = Value::Arr(nodes);
+    Ok(write(&doc))
+}
+
+#[test]
+fn engine_errors_are_local() {
+    let input = r#"{"schema":"flow-reports/1","inputs":{"files":[],"rows":[],"quantities":{}},"nodes":[{"id":"occurrence","settings":{"targets":false},"status":"partial"},{"id":"coverage","settings":{},"status":"partial"}]}"#;
+    let out = with_payloads(input).unwrap();
+    let v = parse(out.as_bytes()).unwrap();
+    let nodes = array(&v, "nodes").unwrap();
+    assert_eq!(key(&nodes[0], "reason").unwrap(), "engine_error");
+    assert_eq!(
+        key(field(&nodes[1], "payload").unwrap(), "schema").unwrap(),
+        "coverage/1"
+    );
+    assert!(with_payloads(&out).is_err());
+}

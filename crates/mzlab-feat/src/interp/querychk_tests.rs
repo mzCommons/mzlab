@@ -69,3 +69,30 @@ fn no_peaks_in_window_is_chimeric_without_purity() {
     assert_eq!(c.purity, None);
     assert!(c.chimeric);
 }
+
+/// The isotope peaks inside the window are the precursor itself, at the spacing of its charge.
+#[test]
+fn isotopes_in_the_window_are_not_co_isolated() {
+    for charge in [1, 2] {
+        let step = 1.00335 / f64::from(charge);
+        let ms1 = [
+            (600.3, 100.0),
+            (600.3 + step, 60.0),
+            (600.3 + 2.0 * step, 20.0),
+        ];
+        let ask = |ms1: &[(f64, f64)], charge| {
+            let c = run(&Query {
+                precursor: 600.3,
+                window: Some((598.0, 602.6)),
+                ms1,
+                formulas: &[],
+                charge,
+                hr: true,
+            });
+            c.purity.unwrap()
+        };
+        assert_eq!(ask(&ms1, charge), 1.0);
+        let other = [ms1[0], ms1[1], ms1[2], (601.1, 180.0)];
+        assert_eq!(ask(&other, charge), 0.5);
+    }
+}

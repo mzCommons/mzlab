@@ -100,27 +100,12 @@ impl State {
         ))
     }
 
-    /// `method/1` of the `.dam` preselected for the item (`""` when no method is loaded).
+    /// `method/1` of the loaded method preselected for the item (`""` when no method is loaded).
     fn dam_metodo(&self, eng: &mut Eng, slot: u32, file: &str, item: &str) -> Result<String> {
         let (rd, size) = self.src_named(&mut eng.nat, slot, file)?;
         let mut m = Mzml::new(rd, size);
         let data = mzlab_core::itemroutes::item_method(&eng.idx[&slot].idx, &mut m, item)?;
-        let labs = Self::labs_of(eng);
-        let Some(i) = labmethods::pick(&data, &labs, item)? else {
-            return Ok(String::new());
-        };
-        let Some(Ok(lab)) = labs.get(i).map(|l| &l.res) else {
-            return Ok(String::new());
-        };
-        let src = Source {
-            format: "sciex-dam",
-            files: vec![SrcFile {
-                name: labs[i].name.clone(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        Ok(method::from_dam(lab, &src))
+        labmethods::document(&data, &Self::labs_of(eng), item)
     }
 
     /// True when the samples of the `.wiff` picked as `fid` carry `Wiff2SampleInfo`: its spectra are in the encrypted `.wiff2`.

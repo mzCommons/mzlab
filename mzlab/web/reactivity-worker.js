@@ -7,8 +7,8 @@ import { featModule } from "./feat-manifesto.js";
 
 /** invented water geometry (angstrom), V2000 */
 const WATER = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n";
-/** the xTB 6.7.1 reference of that water in the gas phase: charge of O of the neutral and the energy of the neutral, with the room the 4-decimal file allows */
-const REF = { q: -0.5611, energy: -5.1018, tol: 0.005 };
+/** the xTB 6.7.1 reference of that water in the gas phase: charge of O and total energy of the neutral, with the room the 4-decimal file allows */
+const REF = { q: -0.5611, energy: -5.0702, tol: 0.005 };
 const MODULES = { molkit: "molkit/2", chem: "mzlab-chem/1" };
 
 /** @type {Promise<{ molkit: any, chem: any }> | null} */ let loaded = null;
