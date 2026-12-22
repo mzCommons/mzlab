@@ -79,19 +79,6 @@
     ],
     "seen": 1797949221
   },
-  "EI-HEADER-RETRY": {
-    "branch": "claude/ei-header-retry",
-    "checkout": "ded11abf9ef641c3932586b441bf1647",
-    "created": 1797954609,
-    "expires": 1797965409,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/amdis-azione.js",
-      "tests/test_ei_probe.py"
-    ],
-    "seen": 1797954609
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
