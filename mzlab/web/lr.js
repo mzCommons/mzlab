@@ -6,7 +6,7 @@
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
 const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
-const METHOD = /\.(dam|exp)$/i, ACCEPT = /\.(mzml|dam|exp)$/i;
+const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
 // the developer text that Python's UserError carries for the errors of /api/formula (the page translates the key)
 const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => ({
