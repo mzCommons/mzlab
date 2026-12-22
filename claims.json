@@ -1,16 +1,4 @@
 {
-  "APP-DAILY-USE": {
-    "branch": "claude/project-thread-ufbprc",
-    "checkout": "d39d1abbfa77454f9ba51597a4981115",
-    "created": 1797939990,
-    "expires": 1797947190,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_progressivo.py"
-    ],
-    "seen": 1797939990
-  },
   "CSV-GUARD-READ": {
     "branch": "claude/quant-rest-6618",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
