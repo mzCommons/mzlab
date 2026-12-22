@@ -67,6 +67,17 @@
     ],
     "seen": 1797913032
   },
+  "FLOW-AUTO-SAMPLES": {
+    "branch": "claude/flow-auto-samples-1797908775",
+    "created": 1797918611,
+    "expires": 1797925811,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt"
+    ],
+    "seen": 1797918611
+  },
   "FLOW-BATCH-TP": {
     "branch": "claude/flow-batch-tp",
     "checkout": "89bfcc53c5d34100860cd79511bbcf02",
