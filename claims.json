@@ -178,6 +178,7 @@
   },
   "FLOW-RPT-CAMPAIGNS": {
     "branch": "codex/flow-rpt-campaigns",
+    "checkout": "1f8422cf01fb4bf7b59011bea204ab34",
     "created": 1797942247,
     "expires": 1797956647,
     "lease": 14400,
