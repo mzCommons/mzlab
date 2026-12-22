@@ -1,22 +1,4 @@
 {
-  "FLOW-QUALITY": {
-    "branch": "claude/project-thread-23t7k2",
-    "checkout": "3bdc70ef04274f62bcc6abbd2d6b7ed1",
-    "created": 1797894995,
-    "expires": 1797981395,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-quality.md",
-      "docs/agenti/index/flow-quality.md",
-      "tests/test_bench_flow.py",
-      "tools/bench/flow_quality.py",
-      "tools/bench/flow_series.py",
-      "tools/bench/flow_suite.py",
-      "tools/bench/run_flow.py"
-    ],
-    "seen": 1797894995
-  },
   "RELEASE-AUTO-OFF": {
     "branch": "claude/release-auto-off",
     "checkout": "eb6acd36e4ca4d558e2703655755ffb2",
