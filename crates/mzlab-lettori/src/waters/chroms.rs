@@ -1,7 +1,6 @@
 //! The chromatograms of a folder: the TIC of all the functions (the TICs of the index, merged in the order of time), one SRM (or SIC) per channel of each SIR/MRM function, the TIC of
-//! the lock mass function, and the analog traces of the LC (`_CHROMS.INF` with `_CHROnnn.DAT`: pressure, flow, gradient, temperatures, a UV wavelength).
+//! the lock mass function, and the analog traces of the LC (`analog.rs`).
 
-use super::folder::{f32_at, text, Folder};
 use super::idx;
 use super::mrm;
 use super::reader::{Fun, WatersReader};
@@ -9,104 +8,6 @@ use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 
 const UNITS: &str = "number of detector counts";
-const CHROMS_INF: &str = "_CHROMS.INF";
-const HEADER: usize = 128;
-const RECORD_INF: usize = 85;
-const RECORD_DAT: usize = 8;
-
-/// One analog trace: `_CHROMS.INF` record `n - 1` is the file `_CHROnnn.DAT`.
-#[derive(Debug, Clone)]
-pub(super) struct Analog {
-    pub(super) n: u32,
-    pub(super) name: String,
-    pub(super) units: String,
-    pub(super) scale: f64,
-    /// The text after the name, as the file wrote it (`$CC$,scale,type,low,high,units`).
-    pub(super) raw_value: String,
-}
-
-/// The analog traces `_CHROMS.INF` lists (none when the folder has no `_CHROMS.INF`); a list that is there and cannot be read leaves the traces out, with the notice that says so.
-pub(super) fn analog(c: &mut Folder) -> (Vec<Analog>, Option<String>) {
-    match listed(c) {
-        Ok(v) => (v, None),
-        Err(_) => (
-            Vec::new(),
-            Some(format!("{CHROMS_INF} unreadable: analog traces left out")),
-        ),
-    }
-}
-
-fn listed(c: &mut Folder) -> Result<Vec<Analog>> {
-    let Some(b) = c.read(CHROMS_INF)? else {
-        return Ok(Vec::new());
-    };
-    let n = b.len().saturating_sub(HEADER) / RECORD_INF;
-    c.limits.ok_entries(n as u64)?;
-    Ok((0..n)
-        .map(|i| {
-            let r = &b[HEADER + i * RECORD_INF..HEADER + (i + 1) * RECORD_INF];
-            let mut fields = r[4..].split(|&x| x == 0);
-            let name = text(fields.next().unwrap_or(&[])).trim().to_string();
-            let raw_value = text(fields.next().unwrap_or(&[])).trim().to_string();
-            let p: Vec<&str> = raw_value.split(',').collect();
-            Analog {
-                n: i as u32 + 1,
-                name,
-                units: p.get(5).map_or(String::new(), |u| u.trim().to_string()),
-                scale: p
-                    .get(1)
-                    .and_then(|s| s.trim().parse().ok())
-                    .filter(|x: &f64| x.is_finite())
-                    .unwrap_or(1.0),
-                raw_value,
-            }
-        })
-        .collect())
-}
-
-fn analog_kind(a: &Analog) -> ChromKind {
-    let n = a.name.to_ascii_lowercase();
-    if n.contains("pressure") {
-        ChromKind::Pressure
-    } else if a.units.eq_ignore_ascii_case("AU") || n.contains(" nm") {
-        ChromKind::Pda
-    } else {
-        ChromKind::Analog
-    }
-}
-
-fn trace(c: &mut Folder, a: &Analog, indice: usize) -> Result<Option<Chromatogram>> {
-    let Some(b) = c.read(&format!("_CHRO{:03}.DAT", a.n))? else {
-        return Ok(None);
-    };
-    if b.len() < HEADER {
-        return Err(super::cuts::in_file(
-            c,
-            "err.file.folderDamaged",
-            &format!("_CHRO{:03}.DAT", a.n),
-        ));
-    }
-    let n = (b.len() - HEADER) / RECORD_DAT;
-    c.limits.ok_entries(n as u64)?;
-    let (mut time, mut intensity) = (Vec::with_capacity(n), Vec::with_capacity(n));
-    for r in b[HEADER..].chunks_exact(RECORD_DAT) {
-        let (t, v) = (f64::from(f32_at(r, 0)), f64::from(f32_at(r, 4)) * a.scale);
-        if t.is_finite() && v.is_finite() {
-            time.push(t);
-            intensity.push(v);
-        }
-    }
-    Ok(Some(Chromatogram {
-        index: indice,
-        id: a.name.clone(),
-        kind: analog_kind(a),
-        q1: None,
-        q3: None,
-        unit: a.units.clone(),
-        time,
-        intensity,
-    }))
-}
 
 /// The id of a channel of an SRM function: `SRM SIC Q1=277.1 Q3=71 ce=34 polarity=negative function=1 offset=0 name=ALA` (a SIR channel: `SIC 277.1 function=… offset=…`).
 /// `srm` tells the two apart: see `product`.
@@ -196,7 +97,7 @@ fn channels(
         .enumerate()
         .map(|(j, (time, intensity))| {
             let q = can.get(j).map(|c| (c.0, c.1));
-            let ce = f.ee.as_ref().and_then(|t| t.value("Collision Energy", j));
+            let ce = f.ee.as_ref().and_then(|t| t.energy(j));
             let name = f.names.get(j).map_or("", String::as_str);
             Chromatogram {
                 index: first_one + j,
@@ -275,22 +176,11 @@ pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
             }
         }
     }
-    let mut gone = Vec::new();
-    for a in l.analogiche.clone() {
-        let n = out.len();
-        match trace(&mut l.c, &a, n) {
-            Ok(h) => out.extend(h),
-            Err(_) => gone.push(format!("{} ({})", a.n, a.name)),
-        }
-    }
-    if !gone.is_empty() {
-        let a = format!(
-            "{}: {} analog traces unreadable, left out: {}",
-            l.c.name,
-            gone.len(),
-            gone.join(", ")
-        );
-        l.warnings.push(("meta.notDecoded".into(), a));
+    let (traces, notices) = super::analog::traces(&mut l.c, &l.analogiche, out.len());
+    out.extend(traces);
+    for a in notices {
+        l.warnings
+            .push(("meta.notDecoded".into(), format!("{}: {a}", l.c.name)));
     }
     for (i, h) in out.iter_mut().enumerate() {
         h.index = i;

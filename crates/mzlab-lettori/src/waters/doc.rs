@@ -108,7 +108,7 @@ fn experiment(f: &Fun) -> Option<V> {
                     ("dwell_ms", num(Some(f64::from(dw) * 1000.0))),
                     (
                         "ce_eV",
-                        num(f.ee.as_ref().and_then(|t| t.value("Collision Energy", j))),
+                        num(f.ee.as_ref().and_then(|t| t.energy(j))),
                     ),
                     ("name", f.names.get(j).and_then(|n| text(n))),
                     ("polarity", polarity_v(f.polarita)),

@@ -4,6 +4,7 @@
 
 pub mod reader;
 
+mod analog;
 mod chroms;
 mod counts;
 mod cuts;

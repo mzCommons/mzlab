@@ -275,7 +275,7 @@ pub struct WatersReader {
     pub(super) testata: WatersHeader,
     pub(super) ext: Extern,
     pub(super) inlet: Option<Inlet>,
-    pub(super) analogiche: Vec<super::chroms::Analog>,
+    pub(super) analogiche: Vec<super::analog::Analog>,
     pub(super) samples: Vec<Sample>,
     pub(super) indice: Vec<ScanEntry>,
     /// For each row of `indice`: (function, row of its IDX).
@@ -413,7 +413,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         funs[i].livello = level_of(&funs, i);
     }
     warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
-    let (analogiche, a) = super::chroms::analog(&mut c);
+    let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);
     }
