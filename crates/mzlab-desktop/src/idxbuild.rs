@@ -14,8 +14,9 @@ use std::sync::{Arc, Mutex};
 
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::{self, ScanTable, Stats};
-use mzlab_core::{budget_auto, upload, Error};
+use mzlab_core::{budget_auto, early_scan, upload, Error};
 
+use crate::early::Unindexed;
 use crate::idx_progress::{Board, Rounds, Tally, READ, SCAN};
 use crate::mapped::Mapped;
 use crate::rpc::MapAt;
@@ -330,7 +331,11 @@ impl IdxBuilder {
                     .map(|(x, _)| *x))
                 .collect()
             };
+            if ms1 && table.scans_json.len() <= early_scan::mzml::MAX_TABLE {
+                let _ = p.scans.set(Unindexed::new(source, size, &table.scans_json));
+            }
             p.early(&pick(&table.rt), &pick(&table.tic));
+            crate::early::pause();
             crate::ram::check_index(table)?;
             let built = mzidx::build_mzml_spill(
                 table,

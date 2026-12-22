@@ -6,21 +6,26 @@ use crate::json::Out;
 use crate::readers::{Reader, ScanEntry};
 use crate::Result;
 
+pub mod mzml;
+
 /// The scan the first window shows for the time `rt` (minutes): the nearest of the scans of the provisional TIC (`readers::tic_ms1`: the MS1 scans, or
 /// every scan of a file with none); the earlier one of two at the same distance. `None` for an empty index or a time that is not a number.
 pub fn nearest(entries: &[ScanEntry], rt: f64) -> Option<usize> {
-    let rows: Vec<(f64, u8)> = entries.iter().map(|v| (v.rt, v.livello)).collect();
-    nearest_rows(&rows, rt)
+    nearest_of(entries.iter().map(|v| (v.rt, v.livello)), rt)
 }
 
 /// [`nearest`] over the time and level of each row (a `.raw` read from its head alone, `rawreader::first`).
 pub fn nearest_rows(rows: &[(f64, u8)], rt: f64) -> Option<usize> {
+    nearest_of(rows.iter().copied(), rt)
+}
+
+fn nearest_of(rows: impl Iterator<Item = (f64, u8)> + Clone, rt: f64) -> Option<usize> {
     if rt.is_nan() {
         return None;
     }
-    let ms1 = rows.iter().any(|v| v.1 == 1);
+    let ms1 = rows.clone().any(|v| v.1 == 1);
     let mut best: Option<(usize, f64)> = None;
-    for (k, &(t, level)) in rows.iter().enumerate() {
+    for (k, (t, level)) in rows.enumerate() {
         if ms1 && level != 1 {
             continue;
         }
@@ -57,7 +62,7 @@ pub fn bytes_of(e: &ScanEntry, k: usize, scans: usize, s: &crate::mzml::Spectrum
 
 /// What the page needs to draw the scan in the panels of the open file: its number (`no`), the m/z range of its filter (`window`), the profile of its
 /// analyzer (`prof`, as `prof1` of the file) and, for a product scan, the activation and energy that `/api/scan` states. `null` where the filter is silent.
-fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8) {
+fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8, told: Option<Fragmentation>) {
     o.raw(",\"no\":")
         .int(crate::idxread::scan_number(id, k))
         .raw(",\"window\":");
@@ -69,20 +74,27 @@ fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8) {
     o.raw(",\"prof\":");
     crate::iteminfo::profile_json(o, an);
     if level > 1 {
-        let path = crate::scantable::filter_path(filter);
-        let last = path.as_ref().and_then(|p| p.last());
+        let (act, ce, nce) = told.unwrap_or_else(|| {
+            let last = crate::scantable::filter_path(filter).and_then(|mut p| p.pop());
+            // a filter that states an energy is Thermo's, where the energy is normalized
+            let nce = last.is_some();
+            let (act, ce) = last.map(|p| (p.1, p.2)).unzip();
+            (act, ce, nce)
+        });
         o.raw(",\"act\":");
-        match last {
-            Some(p) => o.str(&p.1),
+        match act {
+            Some(a) => o.str(&a),
             None => o.raw("null"),
         };
-        // a filter that states an energy is Thermo's, where the energy is normalized
         o.raw(",\"ce\":")
-            .opt(last.map(|p| p.2))
+            .opt(ce)
             .raw(",\"nce\":")
-            .raw(if last.is_some() { "true" } else { "false" });
+            .raw(if nce { "true" } else { "false" });
     }
 }
+
+/// The activation, the energy and whether it is normalized.
+type Fragmentation = (Option<String>, Option<f64>, bool);
 
 /// Optional origin of a dependent product scan. The parent is a physical row, never an RT or a displayed scan number.
 pub(crate) struct Product {
@@ -90,6 +102,8 @@ pub(crate) struct Product {
     pub source: &'static str,
     pub prec: f64,
     pub isolation: Option<(f64, f64)>,
+    /// what the scan table says of the activation; `None`: the filter says it
+    pub fragmentation: Option<Fragmentation>,
 }
 
 /// The scan payload stays byte-identical. Only a response to a product request includes the extra fields in the JSON head.
@@ -98,7 +112,7 @@ pub(crate) fn packet(
     k: usize,
     scans: usize,
     s: &crate::mzml::Spectrum,
-    product: Option<Product>,
+    mut product: Option<Product>,
 ) -> Vec<u8> {
     let (rt, level, polarity, filter, id) = (e.rt, e.livello, e.polarita, &e.filtro, &e.id);
     let n = s.mz.len();
@@ -115,7 +129,8 @@ pub(crate) fn packet(
     o.raw(",\"profile\":")
         .raw(if s.profile { "true" } else { "false" });
     o.raw(",\"filter\":").str(filter).raw(",\"id\":").str(id);
-    header(&mut o, filter, id, k, level);
+    let told = product.as_mut().and_then(|p| p.fragmentation.take());
+    header(&mut o, filter, id, k, level, told);
     if let Some(p) = product {
         o.raw(",\"parent\":")
             .int(p.parent as i64)

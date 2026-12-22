@@ -2,21 +2,24 @@
 //! `name` straight from its reader, the scan the page shows under the provisional TIC and at a click on it while `lr_index` still runs. The reader is
 //! a second opening of the file (the index build keeps its own), read by positioned reads (`in_order`: the map faults slowly on a cold external
 //! disk), and it lives on one thread of its own, since a reader does not cross threads: the requests reach it through a channel.
+//! An mzML answers the same requests from the scan table its index build has read (`Unindexed`), as long as that build runs.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Sender};
+use std::sync::OnceLock;
 use std::time::SystemTime;
 
+use mzlab_core::early_scan::{self, mzml};
 use mzlab_core::rawreader::{Warm, Which as RawWhich};
 use mzlab_core::readers::{Limits, Reader};
-use mzlab_core::{early_scan, readers_centroids, Error, Result};
+use mzlab_core::{readers_centroids, Error, Result};
 use serde_json::Value;
 
 use crate::engine::State;
 use crate::rpc::Answer;
 use crate::store::Nat;
 
-/// Test aid (`examples/serve`, `tests/e2e_shim.py`): the index build of a maker's sample waits this long once its provisional TIC is out, so that a
+/// Test aid (`examples/serve`, `tests/e2e_shim.py`): the index build of a file waits this long once its provisional TIC is out, so that a
 /// test can ask scans while the index does not exist yet. 0 in the app.
 static PAUSE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -38,6 +41,39 @@ enum Which {
     K(usize),
     Rt(f64),
     Child(usize, Option<usize>),
+}
+
+/// An mzML that is being indexed: a copy of its scan table, read at the first scan asked.
+pub(crate) struct Unindexed {
+    path: PathBuf,
+    size: u64,
+    rows: Vec<u8>,
+    table: OnceLock<Option<mzml::Table>>,
+}
+
+impl Unindexed {
+    pub(crate) fn new(path: &Path, size: u64, rows: &[u8]) -> Self {
+        Self {
+            path: path.to_path_buf(),
+            size,
+            rows: rows.to_vec(),
+            table: OnceLock::new(),
+        }
+    }
+
+    /// The bytes of `early_scan/1`; none when only the index can say that scan.
+    fn read(&self, which: Which) -> Option<Vec<u8>> {
+        let t = self
+            .table
+            .get_or_init(|| mzml::Table::new(self.size, &self.rows));
+        let t = t.as_ref()?;
+        let mut file = crate::in_order::FileAt::open(&self.path).ok()?.0;
+        match which {
+            Which::K(k) => t.scan(&mut file, k),
+            Which::Rt(rt) => t.scan(&mut file, t.nearest(rt)?),
+            Which::Child(parent, k) => t.child(&mut file, parent, k),
+        }
+    }
 }
 
 struct Ask {
@@ -174,16 +210,9 @@ impl Early {
 }
 
 impl State {
-    /// `{name, parent}` (its first MS2) and `{name, parent, k}` return no bytes when no child is verified. `natscan {name, k}` or `{name, rt}` (neither: the first scan of the provisional TIC): the bytes of `early_scan::bytes`.
+    /// `{name, parent}` (its first MS2) and `{name, parent, k}` return no bytes when no child is verified, nor does a scan of an mzML that only its index can say. `natscan {name, k}` or `{name, rt}` (neither: the first scan of the provisional TIC): the bytes of `early_scan::bytes`.
     pub(crate) fn nat_scan(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
-        let nat = self
-            .store
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(name)
-            .and_then(|e| e.nat)
-            .ok_or_else(|| Error::new("err.session.fileNotFound").with("name", name))?;
         let which = if let Some(parent) = p.get("parent") {
             match parent.as_u64().and_then(|v| usize::try_from(v).ok()) {
                 Some(v) => Which::Child(v, p["k"].as_u64().map(|k| k as usize)),
@@ -195,6 +224,19 @@ impl State {
                 (None, Some(rt)) => Which::Rt(rt),
                 (None, None) => Which::Rt(f64::NEG_INFINITY),
             }
+        };
+        let nat = self
+            .store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(name)
+            .and_then(|e| e.nat);
+        let Some(nat) = nat else {
+            let build = self.indexer()?.board.of(name);
+            let scans = build.as_ref().and_then(|b| b.scans.get());
+            let scans =
+                scans.ok_or_else(|| Error::new("err.session.fileNotFound").with("name", name))?;
+            return Ok(Answer::Bytes(scans.read(which).unwrap_or_default()));
         };
         let (answer, got) = channel();
         let gone = || Error::new("err.file.raw").with("detail", "early reader");

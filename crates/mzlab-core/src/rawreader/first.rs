@@ -228,6 +228,7 @@ impl Warm {
             source,
             prec,
             isolation,
+            fragmentation: None,
         };
         Some(early_scan::packet(
             &row,

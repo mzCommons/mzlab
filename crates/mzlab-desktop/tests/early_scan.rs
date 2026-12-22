@@ -111,3 +111,61 @@ fn the_products_of_a_survey_scan_are_asked_by_their_parent() {
     assert!(ask(survey.as_u64().unwrap()).is_empty());
     assert!(ask(h["scans"].as_u64().unwrap()).is_empty());
 }
+
+/// A made-up DDA run of an mzML: a survey, then two MS2 of it, `cycles` times.
+fn mzml(cycles: usize) -> Vec<u8> {
+    use mzlab_core::mzml::Spectrum;
+    let mut w = mzlab_core::mzmlwrite::MzmlWriter::new(Vec::new(), &Default::default()).unwrap();
+    w.open_spectra(cycles * 3).unwrap();
+    for k in 0..cycles * 3 {
+        let ion = (k % 3 != 0).then_some(200.5 + 3.0 * k as f64);
+        w.spectrum(&Spectrum {
+            id: format!("scan={}", k + 1),
+            level: if ion.is_some() { 2 } else { 1 },
+            polarity: 1,
+            rt: 0.5 + k as f64 * 0.01,
+            precursor: ion,
+            mz: vec![101.25, 150.5 + k as f64],
+            intensity: vec![5.0, 7.5 + k as f32],
+            ..Default::default()
+        })
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    w.finish().unwrap()
+}
+
+/// While its index is built (held here once the TIC is out) an mzML answers any scan of the TIC and its products, from the scan table; none after it.
+#[test]
+fn an_mzml_answers_its_scans_while_it_is_indexed() {
+    let dir = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    let path = dir.path().join("made.mzML");
+    std::fs::write(&path, mzml(5)).unwrap();
+    let fid = st.pick(path).unwrap().0;
+    st.rpc("lr_put", &json!({"name": "made.mzML", "fid": fid}), &[])
+        .unwrap();
+    let ask = |p: Value| st.rpc("natscan", &p, &[]);
+    assert!(ask(json!({"name": "made.mzML", "rt": 0.5})).is_err());
+    mzlab_desktop::test_index_pause(3000);
+    std::thread::scope(|s| {
+        let build = s.spawn(|| {
+            st.rpc("lr_index", &json!({"name": "made.mzML"}), &[])
+                .map(|_| ())
+        });
+        while ask(json!({"name": "made.mzML", "rt": 0.5})).is_err() {
+            assert!(!build.is_finished(), "never answered");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let survey = head(&bytes(&st, json!({"name": "made.mzML", "rt": 0.57})));
+        assert_eq!((&survey["k"], &survey["scans"]), (&json!(6), &json!(15)));
+        let child = head(&bytes(&st, json!({"name": "made.mzML", "parent": 6})));
+        assert_eq!((&child["k"], &child["prec"]), (&json!(7), &json!(221.5)));
+        assert!(bytes(&st, json!({"name": "made.mzML", "parent": 6, "k": 10})).is_empty());
+        mzlab_desktop::test_index_pause(0);
+        build.join().unwrap().unwrap();
+    });
+    assert!(ask(json!({"name": "made.mzML", "rt": 0.5})).is_err());
+}
