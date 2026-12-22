@@ -235,6 +235,7 @@
   },
   "LOCK-MASS-IN-FEATURES": {
     "branch": "claude/dda-dia-hunt-6",
+    "checkout": "eebaff64c60542f984af5eed1c47bf86",
     "created": 1797980540,
     "expires": 1797994940,
     "lease": 14400,
