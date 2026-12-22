@@ -161,7 +161,10 @@ pub fn check<R: ReadAt, T: ReadAt>(
         .zip(&measured)
         .map(|((name, sha), m)| {
             let own = m.first().map_or("", |m| m.sha256.as_str());
-            (name.clone(), if sha.is_empty() { own } else { sha }.to_string())
+            (
+                name.clone(),
+                if sha.is_empty() { own } else { sha }.to_string(),
+            )
         })
         .collect();
     let (flags, by_name) = flags_of(samples, &known)?;
