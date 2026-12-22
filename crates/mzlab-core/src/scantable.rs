@@ -242,7 +242,7 @@ fn precursor_of(st: &crate::spechead::Stage, refer: Option<Arc<str>>) -> Prec {
 }
 
 /// `_filter_path`: `(\d+\.\d+)@([a-z]+)(\d+\.\d+)` (case-insensitive) in a Thermo filter string.
-fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
+pub(crate) fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
     if !f.contains('@') {
         return None;
     }

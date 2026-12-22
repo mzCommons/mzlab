@@ -169,7 +169,7 @@ fn answer(j: &Job) -> Result<String> {
 }
 
 /// The `decisions` text of an answer, the part kept in the run file.
-fn decisions_of(answer: &str) -> Result<String> {
+pub(crate) fn decisions_of(answer: &str) -> Result<String> {
     let v = parse(answer.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
     let mut o = Out::default();
     write_value(

@@ -21,7 +21,7 @@ pub struct Gunzip {
     zeri: bool,
     /// bytes of the mzML given out so far
     outside: u64,
-    /// the most bytes the mzML may have (`err.memory.over4gb` beyond)
+    /// the most bytes the mzML may have (`err.file.gzHuge` beyond)
     cap: u64,
 }
 
@@ -87,7 +87,7 @@ impl Gunzip {
         let out = std::mem::take(self.dec.get_mut());
         self.outside += out.len() as u64;
         if self.outside > self.cap {
-            return Err(Error::new("err.memory.over4gb"));
+            return Err(Error::new("err.file.gzHuge").with("gb", self.cap / 1_000_000_000));
         }
         Ok(out)
     }

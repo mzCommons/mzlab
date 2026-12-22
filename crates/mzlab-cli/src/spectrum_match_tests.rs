@@ -477,3 +477,27 @@ fn flags_read_the_survey_scan_and_the_blank_of_the_files_and_stay_off_by_default
     );
     assert_ne!(go(&["--set", "flags=maybe"]).code, 0);
 }
+
+#[test]
+fn a_spectrum_without_a_peak_to_compare_says_so() {
+    let (d, _) = mzml(
+        "matchnone",
+        "q.mzML",
+        &[(1.0, 200.0, 25.0, vec![(60.0, 1.0)])],
+    );
+    let a = d.join("a.mzlib").to_string_lossy().into_owned();
+    library(&d, "a.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    // the only peak is the precursor
+    let q = d.join("q.json");
+    std::fs::write(&q, r#"{"mz":[200],"it":[5],"prec":200,"polarity":1}"#).unwrap();
+    let o = run(&[
+        "spectrum",
+        "match",
+        "--spectrum",
+        &q.to_string_lossy(),
+        "--lib",
+        &a,
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("no peak to compare"), "{}", o.stderr);
+}

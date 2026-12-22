@@ -80,6 +80,7 @@ pub mod idxsource;
 pub mod idxwalk;
 pub mod ionpattern;
 pub mod isofine;
+pub mod isolated_ion;
 pub mod isogroup;
 pub mod isofit;
 pub mod isofit_batch;
