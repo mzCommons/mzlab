@@ -152,10 +152,14 @@ fn lead(res: &MatchResult) -> Option<Item> {
     })
 }
 
-/// The adduct the observed precursor is: the library's, also written `M+Na` or `[M+Na]1+`, else (the library names none) the polarity's default. `None` for an
+/// The adduct the observed precursor is: the library's, also written `M+Na` or `[M+Na]1+`, else (the library names none) the polarity's default. `None` when no polarity is stated either, and for an
 /// adduct the table does not hold (`[M-H2O+H]+`): its neutral mass is not known, and taking it for the default one would name ions of another mass.
 fn adduct_of(name: &str, pol: i8) -> Option<usize> {
-    let default = if pol < 0 { "[M-H]-" } else { "[M+H]+" };
+    let default = match pol {
+        0 => "",
+        p if p < 0 => "[M-H]-",
+        _ => "[M+H]+",
+    };
     let name = if name.trim().is_empty() {
         default
     } else {

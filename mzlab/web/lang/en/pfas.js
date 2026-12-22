@@ -11,7 +11,7 @@ I18N.add("en", {
   "pfas.axis.mc": "m/C (mass per carbon)",
   "pfas.axis.mdc": "MD/C",
   "pfas.row.aria": "Ion m/z {mz}, RT {rt}: open XIC and MS2",
-  "pfas.point.tip": "m/z {mz} · {f} · MD/C {mdc} · MS2 evidence {n}",
+  "pfas.point.tip": "m/z {mz}, {f}, MD/C {mdc}, MS2 evidence {n}",
   "pfas.col.formula": "Candidate formula",
   "pfas.col.ncand": "Candidates",
   "pfas.col.frags": "Fragments",

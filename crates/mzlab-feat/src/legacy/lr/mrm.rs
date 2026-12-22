@@ -7,6 +7,8 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{round, Out};
 use mzlab_core::manint::TOL_2021_808;
 use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::peakq_lr::near_idx;
+use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak};
 use mzlab_core::source::MzmlTraces;
 use mzlab_core::srm;
 use mzlab_core::Result;
@@ -129,6 +131,59 @@ fn ion_of(f: Option<Found>) -> Ion {
     }
 }
 
+/// The peak of the automatic integration (the engine of the Data view and of `peak table --auto`) that holds the time `at`.
+fn auto_peak(t: &Trace, at: f64) -> Option<LrAutoPeak> {
+    let (a, b) = (*t.rt.first()?, *t.rt.last()?);
+    lr_auto_integrate(&t.rt, &t.y, a, b, LrAutoParams::default())
+        .peaks
+        .into_iter()
+        .find(|p| t.rt[p.lo] <= at && at <= t.rt[p.hi])
+}
+
+/// Mean of the five points outside `i` (`up`: after it, else before it): the level the line of a window taken from another transition stands on.
+fn level(y: &[f64], i: usize, up: bool) -> f64 {
+    let part = if up {
+        &y[i..(i + 5).min(y.len())]
+    } else {
+        &y[i.saturating_sub(4)..=i]
+    };
+    part.iter().sum::<f64>() / part.len().max(1) as f64
+}
+
+/// Limits and areas of the detected ions of one file. `find_peak` stops at the first ripple of a flank, so on a jagged trace with many points it kept
+/// a part of the peak, a different one for every transition, and the ratio was wrong. The limits are the ones of the automatic integration; a
+/// transition too weak for it takes the window of another transition of the same precursor; without either the limits of `find_peak` stay.
+fn whole_peaks(f: &MrmFile, head: &[Trace], qidx: &[usize], row: &mut [Ion]) {
+    let of = |i: usize| (f.traces.iter()).find(|t| t.q1 == head[i].q1 && t.q3 == head[i].q3);
+    let found: Vec<Option<LrAutoPeak>> = (0..row.len())
+        .map(|i| of(i).zip(row[i].rt).and_then(|(t, at)| auto_peak(t, at)))
+        .collect();
+    for i in 0..row.len() {
+        let (Some(t), Some(at)) = (of(i), row[i].rt) else {
+            continue;
+        };
+        let (lo, hi, area) = if let Some(p) = &found[i] {
+            (t.rt[p.lo], t.rt[p.hi], p.area)
+        } else {
+            let other = (0..row.len()).filter(|&k| k != i && qidx[k] == qidx[i]);
+            let window = other
+                .filter_map(|k| Some((of(k)?, found[k].as_ref()?)))
+                .map(|(o, p)| (o.rt[p.lo], o.rt[p.hi]))
+                .find(|w| w.0 <= at && at <= w.1);
+            let Some((a, b)) = window else { continue };
+            let (l, r) = (near_idx(&t.rt, a), near_idx(&t.rt, b));
+            let (y0, y1) = (level(&t.y, l, false), level(&t.y, r, true));
+            let slope = (y1 - y0) / (t.rt[r] - t.rt[l]).max(1e-9);
+            let line = |x: f64| y0 + slope * (x - t.rt[l]);
+            let v = mzlab_core::baseline::integrate(&t.rt, &t.y, l, r, line);
+            (t.rt[l], t.rt[r], v.area)
+        };
+        if area > 0.0 {
+            (row[i].left, row[i].right, row[i].area) = (Some(lo), Some(hi), area * 60.0);
+        }
+    }
+}
+
 /// The transitions, the quantifier index of each one and the reference time of that quantifier.
 type Plan = (Vec<Trace>, Vec<usize>, Vec<Option<f64>>);
 
@@ -214,15 +269,16 @@ pub fn analyse(files: &[MrmFile], rt_tol: f64) -> Option<String> {
     let rows: Vec<Vec<Ion>> = files
         .iter()
         .map(|f| {
-            head.iter()
-                .enumerate()
+            let mut row: Vec<Ion> = (head.iter().enumerate())
                 .map(|(i, h)| {
                     let tr = f.traces.iter().find(|t| t.q1 == h.q1 && t.q3 == h.q3);
                     ion_of(tr.zip(rts[i]).and_then(|(t, c)| {
                         find_peak(&t.rt, &t.y, Some(c), rt_tol, SMOOTH, MIN_POINTS)
                     }))
                 })
-                .collect()
+                .collect();
+            whole_peaks(f, &head, &qidx, &mut row);
+            row
         })
         .collect();
     // a qualifier is measured against the quantifier of its own precursor; a quantifier has no ratio

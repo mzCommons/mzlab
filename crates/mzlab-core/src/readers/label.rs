@@ -41,6 +41,63 @@ pub fn clean(name: &str) -> String {
         .collect()
 }
 
+/// The number of digits `b` starts with.
+fn digits(b: &[u8]) -> usize {
+    b.iter().take_while(|c| c.is_ascii_digit()).count()
+}
+
+/// Where the tie of `b` starts (its space) and where what follows it does; the brackets inside it are paired, since a file name can have its own
+/// (`Run (2)`), and one with a lone bracket starts at the last ` (`.
+fn tie_of(b: &[u8]) -> Option<(usize, usize)> {
+    let close = b.iter().rposition(|&c| c == b')')?;
+    let (mut depth, mut open, mut last) = (0, 0, 0);
+    for i in (1..=close).rev() {
+        match b[i] {
+            b')' => depth += 1,
+            b'(' => {
+                depth -= 1;
+                if last == 0 && b[i - 1] == b' ' {
+                    last = i;
+                }
+                if depth == 0 {
+                    open = i;
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let open = if open > 0 { open } else { last };
+    // the space of the tie, after a name of at least one character
+    if open < 2 || b[open - 1] != b' ' {
+        return None;
+    }
+    let id = open + b[open..close].iter().rposition(|&c| c == b' ')? + 1;
+    let n = close.checked_sub(id + 1)?;
+    if !matches!(b[id], b'#' | b'_') || n == 0 || digits(&b[id + 1..close]) != n {
+        return None;
+    }
+    let mut end = close + 1;
+    if b[end..].starts_with(b" [") {
+        let k = digits(&b[end + 2..]);
+        if k > 0 && b.get(end + 2 + k) == Some(&b']') {
+            end += k + 3;
+        }
+    }
+    (end == b.len() || b[end] == b'.').then_some((open - 1, end))
+}
+
+/// `name` without the ` (FILE #ID)` that `labels` adds to samples of one name (` (FILE _ID)` in the mzML the site makes) and the ` [N]` of a file given
+/// twice, its extension kept: the words and numbers of the container's name say nothing about the sample.
+pub fn without_tie(name: &str) -> String {
+    let mut out = String::from(name);
+    if let Some((a, b)) = tie_of(name.as_bytes()) {
+        out.truncate(a);
+        out.push_str(&name[b..]);
+    }
+    out
+}
+
 /// How a label came about: the sample name as it is, the tie-break `NAME (FILE #ID)` (two samples have the name), or a ` [N]` number (the same file name twice).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -134,6 +191,45 @@ pub fn labels_json(input: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tie_is_cut_and_nothing_else() {
+        for (name, want) in [
+            ("MQ (Run 5ppm #7).wiff", "MQ.wiff"),
+            ("MQ (Run 5ppm _7).mzML", "MQ.mzML"),
+            ("T30 (a _2)", "T30"),
+            ("MQ (2).mzML", "MQ (2).mzML"),
+            ("MQ (day 2).mzML", "MQ (day 2).mzML"),
+            ("MQ (a _7) b.mzML", "MQ (a _7) b.mzML"),
+            ("(a _7).mzML", "(a _7).mzML"),
+            ("é (à _7).mzML", "é.mzML"),
+            ("MQ (Run (5ppm) #7).wiff", "MQ.wiff"),
+            ("MQ (Run ((a) b) (2) _7).mzML", "MQ.mzML"),
+            ("MQ (day 2) (Run (5ppm) #7).wiff", "MQ (day 2).wiff"),
+            ("MQ (Run a) #7).wiff", "MQ.wiff"),
+            ("MQ (Run #7) [2].wiff", "MQ.wiff"),
+            ("MQ (Run #7) [b].wiff", "MQ (Run #7) [b].wiff"),
+        ] {
+            assert_eq!(without_tie(name), want);
+        }
+    }
+
+    #[test]
+    fn the_tie_that_labels_adds_is_the_one_cut() {
+        for file in [
+            "Run.wiff",
+            "Run (5ppm).wiff",
+            "a.b (1) (2).wiff",
+            "(x).wiff",
+        ] {
+            for sample in ["MQ", "MQ (day 2)", "S (a) (b)"] {
+                let m = |id| Member { file, id, sample };
+                for (l, _) in labels(&[m(1), m(7), m(7)]) {
+                    assert_eq!(without_tie(&l), format!("{sample}.wiff"), "{l}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn the_route_gives_the_labels_and_how_they_came_about() {
