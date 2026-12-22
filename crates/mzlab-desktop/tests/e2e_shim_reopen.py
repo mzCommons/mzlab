@@ -97,6 +97,12 @@ try:
             pg.evaluate("window.__before = 1"); pg.click("#last-drawing"); pg.wait_for_function(f"{RUNNING} && NB.drawName === 'mine'", timeout=120000)
             got = pg.evaluate("[JSON.parse(NB.ket).mol0.atoms.map(a => a.label), location.hash, E.files.length]"); assert got == [["N"], "#/draw", 0], got      # the editor writes the same drawing in its own way
         step("the drawing of a run without files comes back", lone)
+        def gone():                                          # files moved since: told before the click, also when none is left
+            def session(v): pg.evaluate("window.__before = 1; location.hash = '#/data'"); ctx.add_init_script(f"window.__SESSION = {json.dumps(v)};"); new_run(); pg.wait_for_selector("#last-missing", timeout=30000)
+            session({"n": 1, "missing": ["a.mzML"], "work": True}); assert pg.inner_text("#last-missing") == "Not found, left out: a.mzML" and pg.locator("#last-session button").count() == 1, pg.inner_text("#last-session")
+            session({"n": 0, "missing": ["a.mzML", "b.mzML", "c.mzML", "d.mzML", "e.mzML"]}); told = pg.inner_text("#last-session")
+            assert "a.mzML, b.mzML, c.mzML and 2 more" in told and "d.mzML" not in told and pg.locator("#last-session button").count() == 0, told
+        step("files moved since the last session are named, also when none is left", gone)
         b.close()
 finally:
     eng.kill(); page.shutdown()
