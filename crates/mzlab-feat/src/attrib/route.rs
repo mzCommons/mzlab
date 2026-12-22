@@ -5,7 +5,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 
 use super::decide::{Decision, Decisions};
-use super::{document, evidence_of, keys, Ident};
+use super::{document, evidence_of, from_annot, keys, Ident};
 use crate::aligned::Aligned;
 use crate::samples::Sample;
 
@@ -44,7 +44,14 @@ fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
 pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
     let bad = || Error::new("err.attrib.read");
     let v = parse(req.as_bytes()).map_err(|_| bad())?;
-    let who = identities(&v)?;
+    let mut who = identities(&v)?;
+    let s = |k: &str| v.get(k).and_then(Value::str).unwrap_or("");
+    // what the identification steps say; an `identities` entry of the request wins for its row
+    for (id, x) in from_annot::identities_from(s("annot"), s("hits"))? {
+        if !who.iter().any(|(i, _)| *i == id) {
+            who.push((id, x));
+        }
+    }
     let mut dec = Decisions::parse(v.get("decisions").and_then(Value::str).unwrap_or(""))?;
     let active = v
         .get("active")

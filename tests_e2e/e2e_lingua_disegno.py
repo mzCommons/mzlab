@@ -43,8 +43,8 @@ try:
         step("English: show / hide panels button", toggle)
         def invalid():
             pg = page("en-US"); pg.fill("#ex-smi", "C1CC"); pg.click("#ex-load"); pg.wait_for_timeout(1500)
-            w = pg.inner_text("#smi-warn"); assert w.startswith("Invalid SMILES"), w
-        step("English: invalid SMILES message", invalid)
+            w = pg.inner_text("#smi-warn"); assert w == "Compound not found and not a SMILES", w      # an open ring is no SMILES for read/1, so the text is searched as a name (#6431)
+        step("English: message for a text that is no SMILES and no compound", invalid)
         b.close()
     r.close()
 except Exception as e:

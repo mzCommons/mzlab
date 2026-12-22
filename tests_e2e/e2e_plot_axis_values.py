@@ -1,7 +1,7 @@
 """The numbers of the plots are the ones of the file: every axis tick is written with its own value at any zoom (chromatogram, spectrum, map, 3D map), the hover reads the file with
 4 significant digits, a file that is over has no value under the pointer, the zoomed map reads the cell it draws, and the stacked note names the normalisation in use.
 Two synthetic HR files with invented ions, the second one shorter."""
-# covers: mzlab/web/grafici.js, mzlab/web/numeri.js, mzlab/web/mappa.js, mzlab/web/mappa3d.js
+# covers: mzlab/web/picchi.js, mzlab/web/grafici.js, mzlab/web/numeri.js, mzlab/web/mappa.js, mzlab/web/mappa3d.js
 import shutil, sys, tempfile
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "tools"))
@@ -65,6 +65,12 @@ try:
             assert got[0] == 2 and f"<b>{got[2]}</b>" in got[1], got
             assert got[3].count("<b>–</b>") == 1 and got[3].index("SHORT") > got[3].index("LONG"), got[3]
         step("hover: 4 digits of the file, no value after the end of a file", hover)
+        def peak_box():
+            html, y = pg.evaluate(f"(p=>{{const d=p._a.data[0].d,v=d.y0||d.y,i=v.indexOf(Math.max(...v));return [p._a.hov(p._a.X(d.mz[i]),60).html,v[i].toExponential(3)]}})({P('spec')})")
+            assert y in html, (y, html)
+            redraw("spec", "p.rel=true"); html = pg.evaluate(f"(p=>p._a.hov(p._a.X(p._a.data[0].d.mz[p._a.data[0].d.y.indexOf(Math.max(...p._a.data[0].d.y))]),60).html)({P('spec')})")
+            assert y in html and "%" in html, (y, html); redraw("spec", "p.rel=false")
+        step("spectrum: the box of a peak has 4 digits, percent axis too", peak_box)
         def note():
             leg = f"(p=>(p.corrbar||p.leg).textContent)({P('chrom')})"
             redraw("chrom", "p.mode='stk';p.norm100=true"); assert "its own maximum" in pg.evaluate(leg), pg.evaluate(leg)
@@ -93,4 +99,4 @@ finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 for s_ in steps: print(s_)
 errs = [e for e in r.errs if e[0] != "console.warning"]; print("ERRORS", errs[:5])
-sys.exit(1 if len(steps) != 7 or [s_ for s_ in steps if s_[1] != "ok"] or errs else 0)
+sys.exit(1 if len(steps) != 8 or [s_ for s_ in steps if s_[1] != "ok"] or errs else 0)

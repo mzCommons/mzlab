@@ -9,37 +9,37 @@ const SYMMETRIC: &[(&str, &str, &str, &str)] = &[
     (
         "c60",
         "C12=C3C4=C5C6=C1C7=C8C9=C1C%10=C%11C(=C29)C3=C2C3=C4C4=C5C5=C9C6=C7C6=C7C8=C1C1=C8C%10=C%10C%11=C2C2=C3C3=C4C4=C5C5=C%11C%12=C(C6=C95)C7=C1C1=C%12C5=C%11C4=C3C3=C5C(=C81)C%10=C23",
-        "mol1:3bbf1a5b3eea5f7ebc361e8f3e728d6f579fcce1ed2fe86686a3f823eec6a054",
+        "mol2:d4cd4468d94cfd4b58e3f0c43fcfc2c57b2be73aef288eb17c0e7b442dd1a603",
         "[C]12=[C]3[C]4=[C]5[C]6=[C]1[C]1=[C]7[C]8=[C]9[C]%10=[C]%11[C](=[C]28)[C]3=[C]2[C]3=[C]4[C]4=[C]5[C]5=[C]8[C]6=[C]1[C]1=[C]6[C]7=[C]9[C]7=[C]9[C]%10=[C]%10[C]%11=[C]2[C]2=[C]3[C]3=[C]4[C]4=[C]5[C]5=[C]%11[C]%12=[C]([C]1=[C]85)[C]6=[C]7[C]1=[C]%12[C]5=[C]%11[C]4=[C]3[C]3=[C]5[C](=[C]91)[C]%10=[C]23",
     ),
     (
         "cubane",
         "C12C3C4C1C5C2C3C45",
-        "mol1:dc2ab5c7ad6c7413888793177b7b0246379dea23aefe589982d2eb0188156555",
+        "mol2:dc2ab5c7ad6c7413888793177b7b0246379dea23aefe589982d2eb0188156555",
         "[CH]12[CH]3[CH]4[CH]1[CH]1[CH]2[CH]3[CH]41",
     ),
     (
         "adamantane",
         "C1C2CC3CC1CC(C2)C3",
-        "mol1:67a4f462b7c9ebd8296e524715974c21c44c5a5fcb5290a81991e2ec3b10f650",
+        "mol2:67a4f462b7c9ebd8296e524715974c21c44c5a5fcb5290a81991e2ec3b10f650",
         "[CH2]1[CH]2[CH2][CH]3[CH2][CH]1[CH2][CH]([CH2]2)[CH2]3",
     ),
     (
         "neopentane",
         "CC(C)(C)C",
-        "mol1:b7307a48e99a86b35e34e43c59016bb323cd12f4ea0e48f5364354d95165231b",
+        "mol2:b7307a48e99a86b35e34e43c59016bb323cd12f4ea0e48f5364354d95165231b",
         "[CH3][C]([CH3])([CH3])[CH3]",
     ),
     (
         "triphenylbenzene",
         "c1ccc(cc1)-c1cc(-c2ccccc2)cc(-c2ccccc2)c1",
-        "mol1:9255eab3e6b2747281ee383d6e978403f58e7b0c2cbbaf3b18d50f0a5c9df09f",
+        "mol2:6bca7dbac7fbca945ebe29e67f47d7103d0c47af1936e2239286043100d0a318",
         "[CH]=1[CH]=[CH][C](=[CH][CH]1)[C]=1[CH]=[C]([C]=2[CH]=[CH][CH]=[CH][CH]2)[CH]=[C]([C]=2[CH]=[CH][CH]=[CH][CH]2)[CH]1",
     ),
     (
         "cyclooctane",
         "C1CCCCCCC1",
-        "mol1:92d90b4e96ad2b391e59d58365ada592d2799ff9a21754ce23edb4b555081b46",
+        "mol2:92d90b4e96ad2b391e59d58365ada592d2799ff9a21754ce23edb4b555081b46",
         "[CH2]1[CH2][CH2][CH2][CH2][CH2][CH2][CH2]1",
     ),
 ];

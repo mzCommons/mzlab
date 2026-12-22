@@ -35,6 +35,8 @@ try:
         pg.wait_for_selector("#drop", timeout=60000)
         wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function' && !!window.LIB")
         def only_lib():
+            # Firefox asks the person whether the storage may be kept: the question stays open here, and the library must not wait for the answer
+            pg.evaluate("() => { navigator.storage.persisted = () => Promise.resolve(false); navigator.storage.persist = () => new Promise(() => {}); }")
             pg.evaluate(DROP, [[["Invented_lib.msp", MSP, None]]])
             wait_for_js(pg, "window.__toasts.some(m => /Library loaded/.test(m))", 60000)
             t = pg.evaluate("window.__toasts")

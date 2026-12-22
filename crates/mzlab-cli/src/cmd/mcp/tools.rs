@@ -12,11 +12,12 @@ use super::{plan, share, Server};
 use crate::catalog::{usage_of, Usage};
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
-/// Commands that are no generic tool. `mcp` itself; `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
+/// Commands that are no generic tool. `mcp` itself; `serve` (it runs until Ctrl+C, so a call would never answer); `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
 /// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client); `sample roles` until the names file
 /// has a file-kind rule (#5154: `--names FILE` would return the lines of any readable text file).
 pub(crate) const NOT_TOOLS: &[&str] = &[
     "mcp",
+    "serve",
     "flow run",
     "help-md",
     "completions bash",

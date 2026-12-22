@@ -47,7 +47,8 @@ try:
         step("NB.session is samples/1, mzlab.qaqc.roles is empty, the QA/QC follows the table", one_writer)
         def old_documents():
             """A saved project of the old program: role «t0», blank subtypes, a dark with a positive time. It opens as sample at 0, plain blanks and a negative dark."""
-            pg.evaluate("() => { window.uiSave = () => {}; window.nbSave = () => {}; }")
+            # #6633: a save of the step before, already on its way to the engine, would land after the old project and replace it: write it now and wait for it, then stop the page from saving
+            pg.evaluate("async () => { uiSave(true); window.uiSave = window.nbSave = () => {}; await nbQueue; await nbFlight; }")
             def e(file, kind, time=None, blank_kind=None, k=1):
                 return {"compound": "", "concentration": None, "file": file, "istd": False, "note": "", "injection_order": k, "replicate": 1, "series": "", "sha256": "", "time": time,
                         "time_confirmed": time is not None, "time_min": time, "kind": kind, "blank_kind": blank_kind, "concentration_unit": None, "time_unit": "min"}

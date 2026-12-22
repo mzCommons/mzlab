@@ -8,6 +8,8 @@ pub mod mzml_enc;
 pub mod mzml_gz;
 #[cfg(not(target_arch = "wasm32"))]
 mod mzml_gz_spill;
+#[cfg(not(target_arch = "wasm32"))]
+pub use mzml_gz_spill::room;
 mod mzml_header;
 pub mod mzml_numpress;
 mod mzml_opaque;

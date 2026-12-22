@@ -632,13 +632,16 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
     }},
     ...((p.type === "chrom" ? p._a?.chromFigure?.() : p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list") ? [{
       label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
-        const axes = p._a;
+        const axes = p._a, dark = isDark();          // drawn once more in the palette of the saved images: the ink of a dark page is lost on paper
         try {
-          if (p.type === "chrom") return (await import("./figure-chrom.js")).openChromFigure(p, axes, saveBlob);
-          const { openSpectrumFigure } = await import("./figure-preview.js");
-          if (p.type !== "spec" || !p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
-          openSpectrumFigure(p, saveBlob, scanStep());
+          const M = p.type === "chrom" ? await import("./figure-chrom.js") : await import("./figure-preview.js");
+          if (!p.el.isConnected || p._a !== axes) return info(I18N.t("panel.dl.nodata"));
+          if (dark) { EXPORTING = true; paintFiles(); await draw(p); }          // not p._exp: the vector layer declines it
+          if ("openChromFigure" in M) return M.openChromFigure(p, p._a, saveBlob);
+          if (p.type !== "spec" || !p._a?.data?.length) return info(I18N.t("panel.dl.nodata"));
+          M.openSpectrumFigure(p, saveBlob, scanStep());
         } catch (error) { info(error instanceof Error ? error.message : I18N.t("figure.error")); }
+        finally { if (dark) { EXPORTING = false; paintFiles(); draw(p); } }
       }
     }] : []),
     ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.excel"), icon: IC_DL, fn: () => {
