@@ -177,6 +177,7 @@
   },
   "IMS-MAP-CORE": {
     "branch": "claude/mobility-map",
+    "checkout": "c0c107130a4c48fab00f4789985fc70d",
     "created": 1797974990,
     "expires": 1797996590,
     "lease": 21600,
