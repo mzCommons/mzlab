@@ -7,6 +7,7 @@ use crate::sortc;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
+use crate::gapfill_own::{own_apex, Rival, Rivals};
 use crate::rtmap::RtMap;
 use crate::sweep::{ppm_ranges, windows};
 use crate::table::{Aligned, CELL_ABSENT, CELL_FILLED, CELL_NA};
@@ -118,31 +119,24 @@ pub(crate) fn expected_window(
     Some((centre as f64 + d(file), width as f64 / 2.0 + p.rt_tol))
 }
 
-/// Area (counts x seconds) and apex height (counts) of the strongest trace whose apex lies in the scans `i0..i1`; `y` holds the summed intensity
-/// of the scans `s0..`. The height goes with the area so that a rule on `height` sees a filled cell as what was integrated, not as 0.
-/// `x` is the buffer of the thresholded series, so that a file's cells share one allocation; `rt` (minutes, aligned with `y`)
-/// gives the trapezoid on the real retention times instead of the sum times `dt`.
+/// Area (counts x seconds) and apex height (counts) of the strongest peak of the row's own (`own_apex`) in the scans `t.i0..t.i1`; `y` holds the summed
+/// intensity of the scans `s0..`. The height goes with the area so that a rule on `height` sees a filled cell as what was integrated, not as 0.
+/// `x` is the buffer of the thresholded series, so that a file's cells share one allocation; `rt` (minutes) is aligned with `y`: with `p.xic` the area
+/// is the trapezoid on it instead of the sum times `dt`.
 fn trace_area_in(
     y: &[f64],
-    (s0, rt): (usize, Option<&[f64]>),
-    i0: usize,
-    i1: usize,
+    (s0, rt): (usize, &[f64]),
+    t: &Todo,
+    rivals: &[Rival],
     dt: f64,
     p: &FillParams,
     x: &mut Vec<f64>,
 ) -> Option<(f64, f64)> {
     x.clear();
     x.extend(y.iter().map(|&v| if v >= p.floor { v } else { 0.0 }));
-    let (a0, a1) = (i0 - s0, i1 - s0);
-    let mut apex = None;
-    for j in a0..a1 {
-        if x[j] > 0.0 && apex.is_none_or(|b| x[j] > x[b]) {
-            apex = Some(j);
-        }
-    }
-    let apex = apex?;
+    let (apex, from, to) = own_apex(x, rt, (t.i0 - s0, t.i1 - s0), t.centre, rivals)?;
     let (mut a, mut z, mut miss) = (apex, apex, 0usize);
-    for j in (0..apex).rev() {
+    for j in (from..apex).rev() {
         miss = if x[j] > 0.0 { 0 } else { miss + 1 };
         if miss > p.max_gap {
             break;
@@ -152,7 +146,7 @@ fn trace_area_in(
         }
     }
     miss = 0;
-    for (j, &v) in x.iter().enumerate().skip(apex + 1) {
+    for (j, &v) in x.iter().enumerate().take(to + 1).skip(apex + 1) {
         miss = if v > 0.0 { 0 } else { miss + 1 };
         if miss > p.max_gap {
             break;
@@ -165,17 +159,19 @@ fn trace_area_in(
     if seg.iter().filter(|&&v| v > 0.0).count() < p.min_points || z - a + 1 > p.long_trace {
         return None;
     }
-    let area = match rt {
-        Some(t) => crate::quality::trapezoid(&t[a..=z], seg, dt),
-        None => seg.iter().sum::<f64>() * dt,
+    let area = if p.xic {
+        crate::quality::trapezoid(&rt[a..=z], seg, dt)
+    } else {
+        seg.iter().sum::<f64>() * dt
     };
     Some((area, x[apex]))
 }
 
-/// A cell to integrate: row, window of m/z of its reference ion and window of scans where the apex must lie.
+/// A cell to integrate: row, window of m/z of its reference ion, expected RT and window of scans where the apex must lie.
 struct Todo {
     row: usize,
     mz: f64,
+    centre: f64,
     i0: usize,
     i1: usize,
 }
@@ -210,6 +206,7 @@ fn todo(
             out.push(Todo {
                 row,
                 mz: al.mz[row],
+                centre: c,
                 i0,
                 i1,
             });
@@ -276,10 +273,19 @@ pub(crate) fn fill_find_in<R: ReadAt>(
         &list.iter().map(|t| t.mz + p.mz_shift).collect::<Vec<_>>(),
         p.ppm,
     );
+    let rivals = Rivals::new(
+        al,
+        file,
+        |row| expected_window(al, row, file, map, p, shifts).map(|w| w.0),
+        |rt| match map.filter(|m| m.ok()) {
+            Some(m) => m.expected(rt, file),
+            None => rt + shifts.get(file).copied().unwrap_or(0.0),
+        },
+    );
     let pad = p.long_trace + p.max_gap + 2;
     let max_peaks = (params.budget / 24).clamp(1024, SLAB_PEAKS);
     let mut found: Vec<Filled> = na.into_iter().map(|r| (r, NOT_MEASURED, 0.0)).collect();
-    let (mut y, mut x) = (Vec::new(), Vec::new());
+    let (mut y, mut x, mut near) = (Vec::new(), Vec::new(), Vec::new());
     windows(index, si, &ranges, max_peaks, |q, a, b, slab| {
         let t = &list[q];
         let (s0, s1) = (t.i0.saturating_sub(pad), (t.i1 + pad).min(nscan));
@@ -287,16 +293,9 @@ pub(crate) fn fill_find_in<R: ReadAt>(
         reserve(&mut y, s1 - s0)?;
         y.resize(s1 - s0, 0.0f64);
         slab.add_trace(a, b, s0, &mut y)?;
-        if let Some((area, height)) = trace_area_in(
-            &y,
-            (s0, p.xic.then(|| &rt[s0..s1])),
-            t.i0,
-            t.i1,
-            dt,
-            p,
-            &mut x,
-        )
-        .filter(|&(v, _)| v > 0.0)
+        rivals.of(t.row, t.mz, t.centre, p.ppm, &mut near);
+        if let Some((area, height)) =
+            trace_area_in(&y, (s0, &rt[s0..s1]), t, &near, dt, p, &mut x).filter(|&(v, _)| v > 0.0)
         {
             found.push((t.row, area, height as f32));
         }
