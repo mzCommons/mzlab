@@ -255,5 +255,31 @@
       "docs/agenti/raw-ms2.md"
     ],
     "seen": 1797930662
+  },
+  "WATERS-UV-AS-MS2": {
+    "branch": "claude/waters-uv-functions",
+    "created": 1797931207,
+    "expires": 1797960007,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/optical.rs",
+      "crates/mzlab-lettori-wasm/Cargo.toml",
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori-wasm/src/reading/dad.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/src/waters",
+      "crates/mzlab-lettori/tests/waters_uv.rs",
+      "docs/agenti/dad.md",
+      "docs/agenti/waters.md",
+      "mzlab/explore.py",
+      "tests/test_lettori_parita.py",
+      "tools/moduli/lettori-waters.toml",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1797931207
   }
 }
