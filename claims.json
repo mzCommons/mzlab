@@ -158,6 +158,17 @@
     ],
     "seen": 1797959855
   },
+  "ION-DOT-REST": {
+    "branch": "claude/project-thread-s382rx",
+    "created": 1797966057,
+    "expires": 1797980457,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-taglio.js"
+    ],
+    "seen": 1797966057
+  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "created": 1797959782,
