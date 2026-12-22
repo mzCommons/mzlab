@@ -10,7 +10,9 @@
 
   /** the three URLs of the module (manifest.json of wasm-feat says the files and their hash) */
   const where = async () => {
-    const c = await F.tpCtx("feat-worker.js"), u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href;
+    // the context of the page is there at once (the Flow tool reads it too); `tpCtx` waits for it if the page is still starting
+    const G = /** @type {any} */ (globalThis), c0 = G.QTOOLS && G.QTOOLS.ctx;
+    const c = c0 && c0.files && c0.files["feat-worker.js"] ? c0 : await F.tpCtx("feat-worker.js"), u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href;
     const man = await (await fetch(u("manifest.json"))).json();
     if (!man.flowplan) throw Object.assign(new Error("err.flow.plan.module"), { key: "err.flow.plan.module", params: {} });
     return { js: u(man.flowplan.js), wasm: u(man.flowplan.wasm) };

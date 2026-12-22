@@ -58,6 +58,6 @@
     },
   });
   // at once, before the page's own scripts queue up: the descriptors and the modules of the shell are fetched and run (they only define things), so the first click draws
-  // from what is already there; the late modules are downloaded at low priority when the page is idle
-  { const L = /** @type {any} */ (window).TPLAZY; if (L && T.ctx) { getLists(T.ctx).catch(() => {}); L.loadNow(...CORE).catch(() => {}); idle(() => L.warm(LATE, true)); } }
+  // from what is already there; the late modules are downloaded at low priority when the page is idle, and the plan compiler (flowplan-wasm.js, whose own idle step then fetches the .wasm at low priority) is started then too, so it is ready when Flow opens
+  { const L = /** @type {any} */ (window).TPLAZY; if (L && T.ctx) { getLists(T.ctx).catch(() => {}); L.loadNow(...CORE).catch(() => {}); idle(() => L.warm(LATE, true)); idle(() => L.whenLoaded().then(() => L.load("flowplan-wasm.js")).catch(() => {})); } }
 })();
