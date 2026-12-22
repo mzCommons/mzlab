@@ -7,16 +7,9 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress;
+use mzlab_core::numpress::ACCESSIONS;
 use mzlab_core::readers::Limits;
 
-const FULL: [&str; 6] = [
-    "MS:1002312",
-    "MS:1002313",
-    "MS:1002314",
-    "MS:1002746",
-    "MS:1002747",
-    "MS:1002748",
-];
 /// The cvParams of an array that say how it is stored: they are replaced by "64-bit float" and "no compression".
 const SHAPE: [&str; 6] = [
     "MS:1000574",
@@ -88,7 +81,11 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     let Ok(s) = std::str::from_utf8(xml) else {
         return Ok(Cow::Borrowed(xml));
     };
-    if !FULL.iter().chain(&ZSTD_ACCESSIONS).any(|a| s.contains(a)) {
+    if !ACCESSIONS
+        .iter()
+        .chain(&ZSTD_ACCESSIONS)
+        .any(|a| s.contains(a))
+    {
         return Ok(Cow::Borrowed(xml));
     }
     let expected = s
@@ -179,7 +176,7 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
         if *a >= bin_a {
             break;
         }
-        if FULL.contains(acc) || SHAPE.contains(acc) {
+        if ACCESSIONS.contains(acc) || SHAPE.contains(acc) {
             out.push_str(&b[da..*a]);
             da = *f;
         }

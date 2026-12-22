@@ -45,6 +45,21 @@
     for (const [name, v] of Object.entries(F.fromFiles(step))) if (!(inst.params && name in inst.params) && v !== plain[name]) { inst.params = inst.params || {}; inst.params[name] = v; }
   };
 
+  /** The readings of Waters functions the user set in Data (`2=ms2`, docs/agenti/functions.md), written in the index step of a plan that names none, so the plan records them and the app and the
+   * command line read the files the same way @param {any} plan @returns {any} the same plan */
+  F.withReadings = plan => {
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.functions) : [];
+    const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${String(f.file).split("#")[0]}:${r}`)))].join(",");
+    if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) (s.params ||= {}).functions = list;
+    return plan;
+  };
+  /** the readings a step gives for one file: the ones with its name first @param {string} text `[FILE:]N=lock|ms2`, comma separated @param {string} name */
+  F.readingsOf = (text, name) => {
+    const all = [...String(text || "").matchAll(/(?:^|,)\s*(?:(.+?):)?\s*(\d+)\s*=\s*(lock|ms2)\s*(?=,|$)/g)], out = /** @type {Map<string, string>} */ (new Map());
+    for (const own of [true, false]) for (const [, file, n, r] of all) if ((own ? file === name : !file) && !out.has(n)) out.set(n, r);
+    return [...out].map(([n, r]) => `${n}=${r}`).join(",");
+  };
+
   /** the plan to run in the app and what the page tells about it: the files open in the Data tab become its scan inputs (the first placeholder input of a scan type is replaced by one input per file,
    * wired where it was; a plan that already names a Data file keeps it), `warns` lists the profile files met by a step whose chosen algorithm needs centroids. Never changes S.plan
    * @param {any} S @returns {{plan: any, names: string[], warns: string[]}} */
@@ -75,7 +90,7 @@
       const step = F.stepOf(S.reg, s), alg = step && F.effective(s, step).algorithm, mode = alg && alg.applicability?.spectrum_mode;
       if (Array.isArray(mode) && !mode.includes("profile")) warns.push(`${prof.length} profile file${prof.length > 1 ? "s" : ""} (${prof.map((/** @type {any} */ f) => f.name).slice(0, 3).join(", ")}${prof.length > 3 ? "…" : ""}) reach ${s.id} with ${alg.id}, which needs centroided data. Add a spectra.centroid step before index.mzidx, or pick an algorithm that takes profile data.`);
     }
-    return { plan, names, warns };
+    return { plan: F.withReadings(plan), names, warns };
   };
 
   /** keeps `doc` as the content of the sample list `input` and its SHA-256 on the input; resolves when the hash is set @param {any} S @param {any} input @param {any} doc */

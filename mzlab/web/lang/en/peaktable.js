@@ -37,7 +37,7 @@ I18N.add("en", {
   "iso.tab.c.ro": "Observed %",
   "iso.tab.c.dr": "Δ (points)",
   "iso.tab.unexplained": "unexplained",
-  "iso.tab.facts": "{formula} {adduct} · score {score} (mass {mass}, intensity {intensity}) · {found} of {sticks} found · {scale}",
+  "iso.tab.facts": "{formula} {adduct}, score {score} (mass {mass}, intensity {intensity}), {found} of {sticks} found, {scale}",
   "iso.tab.hint": "Click a row to zoom on that peak. Percentages are relative to the tallest theoretical peak.",
   "iso.tab.file": "isotopes",
   "iso.tab.dl": "Isotope comparison (CSV)",

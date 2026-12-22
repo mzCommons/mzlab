@@ -2,7 +2,7 @@
 //! here a power of 4 of the absorbance and whose number is the wavelength in nm. The sum of a scan is the TIC of its index row and the band of a channel of
 //! `_CHROMS.INF` gives that trace, both in millionths of AU. The matrix is given in mAU, as the other readers of a detector give it.
 
-use super::dat::mz_a;
+use super::dat::{mz_a, power};
 use super::folder::{damage, u16_at};
 use super::idx;
 use super::reader::{Fun, WatersReader};
@@ -21,8 +21,8 @@ const DRIFT: f64 = 0.01;
 
 /// Wavelength and absorbance (mAU) of a record.
 fn point(r: &[u8]) -> Result<(f64, f32)> {
-    let nm = mz_a(&[r[0], r[1], r[2] & 0xF0, r[3], r[4], r[5]])?;
-    let counts = f64::from(u16_at(r, 0) as i16) * f64::from(1u32 << (2 * (r[2] & 0x0F)));
+    let nm = mz_a(r)?;
+    let counts = f64::from(u16_at(r, 0) as i16) * f64::from(1u32 << (2 * power(r)));
     Ok((nm, (counts * MAU) as f32))
 }
 

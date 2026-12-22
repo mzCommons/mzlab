@@ -260,6 +260,7 @@ MAKERS = {
     "SCIEX": ("sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"),
     "Thermo": ("thermo", "orbitrap", "exploris", "exactive", "astral", "tsq", "ltq", "lcq", "velos", "fusion", "altis", "quantiva", "endura", "vantage"),
     "Waters": ("waters", "micromass", "xevo", "synapt", "quattro", "acquity", "vion", "tqd", "tq-s", "tq-xs", "zspray", "select series", "lct premier", "q-tof micro", "q-tof premier", "q-tof ultima"),
+    "Shimadzu": ("shimadzu", "lcms-", "lcms 80", "gcms-", "nexera", "labsolutions"),
 }
 
 

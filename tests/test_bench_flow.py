@@ -202,6 +202,9 @@ def test_names_one_outcome_per_standard_and_rows_without_an_ms2_of_their_own():
     assert (m["standards"]["precision_top1"], m["standards"]["recall_top5"]) == (0.333, 0.4)
     assert m["rows"] == {"table": 6, "named": 4, "unlinked": 1, "compounds": 1}                                    # row 6 has a name and no MS2 of its m/z
     assert N.score(rows, hits, [], std, absent=True)["standards"]["false_names"] == 0.75
+    other = {**_hit(5, c), "ion": {"mz": 517.1265, "role": "adduct", "library": "[M+H]+"}}                         # the row at 500.1 is named by another of its ions
+    whole = {"name": "whole", "mz": 517.1265, "rt": 9.0, "inchikey": c}
+    assert N.score(rows, [other], [], [whole])["each"] == {"whole": "top1"} and N.score(rows, [], [], [whole])["each"] == {"whole": "no_row"}
 
 
 def test_a_series_copy_keeps_the_mz_and_changes_heights_and_times(tmp_path):
