@@ -329,6 +329,25 @@
     ],
     "seen": 1797942725
   },
+  "MAP-HUGE-PREVIEW": {
+    "branch": "claude/project-thread-dhzqp7",
+    "created": 1797946356,
+    "expires": 1797975156,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/mapcells.rs",
+      "crates/mzlab-core/src/maproute.rs",
+      "crates/mzlab-core/src/mapscan.rs",
+      "crates/mzlab-core/src/mapsteps.rs",
+      "crates/mzlab-core/tests/mapscan_parity.rs",
+      "docs/agenti/data-map.md",
+      "mzlab/web/grafici.js",
+      "mzlab/web/mappa-caldo.js"
+    ],
+    "seen": 1797946356
+  },
   "MS2-ID-ISOLATED-ION": {
     "branch": "claude/project-thread-h3wx54",
     "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
