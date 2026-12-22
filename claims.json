@@ -475,5 +475,17 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "UI-THEME-FADE": {
+    "branch": "claude/theme-fade-clicks",
+    "created": 1797905763,
+    "expires": 1797920163,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tema-morbido.js",
+      "tests_e2e/e2e_tema_morbido.py"
+    ],
+    "seen": 1797905763
   }
 }
