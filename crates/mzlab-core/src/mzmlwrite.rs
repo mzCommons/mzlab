@@ -380,7 +380,7 @@ mod source_terms;
 mod compression;
 pub use compression::compression_options;
 mod matrix;
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 mod uv;
 mod thread;
 pub use thread::default_threads;
