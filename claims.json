@@ -39,38 +39,6 @@
     ],
     "seen": 1797973909
   },
-  "BAF-AMI-WARN": {
-    "branch": "claude/baf-ami-warning",
-    "checkout": "672e1404905b44d5afdc75484731ea69",
-    "created": 1797974543,
-    "expires": 1797996143,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/outcome.rs",
-      "crates/mzlab-core/src/readers/report.rs",
-      "crates/mzlab-core/src/readers/report_tests.rs",
-      "crates/mzlab-lettori/examples/synthetic.rs",
-      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
-      "crates/mzlab-lettori/src/brukerbaf/reader.rs",
-      "crates/mzlab-lettori/tests/bruker_baf.rs",
-      "crates/mzlab-lettori/tests/common_baf/mod.rs",
-      "crates/mzlab-lettori/tests/robustness_bruker_keys.rs",
-      "crates/mzlab-wasm/src/external.rs",
-      "docs/agenti/bruker-baf.md",
-      "mzlab/web/conversione.js",
-      "mzlab/web/lang/contesto/conv.json",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/conv.js",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "mzlab/web/lr.js",
-      "tests/test_lettori_parita_baf.py"
-    ],
-    "seen": 1797974543
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-lzw",
     "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
