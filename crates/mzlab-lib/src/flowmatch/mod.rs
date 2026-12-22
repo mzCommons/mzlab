@@ -6,6 +6,7 @@ mod analogue;
 mod evidence;
 mod filter;
 pub mod installed;
+mod ion;
 mod json;
 mod lookup;
 mod resolution;
@@ -170,6 +171,8 @@ pub(crate) struct Cand {
     pub(crate) terms: Option<ScoreTerms>,
     /// the best hit of another compound that `top_n` cut away (`rival.rs`)
     pub(crate) rival: Option<rival::Rival>,
+    /// the position of its query in the file: the queries of one row are ranked together (`ion.rs`)
+    pub(crate) query: usize,
 }
 
 /// Pairs named one by one in the terms of a score.
@@ -275,6 +278,7 @@ fn exact(
             matched,
             terms: t,
             rival: None,
+            query: 0,
         });
     }
     Ok(out)
@@ -418,17 +422,24 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
         None
     };
     let mut first = true;
-    for (k, s) in spectra.iter().enumerate() {
-        let qid = query_id(k, s);
-        let Some(q) = &queries[k] else {
-            continue;
-        };
-        let keep = |l, i| filters.admits(&lib, l, i, s.rt);
-        let mut c = exact(&lib, q, job, &alg, terms, &keep)?;
-        if alg == "modified_cosine" {
-            c.extend(analogues(&lib, q, job, terms, &keep)?);
+    for (qid, ions) in ion::rows(job.step, &spectra) {
+        let mut c = Vec::new();
+        let mut rt_delta = std::collections::HashMap::new();
+        for ion in &ions {
+            let k = ion.query;
+            let Some(q) = &queries[k] else {
+                continue;
+            };
+            let rt = spectra[k].rt;
+            let keep = |l, i| filters.admits(&lib, l, i, rt);
+            let mut mine = exact(&lib, q, job, &alg, terms, &keep)?;
+            if alg == "modified_cosine" {
+                mine.extend(analogues(&lib, q, job, terms, &keep)?);
+            }
+            rt_delta.extend(filters.apply(&lib, &mut mine, rt));
+            mine.iter_mut().for_each(|h| h.query = k);
+            c.extend(mine);
         }
-        let rt_delta = filters.apply(&lib, &mut c, s.rt);
         if decoys {
             // the decoys are scored to count the errors, never listed
             c.retain(|h| {
@@ -450,8 +461,9 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                 &qid,
                 &alg,
                 h,
-                fdr.as_ref().map(|f| &f[k]),
+                fdr.as_ref().map(|f| &f[h.query]),
                 rt_delta.get(&(h.lib, h.index)).copied(),
+                ions.iter().find(|i| i.query == h.query),
             )?;
         }
     }
