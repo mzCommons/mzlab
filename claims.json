@@ -381,6 +381,22 @@
     ],
     "seen": 1797954220
   },
+  "OPFS-WRITE-COUNT": {
+    "branch": "codex/opfs-write-count",
+    "created": 1797954445,
+    "expires": 1797983245,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/compat-scrivi-worker.js",
+      "mzlab/web/export-worker.js",
+      "mzlab/web/normative-importa-worker.js",
+      "mzlab/web/rust-pack.js",
+      "mzlab/web/zip-worker.js",
+      "tests/test_opfs_write_counts.py"
+    ],
+    "seen": 1797954445
+  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/shimadzu-profile-count",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
