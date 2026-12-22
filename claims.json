@@ -155,6 +155,27 @@
     ],
     "seen": 1797926877
   },
+  "COVERAGE-MAP": {
+    "branch": "claude/project-thread-c72p9k",
+    "created": 1797928917,
+    "expires": 1797943317,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/coverage.yml",
+      "docs/agenti/coverage-map.md",
+      "docs/agenti/index/coverage-map.md",
+      "tests/test_ci_pytest_aree.py",
+      "tests/test_coverage_map.py",
+      "tools/coverage/collect.mjs",
+      "tools/coverage/functions.mjs",
+      "tools/coverage/hook/sitecustomize.py",
+      "tools/coverage_map.py",
+      "tools/coverage_page.py",
+      "tools/coverage_rust.py"
+    ],
+    "seen": 1797928917
+  },
   "DRAW-EDIT-SPEED": {
     "branch": "claude/draw-edit-speed",
     "checkout": "7869e9658d234833a413d670286b823f",
