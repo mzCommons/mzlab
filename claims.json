@@ -382,6 +382,26 @@
     ],
     "seen": 1797939617
   },
+  "THERMO-LCQ-PEAKS": {
+    "branch": "claude/thermo-lcq-deca-xp",
+    "created": 1797939693,
+    "expires": 1797954093,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/method_name.rs",
+      "docs/agenti/reader-coverage.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader/guess.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/robust.rs",
+      "vendor/opentfraw/src/scan_filter.rs",
+      "vendor/opentfraw/src/scan_format.rs",
+      "vendor/opentfraw/src/scan_index.rs",
+      "vendor/opentfraw/src/scan_legacy.rs"
+    ],
+    "seen": 1797939693
+  },
   "WASM-BUILD-LANES": {
     "branch": "claude/wasm-build-lanes",
     "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
