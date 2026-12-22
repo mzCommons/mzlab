@@ -310,6 +310,19 @@ fn mapping(id: &str, track: &str, row: &str) -> Obj {
         .put("evidence", Value::Arr(vec![text("isotope")]))
 }
 #[cfg(test)]
+fn sample_cell(id: &str, state: &str, index: usize) -> Value {
+    let area = if state == "detected" {
+        mzlab_core::jsonb::num(index as f64 + 1.)
+    } else {
+        Value::Null
+    };
+    Obj::new()
+        .put("file_uid", text(id))
+        .put("signal", text(state))
+        .put("area", area)
+        .done()
+}
+#[cfg(test)]
 fn run(states: [&str; 3], changes: &str, reverse: bool) -> Value {
     let mut files = vec![];
     let mut cells = vec![];
@@ -323,20 +336,7 @@ fn run(states: [&str; 3], changes: &str, reverse: bool) -> Value {
                 .put("matrix", text("water"))
                 .done(),
         );
-        cells.push(
-            Obj::new()
-                .put("file_uid", text(id))
-                .put("signal", text(states[i]))
-                .put(
-                    "area",
-                    if states[i] == "detected" {
-                        mzlab_core::jsonb::num(i as f64 + 1.)
-                    } else {
-                        Value::Null
-                    },
-                )
-                .done(),
-        );
+        cells.push(sample_cell(id, states[i], i));
         let mut m = mapping(id, "ion", "r");
         if i == 2 {
             match changes {
