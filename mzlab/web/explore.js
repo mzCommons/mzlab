@@ -247,17 +247,10 @@ function nbSave(now = false) {
     let remote = nbRemote;
     if (!now) {
       await nbFlight;
-      try {
-        const r = await fetch("api/notebook"), j = await r.json();
-        if (r.ok && !j?.error) {
-          const fresh = nbClean(j);
-          await NBP.legacySlots(fresh);
-          if (window.QQ_RESETTING || gen !== nbGen) return;
-          remote = fresh;
-          nbCovered(fresh);
-        }
-      } catch (_) { /* keep the last copy read */ }
-      if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return;
+      const fresh = await nbRead(1);
+      if (window.QQ_RESETTING || gen !== nbGen) return;
+      if (fresh) { remote = fresh; nbCovered(fresh); }
+      if (JSON.stringify(NB) === nbLast) return;
     }
     remote = NBP.peek(remote || nbBase) || remote;      // the last change of a tab that closed before its write arrived
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
@@ -275,16 +268,16 @@ const nbWrote = /** @type {Record<string, number>} */ ({});      // field -> dat
 let nbHeld = false;        // another tab saved other work: ui and session are not written until the user chooses (nb-tabs.js)
 const nbOther = typeof BroadcastChannel === "function" ? new BroadcastChannel("mzlab-notebook") : null; if (nbOther) nbOther.onmessage = () => nbSync();
 let nbUnread = false;      // the stored notebook could not be read: nothing is written over it (nb-non-salvato.js says so and tries again)
-/** The stored notebook; null = the store did not answer, three times. */
-async function nbRead() {
-  for (let i = 0; i < 3; i++) {
-    try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) return nbClean(j); } catch (_) { /* asked again */ }
-    await new Promise(ok => setTimeout(ok, 200 * (i + 1)));
+// Refresh old slots before comparing revisions. Initial load migrates after pending edits.
+async function nbRead(attempts = 3, migrate = true) {
+  for (let i = 0; i < attempts; i++) {
+    try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) { const fresh = nbClean(j); if (migrate) await NBP.legacySlots(fresh); return fresh; } } catch (_) { /* asked again */ }
+    if (i + 1 < attempts) await new Promise(ok => setTimeout(ok, 200 * (i + 1)));
   }
   return null;
 }
 async function nbLoad() {
-  ++nbGen; ++nbPost; const read = await nbRead(); let j = read || {}; nbUnread = !read;
+  ++nbGen; ++nbPost; const read = await nbRead(3, false); let j = read || {}; nbUnread = !read;
   const stored = JSON.stringify(j), again = nbUnread ? null : NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
   // Migrate slots before recording the baseline. Persist them on the next real edit.
   await NBP.legacySlots(NB);
@@ -297,10 +290,7 @@ async function nbLoad() {
 async function nbSync(again = false) {
   if (!nbEverLoaded || nbUnread && !again) return;
   const post = nbPost; await nbFlight;
-  // A refresh can replace the migrated snapshot before a drawing-only edit. Derive
-  // slots from the stored revision before nbMerge advances its timestamp.
   const r = await nbRead();
-  if (r) await NBP.legacySlots(r);
   if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false; if (nbCovered(r)) nbSave();      // null = offline engine: nothing to refresh
   for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
   if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
