@@ -140,13 +140,16 @@ fn methods_match_python() {
     }
 }
 
+/// Range, energies and precursor of a scan experiment.
+type Scan = (Option<[f64; 2]>, Vec<f64>, Option<f64>);
+
 /// The TOF and older-layout methods of the reference: the scan range of the header, no precursor where the header holds a placeholder, and an MRM table
 /// nobody can read said to be unread (one `na` row) instead of a difference for every transition.
 #[test]
 fn tof_and_older_methods_say_what_they_hold() {
     let Some((dir, _)) = reference() else { return };
     let read = |name: &str| lab(&dir, name).res.unwrap();
-    let scans = |name: &str| -> Vec<(Option<[f64; 2]>, Vec<f64>, Option<f64>)> {
+    let scans = |name: &str| -> Vec<Scan> {
         let of = |k: Kind| match k {
             Kind::Scan { range, ce, precursor, .. } => (range, ce, precursor),
             Kind::Mrm(_) => panic!("{name}: a scan read as MRM"),
