@@ -369,6 +369,7 @@
   },
   "WATERS-DOUBLE-CAL": {
     "branch": "claude/waters-calibrated-bit",
+    "checkout": "f571c55d066b47f38b03c8e8f03ea1d6",
     "created": 1797938443,
     "expires": 1797952843,
     "lease": 14400,
