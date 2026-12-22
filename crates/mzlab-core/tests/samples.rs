@@ -443,3 +443,25 @@ fn canonical_json_and_schema() {
 
 #[path = "samples3/mod.rs"]
 mod samples3;
+
+#[test]
+fn a_blank_injected_twice_in_one_container_stays_a_blank() {
+    // two samples of one name take the name and the number of their container: its words are not the sample's
+    let cs = many(&[
+        "MQ (Batch 5ppm T30 _1).mzML",
+        "MQ (Batch 5ppm T30 _7).mzML",
+        "S1 (Batch 5ppm T30 _2).mzML",
+    ]);
+    let got: Vec<_> = cs
+        .iter()
+        .map(|c| (c.kind.as_str(), c.conc, c.time))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("blank", None, None),
+            ("blank", None, None),
+            ("sample", None, None)
+        ]
+    );
+}

@@ -64,9 +64,13 @@ def verify_ifd(data, pixels, width, height, dpi):
         entries[tag] = kind, n, value
     assert struct.unpack_from("<I", data, 10 + 12 * count) == (0,)
     assert entries[256] == (4, 1, width) and entries[257] == (4, 1, height)
-    assert entries[258][:2] == (3, 4)
-    assert struct.unpack_from("<4H", data, entries[258][2]) == (8, 8, 8, 8)
-    for tag, value in [(259, 1), (262, 2), (277, 4), (284, 1), (296, 2), (338, 2)]:
+    # Journals refuse an alpha channel: opaque pixels are plain RGB.
+    opaque = all(a == 255 for a in pixels[3::4])
+    channels = 3 if opaque else 4
+    assert (338 in entries) == (not opaque)
+    assert entries[258][:2] == (3, channels)
+    assert struct.unpack_from(f"<{channels}H", data, entries[258][2]) == (8,) * channels
+    for tag, value in [(259, 1), (262, 2), (277, channels), (284, 1), (296, 2)] + [(338, 2)] * (not opaque):
         assert entries[tag] == (3, 1, value)
     for tag in [282, 283]:
         assert entries[tag][:2] == (5, 1)
@@ -82,14 +86,16 @@ def verify_ifd(data, pixels, width, height, dpi):
     assert 0 < rows <= 64
     assert len(offsets) == len(lengths) == (height + rows - 1) // rows
     for i, size in enumerate(lengths):
-        assert size == min(rows, height - i * rows) * width * 4 <= 256 * 1024
+        assert size == min(rows, height - i * rows) * width * channels <= 256 * 1024
     assert offsets[-1] + lengths[-1] == len(data)
-    assert b"".join(data[start:start + size] for start, size in zip(offsets, lengths)) == pixels
+    assert b"".join(data[start:start + size] for start, size in zip(offsets, lengths)) == (
+        bytes(v for i, v in enumerate(pixels) if i % 4 != 3) if opaque else pixels)
 
 
-@pytest.mark.parametrize("w,h,dpi", [(1, 1, 1), (2, 1, 300), (720, 360, 300), (65536, 1, 65536)])
-def test_same_pixels_and_bytes(module, tmp_path, w, h, dpi):
-    pixels = bytes((i * 13 + 19) % 256 if i % 4 != 3 else (0, 127, 255)[(i // 4) % 3]
+@pytest.mark.parametrize("w,h,dpi,alpha", [(1, 1, 1, (0,)), (2, 1, 300, (0, 127)), (720, 360, 300, (0, 127, 255)), (65536, 1, 65536, (0, 127, 255)),
+                                           (1, 1, 1, (255,)), (721, 361, 300, (255,)), (65536, 1, 65536, (255,))])
+def test_same_pixels_and_bytes(module, tmp_path, w, h, dpi, alpha):
+    pixels = bytes((i * 13 + 19) % 256 if i % 4 != 3 else alpha[(i // 4) % len(alpha)]
                    for i in range(w * h * 4))
     cli, js, native, wasm = render(module, tmp_path, pixels, w, h, dpi)
     assert cli.returncode == 0, (cli.stdout, cli.stderr)

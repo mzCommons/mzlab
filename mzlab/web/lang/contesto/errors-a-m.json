@@ -136,6 +136,7 @@
   "error.fukui.nonFinite": "Fukui 3D gate refusal.",
   "error.fukui.severalRecords": "Fukui 3D gate refusal.",
   "error.fukui.protonation": "Fukui 3D gate refusal; {atom} = 1-based atom.",
+  "error.fukui.shape": "Reactivity tab: no conformer of the drawing had the drawn stereochemistry.",
   "error.fukui.stereo": "Fukui 3D gate refusal; {atom} = 1-based atom.",
   "error.classi.table": "Engine error message; {what} = what.",
   "error.drift.qcNotAtEnds": "Engine error message; {batch} = batch.",
