@@ -1,4 +1,21 @@
 {
+  "A11Y-PANEL-NAMES": {
+    "branch": "claude/a11y-panel-names",
+    "created": 1797927395,
+    "expires": 1797934595,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco.js",
+      "mzlab/web/lang/contesto/ctl.json",
+      "mzlab/web/lang/en/ctl.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/tdati-pannelli.js",
+      "tests_e2e/e2e_a11y_hr.py",
+      "tests_e2e/e2e_lr_scan_inspect.py"
+    ],
+    "seen": 1797927395
+  },
   "APP-MAC-ABORT": {
     "branch": "claude/mac-start-abort",
     "checkout": "03c5e620f847484585b307559d1daacb",
