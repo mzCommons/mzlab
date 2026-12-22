@@ -13,6 +13,17 @@
     ],
     "seen": 1797950284
   },
+  "FLOW-EXE-HASH": {
+    "branch": "claude/flow-exe-hash",
+    "created": 1797952441,
+    "expires": 1797959641,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_run.rs"
+    ],
+    "seen": 1797952441
+  },
   "KINETICS-KENDRICK": {
     "branch": "claude/kinetics-kendrick",
     "checkout": "d4e771a7e2a649e1a88f2e7257195429",
