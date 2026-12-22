@@ -6,7 +6,9 @@
 
 pub mod decide;
 mod from_annot;
+pub(crate) mod hit_name;
 pub mod keys;
+pub mod returned;
 mod route;
 
 use mzlab_core::budget::sha256_hex;

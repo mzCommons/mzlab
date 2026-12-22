@@ -236,3 +236,30 @@ fn the_scratch_folder_goes_away() {
     };
     assert!(!path.exists());
 }
+
+#[test]
+fn failed_rollback_retains_the_only_copy_and_names_it() {
+    let t = tempfile::tempdir().unwrap();
+    let unit = app(t.path(), "io.example.mz", "old");
+    let stage = Staging::new(&unit).unwrap();
+    let old = stage.path().join(OLD);
+    let error = swap_using(
+        &unit,
+        stage.path(),
+        |_, _| Err(io::ErrorKind::Unsupported.into()),
+        |from, to| {
+            if to.ends_with(CONTENTS) {
+                Err(io::ErrorKind::StorageFull.into())
+            } else {
+                fs::rename(from, to)
+            }
+        },
+    )
+    .unwrap_err();
+    drop(stage);
+    assert!(error.to_string().contains(&old.display().to_string()));
+    assert!(old.is_dir());
+    fs::rename(&old, unit.join(CONTENTS)).unwrap();
+    assert_eq!(binary(&unit), "old");
+    fs::remove_dir(old.parent().unwrap()).unwrap();
+}

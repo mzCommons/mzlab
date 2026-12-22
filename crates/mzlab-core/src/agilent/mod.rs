@@ -7,13 +7,21 @@ mod audit;
 mod datams;
 mod doc;
 pub mod info;
+mod lccal;
+mod lcdoc;
+mod lcmethod;
+mod lcmodules;
+pub mod lcms;
+mod lcprofile;
 pub mod meta;
 pub mod method;
 mod peak;
+mod points_check;
 pub mod quant;
 pub mod reader;
 mod run;
 pub mod scan;
+mod srm;
 
 use crate::error::{Error, Result};
 use info::{Contents, Device, Segment, Tree};
@@ -30,13 +38,15 @@ pub struct Files<'a> {
     pub ms_scan: &'a [u8],
     /// `data.ms`, the ChemStation file: the data of an older `.D` that has no `AcqData` (`ms_scan` empty); with `AcqData` it only adds its header to the metadata.
     pub data_ms: Option<&'a [u8]>,
-    /// The member name of `data_ms` when it is not `data.ms`; `dataSim.ms`, the SIM half of a Scan/SIM run. Read by `agilent_ext` only: the engine refuses
-    /// those runs (`reader::open`), so here they stay empty.
+    /// The member name of `data_ms` when it is not `data.ms` (`MSD1.MS` of an LC/MSD); empty for `data.ms`.
     pub data_name: &'a str,
+    /// `dataSim.ms`, the SIM scans of a ChemStation Scan/SIM run next to `data.ms`: read with it when there is no `AcqData`.
     pub data_sim: Option<&'a [u8]>,
     /// `AcqData/MSScan.xsd`: the record layout of this file (the built-in layout of the GC/MS runs when it is missing).
     pub ms_scan_xsd: Option<&'a [u8]>,
     pub ms_peak_len: u64,
+    /// The size of `MSProfile.bin` when the run has both data files: its profile scans are there, the others in `MSPeak.bin` (0: one data file).
+    pub ms_profile_len: u64,
     pub ms_ts: Option<&'a [u8]>,
     pub devices: Option<&'a [u8]>,
     pub contents: Option<&'a [u8]>,
@@ -44,6 +54,17 @@ pub struct Files<'a> {
     pub acqmeth: Option<&'a [u8]>,
     /// Other small files of the folder, (path relative to the `.D`, bytes): `sample_info.xml`, `sequence.xml`, audit trail, `GC.ini`, `runstart.txt`... kept in `AgilentD::metadata`.
     pub others: &'a [(&'a str, &'a [u8])],
+}
+
+impl Files<'_> {
+    /// The size of the file that holds the points of a record.
+    fn data_len(&self, r: &ScanRec) -> u64 {
+        if self.ms_profile_len > 0 && AgilentD::is_profile(r) {
+            self.ms_profile_len
+        } else {
+            self.ms_peak_len
+        }
+    }
 }
 
 /// One run (one `.D` folder).
@@ -67,12 +88,23 @@ pub struct AgilentD {
     pub missing: usize,
     /// Scans whose index record is damaged, left out (`scan::parse`, `datams::parse`): the others are read.
     pub damaged: usize,
-    /// Side members left out because they could not be read: `meta.damaged` in `warnings`.
+    /// The mass calibration of a Q-TOF run (`with_calibration`).
+    pub(crate) calibration: lcms::Calibration,
+    /// The LC/MS method of `AcqData/AcqMethod.xml` (`with_lc_files`).
+    pub(crate) lcm: Option<lcmethod::LcMethod>,
+    /// Every device of `Devices.xml` (the first is the mass spectrometer).
+    pub(crate) devices_all: Vec<Device>,
+    /// The member that holds the points (`MSPeak.bin`, or `MSProfile.bin` of a profile run).
+    pub data_file: &'static str,
+    /// MRM visits left out of the SRM chromatograms because their points do not decode (counted when those are read).
+    pub(crate) visits_lost: usize,
+    /// The run has its profile scans in a second file (`Files::ms_profile_len`).
+    pub(crate) two_files: bool,
+    /// Parts of the folder left out because they could not be read or decode (a side member, damaged MRM visits): `meta.damaged` in `warnings`.
     pub(crate) notes: Vec<String>,
+    /// What the records are seen to state about their points (`learn`).
+    pub(crate) rules: Vec<points_check::Rule>,
 }
-
-/// `ScanType` of a QqQ MRM visit (the twin of `agilent_ext::lcms::SCAN_MRM`).
-const SCAN_MRM: i32 = 256;
 
 impl AgilentD {
     /// `name`: the folder name (`xxx.D`). A folder without `AcqData/MSScan.bin` is `err.file.notAgilentD`, an index that is not understood is `err.file.agilent`.
@@ -86,14 +118,15 @@ impl AgilentD {
         let segments = f.ms_ts.map(info::segments).unwrap_or_default();
         let scans = segments.iter().map(|s| s.scans).sum::<usize>();
         let announced = Some(scans);
-        let file_len = scan::file_record_len(f.ms_scan, scans);
+        let file_len = crate::agilent::scan::file_record_len(f.ms_scan, scans);
         let layout = match f.ms_scan_xsd {
-            Some(x) => scan::Layout::from_xsd_sized(&String::from_utf8_lossy(x), file_len)?
+            Some(x) => scan::Layout::from_xsd_ext_sized(&String::from_utf8_lossy(x), file_len)?
+                .fit(f.ms_scan)
                 .with_spectra(f.ms_scan, f.ms_peak_len, file_len),
             None => scan::Layout::builtin(),
         };
         let (records, missing, damaged) =
-            scan::parse(f.ms_scan, &layout, |_| f.ms_peak_len, announced)?;
+            scan::parse(f.ms_scan, &layout, |r| f.data_len(r), announced)?;
         if records.is_empty() {
             // An index with no spectrum file behind it is not a cut copy: name the empty file.
             return Err(if missing > 0 && f.ms_peak_len == 0 {
@@ -103,13 +136,6 @@ impl AgilentD {
             } else {
                 Error::new("err.file.agilent").with("detail", "no scans")
             });
-        }
-        // QqQ MRM visits make the SRM chromatograms that only the `agilent` module builds: refused here, the site hands the run to it, as the CLI reads it.
-        if let Some(r) = records.iter().find(|r| r.scan_type == SCAN_MRM) {
-            return Err(Error::new("err.file.agilent").with(
-                "detail",
-                format!("scan {}: ScanType {SCAN_MRM} (MRM)", r.id),
-            ));
         }
         Ok(AgilentD {
             name: name.to_string(),
@@ -125,7 +151,14 @@ impl AgilentD {
             inline: None,
             missing,
             damaged,
+            calibration: Default::default(),
+            lcm: None,
+            devices_all: Vec::new(),
+            data_file: "AcqData/MSPeak.bin",
+            visits_lost: 0,
+            two_files: f.ms_profile_len > 0,
             notes: layout.skipped.clone(),
+            rules: Vec::new(),
         })
     }
 
@@ -133,12 +166,18 @@ impl AgilentD {
     pub fn losses(&self, c: usize, n: usize) -> crate::readers::Losses {
         use crate::readers::{Losses, AGILENT_DAMAGED, TRUNCATED};
         let (cut, bad) = if c == 0 {
-            (self.missing, self.damaged)
+            (self.missing, self.damaged + self.visits_lost)
         } else {
             (0, 0)
         };
         let cause = if bad > 0 { AGILENT_DAMAGED } else { TRUNCATED };
-        Losses::of(n + cut + bad, n, cause)
+        // a run of MRM visits alone has no spectra: its visits are the items, read ones included
+        let visits = self.records.iter().filter(|r| self.is_mrm(r)).count();
+        if n == 0 && c == 0 && visits > 0 && cut + bad > 0 {
+            let read = visits.saturating_sub(self.visits_lost);
+            return Losses::of(read + cut + bad, read, cause).in_cycles();
+        }
+        Losses::of(n.saturating_add(cut).saturating_add(bad), n, cause)
     }
 
     /// +1 / -1 / 0 (not said). Code 0 is "positive" in the three runs (the tree says "Positive" for it); code 1 as negative is the vendor convention
@@ -162,6 +201,31 @@ impl AgilentD {
     }
 }
 
+/// False for a document nested deeper than 256 elements: no instrument writes one, and a tree of that depth is read recursively.
+pub(super) fn shallow(b: &[u8]) -> bool {
+    let (mut depth, mut i) = (0usize, 0usize);
+    while let Some(k) = b.get(i..).and_then(|r| r.iter().position(|&c| c == b'<')) {
+        i += k + 1;
+        match b.get(i) {
+            Some(b'/') => depth = depth.saturating_sub(1),
+            Some(c) if c.is_ascii_alphabetic() => {
+                let end = b
+                    .get(i..)
+                    .and_then(|r| r.iter().position(|&c| c == b'>'))
+                    .map_or(b.len(), |e| i + e);
+                if b.get(end.wrapping_sub(1)) != Some(&b'/') {
+                    depth += 1;
+                    if depth > 256 {
+                        return false;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    true
+}
+
 fn metadata(f: &Files) -> Vec<meta::Item> {
     let head = f
         .ms_scan
@@ -181,11 +245,12 @@ fn metadata(f: &Files) -> Vec<meta::Item> {
         .filter_map(|(n, b)| b.map(|b| (*n, b)))
         .collect();
     list.extend(f.others.iter().copied());
+    list.retain(|(n, b)| !n.ends_with(".xml") || shallow(b));
     let mut items = meta::collect(&list);
-    if let (false, Some(b)) = (f.ms_scan.is_empty(), f.data_ms) {
-        if let Ok(d) = datams::parse(b) {
-            items.extend(datams::items(&d, b));
-        }
+    if let (false, Some(b)) = (f.ms_scan.is_empty(), f.data_ms)
+        && let Ok(d) = datams::parse(b)
+    {
+        items.extend(datams::items(&d, b));
     }
     items
 }
@@ -193,12 +258,13 @@ fn metadata(f: &Files) -> Vec<meta::Item> {
 /// SHA-1 of the files given to `open` (path in the folder, hex).
 fn hashes(f: &Files) -> Vec<(String, String)> {
     use sha1::{Digest as _, Sha1};
-    let named: [(&str, Option<&[u8]>); 8] = [
+    let named: [(&str, Option<&[u8]>); 9] = [
         (
             "AcqData/MSScan.bin",
             Some(f.ms_scan).filter(|b| !b.is_empty()),
         ),
-        ("data.ms", f.data_ms),
+        (datams::main_file(f), f.data_ms),
+        (datams::SIM_FILE, f.data_sim),
         ("AcqData/MSScan.xsd", f.ms_scan_xsd),
         ("AcqData/MSTS.xml", f.ms_ts),
         ("AcqData/Devices.xml", f.devices),

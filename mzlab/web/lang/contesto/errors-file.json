@@ -1,4 +1,5 @@
 {
+  "err.file.ambiguousTable": "Table import stopped because file names are ambiguous. {list} = conflicting file and column names.",
   "err.file.notWiff": "{name} = file name.",
   "err.file.wiffNoSource": "file verify called with fewer than two .wiff/.wiff.scan pairs (the file under test and at least one source). No parameters.",
   "err.file.wiffNoScan": "{name} = name of the .wiff file.",
