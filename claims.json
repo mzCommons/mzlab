@@ -351,6 +351,7 @@
   },
   "SEL-ELEMENTS": {
     "branch": "claude/sel-elements-6354",
+    "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
     "created": 1797905379,
     "expires": 1797919779,
     "lease": 14400,
