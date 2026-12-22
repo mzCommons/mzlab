@@ -158,6 +158,7 @@
   },
   "RESOLVE-SHOULDER": {
     "branch": "claude/project-thread-x8snad",
+    "checkout": "e120871402614ce2b34bdd45e5519f89",
     "created": 1797915644,
     "expires": 1797944444,
     "lease": 28800,
