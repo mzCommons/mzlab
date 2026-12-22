@@ -359,6 +359,22 @@
     ],
     "seen": 1797965298
   },
+  "WHATIS-SCAN-NUMBER": {
+    "branch": "codex/whatis-scan-number",
+    "created": 1797966175,
+    "expires": 1797980575,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-review.js",
+      "tests_e2e/e2e_library_review.py",
+      "tests_e2e/e2e_whatis_scan.py"
+    ],
+    "seen": 1797966175
+  },
   "WORKER-ERROR-END": {
     "branch": "claude/worker-error-end",
     "checkout": "aa2c2d8a88f6452fa19ecf6a52a25eaa",
