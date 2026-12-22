@@ -6,7 +6,7 @@
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
 const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
-const ACCEPT = /\.(mzml|dam)$/i;
+const METHOD = /\.(dam|exp)$/i, ACCEPT = /\.(mzml|dam|exp)$/i;
 
 // the developer text that Python's UserError carries for the errors of /api/formula (the page translates the key)
 const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => ({
@@ -121,7 +121,7 @@ export function createLr({ rb, notify = () => {} }) {
     const list = JSON.parse(r.info);
     for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) await losses.load();
     for (const f of list) {
-      if (/\.dam$/i.test(f.name)) continue;                                           // a method: read on demand
+      if (METHOD.test(f.name)) continue;                                           // a method: read on demand
       if (!/\.mzml$/i.test(f.name)) continue;
       try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
         if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
@@ -148,7 +148,7 @@ export function createLr({ rb, notify = () => {} }) {
       const hit = nat || gz || !/\.mzml$/i.test(n) ? null : await warmClaim(rpc, n, blob), put = hit || await rpc({ op: "lr_put", name: n, blob, nat, gz, copies: copiesOf(), rank: typeof CONVROWS !== "undefined" ? CONVROWS.rank(name) : -1 }, nat ? p => tellIndex(n, W.copy * p.frac, "read", p) : p => tellIndex(n, mzF(blob.size, "load", p.frac), "load", p));
       if (nat && rb.markNative) rb.markNative(n);
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
-      if (/\.dam$/i.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
+      if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
       else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const ix = hit ? { missing: hit.missing, cause: hit.cause } : JSON.parse((await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p))).info || "{}"); fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (had || missing.get(n)) await losses.save(); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
