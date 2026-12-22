@@ -242,7 +242,7 @@ def start(app, env: dict) -> subprocess.Popen:
     return subprocess.Popen([str(app.program)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def watched(app, kind: str, log: Path, limit: float) -> list[str]:
+def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
     """The end of a trial, from the log of the watcher or guard, and what it must leave."""
     kept = kind in ("good", "close")
     want = ": kept" if kept else "restored and started"
@@ -254,9 +254,8 @@ def watched(app, kind: str, log: Path, limit: float) -> list[str]:
     if kept:
         if not app.new():
             fails.append(f"{kind}: the new version is not in place")
-        # the copy is removed right after the line of the log
-        if not until(lambda: not (app.state / "prev").exists(), 10) or (app.state / "rolled.json").exists():
-            fails.append(f"{kind}: the new version was not kept cleanly")
+        if (app.state / "rolled.json").exists():
+            fails.append(f"{kind}: rolled.json after a good start")
     else:
         rolled = json.loads(_read(app.state / "rolled.json") or "{}")
         if not app.intact():
@@ -266,6 +265,14 @@ def watched(app, kind: str, log: Path, limit: float) -> list[str]:
     time.sleep(3)
     if not app.running():
         fails.append(f"{kind}: the app is not running at the end")
+    # the copy of the old version goes now or, where the watcher still runs from it, at the next start
+    gone = lambda: not (app.state / "prev").exists()  # noqa: E731
+    if not until(gone, 5):
+        app.end(app.running())
+        time.sleep(3)
+        start(app, env)
+        if not until(gone, 60):
+            fails.append(f"{kind}: the copy of the old version stays on the disk")
     return fails
 
 
@@ -288,7 +295,7 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
             fails.append("forged: something changed")
         return fails
     if kind in ("good", "broken"):
-        return watched(app, kind, log, timeout + LIMIT + 30)
+        return watched(app, kind, log, env, timeout + LIMIT + 30)
     # the install at close
     try:
         first.wait(timeout)
@@ -307,7 +314,7 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
         if not until(lambda: "guard started" in _read(log), timeout, 0.05):
             return fails + ["dies: no guard for the new version"]
         app.end(app.running())
-    return fails + watched(app, kind, log, timeout)
+    return fails + watched(app, kind, log, env, timeout)
 
 
 def case(host, kind: str, package: Path, timeout: float) -> list[str]:
