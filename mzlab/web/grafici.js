@@ -514,15 +514,6 @@ const mapBg = p => window.MAPPA ? MAPPA.corrQ(p) : "";                    // the
 const palCss = (name, diff) => diff ? "linear-gradient(90deg,#D55E00,#fafaf6,#0072B2)" : `linear-gradient(90deg,${MAP_PAL[name].map(c => `rgb(${c})`).join(",")})`;
 const mapOf = j => ({ ...j, m: b64F32(j.data, Number.isInteger(j.nrt) && Number.isInteger(j.nmz) ? j.nrt * j.nmz : null) });
 const getMap = (k, lv, bg) => memo(`g${k}|${lv}|${bg}`, () => (lv === "pda" ? J(`api/map?k=${k}&kind=pda${bg}`) : MAPPA_PARTI.read(`${k}|${lv}|${bg}`, `api/map?k=${k}&level=${lv}${bg}`, J)).then(mapOf));
-// The part of a very large map read so far (`MAPPA_PARTI`): image and axes only, the panel has no values to read until the map is whole.
-function paintPart(p, A) {
-  const { g, W, H } = setup(p.cv), im = mapImage(p, A, null, p.scale, p.norm || "abs"), mzB = A.mz0 + A.nmz * A.dmz, ext = mapView(A, null, A.rt0, A.rt1, A.mz0, mzB), pw = W - M.l - M.r, ph = H - M.t - M.b;
-  const [x0, x1] = p.zoom || ext.rt, [y0, y1] = p.zoomY || ext.mz;
-  p._a = null; /** @type {any} */ (window).EMPTYHINT?.clear(p); g.clearRect(0, 0, W, H);
-  g.drawImage(im.off, (x0 - A.rt0) / (A.rt1 - A.rt0) * A.nrt, (mzB - y1) / A.dmz, (x1 - x0) / (A.rt1 - A.rt0) * A.nrt, (y1 - y0) / A.dmz, M.l, M.t, pw, ph);
-  g.clearRect(M.l, M.t, pw, Math.max(0, Math.min(1, (y1 - A.reached) / (y1 - y0))) * ph);      // not read yet: empty, not a cell without signal
-  frame(g, W, H, nice(x0, x1, 8).map(t => [M.l + (t - x0) / (x1 - x0) * pw, t]), nice(y0, y1, 6).map(t => [H - M.b - (t - y0) / (y1 - y0) * ph, t]), XT_RT, "m/z");
-}
 // Where another open file has data, for the whole view: the extent only (no map built or sent), or its map when it is already at hand or a DAD one.
 const getExtent = (k, lv, bg) => lv === "pda" || CACHE.has(`g${k}|${lv}|${bg}`) ? getMap(k, lv, bg) : memo(`e${k}|${lv}|${bg}`, () => J(`api/map?k=${k}&level=${lv}${bg}&extent=1`));
 // Whether a file has a DAD matrix (not a trace alone), probed once and kept in `_pdaMap`; true re-renders the map controls (the PDA choice).
@@ -589,7 +580,7 @@ async function drawMap(p) {
   let rf = isPda ? (se && se.k !== f.k ? E.files[se.k] : null) : se && E.files[se.k].kind !== "mrm" && E.files[se.k].lv === lv && se.k !== f.k ? E.files[se.k] : null;      // the reference: the one of the panel or the one of the session
   let sub = null, subErr = ""; if (isPda) { if (!window.MAPDAD) { window.MAPDAD = await import("./mappa-dad.js"); ctl(p); disableCascade(true); } if (rf) ({ sub, err: subErr, rf } = await window.MAPDAD.sub(p, f, rf)); }      // DAD minus DAD: the engine resamples the reference onto the grid of A (mappa-dad.js)
   p._part = null;
-  const A = sub ? { ...sub, k: f.k } : { ...(await (isPda || rf ? getMap(f.k, lv, mapBg(p)) : MAPPA_PARTI.show(p, `${f.k}|${lv}|${mapBg(p)}`, getMap(f.k, lv, mapBg(p)), j => paintPart(p, mapOf(j))))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
+  const A = sub ? { ...sub, k: f.k } : { ...(await (isPda || rf ? getMap(f.k, lv, mapBg(p)) : MAPPA_PARTI.show(p, `${f.k}|${lv}|${mapBg(p)}`, getMap(f.k, lv, mapBg(p)), mapOf))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
   if (B && !sub && window.MAPPA) B.d = await MAPPA.diffMap(f.k, rf.k, lv, p.norm || "abs");       // mappa.js: A - B in numpy, with the tolerance in RT
   const fix = fixed && !B ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"))))) : 0;      // fixed colour scale: the top is the same on every file
   const im = mapImage(p, A, B, p.scale, p.norm || "abs", fix);
