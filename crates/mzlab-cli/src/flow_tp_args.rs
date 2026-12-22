@@ -26,7 +26,10 @@ pub(super) fn flag(
             n.map(|n| tp_mut(o).max_per_generation = n)
                 .ok_or_else(|| "--tp-max needs a whole number from 1 to 1000".to_string())
         }),
-        "--tp-confirmed" => Ok(tp_mut(o).roles_confirmed = true),
+        "--tp-confirmed" => {
+            tp_mut(o).roles_confirmed = true;
+            Ok(())
+        }
         _ => return None,
     })
 }
