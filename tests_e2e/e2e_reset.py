@@ -154,8 +154,8 @@ try:
             pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
             s = pg.evaluate(STATE); assert s["files"] >= 2 and not pg.locator("#resetdlg").count(), "Esc = close"
             # Safari gives no focus to a clicked button: the same here, in every browser
-            pg.evaluate("() => { document.querySelector('#newrun').addEventListener('mousedown', e => e.preventDefault()); const o = [...document.querySelectorAll('header button')].find(b => b.id !== 'newrun' && b.offsetWidth); o.focus(); o.blur(); }")
-            pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.keyboard.press("Escape"); wait_for_js(pg, "document.activeElement && document.activeElement.id === 'newrun'")
+            pg.evaluate("() => { document.querySelector('#newrun').addEventListener('mousedown', e => e.preventDefault()); const o = [...document.querySelectorAll('header button')].find(b => b.id !== 'newrun' && b.offsetWidth); o.focus(); o.blur(); const hid = document.createElement('div'); hid.hidden = true; hid.id = 'hid'; hid.innerHTML = '<dialog open></dialog>'; document.body.append(hid); }")      # a dialog left open in a hidden section does not count
+            pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]"); pg.keyboard.press("Escape"); wait_for_js(pg, "document.activeElement && document.activeElement.id === 'newrun'"); pg.evaluate("document.querySelector('#hid').remove()")
         step("Cancel changes nothing", cancel)
         def remove_one():
             load_files(); pg.evaluate("redrawAll()"); pg.wait_for_timeout(1500)

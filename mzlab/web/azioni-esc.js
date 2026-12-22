@@ -48,7 +48,7 @@ const ESC = (() => {
     if (!(e.target instanceof HTMLDialogElement)) return;
     setTimeout(() => {
       const a = document.activeElement;
-      if ((a && a !== document.body && seen(a)) || document.querySelector("dialog[open]")) return;
+      if ((a && a !== document.body && seen(a)) || [...document.querySelectorAll("dialog[open]")].some(d => d.getClientRects().length)) return;      // one left open in a hidden section is not in sight
       const list = /** @type {HTMLElement[]} */ (recent());
       let f = [...list].reverse().find(seen);
       for (let c = /** @type {Element | null} */ (list[list.length - 1] || null); !f && c && c !== document.body; c = c.parentElement) if (seen(c)) f = c.matches(CTL) ? c : [...c.querySelectorAll(CTL)].find(seen);
