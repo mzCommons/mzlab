@@ -13,7 +13,7 @@
 //! ```
 //! An adduct gives `m/z = (k * M + shift) / |z|`; the shift holds the atoms added or lost and the electrons of the charge (`-z * electron`).
 
-use crate::elements::{mass, Formula, ELECTRON};
+use crate::elements::{add, mass, Formula, ELECTRON};
 use crate::error::{Error, Result};
 use crate::formula_any::parse_formula_any;
 
@@ -291,6 +291,15 @@ fn build_json(
         .strip_suffix('}')
         .ok_or_else(|| Error::new("err.formula.unreadable").with("formula", head))?;
     Ok(format!("{body}{}}}", o.0))
+}
+
+/// `n` acetyl groups (C2H3O) in the open group: read as actinium, sodium acetate weighed 266 Da.
+pub(crate) fn acetyl(stack: &mut [Formula], n: u64) {
+    if let Some(f) = stack.last_mut() {
+        for (e, k) in [("C", 2), ("H", 3), ("O", 1)] {
+            add(f, e, n.saturating_mul(k));
+        }
+    }
 }
 
 #[cfg(test)]
