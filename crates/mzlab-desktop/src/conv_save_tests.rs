@@ -51,3 +51,46 @@ fn another_file_is_replaced_only_by_a_whole_copy() {
     assert_eq!(names(&d), ["a.mzML", "b.mzML"]);
     let _ = fs::remove_dir_all(&d);
 }
+
+#[test]
+fn failed_batch_copy_never_publishes_and_retry_works() {
+    use std::io::Read;
+    struct Full;
+    impl Read for Full {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::StorageFull.into())
+        }
+    }
+    let d = tempfile::tempdir().unwrap();
+    let dest = d.path().join("run.mzML");
+    let len = TEXT.len() as u64;
+    let err = super::publish(&mut TEXT.take(4).chain(Full), len, &dest, false).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::StorageFull);
+    assert!(super::publish(&mut TEXT.take(4), len, &dest, false).is_err());
+    assert!(names(d.path()).is_empty());
+    super::publish(&mut &TEXT[..], len, &dest, false).unwrap();
+    assert!(super::publish(&mut &b"other"[..], 5, &dest, false).is_err());
+    assert_eq!(fs::read(dest).unwrap(), TEXT);
+    assert_eq!(names(d.path()), ["run.mzML"]);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn batch_save_across_mounts() {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(a) = tempfile::tempdir_in("/dev/shm") else {
+        return;
+    };
+    let Ok(b) = tempfile::tempdir_in("/tmp") else {
+        return;
+    };
+    if fs::metadata(a.path()).unwrap().dev() == fs::metadata(b.path()).unwrap().dev() {
+        return;
+    }
+    let from = a.path().join("source");
+    let to = b.path().join("run.mzML");
+    fs::write(&from, TEXT).unwrap();
+    super::save_new(&from, &to).unwrap();
+    assert_eq!(fs::read(to).unwrap(), TEXT);
+    assert_eq!(names(b.path()), ["run.mzML"]);
+}
