@@ -39,6 +39,7 @@
   },
   "DOC-METHOD-SIZE": {
     "branch": "claude/method-doc-size",
+    "checkout": "01725461a6f94f47bc00d5979f4a34b4",
     "created": 1797967684,
     "expires": 1797971284,
     "lease": 3600,
