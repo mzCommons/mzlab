@@ -139,6 +139,22 @@
     ],
     "seen": 1797908333
   },
+  "MAP-SYMMETRY": {
+    "branch": "claude/map-symmetry-6589",
+    "created": 1797914828,
+    "expires": 1797929228,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-mol/src/canon.rs",
+      "crates/mzlab-mol/src/canon_auto.rs",
+      "crates/mzlab-mol/src/lib.rs",
+      "crates/mzlab-mol/src/transform_chain.rs",
+      "crates/mzlab-mol/tests/transform.rs",
+      "docs/agenti/mol.md"
+    ],
+    "seen": 1797914828
+  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
