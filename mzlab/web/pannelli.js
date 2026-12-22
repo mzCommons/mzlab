@@ -238,6 +238,7 @@ function cleanupOrphanPanels() {
   for (let iter = 0; iter < 5; iter++) {
     const /** @type {Pannello[]} */ toClose = [];
     for (const p of E.panels) {
+      if (p._pre) continue;      // the panels of a file being indexed wait for its first layout (tic-provvisorio.js)
       if (p.type === "spec") {
         const f = E.files[p.k];
         const linked = p.link ? E.panels.find((/** @type {Pannello} */ q) => q.id === p.link) : null;
@@ -261,7 +262,7 @@ function cleanupOrphanPanels() {
         if (!f || !f.vis || f.gone) {
           toClose.push(p);
         }
-      } else if ((p.type === "chrom" || p.type === "mrm" || p.type === "xic") && !p._pre) {      // _pre: the provisional TIC waits for its file's first layout (tic-provvisorio.js)
+      } else if ((p.type === "chrom" || p.type === "mrm" || p.type === "xic")) {
         const tab = p.tab || E.tab;
         const fs = ms2PairFiles(p) || (tab && tab !== E.tab ? tabFiles(tab) : shownFor(p)).filter((/** @type {MzFile} */ f) => f.vis && !f.gone);
         if (fs.length === 0 && !ms2Rehome(p)) {
@@ -320,7 +321,6 @@ function addPanel(type, o, after) {
   const el = document.createElement("div");
   el.className = "card pnl " + type;
   el.innerHTML = `<div class="hd"><span class="pnum pn" hidden></span><b class="ttl" tabindex="0" title="${I18N.t("panel.rename.hint")}"></b>${type === "spec" ? '<span class="rtl" aria-live="polite" aria-atomic="true"></span>' : ""}<span class="ctl"></span>${type === "map" ? "" : '<span class="rd"></span>'}<span class="tbs"></span></div><canvas></canvas><div class="vl" hidden></div><div class="cl" hidden></div>${type === "spec" || type === "map" ? "" : '<button type="button" class="clh" role="slider" hidden></button>'}<div class="tip" hidden></div><div class="leg"></div>${["chrom", "xic", "mrm", "spec", "map"].includes(type) ? `<div class="corrbar" role="dialog" tabindex="-1" hidden aria-label="${EH(I18N.t("corr.info.dlg"))}"></div>` : ""}${type === "spec" ? '<div class="leg2"></div>' : ""}`;
-  if (type === "spec" && o.cv instanceof HTMLCanvasElement) el.querySelector("canvas")?.replaceWith(o.cv);
   p._ac = new AbortController();
   p.el = el; p.vl = el.querySelector(".vl"); p.cl = el.querySelector(".cl"); p.ch = el.querySelector(".clh"); p.tip = el.querySelector(".tip"); p.cv = el.querySelector("canvas"); p.rd = el.querySelector(".rd"); p.leg = el.querySelector(".leg"); p.leg2 = el.querySelector(".leg2"); p.corrbar = el.querySelector(".corrbar");
   AZIONI.bar({ view: type, p }, /** @type {HTMLElement} */ (el.querySelector(".tbs")));
@@ -840,11 +840,15 @@ const xicTraceFor = (/** @type {number} */ mz, /** @type {Pannello | null | unde
 // over: a trace already made by the caller (button «XIC» of the spectrum, xic-spettro.js), else the default one
 /** @param {number} mz @param {Pannello | null} [after] @param {Pannello | null} [panel] @param {Bag} [over] */
 function xicDirect(mz, after, panel, over) {
+  if (!over && after && after.type === "spec" && after.level > 1 && window.XICBTN) {      // a fragment: its trace is in the scans of its precursor
+    if (!panel && XICBTN.fragPeak(after, mz)) return null;
+    if (panel) over = XICBTN.fragOne(after, mz) || undefined;
+  }
   XIC_LAST = { mz };
   const tr = over || xicTraceFor(mz, panel);
   if (!(panel && E.panels.includes(panel))) window.XICBTN?.prefetch(tr);
-  if (panel && E.panels.includes(panel)) { COMMANDS.run("xic.traces", panel, () => panel.traces.push(tr)); ctl(panel); draw(panel); reveal(panel); return panel; }
-  const np = openWithUndo(addPanel("xic", { traces: [tr] }));
+  if (panel && E.panels.includes(panel)) { COMMANDS.run("xic.traces", panel, () => panel.traces.push(...[].concat(tr))); ctl(panel); draw(panel); reveal(panel); return panel; }
+  const np = openWithUndo(addPanel("xic", { traces: [].concat(tr) }));
   if (after && E.panels.includes(after)) {
     np.el.classList.add("drag"); np.y = after.y + after.h; np.el.style.top = np.y + "px"; void np.el.offsetHeight; np.el.classList.remove("drag");
     stackAfter(np, after); relayout(); fitHost();
