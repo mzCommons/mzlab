@@ -14,7 +14,7 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_spectrum
 from .i18n import UserError
-from .linejoin import join_lines, mean_digits, precursor_tol
+from .peaks import join_lines, mean_digits, precursor_tol
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, mass_profile

@@ -14,8 +14,7 @@ import numpy as np
 
 from .explore import Session, sniff
 from .i18n import UserError, message
-from .linejoin import mean_digits
-from .peaks import merge_unit, pad_zeros, profile_peaks
+from .peaks import mean_digits, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
 from .project import guess_conc, guess_sample
 
