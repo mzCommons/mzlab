@@ -601,6 +601,31 @@
     ],
     "seen": 1797945335
   },
+  "UI-MULTI-DETECTOR-SYNC": {
+    "branch": "claude/project-thread-tf4qi3",
+    "created": 1797949613,
+    "expires": 1797971213,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/itemroutes.rs",
+      "crates/mzlab-core/src/pdapeaks.rs",
+      "crates/mzlab-core/tests/dad_delay_parts.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-desktop/tests/parity_dad_uv.rs",
+      "docs/agenti/dad.md",
+      "mzlab/web/dad-mrm.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/contesto/ctl.json",
+      "mzlab/web/lang/en/ctl.js",
+      "mzlab/web/lr-method.js",
+      "mzlab/web/mappa-dad-ms.js",
+      "mzlab/web/visualizza.js",
+      "tests_e2e/e2e_mappa_pda_raw.py",
+      "tests_e2e/e2e_uv_delay_panels.py"
+    ],
+    "seen": 1797949613
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
