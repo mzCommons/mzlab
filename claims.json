@@ -17,26 +17,6 @@
     ],
     "seen": 1797966518
   },
-  "CONV-SOURCE-CHANGED": {
-    "branch": "codex/conv-source-changed",
-    "checkout": "669b671e342544dcb4338c4500f4ccec",
-    "created": 1797965262,
-    "expires": 1797986862,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/flow_base.rs",
-      "crates/mzlab-cli/src/flow_centroid.rs",
-      "crates/mzlab-cli/src/flow_pace.rs",
-      "crates/mzlab-cli/src/flow_source_guard.rs",
-      "crates/mzlab-cli/src/flow_write.rs",
-      "crates/mzlab-desktop/src/conv_queue_tests.rs",
-      "crates/mzlab-desktop/src/conv_run.rs",
-      "tests/test_conv_source_browser.py",
-      "tests/test_conv_source_changed.py"
-    ],
-    "seen": 1797965262
-  },
   "FLOW-ATTRIB": {
     "branch": "claude/attrib-names-cli-17979559968680",
     "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
