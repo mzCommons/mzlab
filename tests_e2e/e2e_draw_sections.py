@@ -35,7 +35,7 @@ def exercise(page, touch):
         page.locator("#draw-scheme").tap()
     else:
         page.focus("#draw-structure")
-        for key, name in [("ArrowRight", "fragments"), ("End", "scheme"), ("Home", "structure"), ("ArrowLeft", "scheme")]:
+        for key, name in [("ArrowRight", "fragments"), ("End", "reactivity"), ("Home", "structure"), ("ArrowLeft", "reactivity"), ("ArrowLeft", "scheme")]:
             page.keyboard.press(key)
             selected(page, name)
             assert page.evaluate("document.activeElement.id") == "draw-" + name

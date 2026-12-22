@@ -44,17 +44,32 @@ export function covered(v) {
   return h.some((a, i) => h.slice(i + 1).some(b => Math.hypot(a.x - b.x, a.y - b.y) < 0.6));
 }
 
+/** Where each pixel falls on the grid (nearest edge kept outside it) and the weights of its four grid points: a cubic curve through them, so that no grid shows in a large picture.
+ *  @param {number} n pixels @param {number} size grid points @param {(i: number) => number} at place of a pixel in grid steps */
+function weights(n, size, at) {
+  const P = new Int32Array(4 * n), W = new Float64Array(4 * n);
+  for (let i = 0; i < n; i++) {
+    const x = Math.max(0, Math.min(size - 1, at(i))), a = Math.floor(x), t = x - a;
+    [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, (t - 1) * t * t / 2]
+      .forEach((c, m) => { P[4 * i + m] = Math.max(0, Math.min(size - 1, a + m - 1)); W[4 * i + m] = c; });
+  }
+  return { P, W };
+}
+
 /** The density as a PNG data address, three pixels per unit of the drawing. @param {View} v @param {Index} k @param {number} top @param {number} w @param {number} h
  *  @param {number} left @param {number} up @param {number} sc */
 function paint(v, k, top, w, h, left, up, sc) {
   const c = document.createElement("canvas"), r = 3, Z = grid(v, k), { nx, ny, x0, y0, step } = v.map;
   c.width = w * r; c.height = h * r;
+  const X = weights(c.width, nx, i => (left + i / r / sc - x0) / step), Y = weights(c.height, ny, j => (up - j / r / sc - y0) / step), row = new Float64Array(nx);
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")), I = g.createImageData(c.width, c.height);
   for (let j = 0, o = 0; j < c.height; j++) {
-    const y = (up - j / r / sc - y0) / step, b = Math.max(0, Math.min(ny - 2, Math.floor(y))), e = y - b;
+    row.fill(0);
+    for (let m = 4 * j; m < 4 * j + 4; m++) for (let a = 0, q = Y.P[m] * nx; a < nx; a++) row[a] += Y.W[m] * Z[q + a];
     for (let i = 0; i < c.width; i++, o += 4) {
-      const x = (left + i / r / sc - x0) / step, a = Math.max(0, Math.min(nx - 2, Math.floor(x))), f = x - a, q = b * nx + a;
-      const p = ramp(((Z[q] * (1 - f) + Z[q + 1] * f) * (1 - e) + (Z[q + nx] * (1 - f) + Z[q + nx + 1] * f) * e) / top);
+      let z = 0;
+      for (let m = 4 * i; m < 4 * i + 4; m++) z += X.W[m] * row[X.P[m]];
+      const p = ramp(z / top);
       I.data[o] = p[0]; I.data[o + 1] = p[1]; I.data[o + 2] = p[2]; I.data[o + 3] = 255;
     }
   }

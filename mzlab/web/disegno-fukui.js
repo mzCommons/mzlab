@@ -50,7 +50,7 @@ function build(/** @type {HTMLElement} */ host) {
     + segment("fk-mode", t("draw.fukui.view"), [["density", esc(t("draw.fukui.density")), t("draw.fukui.densityTip")], ["atoms", esc(t("draw.fukui.atoms")), t("draw.fukui.atomsTip")]], S.mode)
     + `<table class="fk-high"><caption>${esc(t("draw.fukui.highest"))}</caption><tbody id="fk-high"></tbody></table>`
     + `<div class="fk-row"><button type="button" id="fk-copy">${esc(t("draw.fukui.copy"))}</button><button type="button" data-fk="png">PNG</button><button type="button" data-fk="svg">SVG</button><button type="button" data-fk="csv">CSV</button></div></div>`
-    + `<p class="fk-note"><span id="fk-meta"></span> <button type="button" class="lnk" id="fk-water"></button> · <button type="button" class="lnk" id="fk-own"></button><input type="file" id="fk-file" hidden accept=".sdf,.mol,.sd,chemical/x-mdl-sdfile,chemical/x-mdl-molfile" aria-label="${esc(t("draw.fukui.useFile"))}"></p>`;
+    + `<p class="fk-note"><span id="fk-meta"></span> <span class="fk-act"><button type="button" class="lnk" id="fk-water"></button> · <button type="button" class="lnk" id="fk-own"></button></span><input type="file" id="fk-file" hidden accept=".sdf,.mol,.sd,chemical/x-mdl-sdfile,chemical/x-mdl-molfile" aria-label="${esc(t("draw.fukui.useFile"))}"></p>`;
   host.innerHTML = html;
   host.addEventListener("change", e => {
     const i = /** @type {HTMLInputElement} */ (e.target);

@@ -37,7 +37,7 @@ dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:calc(15px
 .fk-scale{position:relative;display:flex;justify-content:space-between;flex-wrap:wrap;margin:8px 0 10px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}.fk-scale i{flex:0 0 100%;height:9px;box-sizing:border-box;border:1px solid var(--line);border-radius:5px;margin-bottom:3px}#fk-zero{position:absolute;top:12px;transform:translateX(-50%)}
 .fk-high{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:13px}.fk-high caption{text-align:left;color:var(--muted);font-size:12px;padding-bottom:2px}.fk-high :is(th,td){padding:4px 0;border-bottom:1px solid var(--line);font-weight:400;text-align:left}.fk-high td{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .fk-note{margin:0;color:var(--muted);font-size:12px;line-height:1.5}#v-draw .fk-note .lnk{display:inline;min-height:24px;padding:0;border:0;background:none;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
-@media (pointer:coarse){.fk-seg span,#v-draw .fk-row button{min-height:42px}#v-draw .fk-note .lnk{min-height:42px;padding:0 4px}}
+@media (pointer:coarse){.fk-seg span,#v-draw .fk-row button{min-height:42px}.fk-act{display:block}#v-draw .fk-note .lnk{min-height:42px;padding:0 4px 0 0}}
 /* The search field of the Draw card: one ring, on the box that holds it (the field itself shows none) */
 #v-draw #quick-card .bar:focus-within{outline:2px solid var(--accent);outline-offset:-1px}
 #v-draw #quick-card .bar #ex-smi{outline:none}
