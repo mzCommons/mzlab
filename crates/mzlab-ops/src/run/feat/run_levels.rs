@@ -65,8 +65,8 @@ fn estimated_base<R: ReadAt>(
 
 /// The polarity the detection of `layers` runs in, `or` when they write none (`None`: every MS1 scan, as the detection then reads them).
 fn polarity_of(layers: &[Layer], or: Option<i8>) -> Result<Option<i8>> {
-    let detect = layers.iter().filter(|l| l.0 == "features.detect");
-    detect.fold(Ok(or), |was, l| written_polarity(&l.1, was?))
+    let mut detect = layers.iter().filter(|l| l.0 == "features.detect");
+    detect.try_fold(or, |was, l| written_polarity(&l.1, was))
 }
 
 /// The polarity among the parameters of a detection, `or` when it is not there.

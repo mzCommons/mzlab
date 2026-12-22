@@ -51,6 +51,7 @@ pub(super) fn apply_layers(r: &mut Recipe, layers: &[Layer]) -> Result<()> {
 }
 
 use levels::recipe_of_layers_levels;
+#[cfg(feature = "detect")]
 pub(crate) use levels::written_polarity;
 pub use levels::{
     recipe_for, recipe_for_detection, recipe_for_estimated, recipe_for_fixed, recipe_of_layers,
