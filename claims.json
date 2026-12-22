@@ -19,6 +19,7 @@
   },
   "BUG-HUNT-REST": {
     "branch": "claude/project-thread-lcnbah",
+    "checkout": "646457f380cc48b486fb337be965edfb",
     "created": 1797927730,
     "expires": 1797956530,
     "lease": 28800,
