@@ -32,6 +32,7 @@
   },
   "ENGINE-SPECTRUM-NO-POOL": {
     "branch": "claude/spectrum-no-pool",
+    "checkout": "937a195cbb4645c187c9ca51b63e07fa",
     "created": 1797900571,
     "expires": 1797929371,
     "lease": 28800,
