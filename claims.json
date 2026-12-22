@@ -267,6 +267,7 @@
   },
   "OVERLAY-SPECTRUM-MISSING-FILE": {
     "branch": "claude/overlay-spectrum-files",
+    "checkout": "e106cab07df94655b94202f30a91a596",
     "created": 1797915796,
     "expires": 1797944596,
     "lease": 28800,
