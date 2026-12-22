@@ -11,5 +11,5 @@ try {
     const file = fs.readFileSync(f);
     return w.flow_pfas_ms2(params, csv, path.basename(f), (k, at, n) => new Uint8Array(file.subarray(at, at + n)), file.length, 0);
   });
-  process.stdout.write(w.flow_pfas_join(params, feats, rows.join("\n"), rows.length));
+  process.stdout.write(w.flow_pfas_join(params, csv, feats, rows.join("\n"), rows.length));
 } catch (e) { process.stdout.write("ERROR " + String(e)); }

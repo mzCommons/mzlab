@@ -7,7 +7,7 @@ let quota = 0, usage = 0;
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { storage: { estimate: async () => ({ quota, usage }) } } });
 globalThis.self = globalThis;
 globalThis.FileReaderSync = class {};
-const { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, GZ_SLICE, openStored } = await import(dir + "/rust-carica.js");
+const { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzCap, gzClean, GZ_SLICE, openStored } = await import(dir + "/rust-carica.js");
 const { createNativo, PREFIX, MAGIC } = await import(dir + "/rust-nativo.js");
 const ARCHIVE = await import(dir + "/archivio.js");
 const MB = 1 << 20;
@@ -133,7 +133,7 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   };
   let freed = 0, cancelAt = -1, checks = 0;
   const fake = ({ whole = true, out = true } = {}) => cap => {
-    assert.strictEqual(cap, 4 * 1024 * 1024 * 1024);
+    assert.strictEqual(cap, gzCap(blob.size));
     let n = 0;
     return { push: b => { n += b.length; return out ? b.slice() : new Uint8Array(0); }, finish: () => new Uint8Array(0), whole: () => whole, written: () => out ? n : 0, free: () => { freed++; } };
   };
@@ -177,6 +177,14 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   const trailer = n => { const b = new Uint8Array(40); new DataView(b.buffer).setUint32(36, n, true); return new Blob([b]); };
   assert.strictEqual(await gzRoom(trailer(123456)), 123456);
   assert.strictEqual(await gzRoom(trailer(7)), 200);
+  // a mzML of 4.6 GB in a .gz of 1.4 GB: the trailer holds the size less 4 GiB. A few MB whose last member is small stay at 5 times the file
+  const big = (gz, isize) => { const t = new Uint8Array(4); new DataView(t.buffer).setUint32(0, isize, true); return { size: gz, slice: () => new Blob([t]) }; };
+  assert.strictEqual(await gzRoom(big(1.4e9, 4.6e9 % 2 ** 32)), 4.6e9);
+  assert.strictEqual(await gzRoom(big(5e9, 9.1e9 % 2 ** 32)), 9.1e9);
+  assert.strictEqual(await gzRoom(big(1e7, 5000)), 5e7);
+  // the most a .gz may unpack to: over 4 GiB for a big one
+  assert.strictEqual(gzCap(1000), 2 ** 32);
+  assert.strictEqual(gzCap(1.4e9), 2.8e11);
   assert.strictEqual(await gzRoom(new Blob([new Uint8Array(10)])), 10);
 }
 // ---- what a closed tab left: free part files go, and the mzXML of pages whose lock is free (a live page holds its own)
