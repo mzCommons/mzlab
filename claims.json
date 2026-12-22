@@ -169,6 +169,7 @@
   },
   "ISO-RESOLUTION": {
     "branch": "claude/project-thread-howh5t",
+    "checkout": "efcadb5f16124136838dba876500b23f",
     "created": 1797933915,
     "expires": 1797962715,
     "lease": 28800,
