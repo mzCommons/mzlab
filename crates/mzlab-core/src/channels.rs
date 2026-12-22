@@ -5,7 +5,7 @@
 use crate::idxread::Scan;
 use crate::iteminfo::Facts;
 use crate::json::{fmt_g, round, Out};
-use crate::mzmlhead::Chrom;
+use crate::mzmlhead::{chromid, Chrom};
 use crate::Error;
 use groups::*;
 
@@ -197,12 +197,13 @@ fn link_parents(v: &mut [Channel], base: usize, rank: &[u32], finali: &[Group], 
 /// The MRM transitions of the file, one channel each.
 fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Option<u32>) {
     for c in chroms.iter().filter(|c| c.kind == "srm") {
-        if c.q3.is_none() && c.id.starts_with("SIM SIC ") {
+        if c.q3.is_none() && chromid::is_sim(&c.id) {
             // the same ion in every sample: m/z and polarity, not the sample of the id
-            let pol =
-                c.id.split(' ')
-                    .find_map(|w| w.strip_prefix("polarity="))
-                    .unwrap_or("");
+            let pol = match chromid::id_polarity(&c.id) {
+                Some(1) => "positive",
+                Some(_) => "negative",
+                None => "",
+            };
             // a reader that gives no Q1 leaves the ion told by its place in the experiment
             let ion = c.q1.map_or_else(
                 || format!("#{}", id_field(&c.id, "transition=").unwrap_or("?")),
@@ -221,7 +222,12 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
         if v.iter().any(|x| x.id == id) {
             id += &format!("#{}", c.index);
         }
-        let mut etichetta = format!("MRM {}→{}", fmt_g(q1), fmt_g(q3));
+        // a trace that says neither ion is told by its id, never by a made up 0→0
+        let unsaid = c.q1.is_none() && c.q3.is_none();
+        let mut etichetta = match unsaid {
+            true => format!("MRM {}", c.id),
+            false => format!("MRM {}→{}", fmt_g(q1), fmt_g(q3)),
+        };
         if let Some(x) = ce {
             etichetta += &format!(" @{}", fmt_g(x));
         }
@@ -229,10 +235,12 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
             etichetta += &format!(" «{}»", c.name);
         }
         let rt = facts.srm_rt.unwrap_or((0.0, 0.0));
+        let ions = match unsaid {
+            true => c.id.clone(),
+            false => format!("{q1:.1}>{q3:.1}"),
+        };
         let group = format!(
-            "srm|2|{:.1}>{:.1}||{}||",
-            q1,
-            q3,
+            "srm|2|{ions}||{}||",
             ce.map(|x| (x.round() as i64).to_string())
                 .unwrap_or_default()
         );
@@ -261,28 +269,28 @@ fn id_field<'a>(id: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// The label of a SIM channel: `SIM <m/z> (+|−) <dwell> ms «name»` for the msconvert ids (`SIM SIC Q1=… dwell=… polarity=… name=…`), `SIM <id>` otherwise.
-fn sim_label(id: &str) -> String {
-    let Some(rest) = id.strip_prefix("SIM SIC ") else {
+fn sim_label(id: &str, q1: Option<f64>) -> String {
+    if !chromid::is_sim(id) {
         return format!("SIM {id}");
-    };
+    }
     let field = |k: &str| id_field(id, k);
     let mut out = String::from("SIM");
-    match field("Q1=") {
+    match field("Q1=").map(str::to_string).or(q1.map(fmt_g)) {
         Some(q1) => out += &format!(" {q1}"),
         None => match field("transition=").and_then(|t| t.parse::<u32>().ok()) {
             Some(t) => out += &format!(" #{}", t + 1),
             None => out += " #?",
         },
     }
-    match field("polarity=") {
-        Some("positive") => out += " (+)",
-        Some("negative") => out += " (−)",
+    match chromid::id_polarity(id) {
+        Some(1) => out += " (+)",
+        Some(-1) => out += " (−)",
         _ => {}
     }
     if let Some(d) = field("dwell=") {
         out += &format!(" {d} ms");
     }
-    if let Some(n) = rest
+    if let Some(n) = id
         .split_once(" name=")
         .map(|x| x.1)
         .filter(|n| !n.is_empty())
@@ -313,7 +321,7 @@ fn sim_channel(c: &Chrom, facts: &Facts, root: Option<u32>, group: String) -> Ch
         livello: 1,
         pol: 0,
         sigla: Some("SIM"),
-        label: sim_label(&c.id),
+        label: sim_label(&c.id, c.q1),
         group,
         n: c.n.unwrap_or(0).max(0) as u32,
         rt: facts.srm_rt.unwrap_or((0.0, 0.0)),

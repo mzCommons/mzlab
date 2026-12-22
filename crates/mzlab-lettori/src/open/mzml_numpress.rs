@@ -242,7 +242,7 @@ impl NumpressReader {
         // a pre-1.0 draft says its byte order on the root tag, which a spectrum read alone lacks: the root is put back in front of it
         let root = root_tag(&self.groups);
         let whole = [root.as_bytes(), &simple[..]].concat();
-        let losses = mzml::parse_counted(&whole[..], |it| match it {
+        let losses = mzml::parse_one(&whole, |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
             _ => {}

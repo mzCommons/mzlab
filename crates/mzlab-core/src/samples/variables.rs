@@ -56,7 +56,7 @@ pub(super) struct Var {
     pub(super) score: f64,
 }
 
-fn bad(op: &str) -> Error {
+pub(super) fn bad(op: &str) -> Error {
     Error::new("error.badSamples").with("op", op)
 }
 
@@ -407,7 +407,7 @@ fn variables(fs: &[Fl]) -> Vec<Var> {
     all
 }
 
-/// `samples(op="variables", {"files":[{"name"}], "manual"?: {"pos", "sep"?} | {"has": [terms], "substring"?}})` → `sample-vars/1`.
+/// `samples(op="variables", {"files":[{"name","folder"?,"instrument"?}], "manual"?: {"pos", "sep"?} | {"has": [terms], "substring"?}})` → `sample-vars/1`.
 pub(super) fn route_variables(input: &str) -> Result<String> {
     let v = parse(input.as_bytes())?;
     let names = names_of(&v, "files", "variables")?;
@@ -476,7 +476,11 @@ pub(super) fn route_variables(input: &str) -> Result<String> {
         write_var(&mut o, &var, n);
     }
     o.raw(",\"variables\":[");
-    for (i, var) in variables(&fs).iter().enumerate() {
+    let facts = super::facts::variables(&v)?;
+    let mut all = variables(&fs);
+    all.retain(|x| facts.iter().all(|f| f.id != x.id)); // a folder that is told wins over the one written in the name
+    all.extend(facts);
+    for (i, var) in all.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
         write_var(&mut o, var, n);
     }

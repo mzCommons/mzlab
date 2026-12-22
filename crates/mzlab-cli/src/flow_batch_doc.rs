@@ -122,10 +122,18 @@ fn files_json(o: &mut Out, r: &GroupRec) {
     }
 }
 
+/// Whether the last run of the group had an instance of `step`.
+fn ran(r: &GroupRec, step: &str) -> bool {
+    let run = r.run.as_ref();
+    run.is_some_and(|run| run.activities.iter().any(|a| a.step.starts_with(step)))
+}
+
 fn table_json(o: &mut Out, out: &Path, r: &GroupRec) {
     let done = r.files.iter().filter(|f| f.state == "done").count();
     o.raw(",\"table\":");
-    match made(out, r, &["features.gapfill", "features.align"], "mzfeat") {
+    let mrm = ran(r, "features.mrm");
+    let steps = ["features.gapfill", "features.align", "features.mrm"];
+    match made(out, r, &steps, "mzfeat") {
         Some(t) if matches!(r.state, "complete" | "partial") => {
             o.raw("{\"file\":")
                 .str(&t)
@@ -139,10 +147,10 @@ fn table_json(o: &mut Out, out: &Path, r: &GroupRec) {
             };
             o.raw(",\"one_file\":")
                 .raw(if done == 1 { "true" } else { "false" });
-            o.raw(",\"rt_correction\":").raw(if done > 1 {
-                "\"as the plan\""
-            } else {
-                "\"none: one file\""
+            o.raw(",\"rt_correction\":").raw(match (done, mrm) {
+                (0 | 1, _) => "\"none: one file\"",
+                (_, true) => "\"none: MRM\"",
+                _ => "\"as the plan\"",
             });
             o.raw("}");
         }
@@ -214,21 +222,27 @@ fn cells_json(o: &mut Out, r: &GroupRec) {
     let det = run
         .activities
         .iter()
-        .find(|a| a.step.starts_with("features.detect"));
+        .find(|a| a.step.starts_with("features.detect") || a.step.starts_with("features.mrm"));
     let Some(det) = det else {
         o.raw("null");
         return;
     };
+    let mrm = det.step.starts_with("features.mrm");
     let from = det
         .params
         .iter()
         .find(|(k, _)| k == "area_from")
         .and_then(|(_, v)| v.str())
-        .unwrap_or("");
+        .unwrap_or(if mrm { "chromatogram" } else { "" });
+    let bounds = if mrm {
+        "apex and width of each peak, in minutes (the .mzfeat)"
+    } else {
+        "left and right of each peak, in minutes (the .mzfeatf of each file)"
+    };
     o.raw("{\"unit\":\"counts x s\",\"algorithm\":")
         .str(det.algorithm.as_deref().unwrap_or(&det.step));
     o.raw(",\"area_from\":").str(from);
-    o.raw(",\"bounds\":\"left and right of each peak, in minutes (the .mzfeatf of each file)\"");
+    o.raw(",\"bounds\":").str(bounds);
     o.raw(",\"states\":[\"detected\",\"filled\",\"absent\",\"not acquired\",\"error\",\"not processed\"]}");
 }
 

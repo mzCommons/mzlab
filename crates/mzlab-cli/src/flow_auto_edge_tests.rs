@@ -1,0 +1,132 @@
+//! Edge cases of `flow auto` (#6355): mixed polarity, the dia preset, `--set` per group, library names, unreadable files.
+use super::tests::{f, run};
+use mzlab_core::flow::auto::{compile, Library, Options};
+
+fn info_json(items: &[(&str, &str)]) -> Vec<u8> {
+    let list: Vec<String> = items
+        .iter()
+        .map(|(mode, pol)| {
+            format!(
+                "{{\"hr\":true,\"info\":{{\"mode\":\"{mode}\",\"polarity\":\"{pol}\",\"sha256\":\"ab\",\"instrument\":\"inst\"}}}}"
+            )
+        })
+        .collect();
+    format!(
+        "{{\"files\":[{{\"samples\":[{{\"items\":{{\"items\":[{}]}}}}]}}]}}",
+        list.join(",")
+    )
+    .into_bytes()
+}
+
+#[test]
+fn a_file_with_scans_of_both_polarities_is_left_out_and_said() {
+    let both = mzlab_core::flow::facts_of_info(
+        "mixed.mzML",
+        "mzml",
+        None,
+        &info_json(&[("full", "positive"), ("full", "negative")]),
+    )
+    .unwrap();
+    assert_eq!(both.polarity, vec![-1, 1]);
+    let a = run(&[both, f("ok.mzML", "dda", "hr", 1)], "auto");
+    assert_eq!(a.groups.len(), 1);
+    assert!(a
+        .skipped
+        .iter()
+        .any(|s| s.file == "mixed.mzML" && s.reason == "both_polarities"));
+}
+
+#[test]
+fn preset_dia_on_a_file_that_is_not_dia_is_a_mismatch_and_dia_without_windows_keeps_ms1_only() {
+    for (acq, res) in [("full", "lr"), ("mrm", "lr"), ("dda", "hr")] {
+        let a = run(&[f("x.mzML", acq, res, 1)], "dia");
+        assert!(a.groups.is_empty(), "{acq}");
+        assert_eq!(a.skipped[0].reason, "preset_mismatch", "{acq}");
+    }
+    let opts = Options {
+        preset: "dia".into(),
+        libraries: vec![Library {
+            name: "lib.mzlib".into(),
+            sha256: "ab".repeat(32),
+            bytes: Some(5),
+        }],
+        ..Options::default()
+    };
+    let a = compile(&[f("d.mzML", "dia", "hr", 1)], &opts, &crate::flow::steps()).unwrap();
+    let steps: Vec<_> = a.groups[0]
+        .plan
+        .steps
+        .iter()
+        .map(|s| s.step.as_str())
+        .collect();
+    assert!(a.groups[0].reason.contains("MS1 only"));
+    assert!(
+        !steps.contains(&"table.match") && !steps.iter().any(|s| s.contains("ms2_link")),
+        "{steps:?}"
+    );
+    assert!(a.groups[0].problems.is_empty());
+}
+
+#[test]
+fn an_edit_goes_to_the_groups_that_hold_the_step_and_fails_only_when_none_does() {
+    let files = [f("a.mzML", "dda", "hr", 1), f("m.mzML", "mrm", "lr", 1)];
+    let opts = |set: &str| Options {
+        sets: vec![set.into()],
+        ..Options::default()
+    };
+    let reg = crate::flow::steps();
+    let a = compile(&files, &opts("det.min_height=1000"), &reg).unwrap();
+    assert_eq!(a.groups.len(), 2);
+    assert!(a
+        .groups
+        .iter()
+        .any(|g| g.decisions.iter().any(|d| d.origin == "edit")));
+    let e = compile(&files, &opts("nope.min_height=1000"), &reg).unwrap_err();
+    assert_eq!(e.key, "err.cli.set");
+}
+
+#[test]
+fn two_libraries_with_one_file_name_or_a_name_the_plan_keeps_are_refused() {
+    let lib = |n: &str| Library {
+        name: n.into(),
+        sha256: "ab".repeat(32),
+        bytes: Some(5),
+    };
+    for libs in [
+        vec![lib("lib.msp"), lib("lib.msp")],
+        vec![lib("samples.json")],
+    ] {
+        let opts = Options {
+            libraries: libs,
+            ..Options::default()
+        };
+        let e = compile(&[f("a.mzML", "dda", "hr", 1)], &opts, &crate::flow::steps()).unwrap_err();
+        assert_eq!(e.key, "err.flow.auto.library");
+    }
+}
+
+#[test]
+fn an_unreadable_file_is_left_out_and_the_others_are_planned() {
+    let dir = std::env::temp_dir().join(format!("flow_auto_unreadable_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let junk = dir.join("junk.mzML");
+    std::fs::write(&junk, b"not a file of any reader").unwrap();
+    let good = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
+    let o = super::run(vec![
+        junk.to_string_lossy().into_owned(),
+        good.to_string_lossy().into_owned(),
+        "--json".into(),
+        "--dry-run".into(),
+    ]);
+    let text = String::from_utf8_lossy(&o.stdout).into_owned();
+    assert!(text.contains("\"unreadable\""), "{text}");
+    assert!(
+        text.contains("\"groups\":[{"),
+        "the readable file is planned: {text}"
+    );
+    // nothing readable at all: the failure of the first file is the answer
+    let o = super::run(vec![junk.to_string_lossy().into_owned(), "--json".into()]);
+    assert_ne!(o.code, 0);
+    std::fs::remove_dir_all(&dir).ok();
+}

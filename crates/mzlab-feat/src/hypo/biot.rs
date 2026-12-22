@@ -1,4 +1,4 @@
-//! BioTransformer by file exchange: mzLab writes the parent as an input file and reads the output file as a list of imported compounds (`imported/1`) that
+//! BioTransformer by file exchange: mzLab writes the SMILES of the parent and reads the output file as a list of imported compounds (`imported/1`) that
 //! `tp.generate` merges with the rule hypotheses, each keeping where it came from. Nothing of BioTransformer is bundled, no rule file is taken, no network is used.
 //! The CSV reader matches columns by header name (case and punctuation ignored) and logs every row it leaves out, so a changed column order costs nothing.
 
@@ -10,25 +10,19 @@ use mzlab_core::json::{parse, Out, Value};
 /// Format of the list that `read_list` gives back and `list_json` writes.
 pub const FORMAT: &str = "imported/1";
 
-/// The input file of BioTransformer for one parent: a CSV with the header `ID,SMILES` and one line. `name` may be empty (then `parent`).
-pub fn export_input(name: &str, smiles: &str) -> Result<String> {
+/// What BioTransformer takes for one parent: its SMILES on one line. Its site has a box for one SMILES and its program the option `-ismi`; neither reads a CSV.
+pub fn export_input(smiles: &str) -> Result<String> {
     let smiles = smiles.trim();
-    if smiles.is_empty() || smiles.contains(['\n', '\r', ',', '"']) {
+    if smiles.is_empty() || smiles.contains(|c: char| c.is_whitespace() || c == ',' || c == '"') {
         return Err(Error::new("error.biot.smiles"));
     }
-    let name = match name.trim() {
-        "" => "parent",
-        n => n,
-    };
-    let id = if name.contains([',', '"', '\n', '\r']) {
-        format!(
-            "\"{}\"",
-            name.replace('"', "\"\"").replace(['\n', '\r'], " ")
-        )
-    } else {
-        name.to_string()
-    };
-    Ok(format!("ID,SMILES\n{id},{smiles}\n"))
+    Ok(format!("{smiles}\n"))
+}
+
+/// A cell on one line: the tool writes the enzymes of a reaction one per line inside the quotes.
+fn one_line(s: &str) -> String {
+    let parts: Vec<&str> = s.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    parts.join(", ")
 }
 
 /// What a read of a BioTransformer output gave: the compounds, the rows left out with the reason, and the number of data rows.
@@ -149,7 +143,7 @@ pub fn read_csv(text: &str) -> Result<Parsed> {
         let name = [get(id), get(smiles)]
             .into_iter()
             .find(|s| !s.is_empty())
-            .map_or_else(|| format!("row {line}"), str::to_string);
+            .map_or_else(|| format!("row {line}"), one_line);
         let mut prov = vec!["BioTransformer".to_string()];
         for (k, v) in [
             ("reaction", get(reaction)),
@@ -158,7 +152,7 @@ pub fn read_csv(text: &str) -> Result<Parsed> {
             ("precursor", get(precursor)),
         ] {
             if !v.is_empty() {
-                prov.push(format!("{k}={v}"));
+                prov.push(format!("{k}={}", one_line(v)));
             }
         }
         out.kept.push(Imported {

@@ -22,6 +22,30 @@ pub fn entropy_from_pairs(a_it: &[f64], b_it: &[f64], pairs: &[(usize, usize)]) 
     entropy_with_query(&pa, ha, b_it, pairs, &mut EntropyScratch::default())
 }
 
+/// A query peak below this share of the base peak that no library peak matches counts as noise in `entropy_denoised` (`noise_peak_max` of livelli-1.json).
+pub const NOISE_SHARE: f64 = 0.10;
+
+/// The entropy similarity without the weak unmatched peaks of the query (below `NOISE_SHARE` of its base peak): many small random peaks lower the plain
+/// score of the right compound. Matched peaks, strong unmatched peaks and the whole library spectrum still count. Evidence for the levels, never the ranking score.
+pub fn entropy_denoised(q_it: &[f64], lib_it: &[f64], pairs: &[(usize, usize)]) -> f64 {
+    let floor = NOISE_SHARE * q_it.iter().copied().fold(0.0, f64::max);
+    let mut matched = vec![None; q_it.len()];
+    for &(i, j) in pairs {
+        matched[i] = Some(j);
+    }
+    let mut it = Vec::new();
+    let mut kept = Vec::new();
+    for (v, m) in q_it.iter().zip(matched) {
+        if let Some(j) = m {
+            kept.push((it.len(), j));
+        } else if *v < floor {
+            continue;
+        }
+        it.push(*v);
+    }
+    entropy_from_pairs(&it, lib_it, &kept)
+}
+
 fn entropy_with_query(
     pa: &[f64],
     ha: f64,

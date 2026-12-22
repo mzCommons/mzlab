@@ -1,7 +1,7 @@
-//! What a row of `annot.level@1` says when it has no name: no spectrum, no library, no candidate or a search that failed, and the clue of a unit-resolution match.
+//! What a row of `annot.level@1` says when it has no name: no spectrum, no library, no candidate, candidates the rule cannot rate or a search that failed, and the clue of a unit-resolution match.
 //! The states are read from the inputs (the MGF ids, the `status` of a `candidates/1` file); they never change a level.
 
-use super::Assessment;
+use super::{Assessment, Evidence};
 use mzlab_core::json::{Out, Value};
 
 /// Why a query has no library evidence, or the clue that stands in place of a level.
@@ -10,6 +10,8 @@ pub enum State {
     NoSpectrum,
     NoLibrary,
     NoCandidate,
+    /// Candidates were found, but none has the score the profile reads (a cosine-only hit) or reaches the threshold (a weak analogue).
+    Unrated,
     SearchFailed,
     /// Unit resolution: the best hit is a nominal-mass clue, not an identification.
     Clue,
@@ -21,6 +23,7 @@ impl State {
             State::NoSpectrum => "no_spectrum",
             State::NoLibrary => "no_library",
             State::NoCandidate => "no_candidate",
+            State::Unrated => "unrated",
             State::SearchFailed => "search_failed",
             State::Clue => "clue",
         }
@@ -31,7 +34,6 @@ impl State {
 pub struct Searched {
     failed: bool,
     no_library: bool,
-    any_file: bool,
     spectra: Option<Vec<String>>,
 }
 
@@ -43,15 +45,19 @@ impl Searched {
         };
         Searched {
             failed: status("failed"),
-            no_library: status("no_library"),
-            any_file: !libs.is_empty(),
+            // one library that was searched is enough: the other files do not make it "no library"
+            no_library: libs
+                .iter()
+                .all(|d| d.get("status").and_then(Value::str) == Some("no_library")),
             spectra,
         }
     }
 
-    /// The state of a row with no library hit (`a.best` empty), in the order of the cause: a missing spectrum comes first, then a failed search, then no library.
-    pub fn of_empty(&self, id: &str) -> State {
-        if self
+    /// The state of a row with no name (`a.best` empty), in the order of the cause: candidates that were not rated, a missing spectrum, a failed search, no library.
+    pub fn of_unnamed(&self, id: &str, e: &Evidence) -> State {
+        if !e.cands.is_empty() || !e.analogs.is_empty() {
+            State::Unrated
+        } else if self
             .spectra
             .as_ref()
             .is_some_and(|s| !s.iter().any(|q| q == id))
@@ -59,7 +65,7 @@ impl Searched {
             State::NoSpectrum
         } else if self.failed {
             State::SearchFailed
-        } else if self.no_library || !self.any_file {
+        } else if self.no_library {
             State::NoLibrary
         } else {
             State::NoCandidate

@@ -48,3 +48,11 @@ impl Finder {
 pub fn flow_installed_choose(offers: &str, mode: &str) -> std::result::Result<String, JsValue> {
     mzlab_lib::flowmatch::installed::choose_json(offers, mode).map_err(|e| JsValue::from_str(&e))
 }
+
+#[wasm_bindgen]
+impl Lib {
+    /// What the library states of itself (`LibInfo` as JSON: `tech`, `pol`, `version`): the Flow chooses the installed libraries by it, as `mzlab-cli lib manifest --pol` does.
+    pub fn info(&self) -> String {
+        String::from_utf8(self.inner.info().to_json()).unwrap_or_default()
+    }
+}

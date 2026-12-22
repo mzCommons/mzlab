@@ -11,15 +11,15 @@ The public documentation of mzLab, one page per function, published beside the p
 
 ## Build
 - `python3 tools/build_manual.py --out site/docs` (step "Build the documentation" of the `assemble` job of `pages.yml`, after the manifest check: the docs are not in `static/manifest.json`, so neither the offline copy nor the app updater carry them). `--check` writes nothing.
-- `docs/manual/cli/reference.md` and `ref-<family>.md` are generated: `python3 tools/manual_cli.py` writes them from `mzlab-cli commands --json` (`--check` tells if they are stale; `tests/test_manual_cli.py` fails then). Flow and `llm` commands are left out while Flow is hidden. A new command family needs a line in `FAMILIES` and a line in `SUMMARY.md`.
+- `docs/manual/cli/reference.md` and `ref-<family>.md` are generated: `python3 tools/manual_cli.py` writes them from `mzlab-cli commands --json` (`--check` tells if they are stale; `tests/test_manual_cli.py` fails then). The `flow` and `llm` commands are left out of the reference (`tools/manual_cli.py`); the Flow page comes with #6269. A new command family needs a line in `FAMILIES` and a line in `SUMMARY.md`.
 - Markdown subset (`tools/manual_md.py`): headings, paragraphs, `-`/`1.` lists of one level, fenced code, pipe tables, `>` notes, a line with only an image = figure with caption, inline code, bold, italic, links. Raw HTML is escaped. Links are written to the `.md` source and served as `.html`.
-- Checks (also `tests/test_manual.py`, in the docs-only selection of `tools/ci_solo_doc.py`): pages vs `SUMMARY.md`, links and `#anchors` between pages, images present, and `WORDS`: the hidden Flow interface, SignPath, the university name, comparisons with other software ("better than"). Never weaken the list to make a page pass.
+- Checks (also `tests/test_manual.py`, in the docs-only selection of `tools/ci_solo_doc.py`): pages vs `SUMMARY.md`, links and `#anchors` between pages, images present, and `WORDS`: the old name mzFlow, SignPath, the university name, comparisons with other software ("better than"). Never weaken the list to make a page pass.
 - Coverage: `tools/manual_coverage.py` (run by `build_manual.py` and `tests/test_manual.py`) fails when a `cmd.<id>.name` of `mzlab/web/lang/en/commands.js` is named on no page. A command whose toolbar item has `feature: "X"` is skipped while `X` is off by default in `features.js`. A new command: add its name to the table of `tools/search.md`.
 - `pages.yml` builds on a push that touches `docs/manual/**`.
 
 ## Content rules
 - Describe what the interface and `mzlab-cli` do now, in the words of the interface (`mzlab/web/lang/en/`). No real data: m/z, RT and formulas in examples are invented and say so.
-- Flow (mzFlow) stays out until the owner turns it back on.
+- Flow is in the main menu since #6307: the pages name it and say that its results are still being validated. Its own page is #6269. Never write mzFlow.
 - A new user-visible function gets its page or its line in the right page, and a line in `index.md`.
 
 ## Links from the program

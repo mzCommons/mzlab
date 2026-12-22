@@ -1,4 +1,5 @@
 {
+  "err.flow.instance.output": "Flow check error message; {first}, {second} = step names, {name} = file (or kept result) both would write.",
   "err.oplog.read": "Operation-log engine error (api/oplog): the request body is not JSON; no parameter.",
   "err.oplog.field": "Operation-log engine error (api/oplog). {field} = op, t, actor or details when missing or of the wrong type, or a key of details that repeats op, t or actor.",
   "err.oplog.actor": "Operation-log and run-record error. {actor} = the word given as actor (who made a choice), which is not user, auto or agent.",
@@ -115,6 +116,7 @@
   "meta.notDecoded": "Entry of method/1.warnings (Method window, note of the CLI convert): a part of the file that the reader does not decode. {place} = the part, English text from the reader.",
   "meta.truncated": "Entry of method/1.warnings: the file ends before its declared end. {place} = where, text from the reader.",
   "meta.headerChecksum": "Entry of method/1.warnings: the Adler-32 stored in the header of a Thermo .raw is not the one of the first 10 MiB of the file (changed or cut). {place} = the two values, text from the reader. The file is read as usual.",
+  "meta.headerRebuilt": "Entry of method/1.warnings: the run header of a Thermo .raw is damaged and the reader takes the scan count, the times and the m/z range from the scan index. {place} = the two scan counts, text from the reader. Every scan is read.",
   "meta.versionGuessed": "Entry of method/1.warnings: the file writes a format version no real file verified and was read with the nearest known layout. {place} = what was assumed and checked, text from the reader.",
   "err.transitions.table": "Engine error message; {row} = row, key and text of the first error in the table.",
   "err.transitions.param": "chrom.transitions shape gate out of range; {param} = min_half, max_fwhm or max_asym, {value} = the value given.",

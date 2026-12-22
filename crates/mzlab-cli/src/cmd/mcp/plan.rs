@@ -8,8 +8,12 @@ use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Value};
 use mzlab_core::jsonb::{text, write, Obj};
 
+use super::log::LOG_FILE;
+use super::paths::confine;
 use super::share::{filter_rows, HEAD_ROWS, TABLES_CAP};
-use super::tools::{bad, confine, definition, object_schema, run_argv, string_list, typed, Reply};
+use super::tools::{
+    bad, definition, object_schema, only_keys, run_argv, string_list, typed, Reply,
+};
 use super::Server;
 
 /// Files `read_output` may return (derived results); raw spectra, mzML and vendor files are never among them.
@@ -32,7 +36,7 @@ pub(crate) fn tools() -> Vec<Value> {
             object_schema(
                 vec![
                     ("name", name()),
-                    ("inputs", string_list("files or folders inside the root")),
+                    ("inputs", string_list("the data the plan reads: files or folders inside the root")),
                     ("sets", string_list("INSTANCE.NAME=VALUE parameters")),
                 ],
                 &["name"],
@@ -64,9 +68,12 @@ fn field<'a>(args: &'a Value, key: &str) -> Result<&'a str, Error> {
 }
 
 fn list(args: &Value, key: &str) -> Result<Vec<String>, Error> {
-    args.get(key)
-        .map(|a| a.arr())
-        .unwrap_or(&[])
+    let items = match args.get(key) {
+        None | Some(Value::Null) => &[][..],
+        Some(Value::Arr(a)) => a,
+        Some(_) => return Err(bad(&format!("{key} is a list of strings"))),
+    };
+    items
         .iter()
         .map(|v| {
             v.str()
@@ -91,7 +98,7 @@ fn plan_name(args: &Value) -> Result<String, Error> {
 }
 
 fn missing(what: &Path) -> Error {
-    Error::new("err.cli.input.missing").with("input", what.display())
+    crate::error_text::file_error(what.display(), "not found")
 }
 
 /// The files under `p` (itself when a file), sorted, with their SHA-256.
@@ -106,6 +113,14 @@ fn hashed(root: &Path, p: &Path, out: &mut Vec<(String, String)>) -> Result<(), 
             .filter_map(|e| e.ok().map(|e| e.path()))
             .collect();
         kids.sort();
+        if p == root {
+            // the server writes these itself between a review and its run; the plan is hashed on its own
+            kids.retain(|k| {
+                ![LOG_FILE, "reviews", "plans"]
+                    .iter()
+                    .any(|n| *k == root.join(n))
+            });
+        }
         for k in kids {
             hashed(root, &k, out)?;
         }
@@ -302,12 +317,18 @@ fn read_output(server: &Server, args: &Value) -> Result<Reply, Error> {
 
 /// `tools/call` of the four tools of this file; `None` for any other name.
 pub(crate) fn call(server: &mut Server, name: &str, args: &Value) -> Option<Reply> {
-    let r = match name {
+    let keys: &[&str] = match name {
+        "plan_propose" => &["name", "plan"],
+        "plan_review" => &["name", "inputs", "sets"],
+        "plan_execute" => &["review_id"],
+        "read_output" => &["path", "rows"],
+        _ => return None,
+    };
+    let r = only_keys(args, keys, "").and_then(|()| match name {
         "plan_propose" => propose(server, args),
         "plan_review" => review(server, args),
         "plan_execute" => execute(server, args),
-        "read_output" => read_output(server, args),
-        _ => return None,
-    };
+        _ => read_output(server, args),
+    });
     Some(r.unwrap_or_else(|e| Reply::refused(&e, "see mzlab-cli mcp --list-tools")))
 }

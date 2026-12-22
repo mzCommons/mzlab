@@ -130,4 +130,31 @@ fn without_scans_or_table_a_plain_name_stays_silent_but_an_ion_is_answered() {
     assert!(v.get("needs").unwrap().arr().is_empty());
     let v = ask(r#"{"text":"caffeine M+H"}"#);
     assert_eq!(v.get("needs").unwrap().arr()[0].str(), Some("names"));
+    assert_eq!(v.get("needs").unwrap().arr()[1].str(), Some("catalogue"));
+}
+
+/// Invented rows with the columns the pages send: a compound the lists do not have, one they have with a bracket, a cation.
+const CATALOGUE: &str = r#""catalogue":"name;synonyms;molecular_formula;adducts\nexampline;exa-one|Examplíne B;C10H15NO;[M+H]+|[M+Na]+\nfoo phthalate;;C16H22O4;[M+H]+\nexamplonium;;C11H18NO;[M]+""#;
+
+#[test]
+fn a_compound_of_the_catalogue_is_found_by_name_and_synonym() {
+    let lists =
+        r#""names":[{"name":"foo phthalate (FOP)","formula":"C16H22O4","adduct":"[M+NH4]+"}]"#;
+    let rows = |t: &str| {
+        let v = ask(&format!(r#"{{"text":"{t}",{lists},{CATALOGUE}}}"#));
+        let rows = group(&v, "nameion").map(|g| g.get("rows").unwrap().arr());
+        rows.unwrap_or_default()
+            .iter()
+            .map(|r| s(r.get("values").unwrap(), "name").to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(rows("exampline M+H"), ["exampline"]);
+    assert_eq!(rows("EXA one M+Na"), ["exampline"]);
+    assert_eq!(
+        rows("exampl M+H"),
+        ["exampline"],
+        "an ion by itself has no row"
+    );
+    // the lists have it with its short name: one row
+    assert_eq!(rows("foo phthalate M+H"), ["foo phthalate (FOP)"]);
 }

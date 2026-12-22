@@ -79,6 +79,10 @@ pub enum Error {
     #[error("scan-event table of {events} events in {bytes} bytes: no known event layout ends where the table ends")]
     EventTableMisfit { events: u64, bytes: u64 },
 
+    /// The run header names scans or streams that the rest of the file contradicts (`check` says which): its bytes were changed after the file was written.
+    #[error("the run header does not fit the file: {check}")]
+    RunHeaderMisfit { check: String },
+
     #[error(
         "refusing to allocate for {requested} bytes at offset {offset:#x}: \
          only {available} bytes remain in the input"

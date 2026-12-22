@@ -1,6 +1,6 @@
 # Recovery cases: broken files, stale indexes, stopped calls
 
-`tools/recovery_cases.py` damages a synthetic Thermo `.raw` in 21 ways and says what the CLI does with each. It is the shared bench for the open recovery items of RAW-OPEN (#4770), WASM-PERF-AUDIT (#5457) and DESIGN-RECORD-PERFORMANCE (#5743): a clear, recoverable error and no poisoned cache. Native CLI only. Nothing here covers the site (OPFS quota, a cancel in a worker, a tablet); those cases need a browser and stay in the issues.
+`tools/recovery_cases.py` damages a synthetic Thermo `.raw` in 22 ways and says what the CLI does with each. It is the shared bench for the open recovery items of RAW-OPEN (#4770), WASM-PERF-AUDIT (#5457) and DESIGN-RECORD-PERFORMANCE (#5743): a clear, recoverable error and no poisoned cache. Native CLI only. Nothing here covers the site (OPFS quota, a cancel in a worker, a tablet); those cases need a browser and stay in the issues.
 
 ## Run it
 
@@ -34,6 +34,7 @@ Outcomes per read: `same`, `partial` (exit 3 with a `warn.*` key), `refused` (no
 | J4 | 64 bytes of junk at 2 % | same | 0 |  | all three same (the bytes fall in a peak list that stays plausible) |
 | J5 | the head of the file is junk | refused | 4 | err.file.notThisFormat | all three refused |
 | J6 | 4 KB of junk at 85 % (the scan events) | partial | 3 | warn.raw.damaged | info, items and convert partial |
+| J7 | 4 KB of junk over the run header | partial | 3 | warn.raw.headerRebuilt | info, items and convert partial |
 | R1 | same name, other content, same size and time | same | 0 |  | all three same |
 | R2 | same name, other content, other size | refused | 4 | err.file.rawTruncated | all three refused |
 | I1 to I5 | cache entry cut, empty, with junk, of another file, without its record | same | 0 |  | info and items same |
@@ -47,6 +48,11 @@ Reading the table:
 - Junk inside the scan data is found when it breaks a structure (`warn.raw.damaged`). Junk in the scan events (J6) and in the scan trailer (J1) has no checksum, so the reader judges the values. All three reads exit 3 with the same key.
   - A scan event whose codes are mostly ones nobody defines, or whose precursor or energy is no number in a mass range, leaves that scan without points (`warn.raw.damaged`).
   - A trailer float that is not finite, above 1e30 or nonzero below 1e-9 is left out of the header and named (`warn.raw.headerDamaged`). Real Orbitrap, ion trap and TSQ trailers of 54 files never go under 4e-6.
+- Junk in the run header (J7) is judged against the streams around it (`vendor/opentfraw/src/reader/run_check.rs`). In every real file read so far the scan index ends exactly where the next stream starts.
+  - When the count of the header is not the one of a sound index (times rising, m/z ranges ordered, offsets in the file), the scan numbers, the times and the m/z range of the run come from the index: every scan is read and the cause is `warn.raw.headerRebuilt`.
+  - When the index is damaged too, the file is refused (`err.file.rawDamaged`). So it is with an event count of zero over a table that holds an event per scan.
+  - An error log address after the scan events loses the trailer values only: every scan is read and counted as a damaged header (`warn.raw.headerDamaged`).
+  - Junk over the names and paths between the scan numbers and the addresses changes no scan and says nothing.
 - `file items` and `file index` are in `partial_read::PARTIAL` like `file info`: a cut or damaged file gives the whole answer on stdout and exit 3 with the counts on stderr. The catalog lists exit 3 for both.
 
 ## What the bench found
@@ -58,5 +64,3 @@ RAW-SILENT-READS (#6105) closed the two silent reads the bench had found, and th
 ## Not covered
 
 OPFS quota, a cancel and retry inside a worker, the low-memory fallback of the site and the 1, 2 and 4 worker comparison on a tablet need a browser. The native low-memory fallback of the parallel index is held by `a_cap_too_small_for_the_decoders_falls_back_to_the_serial_build_with_the_same_bytes` (`mzlab-core/tests/mzidx_par.rs`). Other vendors are not damaged here; `tools/tolerance_sweep.py` does that on library files.
-
-Junk in the run header (the scan numbers and the stream addresses) is not judged. With 4 KB over it at 400 scans the file reads as one scan, exit 0 (`first_scan` and `last_scan` of the header give the count). Open as #6149; it becomes a bench case (J7) when the reader says so.

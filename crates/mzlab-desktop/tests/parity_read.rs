@@ -21,6 +21,8 @@ fn bodies() -> Vec<(&'static str, String)> {
     let texts = [
         "305.12",
         "305,12",
+        "305.",
+        ".5",
         "0.5",
         "-18",
         "m/z 305.12",
@@ -85,6 +87,7 @@ fn bodies() -> Vec<(&'static str, String)> {
         ("C6H12O6", json!({"want": ["mz"]})),
         ("C9H8O4", json!({"pol": -1})),
         ("C9H8O4", json!({"pol": 1, "hr": false})),
+        ("(ZnO)5", json!({"pol": 1, "want": ["formula"]})),
         ("Ans*2", json!({"ans": 5})),
         ("CCO", json!({"want": ["smiles", "name"]})),
     ] {

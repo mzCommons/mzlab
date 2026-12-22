@@ -2,7 +2,8 @@
 //! empty lines skipped, a decimal comma read as a point when the delimiter is not a comma. Q1 is written, or worked out from `formula` + `adduct` with the
 //! masses of `mzlab_core::elements` (never typed as a number in the code). Every wrong row gives its own `error.liste.*` error and the table is refused.
 
-use mzlab_core::elements::{adducts, ion_mz, mass, parse_formula};
+use mzlab_core::elements::{adducts, ion_mz, mass};
+use mzlab_core::formula_any::parse_formula_any;
 
 use crate::lists::csv::{delimiter, split};
 use crate::lists::RowError;
@@ -105,8 +106,8 @@ fn row(line: usize, c: &[String; 10], comma_is_point: bool) -> Result<Row, RowEr
         Some(v) => v,
         None if formula.is_empty() => return Err(err(line, "error.liste.noMz", name)),
         None => {
-            let f =
-                parse_formula(formula).map_err(|_| err(line, "error.liste.badFormula", formula))?;
+            let f = parse_formula_any(formula)
+                .map_err(|_| err(line, "error.liste.badFormula", formula))?;
             ion_mz(mass(&f), adduct).ok_or_else(|| err(line, "error.liste.badAdduct", adduct))?
         }
     };

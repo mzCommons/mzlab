@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 
 ## `file list`
 
-What «Open folder» lists.
+What "Open folder" lists.
 
 ```
 mzlab-cli file list DIR [--json] [--out PATH]
@@ -87,7 +87,7 @@ mzlab-cli file inventory FILE.wiff... [--full]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--full` | bool | every part + SHA-256 |
+| `--full` | bool | all parts + SHA-256 |
 | `--out` | path | output file |
 
 Output: JSON.
@@ -132,7 +132,7 @@ mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--no-points` | bool | omit the MS2 points |
+| `--no-points` | bool | omit MS2 points |
 | `--out` | path | output file |
 
 Output: JSON, schema `items/1`.
@@ -254,7 +254,7 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--part-size` | string | size, e.g. 25MB |
+| `--part-size` | string | e.g. 25MB |
 | `--name` | string | answer name; convert: file/sample |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace existing |
@@ -358,9 +358,9 @@ mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--format` | pdf\|svg\|tiff | see usage line |
-| `--width` | string | TIFF width in pixels |
-| `--height` | string | TIFF height in pixels |
-| `--dpi` | string | TIFF dots per inch |
+| `--width` | string | TIFF width, px |
+| `--height` | string | TIFF height, px |
+| `--dpi` | string | TIFF dpi |
 | `--out` | path | output file |
 
 Output: Text, schema `figure-export/1`.
