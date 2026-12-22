@@ -124,7 +124,7 @@ def test_the_two_precursors_are_listed_and_the_spectrum_has_rows(work):
     spec = json.loads(got[1]["s"])
     assert spec["rows"][0]["share"] == 100 and spec["summary"]["n_scans"] > 0
     # find: the planted product 171.2 of 229.1 is found, with the loss of 58 Da read from the same peak
-    both = json.loads(answers(work, "MS2.mzML", [ASKS[7][1]])[0]["s"])
+    both = json.loads(answers(work, "MS2.mzML", [ASKS[8][1]])[0]["s"])
     assert both["summary"]["n_matches"] > 0 and {h["kind"] for h in both["rows"][0]["hits"]} == {"frag", "loss"}
 
 
