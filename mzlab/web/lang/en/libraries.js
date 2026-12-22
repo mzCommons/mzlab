@@ -300,6 +300,7 @@ I18N.add("en", {
   "lib.find.dup": "{n} compounds are in more than one library. Count each once.",
   "lib.find.col.name": "Name",
   "lib.find.col.formula": "Formula",
+  "lib.find.col.charge": "Charge",
   "lib.find.col.adduct": "Adduct",
   "lib.find.col.mz": "m/z",
   "lib.find.col.inchikey": "InChIKey",

@@ -12,7 +12,7 @@ DOC = {
     "schema": "lib-find/1", "by": "name", "value": "fictacin",
     "libraries": [{"name": "A", "entries": 2, "matches": 1}, {"name": "B", "entries": 1, "matches": 1}],
     "hits": [
-        {"library": "A", "index": 0, "accession": "A-1", "name": "Fictacin B", "formula": "C10H12N2O", "inchikey": "AAAAAAAAAAAAAA-BBBBBBBBBB-N", "adduct": "[M+H]+", "license": "", "precursor_mz": 200.1, "polarity": 1},
+        {"library": "A", "index": 0, "accession": "A-1", "name": "Fictacin B", "formula": "C10H12N2O", "inchikey": "AAAAAAAAAAAAAA-BBBBBBBBBB-N", "adduct": "[M+H]+", "license": "", "precursor_mz": 200.1, "polarity": 1, "charge": 1},
         {"library": "B", "index": 0, "accession": "B-1", "name": "fictacin b", "formula": "C10H12N2O", "inchikey": "AAAAAAAAAAAAAA-ZZZZZZZZZZ-N", "adduct": "[M+H]+", "license": "", "precursor_mz": 200.1001, "polarity": 1},
     ],
     "duplicates": [{"inchikey": "AAAAAAAAAAAAAA", "adduct": "[M+H]+", "polarity": 1, "libraries": ["A", "B"]}],
@@ -47,6 +47,8 @@ def exercise(pg):
     box.press("Enter")                      # the keyboard alone submits
     pg.wait_for_selector("table tbody tr")
     assert pg.locator("table tbody tr").count() == 2
+    assert pg.get_by_role("columnheader", name="Charge").count() == 1
+    assert pg.locator("tbody tr td:nth-child(3)").all_text_contents() == ["1+", ""]
     assert "more than one library" in pg.locator("[role=status]").inner_text()
     sent = pg.evaluate("sent")
     assert sent == [["find", {"value": "fictacin", "by": "auto", "top_n": 100}]], sent

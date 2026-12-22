@@ -237,6 +237,9 @@ pub fn find_catalogs(params: &[(String, Value)], libs: &[Catalog]) -> Result<Str
         ] {
             o.raw(",\"").raw(key).raw("\":").str(v);
         }
+        if m.charge != 0 {
+            o.raw(",\"charge\":").int(m.charge as i64);
+        }
         o.raw(",\"precursor_mz\":")
             .num(e.prec)
             .raw(&format!(",\"polarity\":{}}}", e.pol));

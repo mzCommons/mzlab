@@ -491,6 +491,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         c.get(&[K::Charge]).unwrap_or(""),
     );
     let meta = Meta {
+        charge: pol::charge(c.get(&[K::Charge]).unwrap_or(""), &adduct, pol),
         name,
         adduct: limit(&adduct),
         ce: energy_of(c),

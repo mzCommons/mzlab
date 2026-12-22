@@ -15,7 +15,7 @@ const el = (/** @type {string} */ tag, /** @type {Record<string, any>} */ a = {}
 
 /** The fields that can be searched, with their words (listed one by one so that tools/controlla_i18n.py sees the keys). */
 const BY = () => ({ auto: t("lib.find.by.auto"), name: t("lib.find.by.name"), formula: t("lib.find.by.formula"), inchikey: t("lib.find.by.inchikey"), mz: t("lib.find.by.mz") });
-const COL = () => ({ name: t("lib.find.col.name"), formula: t("lib.find.col.formula"), adduct: t("lib.find.col.adduct"), mz: t("lib.find.col.mz"), inchikey: t("lib.find.col.inchikey"), library: t("lib.find.col.library"), accession: t("lib.find.col.accession") });
+const COL = () => ({ name: t("lib.find.col.name"), formula: t("lib.find.col.formula"), charge: t("lib.find.col.charge"), adduct: t("lib.find.col.adduct"), mz: t("lib.find.col.mz"), inchikey: t("lib.find.col.inchikey"), library: t("lib.find.col.library"), accession: t("lib.find.col.accession") });
 
 /** The error text of the engine: `{error_key, params}`, or the message of anything else. */
 function failure(/** @type {any} */ e) {
@@ -61,7 +61,8 @@ function show(/** @type {HTMLElement} */ out, /** @type {any} */ r) {
   if (!r.hits.length) return;
   const tbody = el("tbody");
   for (const h of r.hits) {
-    tbody.append(el("tr", {}, ...[h.name, h.formula, h.adduct, h.precursor_mz ? String(h.precursor_mz) : "", h.inchikey, h.library, h.accession]
+    const charge = h.charge ? Math.abs(h.charge) + (h.charge > 0 ? "+" : "−") : "";
+    tbody.append(el("tr", {}, ...[h.name, h.formula, charge, h.adduct, h.precursor_mz ? String(h.precursor_mz) : "", h.inchikey, h.library, h.accession]
       .map(v => el("td", { text: v || "" }))));
   }
   const head = Object.values(COL()).map(text => el("th", { scope: "col", text }));
