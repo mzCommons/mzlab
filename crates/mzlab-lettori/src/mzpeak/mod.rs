@@ -350,6 +350,6 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Box::new(xml.into_bytes()),
         dim,
         limits,
-        Some((Box::new(fill), "mzpeak")),
+        Some((Box::new(fill), "mzpeak", false)),
     )
 }

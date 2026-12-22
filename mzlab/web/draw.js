@@ -5,7 +5,8 @@
 // OpenChemLib (also bundled) only turns what is drawn into SMILES and estimates properties of it (logP ...).
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
-import { mountSummary } from "./disegno-riepilogo.js";
+import { mountMolecule } from "./disegno-scheda.js";
+import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont } from "./disegno-font.js";
 import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
@@ -329,9 +330,7 @@ async function changed() {
 const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textContent = msg || ""; w.hidden = !msg; };
 
 // ------------------------------------------------------------------ SMILES of the selection and property estimates
-// Pieces = connected parts of the drawing (or of the selected atoms only). Each piece is written as a molfile from Ketcher's structure; Ketcher's own
-// engine (Indigo, same as the SMILES of the whole canvas) turns it into SMILES and OpenChemLib reads that for MoleculeProperties.
-// Open valences of a cut piece are closed with H (implicit H).
+// Indigo converts each connected piece to SMILES for OpenChemLib. Implicit H closes cut valences.
 /** @param {Set<number> | null} [only] */ function pieces(only) {
   const st = K.editor.struct(), ids = [...st.atoms.keys()].filter(i => !only || only.has(i)), up = new Map(ids.map(i => [i, i]));
   const root = (/** @type {number} */ i) => { while (up.get(i) !== i) { up.set(i, up.get(up.get(i))); i = up.get(i); } return i; };
@@ -415,7 +414,7 @@ let infoRun = 0;
 // only marks "again" and the run repeats once with the final selection.
 let infoBusy = false, infoAgain = false;
 async function showInfo() {
-  analysis(); summary.refresh(); preview();
+  summary.refresh(); analysis(); preview();
   if (infoBusy) { infoAgain = true; return; }
   infoBusy = true;
   try { do { infoAgain = false; await showInfo1(); } while (infoAgain); }
@@ -426,6 +425,7 @@ async function showInfo() {
 }
 async function showInfo1() {
   const pc = Q("#prop-card"); if (!K || !pc) return;
+  if (shownPiece()) { pc.hidden = true; return; }
   await loadOCL(); if (!K.editor) return;
   const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
@@ -444,7 +444,7 @@ async function showInfo1() {
       if (nsmi) { try { p.nmol = OCL.Molecule.fromSmiles(nsmi, NO_XY); } catch (_) { /* permanent */ } }
     }
   }
-  if (run !== infoRun) return;                                                 // the selection changed meanwhile: a newer call wins
+  if (run !== infoRun || infoAgain) return;                                                 // the selection changed meanwhile: a newer call wins
   // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
   const rows = []; let usedNeutral = false, perm = false, vbOff = false;
@@ -589,6 +589,7 @@ function ketWithLabels(/** @type {string} */ ket) {
 mountPrecision(Q("#lb-dec"), E, drawLabels, () => NB.labDec);
 const preview = fragmentPreview(() => K, fragHelpers, doCut);
 const summary = mountSummary(() => K, pieces, pieceMolfile, precision, convertOf);
+mountMolecule(convertOf, loadOCL);
 ["#lb-f", "#lb-m", "#lb-dec", "#lb-a"].forEach(id => Q(id).addEventListener("change", () => {
   drawLabels(); NB.labA = Q("#lb-a").checked; NB.labF = Q("#lb-f").checked; NB.labM = Q("#lb-m").checked; NB.labDec = savePrecision(Q("#lb-dec").value); nbSave();
 }));
