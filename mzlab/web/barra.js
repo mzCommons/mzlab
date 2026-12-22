@@ -556,9 +556,11 @@ const BARRA = (() => {
   }
 
   // ---------------------------------------------------------------- toolbar
+  // the name of a button holds the words written on it (WCAG 2.5.3): «MS² search: Spectrum search with the libraries», as in the split buttons
+  const spoken = (/** @type {Bag} */ c) => name(c).toLowerCase().includes(lab(c).toLowerCase()) ? name(c) : `${lab(c)}: ${name(c)}`;
   function btnHtml(/** @type {Bag} */ c, /** @type {string} */ extra = "") {
     const dom = c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : c.dom ? ` id="${c.dom}"` : "";
-    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : name(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
+    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : spoken(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
   }
   const EHs = (/** @type {unknown} */ s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
