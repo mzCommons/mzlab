@@ -108,7 +108,7 @@
   /** the text of the tab button: icon and name */
   const label = t => (t.icon ? t.icon + " " : "") + esc(t.name);
   function addTab(t) {
-    if (t.id === "flow" && !canvasEnabled) return;
+    if (t.id === "flow") return;                                  // the page of Flow is here from the start (flowPage) and opens the tool itself
     const nav = document.getElementById("nav"), anchor = document.getElementById("v-draw");
     const old = tabs.get(t.id);
     if (!nav || !anchor || old || document.getElementById("v-" + t.id)) return;
@@ -175,19 +175,62 @@
   /** @type {any} */ (reg).ensure = ensureLoaded;
   // the package downloads after the page is usable (qqReady, then an idle moment), or at once when a tool tab is used first
   const BUILTIN = new Set(["data", "draw"]);
-  /** a tab written in index.html: opened as soon as its tool has registered (an `early` one before the rest of the package), else when the package is in @param {string} id */
-  function openLate(id) {
-    const all = ensureLoaded();
-    const go = () => { if (tabs.has(id)) openView(id); };
-    Promise.race([earlyDone, all]).then(() => tabs.has(id) ? go() : all.then(go));
+  // Flow is one page: the guided settings first, and the canvas (every step) over it when the user asks for it. The section is made at the start, so a click never waits.
+  // `?flow=0` takes away the canvas only.
+  function flowPage() {
+    const tab = document.getElementById("flow-start");
+    if (!tab) return;
+    tab.removeAttribute("data-late");
+    /** @param {string} tag @param {string} id @param {string} [key] the text @param {(() => void)} [run] */
+    const mk = (tag, id, key, run) => {
+      const e = document.createElement(tag);
+      if (id) e.id = id;
+      if (key) e.textContent = I18N.t(key);
+      if (run) { /** @type {HTMLButtonElement} */ (e).type = "button"; e.onclick = run; }
+      return e;
+    };
+    const sec = mk("section", "v-flow"), page = mk("div", "flow-page"), head = mk("div", ""), none = mk("div", ""), host = mk("div", "flow-guided"), canvas = mk("div", "flow-canvas");
+    sec.setAttribute("role", "main");
+    sec.hidden = canvas.hidden = none.hidden = true;
+    const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
+    title.textContent = "Flow";
+    advanced.title = I18N.t("flow.page.advanced.tip");
+    head.className = "fp-hd"; none.className = "fp-none";
+    head.append(title, advanced);
+    none.append(mk("p", "", "flow.page.none"), mk("button", "", "flow.page.data", () => openView("data")));
+    page.append(head, none, host);
+    sec.append(page, canvas);
+    const draw = document.getElementById("v-draw");
+    if (draw) draw.after(sec); else document.body.append(sec);
+    /** @type {HTMLElement} */ (tab.closest("header") || document.body).prepend(back);
+    tab.onclick = () => openView("flow");
+
+    let shown = false, overlay = false, opened = false;
+    const refresh = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); });
+    const layout = () => {
+      sec.hidden = !shown;
+      page.hidden = overlay; canvas.hidden = !overlay;
+      document.documentElement.classList.toggle("flow-canvas", shown && overlay);
+    };
+    function openCanvas() {
+      overlay = true; layout(); back.focus();
+      if (opened) return;
+      opened = true;
+      const all = ensureLoaded();
+      // the tool is an `early` script: it draws its skeleton before the rest of the package is in
+      Promise.race([earlyDone, all]).then(() => {
+        const t = tools.find(x => x.id === "flow");
+        if (t) t.open(canvas, reg.ctx);
+        else { opened = false; canvas.textContent = I18N.t("flow.page.failed"); }
+      });
+    }
+    function closeCanvas() { overlay = false; layout(); refresh(); advanced.focus(); }
+    document.addEventListener("tpview", ev => { shown = /** @type {CustomEvent} */ (ev).detail.view === "flow"; layout(); });
+    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
   }
-  // The guided action and the canvas tab are both written in index.html, so the header keeps its width from the first paint.
-  // The guided action does not switch views, and stays when the canvas is turned off.
-  function guidedFlow() {
-    const button = /** @type {HTMLButtonElement | null} */ (document.getElementById("flow-start"));
-    const count = button?.querySelector("span");
-    if (!button || !count) return;
-    button.removeAttribute("data-late");
+  /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
+   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show */
+  function flowGuide(host, none, visible, show) {
     const names = () => {
       const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
@@ -201,43 +244,43 @@
       }
       return [...names];
     };
-    let busy = false;
-    const refresh = () => {
-      const n = names().length;
-      count.textContent = " " + n;
-      button.disabled = busy || !n;
-      button.title = n ? I18N.t("flow.start.review.files.and.run.flow") : I18N.t("flow.start.open.and.select.files.in.data");
+    // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
+    let phase = "", asked = "";
+    /** @type {any} */ const guide = {
+      host, visible, show, ensure: ensureLoaded, cancel: null,
+      /** @param {string} p */ phase(p) { phase = p; },
     };
-    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
-    refresh();
-    button.addEventListener("click", async ev => {
-      ev.stopImmediatePropagation();
-      const selected = names();
-      if (busy || !selected.length) return;
-      busy = true;
-      refresh();
-      button.setAttribute("aria-busy", "true");
+    function refresh() {
+      if (!visible()) return;
+      const selected = names(), key = selected.join("\n");
+      none.hidden = !!selected.length || phase === "run" || phase === "results";
+      if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
+      if (phase === "run" || phase === "results" || (phase === "failed" && key === asked)) return;
+      host.replaceChildren();
+      asked = key; phase = "";
+      if (selected.length) guided(selected);
+    }
+    /** @param {string[]} selected */
+    async function guided(selected) {
+      phase = "settings";
       try {
         await lazyLoad("flow-button.js", "flow-button-dialog.js", "flow-button-result.js");
-        await /** @type {any} */ (reg).guidedFlow(button, selected, ensureLoaded);
+        await /** @type {any} */ (reg).guidedFlow(guide, selected);
+        phase = "";
       } catch (error) {
-        window.alert(String(error));
-      } finally {
-        busy = false;
-        button.removeAttribute("aria-busy");
-        refresh();
-        button.focus();
+        host.textContent = String(error);
+        phase = "failed";
       }
-    }, true);
+      refresh();
+    }
+    return refresh;
   }
   function turnOn() {
-    on = true; ensureUi(); guidedFlow();
-    if (!canvasEnabled) { dropTabs(); return; }
-    // tabs written in index.html that have no section yet (Flow): a click loads the package, then opens the view
-    document.querySelectorAll("#nav [data-late]").forEach(b => { const el = /** @type {HTMLElement} */ (b); if (!el.dataset.v || tabs.has(el.dataset.v)) return; el.onclick = () => openLate(/** @type {string} */ (el.dataset.v)); });
+    on = true; ensureUi(); flowPage();
     // a click that came before this script ran (first-paint.js keeps it): replayed now, so it is not lost while the page's own scripts load
     const pending = /** @type {any} */ (window).MZLAB_LATE_CLICK; /** @type {any} */ (window).MZLAB_LATE_CLICK = null;
-    if (pending) { if (tabs.has(pending)) openView(pending); else openLate(pending); }
+    if (pending) openView(pending);
+    if (!canvasEnabled) return;                                   // no download before Flow is used
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
     const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay

@@ -45,7 +45,7 @@ def check_results(modal):
     expect(modal.locator("tbody tr")).to_have_count(101)
     modal.get_by_text("Signal 0", exact=True).click()
     expect(modal).to_contain_text("uid0")
-    modal.get_by_text("Close", exact=True).click()
+    modal.get_by_role("button", name="New run").click()
 
 
 def check_tp_option(modal):
@@ -60,6 +60,31 @@ def check_tp_option(modal):
     }""")
     expect(modal.get_by_text("The batch engine cannot run a TP search yet.")).to_be_visible()
     return tp
+
+
+def check_run(pg, page, modal, start):
+    start.click()
+    running = pg.locator("#flow-running")
+    expect(running).to_contain_text("det")
+    # The run goes on in Data; the bar says when it ends and leads back.
+    pg.evaluate("setView('data')")
+    pg.evaluate("window.finish()")
+    expect(running).to_contain_text("Flow has finished")
+    expect(page).to_be_hidden()
+    running.get_by_role("button", name="Show the results").click()
+    expect(running).to_have_count(0)
+    expect(pg.locator("#flow-review-title")).to_be_focused()
+    # Going to Data and back keeps the results.
+    pg.evaluate("setView('data')")
+    pg.locator("#flow-start").click()
+    check_results(modal)
+    pg.evaluate("window.cached = true")
+    start.click()
+    expect(modal.locator("tbody tr")).to_have_count(100)
+    expect(running).to_have_count(0)
+    expect(pg.locator("#flow-review-title")).to_be_focused()
+    modal.get_by_role("button", name="New run").click()
+    expect(start).to_be_visible()
 
 
 def check(browser, desktop, flag, width, height):
@@ -91,33 +116,43 @@ def check(browser, desktop, flag, width, height):
 
     pg.route("**/*", serve)
     pg.goto(f"https://example.test/?flow={flag}")
+    # The page shell is not loaded here: this is the part of it that Flow talks to.
+    pg.evaluate("""() => { window.setView = v => {
+      document.getElementById("v-flow").hidden = v !== "flow";
+      document.dispatchEvent(new CustomEvent("tpview", {detail: {view: v}})); }; }""")
     trigger = pg.locator("#flow-start")
-    expect(trigger).to_be_disabled()
+    expect(trigger).to_be_enabled()
+    trigger.click()
+    page = pg.locator("#flow-page")
+    modal = pg.locator("#flow-review")
+    none = page.get_by_text("No file is selected")
+    expect(none).to_be_visible()
+    expect(modal).to_have_count(0)
+    advanced = page.get_by_role("button", name="Advanced", exact=True)
+    expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
+    # The files checked in Data are the ones on the page, also when they change while it is open.
     pg.evaluate("""() => { E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}];
       document.dispatchEvent(new Event("filelist")); }""")
-    expect(trigger).to_contain_text("1")
+    boxes = modal.locator("fieldset").get_by_role("checkbox")
+    expect(boxes).to_have_count(1)
     pg.evaluate("""() => {
       window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
       E.files.push({file:"c",vis:true});
       document.dispatchEvent(new Event("filelist"));
     }""")
-    expect(trigger).to_contain_text("2")
-    trigger.click()
-    modal = pg.locator("#flow-review")
+    expect(boxes).to_have_count(2)
     expect(modal).to_contain_text("full scan")
-    expect(modal.locator("fieldset").get_by_role("checkbox")).to_have_count(2)
+    expect(none).to_be_hidden()
+    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
     tp = check_tp_option(modal)
     assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
-    pg.keyboard.press("Escape")
-    expect(trigger).to_be_focused()
     pg.evaluate("""() => {
       ST.files[1].use = false;
       document.dispatchEvent(new Event("change"));
     }""")
-    expect(trigger).to_contain_text("1")
-    trigger.press("Enter")
+    expect(boxes).to_have_count(1)
     start = modal.get_by_role("button", name="Start")
-    modal.locator("fieldset").get_by_role("checkbox").uncheck()
+    boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()
     expect(tp).to_be_disabled()
@@ -126,19 +161,8 @@ def check(browser, desktop, flag, width, height):
         pg.evaluate("document.documentElement.style.zoom = '2'")
         start.scroll_into_view_if_needed()
         expect(start).to_be_in_viewport(ratio=0.99)
-        assert modal.evaluate("d => d.getBoundingClientRect().bottom <= innerHeight")
-    start.click()
-    expect(pg.locator("#flow-running")).to_contain_text("det")
-    pg.evaluate("window.finish()")
-    check_results(modal)
-    expect(trigger).to_be_focused()
-    pg.evaluate("window.cached = true")
-    trigger.click()
-    start.click()
-    expect(modal.locator("tbody tr")).to_have_count(100)
-    expect(modal).to_be_visible()
-    pg.keyboard.press("Escape")
-    expect(trigger).to_be_focused()
+        assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    check_run(pg, page, modal, start)
     assert not errors, errors
     pg.close()
 
