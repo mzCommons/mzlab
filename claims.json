@@ -27,6 +27,20 @@
     ],
     "seen": 1797976463
   },
+  "EI-MASSBANK-RI": {
+    "branch": "claude/massbank-retention-index",
+    "created": 1797977195,
+    "expires": 1797991595,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/tests/ei_no_precursor.rs",
+      "docs/agenti/ei-search-tab.md"
+    ],
+    "seen": 1797977195
+  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-lzw",
     "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
