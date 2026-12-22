@@ -404,30 +404,6 @@
     ],
     "seen": 1797946356
   },
-  "MS2-ID-ISOLATED-ION": {
-    "branch": "claude/project-thread-h3wx54",
-    "checkout": "df2fa4ad75304f829f92e1a8f28b4a93",
-    "created": 1797947538,
-    "expires": 1797961938,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/libset.rs",
-      "crates/mzlab-lib/src/libset/search.rs",
-      "crates/mzlab-lib/src/search.rs",
-      "crates/mzlab-lib/tests/libset.rs",
-      "docs/agenti/identify-all.md",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-tutti.js",
-      "mzlab/web/libreria.js",
-      "mzlab/web/spettro.js",
-      "tests/test_panel_capabilities.py",
-      "tests/test_spectrum_ion.py",
-      "tests_e2e/e2e_ident_windows.py"
-    ],
-    "seen": 1797947538
-  },
   "MSCONVERT-DIFF-REST": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
