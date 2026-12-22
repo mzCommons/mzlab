@@ -19,6 +19,8 @@ mod flow_auto;
 mod flow_batch;
 #[path = "../flow_facts.rs"]
 mod flow_facts;
+#[path = "../flow_tp_args.rs"]
+mod flow_tp_args;
 #[path = "../recipe_cmd.rs"]
 mod recipe_cmd;
 use crate::Outcome;

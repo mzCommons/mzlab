@@ -202,27 +202,32 @@ fn the_catalog_names_every_command_also_when_it_outgrows_the_cap() {
             "{} bytes, {n} commands",
             now.len()
         );
-        // the whole catalog of the CLI, 3 KB longer than it is today (the answer above is already shortened when the catalog is over the cap)
-        let whole = crate::execute(&["commands".to_string(), "--json".to_string()]).stdout;
-        let whole = String::from_utf8(whole).unwrap();
-        let whole = whole.trim_end();
-        let longer = format!(
-            "{},\"padding\":\"{}\"}}",
-            &whole[..whole.len() - 1],
-            "x".repeat(3000)
-        );
-        assert!(longer.len() > SUMMARY_CAP);
-        let t = own(share, longer.as_bytes());
-        assert_eq!(rows(&t), n);
-        assert!(t.len() <= SUMMARY_CAP, "{} bytes", t.len());
-        assert!(t.contains("flag_help is left out"));
-        // only the help of the flags is gone: every other member is the one of the whole catalog, and `part` says how to get the help
-        let json = |x: &str| match serde_json::from_str(x).unwrap() {
-            serde_json::Value::Object(m) => m,
-            v => panic!("not an object: {v}"),
-        };
-        let (mut want, mut got) = (json(&longer), json(&t));
-        assert!(want.remove("flag_help").is_some() && got.remove("part").is_some());
-        assert_eq!(got, want);
+    }
+    // the real catalog sits near the cap, so both sides are built here: a part of it that is smaller, and each of the two made larger than the cap
+    let whole = crate::execute(&["commands".to_string(), "--json".to_string()]).stdout;
+    let mut part: serde_json::Value = serde_json::from_slice(&whole).unwrap();
+    part["commands"].as_array_mut().unwrap().truncate(50);
+    let (whole, part) = (String::from_utf8(whole).unwrap(), part.to_string());
+    assert!(part.len() < SUMMARY_CAP);
+    let json = |x: &str| match serde_json::from_str(x).unwrap() {
+        serde_json::Value::Object(m) => m,
+        v => panic!("not an object: {v}"),
+    };
+    for share in [Share::None, Share::Summary] {
+        assert_eq!(own(share, part.as_bytes()), part, "under the cap: as it is");
+        for catalog in [whole.trim_end(), &part] {
+            let head = format!("{},\"padding\":\"", &catalog[..catalog.len() - 1]);
+            let fill = (SUMMARY_CAP + 1).saturating_sub(head.len() + 2);
+            let longer = format!("{head}{}\"}}", "x".repeat(fill));
+            assert!(longer.len() > SUMMARY_CAP);
+            let t = own(share, longer.as_bytes());
+            assert_eq!(rows(&t), rows(catalog));
+            assert!(t.len() <= SUMMARY_CAP, "{} bytes", t.len());
+            assert!(t.contains("flag_help is left out"));
+            // only the help of the flags is gone, and `part` says how to get it
+            let (mut want, mut got) = (json(&longer), json(&t));
+            assert!(want.remove("flag_help").is_some() && got.remove("part").is_some());
+            assert_eq!(got, want);
+        }
     }
 }

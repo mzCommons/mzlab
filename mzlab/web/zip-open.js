@@ -30,6 +30,12 @@ function open(zip) {
   });
 }
 
+/** the first entry of a copy of the saved work (esporta-dati.js) is its manifest: told from any other .zip by its first bytes @param {File} f */
+async function isCopy(f) {
+  const b = new Uint8Array(await f.slice(0, 64).arrayBuffer());
+  return b[0] === 0x50 && b[1] === 0x4B && b[2] === 3 && b[3] === 4 && new TextDecoder().decode(b.subarray(30, 44)) === "manifesto.json";
+}
+
 /** the batch with every .zip replaced by the files it holds; a zip that fails is in `rep.errs` @param {File[]} files @param {{ errs: Record<string, string[]> }} rep */
 async function expand(files, rep) {
   hold();
@@ -39,6 +45,8 @@ async function expand(files, rep) {
     if (/** @type {any} */ (f).mzlabZipError) { try { fail(f, JSON.parse(/** @type {any} */ (f).mzlabZipError)); } catch (_) { fail(f, { error_key: "err.zip.bad", params: { detail: "unknown" } }); } continue; }
     if (!/\.zip$/i.test(f.name)) { out.push(f); continue; }
     try {
+      // a copy of the user's saved work, not samples: importa-dati.js asks and restores it
+      if (await isCopy(f)) { await (await import("./importa-dati.js")).open(f); continue; }
       const r = await open(f);
       for (const [name, file] of r.files) {
         const slash = name.lastIndexOf("/"), base = name.slice(slash + 1), dir = slash < 0 ? "" : name.slice(0, slash + 1);

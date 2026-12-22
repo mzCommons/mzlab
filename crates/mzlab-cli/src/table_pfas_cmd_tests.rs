@@ -135,6 +135,23 @@ fn a_set_value_changes_the_run_and_is_printed_and_dry_run_computes_nothing() {
 }
 
 #[test]
+fn a_table_over_the_limit_keeps_the_largest_ions_and_warns() {
+    let (_, t, m) = files("limit");
+    let (code, out, err) = run(&["table", "pfas", &t, "--ms2", &m, "--set", "max_features=1"]);
+    let d = parse(out.as_bytes()).unwrap();
+    let rows = d.get("features").unwrap().arr();
+    assert_eq!((code, rows.len(), num(&d, "table_features")), (0, 1, 2.0));
+    assert_eq!(num(&rows[0], "mz"), PREC, "the ion with the largest area");
+    assert!(
+        err.starts_with("note.table.pfas.features: 1 of 2 "),
+        "{err}"
+    );
+    assert_eq!(run(&["table", "pfas", &t, "--ms2", &m]).2, "");
+    let (code, _, err) = run(&["table", "pfas", &t, "--ms2", &m, &m]);
+    assert!(code == 2 && err.contains("--ms2 before each"), "{err}");
+}
+
+#[test]
 fn the_exit_codes_are_pinned() {
     let (d, t, m) = files("exit");
     let none = d.join("none.csv");
