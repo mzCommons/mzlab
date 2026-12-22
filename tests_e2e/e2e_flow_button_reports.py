@@ -53,11 +53,7 @@ def check_evidence(dialog, page):
     assert exported["scope"]["included"] == 1 and exported["rows"][0]["cells"][0]["area"] == 0
 
 
-def run(browser, width, height, touch, theme, contrast, evidence, heading):
-    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
-                            color_scheme=theme, forced_colors=contrast)
-    errors, requests, unexpected = [], [], []
-    page.on("pageerror", lambda e: errors.append(str(e)))
+def serve_reports(page, requests, unexpected, evidence):
     nav = (WEB / "index.html").read_text().split('<nav id="nav">')[1].split("</nav>")[0]
     html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css">
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
@@ -96,6 +92,14 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     page.context.route("**/*", serve)
+
+
+def run(browser, width, height, touch, theme, contrast, evidence, heading):
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
+                            color_scheme=theme, forced_colors=contrast)
+    errors, requests, unexpected = [], [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    serve_reports(page, requests, unexpected, evidence)
     page.goto("https://example.test/?flow=1")
     page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
     page.evaluate("""() => { window.setView = v => {
