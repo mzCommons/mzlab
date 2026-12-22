@@ -112,6 +112,7 @@ fn by_hand(params: &[(&str, Value)], with_samples: bool) -> String {
         &s,
         include_bytes!("../../../mzlab/web/contaminanti.json"),
         None,
+        &[],
     )
     .unwrap()
 }
@@ -208,6 +209,7 @@ fn the_hits_and_the_keys_give_the_spectrum_evidence_of_the_engine() {
         &[],
         include_bytes!("../../../mzlab/web/contaminanti.json"),
         ms2,
+        &[],
     )
     .unwrap();
     assert_eq!(got, by_hand);
@@ -220,5 +222,26 @@ fn the_hits_and_the_keys_give_the_spectrum_evidence_of_the_engine() {
     assert!(run_ms2(&d, r#","keys":"file:keys.json""#)
         .unwrap_err()
         .contains("err.flow.port.missing"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_levels_port_gives_the_identity_of_the_engine() {
+    let d = dir("levels");
+    let levels = r#"{"format":"annot/1","rows":[{"id":"1","level":"2a","name":"Inventol"},{"id":"2","level":"2a","name":"Inventone"}]}"#;
+    std::fs::write(d.join("levels.json"), levels).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"levels.json","type":"annot"}],"steps":[
+        {"id":"b","step":"table.background@1","in":{"table":"file:table.mzfeat","levels":"file:levels.json"}}]}"#;
+    std::fs::write(d.join("table.mzfeat"), table()).unwrap();
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &d.join("work"), 1, None).unwrap();
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    let got = std::fs::read_to_string(d.join("work").join("b.json")).unwrap();
+    let lists = include_bytes!("../../../mzlab/web/contaminanti.json");
+    let by_hand = background_text_ms2(&[], &table(), &[], lists, None, levels.as_bytes()).unwrap();
+    assert_eq!(got, by_hand);
+    assert!(got.contains("\"bg_identity\":\"Invento"), "{got}");
     let _ = std::fs::remove_dir_all(&d);
 }

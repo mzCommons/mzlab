@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "background/1",
  "title": "background/1: rows of a feature table that match a known background ion of the built-in lists, with level and reason",
- "description": "Written by table.background@1 (crates/mzlab-feat/src/background/). A row is matched on its m/z (ppm window for a high-resolution table, Da window for a unit-resolution one) and on the polarity of the table, against the ions of the built-in lists (contaminanti.json, the lists not marked background:false). level is mass (an m/z hit alone: possible), mass+blank (the row also has a blank fold under blank_fold: likely), mass+series (the ion is one of at least min_series members of a homologous series that are all in the table: likely) or empty (unit resolution with nothing but the m/z: no verdict). Rows that match nothing are not listed. Candidates with their numbers, never identifications: no row is removed, reordered or renamed, ids are the row ids of the table, and identities are not consulted.",
+ "description": "Written by table.background@1 (crates/mzlab-feat/src/background/). A row is matched on its m/z (ppm window for a high-resolution table, Da window for a unit-resolution one) and on the polarity of the table, against the ions of the built-in lists (contaminanti.json, the lists not marked background:false). level is mass (an m/z hit alone: possible), mass+blank (the row also has a blank fold under blank_fold or, in a series without blank files whose other rows vary, a constant area in every file: likely), mass+series (the ion is one of at least min_series members of a homologous series that are all in the table: likely) or empty (unit resolution with nothing but the m/z: no verdict). Rows that match nothing are not listed. Candidates with their numbers, never identifications: no row is removed, reordered or renamed, ids are the row ids of the table, and an identity (the optional annot/1 or the library hits) is shown beside the match: a series or a constant area does not raise the level of a row identified at level 1 or 2.",
  "type": "object",
  "required": ["schema", "params", "resolution", "table_polarity", "blank_files", "summary", "choices", "rows"],
  "properties": {
@@ -45,6 +45,8 @@
      "bg_hit": {"type": "string", "description": "Name of the best library hit of the row (with bg_ms2); empty when none."},
      "bg_entropy": {"type": ["number", "null"], "description": "Score of the best hit (with bg_ms2); null when none or not scored by entropy."},
      "bg_peaks": {"type": ["integer", "null"], "description": "Peaks the best hit shares with the row spectrum (with bg_ms2); null when none."},
+     "bg_identity": {"type": "string", "description": "Name annot.level gives the row, only when it is known at level 1, 2 or 3 (with the optional annot/1)."},
+     "bg_identity_level": {"type": "string", "description": "Level of that identity, e.g. 2a (with bg_identity)."},
      "bg_reason": {"type": "string", "description": "The list entry, the window and the rule that gave the level."},
      "bg_predicted": {"const": true, "description": "Only when the matched ion is a predicted adduct (computed from the formula, not observed in a paper): its evidence counts for the level, and the reason says so."}
     }

@@ -19,9 +19,9 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 NAMES = ["LR_bench-noise-s1.mzML", "LR_bench-blank-s1.mzML", "LR_bench-s1.mzML"]
 LISTS = ROOT / "mzlab/web/contaminanti.json"
 NODE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
-const [dir, params, table, samples, lists, hits, keys] = process.argv.slice(1);
+const [dir, params, table, samples, lists, hits, keys, levels] = process.argv.slice(1);
 const read = p => (p ? fs.readFileSync(p) : new Uint8Array(0));
-try { process.stdout.write(w.flow_background(params, fs.readFileSync(table), read(samples), fs.readFileSync(lists), read(hits), read(keys))); }
+try { process.stdout.write(w.flow_background(params, fs.readFileSync(table), read(samples), fs.readFileSync(lists), read(hits), read(keys), read(levels))); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 
@@ -41,24 +41,26 @@ def work(tmp_path_factory):
     # spectrum evidence: every row id has a best hit that is in the invented set, so every row matched by mass is mass+spectrum
     (d / "hits.json").write_text(json.dumps({"format": "candidates/1", "algorithm": "spectral_entropy", "hits": [{"query": str(i), "name": "Invented", "inchikey": "AAAAAAAAAAAAAA-UHFFFAOYSA-N", "score": 0.9, "shared": 5} for i in range(1, 500)]}), encoding="utf-8")
     (d / "keys.json").write_text(json.dumps({"format": "contaminants/1", "entries": [["AAAAAAAAAAAAAA", ["environment"]]]}), encoding="utf-8")
+    (d / "levels.json").write_text(json.dumps({"format": "annot/1", "rows": [{"id": str(i), "level": "2a", "name": "Invented"} for i in range(1, 500)]}), encoding="utf-8")
     names = [str(d / n) for n in NAMES]
     out = cli("sample", "table", *names).stdout
     (d / "samples.json").write_text(out[out.index("{"):], encoding="utf-8")
-    base = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "hits.json", "type": "candidates"}, {"name": "keys.json", "type": "report"}],
+    base = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "hits.json", "type": "candidates"}, {"name": "keys.json", "type": "report"}, {"name": "levels.json", "type": "annot"}],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n for n in NAMES]}},
                       {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
                       {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
                       {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
                       {"id": "bg", "step": "table.background@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"da": 5.0}},
                       {"id": "bp", "step": "table.background@1", "in": {"table": "gap.table"}, "params": {"da": 5.0, "polarity": "pos"}},
-                      {"id": "bm", "step": "table.background@1", "in": {"table": "gap.table", "hits": "file:hits.json", "keys": "file:keys.json"}, "params": {"da": 5.0, "polarity": "pos"}}]}
+                      {"id": "bm", "step": "table.background@1", "in": {"table": "gap.table", "hits": "file:hits.json", "keys": "file:keys.json"}, "params": {"da": 5.0, "polarity": "pos"}},
+                      {"id": "bi", "step": "table.background@1", "in": {"table": "gap.table", "levels": "file:levels.json"}, "params": {"da": 5.0, "polarity": "pos"}}]}
     (d / "plan.json").write_text(json.dumps(base), encoding="utf-8")
     cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "run"))
     return d
 
 
-def wasm(work, params, samples=None, hits=None, keys=None):
-    return run("node", "-e", NODE, str(work / "pkg"), json.dumps(params), str(work / "run" / "gap.mzfeat"), str(samples) if samples else "", str(LISTS), str(hits) if hits else "", str(keys) if keys else "").stdout
+def wasm(work, params, samples=None, hits=None, keys=None, levels=None):
+    return run("node", "-e", NODE, str(work / "pkg"), json.dumps(params), str(work / "run" / "gap.mzfeat"), str(samples) if samples else "", str(LISTS), str(hits) if hits else "", str(keys) if keys else "", str(levels) if levels else "").stdout
 
 
 def test_the_step_of_the_flow_and_the_wasm_write_the_same_bytes(work):
@@ -91,6 +93,15 @@ def test_the_spectrum_evidence_is_the_same_bytes_in_the_wasm(work):
     doc = json.loads(got)
     assert doc["rows"] and all(r["bg_level"] == "mass+spectrum" and r["bg_ms2"] == "matches" for r in doc["rows"]), got
     assert doc["summary"]["mass+spectrum"] == len(doc["rows"])
+    assert not list(Draft202012Validator(json.loads((ROOT / "docs/schemi/background-1.json").read_text(encoding="utf-8"))).iter_errors(doc))
+
+
+def test_the_identities_are_the_same_bytes_in_the_wasm(work):
+    got = wasm(work, {"da": 5.0, "polarity": "pos"}, levels=work / "levels.json")
+    assert not got.startswith("ERROR"), got
+    assert (work / "run" / "bi.json").read_text(encoding="utf-8") == got
+    doc = json.loads(got)
+    assert doc["rows"] and all(r["bg_identity"] == "Invented" and r["bg_identity_level"] == "2a" and r["bg_level"] == "" for r in doc["rows"]), got
     assert not list(Draft202012Validator(json.loads((ROOT / "docs/schemi/background-1.json").read_text(encoding="utf-8"))).iter_errors(doc))
 
 

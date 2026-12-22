@@ -2,6 +2,7 @@
 //! set of known contaminants (`contaminants/1`, the InChIKey14 skeletons of the site's `chiavi.json`). Nothing is removed or hidden; a hit under the cut leaves the
 //! level of the mass and shows its numbers, never a verdict.
 
+use super::identity::lower;
 use super::{Hit, Params};
 use crate::aligned::Aligned;
 use mzlab_core::error::{Error, Result};
@@ -133,6 +134,9 @@ pub fn apply(t: &Aligned, p: &Params, m: &Ms2, hits: &mut [Hit]) -> Result<()> {
                 "; library identity {} ({numbers}) is not in the contaminant set, shown first; the mass also matches {:.1} ppm: {} {}",
                 b.name, h.ppm, h.ion.name, h.ion.adduct
             ));
+            if entropy && b.score >= p.ms2_entropy && b.shared >= p.ms2_peaks {
+                lower(h);
+            }
             ("identity", Some(b.score), Some(b.shared))
         } else if !entropy {
             h.reason.push_str(&format!(

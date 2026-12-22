@@ -76,7 +76,8 @@ pub fn flow_halogen(params_json: &str, table: &[u8]) -> std::result::Result<Stri
 }
 
 /// The `background/1` text of `table.background` on `table`, with an optional `samples/1` (empty = no blank rule), the bytes of `contaminanti.json` the site serves
-/// and the optional spectrum evidence: the `candidates/1` of `table.match` and the `contaminants/1` set (both empty = none; one alone is an error). Errors are JSON `{"error_key","params"}` texts.
+/// and the optional spectrum evidence: the `candidates/1` of `table.match` and the `contaminants/1` set (both empty = none; one alone is an error);
+/// `levels` is the optional `annot/1` of `annot.level` (empty = none). Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
 pub fn flow_background(
     params_json: &str,
@@ -85,9 +86,10 @@ pub fn flow_background(
     lists: &[u8],
     hits: &[u8],
     keys: &[u8],
+    levels: &[u8],
 ) -> std::result::Result<String, JsValue> {
     let params = json_params(params_json).map_err(crate::js_err)?;
     let ms2 = mzlab_feat::background::Ms2::of(hits, keys).map_err(crate::js_err)?;
-    mzlab_feat::background::background_text_ms2(&params, table, samples, lists, ms2)
+    mzlab_feat::background::background_text_ms2(&params, table, samples, lists, ms2, levels)
         .map_err(crate::js_err)
 }

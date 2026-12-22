@@ -1,6 +1,7 @@
 //! `background/1` (`docs/schemi/background-1.json`): the parameters used, the counts and one entry per row that matches a listed ion. A row that matches
 //! nothing is not listed (its `id` is absent); every automatic choice is in `choices`.
 
+use super::constant::{MAX_CV, MIN_FILES, MIN_ROWS, MIN_SERIES_CV};
 use super::{Hit, Params};
 use crate::aligned::Aligned;
 use mzlab_core::json::{round, Out};
@@ -10,6 +11,10 @@ pub const SCHEMA: &str = "background/1";
 /// What the run says about its inputs besides the rows.
 pub struct Notes {
     pub has_blank: bool,
+    /// There is no blank and the series varies enough to judge the rows constant across the files.
+    pub constant: bool,
+    /// The run was given the identities of the rows (`annot/1`).
+    pub levels: bool,
     /// Table columns the `samples/1` document does not know: they are neither blank nor sample.
     pub unmatched: usize,
     /// Chosen lists left out because they are not background lists.
@@ -37,6 +42,13 @@ fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<
     } else {
         "no blank files: the blank fold is not judged".into()
     });
+    if !notes.has_blank && !unit {
+        choices.push(if notes.constant {
+            format!("no blank files and a series that varies (median CV of the rows at least {MIN_SERIES_CV} %): a matched row with an area constant across the files (CV at most {MAX_CV} %) counts as one that fails the blank fold")
+        } else {
+            format!("constant across the files is not judged: it needs {MIN_FILES} sample files, {MIN_ROWS} rows measured in all of them and a median CV of at least {MIN_SERIES_CV} %")
+        });
+    }
     if notes.unmatched > 0 {
         choices.push(format!(
             "{} table file(s) are not in the samples document: they are neither blank nor sample",
@@ -55,7 +67,12 @@ fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<
             p.ms2_entropy, p.ms2_peaks
         ));
     }
-    choices.push("no row is removed or renamed; a row that matches nothing is not listed; identities are not consulted".into());
+    choices.push("no row is removed or renamed; a row that matches nothing is not listed".into());
+    choices.push(if notes.levels {
+        "identities given (annot/1): a named row of level 1 to 3 shows both names; for level 1 or 2 a series or a constant area does not raise the tag".into()
+    } else {
+        "identities are not consulted".into()
+    });
     choices
 }
 
@@ -125,6 +142,10 @@ pub fn to_json(
         o.raw(",\"bg_reason\":").str(&h.reason);
         if h.ion.predicted {
             o.raw(",\"bg_predicted\":true");
+        }
+        if let Some(i) = &h.identity {
+            o.raw(",\"bg_identity\":").str(&i.name);
+            o.raw(",\"bg_identity_level\":").str(&i.level);
         }
         if let Some(e) = &h.ms2 {
             e.write(&mut o);

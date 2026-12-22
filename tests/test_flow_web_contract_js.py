@@ -4,6 +4,7 @@ worker), so features.companions must ask for the whole answer to get its warning
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -45,3 +46,17 @@ def test_the_series_name_of_a_table_is_the_file_name_of_the_native_run():
     assert got["direct"] == "al.mzfeat"
     assert got["view"] == "view-" + hashlib.sha256(view.encode()).hexdigest()[:16] + ".mzfeat"
     assert node("flow_table_name_node.js", "abc")["view"] == "view-ba7816bf8f01cfea.mzfeat"   # the vector of the Rust test
+
+
+def test_every_flow_op_the_page_asks_for_is_an_op_of_the_worker():
+    """`ident(module, op, ...)` with an op the worker does not have fails only in the browser (table.background did)."""
+    worker = (ROOT / "TP_Mine/files/feat-worker.js").read_text(encoding="utf-8")
+    asked = {}
+    for f in sorted((ROOT / "flow").rglob("*.js")):
+        s = f.read_text(encoding="utf-8")
+        direct = re.findall(r'ident\("\w+", "(flow_\w+)"', s)
+        table = re.findall(r'"[a-z]+\.[a-z_]+": \["(flow_\w+)"', s)   # the table step -> op of flow-web-stat.js
+        for op in direct + table:
+            asked.setdefault(op, f.name)
+    assert "flow_background" in asked and "flow_stats" in asked
+    assert not {op: f for op, f in asked.items() if not re.search(rf"\b{op}\s*(:|=|\()", worker)}

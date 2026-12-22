@@ -66,8 +66,14 @@ pub(super) fn background() -> Step {
     )
     .formats(&["contaminants/1"]);
     keys.optional = true;
+    let mut levels = Port::new(
+        "levels",
+        DataType::Annot,
+        "Identification levels by row id (annot/1); a named row shows both names",
+    );
+    levels.optional = true;
     Step {
-        ins: vec![Port::new("table", DataType::Table, "Feature table"), samples, hits, keys],
+        ins: vec![Port::new("table", DataType::Table, "Feature table"), samples, hits, keys, levels],
         outs: vec![Port::new("report", DataType::Report, "Rows that match a known background ion, with level and reason").format("background/1")],
         params: params(),
         runs_in: RunsIn {
@@ -79,7 +85,7 @@ pub(super) fn background() -> Step {
         ..Step::core(
             "table.background",
             "Known background ions",
-            "Tags the rows that match an ion of the built-in background lists (solvent clusters, PEG, PPG, surfactants, plasticisers, personal care) from the m/z and the polarity, and raises the level with the blank fold, a homologous series in the table or, with the library hits of table.match and the contaminant set, a matching MS2 spectrum. Every row stays; a tag is a candidate with its reason, never an identification.",
+            "Tags the rows that match an ion of the built-in background lists (solvent clusters, PEG, PPG, surfactants, plasticisers, personal care) from the m/z and the polarity, and raises the level with the blank fold (an area constant across the files when there is no blank), a homologous series in the table or, with the library hits of table.match and the contaminant set, a matching MS2 spectrum. Every row stays; a tag is a candidate with its reason, never an identification.",
         )
     }
 }

@@ -1,12 +1,15 @@
 //! `table.background@1`: tags the rows of a feature table that match a known background ion of the built-in lists (`contaminanti.json`: Keller 2008, additives,
-//! environment). A row is matched on its m/z and the polarity of the table; the blank fold of the table and a homologous series that continues in the table
-//! raise the level. Nothing is removed, reordered or renamed: the verdict, the numbers and the rule go in the row (`background/1`, `text.rs`).
+//! environment). A row is matched on its m/z and the polarity of the table; the blank fold of the table (without a blank, an area constant across the files) and a
+//! homologous series that continues in the table raise the level; an identity of the row is never overridden (`identity.rs`). Nothing is removed, reordered or renamed: the verdict, the numbers and the rule go in the row (`background/1`, `text.rs`).
 
+pub mod constant;
+mod identity;
 mod ms2;
 mod text;
 
 use crate::aligned::Aligned;
 use crate::blank_fold::{roles, BlankCheck};
+use constant::Constant;
 use crate::recipe::{is_unit_text, polarity_text};
 use crate::sortc::SortC;
 use crate::store::{origin_from_meta, read_table};
@@ -173,6 +176,12 @@ pub struct Hit<'a> {
     pub reason: String,
     /// The spectrum evidence of the row, when the run was given library hits (`ms2.rs`).
     pub ms2: Option<ms2::Evidence>,
+    /// The level the m/z alone gives: `mass`, or empty at unit resolution.
+    pub plain: &'static str,
+    /// The level comes from an area constant across the files, not from a blank.
+    pub constant: bool,
+    /// The name `annot.level` gave to the row, when the run was given one.
+    pub identity: Option<identity::Identity>,
 }
 
 /// The nearest ion of `ions` (sorted by m/z) within `win` Da of `mz`, with the polarities in `pols`.
@@ -185,7 +194,8 @@ fn nearest<'a>(ions: &'a [Ion<'a>], mz: f64, win: f64, pols: &[i8]) -> Option<&'
         .min_by(|a, b| (a.mz - mz).abs().total_cmp(&(b.mz - mz).abs()))
 }
 
-/// Every row of `t` that matches a listed ion, with its level. `blank` is the blank rule of the table when it has blank files.
+/// Every row of `t` that matches a listed ion, with its level. `blank` is the blank rule of the table when it has blank files,
+/// `constant` what replaces it when it has none.
 pub fn find<'a>(
     t: &Aligned,
     ions: &'a [Ion<'a>],
@@ -193,6 +203,7 @@ pub fn find<'a>(
     unit: bool,
     table_pol: Option<i8>,
     blank: Option<&BlankCheck>,
+    constant: Option<&Constant>,
 ) -> Vec<Hit<'a>> {
     let pols: Vec<i8> = match (p.polarity, table_pol) {
         (1, _) | (0, Some(1)) => vec![1],
@@ -214,6 +225,9 @@ pub fn find<'a>(
             level: "",
             reason: String::new(),
             ms2: None,
+            plain: if unit { "" } else { "mass" },
+            constant: false,
+            identity: None,
         });
     }
     // a ladder is the rows that match members of one series with distinct repeat counts
@@ -248,6 +262,15 @@ pub fn find<'a>(
                 "",
                 format!("{base}; unit resolution, no blank fold or series to support it"),
             )
+        } else if let Some((cv, n)) = constant.and_then(|c| c.of(t, h.row)) {
+            h.constant = true;
+            (
+                "mass+blank",
+                format!(
+                    "{base}; no blank file, constant across {n} files (CV {cv:.1} % <= {} %)",
+                    constant::MAX_CV
+                ),
+            )
         } else {
             let tail = fold.map_or(String::new(), |f| {
                 format!("; blank fold {:.2} >= {}", f.0, p.blank_fold)
@@ -272,17 +295,18 @@ pub fn background_text(
     samples: &[u8],
     lists: &[u8],
 ) -> Result<String> {
-    background_text_ms2(params, table, samples, lists, None)
+    background_text_ms2(params, table, samples, lists, None, &[])
 }
 
 /// `background_text` with the spectrum evidence: `ms2` holds the `candidates/1` of `table.match` (query = row id) and the `contaminants/1` set; the rows that
-/// match a listed ion by mass also say what the library found for their MS2.
+/// match a listed ion by mass also say what the library found for their MS2. `levels` is the `annot/1` of `annot.level` (empty = none).
 pub fn background_text_ms2(
     params: &[(String, Value)],
     table: &[u8],
     samples: &[u8],
     lists: &[u8],
     ms2: Option<Ms2>,
+    levels: &[u8],
 ) -> Result<String> {
     let (t, meta) = read_table(table)?;
     let p = params_of(params)?;
@@ -291,6 +315,7 @@ pub fn background_text_ms2(
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
     let unit = is_unit_text(recipe);
     let mut unmatched = 0;
+    let mut files: Vec<usize> = (0..t.n_files).collect();
     let blank = if samples.is_empty() {
         None
     } else {
@@ -300,19 +325,31 @@ pub fn background_text_ms2(
         }
         let (blank, sample, unknown) = roles(samples, &inputs)?;
         unmatched = unknown;
+        files.clone_from(&sample);
         (!blank.is_empty()).then(|| BlankCheck::new(blank, sample))
     };
-    let mut hits = find(&t, &ions, &p, unit, polarity_text(recipe), blank.as_ref());
+    let constant = if blank.is_none() && !unit {
+        Constant::new(&t, files)
+    } else {
+        None
+    };
+    let table_pol = polarity_text(recipe);
+    let mut hits = find(&t, &ions, &p, unit, table_pol, blank.as_ref(), constant.as_ref());
     if let Some(m) = &ms2 {
         ms2::apply(&t, &p, m, &mut hits)?;
+    }
+    if !levels.is_empty() {
+        identity::apply(&t, levels, &mut hits)?;
     }
     Ok(to_json(
         &t,
         &p,
         unit,
-        polarity_text(recipe),
+        table_pol,
         &Notes {
             has_blank: blank.is_some(),
+            constant: constant.is_some(),
+            levels: !levels.is_empty(),
             unmatched,
             skipped: skipped_lists(&doc, &p),
             ms2: ms2.is_some(),
