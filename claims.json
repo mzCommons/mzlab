@@ -106,6 +106,19 @@
     ],
     "seen": 1797976009
   },
+  "FORMULA-MS1-IONS": {
+    "branch": "claude/formula-ions-7090",
+    "created": 1797979634,
+    "expires": 1797986834,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "proxy/build-allowlist.mjs",
+      "proxy/test/body.test.mjs",
+      "tests/data/llm/demo/body.sha256"
+    ],
+    "seen": 1797979634
+  },
   "KBD-NAMES-REST": {
     "branch": "claude/xic-legend-name-1797976297",
     "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
