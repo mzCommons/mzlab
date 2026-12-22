@@ -66,6 +66,25 @@
     ],
     "seen": 1797927011
   },
+  "FIGURE-SVG-ANCHOR": {
+    "branch": "codex/figure-svg-anchor",
+    "created": 1797931541,
+    "expires": 1797945941,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/figure_input.rs",
+      "crates/mzlab-core/src/figure_pdf.rs",
+      "crates/mzlab-core/src/figure_pdf_tests.rs",
+      "crates/mzlab-core/src/figure_scene.rs",
+      "crates/mzlab-core/src/figure_svg.rs",
+      "crates/mzlab-core/src/figure_svg_tests.rs",
+      "crates/mzlab-desktop/tests/parity_figure_vector.rs",
+      "mzlab/web/figure-scene.js",
+      "tests_e2e/e2e_figure_scene.py"
+    ],
+    "seen": 1797931541
+  },
   "FLOW-ATTRIB-RIVALS": {
     "branch": "claude/flow-attrib-rivals-3",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
