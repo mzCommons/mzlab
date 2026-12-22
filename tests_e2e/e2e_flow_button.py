@@ -92,6 +92,11 @@ def check(browser, desktop, flag, width, height):
     modal.get_by_role("checkbox").uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()
+    if width == 1280:
+        pg.evaluate("document.documentElement.style.zoom = '2'")
+        start.scroll_into_view_if_needed()
+        expect(start).to_be_in_viewport(ratio=0.99)
+        assert modal.evaluate("d => d.getBoundingClientRect().bottom <= innerHeight")
     start.click()
     expect(pg.locator("#flow-running")).to_contain_text("det")
     pg.evaluate("window.finish()")
