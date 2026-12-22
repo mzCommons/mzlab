@@ -155,3 +155,21 @@ fn a_table_with_no_file_column_is_refused() {
     let e = csv_over(&json!({"text": "a,b\n1,2\n", "samples": doc}).to_string()).unwrap_err();
     assert_eq!(e.key, "error.badCsv");
 }
+
+#[test]
+fn a_file_of_that_name_with_another_content_gives_the_row_to_no_other_file() {
+    let mut t = open();
+    t.samples[0].file = "a.raw".into();
+    t.samples[1].file = "a.mzML".into();
+    t.samples[1].sha256 = String::new();
+    let row = |name: &str| format!("file,sha256,note\n{name},{:064x},x\n", 9);
+    for name in ["a.raw", "old/a.raw"] {
+        let (_, got) = lay(&row(name), &t);
+        assert_eq!(got.samples.len(), 5, "{name}");
+        assert_eq!(got.samples[..4], t.samples[..], "{name}");
+        assert_eq!(got.samples[4].note, "x");
+    }
+    // with no such file open, the name without extension still finds the file
+    let (_, got) = lay(&row("a.wiff"), &t);
+    assert_eq!((got.samples.len(), got.samples[1].note.as_str()), (4, "x"));
+}

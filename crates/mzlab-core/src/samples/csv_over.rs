@@ -53,9 +53,10 @@ fn target(r: &Sample, over: &[Sample], taken: &[bool]) -> Option<usize> {
         [&|f| f == r.file, &|f| base(f) == base(&r.file), &|f| {
             stem(f) == stem(&r.file)
         }];
+    // the closest name decides: when that file has another content, the row is not given to a file with a looser name
     let same = rules
         .into_iter()
-        .find(|same| over.iter().any(|s| may(s) && same(&s.file)))?;
+        .find(|same| over.iter().any(|s| same(&s.file)))?;
     pick(r, over, taken, &|s| may(s) && same(&s.file))
 }
 
