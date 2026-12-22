@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which Rust functions the tests never run: builds the tests of rust.yml with `-C instrument-coverage`, runs them and writes one JSON (docs/agenti/coverage-map.md).
 
-    python3 tools/coverage_rust.py OUT.json [--only TEXT]     then: python3 tools/coverage_map.py --rust OUT.json
+    python3 tools/coverage_rust.py OUT.json [--only TEXT] [--data DIR]     then: python3 tools/coverage_map.py --rust OUT.json
 
 Needs the component llvm-tools (`rustup component add llvm-tools`). A test whose data are private runs a second time with them, when they are there:
 what only that second run reaches is marked `private`. Failed tests are listed, they do not stop the measure.
@@ -105,11 +105,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out", type=Path)
     ap.add_argument("--only", default="", help="only the test binaries whose label has this text")
+    ap.add_argument("--data", type=lambda v: str(Path(v).resolve(strict=True)), help="the private data repository, for a second round of the tests that had no data")
     ap.add_argument("-j", type=int, default=os.cpu_count() or 4)
     a = ap.parse_args()
-    data = os.environ.pop("MZLAB_DATI", None)
     if dati_percorsi.radice():
-        sys.exit("The tests find the private data by themselves: move that folder out of their sight and name it in MZLAB_DATI, or the two rounds cannot be told apart.")
+        sys.exit("The tests find the private data by themselves: move that folder out of their sight and name it with --data, or the two rounds cannot be told apart.")
     work = Path(tempfile.mkdtemp(prefix="mzlab-coverage-"))
     # only the crates of the workspace are counted; a .wasm has no profiler runtime. Python, not sh: dash drops CARGO_BIN_EXE_mzlab-cli, a name with a hyphen
     wrapper = TARGET / "rustc-coverage"
@@ -133,7 +133,8 @@ def main() -> int:
         label, exe, root, pkg = it
         mine = work / f"{Path(exe).name}.{how}"
         # %m is the signature of a program: the test binary and the ones it starts (mzlab-cli) write apart, and a second start adds to its own file
-        env = dict(os.environ, CARGO_MANIFEST_DIR=root, CARGO_PKG_NAME=pkg, LLVM_PROFILE_FILE=str(mine / "%4m.profraw"), MZLAB_DATI=data if how == "private" else NO_DATA)
+        env = dict(os.environ, CARGO_MANIFEST_DIR=root, CARGO_PKG_NAME=pkg, LLVM_PROFILE_FILE=str(mine / "%4m.profraw"))
+        env.update(MZLAB_DATI=a.data if how == "private" else NO_DATA)
         t = time.time()
         p = subprocess.run([exe], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         raws = sorted(mine.glob("*.profraw"))
@@ -151,7 +152,7 @@ def main() -> int:
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=a.j) as pool:
         first = list(pool.map(one, todo))
-        again = [it for it, _counts, more in first if data and more]
+        again = [it for it, _counts, more in first if a.data and more]
         list(pool.map(lambda it: one(it, "private"), again))
     for _it, counts, _more in first:
         tests = [x + y for x, y in zip(tests, counts)]
@@ -165,7 +166,7 @@ def main() -> int:
               if str(f.relative_to(ROOT)) not in seen and not IS_TEST.search(str(f.relative_to(ROOT))) and re.search(r"\bfn \w+[^;]*\{", f.read_text(encoding="utf-8"))]
     absent = {} if a.only else skipped_tests(names)
     head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-    a.out.write_text(json.dumps({"commit": head, "tests": dict(zip(("passed", "failed", "ignored"), tests)), "private": bool(data), "failed": failed, "not_built": unseen,
+    a.out.write_text(json.dumps({"commit": head, "tests": dict(zip(("passed", "failed", "ignored"), tests)), "private": bool(a.data), "failed": failed, "not_built": unseen,
                                  "tests_absent": [f"{f} ({n})" for f, n in absent.items()], "functions": rows}, indent=0), encoding="utf-8")
     shutil.rmtree(work, ignore_errors=True)
     print(f"{len(rows)} functions, {sum(not r['run'] for r in rows)} never run, {len(failed)} binaries with failures, {time.time() - t0:.0f} s")

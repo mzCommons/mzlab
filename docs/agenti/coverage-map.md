@@ -8,7 +8,7 @@ The map lists the functions that no test enters. It says where to look for a bug
 - **Rust**: `python3 tools/coverage_rust.py rust.json`. It reads the `cargo test` lines of `rust.yml`, builds them with `-C instrument-coverage` in `target/coverage` and runs them. It needs `rustup component add llvm-tools` and about 25 GB of disk.
 - **Page**: `python3 tools/coverage_page.py --site`, then `python3 tools/coverage_page.py page.json`. The first prepares `site/` with the published `.wasm`; check out the commit it names for an exact pair. `cargo` and `wasm-bindgen` (`python3 tools/ci_tool.py wasm-bindgen`) must be there: about 60 browser tests skip without them. The second runs `tools/verifica.py`; options after `--` go to it (`-- --site-ready --only e2e3`).
 - **Tables**: `python3 tools/coverage_map.py --rust rust.json --page page.json --top 20`; `--json` prints every function never run, one per line.
-- **Private data**: with `MZLAB_DATI` set, a Rust test that had no data runs a second time with them. What only that round enters is counted under "Only with private data". The folder must be out of the usual places, or the first round finds it too.
+- **Private data**: with `--data DIR` (the private data repository), a Rust test that had no data runs a second time with them. What only that round enters is counted under "Only with private data". The folder must be out of the usual places, or the first round finds it too.
 
 ## How it works
 
