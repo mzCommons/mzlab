@@ -186,6 +186,35 @@
     ],
     "seen": 1797976298
   },
+  "OPEN-MZML-MS2": {
+    "branch": "claude/open-mzml-ms2-1797971582114",
+    "created": 1797976868,
+    "expires": 1798005668,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/early_scan.rs",
+      "crates/mzlab-core/src/early_scan/mzml.rs",
+      "crates/mzlab-core/src/early_scan/mzml_tests.rs",
+      "crates/mzlab-desktop/src/early.rs",
+      "crates/mzlab-desktop/src/idx_progress.rs",
+      "crates/mzlab-desktop/src/idxbuild.rs",
+      "crates/mzlab-desktop/tests/early_scan.rs",
+      "crates/mzlab-wasm/src/first_mzml.rs",
+      "docs/agenti/tic-provisional.md",
+      "mzlab/web/idx-aiuti.js",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/rust-worker.js",
+      "mzlab/web/tic-nativo.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py",
+      "tests/test_mzml_first.py",
+      "tests/test_progressive_readers.py",
+      "tests_e2e/e2e_tic_provvisorio.py",
+      "tools/api_byte_ammesse.txt"
+    ],
+    "seen": 1797976868
+  },
   "RAW-PEAK-CHARGE": {
     "branch": "claude/raw-peak-charge-1797966549",
     "checkout": "da814178c5bb4e948a427f6328dfc91b",
