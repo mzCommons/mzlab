@@ -77,9 +77,8 @@
   },
   "FLOW-RPT-CORE": {
     "branch": "codex/flow-rpt-core",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797916836,
-    "expires": 1797931236,
+    "created": 1797916880,
+    "expires": 1797931280,
     "lease": 14400,
     "owner": "Codex",
     "paths": [
@@ -90,10 +89,10 @@
       "crates/mzlab-feat/src/flow_reports/tests.rs",
       "crates/mzlab-feat/src/lib.rs",
       "docs/agenti/flow-reports.md",
-      "docs/agenti/indice/flow-reports.md",
+      "docs/agenti/index/flow-reports.md",
       "tools/moduli/flowtab.toml"
     ],
-    "seen": 1797916836
+    "seen": 1797916880
   },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
