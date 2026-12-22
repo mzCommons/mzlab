@@ -80,7 +80,6 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
     };
     let one = |prec| {
         Some(Ms2 {
-            prec,
             mz: vec![100.0, 150.5],
             it: vec![1.0, 0.04],
             files: 1,

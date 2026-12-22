@@ -8,6 +8,8 @@ pub struct ScanIndexEntry {
     pub index: u32,
     pub scan_event: u16,
     pub scan_segment: u16,
+    /// The kind of record the scan has in the data stream (`scan_legacy::PACKET_TYPE` is the only one told apart).
+    pub packet_type: u32,
     pub data_size: u32,
     pub start_time: f64,
     pub total_current: f64,
@@ -25,7 +27,7 @@ impl ScanIndexEntry {
     /// actual remaining size before allocating.
     pub(crate) fn min_size_for_version(version: u32) -> u64 {
         // offset_32(4) + index(4) + scan_event(2) + scan_segment(2) + next(4)
-        // + unk(4) + data_size(4) + 6 * f64(8) = 72 bytes, common to every
+        // + packet type(4) + data_size(4) + 6 * f64(8) = 72 bytes, common to every
         // version (the offset_32 field is reused directly pre-v64).
         const BASE: u64 = 72;
         if version >= 66 {
@@ -49,11 +51,12 @@ impl ScanIndexEntry {
             w.copy_from_slice(&b[i..i + 8]);
             f64::from_le_bytes(w)
         };
-        // offset_32 (0), index (4), scan_event (8), scan_segment (10), next (12), unk (16), data_size (20), 6 f64 (24..72),
+        // offset_32 (0), index (4), scan_event (8), scan_segment (10), next (12), packet type (16), data_size (20), 6 f64 (24..72),
         // then the u64 offset from v64 on and two unknown u32s in v66
         let index = u32_at(4);
         let scan_event = u16_at(8);
         let scan_segment = u16_at(10);
+        let packet_type = u32_at(16);
         let data_size = u32_at(20);
         let start_time = f64_at(24);
         let total_current = f64_at(32);
@@ -71,6 +74,7 @@ impl ScanIndexEntry {
             index,
             scan_event,
             scan_segment,
+            packet_type,
             data_size,
             start_time,
             total_current,

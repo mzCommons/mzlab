@@ -26,6 +26,7 @@ ALLOWED = {
     "normative-importa.js": "libreria-normative.js uses the normative/* routes of the app",
     "feat-manifesto.js": "helper; every caller branches on MZLAB_DESKTOP",
     "carica-modulo.js": "readers modules (LETTORI_MOD); the app opens vendor files with its native readers",
+    "sw.js": "the service worker of the site (decoder of the offline packs); the app has no service worker and its files are local",
 }
 
 
@@ -58,6 +59,6 @@ def test_the_export_worker_does_not_need_the_engine_for_opfs():
 def test_the_app_branches_name_existing_native_routes():
     rpc = (ROOT / "crates/mzlab-desktop/src/rpc_lr.rs").read_text(encoding="utf-8")
     proto = (ROOT / "crates/mzlab-desktop/src/protocol.rs").read_text(encoding="utf-8")
-    for op in ("peaks", "msncomplete"):
+    for op in ("peaks", "msncomplete", "fragatoms"):
         assert f'"{op}" =>' in rpc
     assert '"zip" | "unzip" =>' in proto

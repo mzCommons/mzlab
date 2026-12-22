@@ -204,7 +204,13 @@ fn chart(o: &mut H, slot: &str, c: &Ctx) {
                         None => "polarity not recorded",
                     });
                     if ms2 {
-                        o.t(" · precursor ").n(num(s, "prec"), 4);
+                        let other = s.get("own").and_then(|x| x.bool()) == Some(false);
+                        o.t(if other {
+                            " · MS2 of a co-isolated ion, m/z "
+                        } else {
+                            " · precursor "
+                        });
+                        o.n(num(s, "prec"), 4);
                     } else {
                         o.t(" · MS1 at ").n(num(s, "rt"), 2).t(" min");
                     }

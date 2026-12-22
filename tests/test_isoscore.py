@@ -22,7 +22,10 @@ def test_fine_structure_and_merging():
     fine = fine_pattern(c, 1)
     merged = merge_res(fine, 70000.0)
     assert len(fine) > len(merged) >= 3 and abs(merged[0]["rel"] - 100) < 1e-9
-    assert abs(merged[1]["rel"] - 16.7) < 0.3                           # M+1/M of the ion, as isotope_ratios
+    assert abs(merge_res(fine, 5000.0)[1]["rel"] - 16.7) < 0.1            # nothing resolved: M+1/M of the ion, as isotope_ratios
+    assert abs(merged[1]["rel"] - 14.6) < 0.2                           # 13C alone is 14.1: 15N and 33S lie a width below it and add only their tails
+    m2 = [p for p in merged if 318.6 < p["mz"] < 319.4]                 # 34S and 13C2 + 18O, two widths apart, with 13C + 15N between them: two peaks
+    assert [round(p["mz"], 3) for p in m2] == [319.160, 319.170] and abs(m2[0]["rel"] - 4.53) < 0.05
     assert merge_res(fine, 0) == fine                                   # R = 0 keeps the fine structure
     assert abs(fine[0]["mz"] - ion_mass(c, 1)) < 1e-9
 

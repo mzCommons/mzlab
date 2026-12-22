@@ -222,12 +222,21 @@ function nbClean(/** @type {Bag} */ j) {
 }
 // two tabs (or a stale tab after the browser was closed and reopened) must not overwrite each other: only the fields THIS tab changed since it read the notebook win over the stored copy
 function nbMerge(/** @type {Bag} */ remote) {
-  const out = { ...nbClean(remote) }, same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  const out = { ...nbClean(remote) }, now = Date.now(), mine = /** @type {string[]} */ ([]), same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => a === b || JSON.stringify(a) === JSON.stringify(b);
   for (const k of new Set([...Object.keys(NB), ...Object.keys(nbBase)])) {
-    if (same(NB[k], nbBase[k]) || nbHeld && (k === "ui" || k === "session")) continue;
-    if (NB[k] === undefined) delete out[k]; else out[k] = NB[k];
+    if (k === "_f" || same(NB[k], nbBase[k]) || nbHeld && (k === "ui" || k === "session")) continue;
+    mine.push(k); if (NB[k] === undefined) delete out[k]; else out[k] = NB[k];
   }
-  out._v = NB_V; out._t = Date.now(); return out;
+  out._f = NBLWW.stamp(out, mine, now); out._v = NB_V; out._t = now; return out;
+}
+/** The fields of this tab that a write of another one, made on an older copy, put back as they were: they count as changed again. @param {Bag} r the stored notebook */
+function nbCovered(r) {
+  let n = 0;
+  for (const [k, t] of Object.entries(nbWrote)) {
+    if (NBLWW.at(r, k) >= t || nbHeld && (k === "ui" || k === "session")) continue;
+    if (JSON.stringify(r[k]) === JSON.stringify(NB[k])) delete nbWrote[k]; else { nbBase[k] = structuredClone(r[k]); nbLast = ""; n++; }
+  }
+  return n > 0;
 }
 function nbSave(now = false) {
   clearTimeout(/** @type {number} */ (nbTimer)); if (window.QQ_RESETTING) return;      // a reset clears the storage: the closing page must not write its old notebook back
@@ -236,31 +245,39 @@ function nbSave(now = false) {
     // not read yet (a save would erase the stored notebook), or nothing changed: no request (fewer aborted saves on reload)
     if (window.QQ_RESETTING || gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
     let remote = nbRemote;
-    if (!now) { await nbFlight; try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) remote = j; } catch (_) { /* keep the last copy read */ } if (window.QQ_RESETTING || gen !== nbGen || JSON.stringify(NB) === nbLast) return; }
+    if (!now) {
+      await nbFlight;
+      const fresh = await nbRead(1);
+      if (window.QQ_RESETTING || gen !== nbGen) return;
+      if (fresh) { remote = fresh; nbCovered(fresh); }
+      if (JSON.stringify(NB) === nbLast) return;
+    }
+    remote = NBP.peek(remote || nbBase) || remote;      // the last change of a tab that closed before its write arrived
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out), snap = JSON.stringify(NB), post = ++nbPost;
     nbLast = ""; if (now) NBP.keep(body);      // Keep edits and deletions relative to the last confirmed base until this write succeeds.
     return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).catch(() => null).then(r => {
       if (post !== nbPost || window.QQ_RESETTING) return;
-      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); return; }
-      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); NBP.done(body); nbOther?.postMessage(1);
+      if (!r?.ok) { if (!now && gen === nbGen) NBP.keep(body); NBP.refused(body); return; }
+      nbLast = snap; nbBase = JSON.parse(snap); nbRemote = JSON.parse(body); for (const k in out._f) if (out._f[k] === out._t) nbWrote[k] = out._t; NBP.done(body); nbOther?.postMessage(1);
     });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
 let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open or removed), read by restoreRows (shell.js)
+const nbWrote = /** @type {Record<string, number>} */ ({});      // field -> date of the last write of this tab
 let nbHeld = false;        // another tab saved other work: ui and session are not written until the user chooses (nb-tabs.js)
 const nbOther = typeof BroadcastChannel === "function" ? new BroadcastChannel("mzlab-notebook") : null; if (nbOther) nbOther.onmessage = () => nbSync();
 let nbUnread = false;      // the stored notebook could not be read: nothing is written over it (nb-non-salvato.js says so and tries again)
-/** The stored notebook; null = the store did not answer, three times. */
-async function nbRead() {
-  for (let i = 0; i < 3; i++) {
-    try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) return nbClean(j); } catch (_) { /* asked again */ }
-    await new Promise(ok => setTimeout(ok, 200 * (i + 1)));
+// Refresh old slots before comparing revisions. Initial load migrates after pending edits.
+async function nbRead(attempts = 3, migrate = true) {
+  for (let i = 0; i < attempts; i++) {
+    try { const r = await fetch("api/notebook"), j = await r.json(); if (r.ok && !j?.error) { const fresh = nbClean(j); if (migrate) await NBP.legacySlots(fresh); return fresh; } } catch (_) { /* asked again */ }
+    if (i + 1 < attempts) await new Promise(ok => setTimeout(ok, 200 * (i + 1)));
   }
   return null;
 }
 async function nbLoad() {
-  ++nbGen; ++nbPost; const read = await nbRead(); let j = read || {}; nbUnread = !read;
+  ++nbGen; ++nbPost; const read = await nbRead(3, false); let j = read || {}; nbUnread = !read;
   const stored = JSON.stringify(j), again = nbUnread ? null : NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
   // Migrate slots before recording the baseline. Persist them on the next real edit.
   await NBP.legacySlots(NB);
@@ -273,7 +290,8 @@ async function nbLoad() {
 async function nbSync(again = false) {
   if (!nbEverLoaded || nbUnread && !again) return;
   const post = nbPost; await nbFlight;
-  const r = await nbRead(); if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false;      // null = offline engine: nothing to refresh
+  const r = await nbRead();
+  if (!r || post !== nbPost || window.QQ_RESETTING) return; nbRemote = r; nbUnread = false; if (nbCovered(r)) nbSave();      // null = offline engine: nothing to refresh
   for (const k of Object.keys(r)) if (JSON.stringify(NB[k]) === JSON.stringify(nbBase[k]) && k !== "ui" && k !== "session") { NB[k] = r[k]; nbBase[k] = structuredClone(r[k]); }
   if (nbHeld || !E.files.length || JSON.stringify([r.ui, r.session]) === JSON.stringify([nbBase.ui, nbBase.session])) return;
   const m = await import("./nb-tabs.js"); if (nbHeld || post !== nbPost || m.work(r) === m.work(nbBase)) return;
@@ -458,8 +476,8 @@ function remapFileIndex(o, key, none, oldNames, files) {
   if (i >= 0) { if (pend) delete PEND.get(o)[key]; } else if (name != null) PEND.set(o, { ...(PEND.get(o) || {}), [key]: { k: out, name } });
   o[key] = out;
 }
-// the saved MRM integrations find their transition by its masses, when the file numbers them in another way (mrm-rebind.js)
-const mrmCheck = () => { if (E.panels.some((/** @type {Pannello} */ p) => p.ints?.some((/** @type {Bag} */ i) => /^m\|/.test(i.key || "") && !i.batch))) import("./mrm-rebind.js").then(m => m.run(getMrm, trKey)).catch(e => console.error(e)); };
+// the saved MRM integrations and hidden traces find their transition by its masses, when the file numbers them in another way (mrm-rebind.js)
+const mrmCheck = () => { if (E.panels.some((/** @type {Pannello} */ p) => p.ints?.some((/** @type {Bag} */ i) => /^m\|/.test(i.key || "") && !i.batch) || Object.entries(p.hid || {}).some(([k, v]) => /^m\|/.test(k) && typeof v === "string"))) import("./mrm-rebind.js").then(m => m.run(getMrm, trKey)).catch(e => console.error(e)); };
 async function bootSession0() {
   const j = await J("api/session"); if (!window.INF && j.session) await TIPOF.infusione(j.session);      // an infusion file brings its tools before any cell reads INF
   S.sess = j.session;
@@ -941,7 +959,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (it.id) d.dataset.azione = it.id; if (it.sub && !it.dim && window.MENUSUB) { MENUSUB.wire(d, it, m); return d; }   // an entry with a submenu (menu-sotto.js)
     // an action not available now: grey, still reachable from the keyboard
     if (it.dim) { d.className = "dim"; if (it.id) { d.tabIndex = -1; d.setAttribute("aria-disabled", "true"); } }
-    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); }; }
+    else { d.tabIndex = -1; d.onclick = () => { m.hidden = true; it.fn(); AZIONI.menuBack(m); }; }
     return d;
   };
   items.forEach((/** @type {Bag | string} */ it) => {
@@ -963,7 +981,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
     else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus(); }
   }); }
-  m._ret = ev.kbd ? document.activeElement : null; m._lp = !!ev.lp; m._t = Date.now();
+  m._from = document.activeElement; m._ret = ev.kbd ? m._from : null; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer

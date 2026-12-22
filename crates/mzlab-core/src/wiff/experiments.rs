@@ -38,7 +38,9 @@ pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
             ces: None,
             dp: None,
             iso_half: None,
+            range: None,
             window_s: None,
+            acquired: Vec::new(),
             polarity: d
                 .get(HEADER_POLARITY..HEADER_POLARITY + 4)
                 .and_then(|b| <[u8; 4]>::try_from(b).ok())
@@ -66,7 +68,7 @@ pub(super) fn dependent_scans(ole: &Ole, sample: u32, experiments: &mut [Experim
     true
 }
 
-/// The collision energy and the isolation window of the MS2 experiments: the method lists the energies of each scan experiment, and one value is the energy.
+/// The scanned m/z range of every scan experiment, and the collision energy and the isolation window of the MS2 experiments: the method lists the energies of each scan experiment, and one value is the energy.
 /// The spread (`CES`) of a product-ion experiment and the declustering potential of any scan experiment follow the same rule.
 pub(super) fn activation(experiments: &mut [Experiment], method: &Option<Method>) {
     let Some(m) = method else { return };
@@ -83,15 +85,50 @@ pub(super) fn activation(experiments: &mut [Experiment], method: &Option<Method>
             (_, true) => e.iso_half = Some(UNIT_HALF_WIDTH),
             _ => {}
         }
-        let Some(methodinfo::Kind::Scan { ce, ces, dp, .. }) =
-            m.experiments.iter().find(|x| x.index == i).map(|x| &x.kind)
+        let Some(methodinfo::Kind::Scan {
+            range, ce, ces, dp, ..
+        }) = m.experiments.iter().find(|x| x.index == i).map(|x| &x.kind)
         else {
             continue;
         };
+        e.range = *range;
         e.dp = one(dp);
         if e.level >= 2 {
             e.ce = one(ce);
             e.ces = one(ces);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_scan_experiment_takes_the_range_of_its_method_and_an_mrm_one_none() {
+        let experiment = |index, kind| methodinfo::Experiment {
+            index,
+            kind,
+            damaged: Vec::new(),
+        };
+        let scan = methodinfo::Kind::Scan {
+            range: Some([110.0, 640.5]),
+            ce: vec![25.0],
+            ces: Vec::new(),
+            dp: Vec::new(),
+            precursor: None,
+            code: None,
+        };
+        let method = Method {
+            experiments: vec![
+                experiment(0, scan),
+                experiment(1, methodinfo::Kind::Mrm(Vec::new())),
+            ],
+            ..Method::default()
+        };
+        let mut all = vec![Experiment::default(); 2];
+        activation(&mut all, &Some(method));
+        let ranges: Vec<_> = all.iter().map(|e| e.range).collect();
+        assert_eq!(ranges, [Some([110.0, 640.5]), None]);
     }
 }
