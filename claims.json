@@ -213,6 +213,7 @@
   },
   "LOCK-MASS-CORRECT": {
     "branch": "claude/lock-mass-correct",
+    "checkout": "816d32b8385d4d368074895bc819f28b",
     "created": 1797943752,
     "expires": 1797950952,
     "lease": 7200,
