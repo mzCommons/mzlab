@@ -569,19 +569,6 @@
     ],
     "seen": 1797944575
   },
-  "NOISE-MANY-ZEROS": {
-    "branch": "claude/gcms-noise-zeros",
-    "checkout": "74eafe1439f9470ab5ff8a1dc557a12d",
-    "created": 1797947148,
-    "expires": 1797961548,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
-      "crates/mzlab-core/src/peakq_lrauto_test.rs"
-    ],
-    "seen": 1797947148
-  },
   "OPEN-HR-UNDECLARED": {
     "branch": "claude/open-hr-undeclared",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
