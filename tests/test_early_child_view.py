@@ -53,7 +53,7 @@ for (reply of [{k:1},{sample:2},{parent:1},{polarity:-1},{lo:4,hi:2},{level:1}])
 reply = {};
 const keys = childBox.querySelector("canvas");
 let stopped = false;
-keys.keydown({key:"ArrowRight", preventDefault(){}, stopPropagation(){stopped=true;}});
+keys.keydown({currentTarget:keys,key:"ArrowRight", preventDefault(){}, stopPropagation(){stopped=true;}});
 await Promise.resolve();
 assert.ok(stopped); assert.equal(child.h.k,2); assert.equal(chosen,lastCur);
 await stepChild(-1); assert.equal(child.h.k,1); assert.equal(child.h.manual,true);
@@ -118,12 +118,17 @@ tics.set("sample",{rt:[1,2,3],y:[NaN,4,4]}); shownKey = "sample"; assert.equal(a
 reply = {}; pre = panel; lastCur = pre.cur;
 await askScan(4);
 const survey = sbox.querySelector("canvas"), ms2 = childBox.querySelector("canvas");
+assert.equal(typeof ms2.keydown,"function");
+assert.equal(ms2["aria-keyshortcuts"],"ArrowLeft ArrowRight");
 const {events, range} = exerciseZoom(survey);
 chosen = null;
 adopt("full",file,640,120);
 assert.equal(take({}),undefined);
 const pair = take(panel);
 assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+assert.equal(ms2.keydown,undefined);
+assert.equal(ms2["aria-keyshortcuts"],undefined);
+assert.equal(ms2.title,undefined);
 assert.deepEqual(events,{});
 const next = {};
 assert.ok(spectrumAt(panel,next,file));
@@ -261,7 +266,8 @@ const plots = [];
 const drawSpec = {sticks(g,d,v) {plots.push([d.h.level,v.color,v.vis1]);}};
 const context = new Proxy({}, {get: () => () => {}});
 function el(tag) {
-  return {tag, style:{}, addEventListener(type, fn) {this[type]=fn;}, removeEventListener() {}, removeAttribute() {}, setAttribute() {}, append(...nodes) {this.nodes = nodes;},
+  return {tag, style:{}, addEventListener(type, fn) {this[type]=fn;}, removeEventListener(type, fn) {if (this[type] === fn) delete this[type];},
+    removeAttribute(k) {delete this[k];}, setAttribute(k,v) {this[k]=v;}, append(...nodes) {this.nodes = nodes;},
     querySelector(t) {return this.nodes.find(x => x.tag === t);}, getContext: () => context,
     remove() {this.isConnected = false;}, appendChild(e) {e.isConnected = true;}};
 }
