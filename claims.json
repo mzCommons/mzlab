@@ -41,6 +41,35 @@
     ],
     "seen": 1797908912
   },
+  "FLOW-AUTO-SAMPLES": {
+    "branch": "claude/flow-auto-samples-1797908775",
+    "created": 1797909103,
+    "expires": 1797937903,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/flow.rs",
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_batch_facts.rs",
+      "crates/mzlab-cli/src/flow_batch_tests.rs",
+      "crates/mzlab-cli/src/flow_facts.rs",
+      "crates/mzlab-cli/src/flow_facts_tests.rs",
+      "crates/mzlab-cli/src/flow_mrm.rs",
+      "crates/mzlab-cli/src/flow_mrm_vendor_tests.rs",
+      "crates/mzlab-core/src/flow/auto.rs",
+      "crates/mzlab-core/src/flow/auto_facts.rs",
+      "crates/mzlab-core/src/flow/auto_plan.rs",
+      "crates/mzlab-core/src/flow/batch_tests.rs",
+      "crates/mzlab-core/src/flow/mod.rs",
+      "crates/mzlab-flowplan-wasm/src/input.rs",
+      "docs/agenti/flow-batch.md",
+      "docs/agenti/flow-mrm.md"
+    ],
+    "seen": 1797909103
+  },
   "FLOW-BUTTON": {
     "branch": "codex/flow-button",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
