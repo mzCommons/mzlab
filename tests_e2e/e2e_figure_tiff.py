@@ -30,7 +30,7 @@ PREVIEW = """async img => {
 
 
 def read_tiff(data):
-    """Parse the classic TIFF written by Rust. Return width, height, dpi and the RGBA bytes."""
+    """Parse the classic TIFF written by Rust. Return width, height, dpi, the channels and the RGBA bytes."""
     assert struct.unpack_from("<2sHI", data) == (b"II", 42, 8)
     count, = struct.unpack_from("<H", data, 8)
     entries = {}
@@ -38,8 +38,10 @@ def read_tiff(data):
         tag, kind, n, value = struct.unpack_from("<HHII", data, 10 + i * 12)
         entries[tag] = kind, n, value
     width, height = entries[256][2], entries[257][2]
-    assert struct.unpack_from("<4H", data, entries[258][2]) == (8, 8, 8, 8)
-    for tag, value in [(259, 1), (262, 2), (277, 4), (284, 1), (296, 2), (338, 2)]:
+    channels = entries[277][2]
+    assert (338 in entries) == (channels == 4)
+    assert struct.unpack_from(f"<{channels}H", data, entries[258][2]) == (8,) * channels
+    for tag, value in [(259, 1), (262, 2), (277, channels), (284, 1), (296, 2)] + [(338, 2)] * (channels == 4):
         assert entries[tag] == (3, 1, value), tag
     dpis = {struct.unpack_from("<II", data, entries[tag][2]) for tag in (282, 283)}
     assert len(dpis) == 1 and next(iter(dpis))[1] == 1
@@ -49,8 +51,10 @@ def read_tiff(data):
     offsets, lengths = longs(273), longs(279)
     assert offsets[-1] + lengths[-1] == len(data)
     pixels = b"".join(data[a:a + n] for a, n in zip(offsets, lengths))
-    assert len(pixels) == width * height * 4
-    return width, height, next(iter(dpis))[0], pixels
+    assert len(pixels) == width * height * channels
+    if channels == 3:
+        pixels = b"".join(pixels[i:i + 3] + b"\xff" for i in range(0, len(pixels), 3))
+    return width, height, next(iter(dpis))[0], channels, pixels
 
 
 def save_tiff(pg, dialog, scale, transparent):
@@ -73,7 +77,8 @@ def save_tiff(pg, dialog, scale, transparent):
 def check_pixels(preview, tiff, transparent):
     width, height, b64, _ = preview
     png = base64.b64decode(b64)
-    w, h, dpi, rgba = tiff
+    w, h, dpi, channels, rgba = tiff
+    assert channels == (4 if transparent else 3), "Only a transparent figure has an alpha channel"
     assert (w, h) == (width, height), "TIFF and PNG preview differ in size"
     for i in range(0, len(png), 4):
         a, b = png[i:i + 4], rgba[i:i + 4]
@@ -85,8 +90,6 @@ def check_pixels(preview, tiff, transparent):
         assert max(abs(a[k] - b[k]) for k in range(3)) <= tolerance, (i, a, b)
     if transparent:
         assert any(rgba[i + 3] == 0 for i in range(0, len(rgba), 4)), "Transparent background is not transparent"
-    else:
-        assert all(rgba[i + 3] == 255 for i in range(0, len(rgba), 4)), "Solid background has alpha"
 
 
 def open_dialog(pg):
@@ -147,7 +150,7 @@ def run_case(pw, width, kind):
             assert download.suggested_filename == "figure.tiff"
             tiff = read_tiff(download.path().read_bytes())
             check_pixels(preview, tiff, transparent)
-            w, h, dpi, _ = tiff
+            w, h, dpi, _, _ = tiff
             ratio = pg.evaluate("() => { const cv = E.panels.find(q => q.type === 'spec').cv; return Math.max(1, cv.width / (cv.clientWidth || cv.width)); }")
             assert dpi == round(96 * ratio * scale), (dpi, ratio, scale)
             assert out == f"{w} × {h} px · {dpi} dpi · Uncompressed RGBA", out
