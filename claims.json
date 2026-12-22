@@ -149,6 +149,28 @@
     ],
     "seen": 1797904990
   },
+  "LIB-ALL-FAST": {
+    "branch": "claude/project-thread-bxxecx",
+    "created": 1797906123,
+    "expires": 1797934923,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/identify-all.md",
+      "docs/agenti/measurements-speed-site.md",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-match.js",
+      "mzlab/web/libreria-tutti.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/rust-read-ahead.js",
+      "mzlab/web/rust-worker.js",
+      "tests/rust_loading_node.mjs",
+      "tests/test_panel_capabilities.py",
+      "tests/test_rust_loading.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797906123
+  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
