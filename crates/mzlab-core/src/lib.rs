@@ -3,6 +3,10 @@
 #![forbid(unsafe_code)]
 // the unit tests compare against the standard sorts
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
+#[cfg(feature = "agilent-d")]
+pub mod agilent;
+#[cfg(not(feature = "agilent-d"))]
+#[path = "agilent/method_only.rs"]
 pub mod agilent;
 pub mod csv_safe;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]

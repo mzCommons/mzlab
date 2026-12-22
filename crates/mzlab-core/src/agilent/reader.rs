@@ -85,10 +85,13 @@ impl AgilentReader {
     fn srm(&mut self) -> Result<&[Chromatogram]> {
         if self.srm.is_none() {
             let first = 2 + self.sim_ions().len();
-            let (found, left_out) = match self.peak.as_mut() {
-                Some(p) => self.d.srm_chromatograms(p, first)?,
-                None => self.d.srm_chromatograms(&mut Vec::<u8>::new(), first)?,
+            let mut none = Vec::<u8>::new();
+            // one type for both, so the decoder is in the program once
+            let mut data: &mut dyn ReadAt = match self.peak.as_mut() {
+                Some(p) => p,
+                None => &mut none,
             };
+            let (found, left_out) = self.d.srm_chromatograms(&mut data, first)?;
             if left_out > 0 {
                 self.d.visits_lost = left_out;
                 let n = self.d.data_file;

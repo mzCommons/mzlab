@@ -1,6 +1,6 @@
 # Agilent `.D` LC/MS: QqQ (MRM, dMRM), Q-TOF (profile, centroids, MS/MS), LC/MS method
 
-Code in `crates/mzlab-core/src/agilent/`, the one text of the reader: `lcms.rs`, `lcprofile.rs`, `lccal.rs`, `lcmethod.rs`, `lcdoc.rs`, `reader_lc.rs` and `scan_lc.rs` hold the LC/MS part. The site reads it in the `agilent` module (`readers-module.md`; the engine has no Agilent reader), the CLI and the app read the same code.
+Code in `crates/mzlab-core/src/agilent/`, the one text of the reader: `lcms.rs`, `lcprofile.rs`, `lccal.rs`, `lcmethod.rs`, `lcdoc.rs`, `reader_lc.rs` and `scan_lc.rs` hold the LC/MS part. The site reads it in the `agilent` module (`readers-module.md`; the engine has only the method folders `*.m`, `method_only.rs`), the CLI and the app read the same code.
 
 GC/MS and `data.ms` are in `agilent.md`. Formats derived from fourteen real runs (private data repository, `dati/formati/agilent/D/`: QqQ 6460, 6470, 6490, 6495; Q-TOF 6520, 6530, 6550) and from the msconvert mzML files of four pairs; no data in the public repository.
 
