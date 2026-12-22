@@ -125,3 +125,27 @@ fn usage_errors_exit_2() {
         assert_eq!(run(&a).code, 2, "{a:?}");
     }
 }
+
+/// The fixture that the engine, the app and the `.wasm` tests read too.
+#[test]
+fn a_drawing_gives_the_view_of_the_fixture_and_map_gives_it_for_a_3d_record() {
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/fukui_view.json")).unwrap();
+    let ask = |name: &str, body: String| {
+        let p = request(name, &body);
+        let o = run(&["mol", "fukui", &p]);
+        std::fs::remove_file(&p).ok();
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let drawn = ask(
+        "drawn",
+        serde_json::json!({"drawn": fx["molfile"]}).to_string(),
+    );
+    assert_eq!(drawn.trim_end(), fx["view"].as_str().unwrap());
+    let own = ask("map", body(WATER, ",\"map\":true,\"water\":true"));
+    assert!(
+        own.starts_with("{\"schema\":\"fukui-view/1\"") && own.contains("\"geometry\":\"file\"")
+    );
+    assert!(own.contains("\"solvent\":\"water\""));
+}

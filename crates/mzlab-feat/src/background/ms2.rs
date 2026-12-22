@@ -7,6 +7,7 @@ use super::{Hit, Params};
 use crate::aligned::Aligned;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, round, Out, Value};
+use mzlab_core::sortc::SortC;
 use std::collections::HashMap;
 
 /// The two files of the spectrum evidence: the `candidates/1` text and the `contaminants/1` text, as they are.
@@ -65,20 +66,22 @@ fn bad(detail: &str) -> Error {
     Error::new("error.badStatInput").with("detail", detail)
 }
 
-/// The InChIKey skeletons of a `contaminants/1` file.
-fn keys_of(text: &[u8]) -> Result<HashMap<String, ()>> {
+/// The InChIKey skeletons of a `contaminants/1` file, sorted.
+fn keys_of(text: &[u8]) -> Result<Vec<String>> {
     let doc = parse(text).map_err(|_| bad("contaminants"))?;
     if doc.get("format").and_then(Value::str) != Some("contaminants/1") {
         return Err(bad("contaminants"));
     }
-    Ok(doc
+    let mut keys: Vec<String> = doc
         .get("entries")
         .map_or(&[][..], Value::arr)
         .iter()
         .filter_map(|e| e.arr().first().and_then(Value::str))
         .filter(|k| k.len() == 14)
-        .map(|k| (k.to_ascii_uppercase(), ()))
-        .collect())
+        .map(str::to_ascii_uppercase)
+        .collect();
+    keys.sortc();
+    Ok(keys)
 }
 
 /// The best hit of each query (highest score, the first of the file on a tie), and whether the file scored them by entropy.
@@ -129,7 +132,7 @@ pub fn apply(t: &Aligned, p: &Params, m: &Ms2, hits: &mut [Hit]) -> Result<()> {
             continue;
         };
         let numbers = format!("entropy {:.2}, {} peaks", b.score, b.shared);
-        let (state, e, n) = if !keys.contains_key(&b.key14) {
+        let (state, e, n) = if keys.binary_search(&b.key14).is_err() {
             h.reason.push_str(&format!(
                 "; library identity {} ({numbers}) is not in the contaminant set, shown first; the mass also matches {:.1} ppm: {} {}",
                 b.name, h.ppm, h.ion.name, h.ion.adduct
