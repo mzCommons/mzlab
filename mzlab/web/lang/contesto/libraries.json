@@ -43,6 +43,7 @@
   "lib.err.corrupt": "{what} = damaged part of the file (English technical word: truncated, crc, directory...).",
   "lib.err.version": "{found} = file format version, {need} = minimum version required.",
   "lib.err.tooLarge": "{what} = limit exceeded (spectra, peaks, sections).",
+  "lib.all.contMissed": "Added to the summary line of Identify all when the contaminant flag of some MS2 could not be read.",
   "lib.all.comparingN": "Progress of the comparison with the libraries; {i} = spectra already compared, {n} = total.",
   "lib.all.readingN": "Progress of reading the file's MS2; {i} = scans read, {n} = total.",
   "lib.all.showAll": "Checkbox under «Identify all MS2»; {n} = total number of grouped peaks.",

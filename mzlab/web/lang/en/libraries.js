@@ -239,6 +239,7 @@ I18N.add("en", {
   "lib.what.pol.unk": "unknown",
   "lib.what.sheetAn": "Analogs",
   "lib.all.summary": "{q} MS2 compared in {ms} ms · {g} peaks (precursor and time) · {r} shown",
+  "lib.all.contMissed": "known contaminants not checked for {n} MS2",
   "lib.all.needDda": "To see the scan open the DDA trio (chromatogram, Full Scan, MS2) of the Full Scan block.",
   "lib.all.cantOpen": "Cannot open the scan.",
   "lw.tabs": "Candidates and analogs",

@@ -6,6 +6,8 @@ The window of `libreria-finestra.js` («Identify all»). Row, sort and fold: `li
   states no polarity is searched in both. The «What is it?» of a row starts from the same windows.
 - **Filters** (`libreria-triage.js` `passes`): text (name, formula, InChIKey, precursor m/z), entropy at least, shared peaks at least, library, named
   compounds only, decision. They choose which rows are listed. Levels, scores and order never change, and nothing is accepted automatically.
+- **Background**: the contaminant flag of a row is read in the library of its best hit, one library open at a time (`contRows`, `libreria-match.js`), so there is
+  no limit on the installed libraries. A set of the engine holds 16 (`libset::MAX_LIBS`). Flags that could not be read are counted in the summary line.
 - **Decisions**: `A` accept, `X` reject, `S` second look on the focused row, or the buttons of the row (over the page) and of the bar (docked). The same
   mark again clears it. Colour, sign and text say the same thing. A folded row (×N) takes one decision, for its best scan.
 - **Storage**: each change is a `library-reviews/1` event in the session ledger of the «Assign» button (`libreria-registro.js`), with the scan, the
