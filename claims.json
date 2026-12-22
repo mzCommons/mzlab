@@ -114,6 +114,23 @@
     ],
     "seen": 1797954027
   },
+  "FLOW-RETURN": {
+    "branch": "claude/flow-return",
+    "created": 1797954410,
+    "expires": 1797965210,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attrib/from_annot.rs",
+      "crates/mzlab-feat/src/attrib/hit_name.rs",
+      "crates/mzlab-feat/src/attrib/mod.rs",
+      "crates/mzlab-feat/src/attrib/returned.rs",
+      "crates/mzlab-feat/src/attributio/readers/gnps.rs",
+      "crates/mzlab-feat/tests/attrib.rs",
+      "tests/test_feat_slots_wasm.py"
+    ],
+    "seen": 1797954410
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
