@@ -1,5 +1,6 @@
 // Prints flow_auto of the flowplan .wasm (wasm-bindgen --target nodejs); see tests/test_flowplan_wasm.py.
 // usage: node flowplan_node.js <pkg dir> <job json: {"files":[{"path","info"}],"preset","libraries","sets","steps"}>
+// with "tp": {query, candidates, adduct, max, confirmed} it prints flow_auto_tp (the module `flowtp`, built with --features tp)
 // with "batch": {"budget_mb","workers","passes": null | [pass, ...],"written"} it prints the document of FlowBatch: before the start, or after its groups took the passes in order
 const fs = require("fs");
 const path = require("path");
@@ -12,4 +13,4 @@ const batch = () => {
   for (let k = 0; q.passes && k < b.groups(); k++) if (b.begin(k)) while (b.report(k, JSON.stringify(passes.shift())));
   return b.document(q.budget_mb, q.workers, (q.written || []).join("\n"));
 };
-process.stdout.write(job.batch ? batch() : w.flow_auto(...inputs));
+process.stdout.write(job.batch ? batch() : job.tp ? w.flow_auto_tp(...inputs, JSON.stringify(job.tp)) : w.flow_auto(...inputs));
