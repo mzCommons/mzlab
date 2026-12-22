@@ -52,3 +52,4 @@ mzlab/web/transizioni.css::backdrop var()::1  # only the fade of the backdrop: b
 mzlab/web/drop-unico.js::getAsFileSystemHandle::1  # checked in the same line, the loader goes on without a handle
 mzlab/web/shell.js::file pickers::2  # typeof check, <input> otherwise
 mzlab/web/wiff-pair.js::file pickers::2  # typeof check, a webkitdirectory input otherwise
+mzlab/web/app-print.css::CSS zoom::1  # only under html.print-panels, which print-page.js sets after CSS.supports("zoom", "0.5"); without it the page prints as it is
