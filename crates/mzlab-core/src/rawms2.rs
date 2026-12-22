@@ -1,5 +1,5 @@
 //! `raw ms2` (`/api/rawms2`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, what is the mean product spectrum of one, and does a product
-//! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` and `op=xic` (`rawms2_spec.rs`) read only the
+//! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` (`rawms2_spec.rs`) and `op=xic` (`rawms2_xic.rs`) read only the
 //! scans of one group. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawms2`) answer through here, so the bytes are one.
 
 use crate::channels::Famiglia;
@@ -73,12 +73,14 @@ pub struct Ask {
     /// `None`: chosen from the analyzer of the scans (`tolerance.source`).
     pub tol: Option<Tol>,
     pub precursor: Option<f64>,
-    /// The m/z of `op=where`.
+    /// The m/z of `op=where`, or the ion of `op=xic` whose MS1 trace the products are compared with (`ion=`; else the precursor).
     pub mz: Option<f64>,
     pub ce: Option<f64>,
     pub top: usize,
     pub bin: crate::rawscan::Bin,
     pub xic: Option<crate::rawxic::Ask>,
+    /// `op=xic`: the points of the traces too.
+    pub points: bool,
     /// `op=find`: the fragments and losses looked for.
     pub find: Option<crate::rawms2_find::Find>,
     /// `op=checks`: the ion formulas and their charge.
@@ -98,7 +100,7 @@ fn pair(k: &str, v: &str) -> Result<(f64, f64)> {
 }
 
 impl Ask {
-    /// `op=list|spectrum|xic|find[&rt=A,B][&tol=DA|&ppm=P][&precursor=P][&ce=E][&top=N][&bin=nominal|0.1][&product=LIST&da=D&min_sn=..]`.
+    /// `op=list|spectrum|xic|find[&rt=A,B][&tol=DA|&ppm=P][&precursor=P][&ce=E][&top=N][&bin=nominal|0.1][&product=LIST&da=D&min_sn=..][&ion=M][&points=1]`.
     pub fn of(q: &Query) -> Result<Ask> {
         let num = |k: &str, lo: f64, hi: f64| -> Result<Option<f64>> {
             match q.some(k) {
@@ -128,7 +130,7 @@ impl Ask {
             (None, None) => None,
         };
         let precursor = num("precursor", 1e-6, 1e6)?;
-        let mz = num("mz", 1e-6, 1e6)?;
+        let mz = num(if op == Op::Xic { "ion" } else { "mz" }, 1e-6, 1e6)?;
         if op == Op::Where && mz.is_none() {
             return Err(bad("mz", ""));
         }
@@ -173,6 +175,7 @@ impl Ask {
             top,
             bin,
             xic,
+            points: q.some("points") == Some("1"),
             find,
             checks,
         })

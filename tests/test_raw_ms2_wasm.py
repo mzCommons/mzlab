@@ -28,6 +28,7 @@ ASKS = [
     (["spectrum", "--precursor", "229.1", "--rt", "6.5,7.5"], "op=spectrum&precursor=229.1&rt=6.5,7.5"),
     (["spectrum", "--precursor", "305", "--bin", "0.1", "--top", "0", "--ce", "10", "--limit", "100000"], "op=spectrum&precursor=305&bin=0.1&top=0&ce=10"),
     (["xic", "--precursor", "229.1", "--product", "171.2,211.1", "--rt", "6.5,7.6"], "op=xic&precursor=229.1&product=171.2,211.1&rt=6.5,7.6"),
+    (["xic", "--precursor", "229.1", "--product", "171.2,211.1", "--rt", "6.5,7.6", "--points", "--ion", "229.1"], "op=xic&precursor=229.1&product=171.2,211.1&rt=6.5,7.6&points=1&ion=229.1"),
     (["xic", "--precursor", "229.1", "--product", "171.2", "--rt", "6.5,7.6", "--da", "0.3", "--set", "min_sn=2,alpha=0.01"], "op=xic&precursor=229.1&product=171.2&rt=6.5,7.6&da=0.3&min_sn=2&alpha=0.01"),
     # find: the CLI asks the route for every match (`limit=0`) and cuts the rows itself
     (["find", "--product", "171.2", "--rt", "6.5,7.6", "--limit", "100000"], "op=find&frag=171.2&rt=6.5,7.6&limit=0"),

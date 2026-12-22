@@ -75,6 +75,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=spectrum&precursor=250.3&rt=2.8,3.2"),
         route("?op=spectrum&precursor=320.1&bin=0.1&top=0&ce=10"),
         route("?op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2&min_sn=2"),
+        route("?op=xic&precursor=250.3&product=232.3&rt=2.8,3.2&points=1&ion=250.3"),
         route("?op=spectrum&precursor=400"),
         route("?op=where&mz=250.3"),
         route("?op=where&mz=320.1&tol=0.05"),
@@ -93,7 +94,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         fid,
         &plan,
         &wasm,
-        &[1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        &[1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16],
     );
     let text = |k: usize| match from_wasm(&wasm[k]) {
         Got::Text(t) => t,
