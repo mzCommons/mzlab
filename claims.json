@@ -443,6 +443,7 @@
   },
   "UI-DIALOG-JUMP": {
     "branch": "claude/ui-dialog-jump",
+    "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
     "created": 1797902512,
     "expires": 1797931312,
     "lease": 28800,
