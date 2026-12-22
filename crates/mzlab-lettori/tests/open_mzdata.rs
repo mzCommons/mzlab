@@ -167,3 +167,61 @@ fn arrays_that_cannot_be_read_are_an_error_not_an_empty_spectrum() {
     let mut l = open("tiny.mzML0.93.xml", x.to_vec()).unwrap();
     assert_eq!(l.scan(0, 0).err().unwrap().key, "err.file.xml");
 }
+
+#[test]
+fn invalid_metadata_fields_flag_the_spectrum_as_damaged() {
+    let base = file(false, true);
+    let replace_one = |from: &[u8], to: &[u8]| {
+        let pos = base
+            .windows(from.len())
+            .position(|w| w == from)
+            .expect("needle present");
+        let mut out = base.clone();
+        out.splice(pos..pos + from.len(), to.iter().copied());
+        out
+    };
+    let cases: [(&str, usize, usize, Vec<u8>); 5] = [
+        (
+            "bad TimeInMinutes",
+            0,
+            1,
+            replace_one(br#"value="0.1""#, br#"value="0.1X""#),
+        ),
+        (
+            "bad msLevel",
+            1,
+            0,
+            replace_one(br#"msLevel="2""#, br#"msLevel="2X""#),
+        ),
+        (
+            "bad precursor m/z",
+            1,
+            0,
+            replace_one(br#"value="250.5""#, br#"value="250.X""#),
+        ),
+        (
+            "control byte before value",
+            0,
+            1,
+            replace_one(br#" value="0.1""#, b"\x16value=\"0.1\""),
+        ),
+        (
+            "invalid utf8 in Method",
+            1,
+            0,
+            replace_one(br#"value="CID""#, b"value=\"CI\xf8\""),
+        ),
+    ];
+    for (label, bad_k, good_k, bytes) in cases {
+        let mut l = open("bad.mzData", bytes).expect(label);
+        let err = l
+            .scan(0, bad_k)
+            .err()
+            .unwrap_or_else(|| panic!("{label}: expected err.file.xml"));
+        assert_eq!(err.key, "err.file.xml", "{label}");
+        assert!(
+            l.scan(0, good_k).is_ok(),
+            "{label}: healthy scan must still read"
+        );
+    }
+}
