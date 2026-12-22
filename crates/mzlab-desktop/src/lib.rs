@@ -80,6 +80,7 @@ pub mod recent;
 mod recent_tests;
 pub mod release;
 pub mod rpc;
+mod rpc_functions;
 #[cfg(test)]
 mod rpc_idx_tests;
 mod rpc_lr;

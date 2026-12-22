@@ -229,13 +229,14 @@ fn instance_decisions(
         {
             continue;
         }
-        let (origin, reason) = if edited(name) || (inst.step == "index.mzidx" && name == "functions") {
-            ("edit", "set by the user".to_string())
-        } else if name == "polarity" {
-            ("group", "polarity of the files of the group".to_string())
-        } else {
-            ("recipe", format!("preset {} of flow auto", def.id))
-        };
+        let (origin, reason) =
+            if edited(name) || (inst.step == "index.mzidx" && name == "functions") {
+                ("edit", "set by the user".to_string())
+            } else if name == "polarity" {
+                ("group", "polarity of the files of the group".to_string())
+            } else {
+                ("recipe", format!("preset {} of flow auto", def.id))
+            };
         out.push(decision(
             &inst.id,
             name,

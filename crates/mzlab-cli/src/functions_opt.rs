@@ -48,7 +48,11 @@ pub(crate) fn take_flag(name: &str, args: &mut Vec<String>) -> std::result::Resu
     if name == "flow run" {
         return Err(usage("flow run takes the readings from the plan: --set INDEX_STEP.functions=2=ms2 (flow auto --function writes them)"));
     }
-    set(Some(Arc::new(list.into_iter().map(|c| (c, AtomicBool::new(false))).collect())));
+    set(Some(Arc::new(
+        list.into_iter()
+            .map(|c| (c, AtomicBool::new(false)))
+            .collect(),
+    )));
     Ok(())
 }
 
@@ -71,7 +75,9 @@ fn name_of(path: &Path) -> String {
 
 /// The corrections of the command in the index `idx` just made from `path`.
 pub(crate) fn apply(path: &Path, idx: &Path) -> Result<()> {
-    let Some(asked) = current() else { return Ok(()) };
+    let Some(asked) = current() else {
+        return Ok(());
+    };
     let name = name_of(path);
     let list: Vec<Correction> = asked.iter().map(|a| a.0.clone()).collect();
     let want = functions::for_file(&list, &name);
@@ -84,7 +90,10 @@ pub(crate) fn apply(path: &Path, idx: &Path) -> Result<()> {
             used.store(true, Ordering::Relaxed);
         }
     }
-    crate::said::say(&format!("note: {name}: function {} (set by --function)", functions::text(&want)));
+    crate::said::say(&format!(
+        "note: {name}: function {} (set by --function)",
+        functions::text(&want)
+    ));
     Ok(())
 }
 
@@ -110,4 +119,4 @@ pub(crate) fn finish(o: Outcome) -> Outcome {
 
 #[cfg(test)]
 #[path = "functions_opt_tests.rs"]
-mod tests;
+pub(crate) mod tests;

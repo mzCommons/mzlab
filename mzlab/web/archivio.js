@@ -77,7 +77,7 @@ export const available = () => {
 };
 
 const root = () => rootP || (rootP = navigator.storage.getDirectory().then(d => d.getDirectoryHandle(ROOT, { create: true })).catch(e => { rootP = null; throw e; }));
-const dir = async (/** @type {string} */ kind) => (await root()).getDirectoryHandle(kind, { create: true });
+export const dir = async (/** @type {string} */ kind) => (await root()).getDirectoryHandle(kind, { create: true });
 
 // Writes all of `data` at `at` into a sync handle. A full disk (or the quota of the origin) does not always throw: write() can return fewer bytes than asked, and a file silently
 // cut short is unreadable later ("this file cannot be read"). A short write or a QuotaExceededError is the error.quota of the page, with the room needed and left.

@@ -184,6 +184,30 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`](#file-list).
 
+## `file functions`
+
+Lock mass or MS2, per Waters function.
+
+```
+mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+| `--function` | set | Waters: 2=lock\|ms2 |
+
+Output: JSON, schema `functions/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file items`](#file-items), [`file channels`](#file-channels), `flow auto`.
+
 ## `file channels`
 
 Channels JSON.

@@ -9,6 +9,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | `--json` | bool | JSON on stdout |
 | `--cache` | path | index cache dir or MZLAB_CACHE; not db normative |
 | `--max-runtime` | string | time limit: 90s, 20m |
+| `--function` | string | Waters: 2=lock\|ms2 |
 | `--help` | bool | usage, exit 0 |
 
 ## Exit codes
@@ -35,7 +36,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`quant`](ref-quant.md) | 5 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
-| [`file`](ref-file.md) | 17 | Open, describe, convert and check files. |
+| [`file`](ref-file.md) | 18 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 13 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |

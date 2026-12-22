@@ -67,7 +67,6 @@ mod features_series;
 mod fence;
 mod file_index_cmd;
 mod file_info_cmd;
-mod functions_opt;
 pub mod flow;
 #[cfg(test)]
 mod flow_align_join_tests;
@@ -205,6 +204,8 @@ mod flow_transitions;
 mod flow_union;
 #[cfg(test)]
 mod flow_union_tests;
+mod functions_cmd;
+mod functions_opt;
 pub mod idx_cache;
 mod idx_open;
 pub mod insilico_pack;

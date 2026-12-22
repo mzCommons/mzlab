@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 
 #[path = "../../mzlab-core/src/scantable/waters_fixture.rs"]
-mod fixture;
+pub(crate) mod fixture;
 use fixture::Waters;
 
 const LOCKED: Waters = Waters {
@@ -43,13 +43,29 @@ fn both_directions_and_the_automatic_reading() {
     let d = dir("both");
     let (lock, mse) = (at(&d, "lock.mzML"), at(&d, "mse.mzML"));
     let (_, plain, _) = cli(&["file", "items", &lock, "--json"]);
-    assert!(plain.contains("\"mode\":\"LOCK\"") && !plain.contains("\"functions\""), "{plain}");
+    assert!(
+        plain.contains("\"mode\":\"LOCK\"") && !plain.contains("\"functions\""),
+        "{plain}"
+    );
     let (code, out, _) = cli(&["file", "items", &lock, "--function", "2=ms2", "--json"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("\"mode\":\"DIA\"") && out.contains("\"functions\":\"2=ms2\""), "{out}");
-    let (code, out, _) = cli(&["file", "items", &mse, "--function", "mse.mzML:2=lock", "--json"]);
+    assert!(
+        out.contains("\"mode\":\"DIA\"") && out.contains("\"functions\":\"2=ms2\""),
+        "{out}"
+    );
+    let (code, out, _) = cli(&[
+        "file",
+        "items",
+        &mse,
+        "--function",
+        "mse.mzML:2=lock",
+        "--json",
+    ]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("\"acq_why\":{\"mode\":\"LOCK\",\"reason\":\"set_by_user\"}"), "{out}");
+    assert!(
+        out.contains("\"acq_why\":{\"mode\":\"LOCK\",\"reason\":\"set_by_user\"}"),
+        "{out}"
+    );
     assert!(out.contains("\"functions\":\"2=lock\""), "{out}");
     // what the rule says already is no correction
     let (_, same, _) = cli(&["file", "items", &lock, "--function", "2=lock", "--json"]);
@@ -61,7 +77,9 @@ fn both_directions_and_the_automatic_reading() {
 fn the_cache_keeps_the_automatic_reading() {
     let d = dir("cache");
     let (lock, cache) = (at(&d, "lock.mzML"), at(&d, "cache"));
-    let ask = |more: &[&str]| cli(&[&["file", "items", &lock, "--cache", &cache, "--json"], more].concat()).1;
+    let ask = |more: &[&str]| {
+        cli(&[&["file", "items", &lock, "--cache", &cache, "--json"], more].concat()).1
+    };
     let fixed = ask(&["--function", "2=ms2"]);
     let auto = ask(&[]);
     assert!(fixed.contains("\"mode\":\"DIA\"") && auto.contains("\"mode\":\"LOCK\""));
@@ -75,11 +93,31 @@ fn a_correction_that_reaches_nothing_is_an_error() {
     let d = dir("unused");
     let lock = at(&d, "lock.mzML");
     for (args, code, says) in [
-        (vec!["file", "items", &lock, "--function", "other.mzML:2=ms2"], 2, "was not used"),
-        (vec!["file", "items", &lock, "--function", "7=ms2"], 5, "Function 7"),
-        (vec!["file", "items", &lock, "--function", "2=dia"], 2, "2=dia"),
-        (vec!["file", "items", &lock, "--function"], 2, "--function needs"),
-        (vec!["flow", "run", "plan.json", "--function", "2=ms2"], 2, "from the plan"),
+        (
+            vec!["file", "items", &lock, "--function", "other.mzML:2=ms2"],
+            2,
+            "was not used",
+        ),
+        (
+            vec!["file", "items", &lock, "--function", "7=ms2"],
+            5,
+            "Function 7",
+        ),
+        (
+            vec!["file", "items", &lock, "--function", "2=dia"],
+            2,
+            "2=dia",
+        ),
+        (
+            vec!["file", "items", &lock, "--function"],
+            2,
+            "--function needs",
+        ),
+        (
+            vec!["flow", "run", "plan.json", "--function", "2=ms2"],
+            2,
+            "from the plan",
+        ),
     ] {
         let (c, _, err) = cli(&args);
         assert_eq!(c, code, "{args:?}: {err}");
@@ -93,12 +131,33 @@ fn a_correction_that_reaches_nothing_is_an_error() {
 fn the_plan_records_the_reading_and_the_run_follows_it() {
     let d = dir("flow");
     let (lock, plans, runs) = (at(&d, "lock.mzML"), at(&d, "plans"), at(&d, "run"));
-    let (code, out, err) = cli(&["flow", "auto", &lock, "--function", "2=ms2", "--out", &plans, "--json"]);
+    let (code, out, err) = cli(&[
+        "flow",
+        "auto",
+        &lock,
+        "--function",
+        "2=ms2",
+        "--out",
+        &plans,
+        "--json",
+    ]);
     assert_eq!(code, 0, "{out}{err}");
     assert!(out.contains("\"acquisition\":\"dia\""), "{out}");
     let plan = at(&d, "plans/g1/mzflow.json");
-    assert!(std::fs::read_to_string(&plan).unwrap().contains("\"functions\":\"2=ms2\""));
-    let (code, out, err) = cli(&["flow", "run", &plan, "--in", &at(&d, "plans/g1"), "--in", &d.to_string_lossy(), "--out", &runs]);
+    assert!(std::fs::read_to_string(&plan)
+        .unwrap()
+        .contains("\"functions\":\"2=ms2\""));
+    let (code, out, err) = cli(&[
+        "flow",
+        "run",
+        &plan,
+        "--in",
+        &at(&d, "plans/g1"),
+        "--in",
+        &d.to_string_lossy(),
+        "--out",
+        &runs,
+    ]);
     assert_eq!(code, 0, "{out}{err}");
     let mut found = Vec::new();
     let mut todo = vec![PathBuf::from(&runs)];
@@ -115,7 +174,10 @@ fn the_plan_records_the_reading_and_the_run_follows_it() {
     for p in found {
         let ix = crate::open(&p).unwrap();
         assert!(ix.scans.iter().all(|s| !s.is_lock()), "{p:?}");
-        assert_eq!(mzlab_core::functions::text(&mzlab_core::functions::corrections(&ix.run)), "2=ms2");
+        assert_eq!(
+            mzlab_core::functions::text(&mzlab_core::functions::corrections(&ix.run)),
+            "2=ms2"
+        );
     }
     std::fs::remove_dir_all(d).unwrap();
 }

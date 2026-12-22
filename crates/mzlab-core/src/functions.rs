@@ -58,9 +58,14 @@ pub fn parse(text: &str) -> Result<Vec<Correction>> {
             "ms2" => false,
             _ => continue,
         };
-        let (file, n) = left.rsplit_once(':').map_or((None, left), |(f, n)| (Some(f), n));
+        let (file, n) = left
+            .rsplit_once(':')
+            .map_or((None, left), |(f, n)| (Some(f), n));
         let n = n.trim().trim_start_matches('0');
-        if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) || file.is_some_and(|f| f.trim().is_empty()) {
+        if n.is_empty()
+            || !n.bytes().all(|b| b.is_ascii_digit())
+            || file.is_some_and(|f| f.trim().is_empty())
+        {
             return Err(bad(&held));
         }
         let c = Correction {
@@ -69,7 +74,10 @@ pub fn parse(text: &str) -> Result<Vec<Correction>> {
             lock,
         };
         // two readings of one function: neither is guessed
-        if out.iter().any(|o| o.file == c.file && o.function == c.function && o.lock != c.lock) {
+        if out
+            .iter()
+            .any(|o| o.file == c.file && o.function == c.function && o.lock != c.lock)
+        {
             return Err(bad(text));
         }
         if !out.contains(&c) {
@@ -96,9 +104,16 @@ pub fn text(list: &[Correction]) -> String {
 /// The corrections of the file `name`: one that names the file wins over one for every file.
 pub fn for_file(list: &[Correction], name: &str) -> Vec<Correction> {
     let mut out: Vec<Correction> = Vec::new();
-    for c in list.iter().filter(|c| c.file.as_deref() == Some(name)).chain(list.iter().filter(|c| c.file.is_none())) {
+    for c in list
+        .iter()
+        .filter(|c| c.file.as_deref() == Some(name))
+        .chain(list.iter().filter(|c| c.file.is_none()))
+    {
         if !out.iter().any(|o| o.function == c.function) {
-            out.push(Correction { file: None, ..c.clone() });
+            out.push(Correction {
+                file: None,
+                ..c.clone()
+            });
         }
     }
     out
@@ -116,7 +131,9 @@ pub fn list(scans: &[Scan], run: &Value) -> Vec<Function> {
     let noted = noted(run);
     let mut all: Vec<(Function, bool)> = Vec::new();
     for s in scans {
-        let Some(id) = of_native(&s.native) else { continue };
+        let Some(id) = of_native(&s.native) else {
+            continue;
+        };
         let lock = s.is_lock();
         let fits = s.level == 2 && (s.kind == 0 || lock);
         match all.iter_mut().find(|(f, _)| f.id == id) {
@@ -126,13 +143,18 @@ pub fn list(scans: &[Scan], run: &Value) -> Vec<Function> {
             }
             None => {
                 let auto = noted.iter().find(|n| n.0 == id).map_or(lock, |n| n.1);
-                let f = Function { id: id.to_string(), scans: 1, auto, lock };
+                let f = Function {
+                    id: id.to_string(),
+                    scans: 1,
+                    auto,
+                    lock,
+                };
                 all.push((f, fits));
             }
         }
     }
     let mut v: Vec<Function> = all.into_iter().filter(|x| x.1).map(|x| x.0).collect();
-    v.sort_by_key(|f| (f.id.len(), f.id.clone()));
+    crate::sortc::slice_by_key(&mut v, |f| (f.id.len(), f.id.clone()));
     v
 }
 
@@ -140,7 +162,11 @@ pub fn list(scans: &[Scan], run: &Value) -> Vec<Function> {
 pub fn corrections(run: &Value) -> Vec<Correction> {
     noted(run)
         .into_iter()
-        .map(|(function, auto)| Correction { file: None, function, lock: !auto })
+        .map(|(function, auto)| Correction {
+            file: None,
+            function,
+            lock: !auto,
+        })
         .collect()
 }
 
@@ -156,7 +182,10 @@ pub fn list_json(functions: &[Function]) -> String {
         )
     };
     let rows: Vec<String> = functions.iter().map(one).collect();
-    format!("{{\"schema\":\"functions/1\",\"functions\":[{}]}}", rows.join(","))
+    format!(
+        "{{\"schema\":\"functions/1\",\"functions\":[{}]}}",
+        rows.join(",")
+    )
 }
 
 /// The spans of the elements of the JSON list that starts at `at`, and where the list ends (after its bracket).
@@ -232,7 +261,11 @@ fn meta_with(meta: &[u8], notes: &[(String, bool)]) -> Option<Vec<u8>> {
     let mut out = head.to_vec();
     if !notes.is_empty() {
         let one = |(f, auto): &(String, bool)| {
-            format!("\"{f}\":{{\"auto\":\"{}\",\"set\":\"{}\"}}", word(*auto), word(!*auto))
+            format!(
+                "\"{f}\":{{\"auto\":\"{}\",\"set\":\"{}\"}}",
+                word(*auto),
+                word(!*auto)
+            )
         };
         let all: Vec<String> = notes.iter().map(one).collect();
         out.extend_from_slice(NOTE);
@@ -250,13 +283,27 @@ pub fn apply<F: ReadAt + Output>(f: &mut F, size: u64, want: &[Correction]) -> R
     let head = Head::read(f, size)?;
     let index = crate::idxread::Index::open_head(Vec::<u8>::new(), &head)?;
     let have = list(&index.scans, &index.run);
-    if let Some(c) = want.iter().find(|c| !have.iter().any(|h| h.id == c.function)) {
+    if let Some(c) = want
+        .iter()
+        .find(|c| !have.iter().any(|h| h.id == c.function))
+    {
         let ids: Vec<&str> = have.iter().map(|h| h.id.as_str()).collect();
         return Err(Error::new("err.function.unknown")
             .with("function", &c.function)
-            .with("have", if ids.is_empty() { "-".into() } else { ids.join(", ") }));
+            .with(
+                "have",
+                if ids.is_empty() {
+                    "-".into()
+                } else {
+                    ids.join(", ")
+                },
+            ));
     }
-    let reading = |h: &Function| want.iter().find(|c| c.function == h.id).map_or(h.auto, |c| c.lock);
+    let reading = |h: &Function| {
+        want.iter()
+            .find(|c| c.function == h.id)
+            .map_or(h.auto, |c| c.lock)
+    };
     let change: Vec<(String, bool)> = have
         .iter()
         .filter(|h| reading(h) != h.lock)
@@ -279,7 +326,10 @@ pub fn apply<F: ReadAt + Output>(f: &mut F, size: u64, want: &[Correction]) -> R
     let meta_at = at + rows.len() as u64;
     let total = meta_at + meta.len() as u64;
     let mut h = head.h;
-    for (k, v) in [meta_at, meta.len() as u64, at, rows.len() as u64, total].iter().enumerate() {
+    for (k, v) in [meta_at, meta.len() as u64, at, rows.len() as u64, total]
+        .iter()
+        .enumerate()
+    {
         h[16 + 8 * k..24 + 8 * k].copy_from_slice(&v.to_le_bytes());
     }
     debug_assert_eq!(h.len(), HEADER);
