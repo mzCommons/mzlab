@@ -214,6 +214,15 @@ fn node_edges(m: usize) -> Vec<usize> {
     e
 }
 
+/// The map without curves `empty` with the count of the anchors that were found, in all and per file: the note of a correction that is off says them.
+pub(crate) fn off_with(al: &Aligned, pick: &[usize], empty: RtMap) -> RtMap {
+    RtMap {
+        n_anchors: pick.len(),
+        per_file: per_file(al, pick),
+        ..empty
+    }
+}
+
 /// Builds the shift curves of the files of `al`. Without enough anchors the map is empty (`ok()` false, all shifts 0).
 pub fn build(al: &Aligned, p: &RtParams) -> RtMap {
     let nf = al.n_files;
@@ -230,7 +239,7 @@ pub fn build(al: &Aligned, p: &RtParams) -> RtMap {
     }
     let pick = anchors(al, p);
     if pick.len() < 3 {
-        return empty;
+        return off_with(al, &pick, empty);
     }
     let apex = |r: usize, k: usize| al.apex_rt[r * nf + k] as f64;
     let mut rows: Vec<(f64, usize)> = pick
@@ -294,7 +303,12 @@ pub(crate) fn per_file(al: &Aligned, pick: &[usize]) -> Vec<usize> {
 }
 
 impl RtMap {
-    /// The line the evidence gets: how many anchors the map has and, when it is off, why (too few anchors for the files that count).
+    /// Off although it has the anchors it needs: they all have the same RT, so no curve goes through them.
+    pub fn flat(&self) -> bool {
+        !self.ok() && self.n_anchors >= 3
+    }
+
+    /// The line the evidence gets: how many anchors the map has and, when it is off, why (too few anchors for the files that count, or all at one RT).
     pub fn evidence(&self) -> (String, String) {
         let seen = self
             .per_file
@@ -308,10 +322,15 @@ impl RtMap {
                 format!("{} anchors; per file {seen}", self.n_anchors),
             )
         } else {
+            let why = if self.flat() {
+                "all at one RT"
+            } else {
+                "3 needed"
+            };
             (
                 "off".into(),
                 format!(
-                    "{} anchors (3 needed) over {} of {} files; per file {seen}",
+                    "{} anchors ({why}) over {} of {} files; per file {seen}",
                     self.n_anchors, self.n_active, self.n_files
                 ),
             )
