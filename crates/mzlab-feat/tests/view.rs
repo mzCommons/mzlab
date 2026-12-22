@@ -212,3 +212,41 @@ fn a_spec_with_the_old_italian_keys_is_refused() {
         assert_eq!(e.key, "error.viewSpecOld", "{old}");
     }
 }
+
+#[test]
+fn the_order_of_evidence_puts_the_rows_of_one_file_last_and_loses_none() {
+    let (mut t, s) = (table(), samples());
+    let of = |t: &Aligned, spec: &str| view::from_spec(t, &s, spec.as_bytes()).unwrap();
+    // the noise seen once becomes the highest row of all: it still goes last
+    let last = t.len() * t.n_files - 1;
+    t.height[last] = 9e9;
+    t.height[2 * t.n_files] = 2e5;
+    let v = of(&t, r#"{"order":"evidence"}"#);
+    assert_eq!(v.rows, vec![0, 2, 1, 3]);
+    assert_eq!(v.spec_json(), of(&t, &v.spec_json()).spec_json());
+    // a filled cell is not a detection
+    t.state[t.n_files + 2] = CELL_FILLED;
+    assert_eq!(of(&t, r#"{"order":"evidence"}"#).rows, vec![0, 2, 3, 1]);
+    // the default is the order of the table, with the text and the digest it always had
+    let plain = of(&t, "{}");
+    assert_eq!(plain.rows, vec![0, 1, 2, 3]);
+    assert!(!plain.spec_json().contains("order"));
+    assert_eq!(plain, of(&t, r#"{"order":"table"}"#));
+    assert!(view::from_spec(&t, &s, br#"{"order":"best"}"#).is_err());
+}
+
+#[test]
+fn a_table_of_one_file_keeps_its_order() {
+    let mut t = Aligned::with_capacity(1, 3);
+    for (mz, h) in [(100.0, 1.0f32), (200.0, 9.0), (300.0, 5.0)] {
+        t.mz.push(mz);
+        t.rt.push(1.0);
+        t.area.push(f64::from(h) * 10.0);
+        t.height.push(h);
+        t.apex_rt.push(1.0);
+        t.width.push(0.1);
+        t.state.push(CELL_DETECTED);
+    }
+    let s = &samples()[1..2];
+    assert_eq!(view::from_spec(&t, s, br#"{"order":"evidence"}"#).unwrap().rows, vec![0, 1, 2]);
+}

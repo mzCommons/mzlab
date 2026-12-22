@@ -11,6 +11,12 @@ pub(super) fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
     if m.starts_with('p') {
         return 1;
     }
+    // a polarity as a number: 1, +1, -1
+    match m.parse::<f64>() {
+        Ok(n) if n > 0.0 => return 1,
+        Ok(n) if n < 0.0 => return -1,
+        _ => {}
+    }
     let absent = ["n/a", "n.a", "na", "nu", "no"];
     if m.starts_with('n') && !absent.iter().any(|a| m.starts_with(a)) {
         return -1;
@@ -50,6 +56,14 @@ mod tests {
         for m in ["Positive", "POS", "p", "+", "ESI+"] {
             assert_eq!(pol_from(m, "[M-H]-", ""), 1, "{m}");
         }
+    }
+
+    #[test]
+    fn a_mode_written_as_a_number_names_the_polarity() {
+        assert_eq!(pol_from("-1", "", ""), -1);
+        assert_eq!(pol_from("1", "", ""), 1);
+        assert_eq!(pol_from("+1", "", ""), 1);
+        assert_eq!(pol_from("0", "[M-H]-", ""), -1);
     }
 
     #[test]

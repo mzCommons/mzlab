@@ -155,7 +155,7 @@ def test_only_the_parts_with_a_test_start(tmp_path, monkeypatch):
 
 
 def test_agent_tools_do_not_expand_browser_selection():
-    paths = {".coderabbit.yaml", "tools/rabbit.py", "tools/pr_queue.py", "tools/agent_merge.py"}
+    paths = {".coderabbit.yaml", "tools/rabbit.py", "tools/pr_reds.py", "tools/pr_queue.py", "tools/agent_merge.py"}
     assert not ci.pick(paths)[0]
     assert ci.pick(paths | {"mzlab/web/explore.js"})[0] == ci.pick({"mzlab/web/explore.js"})[0]
     assert ci.pick({"tools/rabbit.py.extra"})[0]
