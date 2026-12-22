@@ -708,6 +708,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     let odd = rows.odd;
     let (mut table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
     undeclared::mark_lock_mass(&mut src, &mut table);
+    undeclared::name_functions(&mut table.rows);
     undeclared::resolution_from_data(&mut src, &mut table);
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {
