@@ -14,7 +14,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a feature table (attrib/1) and the decisions on its rows.
 
-usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--annot FILE] [--hits FILE] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
+usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--annot FILE] [--hits FILE] [--return FILE...] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
 
 One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and no longer counts, with a notice, when the evidence of the row changes; it stays in the decisions file, set aside, and counts again when that evidence is back.
 
@@ -28,12 +28,13 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step (default: TABLE.identities.json beside the table, when it is there); a row it does not name is Unknown
   --annot FILE      the annot/1 of annot.level (level and name of each row; the query is the row id)
   --hits FILE       a candidates/1 file: its other names are the alternatives of a row
+  --return FILE     read back a result table of SIRIUS 6 (structure_identifications, canopus_structure_summary, spectral_matches) or GNPS2 (merged_results_with_gnps); repeat for each file. The answer is a candidates/1 (its `report` counts the ids that are not rows of TABLE), not an attrib/1; give it to a later run as `hits`
   --actor A         who decides: user (default), agent (an AI agent: say so) or auto; only the user changes or clears a decision of the user
   --samples F       a samples/1 document (default: proposed from the file names)
   --dry-run         print the document and write nothing
   --json            accepted: the answer is always JSON (attrib/1; its `decisions` is the text kept in the run file)
   --out PATH        write the attrib/1 there instead of the standard output
-Exit codes: 0 ok; 1 refused, the decision of the row is the user's (err.flow.review.user_decision); 2 usage; 3 --level is not a level (err.attrib.level), a document is not valid (err.attrib.read), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
+Exit codes: 0 ok; 1 refused, the decision of the row is the user's (err.flow.review.user_decision); 2 usage; 3 --level is not a level (err.attrib.level), a document or a --return file is not valid (err.attrib.read, err.attrib.return), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
 
 /// The catalog entry (in `features::TABLE`, after `table tag`).
 pub(super) const ENTRY: Entry = Entry::new(
@@ -55,6 +56,7 @@ struct Job {
     identities: Option<std::path::PathBuf>,
     annot: Option<std::path::PathBuf>,
     hits: Option<std::path::PathBuf>,
+    returns: Vec<std::path::PathBuf>,
     actor: String,
     samples: Option<std::path::PathBuf>,
     dry: bool,
@@ -80,6 +82,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--identities",
         "--annot",
         "--hits",
+        "--return",
         "--actor",
         "--samples",
         "--out",
@@ -111,6 +114,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         identities: p.get("--identities").map(Into::into),
         annot: p.get("--annot").map(Into::into),
         hits: p.get("--hits").map(Into::into),
+        returns: p.all("--return").into_iter().map(Into::into).collect(),
         actor: p.get("--actor").unwrap_or("user").to_string(),
         samples: p.get("--samples").map(Into::into),
         dry: p.flag("--dry-run"),
@@ -142,6 +146,19 @@ fn request(j: &Job, doc: &str) -> Result<String> {
         .str(&j.actor)
         .raw(",\"decisions\":")
         .str(doc);
+    if !j.returns.is_empty() {
+        let mut files = Vec::new();
+        for p in &j.returns {
+            files.push(text_of(p, false)?);
+        }
+        req.0.clear();
+        req.raw("{\"op\":\"return\",\"files\":[");
+        for (i, f) in files.iter().enumerate() {
+            req.raw(if i > 0 { "," } else { "" }).str(f);
+        }
+        req.raw("]}");
+        return Ok(req.0);
+    }
     let beside = Some(j.table.with_extension("identities.json")).filter(|p| p.is_file());
     if let Some(p) = j.identities.as_ref().or(beside.as_ref()) {
         let v = parse(text_of(p, false)?.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;

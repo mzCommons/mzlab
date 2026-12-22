@@ -13,7 +13,8 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The XIC of one level into `out` as `[rt(n), y(n)]`, rounded like `xic` (RT to 4 decimals, y to 1) so the numbers
-    /// are those `JSON.parse(xic)` gives. Returns n (0 if the section is missing or `out` is shorter than `2 * n`).
+    /// are those `JSON.parse(xic)` gives. Returns n (0 if the section is missing or `out` is shorter than twice
+    /// `xic_len`; fewer than `xic_len` when full and SIM scans take turns, `scanturn`).
     pub fn xic_into(&mut self, mz: f64, tol: f64, level: u8, out: &mut [f64]) -> Result<usize> {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return Ok(0);
@@ -21,6 +22,15 @@ impl<R: ReadAt> Routes<R> {
         let n = self.idx.sections[si].n_scans;
         if out.len() < 2 * n {
             return Ok(0);
+        }
+        if self.turns(level)?.is_some() {
+            let (rt, y) = self.xic_raw(mz, tol, level)?;
+            let n = rt.len();
+            for i in 0..n {
+                out[i] = crate::json::round(rt[i], 4);
+                out[n + i] = crate::json::round(y[i], 1);
+            }
+            return Ok(n);
         }
         let (lo, hi) = (mz + self.mz_off - tol, mz + self.mz_off + tol);
         let a = self.idx.search(si, lo, false)?;

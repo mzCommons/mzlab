@@ -3,7 +3,7 @@ tools/wiff_dad_mrm.py, no laboratory data). `api/chrom?kind=pda&mz0&mz1` answers
 not the TWC; without a band it answers the TWC; the MS chromatograms of the file stay as they were.
 The detector switch: the picker of the MRM / SIM panel and of the MS2 chromatogram has a «UV/Vis» row that opens the DAD TWC in the same tab, right under the
 panel, time-linked, by mouse and by keyboard (arrows, Esc, Enter), axe clean; a file without a DAD has no such row. Run from the repo root: python3 tests_e2e/e2e_dad_mrm.py"""
-# covers: tools/wiff_dad_mrm.py, mzlab/web/canali.js, mzlab/web/canali-uv.js, mzlab/web/rust-bridge-info.js, mzlab/web/lr-method.js
+# covers: tools/wiff_dad_mrm.py, mzlab/web/canali.js, mzlab/web/canali-uv.js, mzlab/web/rust-bridge-info.js, mzlab/web/lr-method.js, mzlab/web/uv-spettro.js, mzlab/web/dad-mrm.js
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +35,11 @@ def pick(panel, kind):
     pg.evaluate(f"{panel}.el.querySelector('[data-o=canali],[data-o=kind]').click()")
     wait_for_js(pg, f"!!{panel}.el.querySelector('.can-pop:not([hidden]) [data-kind={kind}]')")
     pg.evaluate(f"{panel}.el.querySelector('.can-pop [data-kind={kind}]').click()")
+def menu(pg, panel, key):
+    """A right click in the middle of the plot of a panel, then the row whose text starts as the label `key`."""
+    box = pg.evaluate(f"(() => {{ const w = {panel}; w.el.scrollIntoView({{ block: 'center' }}); const b = w.cv.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }})()")
+    pg.mouse.click(*box, button="right")
+    pg.locator("#ctx div").filter(has_text=pg.evaluate(f"I18N.t('{key}', {{ nm: '' }})").split("(")[0].strip()).first.click()
 try:
     with sync_playwright() as p:
         pg = r.page(p)
@@ -123,6 +128,15 @@ try:
                     m = q.evaluate(f"Math.max(...{UV('mrm')}._a.sr[0].y)")
                     assert abs(m - TRUE["twc_max"]) < 0.01 * TRUE["twc_max"], m
             step("SIM file alone: the ion picker has the DAD row and opens the TWC" if want else "MRM file without a DAD: no UV/Vis group", alone)
+            if want:
+                def from_spectrum(q=q):
+                    """The UV spectrum of an ion panel lives in another tab, which has no file here: its wavelength trace still goes with the file."""
+                    spec, wl = "E.panels.find(x => x.type === 'spec' && x.uv)", "E.panels.find(x => x.type === 'chrom' && x.kind === 'pda' && x.mz0 != null)"
+                    menu(q, MRM, "ctx.uv.atRt"); wait_for_js(q, f"!!{spec} && !!{spec}._a", timeout=60000)
+                    menu(q, spec, "ctx.uv.wlAt")
+                    wait_for_js(q, f"!!{wl} && !!{wl}._a && {wl}._a.sr.length === 1", timeout=60000)
+                    assert q.evaluate(f"{wl}.tab") == "mrm"
+                step("SIM file alone: the wavelength trace opened from its UV spectrum shows the file", from_spectrum)
             q.close()
     r.close()
 except Exception as e:
