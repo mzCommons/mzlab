@@ -57,6 +57,9 @@
       } catch (e) { sec.textContent = "Flow failed to load: " + (e && /** @type {any} */ (e).message || e); }
     },
   });
+  // The guided action can be used without opening the canvas. Warm only on idle.
+  const guided = ["flow-button.js", "flow-button-dialog.js", "flow-button-result.js"];
+  if (T.ctx) idle(() => /** @type {any} */ (window).TPLAZY?.warm(guided, true));
   // at once, before the page's own scripts queue up: the descriptors and the modules of the shell are fetched and run (they only define things), so the first click draws
   // from what is already there; the late modules are downloaded at low priority when the page is idle
   { const L = /** @type {any} */ (window).TPLAZY; if (L && T.ctx) { getLists(T.ctx).catch(() => {}); L.loadNow(...CORE).catch(() => {}); idle(() => L.warm(LATE, true)); } }

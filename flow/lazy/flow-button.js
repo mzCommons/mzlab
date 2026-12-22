@@ -54,6 +54,8 @@
       if (!choice) return;
       started = true;
       d.close();
+      await closed; // Drain this close event before reusing the dialog for a cached result.
+      body.oninput = null;
       const bar = node("aside");
       bar.id = "flow-running";
       const progress = document.createElement("progress");

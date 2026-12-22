@@ -17,7 +17,7 @@ const F = {
   preflight:async q=>({doc:{groups:q.files.length?[g]:[],left_out:[]},groups:[]}),
   start:async(q,o)=>{
     o.onEvent({group:"one",passo:"det",stato:"running"});
-    await new Promise(r=>window.finish=r);
+    if (!window.cached) await new Promise(r=>window.finish=r);
     return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:[]};
   },cancel(){window.finish()}
  },
@@ -93,6 +93,13 @@ def check(browser, desktop, flag, width, height):
     modal.get_by_text("Signal 0", exact=True).click()
     expect(modal).to_contain_text("uid0")
     modal.get_by_text("Close", exact=True).click()
+    expect(trigger).to_be_focused()
+    pg.evaluate("window.cached = true")
+    trigger.click()
+    start.click()
+    expect(modal.locator("tbody tr")).to_have_count(100)
+    expect(modal).to_be_visible()
+    pg.keyboard.press("Escape")
     expect(trigger).to_be_focused()
     assert not errors, errors
     pg.close()
