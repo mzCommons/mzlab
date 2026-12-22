@@ -106,6 +106,7 @@ pub(super) fn read_block(
         mz: points.iter().map(|&(tick, _)| t.mz(tick)).collect(),
         intensity: points.iter().map(|&(_, n)| f64::from(n)).collect(),
         version: 2,
+        ranges: Vec::new(),
     }))
 }
 

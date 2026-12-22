@@ -147,7 +147,7 @@ const CartPuntApri = (() => {
     for (const x of items) {
       try {
         if (riscaldaDi()) await riscaldaDi().claim(x.path);       // a warm-up of this very file under way finishes first; one waiting for its turn is dropped
-        if (x.bundle && !S.native) { await CartCarica.fromHandle(x.h, x.dir); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gets it as a stub like a dropped one
+        if (x.bundle) { await (S.native ? CartCarica.give(await S.native.filesOf(x), "data") : CartCarica.fromHandle(x.h, x.dir)); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gives the stubs of its files
         else {
           batch.push(CartCarica.setDir(await fileOf(x), x.dir));
           const sc = /\.wiff$/i.test(x.name) ? pairScan(S.items, x) : null;
