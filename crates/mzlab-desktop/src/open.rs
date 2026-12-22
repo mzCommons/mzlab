@@ -81,7 +81,7 @@ fn opened(app: &AppHandle) -> Opened {
         .partition(|p| opening::is_drawing(p));
     let refused = pending.take_refused();
     let drawings: Vec<Drawing> = draw.iter().map(|p| read_drawing(p)).collect();
-    crate::recent_cmd::note(app, &data, Kind::File);
+    crate::recent_cmd::note(app, &data, Kind::File); // like a drop; a drawing is not a data file
     let files = register(&state, data);
     let ask = !(files.is_empty() && drawings.is_empty())
         && data_dir(app).is_ok_and(|d| {

@@ -1,4 +1,4 @@
-//! The recent list for the page: what the dialog, a drop or the Recent list itself opened is noted in `recent.json` (`mzlab_desktop::recent`),
+//! The recent list for the page: what the dialog, a drop, a double click outside the window or the Recent list itself opened is noted in `recent.json` (`mzlab_desktop::recent`),
 //! and three commands give the list (names, never paths), open an entry again and empty it. App only.
 
 use std::path::{Path, PathBuf};

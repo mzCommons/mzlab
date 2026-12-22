@@ -317,7 +317,7 @@ mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=V
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | see usage line |
+| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | format |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 
