@@ -1,9 +1,12 @@
 //! The readable method of a Thermo triple quadrupole (TSQ Quantum, Vantage, Endura, Quantiva, Altis, Quantis): the `Experiment Type` / `Label (unit): value`
 //! lines before the transition table, and the table itself (`Compound Name | Start Time (min) | … | Precursor (m/z) | Product (m/z) | Collision Energy (V) | …`).
 //! The columns differ between models (`RF Lens`, `RF Lens (V)`, `Min Dwell Time (ms)`), so each is found by the name of its header; a column the table lacks is absent.
-//! Only the layout seen in the files read so far is decoded: a text with a transition table that does not parse gives `None` (the caller warns).
+//! The older models (Quantum, Vantage) print the table in columns of fixed width instead: `tsq/fixed.rs`.
+//! Only the layouts seen in the files read so far are decoded: a text with a transition table that does not parse gives `None` (the caller warns).
 
 use crate::method::{num, obj, text, V};
+
+mod fixed;
 
 /// One row of the transition table.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -114,15 +117,12 @@ pub fn parse(t: &str) -> Option<Table> {
             l.contains('|') && l.contains("precursor") && l.contains("product")
         })
         .find_map(|head| table_at(&lines, head))
+        .or_else(|| fixed::parse(&lines))
 }
 
-fn table_at(lines: &[&str], head: usize) -> Option<Table> {
-    let cols: Vec<Col> = lines.get(head)?.split('|').map(column).collect();
-    if !cols.contains(&Col::Q1) || !cols.contains(&Col::Q3) {
-        return None;
-    }
-    let mut table = Table::default();
-    for l in lines.get(..head)? {
+/// The settings and the type of the lines before a table.
+fn read_head(lines: &[&str], table: &mut Table) {
+    for l in lines {
         if let Some(rest) = l.trim().strip_prefix("Experiment Type:") {
             table.kind = text(rest).and_then(|v| match v {
                 V::Str(s) => Some(s),
@@ -132,6 +132,15 @@ fn table_at(lines: &[&str], head: usize) -> Option<Table> {
             table.settings.push(s);
         }
     }
+}
+
+fn table_at(lines: &[&str], head: usize) -> Option<Table> {
+    let cols: Vec<Col> = lines.get(head)?.split('|').map(column).collect();
+    if !cols.contains(&Col::Q1) || !cols.contains(&Col::Q3) {
+        return None;
+    }
+    let mut table = Table::default();
+    read_head(lines.get(..head)?, &mut table);
     for (k, l) in lines.iter().enumerate().skip(head + 1) {
         let cells: Vec<&str> = l.split('|').collect();
         // a row has one cell per column and a closing bar: the first line that does not is the end of the table
@@ -174,6 +183,9 @@ fn table_at(lines: &[&str], head: usize) -> Option<Table> {
 /// True when the text says it holds SRM transitions (`Experiment Type: SRM` or a table header with a precursor column): used to warn when `parse` finds none.
 pub fn announces_transitions(t: &str) -> bool {
     t.lines().any(|l| {
+        if fixed::columns(l).is_some() {
+            return true;
+        }
         let l = l.to_ascii_lowercase();
         l.trim().starts_with("experiment type: srm")
             || l.trim().starts_with("experiment type: crm")

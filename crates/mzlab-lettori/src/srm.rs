@@ -12,6 +12,8 @@ use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Samp
 pub const Q3_TOLERANCE: f64 = 0.005;
 /// A row of the method table closer than this (m/z) to the Q1 of a transition describes it.
 pub const Q1_TOLERANCE: f64 = 0.005;
+/// Rows of the method table this close (m/z) to the nearest one are the same transition listed again.
+const SAME_ROW: f64 = 2e-4;
 const UNITS: &str = "number of detector counts";
 
 fn srm_filter(f: &str) -> bool {
@@ -144,7 +146,7 @@ fn transitions_from_the_scans(
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
     for (k, r) in rows.iter().enumerate().filter(|(_, r)| scan_srm(r)) {
-        let q1 = r.precursore.unwrap_or(0.0);
+        let q1 = as_written(r.precursore.unwrap_or(0.0));
         let s = inner.scan(c, k)?;
         let ce = ce_of_the_filter(&r.filtro);
         for (i, &q3) in s.mz.iter().enumerate() {
@@ -190,21 +192,43 @@ fn chromatogram_of((index, t): (usize, Transition)) -> Chromatogram {
     }
 }
 
-/// The collision energy and the polarity of the transitions that the scans do not give, from the table of the method. Transitions that the
-/// table has under two polarities (or none) keep what the scans say.
+/// The collision energy and the polarity of the transitions that the scans do not give, from the rows of the method table nearest to each: two transitions
+/// 0.001 apart take their own row, and a transition the table lists several times takes what all its rows say. Where they differ the scans' own values stay.
 fn complete_from_method(m: &str, tr: &mut [Transition]) {
     let table = transitions_of_the_method(m);
     for t in tr.iter_mut() {
-        let mut rows = table.iter().filter(|(q1, q3, _, _)| {
-            (q1 - t.q1).abs() <= Q1_TOLERANCE && (q3 - t.q3).abs() <= Q3_TOLERANCE
-        });
-        let (Some(&(_, _, ce, pol)), None) = (rows.next(), rows.next()) else {
+        let rows: Vec<(f64, &FromMethod)> = table
+            .iter()
+            .map(|r| ((r.0 - t.q1).abs(), (r.1 - t.q3).abs(), r))
+            .filter(|(a, b, _)| *a <= Q1_TOLERANCE && *b <= Q3_TOLERANCE)
+            .map(|(a, b, r)| (a + b, r))
+            .collect();
+        let best = rows.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
+        let mut near = rows
+            .iter()
+            .filter(|r| r.0 <= best + SAME_ROW)
+            .map(|r| r.1);
+        let Some(&(_, _, mut ce, mut pol)) = near.next() else {
             continue;
         };
+        for r in near {
+            ce = ce.filter(|v| r.2 == Some(*v));
+            pol = if r.3 == pol { pol } else { 0 };
+        }
         t.ce = t.ce.or(ce);
         if pol != 0 {
             t.polarity = pol;
         }
+    }
+}
+
+/// `v` as its single-precision value prints when it is one: 89.113, not 89.11299896240234 (the older TSQ events hold Q1 so).
+fn as_written(v: f64) -> f64 {
+    let single = v as f32;
+    if f64::from(single) == v {
+        single.to_string().parse().unwrap_or(v)
+    } else {
+        v
     }
 }
 
