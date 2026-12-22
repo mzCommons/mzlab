@@ -307,22 +307,6 @@
     ],
     "seen": 1797933177
   },
-  "NAV-FIRST-PAINT": {
-    "branch": "claude/flow-nav-first-paint",
-    "checkout": "7adbf1817891455aa1fe63ea68375468",
-    "created": 1797933517,
-    "expires": 1797940717,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/index.html",
-      "mzlab/web/tpmine-loader.js",
-      "tools/verifica.py"
-    ],
-    "seen": 1797933517
-  },
   "OPEN-READERS": {
     "branch": "codex/open-mzxml",
     "checkout": "a9dafddbb8e14a309730a10b8ba87106",
