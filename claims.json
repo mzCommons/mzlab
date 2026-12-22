@@ -33,8 +33,8 @@
   "DRAW-SIDEBAR-INFO": {
     "branch": "codex/draw-sidebar-info",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797959559,
-    "expires": 1797988359,
+    "created": 1797959606,
+    "expires": 1797988406,
     "lease": 28800,
     "owner": "Codex",
     "paths": [
@@ -86,10 +86,11 @@
       "tests_e2e/e2e_draw_two_tabs.py",
       "tests_e2e/e2e_lingua_disegno.py",
       "tests_e2e/e2e_meccanismo.py",
+      "tests_e2e/e2e_radicali_ms.py",
       "tests_e2e/e2e_strumenti_ketcher.py",
       "tests_e2e/lib.py"
     ],
-    "seen": 1797959559
+    "seen": 1797959606
   },
   "ENGINE-WASM-CAP": {
     "branch": "claude/engine-under-cap",
