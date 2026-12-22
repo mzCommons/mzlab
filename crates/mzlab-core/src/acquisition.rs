@@ -1,5 +1,6 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
-//! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths);
+//! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
+//! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
 //! DDA: every MSn scan is tied to a survey scan (the Thermo data-dependent flag `d` of the filter on every scan wins over the DIA look of a dense run and the PRM look of a sparse one). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
@@ -11,9 +12,16 @@ pub const DIA_WIDTH: f64 = 5.0;
 /// Narrower DIA: at least this many distinct centres, no further apart than this many widths.
 const TILED_CENTRES: usize = 8;
 const TILED_GAP: f64 = 1.5;
+/// A window this wide (m/z) isolates no single ion: MSe, AIF or a wide DIA, however few cycles the file holds.
+const ALL_IONS_WIDTH: f64 = 50.0;
 /// A PRM list: scans per centre, and the share of the run each centre must span.
 const PRM_SCANS: f64 = 5.0;
 const PRM_SPAN: f64 = 0.5;
+
+/// Yes when a window of this width (m/z) is a DIA one (a width computed from two edges may miss the round number by a rounding).
+pub fn dia_wide(width: f64) -> bool {
+    width >= DIA_WIDTH - 1e-3
+}
 
 /// A selected-reaction scan: the filter says `SRM`.
 pub fn is_srm(s: &Scan) -> bool {
@@ -96,7 +104,8 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
     if linked && sc2.iter().all(|s| data_dependent(s)) {
         return Some(("DDA", "tied_to_survey"));
     }
-    if per >= 3.0 && width >= DIA_WIDTH {
+    // an excerpt of one or two cycles is still DIA when its wide windows tile the range
+    if width >= ALL_IONS_WIDTH || dia_wide(width) && (per >= 3.0 || tiled) {
         return Some(("DIA", "wide_windows_cycling"));
     }
     if per >= 3.0 && tiled {
@@ -119,6 +128,15 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
 /// `(why, dda)` of a file from its physical MS1 and MS2+ scans: the rule that named the plain MS2 kind, and whether the MS2 scans are DDA (all tied
 /// to a survey scan and not a DIA or PRM run, which are tied to it too).
 pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'static str)>, bool) {
+    // the lock-mass function calibrates the instrument: it says nothing about how the sample was acquired
+    let all2 = phys2.len();
+    let phys2: Vec<&Scan> = phys2.iter().copied().filter(|s| !s.is_lock()).collect();
+    if phys2.is_empty() && all2 > 0 {
+        return (
+            Some((crate::idxread::LOCK, "sparse_full_range_function")),
+            false,
+        );
+    }
     let plain: Vec<&Scan> = phys2
         .iter()
         .copied()

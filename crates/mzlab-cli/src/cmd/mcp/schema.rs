@@ -5,7 +5,8 @@
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
 
-use crate::catalog::{help_of, usage_of, Flag};
+use crate::catalog::full::form_usages;
+use crate::catalog::{help_of, usage_of, Flag, Usage};
 use crate::cmd::Entry;
 
 /// The JSON schema of the value of one flag, with `note` as its description.
@@ -80,6 +81,16 @@ fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
     Some((o.done(), !required.is_empty()))
 }
 
+/// How many arguments every call needs: a command with more than one usage form (`spectrum match --spectrum FILE` takes no argument) needs those of the
+/// form with fewest.
+fn least_args(e: &Entry, table: &Usage) -> usize {
+    let count = |u: &Usage| u.args.iter().filter(|a| a.required && !a.repeat).count();
+    form_usages(e)
+        .iter()
+        .map(count)
+        .fold(count(table), usize::min)
+}
+
 /// The `inputSchema` of the generated tool of `e`.
 pub(crate) fn input_schema(e: &Entry) -> Value {
     let u = usage_of(e);
@@ -95,7 +106,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
             )
         })
         .collect();
-    let min = u.args.iter().filter(|a| a.required && !a.repeat).count();
+    let min = least_args(e, &u);
     let mut args = Obj::new()
         .put("type", text("array"))
         .put("items", Obj::new().put("type", text("string")).done())

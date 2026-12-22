@@ -333,6 +333,9 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     let text = if a.json { doc } else { batch.text() };
     let mut res = Outcome::ok(text.into_bytes());
     res.code = batch.code();
+    if batch.auto.groups.is_empty() {
+        res.stderr = super::flow_auto::none_planned(&batch.auto);
+    }
     res
 }
 
