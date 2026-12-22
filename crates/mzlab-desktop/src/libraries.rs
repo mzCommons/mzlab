@@ -215,18 +215,29 @@ impl Folder {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| io(&e))?;
         }
+        let invalid = || io(&std::io::Error::from(std::io::ErrorKind::InvalidData));
+        let end = off
+            .checked_add(data.len() as u64)
+            .filter(|n| *n <= total)
+            .ok_or_else(invalid)?;
         let part = PathBuf::from(format!("{}.part", path.display()));
         let mut f = fs::OpenOptions::new()
-            .create(true)
+            .create(off == 0)
             .truncate(off == 0)
             .write(true)
             .open(&part)
             .map_err(|e| io(&e))?;
-        f.seek(SeekFrom::Start(off)).map_err(|e| io(&e))?;
+        if f.seek(SeekFrom::End(0)).map_err(|e| io(&e))? != off {
+            return Err(invalid());
+        }
         f.write_all(data).map_err(|e| io(&e))?;
-        drop(f);
-        let done = off + data.len() as u64 >= total;
+        let done = end == total;
         if done {
+            f.sync_all().map_err(|e| io(&e))?;
+            if f.metadata().map_err(|e| io(&e))?.len() != total {
+                return Err(invalid());
+            }
+            drop(f);
             fs::rename(&part, &path).map_err(|e| io(&e))?;
             self.maps
                 .lock()
