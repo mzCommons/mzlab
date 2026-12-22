@@ -23,7 +23,7 @@
     const texts = await Promise.all(ports.map(port => F.webIdent.textOf(x, p, inst, port)));
     if (ext === "png" || texts.includes(null)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const shas = await Promise.all(texts.map(t => J().sha(/** @type {any} */ (t).text)));
-    const key = await J().sha([spec.key, ...shas].join("\n")), hit = await J().recall(p, key);
+    const key = await J().sha([spec.key, ...shas].join("\n")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
