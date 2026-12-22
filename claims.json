@@ -150,28 +150,6 @@
     ],
     "seen": 1797881585
   },
-  "LIB-TREND-SPARK": {
-    "branch": "claude/trend-spark",
-    "checkout": "0ca03d9c2c6c438a8fb8763d15fa5dab",
-    "created": 1797902050,
-    "expires": 1797916450,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/ident-trend.md",
-      "docs/agenti/index/ident-trend.md",
-      "mzlab/web/browser.js",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/ident-trend.js",
-      "mzlab/web/lang/contesto/ident-trend.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/ident-trend.js",
-      "mzlab/web/rust-bridge.js",
-      "tests_e2e/e2e_ident_trend.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797902050
-  },
   "LIB-ZSTD-OFFLINE": {
     "branch": "codex/lib-zstd-offline",
     "checkout": "9ec1b961fee54fe09851c1ab24d0f46e",
