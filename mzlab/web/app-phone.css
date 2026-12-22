@@ -108,3 +108,4 @@ html:has(#flow-review[open]){overflow:hidden}
   html:not(.phone) #nav button{padding-inline:3px}
   #flow-start svg{display:none}
 }
+#flow-review details:not([open])>label{display:none}
