@@ -211,6 +211,19 @@
     ],
     "seen": 1797937071
   },
+  "LLM-SEND-BEFORE-PORT": {
+    "branch": "codex/llm-send-before-port",
+    "created": 1797943882,
+    "expires": 1797958282,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/llm/llm-clienti.js",
+      "mzlab/web/llm/llm-worker.js",
+      "tests/test_llm_port.py"
+    ],
+    "seen": 1797943882
+  },
   "LOCK-MASS-CORRECT": {
     "branch": "claude/lock-mass-correct",
     "checkout": "816d32b8385d4d368074895bc819f28b",
