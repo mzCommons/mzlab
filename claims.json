@@ -289,8 +289,8 @@
   "KMD-UNKNOWN-UNIT": {
     "branch": "codex/kmd-unknown-unit",
     "checkout": "032bf5bc7316403c9e4c4925adeff4d1",
-    "created": 1797968300,
-    "expires": 1797997100,
+    "created": 1797968429,
+    "expires": 1797997229,
     "lease": 28800,
     "owner": "Codex",
     "paths": [
@@ -298,9 +298,10 @@
       "crates/mzlab-core/tests/kmd_input.rs",
       "crates/mzlab-feat/src/steps/stats.rs",
       "docs/schemi/steps-1.json",
+      "mzlab/web/lang/contesto/errors-n-w.json",
       "mzlab/web/lang/en/errors-n-w.js"
     ],
-    "seen": 1797968300
+    "seen": 1797968429
   },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
