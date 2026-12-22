@@ -1,9 +1,9 @@
 # Quantify with MRM
 
-Goal: areas and concentrations from triple-quadrupole MRM files, with standards of known concentration.
+Goal: areas and concentrations from triple-quadrupole MRM files, with standards.
 
-1. Name the files with the concentration. mzLab reads the concentration of a standard from the file name (for example `MRM-Std-2.4ppm.mzML` in the example set). Name the standards before loading them.
-2. Load the files. Standards, blanks and samples together. The MRM files form their own group in "Files" ([Load your files](../start/load.md)).
+1. Name the files with the concentration. mzLab reads it from the name of a standard (for example `MRM-Std-2.4ppm.mzML` in the example set). Name the standards before loading them.
+2. Load standards, blanks and samples together. The MRM files form their own group in "Files" ([Load your files](../start/load.md)).
 3. Show the files. The panel with the quantifier and the qualifier opens by itself, with one file on screen. Tick the box of the MRM group in "Files" to show them all ([MRM transitions](../data/mrm.md)).
 4. Integrate all files at once. In the "Transitions" menu leave only the quantifier ticked, then drag over the peak: every visible file (up to 12 when the panel opens) is integrated in the same window. One Ctrl/⌘+Z undoes the whole drag. "Same window on all channels" in the right-click menu adds the qualifier. Adjust a single file by dragging its bars.
 5. Check the noise. The S/N of the table uses the whole trace; tick "S/N" to measure it on a zone without peaks that you choose ([Peak integration](../data/integration.md#signal-to-noise)). State the S/N definition in your report.
