@@ -81,10 +81,10 @@ const dir = async (/** @type {string} */ kind) => (await root()).getDirectoryHan
 
 // Writes all of `data` at `at` into a sync handle. A full disk (or the quota of the origin) does not always throw: write() can return fewer bytes than asked, and a file silently
 // cut short is unreadable later ("this file cannot be read"). A short write or a QuotaExceededError is the error.quota of the page, with the room needed and left.
-// bytes really written (less than data.length: the disk or the quota is full)
+// bytes really written (less than data.length: the disk or the quota is full; Chromium at its quota can also give back a count far above the bytes asked)
 export function writeFull(/** @type {FileSystemSyncAccessHandle} */ ah, /** @type {Uint8Array} */ data, /** @type {number} */ at) {
   let done = 0;
-  try { while (done < data.length) { const n = ah.write(data.subarray(done), { at: at + done }); if (!(n > 0)) break; done += n; } }
+  try { while (done < data.length) { const n = ah.write(data.subarray(done), { at: at + done }); if (!(n > 0 && n <= data.length - done)) break; done += n; } }
   catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!(e && e.name === "QuotaExceededError")) throw e; }
   // a private window (ephemeral storage) can report a full write and keep nothing past its real limit (about 1 GiB of the origin, whatever `estimate().quota` says):
   // the last bytes are read back, and a mismatch counts as a short write
@@ -112,7 +112,7 @@ const drop = async (/** @type {FileSystemDirectoryHandle} */ d, /** @type {strin
 const isThere = (/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) => d.getFileHandle(n).then(() => true, e => !(e && e.name === "NotFoundError"));
 async function copyFile(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ from, /** @type {string} */ to) {
   const f = await (await d.getFileHandle(from)).getFile(), ah = await (await d.getFileHandle(to, { create: true })).createSyncAccessHandle();
-  try { ah.truncate(0); for (let off = 0; off < f.size; off += STEP) await writeAll(ah, new Uint8Array(await f.slice(off, off + STEP).arrayBuffer()), off, f.size); ah.flush(); }
+  try { ah.truncate(0); for (let off = 0; off < f.size; off += STEP) await writeAll(ah, new Uint8Array(await f.slice(off, off + STEP).arrayBuffer()), off, f.size); ah.flush(); if (ah.getSize() !== f.size) throw await quotaError(f.size, ah.getSize()); }
   finally { ah.close(); }
 }
 // The whole file `from` of `d` takes the name `to`; if that fails the file `to` of before is still there (`from` too: the caller removes it). move(directory, name) replaces in one

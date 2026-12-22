@@ -82,7 +82,7 @@ def test_cleaning_removes_old_part_files_and_week_old_orphan_indexes_never_a_sou
 # ---- a fake OPFS (in memory) for the lease, copy and rawSink tests: files are Uint8Arrays, sync handles obey a byte quota and an optional opening delay
 FAKE_OPFS = """
 const files = new Map(), log = [];
-let quotaLeft = Infinity, openDelay = {};
+let quotaLeft = Infinity, openDelay = {}, overCount = false;
 class FileSystemFileHandle {
   constructor(name) { this.kind = "file"; this.name = name; if (!files.has(name)) files.set(name, new Uint8Array(0)); }
   async getFile() { const u = files.get(this.name); return Object.assign(new Blob([u]), { lastModified: Date.now() }); }
@@ -91,7 +91,7 @@ class FileSystemFileHandle {
     const name = this.name;
     return { closed: false,
       read(buf, { at }) { const u = files.get(name); const n = Math.max(0, Math.min(buf.length, u.length - at)); buf.set(u.subarray(at, at + n)); return n; },
-      write(data, { at }) { const n = Math.min(data.length, quotaLeft); quotaLeft -= n; const u = files.get(name); const v = new Uint8Array(Math.max(u.length, at + n)); v.set(u); v.set(data.subarray(0, n), at); files.set(name, v); return n; },
+      write(data, { at }) { const n = Math.min(data.length, quotaLeft); quotaLeft -= n; const u = files.get(name); const v = new Uint8Array(Math.max(u.length, at + n)); v.set(u); v.set(data.subarray(0, n), at); files.set(name, v); return overCount && n < data.length ? 2 ** 32 - 8 : n; },
       truncate(n) { const u = files.get(name), v = new Uint8Array(n); v.set(u.subarray(0, n)); files.set(name, v); quotaLeft += Math.max(0, u.length - n); }, getSize() { return files.get(name).length; }, flush() {}, close() { this.closed = true; } };
   }
 }
@@ -257,11 +257,12 @@ def test_a_file_is_replaced_whole_whatever_the_browser_has():
 def test_a_write_that_fails_leaves_the_file_of_before():
     """#6947: the old file was removed or cut before the new one was whole, so a full disk left neither."""
     # 0 bytes: nothing fits; 5: the new file stops halfway (or, for a copy in place of move(), the old one is kept aside and the new one does not fit)
-    for quota in (0, 5):
-        got = run(OVERWRITE + f"await out(() => sweep({quota}));")
+    # `over`: Chromium at its quota gives back a count near 2^32 for a short write, which is not a success
+    for quota, over in ((0, "false"), (5, "false"), (0, "true"), (5, "true")):
+        got = run(OVERWRITE + f"overCount = {over}; await out(() => sweep({quota}));")
         moved = got.pop("promote move")                                       # move() writes nothing: a full disk does not stop it
         assert moved == [None, "2" * 9, []]
-        assert len(got) == 14 and all(v == ["error.quotaWrite", "1111", []] for v in got.values()), (quota, got)
+        assert len(got) == 14 and all(v == ["error.quotaWrite", "1111", []] for v in got.values()), (quota, over, got)
 
 
 def test_promote_waits_for_the_writer_of_the_same_file():
