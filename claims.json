@@ -250,19 +250,6 @@
     ],
     "seen": 1797908994
   },
-  "WEBKIT-PAIR-HIGHLIGHT": {
-    "branch": "claude/webkit-pair-highlight",
-    "checkout": "5ebe0431542e4c4aa5b6375654521573",
-    "created": 1797916676,
-    "expires": 1797931076,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_cursore_aperto.py"
-    ],
-    "seen": 1797916676
-  },
   "WIFF-NL-LOSS-SHOWN": {
     "branch": "claude/wiff-nl-loss-179790942514762",
     "checkout": "72ca9b0b7d90493aa12c304335abce8a",
