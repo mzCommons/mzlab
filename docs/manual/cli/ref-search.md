@@ -35,7 +35,7 @@ See also: `ion match`, `ion mz`, `ion pattern`.
 Command search.
 
 ```
-mzlab-cli search commands TEXT --items FILE|- [--recent ID,...]
+mzlab-cli search commands TEXT --items FILE|- [--recent IDS]
 ```
 
 | Argument | Kind | Required |

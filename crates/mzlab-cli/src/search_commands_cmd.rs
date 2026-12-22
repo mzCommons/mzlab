@@ -1,4 +1,4 @@
-//! `mzlab-cli search commands TEXT --items FILE|- [--recent ID,...] [--out PATH]`: which commands of a list a typed text finds
+//! `mzlab-cli search commands TEXT --items FILE|- [--recent IDS] [--out PATH]`: which commands of a list a typed text finds
 //! (`cmd-fuzzy/1`, `mzlab_core::cmdfuzzy::route`), byte for byte what the search box of the site and of the app gets for the same request.
 
 use std::path::PathBuf;
@@ -10,12 +10,12 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli search commands: the commands of a list that a typed text finds, as the search box of the pages orders them (cmd-fuzzy/1).
 
-usage: mzlab-cli search commands TEXT --items FILE|- [--recent ID,...] [--out PATH]
+usage: mzlab-cli search commands TEXT --items FILE|- [--recent IDS] [--out PATH]
 
   TEXT            the typed words; every word must find the command: a piece of a name, its letters in order, or one with a typo
   --items FILE    the commands, a JSON array of {id, name, label?, kw?, group?} (or {\"items\": [...]}): name, short label, keywords and the number
                   of the group, which orders equal hits; - reads the standard input
-  --recent ID,... the commands used last, newest first: each gets a few more points
+  --recent IDS    the commands used last, newest first: each gets a few more points
   --out PATH      write there instead of the standard output
 
 The answer is {schema \"cmd-fuzzy/1\", q, n, hits: [{id, class, rank, score}]}, best first. Exit 0 with an answer (hits may be empty), 2 for a
