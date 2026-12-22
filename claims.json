@@ -503,37 +503,6 @@
     ],
     "seen": 1797881597
   },
-  "STAT-UNSCALED-ZERO": {
-    "branch": "claude/project-thread-uynqrz",
-    "checkout": "ae39b7474fce4bd09c6c294b15cba992",
-    "created": 1797905981,
-    "expires": 1797934781,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_pca_tests.rs",
-      "crates/mzlab-core/src/design/mod.rs",
-      "crates/mzlab-core/src/pca.rs",
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/reinjection.rs",
-      "crates/mzlab-core/src/statistics.rs",
-      "crates/mzlab-core/tests/design.rs",
-      "crates/mzlab-feat/src/flow_compare.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/flow_pillars.rs",
-      "crates/mzlab-feat/src/flow_stat.rs",
-      "crates/mzlab-feat/src/flow_trend.rs",
-      "crates/mzlab-feat/src/flow_trend_json.rs",
-      "crates/mzlab-feat/src/stat/compare.rs",
-      "crates/mzlab-feat/src/stat/mod.rs",
-      "crates/mzlab-feat/src/value_state.rs",
-      "crates/mzlab-feat/tests/stat_denominators.rs",
-      "crates/mzlab-feat/tests/stat_unscaled.rs",
-      "docs/agenti/stat.md",
-      "mzlab/statistica.py"
-    ],
-    "seen": 1797905981
-  },
   "TABLET-HEADER-COVERED": {
     "branch": "claude/tablet-header-rotate",
     "checkout": "6faf1d170618463dad0f4b9e61d8b92b",
