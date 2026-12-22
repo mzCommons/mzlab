@@ -132,3 +132,29 @@ fn gnps_rules() {
         "reverse ignores the unmatched peaks of the sample"
     );
 }
+
+#[test]
+fn denoised_entropy_drops_only_weak_unmatched_query_peaks() {
+    use crate::prep::entropy_denoised;
+    let lib = [1.0, 0.5, 0.05];
+    let pairs = [(0, 0), (1, 1), (2, 2)];
+    let clean = [1.0, 0.5, 0.05];
+    let same = entropy_denoised(&clean, &lib, &pairs);
+    assert_eq!(
+        same.to_bits(),
+        entropy_from_pairs(&clean, &lib, &pairs).to_bits()
+    );
+    // weak unmatched peaks do not count (the weak matched one does), a strong one does
+    let weak = [1.0, 0.5, 0.05, 0.09, 0.02];
+    assert_eq!(
+        entropy_denoised(&weak, &lib, &pairs).to_bits(),
+        same.to_bits()
+    );
+    let strong = [1.0, 0.5, 0.05, 0.10];
+    let got = entropy_denoised(&strong, &lib, &pairs);
+    assert!(got < same && got == entropy_from_pairs(&strong, &lib, &pairs));
+    // peaks the query lacks still lower it, and no pair at all is zero
+    assert!(entropy_denoised(&clean[..1], &lib, &[(0, 0)]) < 0.9);
+    assert_eq!(entropy_denoised(&weak, &lib, &[]), 0.0);
+    assert_eq!(entropy_denoised(&[], &lib, &[]), 0.0);
+}

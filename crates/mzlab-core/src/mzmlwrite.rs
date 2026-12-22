@@ -224,6 +224,8 @@ pub struct SpectrumExtra {
     pub iso_half: Option<f64>,
     /// No `<isolationWindow>` in that `<precursor>`, only the selected ion: a neutral-loss scan, whose selected ion is its loss, as ProteoWizard writes it.
     pub no_window: bool,
+    /// The ion of that `<precursor>` was fragmented in a beam-type cell: `MS:1000422` instead of the `MS:1000133` written when the reader does not say.
+    pub beam: bool,
     /// Target m/z of the product isolation window (the Q3 of an SRM transition kept by a spectrum): written as a `<productList>` after the precursors.
     pub product: Option<f64>,
     /// userParams of the spectrum: (name, value).

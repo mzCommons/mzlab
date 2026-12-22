@@ -176,7 +176,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     <div class="lib-tabs" role="tablist" aria-label="${I18N.t("lib.title")}">${tabs()}</div>
     <section id="lib-spectra-more" role="tabpanel" aria-labelledby="lib-tab-spectra"><div id="lib-list" class="lib-now"></div><div class="lib-row"><button id="lib-fall" hidden>${I18N.t("lib.indexAll")}</button></div>
     <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button>
-      <input type="file" id="lib-file" accept=".msp,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
+      <input type="file" id="lib-file" accept=".msp,.msl,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <details class="lib-more" id="lib-find"><summary>${I18N.t("lib.find.title")}</summary><div id="lib-find-box"></div></details>
     <div id="lib-ff"></div><div id="lib-coverage"></div><div id="lib-zip" class="lib-row"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
@@ -205,7 +205,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.querySelector("#lib-fall").onclick = () => indexAll();
       d.querySelector("#lib-avail-cancel").onclick = () => { if (T()) T().invoke("lib_cancel"); else call("cancel"); };
       input.onchange = () => { addFiles([...input.files]); input.value = ""; };
-      dirin.onchange = () => { addFiles([...dirin.files].filter(f => /\.(msp|mgf|json|jsonl|ndjson|mzlib)$/i.test(f.name))); dirin.value = ""; };
+      dirin.onchange = () => { addFiles([...dirin.files].filter(f => /\.(msp|msl|mgf|json|jsonl|ndjson|mzlib)$/i.test(f.name))); dirin.value = ""; };
       drop.ondragover = (/** @type {DragEvent} */ e) => { e.preventDefault(); drop.classList.add("over"); }; drop.ondragleave = () => drop.classList.remove("over");
       drop.ondrop = (/** @type {DragEvent} */ e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([.../** @type {DataTransfer} */ (e.dataTransfer).files]); };
       listeners.push(() => { if (d.open) refresh(); });
@@ -250,7 +250,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       if (f.mode === "opfs" && navigator.storage && /** @type {any} */ (navigator.storage).persist) { await (await import("./archivio.js")).persistOnce(); const p = await navigator.storage.persisted(); d.querySelector("#lib-fsum").title = I18N.t("lib.folder.noteOpfs"); d.querySelector("#lib-fpersist").hidden = p; }      // refused: one calm line, always in view
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); box.innerHTML = h`<p class="err">${e.message}</p>`; }
   }
-  const CARTELLA_stem = (/** @type {string} */ n) => String(n).replace(/\.(msp|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
+  const CARTELLA_stem = (/** @type {string} */ n) => String(n).replace(/\.(msp|msl|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
   // the result of an import: spectra, those discarded, and those kept with only the first peaks (the engine's cap, lib.cutN)
   const doneLine = (/** @type {string} */ name, /** @type {Bag} */ i) => `<div class="sm">${EHt(name)}: ${I18N.t("lib.doneN", { n: fmtN(i.n) })}${i.dropped ? ", " + I18N.t("lib.droppedN", { n: fmtN(i.dropped) }) : ""}.${i.cut ? " " + I18N.t("lib.cutN", { n: fmtN(i.cut), max: fmtN(i.cutAt) }) : ""}</div>`;
   async function indexOne(/** @type {string} */ name) {

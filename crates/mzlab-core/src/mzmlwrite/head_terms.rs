@@ -189,12 +189,8 @@ fn plain_stage(p: f64, extra: &SpectrumExtra) -> Stage {
         window(Some(p), extra.iso_half, extra.iso_half)
     };
     let ion = vec![term("MS:1000744", "selected ion m/z", p, Some(MZ))];
-    let mut activation = vec![term(
-        "MS:1000133",
-        "collision-induced dissociation",
-        "",
-        None,
-    )];
+    let (acc, name) = super::head::plain_activation(extra);
+    let mut activation = vec![term(acc, name, "", None)];
     if let Some(ce) = extra.ce {
         let ev = ("UO:0000266", "electronvolt");
         activation.push(term("MS:1000045", "collision energy", ce, Some(ev)));

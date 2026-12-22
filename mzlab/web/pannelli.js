@@ -510,7 +510,7 @@ function afterDraw(/** @type {Pannello} */ p) {
   if (p.type !== "spec" && p.type !== "map" && p._rngOn != null && p._rngOn !== rngIsOn(p)) ctl(p);  // the «Range» button follows zooming too
   window.ZRESET?.sync(p, z);  // «Reset zoom» of the «Range» popover (zoom-reset.js)
   AZIONI.refresh({ view: p.type, p });  // the tool buttons follow p
-  cursorLine(p);
+  cursorLine(p, E.panels.includes(p));  // a drawing that ends after its panel closed never moves the cursor of the others
   placeLeg(p);
   { const hd = p.el.querySelector(".hd"); if (hd && hdOver(hd, hd.querySelector(".ctl"))) fitHdSoon(p); }  // the header changed: fit it again
   if (window.TDATI_P) TDATI_P.update(p);  // table of the data and description for screen readers (tdati.js)

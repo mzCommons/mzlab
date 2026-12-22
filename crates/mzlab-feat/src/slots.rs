@@ -32,7 +32,7 @@ pub const SLOTS: [(&str, Option<&str>, Option<&str>); 9] = [
 
 /// The Flow step that wrote the table, read from its recipe (`"recipe"` of the meta) and its columns, and whether it is a table of one step: such a
 /// table opens its JSON recipe with its step (`{"step":"tp.suspects@1",...}`, the version cut off); the text of a run's `Recipe` is
-/// `chrom.transitions` on a transition table (it has a Q3 column) and `features.align` otherwise. `None` for a table without a recipe: no step is guessed.
+/// `features.mrm` on a table of transitions (it has a Q3 column) and `features.align` otherwise. `None` for a table without a recipe: no step is guessed.
 fn producer<'r>(recipe: &'r str, t: &Aligned) -> Option<(&'r str, bool)> {
     if recipe.trim().is_empty() {
         return None;
@@ -48,7 +48,7 @@ fn producer<'r>(recipe: &'r str, t: &Aligned) -> Option<(&'r str, bool)> {
         if t.q3.is_empty() {
             "features.align"
         } else {
-            "chrom.transitions"
+            "features.mrm"
         },
         false,
     ))

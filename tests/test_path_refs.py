@@ -23,6 +23,11 @@ def test_a_real_path_has_hits_and_never_lists_itself():
     assert tests and all(not f.startswith("tests_e2e/") for f, _, _ in tests)
 
 
+def test_a_path_that_climbs_with_dots_is_a_hit():
+    climbing = [t for f, _, t in path_refs.hits("tests") if f.startswith("crates/") and "../../tests/" in t]
+    assert climbing      # include_str!("../../../tests/..."): a move that leaves it breaks the build
+
+
 def test_plain_word_needs_the_word_flag():
     strict = {f for f, _, _ in path_refs.hits("TP_Mine")}
     loose = {f for f, _, _ in path_refs.hits("TP_Mine", word=True)}

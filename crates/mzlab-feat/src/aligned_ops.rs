@@ -68,6 +68,7 @@ impl Aligned {
         );
         self.mz.extend_from_slice(&other.mz);
         self.rt.extend_from_slice(&other.rt);
+        self.q3.extend_from_slice(&other.q3);
         self.area.extend_from_slice(&other.area);
         self.height.extend_from_slice(&other.height);
         self.apex_rt.extend_from_slice(&other.apex_rt);
