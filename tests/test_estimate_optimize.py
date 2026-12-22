@@ -1,5 +1,6 @@
 """`mzlab-cli estimate --optimize` on synthetic Orbitrap-like files: six invented ions, noise below the measured floor, two QC files and an empty blank.
-The measured minimum height (2e5) leaves most ions out; a lower one finds more of them, and the answer says so with every trial and its components."""
+The measured minimum height comes from the noise and finds all ions but the weakest; a height twice as large finds fewer, and the answer says so with every trial and
+its components."""
 import json
 import subprocess
 import sys
@@ -34,7 +35,7 @@ def run(files, *args, code=0):
     return p
 
 
-def test_every_trial_is_ranked_with_its_components_and_the_lower_height_wins(files):
+def test_every_trial_is_ranked_with_its_components_and_a_higher_height_loses(files):
     doc = json.loads(run(files, "--files", "5", "--json").stdout)
     assert doc["schema"] == "estimate-opt/1" and doc["done"] == doc["planned"] == len(doc["trials"]) == 1 + 11 + 2 + 2 and doc["stopped"] is False
     assert [t["rank"] for t in doc["trials"]] == list(range(1, len(doc["trials"]) + 1))
@@ -44,7 +45,9 @@ def test_every_trial_is_ranked_with_its_components_and_the_lower_height_wins(fil
     assert set(doc["weights"]) == {"rows", "shape", "iso", "blank", "cv"}
     best = doc["trials"][0]
     measured = next(t for t in doc["trials"] if t["label"] == "measured")
-    assert best["params"]["min_height"] < measured["params"]["min_height"] and best["rows"] > measured["rows"]
+    assert best["params"]["min_height"] <= measured["params"]["min_height"] and best["rows"] == len(IONS) > measured["rows"] == len(IONS) - 1
+    higher = next(t for t in doc["trials"] if t["label"] == "floor x1 min_height x2")
+    assert higher["rows"] < measured["rows"] and higher["rank"] > measured["rank"]
     assert best["components"]["blank"] == 0 and doc["best"]["set"][1] == f"--set detect.min_height={best['params']['min_height']:g}"
     roles = {f["file"]: f["role"] for f in doc["subset"]["files"]}
     assert roles["blank.mzML"] == "blank" and roles["qc1.mzML"] == "qc" and len(roles) == 5
