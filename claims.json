@@ -42,6 +42,25 @@
     ],
     "seen": 1797903833
   },
+  "FIGURE-PNG-TRUTH": {
+    "branch": "claude/project-thread-oqvi1n",
+    "created": 1797905784,
+    "expires": 1797934584,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco.js",
+      "mzlab/web/lang/contesto/figure-preview.json",
+      "mzlab/web/lang/en/figure-preview.js",
+      "mzlab/web/panel-image.js",
+      "mzlab/web/panel-names.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/sim-ui.js",
+      "tests_e2e/e2e_panel_image.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797905784
+  },
   "FIREFOX-SAFARI-FIXES": {
     "branch": "claude/project-thread-caeq5k",
     "checkout": "4786c5ba23db48de8e18bbc5233c8067",
