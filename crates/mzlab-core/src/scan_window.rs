@@ -53,6 +53,7 @@ impl<R: ReadAt> Routes<R> {
         q: &Query,
         mzml: &mut M,
     ) -> Result<Option<String>> {
+        self.step_from_scans(q.level(), mzml);
         self.direct.on = true;
         let mut out = self.handle("/api/spectrum", q);
         // a request asks for one window, or two (a level with profile and centroid scans)
@@ -95,6 +96,65 @@ impl<R: ReadAt> Routes<R> {
             return Err(Error::new("error.badIndex")); // never seen: `spectrum_with_scans` reads the window and asks again
         }
         self.idx.each_peak(si, 0, peaks, f)
+    }
+
+    /// Whether the peak table of `level` is long enough to read scans from the file instead.
+    pub(crate) fn long_section(&self, level: u8) -> bool {
+        self.idx
+            .section_of(level, self.pol)
+            .is_some_and(|si| self.idx.sections[si].n_peaks >= self.direct.long_table())
+    }
+
+    /// m/z and intensity of the scan at position `j` of section `si`, in table order, read from the file (`scan_points` for one scan).
+    pub(crate) fn table_points<M: Scansioni + ?Sized>(
+        &mut self,
+        si: usize,
+        j: usize,
+        mzml: &mut M,
+    ) -> Option<(Vec<f64>, Vec<f64>)> {
+        Some(
+            self.read_window(si, vec![j], mzml)?
+                .peaks
+                .into_iter()
+                .map(|p| (p.1, p.2))
+                .unzip(),
+        )
+    }
+
+    /// The spacing of the points of a long profile level as `point_step` reads it (the first of 20 scans from the middle of the run with more than 20
+    /// points), from the file. Left to the index when no scan has them, or the level also holds centroids; single precision is `prime_steps`'s.
+    pub(crate) fn step_from_scans<M: Scansioni + ?Sized>(&mut self, level: u8, mzml: &mut M) {
+        let Some(si) = self
+            .idx
+            .section_of(level, self.pol)
+            .filter(|_| self.long_section(level))
+        else {
+            return;
+        };
+        if self.idx.sections[si].f4
+            || self.steps.iter().any(|(l, _)| *l == level)
+            || self
+                .idx
+                .scans
+                .iter()
+                .any(|s| s.level == level && !s.profile)
+        {
+            return;
+        }
+        let n = self.idx.sections[si].n_scans;
+        for j in n / 2..n.min(n / 2 + 20) {
+            match self.table_points(si, j, mzml) {
+                Some((mz, _)) if mz.len() > 20 => {
+                    self.steps.push((
+                        level,
+                        Some(crate::profspec::step_of(&mz).unwrap_or(crate::profspec::FINEST)),
+                    ));
+                    return;
+                }
+                Some(_) => {}
+                None => return,
+            }
+        }
     }
 
     /// The peaks of the scans `at` as the table has them; `None` when a scan cannot be read or is not the one that was indexed.

@@ -45,7 +45,7 @@ fn disk_full(detail: impl std::fmt::Display) -> Error {
 
 /// Free bytes of the volume holding `dir` (unix and Windows; elsewhere unknown, and the write error is the orderly stop).
 #[cfg(unix)]
-pub fn free_bytes(dir: &Path) -> Option<u64> {
+fn free_bytes(dir: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
     let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
@@ -57,7 +57,7 @@ pub fn free_bytes(dir: &Path) -> Option<u64> {
 }
 
 #[cfg(windows)]
-pub fn free_bytes(dir: &Path) -> Option<u64> {
+fn free_bytes(dir: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -72,7 +72,7 @@ pub fn free_bytes(dir: &Path) -> Option<u64> {
 }
 
 #[cfg(not(any(unix, windows)))]
-pub fn free_bytes(_: &Path) -> Option<u64> {
+fn free_bytes(_: &Path) -> Option<u64> {
     None
 }
 

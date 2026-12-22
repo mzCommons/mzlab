@@ -258,8 +258,9 @@ impl State {
                     names.push(name);
                 }
             }
-            let free = mzlab_lettori::open::free_bytes(&dir).unwrap_or(0);
-            trim(&dir, KEPT_CAP, KEPT_ONE.min(free / FREE_TIMES));
+            let longest = kept_list(&dir).iter().map(|x| x.1).max().unwrap_or(0);
+            let room = mzlab_lettori::open::room(&dir, longest.saturating_mul(FREE_TIMES)).is_ok();
+            trim(&dir, KEPT_CAP, if room { KEPT_ONE } else { KEPT_CAP });
         }
         // a note without its index (the index was replaced, removed or not kept) is of no use
         if let Ok(rd) = std::fs::read_dir(&dir) {

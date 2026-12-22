@@ -14,6 +14,8 @@ enum Kind {
     Centroid,
     /// Unit resolution centroids, MS1 and MS2 of two precursors.
     Unit,
+    /// Unit resolution profile scans: double precision, the spacing of the points comes from the scans too.
+    UnitProfile,
     /// Survey scans in profile and in centroids by turns.
     Mixed,
 }
@@ -27,7 +29,8 @@ fn file(kind: Kind) -> Vec<u8> {
         } else {
             1
         };
-        let profile = kind == Kind::Profile || (kind == Kind::Mixed && k % 2 == 0);
+        let profile = matches!(kind, Kind::Profile | Kind::UnitProfile)
+            || (kind == Kind::Mixed && k % 2 == 0);
         let mut mz: Vec<f64> = if profile {
             (0..200).map(|i| 250.0 + f64::from(i) * 0.004).collect()
         } else {
@@ -41,7 +44,7 @@ fn file(kind: Kind) -> Vec<u8> {
         let intensity = (0..mz.len())
             .map(|i| ((k * 31 + i * 17) % 97) as f32 * 11.37)
             .collect();
-        let hr = kind != Kind::Unit;
+        let hr = !matches!(kind, Kind::Unit | Kind::UnitProfile);
         w.spectrum(&Spectrum {
             index: k,
             id: format!("controllerType=0 controllerNumber=1 scan={}", k + 1),
@@ -97,7 +100,13 @@ fn a_short_window_from_its_scans_is_the_window_of_the_table() {
         "level=1&sid=200",
         "level=1&rebin=nominal",
     ];
-    for kind in [Kind::Profile, Kind::Centroid, Kind::Unit, Kind::Mixed] {
+    for kind in [
+        Kind::Profile,
+        Kind::Centroid,
+        Kind::Unit,
+        Kind::UnitProfile,
+        Kind::Mixed,
+    ] {
         let b = file(kind);
         let (mut table, mut scans) = (opened(&b), opened(&b));
         table.direct.long = Some(u64::MAX);
@@ -118,6 +127,48 @@ fn a_short_window_from_its_scans_is_the_window_of_the_table() {
             "the scans were read {} times",
             scans.direct.read
         );
+    }
+}
+
+#[test]
+fn single_scans_and_the_spacing_of_a_long_profile_level_come_from_the_file() {
+    let b = file(Kind::UnitProfile);
+    for q in [
+        "level=1&i0=100&i1=100",
+        "level=1&i0=397&i1=399&hr=0",
+        "level=1&i0=0&i1=5&merge=0",
+    ] {
+        let (mut table, mut scans) = (opened(&b), opened(&b));
+        assert!(!scans.idx.sections[0].f4, "the level is double precision");
+        let want = table.handle("/api/spectra", &Query::parse(q)).unwrap();
+        assert!(want.is_some());
+        assert_eq!(
+            scans
+                .mzml_route("/api/spectra", &Query::parse(q), &mut b.clone())
+                .unwrap(),
+            want,
+            "{q}"
+        );
+        assert!(scans.direct.read > 0);
+        scans.steps.clear();
+        scans
+            .mzml_route(
+                "/api/spectrum",
+                &Query::parse("rt0=9&rt1=9"),
+                &mut b.clone(),
+            )
+            .unwrap();
+        assert_eq!(scans.steps, table.steps);
+        scans.direct.long = Some(u64::MAX);
+        let read = scans.direct.read;
+        assert_eq!(
+            scans
+                .mzml_route("/api/spectra", &Query::parse(q), &mut b.clone())
+                .unwrap(),
+            None,
+            "a short table: the index answers"
+        );
+        assert_eq!(scans.direct.read, read);
     }
 }
 
