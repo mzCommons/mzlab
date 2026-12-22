@@ -4,6 +4,7 @@ synthetic one of tools/feat_mirato.py (profile `piccolo`; the tests of the `Spil
 import json
 import os
 import re
+import struct
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -474,26 +475,37 @@ def test_the_dedup_overlap_rule_gives_the_same_bytes_native_and_in_node(built, l
     assert differs == (recipe != '{"dedup_overlap": 0}'), "the overlap rule must change the replicate table, and only when it is on"
 
 
-def state_counts(path):
-    """Cells of `series.mzfeat` by state (0 detected, 2 filled, 3 absent, ...): the `state` u8 array read from its header, so the gap fill is counted."""
+def cell_array(path, name, code):
+    """An array of `series.mzfeat` (one value per cell) read from its header; `code` is its `struct` type."""
     raw = Path(path).read_bytes()
     assert raw[:8] == b"MZFEAT01"
     head = int.from_bytes(raw[8:16], "little")
-    arrays = json.loads(raw[16:16 + head])["arrays"]
-    a = next(x for x in arrays if x["name"] == "state")
+    a = next(x for x in json.loads(raw[16:16 + head])["arrays"] if x["name"] == name)
     base = (16 + head + 63) // 64 * 64  # the arrays start after the meta padded to 64 bytes (`store.rs`)
-    cells = raw[base + a["offset"]:base + a["offset"] + a["count"]]
+    return struct.unpack_from(f"<{a['count']}{code}", raw, base + a["offset"])
+
+
+def state_counts(path):
+    """Cells of `series.mzfeat` by state (0 detected, 2 filled, 3 absent, ...), so the gap fill is counted."""
+    cells = cell_array(path, "state", "B")
     return {s: cells.count(s) for s in sorted(set(cells))}
 
 
-FILLED_CELLS = 339  # 337 when the state array was read 5 bytes early (no 64-byte padding); the .wasm once filled 58 of them (a lean index without the scan table)
+# 339 until the fill gave each row its own peak (#6553): 232 of those cells held an area already written in other rows of the same file (the whole trace of a
+# constant background ion, up to 11 times). The .wasm once filled 58 (a lean index without the scan table).
+FILLED_CELLS = 163
 
 
 def test_the_gap_fill_of_a_centroiding_series_fills_as_many_cells_in_node_as_natively(built, lr_replicates):
-    """The browser fill reads the scan table of a series that is centroided (profile scans of a unit-resolution series): with the lean index it filled 58
-    cells where the app filled 337. The count of filled cells (state 2) is pinned, and is the same native and in node."""
+    """The browser fill reads the scan table of a series that is centroided (profile scans of a unit-resolution series): with the lean index it filled fewer
+    cells than the app. The count of filled cells (state 2) is pinned, and is the same native and in node. No signal is written in two rows: the filled areas
+    of a file all differ."""
     root, _, pkg = built
     nat_dir, wasm_dir = plain(root, lr_replicates, pkg, "lr_fill", "", pin=True)
     nat, got = state_counts(nat_dir / "series.mzfeat"), state_counts(wasm_dir / "series.mzfeat")
     assert nat == got, (nat, got)
+    state, area = (cell_array(nat_dir / "series.mzfeat", *a) for a in (("state", "B"), ("area", "d")))
+    files = len(lr_replicates)
+    filled = [(i % files, area[i]) for i, s in enumerate(state) if s == 2]
+    assert len(set(filled)) == len(filled), "the same area is in two rows of a file"
     assert nat.get(2, 0) == FILLED_CELLS, nat
