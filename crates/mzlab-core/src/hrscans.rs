@@ -230,7 +230,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The `nce` flag of the run (`Run.nce`), as `/api/dda` has it.
-    fn nce(&self) -> bool {
+    pub fn nce(&self) -> bool {
         self.idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false)
     }
 }
