@@ -130,7 +130,7 @@ pub struct SpecInfo {
 /// The MS2 scans of an index in time order.
 fn ms2_by_rt<R: ReadAt>(index: &Index<R>) -> Vec<u32> {
     let mut by_rt: Vec<u32> = (0..index.scans.len() as u32)
-        .filter(|&g| index.scans[g as usize].level == 2)
+        .filter(|&g| index.scans[g as usize].level == 2 && !index.scans[g as usize].is_lock())
         .collect();
     by_rt.sortc_by(|&a, &b| {
         index.scans[a as usize]
@@ -225,7 +225,7 @@ fn best_spectra<R: ReadAt>(
         for (i, g) in chosen {
             if let Some((mz, it)) = peaks.get(&g).cloned() {
                 out[i] = Some(Ms2 {
-                    prec: index.scans[g as usize].prec(0.0),
+                    prec: index.scans[g as usize].isolated_ion().unwrap_or(0.0),
                     mz,
                     it,
                     files: 1,
@@ -268,7 +268,7 @@ fn consensus_spectra<R: ReadAt>(
             }
             if t.meta.ms2_file[r] == k as u32 {
                 prec[i] = pick(&index, &by_rt, t.mz[r], c.polarity, lo, hi)
-                    .map(|b| index.scans[b as usize].prec(0.0));
+                    .map(|b| index.scans[b as usize].isolated_ion().unwrap_or(0.0));
             }
             sets.push((i, g));
         }

@@ -83,6 +83,10 @@ def filtered_chromatogram(page):
     wait_for_js(page, "_ms1.level === 2 && _ms1._a?.data?.[0]?.d.mz.length && _ms1._prec > 0", timeout=60000)
     assert page.evaluate("LIB.queryOf(_ms1).prec > 0")
     wait_for_js(page, "_ms1.el.querySelector('.hd [data-a=libid]') && !SPIDENT.reason(_ms1)")
+    # the search tab takes the active cell, which holds its own MS2 spectrum now, not the other MS2 panel under it
+    page.evaluate("setActive(_ms1)")
+    assert page.evaluate("_ms1._prec.toFixed(4) !== LIB.queryOf(_ms2).prec.toFixed(4)"), "the two panels must hold different precursors"
+    wait_for_js(page, "document.querySelector('.idn')?.innerText.includes(_ms1._prec.toFixed(4)) && document.querySelector('#idn-go')?.getAttribute('aria-disabled') === 'false'")
 
 
 def narrow(page):
