@@ -98,3 +98,28 @@ fn the_imported_block_is_taken_as_written() {
         None
     );
 }
+
+#[test]
+fn the_link_reads_the_adduct_from_the_registry_and_looks_for_the_parent_as_that_ion() {
+    let hp = HypoParams {
+        adduct: known_adduct("[M+Na]+"),
+        ..base_params(&Recipe::default())
+    };
+    let text = generate_text(RULES, PARENT, "", &hp, &[], &[]).unwrap();
+    assert!(text.contains("\"adduct\":\"[M+Na]+\"") && !text.contains("[M+H]+"));
+    let (read, _) = registry_params(RULES, &parent(), &text, &Recipe::default()).unwrap();
+    assert_eq!(read.adduct, Some("[M+Na]+"));
+    let sodium = parent_mz(&parent(), "[M+Na]+").unwrap() - parent_mz(&parent(), "[M+H]+").unwrap();
+    assert!((sodium - 21.98194).abs() < 1e-4, "{sodium}");
+}
+
+#[test]
+fn an_adduct_left_on_auto_gives_the_registry_of_the_polarity() {
+    let of = |name: Option<&str>| {
+        let hp = hypo_params(&|n| (n == "adduct").then(|| name.map(|a| Value::Str(a.into())))?);
+        generate_text(RULES, PARENT, "", &hp, &[], &[]).unwrap()
+    };
+    assert_eq!(of(Some("auto")), of(None));
+    assert_eq!(of(Some("[M+H]+")), of(None));
+    assert_ne!(of(Some("[M+NH4]+")), of(None));
+}
