@@ -62,6 +62,7 @@
   },
   "FLOW-INDEX-LOCK": {
     "branch": "codex/flow-index-lock",
+    "checkout": "b46f6285650e47d6adec8eb96409ca23",
     "created": 1797963326,
     "expires": 1797977726,
     "lease": 14400,
