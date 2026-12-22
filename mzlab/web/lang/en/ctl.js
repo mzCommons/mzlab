@@ -38,7 +38,7 @@ I18N.add("en", {
   "ctl.map.norm.lab": "normalization",
   "ctl.cpar.map.lab": "Options",
   "ctl.cpar.map": "Map options",
-  "ctl.cpar.titleMap": "Colour scale and palette, noise threshold, normalisation and difference",
+  "ctl.cpar.titleMap": "Color scale and palette, noise threshold, normalization and difference",
   "ctl.spec.overlayMs2": "MS²: one file per graph (open another panel to compare).",
   "ctl.files.title": "Files of this experiment type: shown / loaded",
   "ctl.files": "{n}/{tot} ▾",

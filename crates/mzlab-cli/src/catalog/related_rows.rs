@@ -9,6 +9,8 @@ const PEAK_BULK: &str = "mzlab-cli peak table FILE... --auto: every peak of ever
 pub(crate) static RELATED: &[Rel] = &[
     r("mcp", "claude desktop cowork assistant mcp model context protocol server stdio without a shell connect claude code add register config paste", &["flow check", "flow steps"])
         .ex("mzlab-cli mcp --config code --root FOLDER"),
+    r("serve", "serve the site locally on this computer offline page browser localhost loopback server windows 7 old pc usb stick without the app", &["mcp"])
+        .ex("mzlab-cli serve SITE_FOLDER --open"),
     r("--version", "version commit build release dev cite citation provenance which build is this how to cite a dev build", &["commands"])
         .ex("mzlab-cli --version --json"),
     r("file figure", "export plot chart vector scene PDF pixels DPI print", &["spectrum export", "trace chrom"])

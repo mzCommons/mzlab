@@ -107,7 +107,7 @@ try:
         step("edit one of the user: the name changes, nothing else is lost", edit_own)
 
         def edit_catalogue():
-            search("paracetamol"); assert names() and "Catalogue" in pg.locator(ROWS).first.inner_text()
+            search("paracetamol"); assert names() and "Catalog" in pg.locator(ROWS).first.inner_text()
             assert pg.locator(ROWS).first.get_by_role("button", name="Delete", exact=False).count() == 0, "a catalogue molecule cannot be deleted"
             nm = names()[0]
             pg.locator(ROWS).first.get_by_role("button", name="Edit " + nm).click()
@@ -121,7 +121,7 @@ try:
             assert pg.evaluate("document.activeElement.id") == "mol-conf-no", "the safe answer has the focus"
             pg.click("#mol-conf-ok"); pg.wait_for_selector("#mol-conf", state="hidden")
             assert nm not in names()
-            search(nm[:6]); assert nm in names() and "Catalogue" in pg.locator(ROWS, has_text=nm).first.inner_text(), "the catalogue one is back"
+            search(nm[:6]); assert nm in names() and "Catalog" in pg.locator(ROWS, has_text=nm).first.inner_text(), "the catalogue one is back"
             search("")
         step("a catalogue molecule is edited as a copy of the user; deleting the copy brings the catalogue one back", edit_catalogue)
 

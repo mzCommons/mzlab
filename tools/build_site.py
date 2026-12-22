@@ -225,15 +225,19 @@ def write_manifest(out: Path, version: str) -> None:
     (out / "static" / "manifest.json").write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
 
 
+# The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start
+ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/")
+
+
 def seal_sw(out: Path) -> None:
     """Names the service worker's cache after the site as it will be published: writes `static/sw-manifest.json` ({app, files: path -> SHA-256,
-    nofill: the big ones, fetched only when used} of every file the worker may cache) and puts `app`, a hash of those paths and hashes, into sw.js. Runs again after the parts (.wasm,
+    nofill: the big ones and the packages a user downloads on request, fetched only when used} of every file the worker may cache) and puts `app`, a hash of those paths and hashes, into sw.js. Runs again after the parts (.wasm,
     packages) are in place (`--build-json`), so a change in any of them is a new cache and a cached file is always the right version."""
     # .nojekyll: GitHub Pages answers 404 for it, so a manifest listing it left the background fill failing for ever (no `.fill-done`, old caches kept)
     skip = ("sw.js", ".nojekyll", "static/manifest.json", "static/build.json", "static/sw-manifest.json")
     found = {p: h for p, h in file_hashes(out).items() if p not in skip and not p.startswith(("static/vendor/", "static/librerie/"))}
     files = {p: h["sha256"] for p, h in found.items()}
-    nofill = sorted(p for p, h in found.items() if p.startswith("static/esempi/") or p == "THIRD-PARTY-NOTICES.txt" or h["size"] > 6_000_000)   # cached when used, not fetched ahead
+    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST) or p == "THIRD-PARTY-NOTICES.txt" or h["size"] > 6_000_000)   # cached when used, not fetched ahead
     app = hashlib.sha1("".join(f"{p}\0{h}\n" for p, h in sorted(files.items())).encode()).hexdigest()[:10]
     (out / "static" / "sw-manifest.json").write_text(json.dumps({"app": app, "files": files, "nofill": nofill}, indent=0, sort_keys=True), encoding="utf-8")
     text = (out / "sw.js").read_text(encoding="utf-8")

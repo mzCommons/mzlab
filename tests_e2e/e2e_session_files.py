@@ -1,0 +1,110 @@
+# e2e_session_files: a saved work keeps its integrations on their own files when the list changes (file-index.js), and nothing is dropped without a word when a file or the notebook
+# cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
+# Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
+# covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
+import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+EX = ROOT / "mzlab" / "web" / "esempi"
+MRM = ["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-15min.mzML"]
+FULL = ["FullScan-0min.mzML", "FullScan-15min.mzML"]
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+# every integration as [its file when it was drawn, the file it is on now, the file its trace key names, area], in the order of the files it was drawn on
+INTS = """E.panels.flatMap(p => p.ints || []).map(i => [i.file, E.files[i.k]?.label, E.files[+i.key.split('|')[1]]?.label, i.area == null ? null : +i.area.toFixed(3)]).sort()"""
+# the highest point the engine gives for the file at each place
+TOPS = "() => Promise.all(E.files.map(async f => { const r = await getMrm(f.k); return [f.label, Math.max(...r.flatMap(t => Array.from(t.y)))]; })).then(Object.fromEntries)"
+SAVED = "fetch('api/notebook').then(r => r.json())"
+def ready_page(pg): wait_for_js(pg, "window.AVVIO && AVVIO.stato !== 'pending' && window.qqReady")
+def show(pg, names):
+    stage(pg, [EX / n for n in names])
+    wait_for_js(pg, f"E.files.length === {len(names)} && OPENNOW.busy() === 0", 60000)
+    pg.evaluate("() => { E.files.forEach(f => { f.vis = true; }); renderFileList(); ensureLayout(); redrawAll(); }")
+def integrated(pg):
+    show(pg, MRM); wait_for_js(pg, "new Set((E.panels.find(p => p.type === 'mrm')?._a?.sr || []).map(s => s.k)).size === 3", 60000)
+    pg.evaluate("""() => { const p = E.panels.find(q => q.type === 'mrm'), done = new Set();
+      for (const s of p._a.sr) { if (done.has(s.k)) continue; done.add(s.k); const m = s.y.indexOf(Math.max(...s.y)); p.ints.push(intRec(p, s, s.x[Math.max(0, m - 5)], s.x[Math.min(s.x.length - 1, m + 5)])); }
+      draw(p); uiSave(true); }""")
+    wait_for_js(pg, "E.panels.flatMap(p => p.ints).length === 3 && E.panels.flatMap(p => p.ints).every(i => Number.isFinite(i.area))")
+    before = pg.evaluate(INTS); assert all(f == on == key for f, on, key, _ in before), before
+    return before
+def reload(pg):
+    pg.evaluate("uiSave(true)"); pg.reload(); ready_page(pg); wait_for_js(pg, "E.files.length > 0 && E.panels.length > 0", 60000)
+def same(pg, want):
+    try: wait_for_js(pg, f"JSON.stringify({INTS}) === {json.dumps(json.dumps(want, separators=(',', ':')))}")
+    except Exception: raise AssertionError(f"integrations {pg.evaluate(INTS)}, expected {want}")
+def session(port, fn):
+    r = Run(port=port, wd=f"/tmp/wd_session_files_{port}")
+    try:
+        with sync_playwright() as p:
+            pg = r.page(p); ready_page(pg); fn(pg)
+            assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+    finally: r.close()
+
+def removed(pg):
+    before = integrated(pg); pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'), i = p.ints.find(q => q.file === 'MRM-Sample-5min'); p.intf = i.key; i.fn = { [p.ints.find(q => q.file === 'MRM-Sample-15min').key]: 'peak name' }; }")
+    names = "(() => { const p = E.panels.find(q => q.type === 'mrm'), i = p.ints.find(q => q.file === 'MRM-Sample-5min'); return p.intf === i.key && JSON.stringify(Object.keys(i.fn)) === JSON.stringify([p.ints.find(q => q.file === 'MRM-Sample-15min').key]); })()"
+    pg.evaluate("removeFile(E.files.find(f => f.label === 'MRM-Sample-0min'))")
+    wait_for_js(pg, "E.files.length === 2"); left = [x for x in before if x[0] != "MRM-Sample-0min"]
+    same(pg, left); assert pg.evaluate(names); reload(pg); same(pg, left); assert pg.evaluate(names)
+def reordered(pg):
+    before = integrated(pg); tops = pg.evaluate(TOPS)
+    pg.evaluate("reorderFiles(2, 0, true)"); assert pg.evaluate("E.files.map(f => f.label)") == ["MRM-Sample-15min", "MRM-Sample-0min", "MRM-Sample-5min"]
+    same(pg, before); assert pg.evaluate(TOPS) == tops
+    pg.evaluate("HISTORY.undo()"); assert pg.evaluate("E.files.map(f => f.label)") == [m[:-5] for m in MRM]
+    same(pg, before); assert pg.evaluate(TOPS) == tops
+    pg.evaluate("HISTORY.redo()"); same(pg, before); reload(pg); same(pg, before); assert pg.evaluate(TOPS) == tops
+def undo_after_reorder(pg):
+    before = integrated(pg)
+    pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'); delInts(p, [p.ints.find(i => i.file === 'MRM-Sample-5min')]); }")
+    pg.evaluate("reorderFilesRaw(2, 0, true)"); pg.evaluate("HISTORY.undo(e => e.kind === 'int')"); same(pg, before)
+def drop_file(pg, name):          # the copy and the index of a file leave the browser storage while no page holds them
+    url = pg.url.split("#")[0]; pg.goto(url + "static/version.js")
+    pg.evaluate("""async name => { const go = async d => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await go(h); else if (n.startsWith(name)) await d.removeEntry(n); } }; await go(await navigator.storage.getDirectory()); }""", name)
+    pg.goto(url); ready_page(pg)
+def missing(pg):
+    show(pg, FULL); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom') && E.panels.some(p => p.type === 'spec')")
+    pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), s = E.panels.find(p => p.type === 'spec'); c.note = 'kept note'; c.anns = [{ x: 3, y: 100, text: 'mark' }];
+      c.ints = [0, 1].map(k => ({ id: 900 + k, k, key: `c|${k}|tic`, a: 1, b: 2, ion: 'tic', file: E.files[k].label, area: 5 + k }));
+      const q = addPanel('spec', { k: 1, r0: 1, r1: 1.2, tab: 'full', title: 'second spectrum' }); q.link = c.id; q.anns = [{ x: 100, y: 1, text: 'peak' }]; E.files[1].label = 'renamed'; E.files[1].color = '#123456'; E.files[1].colorSet = true; uiSave(true); }""")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    drop_file(pg, "FullScan-15min")
+    wait_for_js(pg, "E.files.length === 1 && E.panels.length > 0", 60000)
+    pg.wait_for_selector("#session-away"); assert "FullScan-15min.mzML" in pg.inner_text("#session-away")
+    now = pg.evaluate("[E.panels.map(p => p.title), E.panels.find(p => p.type === 'chrom').note, E.panels.find(p => p.type === 'chrom').ints.map(i => i.id)]")
+    assert "second spectrum" not in now[0] and now[1:] == ["kept note", [900]], now
+    pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    pg.reload(); ready_page(pg); wait_for_js(pg, "E.files.length === 1 && E.panels.length > 0", 60000)      # still kept after a second visit without the file
+    pg.set_input_files("#pick", [str(EX / FULL[1])]); wait_for_js(pg, "E.files.length === 2 && OPENNOW.busy() === 0", 60000)
+    wait_for_js(pg, "!document.querySelector('#session-away')")
+    got = pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), q = E.panels.find(p => p.title === 'second spectrum'), f = E.files[1];
+      return [c.ints.map(i => [i.id, i.k, i.key]), q && [q.k, q.anns.length, q.link === c.id], f.label, f.color, f.vis]; }""")
+    assert got == [[[900, 0, "c|0|tic"], [901, 1, "c|1|tic"]], [1, 1, True], "renamed", "#123456", True], got
+def other_work(pg):
+    show(pg, FULL[:1]); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom')"); pg.evaluate("() => { E.panels.find(p => p.type === 'chrom').note = 'old work'; uiSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    drop_file(pg, "FullScan-0min"); pg.set_input_files("#pick", [str(EX / FULL[1])])
+    wait_for_js(pg, "E.files.length === 1 && OPENNOW.busy() === 0 && E.panels.length === 2", 60000); assert not pg.evaluate("E.panels.some(p => p.note)"), "the panels of the missing file do not open on another one"
+    pg.wait_for_selector("#session-away"); pg.set_input_files("#pick", [str(EX / FULL[0])]); wait_for_js(pg, "E.files.length === 2 && E.panels.some(p => p.note === 'old work')", 60000)
+def failed_read(times, port):
+    def run(pg):
+        ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
+        pg.evaluate("async ket => { await nbEnsure(); NB.ket = ket; NB.roleWords = { a: 1 }; await nbSave(true); }", ket)
+        pg.add_init_script("""(() => { let left = %d, cur = window.fetch; const wrap = f => (u, i) => { const s = typeof u === 'string' ? u : u.url;
+          if (left > 0 && /api\\/notebook/.test(s) && !(i && i.method === 'POST')) { left--; return Promise.resolve(new Response('{"error":"x","error_key":"err.store.read"}', { status: 500 })); } return f.call(window, u, i); };
+          cur = wrap(cur); Object.defineProperty(window, 'fetch', { configurable: true, get: () => cur, set: v => { cur = wrap(v); } }); window.__again = () => { left = 0; }; })()""" % times)
+        pg.reload(); ready_page(pg); pg.evaluate("nbEnsure()"); pg.evaluate("() => { NB.drawIon = 'x'; return nbSave(true); }")
+        if times > 3:
+            pg.wait_for_selector("#nb-lost"); pg.evaluate("window.__again()"); got = pg.evaluate(SAVED); assert got.get("ket") == ket and "drawIon" not in got, list(got)
+            pg.click("#nb-lost button"); pg.wait_for_selector("#nb-lost", state="detached")
+        got = pg.evaluate(SAVED); assert got.get("ket") == ket and got.get("roleWords") == {"a": 1} and got.get("drawIon") == "x", {k: str(v)[:80] for k, v in got.items()}
+    return lambda: session(port, run)
+step("a file removed from the list: the integrations of the others stay on their files", lambda: session(8881, removed))
+step("the list in another order, undone and done again: traces and integrations follow their files", lambda: session(8882, reordered))
+step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
+step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
+step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
+step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
+step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
+print("\nSTEPS"); [print(" ", s) for s in steps]
+if any(s[1] != "ok" for s in steps): sys.exit(1)

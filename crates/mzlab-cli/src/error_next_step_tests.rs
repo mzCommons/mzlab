@@ -158,3 +158,37 @@ fn a_layout_not_read_yet_points_to_the_file_offer_form() {
     assert!(h.contains("under CC0"), "{h}");
     assert!(!super::default_hint("err.cli.file").contains("file-offer"));
 }
+
+#[test]
+fn a_zip_is_answered_with_the_command_that_opens_it() {
+    let d = tempfile::tempdir().unwrap();
+    let zip = d.path().join("RUN.ZIP");
+    std::fs::write(&zip, b"PK\x03\x04 invented").unwrap();
+    let (z, out) = (
+        zip.display().to_string(),
+        d.path().join("o").display().to_string(),
+    );
+    for a in [
+        &["file", "info", &z, "--json"][..],
+        &["file", "items", &z, "--json"],
+        &["file", "convert", &z, "--out", &out, "--json"],
+    ] {
+        let o = run(a);
+        assert_eq!(o.code, 4, "{a:?}: {}", o.stderr);
+        let v = doc(&o);
+        assert_eq!(
+            v.get("error_key").and_then(Value::str),
+            Some("err.file.notAccepted"),
+            "{a:?}"
+        );
+        let hint = v.get("hint").and_then(Value::str).unwrap();
+        assert!(hint.contains("mzlab-cli file unzip"), "{a:?}: {hint}");
+    }
+}
+
+#[test]
+fn an_option_where_a_command_goes_says_that_the_command_is_missing() {
+    let o = run(&["--json"]);
+    assert_eq!(o.code, 2);
+    assert_eq!(param(&doc(&o), "message"), "no command before --json");
+}

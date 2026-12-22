@@ -7,7 +7,7 @@ usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file
   INPUT...             a file, a maker's folder (.D, .d, .raw) or a folder to look through; a .wiff is taken with its .wiff.scan, and a dataset
                        with several samples gives one mzML per sample
   --out FOLDER         where the mzML files are written: NAME.mzML (NAME-ID.mzML for the sample ID of a dataset with several); the cache is in
-                       FOLDER/.convert
+                       FOLDER/.convert. A name that ends in .mzML is a file, not a folder: exit 2, unless that folder exists
   --sample LIST        only these samples of a dataset with several (.wiff): ids and ranges, 1,3,5 or 2-4; the others are not read. The mzML of a
                        sample is the same bytes as in a run without it. An id the dataset does not have stops the run (exit 5); a dataset with one
                        sample is converted as it is. `mzlab-cli sample select FILE --sample LIST` checks a list without converting

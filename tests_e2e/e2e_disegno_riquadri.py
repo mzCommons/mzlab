@@ -26,7 +26,7 @@ try:
             assert all(s[2] < 60 for s in rest), st                                       # a folded card is its title row
             grp = pg.evaluate("[...document.querySelectorAll('#an-grp > .card:not([hidden])')].map(c => c.id)")
             assert grp[:2] == ["anal-card", "prop-card"] and not {"cip-card", "chk-card", "sub-card"} & set(grp), grp   # the rare cards are in the Editor menu
-            assert pg.get_by_role("tablist", name="Analyse the structure").is_visible()
+            assert pg.get_by_role("tablist", name="Analyze the structure").is_visible()
             assert pg.get_by_role("tab", name="Structure", selected=True).is_visible()
             assert pg.is_visible("#anal-card") and not pg.is_visible("#lb-card")
             assert not pg.is_visible("#cut-card") and not pg.is_visible("#mech-card")

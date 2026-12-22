@@ -9,7 +9,7 @@ I18N.add("en", {
   "cmd.add.tip": "Add a chromatogram, spectrum, map or transition panel",
   "cmd.file.lab": "Files",
   "cmd.file.name": "Files",
-  "cmd.file.tip": "Choose, hide, rename and colour the loaded files",
+  "cmd.file.tip": "Choose, hide, rename and color the loaded files",
   "cmd.calc.lab": "Calculator",
   "cmd.addloss.lab": "Adducts & losses",
   "cmd.addloss.name": "Adducts & losses",
@@ -279,7 +279,7 @@ I18N.add("en", {
   "why.grad": "No gradient in the open files",
   "why.press": "No pressure trace in the open files",
   "why.peaksNone": "No integrated peak in this chart",
-  "why.noEi": "Only for GC-MS files in electron ionisation (EI)",
+  "why.noEi": "Only for GC-MS files in electron ionization (EI)",
   "why.gradHere": "No gradient for the files of this chart",
   "why.pressHere": "No pressure trace for the files of this chart",
   "why.hr": "Only with high-resolution files",
@@ -302,6 +302,6 @@ I18N.add("en", {
   "cmd.dcheck.kw": "draw drawing check mistakes valence charge errors",
   "cmd.dcip.lab": "R/S and E/Z",
   "cmd.dcip.name": "Stereodescriptors (CIP)",
-  "cmd.dcip.tip": "Show R/S and E/Z of the defined stereo centres and double bonds",
+  "cmd.dcip.tip": "Show R/S and E/Z of the defined stereo centers and double bonds",
   "cmd.dcip.kw": "draw drawing stereo stereochemistry cip chirality r s e z"
 });

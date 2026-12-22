@@ -60,9 +60,9 @@ try:
         step("reduced motion follows the system", motion)
         def names():
             got = pg.evaluate("[...document.querySelectorAll('#win-ctl button')].map(b => b.getAttribute('aria-label'))")
-            assert got == ["Minimise", "Maximise", "Close"], got
+            assert got == ["Minimize", "Maximize", "Close"], got
             assert pg.evaluate("document.querySelector('#win-ctl').getAttribute('aria-label')") == "Window"
-            assert pg.evaluate("I18N.t('win.min')") == "Minimise" and pg.evaluate("I18N.t('win.restore')") == "Restore", "the names come from lang/ keys"
+            assert pg.evaluate("I18N.t('win.min')") == "Minimize" and pg.evaluate("I18N.t('win.restore')") == "Restore", "the names come from lang/ keys"
         step("the window buttons are named from lang/ keys", names)
         def tab_order():
             pg.evaluate("document.querySelector('#win-ctl').previousElementSibling && 0")

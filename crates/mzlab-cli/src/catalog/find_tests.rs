@@ -9,6 +9,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("put a tag on a row of the feature table", "table tag"),
     ("connect mzlab to claude desktop without a shell", "mcp"),
     ("register the mzlab server in claude code", "mcp"),
+    ("serve the site on this computer", "serve"),
     ("version commit of this build to cite", "--version"),
     ("every point of a long trace without the cap", "trace chrom"),
     ("stop a long run after a time limit", "flow run"),

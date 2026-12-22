@@ -377,7 +377,9 @@ fn make_work(work: &Path, out: &Path) -> Result<(), Outcome> {
 /// The mzML files to make from the `units`, or the outcome that refuses them (an mzML named as input, a sample selection the datasets do not satisfy).
 fn listed(a: &Args, units: &[PathBuf]) -> Result<Vec<Entry>, Outcome> {
     // only a file named on the command line: an mzML met inside a folder is left aside, or read again with `--peaks`
-    if let Some(o) = crate::convert_dry::refuse_mzml(&a.inputs) {
+    if let Some(o) = crate::convert_dry::refuse_mzml(&a.inputs)
+        .or_else(|| crate::convert_dry::refuse_zip(&a.inputs))
+    {
         return Err(o);
     }
     entries(units, a.sample.as_deref(), a.name_by_sample)
@@ -408,6 +410,9 @@ pub fn run(args: Vec<String>) -> Outcome {
             "mzlab-cli file convert --help",
         );
     };
+    if let Some(o) = crate::convert_dry::refuse_file_out(&out) {
+        return o;
+    }
     let work = out.join(".convert");
     // a dry run writes nothing: not even the work folder
     if !a.dry_run

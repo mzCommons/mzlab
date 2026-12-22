@@ -30,7 +30,7 @@ try:
         wait_for_js(pg, "E.panels.some(q=>q.type==='spec') && E.panels.some(q=>q.type==='map') && E.panels.some(q=>q.type==='xic')")
         def chrom():
             pick(pg, ".pnl.chrom")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyze", "x:Extract"], pg.evaluate(GROUPS)
             a = pg.evaluate(IDS + "('a')"); assert a[:3] == ["iauto", "iall", "iman"], a
             assert pg.evaluate(IDS + "('x')") == ["xic", "ticbg"], pg.evaluate(IDS + "('x')")   # the TIC background switch is an extraction of the trace, like the XIC
             o = pg.evaluate(IDS + "('o')"); assert o == [], o      # download sits in the panel header, beside expand: no Output group left
@@ -55,11 +55,11 @@ try:
         step("TIC: the background switch is in Extract; its options open under the panel header, Esc returns to the bar button, aria-expanded on the bar button", ticbg)
         def xic():
             pick(pg, ".pnl.xic")
-            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyse", "x:Extract"], pg.evaluate(GROUPS)
+            assert pg.evaluate(GROUPS) == ["v:View", "a:Analyze", "x:Extract"], pg.evaluate(GROUPS)
         step("XIC panel: the Extract group holds the XIC button that adds an ion, never a grey gap", xic)
         def spec():
             pick(pg, ".pnl.spec")
-            g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyse", "x:Extract"], g
+            g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyze", "x:Extract"], g
             assert pg.evaluate(IDS + "('a')") == ["par", "tabp"], pg.evaluate(IDS + "('a')")      # peak picking and the peak table
             assert pg.evaluate(IDS + "('x')")[:1] == ["xicb"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "rul", "rel", "lock"], pg.evaluate(IDS + "('v')")

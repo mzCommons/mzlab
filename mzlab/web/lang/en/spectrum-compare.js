@@ -25,7 +25,7 @@ I18N.add("en", {
   "spcmp.off.scans": "{n, plural, one {# scan} other {# scans}}",
   "spcmp.off.snr": "signal {snr} times the median",
   "spcmp.tol": "Bin tolerance",
-  "spcmp.tol.tip": "Largest distance between two bin centres that still match; 0 is the same bin.",
+  "spcmp.tol.tip": "Largest distance between two bin centers that still match; 0 is the same bin.",
   "spcmp.ceTol": "Collision energy tolerance",
   "spcmp.ceTol.tip": "Collision energies that differ by more than this give a warning.",
   "spcmp.go": "Compare",
