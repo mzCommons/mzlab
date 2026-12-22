@@ -10,6 +10,13 @@ import lib  # noqa: F401, E402
 WEB = ROOT / "mzlab/web"
 BATCH = """
 const g = {group:"one",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
+const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
+ {id:"42",level:"0",state:"clue",name:"Nominal hit"},
+ {id:"17",level:"L2a",name:"Alpha",rivals:[
+  {name:"Beta <candidate>",entry:"entry-b",score:0.72,failed:["mass","entropy"],why:"gates"},
+  {name:"Gamma",entry:"entry-c",score:0,failed:[],why:"lower_score"}]},
+ ...["no_spectrum","no_library","no_candidate","search_failed","unrated"].map((state,i)=>({id:String(i+1),level:"0",state}))
+]});
 const F = {
  registry:()=>({steps:[]}), goLate(){},
  batch:{
@@ -18,7 +25,9 @@ const F = {
   start:async(q,o)=>{
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
-    return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:[]};
+    return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:window.cached?[]:[
+      {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
+      {group:"one",files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()}
  },
  planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",plan:{steps:[]}}),free(){}})},
@@ -28,8 +37,13 @@ QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
 TABLE = """
 export default async function init(){}
-export function table_attrib(){
+export function table_attrib(read, size, samples, request){
  const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,area:0,alternatives:[],tp:id===100?"tp":"none"}));
+ const {annot} = JSON.parse(request);
+ if (window.cached === !!annot) throw Error("Wrong group annotations");
+ if (annot) for (const a of JSON.parse(annot).rows) {
+   Object.assign(rows[Number(a.id)], {name:a.name || "Unknown",level:a.level,alternatives:(a.rivals||[]).map(r=>r.name)});
+ }
  return JSON.stringify({schema:"attrib/1",rows,measures:[],review:[]});
 }
 """
@@ -45,6 +59,22 @@ def check_results(modal):
     expect(modal.locator("tbody tr")).to_have_count(101)
     modal.get_by_text("Signal 0", exact=True).click()
     expect(modal).to_contain_text("uid0")
+    modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
+    detail = modal.locator("td[colspan]")
+    expect(detail).to_contain_text("uid17")
+    expect(detail.locator("li")).to_have_count(2)
+    expect(detail.locator("li").first).to_have_text("Beta <candidate> · entry-b · Score 0.72 · Failed criteria: mass, entropy")
+    expect(detail.locator("li").last).to_have_text("Gamma · entry-c · Score 0 · Lower score")
+    expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
+    expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
+    assert detail.evaluate("cell => cell.scrollWidth <= cell.clientWidth + 1")
+    modal.get_by_role("button", name="Nominal hit").click()
+    expect(detail).to_contain_text("Unit-resolution clue · No confidence level")
+    expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
+    for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
+        modal.locator(f'[data-uid="uid{i}"] button').click()
+        expect(detail).to_contain_text(label)
+        expect(detail.locator("li")).to_have_count(0)
     modal.get_by_role("button", name="New run").click()
 
 

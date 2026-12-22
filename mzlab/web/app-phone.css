@@ -116,7 +116,7 @@ html:not(.flow-canvas) #flow-back{display:none}
 }
 @media(max-width:460px){
   html:not(.phone) #nav button{padding-inline:3px}
-  /* Files, the four tabs and the tools still fit two header rows at 400 px */
+  /* Files, the three tabs and the tools still fit two header rows at 400 px */
   html:not(.phone) header #nav{margin-inline-start:0;padding-inline:2px;gap:1px}
   #flow-start svg{display:none}
 }

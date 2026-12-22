@@ -80,7 +80,7 @@ pub enum ChromKind {
     /// Pump pressure (MS:1003019, or an id that starts with "Pump Pressure").
     Pressure,
     Srm,
-    /// Selected ion current of one SIM ion (MS:1000627); the id is "SIC <m/z>" (or "SIM SIC Q1=<m/z> ..." from msconvert, whose m/z is `q1`).
+    /// Trace of one SIM ion (MS:1001472); the id is "SIC <m/z>" (or "SIM SIC Q1=<m/z> ..." from msconvert, whose m/z is `q1`).
     Sic,
     /// Any other detector or device trace: it carries no mass-spectrometer term.
     Analog,

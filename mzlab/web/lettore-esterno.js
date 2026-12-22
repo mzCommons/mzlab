@@ -82,7 +82,7 @@ export function createEsterno(native_external) {
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
       // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
       read_report: (/** @type {number} */ c) => (w.read_report ? w.read_report(h, c) : null),
-      // the optical (DAD / PDA) answers of the `sciex` module: JSON or null; `dad_data` the whole matrix as bytes (a module without a detector or of an older build has none)
+      // the optical (DAD / PDA) answers of the `sciex`, `waters` and `thermo` modules: JSON or null; `dad_data` the whole matrix as bytes (a module without a detector or of an older build has none)
       ...(w.dad_map ? {
         dad_map: (/** @type {number} */ c) => w.dad_map(h, c),
         dad_spectrum: (/** @type {number} */ c, /** @type {number} */ a, /** @type {number} */ b) => w.dad_spectrum(h, c, a, b),
