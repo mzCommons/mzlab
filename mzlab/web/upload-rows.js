@@ -8,9 +8,12 @@
 const UPROWS = /** @type {any} */ ((() => {
   const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
   const listed = (/** @type {string} */ n) => ST.files.find((/** @type {FileRiga} */ f) => f.name === n);
+  // the files open when the list was last written: renderFileList waits a moment while files arrive, and until then the progress row of a file just opened stays (or its name would blink out)
+  let inList = new Set();
   // a row read but not open yet stays until it opens (OPENNOW); a file set aside or not to be opened goes
   const shown = (/** @type {ConvRow} */ r) => {
-    if (r.state === "cancel" || OPENNOW.isOpen(r.name)) return false;
+    if (r.state === "cancel") return false;
+    if (OPENNOW.isOpen(r.name)) return !inList.has(r.name);
     if (r.state !== "done") return true;
     const f = listed(r.name);
     return !!f && f.use && f.kind in GORD && OPENNOW.busy() > 0;
@@ -40,7 +43,7 @@ const UPROWS = /** @type {any} */ ((() => {
   const shape = (/** @type {string} */ hd, /** @type {ConvRow[]} */ rs) => (hd ? "h" : "") + rs.map(r => "\n" + (r.state === "fail" ? "!" : "") + r.name).join("");
   let fresh = /** @type {string | null} */ (null);
   /** the rows, for renderFileList */
-  const html = () => { const hd = head(), rs = rows(); fresh = shape(hd, rs); return `<div id="fl-up">${hd}${rs.map(one).join("")}</div>`; };
+  const html = () => { inList = new Set(CONVROWS.rows.map(r => r.name).filter(OPENNOW.isOpen)); const hd = head(), rs = rows(); fresh = shape(hd, rs); return `<div id="fl-up">${hd}${rs.map(one).join("")}</div>`; };
   // × on a running row: the engine stops that file (lr_cancel) and it is not opened; on an error: the row goes
   async function cancel(/** @type {string} */ name) {
     const r = CONVROWS.find(name); if (!r) return;
