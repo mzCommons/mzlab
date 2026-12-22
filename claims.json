@@ -1,4 +1,32 @@
 {
+  "APP-DAILY-2": {
+    "branch": "claude/project-thread-ufbprc",
+    "created": 1797975871,
+    "expires": 1797997471,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/export-saved.js",
+      "crates/mzlab-desktop/shim/session-last.js",
+      "crates/mzlab-desktop/src/busy/quit_hold.rs",
+      "crates/mzlab-desktop/src/busy/quit_hold_tests.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/quit_guard.rs",
+      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
+      "mzlab/web/dirty-registry.js",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/lang/en/recent.js",
+      "mzlab/web/upload-helpers.js",
+      "tests/dirty_registry_node.mjs",
+      "tests/export_saved_node.mjs",
+      "tests/test_avvio_progressivo.py",
+      "tests/test_clash_rename.py",
+      "tests/test_dirty_registry.py",
+      "tests/test_export_saved.py",
+      "tests_e2e/e2e_cut_copy.py"
+    ],
+    "seen": 1797975871
+  },
   "BAF-AMI-WARN": {
     "branch": "claude/baf-ami-warning",
     "checkout": "672e1404905b44d5afdc75484731ea69",
