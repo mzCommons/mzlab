@@ -261,6 +261,7 @@
     "../../TP_Mine/js/35_pipeline_recipe.js",
     "../../TP_Mine/js/36_feature_qc.js",
     "../../TP_Mine/js/37_feature_diff.js",
+    "../../TP_Mine/js/37_feature_mobility.js",
     "../../TP_Mine/js/37_feature_table.js",
     "../../TP_Mine/js/37_feature_bg.js",
     "../../TP_Mine/js/37_feature_tags.js",

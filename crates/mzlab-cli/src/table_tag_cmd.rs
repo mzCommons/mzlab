@@ -36,7 +36,7 @@ Exit codes: 0 ok; 2 usage (no action, two actions, --id missing or without --add
 /// The catalog entry (in `features::TABLE`, after `table slots`).
 pub(super) const ENTRY: Entry = Entry::new(
     "table tag",
-    "mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows",
+    "mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows",
     run,
 )
 .schema("tags/1")

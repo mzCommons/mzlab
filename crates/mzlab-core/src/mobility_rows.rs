@@ -87,7 +87,7 @@ fn points<S: Scansioni + ?Sized>(src: &mut S, sc: &Scan) -> Result<Option<Points
     }))
 }
 
-/// `/api/mobility_rows`: `ions` (a JSON list of `[id, mz, rt0, rt1, z]`, times in minutes), `ppm` (20), `gas`, `temp`, `level` (1). The answer has
+/// `/api/mobility` with `ions` (a JSON list of `[id, mz, rt0, rt1, z]`, times in minutes), `ppm` (20), `gas`, `temp`, `level` (1). The answer has
 /// `[id, mobility, width, ccs]` for each ion with a signal, in the order of the request; `width` and `ccs` can be null.
 pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     r: &Routes<R>,

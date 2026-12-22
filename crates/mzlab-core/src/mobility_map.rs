@@ -29,11 +29,15 @@ struct Found {
 
 /// `/api/mobility`: with `mz` the mobilogram of that ion (`tol` in Da or `ppm`), else the map (`mz0`, `mz1`, `nmz`, `nmob`). `rt0`..`rt1` in minutes
 /// (default the whole run; a window between two scans takes the nearest), `level` (default 1). With `z` (and `gas`, `temp`) the apex has its CCS.
+/// With `ions` the answer is that of many ions, each with its own window (`mobility_rows`).
 pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     r: &mut Routes<R>,
     q: &Query,
     src: &mut S,
 ) -> Result<String> {
+    if q.get("ions").is_some() {
+        return crate::mobility_rows::route(r, q, src);
+    }
     let rt = (
         q.num("rt0")?.unwrap_or(f64::NEG_INFINITY),
         q.num("rt1")?.unwrap_or(f64::INFINITY),

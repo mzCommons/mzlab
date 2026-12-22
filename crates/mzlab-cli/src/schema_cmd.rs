@@ -148,6 +148,7 @@ embed!(
     "mechanism-1.json",
     "mobility-map-1.json",
     "mobilogram-1.json",
+    "row-mobility-1.json",
     "molecules-1.json",
     "msn-figures-1.json",
     "msn-graph-1.json",

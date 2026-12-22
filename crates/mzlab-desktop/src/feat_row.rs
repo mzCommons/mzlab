@@ -6,7 +6,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_ops::run::table::core as t;
 use serde_json::Value;
 
-/// `kind` is `row`, `slots`, `tags` (the user tags of the rows: `request`, the JSON of `mzlab_feat::tags::route`), `kinetics`, `uv_query` (the table's side of the UV-Vis slot), `card` (the `feature-card/1` page) or `card_docs` (its
+/// `kind` is `row`, `slots`, `tags` (the user tags of the rows: `request`, the JSON of `mzlab_feat::tags::route`), `mobility` (`request`, the JSON of `mzlab_feat::row_mobility::route`), `kinetics`, `uv_query` (the table's side of the UV-Vis slot), `card` (the `feature-card/1` page) or `card_docs` (its
 /// `feature-card-docs/1`, the `table_card_docs` of the site, which the assistant's structure task reads); `p` carries `samples`, `id`,
 /// for `slots`, `kinetics` and `card` the `output` name of the table, for `row`, `slots` and `card` `links` (the `ms2links/1` text), for `slots` `pillars`
 /// (the `pillars/1` text of `tp.pillars`) and for `card` `traces` (the `row_traces/2` of the row, empty: none), `uv` (its `feature-uv/1`, empty: none), `decisions` (the user's `feature-decisions/1`, drawn here; empty: none) and `table_sha256` (of the table's file).
@@ -42,6 +42,9 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
     }
     if kind == "attrib" {
         return t::attrib_json(at, size, samples, p["request"].as_str().unwrap_or(""));
+    }
+    if kind == "mobility" {
+        return t::mobility_json(at, size, samples, p["request"].as_str().unwrap_or(""));
     }
     if kind == "tags" {
         return t::tags_json(at, size, samples, p["request"].as_str().unwrap_or(""));

@@ -365,10 +365,10 @@ fn no_mobility_no_scans_and_bad_numbers_are_errors() {
 fn the_rows_are_the_apexes_of_the_mobilograms() {
     let bytes = two_isomers();
     let mut src = bytes.clone();
-    let r = Routes::new(index_of(&bytes));
+    let mut r = Routes::new(index_of(&bytes));
     let ions = "[[7,300,2,3,2],[3,100,1,2,1],[4,100,2.9,3.1,0],[9,555,1,3,1]]";
     let q = Query(vec![("ions".into(), ions.into())]);
-    let t = mzlab_core::mobility_rows::route(&r, &q, &mut src).unwrap();
+    let t = mzlab_core::mobility_map::route(&mut r, &q, &mut src).unwrap();
     let v: serde_json::Value = serde_json::from_str(&t).unwrap();
     assert_eq!(
         (&v["schema"], &v["unit"]),
@@ -395,6 +395,6 @@ fn the_rows_are_the_apexes_of_the_mobilograms() {
         );
     }
     let broken = Query(vec![("ions".into(), "[[1,2]]".into())]);
-    let e = mzlab_core::mobility_rows::route(&r, &broken, &mut src).unwrap_err();
+    let e = mzlab_core::mobility_map::route(&mut r, &broken, &mut src).unwrap_err();
     assert_eq!(e.key, "err.request.badValue");
 }

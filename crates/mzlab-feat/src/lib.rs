@@ -164,6 +164,7 @@ pub mod regulatory;
 pub mod report;
 pub mod resolve;
 pub mod row;
+pub mod row_mobility;
 pub mod rowident;
 pub mod rowlook;
 pub mod rowmeta;
