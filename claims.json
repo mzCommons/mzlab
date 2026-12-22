@@ -312,6 +312,37 @@
     ],
     "seen": 1797899160
   },
+  "SESSION-INTS-FOLLOW": {
+    "branch": "claude/project-thread-9xydms",
+    "created": 1797902972,
+    "expires": 1797931772,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-loading.md",
+      "docs/agenti/index/saved-work.md",
+      "docs/agenti/saved-work.md",
+      "mzlab/web/carica.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/file-index.js",
+      "mzlab/web/lang/contesto/update-chip.json",
+      "mzlab/web/lang/en/update-chip.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr-sessione.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/nb-non-salvato.js",
+      "mzlab/web/nb-pendiente.js",
+      "mzlab/web/rust-bridge.js",
+      "mzlab/web/rust-worker.js",
+      "mzlab/web/session-away.js",
+      "tests/test_comandi.py",
+      "tests/test_integra_originale.py",
+      "tests_e2e/e2e_session_files.py",
+      "tools/tipi/moduli.json",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797902972
+  },
   "SESSION-RECOVERY-UPDATE": {
     "branch": "codex/recovery-update",
     "checkout": "19fc649cd8b743f2a842e374baa123fb",
