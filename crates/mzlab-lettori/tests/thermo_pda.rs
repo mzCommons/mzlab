@@ -135,7 +135,9 @@ fn the_total_is_the_first_uv_trace_and_the_channels_follow() {
     let channels = ["UV channel A", "UV channel B", "UV channel C"];
     assert_eq!(ids[..2], ["TIC", "DAD TWC"]);
     assert_eq!(ids[2..], channels);
-    assert!(list[1..].iter().all(|c| c.tipo == ChromKind::Pda && c.unita == "mAU"));
+    assert!(list[1..]
+        .iter()
+        .all(|c| c.tipo == ChromKind::Pda && c.unita == "mAU"));
     for (c, id) in channels.iter().enumerate() {
         let t = l.chromatogram(0, id).unwrap();
         assert_eq!(t.index, 2 + c);

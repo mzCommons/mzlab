@@ -1051,7 +1051,12 @@ impl RawFileReader {
                 } else {
                     rh.nsegs > 0
                 };
-            let word = self.raw_file_info.preamble.devices.get(i).map_or(0, |d| d.0);
+            let word = self
+                .raw_file_info
+                .preamble
+                .devices
+                .get(i)
+                .map_or(0, |d| d.0);
             infos.push(ControllerInfo {
                 index: i,
                 run_header_addr: addr,
@@ -1129,7 +1134,8 @@ impl RawFileReader {
         let info = &rh.sample_info;
         let n =
             u64::from(info.last_scan_number).saturating_sub(u64::from(info.first_scan_number)) + 1;
-        if self.is_ms_run(&rh) || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES {
+        if self.is_ms_run(&rh) || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES
+        {
             return Ok(None);
         }
         // 8 bytes per sample (the value; the time is evenly spaced) or 16 (the value and its time in minutes, the layout of the UV and temperature channels of Dionex devices)

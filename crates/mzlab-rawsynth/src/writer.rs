@@ -220,7 +220,17 @@ impl<W: Read + Write + Seek> RawWriter<W> {
             put_u32(&mut data, 0);
             put_u64(&mut data, start);
         }
-        let device = Instrument::Analog(["", "Dionex", "Master Device", "", "", "", "", "Wavelength", ""]);
+        let device = Instrument::Analog([
+            "",
+            "Dionex",
+            "Master Device",
+            "",
+            "",
+            "",
+            "",
+            "Wavelength",
+            "",
+        ]);
         self.optical(&data, &index, DEVICE_PDA, &device)
     }
 
@@ -241,7 +251,17 @@ impl<W: Read + Write + Seek> RawWriter<W> {
                 put_f64(&mut data, v);
             }
         }
-        let device = Instrument::Analog(["", "Thermo", "Accela PDA Detector", "", "", "", "", "Wavelength", ""]);
+        let device = Instrument::Analog([
+            "",
+            "Thermo",
+            "Accela PDA Detector",
+            "",
+            "",
+            "",
+            "",
+            "Wavelength",
+            "",
+        ]);
         self.optical(&data, &index, DEVICE_UV, &device)
     }
 
@@ -259,7 +279,13 @@ impl<W: Read + Write + Seek> RawWriter<W> {
         let head = |index: u64| {
             let nm = rows.first().map_or((0.0, 0.0), |r| r.nm);
             let a = [index, at, 0, 0, 0, 0, rh];
-            run_header(rows.len() as u32, 0, nm, (ends(rows.first()), ends(rows.last())), a)
+            run_header(
+                rows.len() as u32,
+                0,
+                nm,
+                (ends(rows.first()), ends(rows.last())),
+                a,
+            )
         };
         let index = rh + (head(0).len() + inst.len()) as u64;
         self.put(&head(index))?;

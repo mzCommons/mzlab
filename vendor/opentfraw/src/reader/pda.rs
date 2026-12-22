@@ -42,7 +42,12 @@ struct Rows {
 }
 
 impl Rows {
-    fn read<R: Read + Seek>(r: &mut BinaryReader<R>, rh: &RunHeader, n: u64, v: u32) -> Result<Self> {
+    fn read<R: Read + Seek>(
+        r: &mut BinaryReader<R>,
+        rh: &RunHeader,
+        n: u64,
+        v: u32,
+    ) -> Result<Self> {
         let wide = v >= 64;
         let size = if wide { 72 } else { 64 };
         r.seek_to(rh.scan_index_addr)?;
@@ -101,7 +106,13 @@ impl RawFileReader {
     /// The diode-array field of the file (the first one with spectra), `None` without one. An error names a field that is there and cannot be read.
     pub fn pda_field<R: Read + Seek>(&self, source: &mut R) -> Result<Option<PdaField>> {
         let mut r = BinaryReader::new(source);
-        for (controller, &addr) in self.raw_file_info.preamble.run_header_addrs.iter().enumerate() {
+        for (controller, &addr) in self
+            .raw_file_info
+            .preamble
+            .run_header_addrs
+            .iter()
+            .enumerate()
+        {
             if addr == 0 || self.unread_header(addr) {
                 continue;
             }
@@ -132,7 +143,8 @@ impl RawFileReader {
         let first = rows.rows().next().map_or(0, |b| rows.offset(b));
         r.seek_to(rh.data_addr.checked_add(first).ok_or(DAMAGED)?)?;
         let close = r.read_bytes(tail as usize)?;
-        let (start_nm, stop_nm, step_nm) = (f64_at(&close, 16), f64_at(&close, 24), f64_at(&close, 32));
+        let (start_nm, stop_nm, step_nm) =
+            (f64_at(&close, 16), f64_at(&close, 24), f64_at(&close, 32));
         let (scale, channels) = (f64_at(&close, 56), u32_at(&close, 64));
         let span = f64::from(channels.saturating_sub(1)) * step_nm;
         let counts = 4 * u64::from(channels);
@@ -220,8 +232,16 @@ impl RawFileReader {
             return Ok(Vec::new());
         }
         let strings = read_inst_id_strings(r, at, 9);
-        let text = |i: usize| strings.get(i).map(|t| t.trim().to_string()).unwrap_or_default();
-        let time_min: Vec<f64> = Rows::read(r, &rh, n, self.version)?.rows().map(|b| f64_at(b, 32)).collect();
+        let text = |i: usize| {
+            strings
+                .get(i)
+                .map(|t| t.trim().to_string())
+                .unwrap_or_default()
+        };
+        let time_min: Vec<f64> = Rows::read(r, &rh, n, self.version)?
+            .rows()
+            .map(|b| f64_at(b, 32))
+            .collect();
         if !time_min.iter().all(|t| t.is_finite()) {
             return Err(DAMAGED);
         }
@@ -237,7 +257,10 @@ impl RawFileReader {
                 model: text(2),
                 serial: text(3),
                 time_min: time_min.clone(),
-                values: data.chunks_exact(stride as usize).map(|b| f64_at(b, 8 * c) / 1000.0).collect(),
+                values: data
+                    .chunks_exact(stride as usize)
+                    .map(|b| f64_at(b, 8 * c) / 1000.0)
+                    .collect(),
             })
             .collect())
     }
@@ -249,8 +272,8 @@ impl RawFileReader {
 
     /// Whether the open already said that the run header at `addr` cannot be read.
     pub(super) fn unread_header(&self, addr: u64) -> bool {
-        self.warnings.iter().any(|w| {
-            matches!(w, Warning::Skipped { stage: "RunHeader", offset, .. } if *offset == addr)
-        })
+        self.warnings.iter().any(
+            |w| matches!(w, Warning::Skipped { stage: "RunHeader", offset, .. } if *offset == addr),
+        )
     }
 }

@@ -306,6 +306,7 @@ mod tests {
         millisecond: u16,
     ) -> RawFileInfoPreamble {
         RawFileInfoPreamble {
+            devices: Vec::new(),
             method_file_present: false,
             year,
             month,
