@@ -156,29 +156,6 @@
     ],
     "seen": 1797910722
   },
-  "FLOW-BUTTON": {
-    "branch": "codex/flow-button",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797910025,
-    "expires": 1797924425,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "docs/agenti/index/flow-button.md",
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/sito.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_button.py"
-    ],
-    "seen": 1797910025
-  },
   "FLOW-PLAN-PAGE": {
     "branch": "claude/flow-plan-page",
     "created": 1797910755,
