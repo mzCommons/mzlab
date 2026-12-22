@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
-use mzlab_core::flow::auto::{compile, Auto, Facts, Library, Options};
+use mzlab_core::flow::auto::{compile, Auto, Facts, Library, Options, Skipped};
 use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
 use mzlab_core::json::{self, Value};
 
@@ -41,29 +41,6 @@ fn facts_of(path: &Path) -> Result<Facts, Outcome> {
     if o.code != 0 {
         return Err(o);
     }
-    let doc = json::parse(&o.stdout).map_err(|e| Outcome::fail_error(&e))?;
-    let sample = doc
-        .get("files")
-        .and_then(|f| f.arr().first())
-        .and_then(|f| f.get("samples"))
-        .and_then(|s| s.arr().first());
-    let info = sample
-        .and_then(|s| s.get("items"))
-        .and_then(|i| i.get("items"))
-        .and_then(|i| i.arr().first());
-    let at = |k: &str| info.and_then(|i| i.get("info")).and_then(|i| i.get(k));
-    let text = |k: &str| at(k).and_then(|v| v.str()).unwrap_or("").to_string();
-    let acquisition = match text("mode").as_str() {
-        "ms2" | "scan" => "epi".to_string(),
-        other => other.to_string(),
-    };
-    let polarity = match text("polarity").as_str() {
-        "positive" => vec![1],
-        "negative" => vec![-1],
-        "" | "unknown" => vec![],
-        _ => vec![1, -1],
-    };
-    let hr = matches!(info.and_then(|i| i.get("hr")), Some(Value::Bool(true)));
     let kind = if path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("mzml"))
@@ -72,23 +49,13 @@ fn facts_of(path: &Path) -> Result<Facts, Outcome> {
     } else {
         "raw"
     };
-    Ok(Facts {
-        name,
-        sha256: text("sha256"),
-        bytes: std::fs::metadata(path).ok().map(|m| m.len()),
-        kind: kind.into(),
-        acquisition,
-        resolution: if hr { "hr" } else { "lr" }.into(),
-        polarity,
-        lc: text("instrument"),
-        // a DIA file is recognised from windows that cycle, so a DIA file here has them
-        windows_ok: text("mode") == "dia",
-        samples: doc
-            .get("files")
-            .and_then(|f| f.arr().first())
-            .and_then(|f| f.get("samples"))
-            .map_or(1, |s| s.arr().len() as u32),
-    })
+    let mut f = mzlab_core::flow::facts_of_info(&name, kind, None, &o.stdout)
+        .map_err(|e| Outcome::fail_error(&e))?;
+    // the hash the runner checks: a lone file hashes as its bytes, a dataset of several members (a `.d` folder, a `.wiff` with its scans) as the list of its members
+    if let Ok((bytes, sha)) = crate::flow_set::digest_for(path, false) {
+        (f.bytes, f.sha256) = (Some(bytes), sha);
+    }
+    Ok(f)
 }
 
 fn library_of(path: &Path) -> Result<Library, Outcome> {
@@ -249,11 +216,18 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let mut facts = Vec::new();
+    let (mut facts, mut unreadable) = (Vec::new(), Vec::new());
     for f in &a.files {
+        // a file that cannot be read is left out and said, as `flow batch` does: the others are still planned
         match facts_of(f) {
             Ok(x) => facts.push(x),
-            Err(o) => return o,
+            Err(o) => unreadable.push(Skipped {
+                file: f
+                    .file_name()
+                    .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+                reason: "unreadable",
+                detail: o.stderr.trim().to_string(),
+            }),
         }
     }
     for l in &a.libs {
@@ -274,10 +248,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             Err(o) => return o,
         }
     }
-    let auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
+    let mut auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
     };
+    auto.files += unreadable.len();
+    auto.skipped.extend(unreadable);
+    mzlab_core::sortc::any_by(&mut auto.skipped, |x, y| x.file.cmp(&y.file));
     if let (Some(dir), false) = (&a.out, a.dry)
         && let Err(o) = write_plans(&auto, dir)
     {
@@ -299,6 +276,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     o
 }
 
+#[cfg(test)]
+#[path = "flow_auto_edge_tests.rs"]
+mod edge_tests;
 #[cfg(test)]
 #[path = "flow_auto_tests.rs"]
 mod tests;

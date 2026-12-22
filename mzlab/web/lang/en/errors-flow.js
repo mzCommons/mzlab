@@ -37,6 +37,7 @@ I18N.add("en", {
   "err.flow.rtpredict.standards": "The standards give too few readable structures with a retention time ({n} of at least {min}).",
   "err.flow.rtpredict.window": "“Drop outside” needs the logP window, not the forest.",
   "err.flow.batch.regroup": "The files that are left in group {group} no longer make one group; run flow auto on them.",
+  "err.flow.auto.library": "The library {name} cannot be used: two libraries with one file name, or a name the plan keeps (samples.json, parent.json). Rename it.",
   "err.flow.auto.preset": "The preset {preset} does not exist: use auto, q1, mrm, hrms or dia.",
   "err.flow.io": "A file or folder could not be read or written ({detail}).",
   "err.flow.export.view": "A filter view cannot be exported: its table is not part of this run. Run the filter and the export in the same plan.",
