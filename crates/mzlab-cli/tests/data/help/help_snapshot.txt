@@ -32,17 +32,18 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
-       mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
+       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
+       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
-       mzlab-cli flow defaults STEP[@V] [--json]   step parameters, limits
-       mzlab-cli flow report RUNDIR [--out FILE]   a run's report
-       mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA sheet
-       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run
-       mzlab-cli flow verify RECORD [OTHER]   check record fingerprints
+       mzlab-cli flow defaults STEP[@V] [--json]   step parameters
+       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
+       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
+       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
@@ -219,17 +220,18 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
-       mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
+       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
+       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
-       mzlab-cli flow defaults STEP[@V] [--json]   step parameters, limits
-       mzlab-cli flow report RUNDIR [--out FILE]   a run's report
-       mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA sheet
-       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run
-       mzlab-cli flow verify RECORD [OTHER]   check record fingerprints
+       mzlab-cli flow defaults STEP[@V] [--json]   step parameters
+       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
+       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
+       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
@@ -406,17 +408,18 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
-       mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
+       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
+       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
-       mzlab-cli flow defaults STEP[@V] [--json]   step parameters, limits
-       mzlab-cli flow report RUNDIR [--out FILE]   a run's report
-       mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA sheet
-       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run
-       mzlab-cli flow verify RECORD [OTHER]   check record fingerprints
+       mzlab-cli flow defaults STEP[@V] [--json]   step parameters
+       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
+       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
+       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
@@ -569,17 +572,18 @@ error: unknown command nosuchcommand (err.cli.usage)
 === mzlab-cli flow
 exit 0
 --- stdout
-usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
+usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
+       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
-       mzlab-cli flow defaults STEP[@V] [--json]   step parameters, limits
-       mzlab-cli flow report RUNDIR [--out FILE]   a run's report
-       mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA sheet
-       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run
-       mzlab-cli flow verify RECORD [OTHER]   check record fingerprints
+       mzlab-cli flow defaults STEP[@V] [--json]   step parameters
+       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
+       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
+       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
 
@@ -589,17 +593,18 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli flow --help
 exit 0
 --- stdout
-usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
+usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
-       mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no files
+       mzlab-cli flow batch FILE... --out DIR [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
-       mzlab-cli flow defaults STEP[@V] [--json]   step parameters, limits
-       mzlab-cli flow report RUNDIR [--out FILE]   a run's report
-       mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run
-       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA sheet
-       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run
-       mzlab-cli flow verify RECORD [OTHER]   check record fingerprints
+       mzlab-cli flow defaults STEP[@V] [--json]   step parameters
+       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
+       mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
+       mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
+       mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
 
@@ -1411,7 +1416,7 @@ exit codes: 0 valid, 2 usage, 3 the plan is not valid (also a step that has no n
 === mzlab-cli flow report --help
 exit 0
 --- stdout
-usage: mzlab-cli flow report RUNDIR [--out FILE]   a run's report
+usage: mzlab-cli flow report RUNDIR [--out FILE]   run report
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1419,7 +1424,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli flow record --help
 exit 0
 --- stdout
-usage: mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions LOG] [--out FILE]   mzrun/2 record of a run
+usage: mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1427,7 +1432,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli flow verify --help
 exit 0
 --- stdout
-usage: mzlab-cli flow verify RECORD [OTHER]   check record fingerprints
+usage: mzlab-cli flow verify RECORD [OTHER]   check hashes
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
