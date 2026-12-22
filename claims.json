@@ -303,6 +303,23 @@
     ],
     "seen": 1797935375
   },
+  "RAW-RECOVERY-SITE": {
+    "branch": "claude/raw-recovery-1797938086",
+    "created": 1797938969,
+    "expires": 1797960569,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/rust-nativo.js",
+      "mzlab/web/rust-worker.js",
+      "tests/open_ready_node.mjs",
+      "tests_e2e/e2e_raw_recovery.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797938969
+  },
   "RAW-SYNTH-ONE": {
     "branch": "claude/raw-synth-vendor",
     "checkout": "14e288101c78402ba95e067b759124e7",
