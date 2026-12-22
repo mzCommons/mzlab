@@ -406,13 +406,18 @@ fn read_sized(
 }
 
 /// The start mass cut down to 0.001 as the vendor library does (msconvert agrees with it): a start stored one float step under a round value, such as
-/// 49.99999, gives 49.999, not 50.000. The 1e-6 of a thousandth keeps a value that only a rounding error puts under its thousandth (100.05 stored as
-/// 100.04999999999999) on that thousandth.
+/// 49.99999 or 49.99999999999999, gives 49.999, not 50.000.
 fn truncate_milli(x: f64) -> f64 {
     if !x.is_finite() {
         return x;
     }
-    ((x * 1000.0 + 1e-6).floor()) / 1000.0
+    // the nearest thousandth, or the one below when that lies above `x`: `x * 1000` alone can round up to the whole number
+    let near = (x * 1000.0).round();
+    if near / 1000.0 > x {
+        (near - 1.0) / 1000.0
+    } else {
+        near / 1000.0
+    }
 }
 
 /// The cps of each of `n` transitions of an MRM block starting at `at`.
@@ -449,11 +454,13 @@ mod tests {
 
     #[test]
     fn start_mass_is_cut_to_a_thousandth() {
-        // one float step under 50 gives 49.999; exact and rounding-noise values keep their thousandth
+        // one float step under a round value gives the thousandth below, in f32 and in f64; exact values keep theirs
         assert_eq!(truncate_milli(f64::from(50.0_f32 - 4.0e-6)), 49.999);
         assert_eq!(truncate_milli(50.0), 50.0);
         assert_eq!(truncate_milli(100.05), 100.05);
-        assert_eq!(truncate_milli(100.049_999_999_999_99), 100.05);
+        assert_eq!(truncate_milli(100.049_999_999_999_99), 100.049);
+        assert_eq!(truncate_milli(149.979_999_999_999_99), 149.979);
+        assert_eq!(truncate_milli(1.001), 1.001);
         assert_eq!(truncate_milli(200.0004), 200.0);
     }
 
