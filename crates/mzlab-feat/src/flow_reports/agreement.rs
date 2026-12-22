@@ -136,10 +136,10 @@ fn summarize(matrix: &str, pairs: BTreeMap<&str, Pair<'_>>) -> Value {
             };
             o = o.put(&format!("{name}_reason"), text(reason));
         }
-        if let [Some(a), Some(b)] = pair {
-            if let (Ok(x), Ok(y)) = (a.e, b.e) {
-                o = o.extend(stats.record(&x, &y))
-            }
+        if let [Some(a), Some(b)] = pair
+            && let (Ok(x), Ok(y)) = (a.e, b.e)
+        {
+            o = o.extend(stats.record(&x, &y))
         }
         rows.push(o.done());
     }
