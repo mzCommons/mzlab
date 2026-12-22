@@ -176,8 +176,7 @@ function peakXic(/** @type {MouseEvent} */ e) {
 }
 function dropScan() {
   // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
-  // The index can arrive between a cursor gesture and the next animation frame.
-  if (pre && Number.isFinite(pre.cur) && pre.cur !== lastCur) chosen = pre.cur;
+  // A redraw can snap the cursor without user input. Only follow() records a pick.
   if (chosen != null && shownKey) {
     const current = !pendingSelection && chosen === lastCur;
     handed = { name: shownKey, rt: chosen, zoom: current ? surveyZoom : null,
@@ -229,11 +228,14 @@ async function askScan(/** @type {number} */ rt) {
 }
 // the cursor of the panel (click, drag of its dot, arrows) picks the scan: read once the gesture has drawn
 function follow() {
-  const panel = pre;
+  if (!pre || pre.cur === lastCur) return;
+  if (pre.cur == null) { handed = chosen = null; dropScan(); return; }
+  // The index can finish before the next frame. Save the gesture now.
+  const panel = pre, rt = pre.cur;
+  chosen = rt;
   FRAME.next(() => {
-    if (!pre || panel !== pre || pre.cur === lastCur) return;
-    if (pre.cur == null) { handed = chosen = null; dropScan(); return; }
-    lastCur = chosen = pre.cur; askScan(pre.cur);
+    if (panel !== pre || chosen !== rt || lastCur === rt) return;
+    lastCur = rt; askScan(rt);
   });
 }
 function apex() {
@@ -322,7 +324,9 @@ function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type 
   lock(false); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
   if (scan && !pendingSelection && p.cur === lastCur) {
-    if (Number.isFinite(p.cur)) chosen = p.cur;
+    // Retain a zoomed survey. Otherwise an untouched preview must let the
+    // indexed layout choose the apex across all files, regardless of load order.
+    if (surveyZoom && Number.isFinite(p.cur)) chosen = p.cur;
     earlyCanvases.set(p, { survey: releaseCanvas(sbox), product: child && releaseCanvas(childBox) });
   }
   dropScan();

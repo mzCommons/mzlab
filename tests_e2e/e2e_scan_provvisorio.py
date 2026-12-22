@@ -43,6 +43,18 @@ def apex_then_cursor():
             h = st["h"]
             assert h["schema"] == "early_scan/1" and h["level"] == 1 and h["n"] > 0 and h["scans"] > len(st["rt"]) - 1, f"a survey scan with points: {h}"
             assert h["rt"] == st["apex"], f"the first scan shown is the one at the apex of the TIC: {h['rt']} vs {st['apex']}"
+            # Rebuilding the loading list can move the drawn cursor without a gesture.
+            # A replacement panel must still start at the apex, not inherit that drift.
+            rebuilt = pg.evaluate("""() => {
+              const old = TICPROV.panel(), xs = old._a.sr[0].x;
+              old.cur = xs[0] === old.cur ? xs[xs.length - 1] : xs[0];
+              TICPROV.drop();
+              TICPROV.sync();
+              const next = TICPROV.panel();
+              return next && next !== old ? next.cur : null;
+            }""")
+            assert rebuilt == st["apex"], (rebuilt, st["apex"])
+            wait_for_js(pg, "!!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length")
             # the cursor at another time of the trace: the scan nearest to it, still with no index
             far = st["rt"][len(st["rt"]) // 5] + 1e-4
             pg.evaluate(f"() => {{ const p = TICPROV.panel(); p.cur = {far}; p.el.dispatchEvent(new Event('keyup')); }}")
