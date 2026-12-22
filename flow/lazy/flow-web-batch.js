@@ -138,7 +138,7 @@
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
     const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
-    if (!b.begin(k)) return { ...done, record: null };
+    if (!b.begin(k)) return { ...done, record: null, samples: null };
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
@@ -159,7 +159,7 @@
         if (again) continue;
         const over = x && !me.cancelled, record = over && x.record || null, saved = over ? await save(x, g.id, kept) : done;
         await saveRecord(g.id, g, record);
-        return { ...saved, record };
+        return { ...saved, record, samples: g.samples };
       } finally { F.live.close(S); }
     }
   };
@@ -179,7 +179,7 @@
           if (me.cancelled) { b.unreached(k); continue; }
           const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
           written.push(...made.paths);
-          groups.push({ group: id, files: made.files, record: made.record });
+          groups.push({ group: id, files: made.files, samples: made.samples, record: made.record });
         }
         const a = await answer(b, written);
         await p.fs.write(OUT + "batch.json", enc(a.json));

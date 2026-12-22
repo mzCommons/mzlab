@@ -20,11 +20,20 @@ const DRAWING: [&str; 7] = [
     "ket", "drawName", "drawIon", "labA", "labF", "labM", "labDec",
 ];
 
-fn object(dir: &Path, name: &str) -> Map<String, Value> {
-    match std::fs::read(dir.join(name)).map(|b| serde_json::from_slice(&b)) {
-        Ok(Ok(Value::Object(m))) => m,
-        _ => Map::new(),
+fn object(dir: &Path, name: &str) -> std::io::Result<Map<String, Value>> {
+    match std::fs::read(dir.join(name)) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
+        Err(e) => Err(e),
     }
+}
+
+fn stored(dir: &Path, name: &str) -> mzlab_core::Result<Map<String, Value>> {
+    object(dir, name).map_err(|e| {
+        Error::new("err.store.read")
+            .with("name", name)
+            .with("detail", e.to_string())
+    })
 }
 
 /// Writes the last session: its paths and, from the files of the store in `dir`, its work.
@@ -32,13 +41,13 @@ pub(crate) fn keep(dir: &Path, paths: &[std::path::PathBuf]) -> std::io::Result<
     write_whole(
         dir,
         FILE,
-        &json!({ "paths": paths, "files": object(dir, FILES), "kv": object(dir, KV) }),
+        &json!({ "paths": paths, "files": object(dir, FILES)?, "kv": object(dir, KV)? }),
     )
 }
 
 /// The drawing of a run that held no file: put in the last session beside what is there, which stays. A run without a drawing changes nothing.
 pub(crate) fn keep_drawing(dir: &Path) -> std::io::Result<()> {
-    let now = object(dir, KV);
+    let now = object(dir, KV)?;
     let now: Value = now
         .get("notebook")
         .and_then(Value::as_str)
@@ -51,7 +60,7 @@ pub(crate) fn keep_drawing(dir: &Path) -> std::io::Result<()> {
         .iter()
         .filter_map(|k| Some((k.to_string(), now.get(k)?.clone())))
         .collect();
-    let mut last = object(dir, FILE);
+    let mut last = object(dir, FILE)?;
     last.entry("paths").or_insert(json!([]));
     last.insert(LONE.into(), Value::Object(mine));
     write_whole(dir, FILE, &last)
@@ -59,12 +68,12 @@ pub(crate) fn keep_drawing(dir: &Path) -> std::io::Result<()> {
 
 /// Whether a drawing of a run without files waits in the last session of `dir`.
 pub fn has_drawing(dir: &Path) -> bool {
-    object(dir, FILE).get(LONE).is_some_and(drawn)
+    object(dir, FILE).is_ok_and(|m| m.get(LONE).is_some_and(drawn))
 }
 
 /// Whether the last session of `dir` holds work: the versions before 1.3 kept only the paths.
 pub fn has_work(dir: &Path) -> bool {
-    object(dir, FILE).contains_key("files")
+    object(dir, FILE).is_ok_and(|m| m.contains_key("files"))
 }
 
 /// True when the KET text holds at least one atom.
@@ -112,7 +121,7 @@ impl State {
     pub(crate) fn drawing_back(&self) -> mzlab_core::Result<String> {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let dir = st.data_dir()?;
-        let kept = object(&dir, FILE).remove(LONE).unwrap_or(json!({}));
+        let kept = stored(&dir, FILE)?.remove(LONE).unwrap_or(json!({}));
         Ok(json!({ "drawing": kept }).to_string())
     }
 
@@ -121,7 +130,7 @@ impl State {
     pub(crate) fn session_back(&self, pending: &str) -> mzlab_core::Result<String> {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let dir = st.data_dir()?;
-        let last = object(&dir, FILE);
+        let last = stored(&dir, FILE)?;
         let (Some(files), Some(kv)) = (last.get("files"), last.get("kv")) else {
             return Ok(json!({ "n": 0 }).to_string());
         };
@@ -130,8 +139,8 @@ impl State {
             files.as_object().cloned().unwrap_or_default(),
             kv.as_object().cloned().unwrap_or_default(),
         );
-        files.extend(object(&dir, FILES));
-        let mut now = object(&dir, KV);
+        files.extend(stored(&dir, FILES)?);
+        let mut now = stored(&dir, KV)?;
         let text = |v: Option<Value>| v.and_then(|v| v.as_str().map(String::from));
         let (old, new) = (text(kv.remove("notebook")), text(now.remove("notebook")));
         kv.extend(now);
@@ -160,6 +169,20 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unreadable_store_does_not_replace_the_last_session() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        keep(d, &["first".into()]).unwrap();
+        let previous = std::fs::read(d.join(FILE)).unwrap();
+        std::fs::write(d.join(KV), b"[").unwrap();
+        assert!(keep(d, &[]).is_err());
+        std::fs::remove_file(d.join(KV)).unwrap();
+        std::fs::create_dir(d.join(FILES)).unwrap();
+        assert!(keep(d, &[]).is_err());
+        assert_eq!(std::fs::read(d.join(FILE)).unwrap(), previous);
+    }
 
     const KET: &str = r#"{"root":{"nodes":[{"$ref":"mol0"}]},"mol0":{"type":"molecule","atoms":[{"label":"C","location":[0,0,0]}]}}"#;
 
