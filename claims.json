@@ -289,6 +289,23 @@
     ],
     "seen": 1797908726
   },
+  "MRM-INTS-BY-MASS": {
+    "branch": "claude/mrm-ints-by-mass",
+    "created": 1797910645,
+    "expires": 1797925045,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/saved-work.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "mzlab/web/mrm-rebind.js",
+      "tests_e2e/e2e_session_files.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797910645
+  },
   "MZML-CUT-NOTICE": {
     "branch": "claude/mzml-cut-notice",
     "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
