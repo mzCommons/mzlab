@@ -138,7 +138,10 @@ impl BrukerHeader {
         } else {
             "analysis.tdf"
         };
-        let mut out: Vec<V> = nondec.filter(|_| self.no_mobility > 0).into_iter().collect();
+        let mut out: Vec<V> = nondec
+            .filter(|_| self.no_mobility > 0)
+            .into_iter()
+            .collect();
         let guess = self.compression_guess.iter().filter_map(|g| {
             obj(vec![
                 ("key", Some(V::s("meta.versionGuessed"))),

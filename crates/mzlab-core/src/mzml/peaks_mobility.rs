@@ -28,6 +28,7 @@ pub(super) fn one_per_mz(p: &mut Points, mob: &mut Option<Vec<f64>>) -> Apart {
 
 /// Adds the points of equal m/z that follow each other in `p` (an extra array keeps the first value of each m/z) and returns the m/z and the
 /// intensity of the points as they were; `None`, with `p` untouched, when no m/z repeats.
+#[allow(clippy::cast_possible_truncation)] // `f32` is the width of the shown intensities; the exact sums stay in the wide copy
 fn added(p: &mut Points) -> Apart {
     let (mz, it, wide, extra) = p;
     // the first point of each m/z
@@ -64,6 +65,7 @@ fn added(p: &mut Points) -> Apart {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
 
