@@ -178,7 +178,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--side` | string | side width, min |
 | `--gap` | string | side gap, min |
 | `--bin` | string | nominal or 0.1 |
-| `--mz-range` | string | m/z LO,HI |
+| `--mz-range` | string | m/z range |
 | `--top` | string | by net, 0 all |
 | `--channel` | string | channel id |
 | `--ms-level` | string | MS level (1) |
@@ -342,7 +342,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--mz-range` | string | m/z LO,HI |
+| `--mz-range` | string | m/z range |
 | `--list` | path | list names |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |

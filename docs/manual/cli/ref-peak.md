@@ -227,9 +227,9 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--auto` | bool | engine peaks |
 | `--windows` | path | windows JSON |
 | `--with-table` | bool | --auto: add table |
-| `--columns` | string | sn,fig,quality,state,auto |
+| `--columns` | string | columns |
 | `--max-shift` | number | shift, min |
-| `--rt-ref` | string | off, auto, id |
+| `--rt-ref` | string | RT reference |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | JSON file roles |

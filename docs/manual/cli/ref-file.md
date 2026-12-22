@@ -279,7 +279,7 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 |---|---|---|
 | `--out` | path | output file |
 | `--part-size` | string | e.g. 25MB |
-| `--name` | string | answer name; convert: file/sample |
+| `--name` | string | name; convert: file/sample |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace |
 
@@ -346,7 +346,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--name` | file\|sample | answer name; convert: file/sample |
+| `--name` | file\|sample | name; convert: file/sample |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
@@ -381,7 +381,7 @@ mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg\|tiff | see usage line |
+| `--format` | pdf\|svg\|tiff | format |
 | `--width` | string | width, px |
 | `--height` | string | height, px |
 | `--dpi` | string | dpi |

@@ -219,7 +219,7 @@ function drawWindow(p, g, X, d0, f, H) {
     J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
     return;
   }
-  if (j && j.prec > 0) p._prec = j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  if (j && j.prec > 0) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
   if (!j || j.lo == null || j.hi == null) return;
   p._win = j;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
