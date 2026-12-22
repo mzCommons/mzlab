@@ -391,21 +391,6 @@
     ],
     "seen": 1797910270
   },
-  "RESET-ENGINE-RACE": {
-    "branch": "claude/project-thread-caeq5k",
-    "checkout": "4786c5ba23db48de8e18bbc5233c8067",
-    "created": 1797910308,
-    "expires": 1797924708,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/browser.js",
-      "mzlab/web/engine-recupera.js",
-      "tests/engine_start_node.mjs",
-      "tests_e2e/e2e_reset.py"
-    ],
-    "seen": 1797910308
-  },
   "SW-CACHE-TEST-FLAKY": {
     "branch": "claude/sw-cache-test",
     "checkout": "9c5f4bf2d3a64dd0af0e16ace8b0b3f3",
