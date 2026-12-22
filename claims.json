@@ -86,6 +86,7 @@
   },
   "ENGINE-MEMORY-AFTER-REMOVE": {
     "branch": "claude/project-thread-9mgjcg",
+    "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
     "created": 1797898878,
     "expires": 1797920478,
     "lease": 21600,
