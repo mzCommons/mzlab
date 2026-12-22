@@ -154,7 +154,7 @@ const NATIVE: &str = env!("CARGO_PKG_VERSION");
 fn data_dir(app: &AppHandle) -> Result<PathBuf, UpdateError> {
     let d = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| UpdateError {
         key: "update.error.io",
-        detail: "no data folder".to_string(),
+        detail: "Data folder unavailable. Reconnect the drive and retry.".to_string(),
     })?;
     std::fs::create_dir_all(&d).map_err(|e| UpdateError {
         key: "update.error.io",
