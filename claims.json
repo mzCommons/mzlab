@@ -1,6 +1,7 @@
 {
   "FLOW-LIB-NAMES": {
     "branch": "claude/flow-library-names",
+    "checkout": "93e35e1e553440f18ba5e2a7a780ef93",
     "created": 1797970959,
     "expires": 1797992559,
     "lease": 21600,
