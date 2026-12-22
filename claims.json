@@ -1,4 +1,25 @@
 {
+  "COVERAGE-MAP": {
+    "branch": "claude/project-thread-c72p9k",
+    "created": 1797933891,
+    "expires": 1797948291,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/coverage.yml",
+      "docs/agenti/coverage-map.md",
+      "docs/agenti/index/coverage-map.md",
+      "tests/test_ci_pytest_aree.py",
+      "tests/test_coverage_map.py",
+      "tools/coverage/collect.mjs",
+      "tools/coverage/functions.mjs",
+      "tools/coverage/hook/sitecustomize.py",
+      "tools/coverage_map.py",
+      "tools/coverage_page.py",
+      "tools/coverage_rust.py"
+    ],
+    "seen": 1797933891
+  },
   "INT-FEATURE-AREAS": {
     "branch": "claude/feature-areas-6618",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
