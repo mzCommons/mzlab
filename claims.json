@@ -148,6 +148,22 @@
     ],
     "seen": 1797977879
   },
+  "MS2-LINK-PEAK-EDGES": {
+    "branch": "claude/dda-dia-hunt-5",
+    "created": 1797979591,
+    "expires": 1797993991,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/ms2links/apply.rs",
+      "crates/mzlab-feat/src/ms2links/decide.rs",
+      "crates/mzlab-feat/src/ms2links/json.rs",
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/tests/ms2links_edges.rs",
+      "docs/schemi/ms2links-1.json"
+    ],
+    "seen": 1797979591
+  },
   "SEMI-UNIT-LENGTH": {
     "branch": "codex/semi-unit-length",
     "checkout": "ddfdf60554434c1fb809b4a10bcf255d",
