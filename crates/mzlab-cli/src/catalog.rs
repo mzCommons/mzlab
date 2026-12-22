@@ -189,6 +189,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--date", "date to record"),
     ("--clear", "row id to clear"),
     ("--identities", "identities JSON"),
+    ("--return", "SIRIUS or GNPS2 table"),
     ("--kind", "which file"),
     ("--tsv", "tabs, not commas"),
     ("--template", "one-step plan"),

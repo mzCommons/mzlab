@@ -61,6 +61,7 @@ I18N.add("en", {
   "err.formula.parens": "Unbalanced parentheses in {formula}.",
   "err.adduct.unknown": "Unknown adduct: {adduct}",
   "err.attrib.read": "This is not an attribution request or an attrib-decisions/1 document.",
+  "err.attrib.return": "This file is not a result table that mzLab can read back: its columns are none of the four it knows.",
   "err.attrib.level": "The level {level} does not exist: it is L1 to L5 or rejected.",
   "err.iso.element": "No isotope data for the element {symbol}.",
   "err.iso.adductTooMany": "The adduct removes more atoms than there are.",
