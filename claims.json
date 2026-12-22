@@ -244,6 +244,23 @@
     ],
     "seen": 1797925717
   },
+  "SITE-WORKER-BENCH": {
+    "branch": "claude/site-worker-bench-1797915993",
+    "created": 1797925808,
+    "expires": 1797933008,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/site-reads.md",
+      "docs/agenti/site-reads.md",
+      "mzlab/web/rust-read-ahead.js",
+      "mzlab/web/rust-worker.js",
+      "tests/rust_loading_node.mjs",
+      "tests/test_rust_loading.py",
+      "tools/bench_site_reads.py"
+    ],
+    "seen": 1797925808
+  },
   "SPECTRUM-BG-PROFILE-STEP": {
     "branch": "claude/project-thread-oad1wx",
     "checkout": "aef031add002492f93ee7fbad0a85360",
