@@ -189,18 +189,6 @@
     ],
     "seen": 1797977879
   },
-  "NIGHT-STABLE-PORTS": {
-    "branch": "claude/night-ports-6341",
-    "checkout": "0b52e51d1d93428eb90ed47673a899f1",
-    "created": 1797976298,
-    "expires": 1797997898,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/servi.py"
-    ],
-    "seen": 1797976298
-  },
   "SEMI-UNIT-LENGTH": {
     "branch": "codex/semi-unit-length",
     "checkout": "ddfdf60554434c1fb809b4a10bcf255d",
