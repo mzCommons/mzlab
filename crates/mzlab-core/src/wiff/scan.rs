@@ -357,7 +357,9 @@ fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
     if mz.is_sorted() {
         let mut end = mz.len();
         for r in later.iter().rev() {
-            let from = mz.partition_point(|m| !(*m > r[0])).min(end);
+            let from = mz
+                .partition_point(|m| m.partial_cmp(&r[0]) != Some(std::cmp::Ordering::Greater))
+                .min(end);
             scale(from, end, r[3]);
             end = from;
         }

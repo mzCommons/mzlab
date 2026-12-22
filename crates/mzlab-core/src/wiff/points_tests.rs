@@ -1,4 +1,9 @@
 //! The fast reader of the point stream against one that takes a nibble at a time, on invented streams (whole, cut and damaged).
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::unwrap_used
+)]
 
 use super::{count, walk};
 
@@ -14,7 +19,11 @@ fn decode(buf: &[u8], n: usize) -> (Vec<(i64, u32)>, usize) {
 fn plain(buf: &[u8], n: usize) -> (Vec<(i64, u32)>, Option<usize>) {
     let nibble = |at: usize| {
         let b = *buf.get(at / 2)?;
-        Some(u32::from(if at % 2 == 0 { b >> 4 } else { b & 15 }))
+        Some(u32::from(if at.is_multiple_of(2) {
+            b >> 4
+        } else {
+            b & 15
+        }))
     };
     let (mut out, mut at, mut pos) = (Vec::new(), 0usize, 0i64);
     while out.len() < n {

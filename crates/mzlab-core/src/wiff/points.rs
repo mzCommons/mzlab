@@ -39,9 +39,9 @@ impl Nibbles<'_> {
         if v != 0 {
             return Some(v);
         }
-        let w = self.buf.get(i + 1..i + 5)?;
+        let w = self.buf.get(i + 1..i + 5)?.try_into().ok()?;
         self.at += 8;
-        Some(u32::from_le_bytes([w[0], w[1], w[2], w[3]]))
+        Some(u32::from_le_bytes(w))
     }
 
     /// Nibble 1..7 is a point of that count, 0 a point with a long count, 8 a long skip, 9..15 a skip of nibble - 8.
@@ -56,13 +56,13 @@ impl Nibbles<'_> {
 
     /// The next nibbles, first one on top, and how many of them (up to 16) stand alone before a long token: the low three bits of a nibble are all zero
     /// only in 0 and 8. An odd start shifts a 0 in at the end, which ends the run by itself. No nibbles near the end of the stream.
-    fn run(&self) -> (u64, usize) {
+    fn run(&self) -> (u64, u32) {
         let Some(b) = eight(self.buf, self.at >> 1) else {
             return (0, 0);
         };
         let w = u64::from_be_bytes(b) << (4 * (self.at & 1));
         let long = !(w | (w >> 1) | (w >> 2)) & ONES;
-        (w, long.leading_zeros() as usize / 4)
+        (w, long.leading_zeros() / 4)
     }
 }
 
@@ -72,12 +72,12 @@ pub(super) fn count(buf: &[u8], n: usize) -> (usize, usize) {
     while got < n {
         let (w, k) = r.run();
         // the first `k` nibbles only (`k` of 16 keeps them all)
-        let kept = !(u64::MAX.checked_shr(4 * k as u32).unwrap_or(0));
+        let kept = !(u64::MAX.checked_shr(4 * k).unwrap_or(0));
         let points = (!w & SKIPS & kept).count_ones() as usize;
         // the stream ends at its last point: the run that holds it is read token by token
         if k > 0 && got + points < n {
             got += points;
-            r.at += k;
+            r.at += k as usize;
             if k >= 15 {
                 continue;
             }
@@ -98,7 +98,7 @@ pub(super) fn walk(buf: &[u8], n: usize, mut put: impl FnMut(usize, i64, u32)) -
     while got < n {
         let (mut w, k) = r.run();
         // the stream ends at its last point: the run that may hold it is read token by token
-        if k > 0 && got + k < n {
+        if k > 0 && got + (k as usize) < n {
             for _ in 0..k {
                 let t = (w >> 60) as u32;
                 w <<= 4;
@@ -107,7 +107,7 @@ pub(super) fn walk(buf: &[u8], n: usize, mut put: impl FnMut(usize, i64, u32)) -
                 got += usize::from(point);
                 pos += if point { 1 } else { i64::from(t & 7) };
             }
-            r.at += k;
+            r.at += k as usize;
             if k >= 15 {
                 continue;
             }
