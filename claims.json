@@ -218,6 +218,7 @@
   },
   "READ-BRUKER-FLEX": {
     "branch": "claude/read-next-format",
+    "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
     "created": 1797974450,
     "expires": 1798003250,
     "lease": 28800,
