@@ -28,11 +28,9 @@ This is not the peak-to-peak definition. Compare S/N values only when they use t
 
 After the first integration the "Manual integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
 
-Type a name in the Name column and press Enter: the same peak gets it in every file. Alt+Enter names it in that file only. When you change a window that "Integrate peaks in all selected files" found, its Origin changes from "Automatic" to "Drawn".
-
 ## Calibration line
 
-With at least two files marked as Standard with a concentration, "Calibration line from the standards of the sample table" opens the Calibration window. It fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file. mzLab keeps these choices with your work: they stay when you correct a peak or reload the page.
+With at least two files marked as Standard with a concentration, "Calibration line from the standards of the sample table" opens the Calibration window. It fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
 
 "Carry-over in the blanks after each file" measures the area left in each blank as a percentage of the injection before it.
 
