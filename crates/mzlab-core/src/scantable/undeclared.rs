@@ -1,105 +1,46 @@
 //! What a file does not declare and its scans show: the functions of a Waters file and its lock mass.
 //! msconvert writes a Waters file with the generic term `Waters instrument model` and no analyzer, the lock-mass function as MS2 scans when the file has two
 //! functions, and every function after the second as MS1 scans.
-//! Both rules are strict: a file they do not fit stays as it was read (a sparse MSe function is as rare as a lock mass, so its energy and its peaks are looked at).
+//! Both rules are strict: a file they do not fit stays as it was read (`crate::lockmass` says when a function is a lock mass).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::{Row, Source, Table};
 use crate::idxread::{ReadAt, LOCK};
+use crate::lockmass::{function, Head, Scans};
 use crate::mzml::Item;
-
-/// A lock-mass function has at most one scan for this many survey scans (an MSe function has about one for each).
-const LOCK_SHARE: usize = 10;
-/// Its window covers at least this share of the survey window, or this width (m/z) when the survey declares none.
-const LOCK_COVER: f64 = 0.8;
-const LOCK_WIDTH: f64 = 300.0;
-/// Up to this collision energy (eV) the ions pass whole; the high-energy function of MSe starts above it.
-const LOCK_ENERGY: f64 = 10.0;
-/// Scans looked at, and how far the reference ion may move between them (m/z).
-const LOCK_LOOKS: usize = 12;
-const LOCK_DRIFT: f64 = 0.05;
-/// A lock-mass function written as MS1 has no energy to prove it, but its spray may stop before the run ends: this many looks may show another ion.
-const LOCK_MISSES: usize = 2;
 
 /// A larger scan is not read.
 const SCAN_BYTES: u64 = 1 << 18;
 
-/// The Waters function of a native id (`function=2 process=0 scan=1`).
-fn function(native: &str) -> Option<&str> {
-    native.strip_prefix("function=")?.split(' ').next()
-}
-
-/// Names the scans of the lock-mass function `LOCK`: a sparse full-range MS2 function at a transmission energy whose tallest peak is always the same ion.
-/// A sparse MSe function has a high energy and follows the sample, so it stays MS2, and so does a function that does not prove both.
+/// Names the scans of the lock-mass function `LOCK`. A sparse MSe function has a high energy and follows the sample, so it stays MS2, and so does a
+/// function that does not prove both.
 pub(super) fn mark_lock_mass<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) {
-    let mut found = sparse_functions(&t.rows, t.window);
-    found.retain(|f| {
-        let own = t.rows.iter().filter(|q| function(&q.native) == Some(f));
-        let ms1 = own.clone().any(|r| r.level == 1);
-        let misses = if ms1 { LOCK_MISSES } else { 0 };
-        same_tallest_ion(
-            src,
-            &own.map(|r| (r.start, r.end)).collect::<Vec<_>>(),
-            misses,
-        )
-    });
+    let rows = &t.rows;
+    let head = |k: usize| Head {
+        function: function(&rows[k].native),
+        level: rows[k].level,
+        typed: rows[k].kind.is_some(),
+        rt: rows[k].rt,
+        iso: rows[k].d().iso,
+        ce: rows[k].d().ce,
+    };
+    let scans = Scans {
+        n: rows.len(),
+        head: &head,
+        window: t.window,
+    };
+    let found: Vec<String> = scans
+        .lock_functions(&mut |k| tallest(src, (rows[k].start, rows[k].end)))
+        .into_iter()
+        .map(String::from)
+        .collect();
     for r in &mut t.rows {
         if function(&r.native).is_some_and(|f| found.iter().any(|x| x == f)) {
             r.kind = Some(LOCK);
         }
     }
-}
-
-/// The functions whose headers fit a lock mass: one full-range window, few scans over the whole run, one declared energy that breaks no ion.
-fn sparse_functions(rows: &[Row], window: Option<(f64, f64)>) -> Vec<String> {
-    let surveys = rows.iter().filter(|r| r.level == 1).count();
-    let survey = main_survey(rows);
-    let need = window.map_or(LOCK_WIDTH, |(a, b)| LOCK_COVER * (b - a));
-    let (from, to) = span(rows.iter());
-    let mut found: Vec<String> = Vec::new();
-    let mut seen: Vec<&str> = Vec::new();
-    for r in rows.iter().filter(|r| r.level <= 2 && r.kind.is_none()) {
-        let Some(f) = function(&r.native).filter(|f| !seen.contains(f)) else {
-            continue;
-        };
-        seen.push(f);
-        let own = || rows.iter().filter(|q| function(&q.native) == Some(f));
-        let n = own().count();
-        let (a, b) = span(own());
-        let (iso, ce) = (r.d().iso, r.d().ce);
-        // the most frequent MS1 function is the survey: a sparse one beside it is measured against that alone
-        if r.level == 1 {
-            if n >= LOCK_LOOKS && n * LOCK_SHARE <= survey && 2.0 * (b - a) >= to - from {
-                found.push(f.to_string());
-            }
-            continue;
-        }
-        if n >= 3
-            && n * LOCK_SHARE <= surveys
-            && 2.0 * (b - a) >= to - from
-            && iso.is_some_and(|(lo, hi)| hi - lo >= need)
-            && ce.is_some_and(|v| v <= LOCK_ENERGY)
-            && own().all(|q| q.level == 2 && q.d().iso == iso && q.d().ce == ce)
-        {
-            found.push(f.to_string());
-        }
-    }
-    found
-}
-
-/// The scans of the MS1 function that has the most.
-fn main_survey(rows: &[Row]) -> usize {
-    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
-    for f in rows
-        .iter()
-        .filter(|r| r.level == 1)
-        .filter_map(|r| function(&r.native))
-    {
-        *count.entry(f).or_default() += 1;
-    }
-    count.into_values().max().unwrap_or(0)
 }
 
 /// Names the MS1 scans of a file with more than one MS1 function in one polarity over the same stretch of the run: the filter, which the header
@@ -136,44 +77,19 @@ pub(super) fn name_functions(rows: &mut [Row]) {
     }
 }
 
-/// Whether the tallest peak of `LOCK_LOOKS` scans, spread over the function, is one ion: the reference compound. A scan that cannot be read proves nothing.
-/// Up to `misses` looks may show another ion.
-fn same_tallest_ion<R: ReadAt>(
-    src: &mut Source<'_, R>,
-    scans: &[(u64, u64)],
-    mut misses: usize,
-) -> bool {
-    let looks = scans.len().min(LOCK_LOOKS);
-    let mut ion: Option<f64> = None;
-    for k in 0..looks {
-        let (a, b) = scans[k * (scans.len() - 1) / (looks - 1).max(1)];
-        if b - a > SCAN_BYTES {
-            return false;
-        }
-        let Ok(bytes) = src.read(a, b) else {
-            return false;
-        };
-        let mut top = None;
-        let _ = crate::mzml::parse_one(&bytes, |item| {
-            if let Item::Spectrum(s) = item {
-                let peaks = s.mz.iter().zip(&s.intensity);
-                top = peaks.max_by(|x, y| x.1.total_cmp(y.1)).map(|p| *p.0);
-            }
-        });
-        src.give(bytes);
-        let Some(mz) = top else { return false };
-        if (mz - *ion.get_or_insert(mz)).abs() > LOCK_DRIFT {
-            if misses == 0 {
-                return false;
-            }
-            misses -= 1;
-        }
+/// The m/z of the tallest peak of the scan at the bytes `(a, b)`; `None` when it cannot be read.
+fn tallest<R: ReadAt>(src: &mut Source<'_, R>, (a, b): (u64, u64)) -> Option<f64> {
+    if b - a > SCAN_BYTES {
+        return None;
     }
-    looks > 0
-}
-
-fn span<'a>(rows: impl Iterator<Item = &'a Row>) -> (f64, f64) {
-    rows.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), r| {
-        (a.min(r.rt), b.max(r.rt))
-    })
+    let bytes = src.read(a, b).ok()?;
+    let mut top = None;
+    let _ = crate::mzml::parse_one(&bytes, |item| {
+        if let Item::Spectrum(s) = item {
+            let peaks = s.mz.iter().zip(&s.intensity);
+            top = peaks.max_by(|x, y| x.1.total_cmp(y.1)).map(|p| *p.0);
+        }
+    });
+    src.give(bytes);
+    top
 }
