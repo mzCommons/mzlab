@@ -351,6 +351,18 @@
     ],
     "seen": 1797944508
   },
+  "TABLET-ROTATE-HEIGHTS": {
+    "branch": "claude/tablet-rotate-heights",
+    "created": 1797945952,
+    "expires": 1797974752,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_tablet_turn.py"
+    ],
+    "seen": 1797945952
+  },
   "TSQ-SRM-TABLE": {
     "branch": "claude/tsq-srm-table-1797942620",
     "checkout": "5da4c258696e4348a6690078a3918014",
