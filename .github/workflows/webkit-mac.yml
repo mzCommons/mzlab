@@ -52,10 +52,16 @@ jobs:
           TIMES: ${{ inputs.times }}
         run: |
           red=0; ready=""
+          # a page can end with no crash report (killed for its memory, or closed by the browser): then the system log says who ended it
+          system_log() {
+            echo "===== newest reports of the system"; ls -lt ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | head -20
+            echo "===== system log"
+            log show --last 2m --style compact --predicate '(process CONTAINS "WebKit" OR process CONTAINS "WebContent" OR process CONTAINS "Playwright" OR process == "kernel" OR process == "ReportCrash") AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "invalid message")' 2>/dev/null | cut -c1-400 | tail -n 80
+          }
           for i in $(seq "$TIMES"); do
             echo "=== round $i"
             # a round that fails prints its logs at once: the next one writes over them
-            python tools/verifica.py --browser webkit --smoke --only "$ONLY" $ready > round.txt 2>&1 || { red=$((red + 1)); tail -n 5 round.txt; sleep 5; python tools/ci_stampa_falliti.py; }
+            python tools/verifica.py --browser webkit --smoke --only "$ONLY" $ready > round.txt 2>&1 || { red=$((red + 1)); tail -n 5 round.txt; sleep 20; python tools/ci_stampa_falliti.py; system_log; }
             ready="--site-ready"
           done
           echo "=== $red red of $TIMES rounds"
