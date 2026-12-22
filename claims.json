@@ -276,19 +276,6 @@
     ],
     "seen": 1797969115
   },
-  "INTEGRATION-CSV-BOUNDS": {
-    "branch": "codex/integration-csv-bounds",
-    "checkout": "00006e7cc82745219d42cfd951b17467",
-    "created": 1797969026,
-    "expires": 1797983426,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/integrazioni-tracce.js"
-    ],
-    "seen": 1797969026
-  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "created": 1797959782,
