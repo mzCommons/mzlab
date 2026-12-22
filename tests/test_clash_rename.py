@@ -8,11 +8,11 @@ WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 
 def run_node(code: str):
     src = json.dumps(str(WEB / "upload-helpers.js"))
+    cart = json.dumps(str(WEB / "cartella-carica.js"))
     prog = f"""
     const fs = require('fs');
-    global.File = class {{ constructor(parts, name, o) {{ this.name = name; this.type = (o || {{}}).type; }} }};
     global.I18N = {{ t: (k, p) => k + ':' + p.from + '>' + p.to }};
-    global.CartCarica = {{ setDir: f => f, dir: () => null }};
+    global.CartCarica = require({cart});
     global.ST = {{ files: [{{ name: 'Q.mzML' }}, {{ name: 'q_2.mzML' }}] }};
     const f = (n, extra) => Object.assign(new File([], n, {{}}), extra || {{}});
     eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename;');
@@ -39,3 +39,12 @@ def test_native_files_and_free_names_pass_through_untouched():
       const out = clashRename([a, b], rep);
       console.log(JSON.stringify({ same: out[0] === a && out[1] === b, notes: rep.notes }));""")
     assert got == {"same": True, "notes": []}
+
+
+def test_a_renamed_file_of_the_desktop_app_keeps_its_number_and_its_size():
+    """The app gives a stub without bytes: its number on the disk is in `type`, the size is set apart (desktop-shim.js)."""
+    got = run_node("""
+      const a = new File([], 'Q.mzML', { type: 'mzlab/7' }); Object.defineProperty(a, 'size', { value: 4096 });
+      const [b] = clashRename([a], { notes: [] });
+      console.log(JSON.stringify([b.name, b.type, b.size]));""")
+    assert got == ["Q_3.mzML", "mzlab/7", 4096]

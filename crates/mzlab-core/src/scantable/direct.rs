@@ -67,7 +67,7 @@ impl Rows {
             res,
             native: self.native_id(&native, level),
             mob: None,
-            fill: None,
+            fill: extra.fill_ms.filter(|v| *v > 0.0).map(|v| v as f32),
             rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
