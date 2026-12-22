@@ -46,8 +46,7 @@ const DISP = (() => {
   register("chrom", { id: "norm100", label: "disp.norm100", title: "disp.norm100.title", kind: "check", get: p => !!p.norm100, set: (p, v) => { p.norm100 = !!v; redraw(p); } });
 
   register("chrom", { id: "etpk", label: "ctx.chrom.etpk", title: "ctx.chrom.etpk.aria", kind: "check", when: p => !isAnalog(p.kind) && !!window.ETPK, get: p => ETPK.on(p, p._a && p._a.sr ? p._a.sr.length : 1), set: (p, v) => { p.etpk = !!v; redraw(p); } });
-  // ---- PDA in series before the mass spectrometer: the delay is measured by the server (cross-correlation of PDA and TIC of the file) and can be corrected by hand;
-  // «Allinea DAD e massa» only moves the time axis of the PDA trace on the screen (data and results stay as they are)
+  // ---- PDA in series before the mass spectrometer: the engine measures the delay, the user can correct it; «Align DAD and mass» only moves the optical traces on the screen
   const pdel = new Map();
   const dfile = p => (typeof shownFor === "function" ? shownFor(p).find(f => f.pda) : null) || null;
   function measured(p) {
@@ -55,9 +54,7 @@ const DISP = (() => {
     if (!pdel.has(f.k)) { pdel.set(f.k, null); J(`api/delay?k=${f.k}`).then(j => { pdel.set(f.k, j.delay || false); if (window.BANCO) BANCO.renderInfo(); if (p.el) ctl(p); if (p.pdaAlign) draw(p); }).catch(() => pdel.set(f.k, false)); }
     return pdel.get(f.k) || null;
   }
-  // a panel with an optical trace: the DAD, one channel of a UV detector, the MRM panel of a file with a DAD, or the TWC on the right axis of a TIC, BPC or XIC
-  const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || isAnalog(p.kind) && shownFor(p).some(f => (analogOf(f, p.kind) || {}).kind === "pda");
-  const pdaHere = p => !!dfile(p) && optical(p);
+  const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || isAnalog(p.kind) && shownFor(p).some(f => (analogOf(f, p.kind) || {}).kind === "pda"), pdaHere = p => !!dfile(p) && optical(p);   // the DAD, a UV channel, an MRM panel with a DAD, the TWC on the right axis
   const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
   register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: pdaHere,
     get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; },
