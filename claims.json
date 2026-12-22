@@ -493,6 +493,7 @@
   },
   "MS2-FRAGMENT-TRACES": {
     "branch": "claude/fragment-traces",
+    "checkout": "63a77c727f4147f8afafe8a6c75cbd89",
     "created": 1797949377,
     "expires": 1797978177,
     "lease": 28800,
