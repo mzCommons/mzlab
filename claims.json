@@ -191,20 +191,6 @@
     ],
     "seen": 1797945371
   },
-  "FLOW-RUN-BLOCKED-TEXT": {
-    "branch": "claude/flow-auto-why-1797941605",
-    "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
-    "created": 1797944963,
-    "expires": 1797988163,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_edge_tests.rs",
-      "crates/mzlab-core/src/flow/auto.rs"
-    ],
-    "seen": 1797944963
-  },
   "LIB-INSTALLED-NAME": {
     "branch": "codex/lib-installed-name",
     "checkout": "9306c367f85146f59a18de1570208cf7",
