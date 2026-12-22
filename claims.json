@@ -1,1 +1,14 @@
-{}
+{
+  "DRAG-OVERLAY-FLAKY": {
+    "branch": "codex/drag-overlay-flaky",
+    "created": 1797913954,
+    "expires": 1797928354,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/shim/drop-hint.js",
+      "crates/mzlab-desktop/tests/e2e_shim.py"
+    ],
+    "seen": 1797913954
+  }
+}
