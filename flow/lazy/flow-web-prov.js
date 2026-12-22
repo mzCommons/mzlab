@@ -93,7 +93,7 @@
         if (n < from) continue;
         const f = x.files.get(n ? inst.id + "." + o.port : j.item ? x.jk(j) : inst.id);
         if (!f || typeof f.text !== "string") { if (n) continue; return null; }
-        const b = enc(f.text), name = n || j.item ? f.name : inst.id + "." + last(f.name);
+        const b = enc(f.text), name = f.name;
         if (keep) await keep(name, { text: f.text });
         if (last(name) === "json") told.push({ name, text: f.text });
         out.push({ ...o, sha256: await hex(b), bytes: b.length, label: name });

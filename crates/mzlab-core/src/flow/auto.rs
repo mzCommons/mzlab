@@ -230,11 +230,15 @@ fn pick<'a>(
     }
     let fits = def.acquisition.iter().any(|a| a == acq) && def.resolution.iter().any(|r| r == res);
     if !fits {
+        let word = |r: &str| if r.is_empty() { "unknown" } else { r }.to_string();
+        let resolutions: Vec<_> = def.resolution.iter().map(|r| word(r)).collect();
         return Err((
             "preset_mismatch",
             format!(
-                "preset {named} does not take {acq} at {} resolution",
-                if res.is_empty() { "unknown" } else { res }
+                "preset {named} does not take {acq} at {} resolution; it takes {} at {} resolution",
+                word(res),
+                def.acquisition.join(", "),
+                resolutions.join(" or ")
             ),
         ));
     }

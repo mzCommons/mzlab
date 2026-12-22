@@ -18,7 +18,8 @@ Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core
 `flow/lazy/flow-web-batch.js` gives the Flow button (#6269) functions and no UI:
 - `FLOW.batch.fromData(names?)`: the files open in Data with their facts, `{ files, unreadable }`. The name, SHA-256 and size come from the index in OPFS.
 - `FLOW.batch.preflight(request)`: the `flowbatch/1` of `--dry-run` (`doc`, `json`) and one row per group: `input_mb`, `budget_mb`, `workers`, `detect` (the file whose detection asks for the most memory) and `high_mb`. `align` stays null until the detections exist, as in the CLI.
-- `FLOW.batch.start(request, { onEvent, askMore })`: runs the groups one after the other. It answers `doc`, `json` and the text files of each group, and writes `batch.json` and `<group>/run/` in the OPFS folder `mzlab/flow/batch/`. `onEvent` gets the step events of `flow:web-step` with `group`, `k` and `of`.
+- `FLOW.batch.start(request, { onEvent, askMore })`: runs the groups one after the other. It answers `doc`, `json` and the text files of each group, and writes `batch.json` and `<group>/run/` in the OPFS folder `mzlab/flow/batch/`. `<group>/run/` has the files of the steps with `plan.json`, `prov.json` and `report.json` (`flow-web-prov.js`), `samples.json` and `parent.json` stay beside it, as the CLI writes them. A stopped group, or one with a step the record does not cover, has no record (`record` is null). `onEvent` gets the step events of `flow:web-step` with `group`, `k` and `of`.
+  A start empties that folder first, and each pass of a group empties its own: after a run it holds only the files of that run.
 - `FLOW.batch.retry(o)`: the last request again. What is done comes from OPFS.
 - `FLOW.batch.cancel()`: no job starts, the workers of the running jobs are closed and their memory goes with them. `start` then resolves with the groups `stopped`.
 

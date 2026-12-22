@@ -36,7 +36,7 @@
     } catch (_) { return []; }
     for (const f of out) f.cen = cens.get(f.name) || null;
     out.sort((a, b) => (a.name < b.name ? -1 : 1));
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : [];
     const held = out.filter(f => open.some((/** @type {string} */ n) => n && (f.name === n + ".mzidx" || f.name === n.replace(/\.[^.]+$/, "") + ".mzidx")));
     return held.length ? held : out;
   };

@@ -14,7 +14,7 @@ If the stick is read-only, mzLab uses the normal folders of the PC.
 ## Linux
 1. Copy the `.AppImage` from the [Releases](https://github.com/mzCommons/mzlab/releases) page to the stick.
 2. Make an empty file `portable` in the same folder.
-3. Run the AppImage. It needs a recent system (glibc 2.35, WebKitGTK 4.1); see the requirements page.
+3. Run the AppImage. It needs a recent system (glibc 2.35, WebKitGTK 4.1); see the [requirements](../agenti/requirements.md).
 
 ## macOS
 1. Copy `mzLab.app` to the stick.
@@ -38,7 +38,7 @@ Windows 7, Windows 8.1 and old Linux systems cannot run the app. Use the [site](
 
 To run the site from the stick with no internet:
 1. Unzip the `*-sito.zip` of the release and copy the command line program to the stick.
-2. Run `mzlab-cli serve SITE_FOLDER --open`. It prints an address that starts with `http://127.0.0.1:`.
+2. Run `mzlab-cli serve SITE_FOLDER --open`. The command needs a release newer than 1.2.0. It prints an address that starts with `http://127.0.0.1:`.
 3. Use mzLab in the browser at that address. Press Ctrl+C in the window to stop.
 
 The server answers only to this PC and writes nothing. The browser must be recent (Chrome or Edge 111, Firefox 111, Safari 16.4).

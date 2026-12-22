@@ -13,9 +13,10 @@ def run_node(code: str):
     const fs = require('fs');
     global.I18N = {{ t: (k, p) => k + ':' + p.from + '>' + p.to }};
     global.CartCarica = require({cart});
+    global.window = {{}};
     global.ST = {{ files: [{{ name: 'Q.mzML' }}, {{ name: 'q_2.mzML' }}] }};
     const f = (n, extra) => Object.assign(new File([], n, {{}}), extra || {{}});
-    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename;');
+    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups;');
     {code}
     """
     r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, encoding="utf-8")
@@ -30,6 +31,18 @@ def test_a_name_in_use_takes_the_next_free_name_and_says_so():
       console.log(JSON.stringify({ names: out.map(x => x.name), notes: rep.notes }));""")
     assert got["names"] == ["Q_3.mzML", "Z.mzML", "Z_2.mzML", "x#1.mzML", "A.wiff", "B.mzML.gz"]
     assert got["notes"] == ["load.note.nameClash:Q.mzML>Q_3.mzML", "load.note.nameClash:Z.mzML>Z_2.mzML"]
+
+
+def test_a_file_read_only_in_part_is_no_duplicate_and_says_why_it_has_a_new_name():
+    """Opened while it was being copied: the copy may have its final size from the start, so size and name say nothing (upload-helpers.js readInPart)."""
+    got = run_node("""
+      const gave = [], notes = [];
+      Object.assign(global, { window: { MZLAB_LR: { missing: new Map([['Q.mzML', 9], ['R.mzML', 0], ['S.raw', 4]]) } }, INFLIGHT: new Set(), fkey: x => x.name, GORD: { full: 0 }, renderFiles: () => {},
+        OPENNOW: { isOpen: () => true, coming: () => false, tick: () => {} }, document: { querySelectorAll: () => [], querySelector: () => null } });
+      ST.files = ['Q.mzML', 'R.mzML', 'S.raw'].map(name => ({ name, size: 0, kind: 'full' })); CartCarica.note = m => notes.push(m); global.$ = () => null;
+      const rep = { notes: [] }, out = clashRename(dropDups([f('Q.mzML'), f('R.mzML'), f('S.raw')]), rep);
+      console.log(JSON.stringify({ names: out.map(x => x.name), notes: rep.notes, dups: notes.length })); process.exit(0);""")
+    assert got == {"names": ["Q_2.mzML"], "notes": ["load.note.partAgain:Q.mzML>Q_2.mzML"], "dups": 1}
 
 
 def test_native_files_and_free_names_pass_through_untouched():

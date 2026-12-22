@@ -25,7 +25,7 @@
     const stds = await F.webIdent.textOf(x, p, inst, "standards");
     if (!tab || !stds) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const own = inst.params && inst.params.unit, unit = String(own !== undefined && own !== null ? own : F.defaults(inst, F.stepOf(x.S.reg, inst), true).unit || ""), params = JSON.stringify({ unit });
-    const key = await J().sha(spec.key + "\n" + await J().sha(stds.text) + "\n" + params + "\n" + tab.key), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(stds.text) + "\n" + params + "\n" + tab.key), hit = await J().recall(p, key, inst.id);
     if (hit && hit.bundle) { await keep(x, inst, hit.bundle); note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();

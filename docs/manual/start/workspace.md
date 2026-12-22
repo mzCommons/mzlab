@@ -1,6 +1,6 @@
 # The workspace
 
-mzLab has three views: Data, Drawing and Flow. Data holds the plots. Drawing holds the chemical editor ([Draw molecules](../tools/draw.md)). Flow runs a chain of steps on the open files, for example to build a feature table, and has ready-made templates. The results of Flow are still being validated, so check them against your own.
+mzLab has three views: Data, Flow and Drawing. Data holds the plots. [Flow](#flow) turns a series of files into one table of signals. Drawing holds the chemical editor ([Draw molecules](../tools/draw.md)).
 
 ## The toolbar
 
@@ -36,6 +36,25 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
 - The panel bar holds smoothing, background correction, integration, Download (image, figure, or data as Excel or CSV) and full screen.
 - A right click on a plot lists the actions for that point: extract an ion, integrate, annotate, open a spectrum.
+
+## Flow
+
+Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. Its results are still being validated, so check them against your own.
+
+1. Open the files in Data and keep the tick on the ones to use.
+2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.
+3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
+4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
+5. In "Identify" you can add your own library, an `.msp` or `.mgf` file, under "Local spectral libraries". To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
+6. Press "Start". The steps show how far the run is. You can go back to Data meanwhile: a message tells you when Flow has finished.
+7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
+8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.
+
+"Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. "Main steps" and "All steps" set how much of the chain it shows. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
+
+The [Flow guide](https://github.com/mzCommons/mzlab/blob/main/docs/users/flow-button.md) explains every step, the search for transformation products and its limits.
+
+On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the same work: see the [list of commands](../cli/index.md).
 
 ## Settings
 
