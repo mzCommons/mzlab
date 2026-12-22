@@ -7,5 +7,6 @@
   "figure.svgSize": "SVG dimensions in pixels after scaling and captions. {w} = width, {h} = height. Differences from PNG remain visible before saving.",
   "figure.size": "PNG dimensions after applying scale and captions. {w} and {h} are the width and height in pixels.",
   "figure.pdfSize": "PDF page size in millimetres. {w} and {h} are width and height. The SVG preview shares the geometry. The viewer supplies Helvetica.",
-  "figure.tiffSize": "TIFF dimensions after scale and captions. {w} and {h} are width and height in pixels. {dpi} is the resolution tag, in dots per inch. It changes the printed size, not the pixels."
+  "figure.tiffSize": "TIFF dimensions after scale and captions. {w} and {h} are width and height in pixels. {dpi} is the resolution tag, in dots per inch. It sets the printed size.",
+  "figure.tiffEnlarged": "Same as figure.tiffSize, for a 300 dpi TIFF of a plot that cannot be drawn again: its screen pixels are enlarged, so lines and text are softer."
 }
