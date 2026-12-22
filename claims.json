@@ -1,1 +1,19 @@
-{}
+{
+  "FLOW-DIA-LIBRARY": {
+    "branch": "claude/flow-dia-app",
+    "created": 1797975303,
+    "expires": 1798011303,
+    "lease": 36000,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_tests.rs",
+      "crates/mzlab-cli/src/flow_ms2_dia_tests.rs",
+      "crates/mzlab-core/data/flow-presets-1.json",
+      "crates/mzlab-feat/src/dia.rs",
+      "docs/agenti/dia.md",
+      "docs/agenti/flow-web.md",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1797975303
+  }
+}
