@@ -30,3 +30,9 @@ def test_a_background_on_a_profile_level_reads_the_steps_of_both_files():
 def test_a_worker_that_fails_is_ended_and_its_requests_are_answered():
     r = subprocess.run(["node", str(ROOT / "tests" / "worker_error_end_node.mjs")], capture_output=True, text=True, check=False)
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_libdlg_stays_open_while_queued_download_runs():
+    r = subprocess.run(["node", str(ROOT / "tests" / "libdlg_queued_node.mjs")], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
