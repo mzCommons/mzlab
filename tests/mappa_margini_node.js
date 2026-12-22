@@ -6,7 +6,7 @@ const src = fs.readFileSync(process.argv[2], "utf8").replace("const MAPMARGINI",
 const subs = new Map(), FRAME = { ro(el, fn) { if (!subs.has(el)) subs.set(el, new Set()); subs.get(el).add(fn); return () => subs.get(el).delete(fn); } };
 const settle = () => { for (const [el, fs_] of subs) { const k = el.box.width + "x" + el.box.height; if (el._seen !== k) { el._seen = k; for (const f of [...fs_]) f(el); } } };
 // matchMedia: one listener per query; fire() plays the change event of the resolution query
-let mqls = [], dpr = 1; const matchMedia = q => { const m = { q, ls: [], addEventListener(_, f) { this.ls.push(f); } }; mqls.push(m); return m; };
+let mqls = [], dpr = 1; const matchMedia = q => { const m = { q, ls: [], addEventListener(_, f) { this.ls.push(f); }, removeEventListener(_, f) { this.ls = this.ls.filter(x => x !== f); } }; mqls.push(m); return m; };
 const fire = () => { const l = mqls; mqls = []; for (const m of l) for (const f of m.ls) f(); };
 const M = new Function("FRAME", "matchMedia", "devicePixelRatio", src + ";return MAPMARGINI")(FRAME, matchMedia, 1);
 const canvas = (w, h) => ({ width: 300, height: 150, box: { width: w, height: h }, ctx: { calls: [], setTransform(...a) { this.calls.push(["t", ...a]); }, clearRect(...a) { this.calls.push(["c", ...a]); } },
@@ -42,6 +42,6 @@ const o = M.rel(cv, xc); assert(Math.abs(o.x - 10) < 1e-9 && Math.abs(o.y - (40 
 xc.scale = sp.scale = cv.scale = 1;
 // 6) the pixel ratio changes (window zoom): redraw, bitmap = layout box x new ratio, and the watcher arms itself again for the next change
 draws = []; fire(); assert(draws.length >= 2, "no redraw on a change of the pixel ratio"); fire(); assert(draws.length >= 4, "the resolution watcher was not re-armed");
-// 7) after stop() nothing is redrawn
-stop(); draws = []; xc.box = { width: 100, height: 100 }; settle(); fire(); assert.strictEqual(draws.length, 0);
+// 7) after stop() nothing is redrawn and no media query keeps the panel (the browser holds a listened-to query for ever)
+stop(); assert.strictEqual(mqls.at(-1).ls.length, 0, "the resolution listener outlives the panel"); draws = []; xc.box = { width: 100, height: 100 }; settle(); fire(); assert.strictEqual(draws.length, 0);
 console.log("ok");
