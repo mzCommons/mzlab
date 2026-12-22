@@ -217,6 +217,7 @@ function nbClean(/** @type {Bag} */ j) {
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
   if (o.ui && !Array.isArray(o.ui.panels)) o.ui.panels = [];
   if (o.ui && !Array.isArray(o.ui.files)) o.ui.files = [];
+  if (o.ui) FILEIDX.markOld(o.ui);
   return o;
 }
 // two tabs (or a stale tab after the browser was closed and reopened) must not overwrite each other: only the fields THIS tab changed since it read the notebook win over the stored copy
@@ -331,7 +332,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save()
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), mrmIds: 1
     };
     nbSave(now);
   };

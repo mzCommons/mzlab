@@ -12,14 +12,15 @@ function sameIon(a, b) {
   const m = String(a).split(">").map(Number), n = String(b).split(">").map(Number);
   return m.length === n.length && m.every((x, i) => x > 0 && Math.abs(x - n[i]) <= TOL + 1e-9);
 }
-/** The number of the trace that owns `it`, or null: the one it names when masses and time agree, else the only one that agrees.
+/** The number of the trace that owns `it`, or null: the one it names when masses and time agree, else the only one that agrees. An `old` one (file-index.js markOld)
+ * was perhaps drawn on the sum of two channels: when two fit, none is chosen.
  * @param {Bag} it @param {{ id: any, ion: string, rt: ArrayLike<number> }[]} list */
 export function traceOf(it, list) {
   const mid = (it.a + it.b) / 2, own = list.filter(t => sameIon(it.ion, t.ion)), held = own.filter(t => t.rt.length && mid >= t.rt[0] && mid <= t.rt[t.rt.length - 1]);
   const id = KEY.exec(it.key)?.[2], named = held.find(t => String(t.id) === id);
-  if (named) return named.id;
+  if (named && !(it.old && held.length > 1)) return named.id;
   if (held.length === 1) return held[0].id;
-  const exact = held.filter(t => t.ion === it.ion);
+  const exact = it.old ? [] : held.filter(t => t.ion === it.ion);
   return exact.length === 1 ? exact[0].id : null;
 }
 const wants = (/** @type {Bag} */ it) => KEY.test(it.key || "") && !it.batch && MASSES.test(it.ion || "") && done.get(it) !== E.files[it.k];
@@ -36,7 +37,7 @@ export async function run(load, ionOf) {
     for (const { p, it } of group) {
       if (it.k !== k || !p.ints.includes(it)) continue;
       const id = traceOf(it, list) ?? NONE, key = it.key.replace(KEY, `$1${id}`);
-      done.set(it, file);
+      done.set(it, file); delete it.old;
       if (id === NONE) lost.set(file.label, (lost.get(file.label) || 0) + 1);
       if (key === it.key) continue;
       if (p.intf === it.key) p.intf = id === NONE ? "" : key;
