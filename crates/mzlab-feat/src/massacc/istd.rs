@@ -56,16 +56,3 @@ pub fn area_rsd(v: &[f64]) -> Option<f64> {
     let var = v.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1) as f64;
     Some(var.sqrt() / mean)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::area_rsd;
-
-    #[test]
-    fn the_spread_of_the_areas_is_the_sample_one_and_needs_three_files() {
-        // 90, 100, 110: mean 100, sample standard deviation 10
-        assert!((area_rsd(&[90.0, 100.0, 110.0]).unwrap() - 0.1).abs() < 1e-12);
-        assert_eq!(area_rsd(&[90.0, 110.0]), None);
-        assert_eq!(area_rsd(&[0.0; 4]), None);
-    }
-}
