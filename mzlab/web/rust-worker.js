@@ -179,7 +179,7 @@ async function lrFree() {                                                 // the
   for (const e of await safe(() => ARCH.list("idx")) || []) if (!files.has(ARCH.idxOwner(e.name))) await ARCH.remove("idx", e.name);
   await tilesDrop(null, files);
 }
-const natSweep = () => safe(async () => nativo.sweep((await ARCH.list("files")).filter(e => /\.mzml$/i.test(e.name)).map(e => e.name))); let tidyT = /** @type {any} */ (0); const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(async () => { await safe(lrFree); await natSweep(); }, 300); };      // after removals ONE pass drops the orphan indexes and the members of a maker's file no sample uses: both list every file (getFile each), and 200 removals ran 200 passes side by side (the last answered 46 s after the first)
+const natSweep = () => safe(() => nativo.sweep()); let tidyT = /** @type {any} */ (0); const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(async () => { await safe(lrFree); await natSweep(); }, 300); };      // after removals ONE pass drops the orphan indexes and the members of a maker's file no sample uses: both list every file (getFile each), and 200 removals ran 200 passes side by side (the last answered 46 s after the first)
 async function lrFreeDerived() {                                         // every index and pipeline file can be made again from the sources: all of them go
   for (const kind of ["idx", "feat"]) for (const e of await safe(() => ARCH.list(kind)) || []) await safe(() => ARCH.remove(kind, e.name));
   await tilesDrop(null, null);

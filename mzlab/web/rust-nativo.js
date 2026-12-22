@@ -300,18 +300,23 @@ async function orphansDi(/** @type {any} */ ARCH, /** @type {(n: string) => Prom
   return out;
 }
 
-/** the members that no sample points to any more go (`keep`: the names of the stubs left; `pre`: the prefetch, whose copies stay). A builder stopped by «Cancel» holds its members for a moment
- *  more: they are tried again for about 5 s, each time against the stubs of then. A dataset being copied (its lock is held) is left alone: the same file given again uses these copies */
-async function sweepDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promise<Stub | null>} */ stubOf, /** @type {{ holds: Map<string, string>, unready: (store: string | null) => void }} */ pre, /** @type {Iterable<string>} */ keep) {
-  const used = new Set(), L = locks();
-  for (const n of keep) { const st = await stubOf(n); if (st) st.members.forEach(m => used.add(m.store)); }
+/** the members that no stub points to any more go (`pre`: the prefetch, whose copies stay). As in `orphansDi` the stubs are read again under the lock of the dataset: a stub that another tab wrote
+ *  just before the lock was given keeps its members. A builder stopped by «Cancel» holds its members for a moment more: they are tried again for about 5 s. A dataset being copied (its lock is
+ *  held) is left alone: the same file given again uses these copies */
+async function sweepDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promise<Stub | null>} */ stubOf, /** @type {(n: string) => Promise<Stub | null>} */ fresh, /** @type {{ holds: Map<string, string>, unready: (store: string | null) => void }} */ pre) {
+  const L = locks(), used = await usedStores(ARCH, stubOf);      // the candidates only, from the stubs already read
   let left = (await ARCH.list("files")).map((/** @type {any} */ e) => e.name).filter((/** @type {string} */ n) => n.startsWith(PREFIX) && !used.has(n));
   for (let i = 0; left.length && i < 10; i++) {
-    if (i) { await new Promise(r => setTimeout(r, 50 << Math.min(i, 4))); (await usedStores(ARCH, stubOf)).forEach(n => used.add(n)); }
+    if (i) await new Promise(r => setTimeout(r, 50 << Math.min(i, 4)));
     /** @type {string[]} */ const busy = [];
-    for (const n of left) {
-      const drop = async (/** @type {any} */ l) => { if (l === null || used.has(n) || pre.holds.has(n)) return; pre.unready(n); if (!(await ARCH.remove("files", n)) && await ARCH.get("files", n)) busy.push(n); };
-      await (L ? L.request(LOCK + storeParts(n).key, { ifAvailable: true }, drop) : drop(undefined));
+    for (const k of new Set(left.map((/** @type {string} */ n) => storeParts(n).key))) {
+      const drop = async (/** @type {any} */ l) => {
+        if (l === null) return;
+        const names = left.filter((/** @type {string} */ n) => storeParts(n).key === k), now = await usedStores(ARCH, fresh).catch(() => null);
+        if (!now) { busy.push(...names); return; }        // a stub went away while it was read: nothing is taken for unused, tried again
+        for (const n of names) if (!now.has(n) && !pre.holds.has(n)) { pre.unready(n); if (!(await ARCH.remove("files", n)) && await ARCH.get("files", n)) busy.push(n); }
+      };
+      await (L ? L.request(LOCK + k, { ifAvailable: true }, drop) : drop(undefined));
     }
     left = busy;
   }
@@ -414,5 +419,5 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
 
   const samples = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) => samplesDi(native_samples, ext, members, listing), plan = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {string} */ text) => planDi(sample_ranges, ext, members, text);
   const log = registroDi(stubOf, memberFiles, ext, jerr);
-  return { stubOf, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ m, /** @type {(f: number) => void} */ tell) => { early.start(m); return held(m.nat.key, () => putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); })).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: (/** @type {Iterable<string>} */ keep) => sweepDi(ARCH, stubOf, pre, keep), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
+  return { stubOf, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ m, /** @type {(f: number) => void} */ tell) => { early.start(m); return held(m.nat.key, () => putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); })).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
 }
