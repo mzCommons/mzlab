@@ -109,3 +109,26 @@ fn the_build_of_an_mzml_tells_its_tic_and_ends_with_every_byte_read() {
     );
     assert!(rt.windows(2).all(|w| w[0].as_f64() < w[1].as_f64()));
 }
+
+#[test]
+fn the_rounds_count_what_they_read_back_once() {
+    let b = Board::default();
+    let e = b.begin("a.mzML");
+    let mut sp = Rounds::new(Cursor::new(Vec::new()), &e.p);
+    for k in 0..4u64 {
+        sp.put(k * 10, &[k as u8; 10]).unwrap();
+    }
+    let mut buf = [0u8; 10];
+    let mut seen = Vec::new();
+    // the second partition is dense: two rounds read it
+    for off in [0, 10, 10, 20, 30] {
+        sp.get(off, &mut buf).unwrap();
+        seen.push(at(&b, "a.mzML")["done"].as_u64().unwrap());
+    }
+    assert_eq!((seen, buf), (vec![10, 20, 20, 30, 40], [3; 10]));
+    let j = at(&b, "a.mzML");
+    assert_eq!(
+        (j["phase"].as_str(), j["total"].as_u64()),
+        (Some("index"), Some(40))
+    );
+}

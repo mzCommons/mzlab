@@ -92,7 +92,7 @@
           "id": {"type": "string", "description": "The id of the CSV row, or the 1-based row number of a .mzfeat."},
           "mz": {"type": "number"},
           "rt_min": {"type": "number"},
-          "class": {"enum": ["bell", "rising", "decreasing", "background"], "description": "The first of bell, rising, decreasing, background among its conditions; a tie takes the larger max_t0, then the first condition."},
+          "class": {"enum": ["bell", "rising", "decreasing", "background", "unavailable"], "description": "The first of bell, rising, decreasing, background among its conditions; a tie takes the larger max_t0, then the first condition."},
           "condition": {"type": "string", "description": "The condition that gave the class of the row; the numbers below are its."},
           "max_t0": {"type": ["number", "null"], "description": "(max treated + pc) / (T0 level + pc); null without a T0 column."},
           "max_blank": {"type": ["number", "null"], "description": "(max treated + pc) / (blank level + pc); null without a blank column."},
@@ -113,7 +113,8 @@
         "bell": {"type": "integer"},
         "rising": {"type": "integer"},
         "decreasing": {"type": "integer"},
-        "background": {"type": "integer"}
+        "background": {"type": "integer"},
+        "unavailable": {"type": "integer"}
       }
     },
     "cell": {
@@ -122,11 +123,11 @@
       "required": ["condition", "class", "reasons", "form", "form_gap", "max_treated", "t0_level", "blank_level", "dark_level", "max_t0", "max_blank", "treated_dark", "t_max_min", "t_half_min", "t_half_ci", "times", "mean", "n"],
       "properties": {
         "condition": {"type": "string"},
-        "class": {"enum": ["bell", "rising", "decreasing", "background"]},
-        "reasons": {"type": "array", "items": {"enum": ["below_pseudocount", "blank_level", "present_at_t0", "flat", "dark_level", "rise_fall_observed", "rise_fall", "formation", "decay", "few_points", "rises_over_t0"]}},
+        "class": {"enum": ["bell", "rising", "decreasing", "background", "unavailable"]},
+        "reasons": {"type": "array", "items": {"enum": ["missing_reference", "missing_treated", "missing_blank", "missing_dark", "below_pseudocount", "blank_level", "present_at_t0", "flat", "dark_level", "rise_fall_observed", "rise_fall", "formation", "decay", "few_points", "rises_over_t0"]}},
         "form": {"enum": ["formation", "rise_fall", "flat", "decay", null]},
         "form_gap": {"type": ["number", "null"]},
-        "max_treated": {"type": "number"},
+        "max_treated": {"type": ["number", "null"]},
         "t0_level": {"type": ["number", "null"]},
         "blank_level": {"type": ["number", "null"]},
         "dark_level": {"type": ["number", "null"]},

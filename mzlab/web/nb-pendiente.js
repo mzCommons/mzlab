@@ -1,6 +1,24 @@
 // @ts-check
 // The notebook write goes page -> engine worker -> IndexedDB, and a reload can kill it half way (the engine busy with a file): the last flush stays
 // here, in localStorage, until the engine confirms it (if localStorage refuses it too, nb-non-salvato.js warns until a write lands); the next page load writes it again if it is newer than the stored copy (explore.js nbSave / nbLoad).
+// Two copies of the notebook are joined field by field: `_f` holds the date of the last change of each field, the later one wins. So a write that never arrived, or one that
+// another tab covered while both saved, gives back its own fields and touches no other. A notebook without `_f` (older version, or a reset) has one date for all, `_t`.
+const NBLWW = {
+  /** @param {Record<string, any>} nb @param {string} k @returns {number} */
+  at: (nb, k) => (nb._f ? nb._f[k] ?? nb._f["*"] : nb._t) || 0,
+  /** The dates of `nb` with the fields `ks` changed now. @param {Record<string, any>} nb @param {string[]} ks @param {number} now */
+  stamp: (nb, ks, now) => ({ ...(nb._f || { "*": nb._t || 0 }), ...Object.fromEntries(ks.map(k => [k, now])) }),
+  /** The fields that `q` changed after `stored` did. @param {Record<string, any>} stored @param {Record<string, any>} q @returns {string[]} */
+  later: (stored, q) => Object.keys(q._f || {}).filter(k => k !== "*" && q._f[k] > NBLWW.at(stored, k)),
+  /** `stored` with the later fields of `q`, or null when there is none. @param {Record<string, any>} stored @param {Record<string, any>} q @returns {Record<string, any> | null} */
+  join(stored, q) {
+    if (!q._f) return q._t && q._t > (stored._t || 0) ? q : null;
+    const ks = NBLWW.later(stored, q); if (!ks.length) return null;
+    const out = { ...stored, _v: q._v, _t: Math.max(q._t || 0, stored._t || 0), _f: NBLWW.stamp(stored, [], 0) };
+    for (const k of ks) { if (k in q) out[k] = q[k]; else delete out[k]; out._f[k] = q._f[k]; }
+    return out;
+  },
+};
 const NBP = (() => {
   const KEY = "mzlab.nbpending";
   // View-only choices must not post a possibly stale notebook from another tab.
@@ -8,7 +26,7 @@ const NBP = (() => {
   const prefix = NOMI.KEY("spectrumPrefs."), epochKey = NOMI.KEY("spectrumEpoch");
   const valid = (/** @type {unknown} */ id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
   const hex = (/** @type {Uint8Array} */ bytes) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-  let epoch, warned = false, unsafe = false;       // unsafe: a flush had no copy anywhere (nb-non-salvato.js follows it until a write lands)
+  let own = "", epoch, warned = false, unsafe = false;       // unsafe: a flush had no copy anywhere (nb-non-salvato.js follows it until a write lands)
   const watch = (/** @type {"lost"|"safe"} */ op, /** @type {string} */ body) => { try { /** @type {any} */ (window).NBL?.[op](body); } catch (_) { /* the page without the notice: as before */ } };       // NBL: nb-non-salvato.js, loaded with errori.js
   try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ }
   // An all-storage reset in a different tab also invalidates a tab opened before the first Files reset.
@@ -60,22 +78,23 @@ const NBP = (() => {
     },
     /** Keeps `body` (the JSON of the notebook just sent) until the engine says it has it. */
     // private mode or full storage: the engine write alone, and the page says so while it is not confirmed
-    keep(/** @type {string} */ body) { try { localStorage.setItem(KEY, body); if (unsafe) watch("safe", body); } catch (_) { unsafe = true; watch("lost", body); } },
+    keep(/** @type {string} */ body) { own = body; try { localStorage.setItem(KEY, body); if (unsafe) watch("safe", body); } catch (_) { unsafe = true; watch("lost", body); } },
     /** `body` is in no store: the page says so until a write lands. */
     lost(/** @type {string} */ body) { unsafe = true; watch("lost", body); },
+    /** The engine refused `body`. On a full disk WebKit takes the copy and drops it a moment later, without an error: look again before trusting it. */
+    refused(/** @type {string} */ body) { setTimeout(() => { try { if (own === body && localStorage.getItem(KEY) === null) this.lost(body); } catch (_) { this.lost(body); } }, 1000); },
     /** The engine has `body`: nothing to keep any more. */
     done(/** @type {string} */ body) { try { if (localStorage.getItem(KEY) === body) localStorage.removeItem(KEY); } catch (_) { /* nothing */ } if (unsafe) watch("safe", body); },
-    /** The same copy as `take` (newer than `stored`, else null) without removing it: the engine boot (lr.js) reopens its files before the notebook is read. */
+    /** The same copy as `take` without removing it: the engine boot (lr.js) reopens its files before the notebook is read, and a save of another tab carries it (explore.js nbSave; the copy of this page itself does not count). */
     peek(/** @type {Record<string, any>} */ stored) {
-      try { const raw = localStorage.getItem(KEY), q = raw ? JSON.parse(raw) : null; return q && q._t && q._t > ((stored && stored._t) || 0) ? q : null; } catch (_) { return null; }
+      try { const raw = localStorage.getItem(KEY), q = raw && raw !== own ? JSON.parse(raw) : null; return q && NBLWW.join(stored || {}, q); } catch (_) { return null; }
     },
-    /** The unconfirmed flush of the previous page if it is newer (time stamp `_t`) than the stored notebook `stored`, else null; it is removed either way. */
+    /** The stored notebook `stored` with what the unconfirmed flush of a closed page changed after it, else null; the flush is removed either way. */
     take(/** @type {Record<string, any>} */ stored, /** @type {(j: any) => Record<string, any>} */ clean) {
       try {
         const raw = localStorage.getItem(KEY); if (!raw) return null;
         localStorage.removeItem(KEY);
-        const q = clean(JSON.parse(raw));
-        return q._t && q._t > (stored._t || 0) ? q : null;
+        return NBLWW.join(stored, clean(JSON.parse(raw)));
       } catch (_) { return null; }
     },
   };

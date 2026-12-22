@@ -1,22 +1,22 @@
 {
   "cases": [
     {
-      "answer": "{\"schema\":\"querychecks/1\",\"tag\":null,\"precursor\":250.1,\"hr\":true,\"purity\":0.6969,\"chimeric\":true,\"isotopes\":[]}",
+      "answer": "{\"schema\":\"querychecks/1\",\"tag\":null,\"precursor\":250.1,\"hr\":true,\"purity\":0.7909,\"chimeric\":true,\"isotopes\":[]}",
       "error": null,
       "request": "{\"ms1\":[[250.1,1000.0],[251.1,120.0],[252.1,15.0],[250.6,300.0]],\"precursor\":250.1,\"window\":[249.6,252.6]}"
     },
     {
-      "answer": "{\"schema\":\"querychecks/1\",\"tag\":null,\"precursor\":250.1,\"hr\":true,\"purity\":0.6969,\"chimeric\":true,\"isotopes\":[{\"formula\":\"C10H13N2O3\",\"score\":0,\"error\":null},{\"formula\":\"C9H9N4O2\",\"score\":0,\"error\":null}]}",
+      "answer": "{\"schema\":\"querychecks/1\",\"tag\":null,\"precursor\":250.1,\"hr\":true,\"purity\":0.7909,\"chimeric\":true,\"isotopes\":[{\"formula\":\"C10H13N2O3\",\"score\":0,\"error\":null},{\"formula\":\"C9H9N4O2\",\"score\":0,\"error\":null}]}",
       "error": null,
       "request": "{\"charge\":1,\"formulas\":[\"C10H13N2O3\",\"C9H9N4O2\"],\"ms1\":[[250.1,1000.0],[251.1,120.0],[252.1,15.0],[250.6,300.0]],\"precursor\":250.1,\"window\":[249.6,252.6]}"
     },
     {
-      "answer": "{\"schema\":\"querychecks/1\",\"tag\":{\"scan\":7},\"precursor\":250.1,\"hr\":false,\"purity\":0.6969,\"chimeric\":true,\"isotopes\":[{\"formula\":\"C10H13N2O3\",\"score\":null,\"error\":null}]}",
+      "answer": "{\"schema\":\"querychecks/1\",\"tag\":{\"scan\":7},\"precursor\":250.1,\"hr\":false,\"purity\":0.7909,\"chimeric\":true,\"isotopes\":[{\"formula\":\"C10H13N2O3\",\"score\":null,\"error\":null}]}",
       "error": null,
       "request": "{\"formulas\":[\"C10H13N2O3\"],\"hr\":false,\"ms1\":[[250.1,1000.0],[251.1,120.0],[252.1,15.0],[250.6,300.0]],\"precursor\":250.1,\"tag\":{\"scan\":7},\"window\":[249.6,252.6]}"
     },
     {
-      "answer": "{\"schema\":\"querychecks/1\",\"tag\":null,\"precursor\":250.1,\"hr\":true,\"purity\":0.6969,\"chimeric\":true,\"isotopes\":[{\"formula\":\"Xx9\",\"score\":null,\"error\":\"err.iso.element symbol=Xx\"}]}",
+      "answer": "{\"schema\":\"querychecks/1\",\"tag\":null,\"precursor\":250.1,\"hr\":true,\"purity\":0.7909,\"chimeric\":true,\"isotopes\":[{\"formula\":\"Xx9\",\"score\":null,\"error\":\"err.iso.element symbol=Xx\"}]}",
       "error": null,
       "request": "{\"formulas\":[\"Xx9\"],\"ms1\":[[250.1,1000.0],[251.1,120.0],[252.1,15.0],[250.6,300.0]],\"precursor\":250.1,\"window\":[249.6,252.6]}"
     },

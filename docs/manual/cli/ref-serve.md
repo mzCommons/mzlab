@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json serve`. Every command also has `--json
 
 ## `serve`
 
-The mzLab site on this computer; runs until Ctrl+C.
+MzLab site on this computer, until Ctrl+C.
 
 ```
 mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]
