@@ -440,18 +440,5 @@
       "tests_e2e/e2e_tablet_turn.py"
     ],
     "seen": 1797906263
-  },
-  "TRACE-LIT-FOCUS": {
-    "branch": "claude/trace-lit-focus-17979060135185",
-    "checkout": "227b835a7a2840e6b1d6ee30ec7e9903",
-    "created": 1797906026,
-    "expires": 1797920426,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/canali.js",
-      "tests_e2e/e2e_trace_key.py"
-    ],
-    "seen": 1797906026
   }
 }
