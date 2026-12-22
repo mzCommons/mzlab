@@ -1,9 +1,8 @@
 {
   "COMPARE-NA-ZERO": {
     "branch": "codex/compare-na-zero",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797923198,
-    "expires": 1797937598,
+    "created": 1797923560,
+    "expires": 1797937960,
     "lease": 14400,
     "owner": "Codex",
     "paths": [
@@ -18,11 +17,14 @@
       "crates/mzlab-feat/src/flow_pillars_judge.rs",
       "crates/mzlab-feat/src/flow_trend.rs",
       "crates/mzlab-feat/src/flow_trend_json.rs",
+      "crates/mzlab-feat/src/kin_block.rs",
+      "crates/mzlab-feat/src/tables.rs",
       "crates/mzlab-feat/tests/compare_missing.rs",
       "docs/agenti/high-resolution-statistics.md",
       "docs/schemi/compare-1.json",
       "docs/schemi/kinetic-class-1.json",
       "docs/schemi/pillars-1.json",
+      "docs/schemi/tables-1.json",
       "docs/schemi/trend-1.json",
       "mzlab/statistica.py",
       "tests/test_statistica.py",
@@ -31,7 +33,7 @@
       "tools/moduli/flowpillars.toml",
       "tools/moduli/flowtrend.toml"
     ],
-    "seen": 1797923198
+    "seen": 1797923560
   },
   "COVERAGE-MAP": {
     "branch": "claude/project-thread-c72p9k",
