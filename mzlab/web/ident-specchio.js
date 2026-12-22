@@ -80,8 +80,10 @@ export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => 
   if (todo.length) Promise.all(todo.map(r => ask(r.loss))).then(() => { if (cv.isConnected) again(); });
 }
 
+/** The precursor difference as text; one that rounds to zero has no minus sign. */
+export const deltaText = (/** @type {number} */ d, /** @type {string} */ unit) => (unit === "ppm" ? d.toFixed(1).replace(/^-0\.0$/, "0.0") : ((d >= 0 ? "+" : "") + d.toFixed(4)).replace(/^-0\.0000$/, "+0.0000"));
 export const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} */ unit, /** @type {string} */ bare) => {
-  const d = r.dprec != null ? (unit === "ppm" ? r.dprec.toFixed(1) : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4)) + " " + unit : "–";
+  const d = r.dprec != null ? deltaText(r.dprec, unit) + " " + unit : "–";
   const prec = m.q.prec > 0 ? [t("bn.idn.mx.prec", { mz: Number(m.q.prec).toFixed(4) })] : [], ei = r.score != null ? [`${t("bn.idn.ei.score")} ${r.score.toFixed(2)}`, `${t("bn.idn.ei.rev")} ${r.rev.toFixed(2)}`] : [];
   return [
     [bare, r.formula, r.type, r.lib].filter(Boolean).join(" · "),
