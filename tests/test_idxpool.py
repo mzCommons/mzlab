@@ -263,6 +263,24 @@ console.log(JSON.stringify(out));
     assert json.loads(r.stdout) == [0, 0.25, 0.5, 0.5, 0.75, 1]
 
 
+@pytest.mark.parametrize("copied,least,read,stops", [
+    (False, 2, 0.4, 60),         # what is written, twice, passes the room: sure
+    (False, 1.6, 0.4, 70),       # a maker's 64-bit peaks may shrink in the index
+    (True, 2, 0.4, 30),          # 30 bytes at 40 % of the file: 150 in all, the copy can be given back
+    (True, 2, 0.1, 60),          # too early to tell from the share read
+    (True, 2, 1, 60)])
+def test_a_build_that_cannot_fit_stops_as_soon_as_it_is_known(copied, least, read, stops):
+    code = """
+import { makeSpill } from %r;
+let full = 0; const s = makeSpill({}, (off, n) => { full = off + n; }, (_, d) => d.length, { room: 110, read: () => %s, copied: %s, least: %s });
+try { for (let k = 0; k < 20; k++) s.put(k * 10, new Uint8Array(10)); } catch (e) { full = [full, e.message]; }
+console.log(JSON.stringify(full));
+""" % (JS.with_name("idx-spill.js").as_uri(), read, str(copied).lower(), least)
+    r = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [stops, "storage full"]
+
+
 def test_write_full_turns_silent_loss_of_written_bytes_into_a_short_write():
     # a handle that accepts every write but keeps only the first 1000 bytes of the file (an ephemeral window past its real limit)
     code = """

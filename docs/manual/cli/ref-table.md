@@ -199,6 +199,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--identities` | path | identities JSON |
 | `--annot` | path | annot.level output |
 | `--hits` | path | library hits |
+| `--return` | path | SIRIUS or GNPS2 table |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
 | `--dry-run` | bool | check only |

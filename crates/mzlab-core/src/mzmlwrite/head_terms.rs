@@ -187,13 +187,16 @@ fn stage(p: &Precursore) -> Stage {
 }
 
 /// The precursor of a scan whose reader gave only the selected m/z (`plain_precursor_into`).
-fn plain_stage(p: f64, extra: &SpectrumExtra) -> Stage {
-    let w = if extra.no_window {
+fn plain_stage(p: Option<f64>, extra: &SpectrumExtra) -> Stage {
+    let w = if extra.no_window || p.is_none() {
         Vec::new()
     } else {
-        window(Some(p), extra.iso_half, extra.iso_half)
+        window(p, extra.iso_half, extra.iso_half)
     };
-    let ion = vec![term("MS:1000744", "selected ion m/z", p, Some(MZ))];
+    let ion = p
+        .map(|p| term("MS:1000744", "selected ion m/z", p, Some(MZ)))
+        .into_iter()
+        .collect();
     let (acc, name) = super::head::plain_activation(extra);
     let mut activation = vec![term(acc, name, "", None)];
     if let Some(ce) = extra.ce {
@@ -225,8 +228,8 @@ pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra)
     let mut precursors: Vec<Stage> = extra.precursors.iter().map(stage).collect();
     #[cfg(not(feature = "precursori"))]
     let mut precursors: Vec<Stage> = Vec::new();
-    if let (true, Some(p)) = (precursors.is_empty(), sp.precursor) {
-        precursors.push(plain_stage(p, extra));
+    if precursors.is_empty() && (sp.precursor.is_some() || extra.whole_range(sp)) {
+        precursors.push(plain_stage(sp.precursor, extra));
     }
     Some(Head {
         id: sp.id.clone(),
