@@ -24,7 +24,7 @@ const MAX_SHIFTS: usize = 32;
 /// The fixed losses the scans of a part are split in: one experiment each.
 pub(super) fn shifts(sel: &[&Scan]) -> Vec<Option<f64>> {
     let mut v: Vec<Option<f64>> = sel.iter().map(|s| shift_of(s)).collect();
-    v.sort_by(|a, b| a.unwrap_or(0.0).total_cmp(&b.unwrap_or(0.0)));
+    crate::sortc::slice_by(&mut v, |a, b| a.unwrap_or(0.0).total_cmp(&b.unwrap_or(0.0)));
     v.dedup();
     // a scan that does not say its loss leaves them all together
     if v.len() > MAX_SHIFTS || (v.len() > 1 && v.first() == Some(&None)) {

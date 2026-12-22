@@ -397,7 +397,9 @@ impl Rows {
             // Q1 is scanned: the one mass the scan holds is the product Q3 stays on, and the table keeps it where other scans have their precursor
             m.precs.push(precursor_of(fixed, None));
         }
-        if m.precs.is_empty() && matches!(super::kind_of(|a| sh.terms.has(a), filt), Some("NL" | "NG")) {
+        if m.precs.is_empty()
+            && matches!(super::kind_of(|a| sh.terms.has(a), filt), Some("NL" | "NG"))
+        {
             // the loss of a `.wiff` and of its mzML; msconvert writes it as the selected ion, so it already stands here
             m.prec = sh
                 .terms
