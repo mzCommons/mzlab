@@ -30,9 +30,9 @@ jobs:
       - name: Turn on auto-merge and report stuck PRs
         run: |
           set -euo pipefail
-          # 4827 is the agent mailbox: never merged
+          # 4827 and 6594 are the agent mailbox: never merged
           gh pr list --state open --limit 1000 --json number,isDraft,mergeable,mergeStateStatus,autoMergeRequest \
-            --jq '.[] | select(.number != 4827) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null)] | @tsv' |
+            --jq '.[] | select(.number != 4827 and .number != 6594) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null)] | @tsv' |
           while IFS=$'\t' read -r n draft mergeable state auto; do
             if [ "$draft" = true ]; then echo "- #$n draft: skipped" >> "$GITHUB_STEP_SUMMARY"; continue; fi
             if [ "$mergeable" = CONFLICTING ]; then echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"; continue; fi

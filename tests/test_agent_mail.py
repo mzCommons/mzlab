@@ -226,8 +226,30 @@ def posted(monkeypatch):
 def test_say_posts_privately_then_pings_without_content(posted):
     assert mail.say("claude", "claude-6195-12 Done, review #6195") is True
     assert posted == [("Freeesta/mzlab-dati", 263, "claude-6195-12 Done, review #6195"),
-                      ("mzCommons/mzlab", 4827, "mailbox-ping: codex")]
+                      ("mzCommons/mzlab", 6594, "mailbox-ping: codex")]
     assert "6195" not in posted[1][2]
+
+
+def test_a_lane_reaches_one_codex_chat(posted, monkeypatch, tmp_path, capsys):
+    mail.say("claude", "claude-12-1 Start #12", "B")
+    assert posted == [("Freeesta/mzlab-dati", 263, "claude-12-1 [B] Start #12"),
+                      ("mzCommons/mzlab", 6594, "mailbox-ping: codex B")]
+    monkeypatch.setattr(mail, "ROOT", tmp_path)
+    subprocess.check_call(["git", "init", "-q", str(tmp_path)])
+    monkeypatch.setattr(mail, "replies", lambda role: [(1, posted[0][2]), (2, "claude-13-1 Any news? #13")])
+    for lane, number in (("A", "#13"), ("B", "#12")):
+        mail.inbox("codex", lane=lane)
+        [item] = json.loads(capsys.readouterr().out)["conversation_replies"]
+        assert number in item["mentions"]
+    mail.inbox("codex", lane="C")
+    assert not capsys.readouterr().out
+
+
+def test_ping_workflow_knows_the_tool():
+    flow = (Path(__file__).resolve().parents[1] / ".github/workflows/mailbox-ping.yml").read_text(encoding="utf-8")
+    assert "concurrency:" not in flow  # A shared group cancels waiting pings.
+    assert f"fromJSON('{list(mail.PING_PRS.values())}')" in flow
+    assert "if [ \"$role\" = codex ]; then pr=6594; else pr=4827; fi" in flow
 
 
 def test_say_needs_the_senders_key(posted):
