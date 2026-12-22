@@ -50,6 +50,17 @@
     ],
     "seen": 1797909103
   },
+  "FLOW-BATCH-TP": {
+    "branch": "claude/flow-batch-tp",
+    "created": 1797917166,
+    "expires": 1797931566,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-flowplan-wasm/src/batch.rs"
+    ],
+    "seen": 1797917166
+  },
   "FLOW-BUTTON": {
     "branch": "codex/flow-button",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
