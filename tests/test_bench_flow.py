@@ -1,5 +1,8 @@
 """Quality bench of the Flow presets (tools/bench/flow_*.py): the measures on hand-made tables with a known answer, and the synthetic series. Every number is invented."""
+import base64
+import hashlib
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -12,6 +15,8 @@ from cargo_util import cli_bin
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 from bench import dilution_quality as D  # noqa: E402
+from bench import flow_large as L  # noqa: E402
+from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
 from bench import flow_suite as U  # noqa: E402
@@ -180,3 +185,54 @@ def test_the_points_of_an_mzml_keep_the_time_in_minutes(tmp_path):
     f, kept = D.read_points(path), D.read_points(path, tmp_path)
     assert all(np.array_equal(f[k], kept[k]) for k in ("mz", "i", "scan"))
     assert f["sign"] == 1 and np.all(np.diff(f["mz"]) >= 0) and 1 < f["rt"][-1] < 60 and len(f["i"]) == len(f["scan"])
+
+
+def _hit(row, key, name="x"):
+    return {"query": str(row), "inchikey": key + "-UHFFFAOYSA-N" if key else "", "name": name}
+
+
+def test_names_one_outcome_per_standard_and_rows_without_an_ms2_of_their_own():
+    a, b, c = "AAAAAAAAAAAAAA", "BBBBBBBBBBBBBB", "CCCCCCCCCCCCCC"
+    rows = [{"id": str(i), "mz": mz, "rt": rt} for i, mz, rt in ((1, 200.1, 3.0), (2, 200.1001, 3.1), (3, 300.1, 5.0), (4, 400.1, 7.0), (5, 500.1, 9.0), (6, 200.13, 3.1))]
+    hits = [_hit(2, a), _hit(2, a), _hit(3, a), _hit(3, b), _hit(4, a), _hit(6, a)]
+    std = [{"name": n, "mz": mz, "rt": rt, "inchikey": k} for n, mz, rt, k in
+           (("first", 200.1, 3.0, a), ("second", 300.1, 5.0, b), ("bad", 400.1, 7.0, c), ("none", 500.1, 9.0, c), ("late", 500.1, 9.5, c))]
+    m = N.score(rows, hits, [{"row": 2}, {"row": 3}, {"row": 4}], std)
+    assert m["each"] == {"first": "top1", "second": "top5", "bad": "wrong", "none": "no_name", "late": "no_row"}   # row 2, the named one, serves "first" and not row 1
+    assert (m["standards"]["precision_top1"], m["standards"]["recall_top5"]) == (0.333, 0.4)
+    assert m["rows"] == {"table": 6, "named": 4, "unlinked": 1, "compounds": 1}                                    # row 6 has a name and no MS2 of its m/z
+    assert N.score(rows, hits, [], std, absent=True)["standards"]["false_names"] == 0.75
+
+
+def test_a_series_copy_keeps_the_mz_and_changes_heights_and_times(tmp_path):
+    b64 = lambda x, kind: base64.b64encode(np.array(x, kind).tobytes()).decode()  # noqa: E731
+    mz, it = b64([100.5, 200.5], "<f8"), b64([1000, 2000], "<f4")
+    spectra = "".join(
+        f'<spectrum index="{i}" id="scan={i + 1}" defaultArrayLength="2"><cvParam accession="MS:1000016" name="scan start time" value="{t}" unitName="minute"/>'
+        f'<binaryDataArray encodedLength="{len(mz)}"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000514"/><binary>{mz}</binary></binaryDataArray>'
+        f'<binaryDataArray encodedLength="{len(it)}"><cvParam accession="MS:1000521"/><cvParam accession="MS:1000515"/><binary>{it}</binary></binaryDataArray></spectrum>'
+        for i, t in enumerate((1.0, 2.0)))
+    src = tmp_path / "a.mzML"
+    src.write_text(f"<indexedmzML>\n<mzML><run>{spectra}</run></mzML>\n<indexList/></indexedmzML>", encoding="utf-8")
+    one, two = L.make(src, tmp_path / "s", 2)
+    data = one.read_bytes()
+    assert data != two.read_bytes() and data.count(mz.encode()) == 2 and it.encode() not in data
+    at = int(re.search(rb"<indexListOffset>(\d+)", data)[1])
+    assert data[at:].startswith(b"<indexList ")
+    assert all(data[int(o):].startswith(b"<spectrum ") for o in re.findall(rb"<offset [^>]*>(\d+)<", data))
+    end = data.index(b"<fileChecksum>") + len(b"<fileChecksum>")
+    assert data[end:end + 40].decode() == hashlib.sha1(data[:end]).hexdigest()
+    assert L.make(src, tmp_path / "again", 1)[0].read_bytes() == data                # same seed, same bytes
+
+
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="needs cargo to build mzlab-cli")
+def test_the_cost_bench_reports_each_round_with_its_table(tmp_path):
+    truth = G.generate(tmp_path / "mzml", "dilution", "orbitrap", 1, levels=[1.0, 0.5], reps=1)
+    assert truth
+    for blank in (tmp_path / "mzml").glob("*lank*"):
+        blank.unlink()
+    doc = L.run(tmp_path / "mzml", tmp_path / "out", [1, 2], 1, cli_bin())
+    assert [(r["files"], r["state"], r["code"]) for r in doc["runs"]] == [(1, "cold", 0), (1, "warm", 0), (2, "cold", 0), (2, "warm", 0)]
+    cold, warm = doc["runs"][2:]
+    assert cold["tables"] == warm["tables"] and cold["tables"][0]["rows"] > 0
+    assert doc == json.loads((tmp_path / "out" / "large.json").read_text(encoding="utf-8"))

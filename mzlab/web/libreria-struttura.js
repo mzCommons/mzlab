@@ -9,7 +9,7 @@ let serial = 0;
 
 /** @param {any} engine @param {string} smiles */
 function descriptors(engine, smiles) {
-  const mol = engine.Molecule.fromSmiles(smiles);
+  const mol = engine.Molecule.fromSmiles(smiles, { noCoordinates: true });
   if (!mol.getAllAtoms()) return null;
   let charge = 0, ionic = false;
   const isotopes = [];

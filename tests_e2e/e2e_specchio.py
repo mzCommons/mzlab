@@ -1,6 +1,6 @@
 """Tabui, «Compare with library» in the open row of the Feature table (TP_Mine/js/37_feature_table.js, drawn by LIB.mirror): the table is mounted with a stub session (one row with MS2),
 a synthetic MSP library is added through the Libraries window. Checks: no button without a library, the button with one, the mirror and its TDATI table, the picker of the best results driven from
-the keyboard, the message without a match, axe, and the line «MISURA clic_specchio». Run from the repo root: python3 tests_e2e/e2e_specchio.py"""
+the keyboard, the message without a match, the MS2 of a co-isolated ion (named, not searched), axe, and the line «MISURA clic_specchio». Run from the repo root: python3 tests_e2e/e2e_specchio.py"""
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -43,13 +43,13 @@ STUB = """() => {
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        def fresh(scheme="light", width=1100):
+        def fresh(scheme="light", width=1100, stub=STUB):
             c = b.new_context(viewport={"width": width, "height": 900}, reduced_motion="reduce", color_scheme=scheme); pg = c.new_page()
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
             pg.wait_for_function("window.PIPET && window.TPRIGA && window.LIB", timeout=60000)
-            pg.evaluate(STUB); pg.wait_for_selector("#spc-host #ft-t tbody tr", timeout=20000)
+            pg.evaluate(stub); pg.wait_for_selector("#spc-host #ft-t tbody tr", timeout=20000)
             return pg
         def open_row(pg):
             pg.click("#spc-host #ft-t tbody tr"); pg.wait_for_selector("#spc-host .ft-cmp", state="attached", timeout=20000)
@@ -116,6 +116,11 @@ try:
             pn.wait_for_function("document.querySelector('.ft-cmp-m').innerText.includes('No library spectrum')", timeout=30000)
             assert pn.locator(".ft-cmp canvas:visible").count() == 0
         step("no match: «No library spectrum within the tolerances»", nomatch)
+        def neighbour():
+            pn = fresh(width=1280, stub=STUB.replace("const ms2 = {", "const ms2 = { own: false, prec: 301.4567,")); add_lib(pn); pn.click("#spc-host #ft-t tbody tr")
+            title = pn.get_by_text("MS2 of a co-isolated ion, m/z 301.4567", exact=True); title.first.wait_for(timeout=20000)
+            assert pn.locator("#spc-host .ft-cmp").count() == 0, "the spectrum of a neighbour is never searched for this row"
+        step("the MS2 of a co-isolated ion says so and has no library search", neighbour)
         b.close()
 finally:
     srv.terminate()
