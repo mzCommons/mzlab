@@ -160,6 +160,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible()
     dialog.get_by_text("Results and methods").click()
     expect(dialog).to_contain_text("detected · 2")
+    dialog.get_by_text("Alpha · uid17", exact=True).click()
     expect(dialog).to_contain_text("101 / 101")
     assert requests.count("fixture.wasm") == requests.count("payload.wasm") == 1
     dialog.get_by_text("Run selected reports", exact=True).click()
