@@ -97,6 +97,23 @@ fn traces_draw_the_xic_on_one_scale_and_the_blank_thin() {
 }
 
 #[test]
+fn the_ms2_of_a_co_isolated_ion_says_so() {
+    let with = |own: &str| {
+        let ms2 = format!("\"ms2\":{{\"file\":\"a.mzML\",\"prec\":200.4,\"own\":{own},\"mz\":[90,120],\"y\":[5,9]}}");
+        let (empty, filled) = (
+            r#"{"slot":"ms2","state":"empty""#,
+            r#"{"slot":"ms2","state":"filled""#,
+        );
+        let d = docs_text();
+        assert!(d.contains(empty));
+        let t = TRACES.replace("\"ms2\":null", &ms2);
+        page(&d.replace(empty, filled), &t, "", "", "t.mzfeat", "cd").unwrap()
+    };
+    assert!(with("true").contains("ESI+ · precursor 200.4000"));
+    assert!(with("false").contains("ESI+ · MS2 of a co-isolated ion, m/z 200.4000"));
+}
+
+#[test]
 fn traces_of_another_row_and_other_documents_are_refused() {
     let other = TRACES.replace("\"id\":7", "\"id\":8");
     assert!(page(&docs_text(), &other, "", "", "", "").is_err());
