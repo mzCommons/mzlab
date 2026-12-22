@@ -106,25 +106,6 @@
     ],
     "seen": 1797929108
   },
-  "DRAW-FOCUS-KEPT": {
-    "branch": "claude/draw-focus-kept",
-    "checkout": "302a39f9d0f74eab91938ecc7106abf7",
-    "created": 1797929646,
-    "expires": 1797936846,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/flow/run_report_reg.rs",
-      "crates/mzlab-core/src/flow/run_report_reg_tests.rs",
-      "crates/mzlab-desktop/src/conv_save.rs",
-      "crates/mzlab-desktop/src/conv_save_tests.rs",
-      "crates/mzlab-desktop/src/engine.rs",
-      "mzlab/web/first-paint.js",
-      "tests_e2e/e2e_disegno_focus.py",
-      "tests_e2e/e2e_startup_packs.py"
-    ],
-    "seen": 1797929646
-  },
   "DRAW-REACTIVITY": {
     "branch": "claude/fukui-browsers",
     "checkout": "7869e9658d234833a413d670286b823f",
