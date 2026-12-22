@@ -5,7 +5,7 @@ use crate::natives::Src;
 use js_sys::Function;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::labmethods;
-use mzlab_core::method::{self, Source, SrcFile};
+use mzlab_core::method;
 use mzlab_core::mzmlhead::Mzml;
 use wasm_bindgen::prelude::*;
 
@@ -101,7 +101,7 @@ impl Engine {
             .map_err(|e| error_json(&e))
     }
 
-    /// `method/1` of the `.dam` preselected for the item `item` of the file at `slot`; `""` when no method is loaded.
+    /// `method/1` of the loaded method preselected for the item `item` of the file at `slot`; `""` when no method is loaded.
     pub fn lab_metodo(
         &mut self,
         slot: u32,
@@ -110,21 +110,6 @@ impl Engine {
         read: Function,
     ) -> Result<String, JsValue> {
         let data = self.item_data(slot, item, size, read)?;
-        let labs = self.labs();
-        let Some(i) = labmethods::pick(&data, &labs, item).map_err(|e| error_json(&e))? else {
-            return Ok(String::new());
-        };
-        let Some(Ok(m)) = labs.get(i).map(|l| &l.res) else {
-            return Ok(String::new());
-        };
-        let src = Source {
-            format: "sciex-dam",
-            files: vec![SrcFile {
-                name: labs[i].name.clone(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        Ok(method::from_dam(m, &src))
+        labmethods::document(&data, &self.labs(), item).map_err(|e| error_json(&e))
     }
 }

@@ -53,10 +53,11 @@
   const factsOf = async f => JSON.parse((await load()).flow_facts(f.name, f.kind, f.bytes, f.info));
 
   /** the batch of the files (`FlowBatch`, the engine of `mzlab-cli flow batch`), from facts already read; the caller frees it (flow-web-batch.js)
-   * @param {any[]} facts @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], unreadable?: {file: string, detail: string}[], steps: string}} o */
+   * With `o.tp` (as in `planTp`) the batch runs the plan with the TP chain, from the module `flowtp`; each group then also gives `parent`, the text of its `parent.json`.
+   * @param {any[]} facts @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], unreadable?: {file: string, detail: string}[], steps: string, tp?: {query: string, candidates?: any[], adduct?: string, max?: number, confirmed?: boolean}}} o */
   const batch = async (facts, o) => {
-    const m = await load();
-    try { return new m.FlowBatch(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps, JSON.stringify(o.unreadable || [])); } catch (e) {
+    const m = await load(o.tp ? "flowtp" : "flowplan"), args = [JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps, JSON.stringify(o.unreadable || [])];
+    try { return o.tp ? m.FlowBatch.with_tp(...args, JSON.stringify(o.tp)) : new m.FlowBatch(...args); } catch (e) {
       let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ }
       throw j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e;
     }

@@ -17,7 +17,7 @@ The site floor is Safari/iPadOS **16.4**, Chrome/Edge 111, Firefox 121 (`compat-
 | `popover` attribute, `popovertarget` | 114 | 125 | 17.0 | yes (16.4 shows the content inline) |
 | `<details name>` exclusive group | 120 | 130 | 17.2 | yes |
 | CSS nesting, `light-dark()`, `@starting-style`, `text-wrap` | 117-130 | 117-129 | 17.2-17.5 | yes |
-| `AbortSignal.any` (already shimmed in `compat.js`) | 116 | 124 | 17.4 | yes |
+| `AbortSignal.any` (shimmed in `compat.js`; not used, WebKit leaks with it: compat-safari.md) | 116 | 124 | 17.4 | yes |
 | `Promise.withResolvers`, `Object.groupBy` | 117-119 | 119-121 | 17.4 | yes |
 | `startViewTransition` (used, guarded) | 111 | 144 | 18 | yes |
 | `dialog requestClose()` | 134 | 139 | 18.4 | yes |
