@@ -4,6 +4,7 @@
     python3 tools/reader_coverage.py sweep  [--cli PATH] [--work DIR] [--second]   # open and convert every input
     python3 tools/reader_coverage.py references [--cli PATH] [--work DIR]          # compare with the msconvert tree
     python3 tools/reader_coverage.py table  [--work DIR] [--write]                 # docs/reader-coverage.md
+    python3 tools/reader_coverage.py matrix [--write]                              # its maker x experiment table, from its own rows
 
 `sweep` runs `mzlab-cli file info` and `file convert` on each input of `dati/formati` (zip archives are extracted in the
 work folder, nothing is written in the data repository) and keeps one JSON line per input. `--second` also converts each
@@ -300,6 +301,89 @@ def proof_class(e: str) -> str:
                                         tail if tail.startswith("no MS") else "data differ")
 
 
+# --- maker by type of experiment, counted from the rows of the table ------------------------------------------------
+
+EXPERIMENTS = ("Full scan (MS1)", "Product ion (MS2)", "MS3", "MRM / SRM", "SIM", "Precursor ion", "Neutral loss")
+MAKERS = {"Agilent": ("agilent-d",), "Bruker": ("bruker-tdf", "bruker-tsf"), "SCIEX": ("sciex-wiff", "wiff", "wiff2"), "Shimadzu": ("shimadzu", "lcd"),
+          "Thermo": ("thermo-raw",), "Waters": ("waters-raw",), "Any maker (ANDI-MS export)": ("andi-ms",)}
+VERDICTS = ("equal", "different", "unsettled", "unchecked")
+NO_MAKER = ("d", "raw")  # a folder or file refused before its maker is known
+SECTION = "## By maker and type of experiment"
+_ROW = re.compile(r"^\| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (\d+) \| ([^|]+) \| ([^|]+) \|$")
+
+
+def experiments(acq: str) -> set:
+    """The types of experiment an Acquisition cell states. An MS2 level alone is a product-ion run only when nothing says it is an MRM, precursor-ion or
+    neutral-loss one; a run that reaches MS3 is counted there, its MS2 is not claimed."""
+    w = set(re.split(r"[, +]+", acq))
+    out = {name for name, codes in ((EXPERIMENTS[3], {"MRM", "mrm"}), (EXPERIMENTS[4], {"SIM"}), (EXPERIMENTS[5], {"PREC"}), (EXPERIMENTS[6], {"NL"}),
+                                    (EXPERIMENTS[2], {"MS3"}), (EXPERIMENTS[0], {"full", "EMS", "Q1"})) if w & codes}
+    if w & {"EPI", "DDA"} or ("MS2" in w and not w & {"MRM", "PREC", "NL"}):
+        out.add(EXPERIMENTS[1])
+    return out
+
+
+def verdict(proof: str) -> str:
+    """What the comparison says of the data: `equal` (a header that differs is not the data), `different` from an independent converter, `unsettled` (the
+    second reader disagrees and no reference says which of the two is right), `unchecked`."""
+    if proof == "none" or proof.endswith("no MS scan there either"):
+        return "unchecked"
+    if " differs" not in proof and "differ in" not in proof:
+        return "equal"  # `equal`, `second reader agrees`
+    if proof.startswith("second reader"):
+        return "unsettled"
+    return "different" if set(re.split(r"[, ]+", proof.split(" in ", 1)[1])) & set(reference_tree.DATA) else "equal"
+
+
+def table_rows(text: str) -> list:
+    """(format, acquisition, files, outcome, proof) of each row of the detailed table."""
+    got = (_ROW.match(line) for line in text.splitlines())
+    return [(m[1], m[3], int(m[5]), m[6], m[7]) for m in got if m]
+
+
+def matrix(rows: list) -> list:
+    """Lines of the section: per maker and experiment the files read and what the comparisons say of them."""
+    lost = {f for f, *_ in rows} - {f for v in MAKERS.values() for f in v} - set(NO_MAKER)
+    if lost:
+        raise SystemExit(f"formats without a maker in MAKERS: {sorted(lost)}")
+    lines = [SECTION, "", "Counted from the rows below, so only from real public files. **equal**: the data are those of an independent "
+             "program (headers may differ, see the row). **different**: some data differ from an independent converter. **unsettled**: a second open reader gives "
+             "other data and no reference says which is right. **unchecked**: it opens, nothing was compared. "
+             "**not tested**: no public file of that kind was tried; it says "
+             "nothing about whether it works. A run with several types counts in each. Product ion includes data-dependent and SWATH runs. "
+             "*Not read* counts the files refused, not whole or failed, whose type of experiment is often not known.", "",
+             "| Maker | " + " | ".join(EXPERIMENTS) + " | Not read |", "|---" * (len(EXPERIMENTS) + 2) + "|"]
+    for maker, formats in MAKERS.items():
+        mine = [r for r in rows if r[0] in formats]
+        cells = []
+        for x in EXPERIMENTS:
+            hit = [r for r in mine if x in experiments(r[1]) and r[3] in ("reads", "partial")]
+            n, part = sum(r[2] for r in hit), sum(r[2] for r in hit if r[3] == "partial")
+            said = [(v, sum(r[2] for r in hit if verdict(r[4]) == v)) for v in VERDICTS]
+            text = f"{n} read" + (f" ({part} in part)" if part else "") + ": " + ", ".join(f"{k} {v}" for v, k in said if k)
+            cells.append(text if n else "not tested")
+        bad = sum(r[2] for r in mine if r[3] not in ("reads", "partial"))
+        lines.append(f"| {maker} | " + " | ".join(cells) + f" | {bad} |")
+    other = sum(r[2] for r in rows if r[0] in NO_MAKER)
+    return lines + ["", f"{other} more inputs (`.d`, `.raw`) were not read before their maker was known.", ""]
+
+
+def with_matrix(text: str) -> str:
+    """`text` (the page) with the section rebuilt from its rows, before the detailed table."""
+    head, rest = text.split("| Format | Instrument", 1)
+    head = head.split(SECTION)[0].removesuffix("## Every file\n\n")
+    return head + "\n".join(matrix(table_rows(text))) + "\n## Every file\n\n| Format | Instrument" + rest
+
+
+def cmd_matrix(a) -> int:
+    text = with_matrix(TABLE.read_text(encoding="utf-8"))
+    if a.write:
+        TABLE.write_text(text, encoding="utf-8")
+    else:
+        print("\n".join(matrix(table_rows(text))))
+    return 0
+
+
 def cmd_table(a) -> int:
     work = Path(a.work)
     recs = [json.loads(line) for line in (work / "sweep.jsonl").read_text().splitlines()]
@@ -340,7 +424,7 @@ def cmd_table(a) -> int:
         lines.append(f"| {c} | {i} | {q} | {src} | {n} | {o} | {e} |")
     tot = collections.Counter((k[4], proof_class(k[5])) for k in rows.elements())
     lines += ["", "## Totals", "", "| Outcome | Proof | Files |", "|---|---|---|"] + [f"| {o} | {e} | {n} |" for (o, e), n in sorted(tot.items())]
-    text = "\n".join(lines) + "\n"
+    text = with_matrix("\n".join(lines) + "\n")
     if a.write:
         TABLE.write_text(text)
     else:
@@ -350,16 +434,16 @@ def cmd_table(a) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=("sweep", "references", "table"))
+    ap.add_argument("command", choices=("sweep", "references", "table", "matrix"))
     ap.add_argument("--cli", help="mzlab-cli to run (default: target/release, built if absent)")
     ap.add_argument("--work", default=str(Path(tempfile.gettempdir()) / "reader-coverage"), help="work folder (default: in the temp folder)")
     ap.add_argument("--second", action="store_true", help="also convert with the OpenMassSpec readers and compare")
     ap.add_argument("--only", help="only the inputs whose path contains this text")
-    ap.add_argument("--write", action="store_true", help="table: write docs/reader-coverage.md instead of printing it")
+    ap.add_argument("--write", action="store_true", help="table, matrix: write docs/reader-coverage.md instead of printing it")
     a = ap.parse_args(argv)
     if a.command == "references":
         return reference_tree.run(Path(a.work), er.find_cli(a.cli), a.only)
-    return cmd_sweep(a) if a.command == "sweep" else cmd_table(a)
+    return {"sweep": cmd_sweep, "table": cmd_table, "matrix": cmd_matrix}[a.command](a)
 
 
 if __name__ == "__main__":
