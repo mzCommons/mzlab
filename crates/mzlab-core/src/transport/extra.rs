@@ -1,7 +1,7 @@
 //! The extras of a scan (`mzmlwrite::SpectrumExtra`) between a readers module and the engine: one byte array per scan, little-endian, so that the
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
-//! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
+//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
 //! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent).
@@ -14,6 +14,7 @@ use crate::mzmlwrite::{CvPar, Precursore};
 const SIM: u8 = 1;
 const OBSERVED: u8 = 2;
 const NO_WINDOW: u8 = 4;
+const BEAM: u8 = 8;
 
 #[derive(Default)]
 struct Out(Vec<u8>);
@@ -97,7 +98,10 @@ impl Out {
 pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     let mut o = Out::default();
     o.0.push(
-        u8::from(e.sim) * SIM + u8::from(e.observed) * OBSERVED + u8::from(e.no_window) * NO_WINDOW,
+        u8::from(e.sim) * SIM
+            + u8::from(e.observed) * OBSERVED
+            + u8::from(e.no_window) * NO_WINDOW
+            + u8::from(e.beam) * BEAM,
     );
     o.pair(e.window);
     o.number(e.ce);
@@ -266,6 +270,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         sim: flags & SIM != 0,
         observed: flags & OBSERVED != 0,
         no_window: flags & NO_WINDOW != 0,
+        beam: flags & BEAM != 0,
         window: i.pair()?,
         ce: i.number()?,
         iso_half: i.number()?,
