@@ -135,7 +135,7 @@ try:
                 window.MZLAB_TOFILE = f => new File([b], f.name); window.__rows = 0; window.__hidden = 0;
                 window.__blink = []; const seen = new Set();
                 new MutationObserver(() => { const t = [...document.querySelectorAll('#flst .fl')].map(e => e.textContent).join('|');      // a name once in the list never leaves it: not when its progress row becomes the row of an open file
-                    for (const n of ['Open_with', 'Second_one']) if (t.includes(n)) seen.add(n); else if (seen.has(n)) window.__blink.push(n); }).observe(document.body, {subtree: true, childList: true});
+                    for (const n of ['Open_with', 'Second_one', 'Third_one']) if (t.includes(n)) seen.add(n); else if (seen.has(n)) window.__blink.push(n); }).observe(document.body, {subtree: true, childList: true});
                 new MutationObserver(() => { if (!document.querySelector('#flst .fl.up')) return; window.__rows++; const d = document.querySelector('#drop');
                     if (d && d.offsetParent !== null && getComputedStyle(d).visibility === 'hidden') window.__hidden++; }).observe(document.body, {subtree: true, attributes: true, childList: true}); }""")
             arrive_on(pg2, F("Open_with.mzML"))
@@ -146,6 +146,8 @@ try:
             assert any("Open_with" in n for n in names), names
             assert any("Second_one" in n for n in names), names
             pg2.wait_for_function("document.querySelectorAll('#flst .fl').length === 2 && !document.querySelector('#flst .fl.up')", timeout=60000)
+            pg2.evaluate("OPENNOW.idle().then(() => window.upload([window.MZLAB_TOFILE({name: 'Third_one.mzML'})], 'data'))")   # one more with nothing else loading: its progress row ends with no other row running
+            pg2.wait_for_function("document.querySelectorAll('#flst .fl[data-k]').length === 3 && !document.querySelector('#flst .fl.up')", timeout=60000)
             assert pg2.evaluate("window.__blink") == [], ("a name left the list while its file opened", pg2.evaluate("window.__blink"))
             assert pg2.evaluate("window.__hidden") == 0, "the drop area was hidden while files were loading"
             pg2.close()
