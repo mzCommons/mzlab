@@ -65,9 +65,9 @@ fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8) {
         Some((a, b)) => o.raw("[").num(a).raw(",").num(b).raw("]"),
         None => o.raw("null"),
     };
-    let an = filter.split(' ').next().unwrap_or("").to_ascii_uppercase();
+    let an = filter.split(' ').next().unwrap_or("");
     o.raw(",\"prof\":");
-    crate::iteminfo::profile_json(o, &an);
+    crate::iteminfo::profile_json(o, an);
     if level > 1 {
         let path = crate::scantable::filter_path(filter);
         let last = path.as_ref().and_then(|p| p.last());
