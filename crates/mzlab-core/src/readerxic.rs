@@ -10,8 +10,8 @@ use crate::mzml::Spectrum;
 use crate::readers::{Reader, Skips};
 use crate::scantable::hr_of;
 
-/// Level, polarity, time, analyzer, resolving power, profile label and SIM label of one scan (`Rows::last_facts`).
-pub(crate) type Facts = (u8, i8, f64, &'static str, Option<f64>, bool, bool);
+/// Level, polarity, time, analyzer, resolving power and profile label of one scan (`Rows::last_facts`).
+pub(crate) type Facts = (u8, i8, f64, &'static str, Option<f64>, bool);
 
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
 /// mixed file (`Routes::pol`).
@@ -147,7 +147,7 @@ impl Walker {
             let s = l.scan(c, k);
             let s = cut(skips.take(l, (c, k), s)?)?;
             row(&mut rows, l, (c, k), &s, None)?;
-            let Some((level, pol, rt, an, res, profile, sim)) = rows.last_facts() else {
+            let Some((level, pol, rt, an, res, profile)) = rows.last_facts() else {
                 continue;
             };
             if level != ask.level {
@@ -167,7 +167,7 @@ impl Walker {
             p.rt.push(rt);
             p.at.push(k as u32);
             p.profile += usize::from(profile);
-            p.sim.push(sim);
+            p.sim.push(crate::ionscale::has_sim(&s.filter));
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 p.wide.push(sum(&s, w, false, sorted));

@@ -205,8 +205,7 @@ impl Rows {
     /// Level, polarity, time, analyzer, resolving power and profile label of the row added last: what an XIC read straight from the scans needs (`readerxic`).
     pub(crate) fn last_facts(&self) -> Option<crate::readerxic::Facts> {
         let r = self.rows.last()?;
-        let sim = crate::ionscale::has_sim(&r.filter);
-        Some((r.level, r.polarity, r.rt, r.an, r.res, r.profile, sim))
+        Some((r.level, r.polarity, r.rt, r.an, r.res, r.profile))
     }
 }
 
