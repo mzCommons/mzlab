@@ -495,22 +495,6 @@
     ],
     "seen": 1797942367
   },
-  "UNDO-OTHER-TYPE": {
-    "branch": "claude/ui-hunt-22b",
-    "checkout": "bc0619955006423dbf3f52bb44948ec9",
-    "created": 1797942410,
-    "expires": 1797949610,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/history-removed.md",
-      "mzlab/web/history.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_annulla_file_scheda.py",
-      "tests_e2e/e2e_spettro_stile.py"
-    ],
-    "seen": 1797942410
-  },
   "WASM-BUILD-LANES": {
     "branch": "claude/wasm-build-lanes",
     "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
