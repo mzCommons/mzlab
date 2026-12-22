@@ -48,7 +48,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 7 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |
-| [`search`](ref-search.md) | 1 | What a typed text is compatible with, as the search box answers it. |
+| [`search`](ref-search.md) | 2 | What a typed text is compatible with, as the search box answers it. |
 | [`mol`](ref-mol.md) | 21 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |

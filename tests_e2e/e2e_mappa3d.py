@@ -1,8 +1,8 @@
 """3D viewer of the RT x m/z map (mappa3d.js, WebGL2): opened from the «Apri in 3D» button of the 2D panel on a low resolution file and on a high
 resolution one: it draws, turns, changes representation, points and reads RT / m/z / intensity coherent with the 2D map, fixes a point that shows up in
 the table of the 2D map, Esc closes and the focus goes back to the button."""
-# covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/mappa3d-data.js, mzlab/web/grafici.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/mappa3d-data.js, mzlab/web/mappa3d-png.js, mzlab/web/grafici.js
+import base64, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -222,6 +222,27 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
             pg.evaluate("localStorage.removeItem('mzlab.map')")
         step("lr: comparison A - B (signed heights) and constant background removed", diff)
+        # the PNG from a dark page: white, with a caption of the file chosen in the viewer; the viewer stays dark
+        def png():
+            pg.evaluate("document.documentElement.dataset.theme='dark'"); pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click()
+            pg.wait_for_function("window.__m3d && window.__m3d.V.g", timeout=60000)
+            f = pg.evaluate(f"(()=>{{const f=E.files.find(f=>f.kind==='full'&&f.k!==window.__m3d.V.k);return [f.k,f.label]}})()")
+            pg.evaluate("window.__m3d.V.g=null"); pg.select_option("dialog.m3d [data-m=file]", str(f[0])); pg.wait_for_function("window.__m3d.V.g", timeout=60000)
+            assert f[1] in pg.inner_text(".m3d-read"), "the read-out names the file chosen in the viewer"
+            view = "(()=>{const c=document.querySelector('.m3d-gl');window.__m3d.frame();const o=document.createElement('canvas');o.width=o.height=1;const g=o.getContext('2d');g.drawImage(c,0,0);return [c.width,c.height,...g.getImageData(0,0,1,1).data]})()"
+            before = pg.evaluate(view); assert max(before[2:5]) < 100, before
+            if not pg.evaluate("document.querySelector('dialog.m3d [data-m=more]').open"): pg.click("dialog.m3d [data-m=more] > summary")
+            with pg.expect_download() as d: pg.click("dialog.m3d [data-m=png]")
+            assert d.value.suggested_filename == f"{f[1]}_3d.png", d.value.suggested_filename
+            path = SH + "m3d_png_dark.png"; d.value.save_as(path)
+            got = pg.evaluate("""async (b64)=>{const V=window.__m3d.V,i=await createImageBitmap(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))])),o=document.createElement('canvas');o.width=i.width;o.height=i.height;
+              const g=o.getContext('2d');g.drawImage(i,0,0);const w=i.width,k=w/V.W,strip=g.getImageData(0,0,w,Math.round(20*k)).data;let ink=0;for(let n=0;n<strip.length;n+=4)if(strip[n]<120)ink++;
+              return {corners:[[0,0],[w-1,0],[0,i.height-1],[w-1,i.height-1]].map(([x,y])=>[...g.getImageData(x,y,1,1).data]),ink,more:i.height/k-V.H}}""", base64.b64encode(open(path, "rb").read()).decode())
+            assert all(c == [255, 255, 255, 255] for c in got["corners"]), got
+            assert got["ink"] > 50 and got["more"] > 20, got
+            assert pg.evaluate(view) == before, "the viewer keeps its size and theme"
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')"); pg.evaluate("delete document.documentElement.dataset.theme")
+        step("lr: the PNG of a dark page is white, with its caption and the name of the chosen file", png)
         # old keys of the previous 3D view are ignored without errors
         def oldkeys():
             pg.evaluate("localStorage.setItem('mzlab.map', JSON.stringify({t3pal:'cividis',t3sig:2,t3thr:.1}))"); pg.reload(); ready(pg)
