@@ -226,13 +226,10 @@ fn bad_jobs_are_refused() {
 fn courier_gives_the_same_damage() {
     use crate::mzml::tests_damaged::{file, Bad};
     // a tag that breaks into another one
-    let mut torn = file(Bad::Whole, false);
-    let find = |from: usize, what: &[u8]| {
-        let rest = &torn[from..];
-        from + rest.windows(what.len()).position(|w| w == what).unwrap()
-    };
-    let at = find(find(0, b"<spectrum "), b"<cvParam ");
-    torn[at + 4] = b'<';
+    let whole = String::from_utf8(file(Bad::Whole, false)).unwrap();
+    let (before, spectrum) = whole.split_once("<spectrum ").unwrap();
+    let spectrum = spectrum.replacen("<cvParam ", "<cvP<ram ", 1);
+    let torn = format!("{before}<spectrum {spectrum}").into_bytes();
     let bodies = [Bad::NanMz, Bad::Lengths, Bad::Base64, Bad::Zlib, Bad::NanRt]
         .map(|bad| (format!("{bad:?}"), file(bad, false)));
     for (bad, b) in bodies.into_iter().chain([("torn".to_string(), torn)]) {
