@@ -266,23 +266,6 @@
     ],
     "seen": 1797942340
   },
-  "OPEN-READERS-ANDI": {
-    "branch": "codex/open-andi",
-    "checkout": "5bfbcb3aeae04a93948e4edf1b16d963",
-    "created": 1797942759,
-    "expires": 1797957159,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/andi/ms.rs",
-      "crates/mzlab-lettori/src/andi/netcdf/pieces.rs",
-      "crates/mzlab-lettori/tests/andi_bpc.rs",
-      "crates/mzlab-lettori/tests/open_mzxml_reads.rs",
-      "docs/progressive-readers.md",
-      "tests/test_progressive_readers.py"
-    ],
-    "seen": 1797942759
-  },
   "PORTABLE-WEBVIEW2": {
     "branch": "claude/portable-webview2-5852",
     "checkout": "4e0c6b9733b2492282243a2078812ff9",
