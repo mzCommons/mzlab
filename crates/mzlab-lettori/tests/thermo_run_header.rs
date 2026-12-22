@@ -1,10 +1,10 @@
 #![cfg(feature = "thermo")]
-//! A Thermo `.raw` with junk over its run header (the scan numbers, the event count, the stream addresses) never reads as a smaller whole file (#6149): it is
-//! refused with `err.file.rawDamaged`, or read with its loss counted. Built files only (`common_thermo_hr`, invented numbers).
+//! A Thermo `.raw` with junk over its run header (the scan numbers, the event count, the stream addresses) never reads as a smaller whole file (#6149): its
+//! numbers come from a sound scan index and the read says so (#6372), or the file is refused with `err.file.rawDamaged`. Built files only (`common_thermo_hr`, invented numbers).
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 mod common_thermo_hr;
 
-use mzlab_core::readers::{FileSet, Limits, Member};
+use mzlab_core::readers::{FileSet, Limits, Member, HEADER_REBUILT};
 
 const SCANS: usize = 12;
 /// Fields of a run header of version 66, in bytes from its start.
@@ -53,30 +53,55 @@ fn refusal(b: Vec<u8>) -> (String, String) {
     }
 }
 
-#[test]
-fn junk_over_the_run_header_is_refused_as_damage() {
-    let (b, at) = whole("run_header_junk");
-    // the numbers of the first and the last scan become the same: one scan declared, twelve in the index
-    for junk in [0xabu8, 0x00] {
-        let (key, detail) = refusal(put(&b, at, &[junk; 4096]));
-        assert_eq!(key, "err.file.rawDamaged", "{junk:#x}: {detail}");
-        assert!(detail.contains("the scan index goes on"), "{detail}");
+/// The file read as `good` is, every scan counted with a damaged header and the numbers of the run made again.
+fn assert_rebuilt(b: Vec<u8>, good: &[u8], what: &str) {
+    let mut g = common_thermo_hr::reader_of(good.to_vec());
+    let mut l = common_thermo_hr::reader_of(b);
+    let losses = l.losses(0).unwrap();
+    assert_eq!(
+        (losses.read, losses.headers, losses.cause),
+        (SCANS, SCANS, HEADER_REBUILT),
+        "{what}"
+    );
+    assert_eq!(l.index(0).unwrap(), g.index(0).unwrap(), "{what}");
+    for k in 0..SCANS {
+        let (a, b) = (l.scan(0, k).unwrap(), g.scan(0, k).unwrap());
+        assert_eq!((a.mz, a.intensity), (b.mz, b.intensity), "{what}: scan {k}");
     }
+    let method = l.method(0).unwrap();
+    assert!(method.contains("Run header damaged"), "{what}");
 }
 
 #[test]
-fn a_scan_count_the_index_does_not_hold_is_refused() {
-    let (b, at) = whole("run_header_count");
+fn junk_over_the_run_header_reads_every_scan_from_the_index() {
+    let (b, at) = whole("run_header_junk");
+    // the numbers of the first and the last scan become the same: one scan declared, twelve in the index
+    for junk in [0xabu8, 0x00] {
+        assert_rebuilt(put(&b, at, &[junk; 4096]), &b, &format!("{junk:#x}"));
+    }
     for (field, value) in [
         (LAST_SCAN, SCANS as u32 - 1),
         (LAST_SCAN, SCANS as u32 + 1),
+        (LAST_SCAN, 0),
+        (LAST_SCAN, u32::MAX),
         (FIRST_SCAN, 0),
         (FIRST_SCAN, 2),
     ] {
-        let (key, detail) = refusal(put(&b, at + field, &value.to_le_bytes()));
-        assert_eq!(key, "err.file.rawDamaged", "{field}={value}: {detail}");
-        assert!(detail.contains("scans declared"), "{detail}");
+        let bad = put(&b, at + field, &value.to_le_bytes());
+        assert_rebuilt(bad, &b, &format!("{field}={value}"));
     }
+}
+
+/// An index that is damaged too cannot say how many scans there are: refused, never fewer scans with no word.
+#[test]
+fn junk_over_the_header_and_an_entry_of_the_index_is_refused() {
+    let (b, at) = whole("run_header_index");
+    // the start time of the sixth entry (72 bytes of fields before the 64-bit offset; the time is at 24)
+    let entry = at - (SCANS - 5) * 88;
+    let bad = put(&b, entry + 24, &f64::NAN.to_le_bytes());
+    let (key, detail) = refusal(put(&bad, at + LAST_SCAN, &1u32.to_le_bytes()));
+    assert_eq!(key, "err.file.rawDamaged", "{detail}");
+    assert!(detail.contains("the scan index goes on"), "{detail}");
 }
 
 #[test]
