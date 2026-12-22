@@ -266,6 +266,7 @@
   },
   "LIB-FIRST-USE-LOOK": {
     "branch": "codex/lib-first-use-look",
+    "checkout": "e3ef0ed4bab542d4a8776598872353f1",
     "created": 1797940318,
     "expires": 1797954718,
     "lease": 14400,
