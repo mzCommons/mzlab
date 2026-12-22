@@ -29,6 +29,7 @@
   },
   "FEAT-SEGMENTS-NO-SORT": {
     "branch": "claude/segments-no-sort",
+    "checkout": "937a195cbb4645c187c9ca51b63e07fa",
     "created": 1797901392,
     "expires": 1797930192,
     "lease": 28800,
