@@ -26,6 +26,8 @@ ATTRIB = json.dumps({
     "keys": {"rows": [{"id": 1, "row_uid": "r1"}]},
     "decisions": {"schema": "attrib-decisions/1", "decisions": [{"row_uid": "r1", "proposed": "L2", "before": "L2", "level": "L3", "reason": "a, b\nc", "date": "2026-12-21", "actor": "user", "evidence": "e1"}]},
 }).encode()
+SAMPLE = {"blank_kind": None, "compound": "", "concentration": None, "concentration_unit": None, "istd": False, "kind": "sample", "note": "", "replicate": 1, "series": "",
+          "sha256": "00" * 32, "time": None, "time_confirmed": False, "time_min": None, "time_unit": "min"}
 MEMBERS = {"plan.json": PLAN, "prov.json": PROV, "tables/ali.mzfeat": bytes(range(256)), "attrib/ali.json": ATTRIB}
 
 
@@ -43,7 +45,7 @@ def ask(tmp_path_factory):
         import subprocess
         (d / "body").write_bytes(body)
         run("node", str(ROOT / "tests" / "flow_package_node.js"), str(d / "pkg"), op, json.dumps(params), str(d / "body"), str(d / "out"), *map(str, tables))
-        native = subprocess.run(example_argv("mzlab-ops", "flow_package", op, json.dumps(params), str(d / "body")), cwd=ROOT, capture_output=True, check=True).stdout
+        native = subprocess.run(example_argv("mzlab-ops", "flow_package", op, json.dumps(params), str(d / "body"), features="table"), cwd=ROOT, capture_output=True, check=True).stdout
         got = (d / "out").read_bytes()
         assert got == native
         return got
@@ -86,7 +88,7 @@ def test_a_run_folder_is_saved_with_the_attribution_table_of_the_other_wasm(ask,
     series.mkdir()
     run("target/release/examples/native", str(series), *idx)
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tmp_path / "table"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
-    table, samples = (series / "series.mzfeat").read_bytes(), json.dumps({"schema": "samples/1", "columns": [], "samples": [{"file": Path(i).stem + ".mzML", "kind": "sample"} for i in idx]}).encode()
+    table, samples = (series / "series.mzfeat").read_bytes(), json.dumps({"schema": "samples/1", "columns": [], "samples": [{**SAMPLE, "file": Path(i).stem + ".mzML", "injection_order": n + 1} for n, i in enumerate(idx)]}).encode()
     prov = json.dumps({"schema": "prov/1", "plan_sha256": hashlib.sha256(PLAN).hexdigest(), "entity": {
         "ali.table": {"label": "ali.mzfeat", "type": "table", "sha256": hashlib.sha256(table).hexdigest()},
         "file:samples.json": {"label": "samples.json", "type": "samples", "sha256": hashlib.sha256(samples).hexdigest()}}}).encode()
