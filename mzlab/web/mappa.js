@@ -62,7 +62,7 @@ window.MAPPA = (() => {
     const ro = FRAME.ro(cv, () => { if (mirOn(p)) { overlay(p); margins(p); } });
     // the margin plots follow their own box too: it changes without the map's (the panel grows by the XIC, a hidden canvas is shown)
     const roMargins = MAPMARGINI.watch([sp, xc], () => { if (mirOn(p)) margins(p); });
-    st(p).ro = p._ro = () => { ro(); roMargins(); };
+    const panelRo = p._ro; st(p).ro = p._ro = () => { panelRo?.(); ro(); roMargins(); };      // panelRo: the observers of pannelli.js; without it a closed map stays watched, and in memory
     const wrap = () => {
       if (!p._setMax || p._setMax._mz) return;
       const orig = p._setMax, f = (/** @type {boolean} */ on) => { orig(on); onMax(p, on); }; f._mz = true; p._setMax = f;
