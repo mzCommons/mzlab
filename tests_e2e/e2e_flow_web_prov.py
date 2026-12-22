@@ -229,7 +229,7 @@ try:
             # the outputs of the steps: all the files of `flow batch` but the centroid copies, the indexes and the detections, which the browser keeps in its own folders
             made = {n for n in r["run"] if n not in ("plan.json", "prov.json", "report.json")}; want = {f.name for f in nat.iterdir() if f.is_file() and not f.name.startswith(".") and f.suffix not in (".mzidx", ".mzML", ".mzfeatf", ".weak")} - {"plan.json", "prov.json", "report.json"}
             assert made == want, ("the outputs of the folder", sorted(made ^ want))
-            for n in made: assert n == "lnk.json" or tp and n.endswith(".mzfeat") or (page / n).read_bytes() == (nat / n).read_bytes(), n + " is not the file of flow batch"
+            for n in made: assert n == "lnk.json" or (page / n).read_bytes() == (nat / n).read_bytes(), n + " is not the file of flow batch"
             o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json")
             # a run with a molecule: the answer flow save gives for the folder of flow batch (it refuses some of them: #7070)
             assert o.returncode == (cli("flow", "save", nat, "--out", tmp / (g + ".native.flowpkg"), "--json").returncode if tp else 0), o.stderr[-900:]
