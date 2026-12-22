@@ -109,7 +109,7 @@ impl<R: ReadAt> Routes<R> {
             let Some(s) = scans.get(ar.scan_ids[j] as usize) else {
                 continue;
             };
-            let p = s.prec(f64::NAN);
+            let p = s.ion(f64::NAN);
             let fragmented = match s.wide_window() {
                 Some((a, b)) => mz >= a && mz <= b,
                 None => (p - mz).abs() <= half,

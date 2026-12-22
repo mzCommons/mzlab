@@ -1,5 +1,5 @@
 //! The algorithm `adap_localmin` of `features.detect` run from a Flow plan by `mzlab-cli flow run`, on one synthetic high-resolution file: a peak with a
-//! shoulder that the local-minimum resolver splits, a jagged peak that the Savitzky-Golay smoothing keeps whole, faint points that the factor of lowest
+//! shoulder that both peak models split, a jagged peak that the Savitzky-Golay smoothing keeps whole, faint points that the factor of lowest
 //! signal drops; the default `masstrace` and its bytes do not change, and `--set det.NAME=VALUE` reaches every parameter of the algorithm.
 
 use std::fmt::Write as _;
@@ -24,8 +24,8 @@ fn gauss(k: f64, apex: f64, h: f64, sigma: f64) -> f64 {
     h * (-0.5 * ((k - apex) / sigma).powi(2)).exp()
 }
 
-/// One high-resolution centroid MS1 run (0.02 min a scan): the shoulder (apexes at scans 100 and 114, the valley 0.55 of the lower maximum: above the
-/// 0.5 that `resolve.rs` wants, under the 1/1.7 of the resolver), the jagged peak (apex 200, every other scan halved) and the faint ion (apex 2.5 times
+/// One high-resolution centroid MS1 run (0.02 min a scan): the shoulder (apexes at scans 100 and 114, the valley 0.55 of the lower maximum: clear of
+/// the noise, so under the 0.8 that `resolve.rs` wants, and under the 1/1.7 of the resolver), the jagged peak (apex 200, every other scan halved) and the faint ion (apex 2.5 times
 /// the lowest signal of a scan) beside two flat traces at 1e3.
 fn mzml() -> String {
     let mut x = format!(
@@ -106,9 +106,9 @@ fn adap(tag: &str, set: &[&str]) -> FileFeatures {
 }
 
 #[test]
-fn the_local_minimum_resolver_splits_the_shoulder_that_masstrace_keeps_as_one() {
+fn both_peak_models_split_the_shoulder() {
     let mt = features(&run("mt", &ADAP[1..]));
-    assert_eq!(apexes(&mt, SHOULDER), [2.0]);
+    assert_eq!(apexes(&mt, SHOULDER), [2.0, 2.28]);
     assert_eq!(apexes(&adap("ad", &[]), SHOULDER), [2.0, 2.28]);
 }
 

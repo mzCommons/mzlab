@@ -37,6 +37,14 @@ try:
         def shared():
             pg.fill("#xic-mz", "dimer"); wait_for_js(pg, "document.querySelector('#xic-rows .xr-sum').textContent.includes('more than one compound')")
         step("a name shared by several compounds lists them, no silent choice", shared)
+        def one_click():
+            n = pg.evaluate("E.panels.length")
+            pg.fill("#xic-mz", "100.6"); frames(pg, 30); assert pg.locator("#asksug li").count() == 0, "an m/z suggests no name"
+            pg.fill("#xic-mz", "dibutyl phthalate"); pg.wait_for_selector("#asksug li"); wait_for_js(pg, "document.querySelector('#xic-rows .xr-sum').textContent.includes('279.159')")
+            pg.click("#xic-go"); wait_for_js(pg, f"!document.querySelector('#xicdlg').open && E.panels.length === {n + 1}")
+            pg.evaluate("openXic(null)"); pg.fill("#xic-mz", "C10H14N2O"); pg.press("#xic-mz", "Enter")      # before the pause in the typing that reads the formula
+            wait_for_js(pg, f"!document.querySelector('#xicdlg').open && E.panels.length === {n + 2}")
+        step("one click on Extract works with the names open under the field, and Enter right after typing a formula", one_click)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

@@ -1,7 +1,7 @@
 //! The text of the PFAS evidence (`pfas/1`): for each feature of a table its candidate formula (the composition search, the formula with fluorine and the smallest
 //! error), MD/C and m/C, and the diagnostic fragments, neutral losses and CF2 ladder of the best MS2 scan of the files that isolated it. Every automatic choice
 //! (the formula among the candidates, the scan among the scans) is in the output with its evidence; nothing says what an ion is.
-//! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_text`: the same bytes.
+//! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_read`: the same bytes.
 
 use crate::flow_ms2::{read_table, Data, Named, Table};
 use crate::flow_pfas_scans::scans_of;
@@ -10,9 +10,13 @@ use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out, Value};
+use std::borrow::Cow;
 
 /// The default element ranges of the composition search.
 pub const ELEMENTS: &str = "C:1-30,H:0-10,F:3-40,O:0-6,N:0-1,S:0-1";
+
+/// The rows of the table looked at when nothing is set: about ten times the ions of a wide screening of one matrix, a few seconds of formula search.
+pub const MAX_FEATURES: usize = 5000;
 
 /// The parameters of the evidence and their defaults (`--set NAME=VALUE`); every default taken is printed in `params`.
 pub struct Params {
@@ -48,7 +52,7 @@ impl Params {
             min_rel: num("min_rel", 1.0),
             prec_tol: num("prec_tol", 0.02),
             rt_tol: num("rt_tol", 0.5),
-            max_features: num("max_features", 300.0) as usize,
+            max_features: num("max_features", MAX_FEATURES as f64) as usize,
             max_candidates: num("max_candidates", 50.0) as usize,
             min_f: num("min_f", 3.0) as u32,
             scans: num("scans", 3.0) as usize,
@@ -99,6 +103,25 @@ fn cell(t: &Table, n: usize, k: usize) -> &str {
     t.rows[n].get(k).map_or("", String::as_str)
 }
 
+/// The rows looked at, in table order: all of them, or the `max` with the largest area in any sample. A table is sorted by m/z, so its first rows would be only the lightest
+/// ions; without area columns there is no size to compare and the first `max` stay.
+fn examined(t: &Table, max: usize) -> Vec<usize> {
+    let mut rows: Vec<usize> = (0..t.rows.len()).collect();
+    if rows.len() > max {
+        let size: Vec<f64> = rows
+            .iter()
+            .map(|&n| {
+                let area = |k: usize| cell(t, n, k).parse::<f64>().unwrap_or(0.0);
+                t.areas.iter().map(|a| area(a.1)).fold(0.0, f64::max)
+            })
+            .collect();
+        rows.sortc_by(|&a, &b| size[b].total_cmp(&size[a]).then(a.cmp(&b)));
+        rows.truncate(max);
+        rows.sortc_by(usize::cmp);
+    }
+    rows
+}
+
 /// The id, m/z and RT of feature `n` (RT NaN when the cell is empty).
 fn feature(t: &Table, n: usize) -> (String, f64, f64) {
     let num = |k| cell(t, n, k).parse::<f64>().unwrap_or(f64::NAN);
@@ -130,10 +153,11 @@ fn candidates(p: &Params, mz: f64) -> Result<Vec<(String, f64)>> {
         .collect())
 }
 
-/// The objects of the features (the first `max_features` of the table), without their MS2 part, one per row of the table; the formula and its evidence are in them.
+/// The objects of the features looked at (`examined`), without their MS2 part, in table order; the formula and its evidence are in them.
 pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<String>> {
     let (p, t) = (Params::from_params(params), read_table(table)?);
-    (0..t.rows.len().min(p.max_features))
+    examined(&t, p.max_features)
+        .into_iter()
         .map(|n| {
             let (id, mz, rt) = feature(&t, n);
             let mut o = Out::default();
@@ -229,8 +253,8 @@ fn scan_text(file: &str, tested: usize, s: (usize, &str, f64, f64), ev: &Evidenc
     o.0
 }
 
-/// The rows of one MS2 file (`name`, `data`): for each feature the best scan of this file, as `position TAB evidence TAB object`. The scans that count are the MS2 whose
-/// isolation window holds the m/z of the feature (else a precursor within `prec_tol` Da) and whose RT is within `rt_tol` min of the feature; the `scans` nearest in RT are searched and
+/// The rows of one MS2 file (`name`, `data`): for each feature the best scan of this file, as `position TAB evidence TAB object`. The scans that count are the MS2 of the
+/// ion of the feature (`Ms2Scan::is_of`) whose RT is within `rt_tol` min of the feature; the `scans` nearest in RT are searched and
 /// the one with the most evidence wins (the nearest on a tie). A file whose decoding does not fit in `cap` bytes is refused (`error.memoryBudget`, phase `read`).
 pub fn pfas_ms2_rows(
     params: &[(String, Value)],
@@ -242,20 +266,15 @@ pub fn pfas_ms2_rows(
     let (p, t) = (Params::from_params(params), read_table(table)?);
     let ms2 = scans_of(data, held, cap)?;
     let mut rows = Vec::new();
-    for n in 0..t.rows.len().min(p.max_features) {
+    for (at, n) in examined(&t, p.max_features).into_iter().enumerate() {
         let (_, mz, rt) = feature(&t, n);
         let mut cand: Vec<(f64, usize)> = ms2
             .iter()
             .enumerate()
-            .filter_map(|(j, s)| {
-                let c = s.iso.map(|(a, b)| (a + b) / 2.0).or(s.prec)?;
-                let hit = match s.iso {
-                    Some((lo, hi)) => mz >= lo && mz <= hi,
-                    None => (c - mz).abs() <= p.prec_tol,
-                };
-                (hit && (rt.is_nan() || (s.rt - rt).abs() <= p.rt_tol))
-                    .then(|| (if rt.is_nan() { 0.0 } else { (s.rt - rt).abs() }, j))
+            .filter(|(_, s)| {
+                s.is_of(mz, p.prec_tol) && (rt.is_nan() || (s.rt - rt).abs() <= p.rt_tol)
             })
+            .map(|(j, s)| (if rt.is_nan() { 0.0 } else { (s.rt - rt).abs() }, j))
             .collect();
         cand.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let mut best: Option<(usize, Evidence)> = None;
@@ -274,21 +293,22 @@ pub fn pfas_ms2_rows(
                 (s.index, &s.id, s.rt, s.prec.unwrap_or(mz)),
                 &ev,
             );
-            rows.push(format!("{n}\t{}\t{text}", ev.n()));
+            rows.push(format!("{at}\t{}\t{text}", ev.n()));
         }
     }
     Ok(rows)
 }
 
 /// The `pfas/1` text from the objects of `pfas_features` and the rows of every file (`pfas_ms2_rows`, in the order of the files): a feature takes the scan with the most evidence
-/// over the files (the first file on a tie).
+/// over the files (the first file on a tie). `table` gives the number of its rows, so a reader sees when some were left out.
 pub fn pfas_join(
     params: &[(String, Value)],
+    table: &[u8],
     features: &[String],
     ms2: &[String],
     n_files: usize,
-) -> String {
-    let p = Params::from_params(params);
+) -> Result<String> {
+    let (p, t) = (Params::from_params(params), read_table(table)?);
     let mut best: Vec<Option<(usize, &str)>> = vec![None; features.len()];
     for r in ms2 {
         let mut it = r.splitn(3, '\t');
@@ -306,12 +326,15 @@ pub fn pfas_join(
     o.raw("{\"format\":\"pfas/1\",\"algorithm\":\"pfas_evidence\",\"params\":");
     p.json(&mut o);
     o.raw(",\"choices\":[\"formula: the candidate with the smallest |ppm| among those with at least min_f fluorines and one carbon (the first on a tie)\",");
-    o.raw("\"scan: among the MS2 scans of each file that isolated the ion within prec_tol or its isolation window and rt_tol, the scans nearest in RT are searched and the one with the most evidence wins (the first on a tie)\",");
+    o.raw("\"scan: among the MS2 scans of each file that selected the ion within prec_tol (a window over 5 m/z, as in DIA: that holds it) and rt_tol, the scans nearest in RT are searched and the one with the most evidence wins (the first on a tie)\",");
+    o.raw("\"features: a table with more than max_features rows keeps those with the largest area in any sample (the first rows when it has no area)\",");
     o.raw(
         "\"evidence: fragments + losses + 1 when there is a CF2 ladder; hints, never a label\"],",
     );
     o.raw("\"ms2_files\":")
         .int(n_files as i64)
+        .raw(",\"table_features\":")
+        .int(t.rows.len() as i64)
         .raw(",\"features\":[");
     for (i, f) in features.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -321,32 +344,40 @@ pub fn pfas_join(
             .raw("}");
     }
     o.raw("]}");
-    o.0
+    Ok(o.0)
 }
 
-/// `pfas/1` over whole files: the CLI route and the plain-bytes test of the `.wasm`.
+/// `pfas/1` over whole files: the plain-bytes test of the `.wasm`.
 pub fn pfas_text(
     params: &[(String, Value)],
     table: &[u8],
     files: &[Named],
     cap: usize,
 ) -> Result<String> {
+    let names: Vec<&str> = files.iter().map(|f| f.0).collect();
+    pfas_read(params, table, &names, |k| Ok(files[k].1.into()), cap)
+}
+
+/// `pfas/1` with one MS2 file in memory at a time (`read(k)` gives the bytes of `names[k]`): the CLI route, so a series needs the memory of its largest file.
+pub fn pfas_read<'a>(
+    params: &[(String, Value)],
+    table: &[u8],
+    names: &[&str],
+    read: impl Fn(usize) -> Result<Cow<'a, [u8]>>,
+    cap: usize,
+) -> Result<String> {
     let features = pfas_features(params, table)?;
-    let held = files.iter().map(|f| f.1.len()).sum();
-    let mut rows = Vec::new();
-    for f in files {
-        rows.extend(pfas_ms2_rows(
-            params,
-            table,
-            f.0,
-            &mut Data::Bytes(f.1),
-            (held, cap),
-        )?);
-    }
     if features.is_empty() {
         return Err(Error::new("err.pfas.empty"));
     }
-    Ok(pfas_join(params, &features, &rows, files.len()))
+    let mut rows = Vec::new();
+    for (k, name) in names.iter().enumerate() {
+        let bytes = read(k)?;
+        let held = bytes.len();
+        let mut data = Data::Bytes(&bytes);
+        rows.extend(pfas_ms2_rows(params, table, name, &mut data, (held, cap))?);
+    }
+    pfas_join(params, table, &features, &rows, names.len())
 }
 
 /// `pfas-plan/1` for `--dry-run`: the parameters with their defaults, the files, how many features would be looked at; nothing is computed.
