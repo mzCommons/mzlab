@@ -290,3 +290,45 @@ fn point_time_and_analog_retention_apply_scale_factor_and_add_offset() {
         );
     }
 }
+
+#[test]
+fn the_retention_unit_of_a_chromatogram_is_read() {
+    let last = |unit: Option<&str>| {
+        let mut l = open_andi(andi_chromatogram_in(101, unit));
+        *l.chromatogram(0, "FID1A").unwrap().time.last().unwrap()
+    };
+    // delay 30, interval 0.5, 101 points: the last at 80 of the unit
+    for unit in ["Minutes", "minutes", "MIN"] {
+        assert!((last(Some(unit)) - 80.0).abs() < 1e-9, "{unit}");
+    }
+    for unit in [None, Some("Seconds"), Some("seconds")] {
+        assert!((last(unit) - 80.0 / 60.0).abs() < 1e-9, "{unit:?}");
+    }
+}
+
+#[test]
+fn an_electron_ionisation_run_says_ei_in_its_filter() {
+    let filter = |sim: bool, edit: &[(&str, &str)]| {
+        let c = Run { sim, ..FLAT_RUN };
+        let mut g = globals_ms(&c);
+        for (name, text) in edit {
+            g.retain(|a| a.0 != *name);
+            g.push((name.to_string(), t(text)));
+        }
+        let mut l = open_andi(andi_ms_globals(&c, &g));
+        l.index(0).unwrap()[0].filtro.clone()
+    };
+    assert_eq!(filter(false, &[]), "EI Scan");
+    assert_eq!(filter(true, &[]), "EI SIM");
+    let esi = ("test_ionization_mode", "Electrospray Ionization");
+    assert_eq!(filter(false, &[esi]), "");
+    assert_eq!(filter(true, &[esi]), "SIM");
+    // the default of the template left in the export of an LC run
+    let lc = (
+        "test_separation_type",
+        "Reversed Phase Liquid Chromatography",
+    );
+    assert_eq!(filter(false, &[lc]), "");
+    let gc = ("test_separation_type", "Gas-Liquid Chromatography");
+    assert_eq!(filter(false, &[gc]), "EI Scan");
+}

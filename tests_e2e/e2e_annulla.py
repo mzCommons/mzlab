@@ -58,6 +58,23 @@ try:
             pg.evaluate("for (const t of ['keydown','keyup']) for (const el of [document, document.body]) el.dispatchEvent(new Event(t, {bubbles: true}))")
             assert not [e for e in r.errs[n:] if e[0] == "pageerror"], r.errs[n:]
         step("keydown without key does not throw", nokey)
+        def freed():
+            """A closed panel stays in the undo stack as its id only: maps opened, zoomed and closed (by a step or by the X) are collected, and the undo still opens one with its zoom."""
+            cdp = pg.context.new_cdp_session(pg)
+            pg.evaluate("window.__closed = []")
+            for i in range(4):
+                pg.click("#np-map"); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._ro&&p._a)"); ready(pg)
+                pg.evaluate("(()=>{const p=E.panels.find(p=>p.type==='map');pushZh(p);p.zoom=[13,17];draw(p);__closed.push(new WeakRef(p))})()"); ready(pg)
+                key(f"{mod}+z"); until("E.panels.find(p=>p.type==='map').zoom===null"); key(f"{mod}+Shift+z"); until("!!E.panels.find(p=>p.type==='map').zoom")
+                pg.evaluate(("closePanelWithUndo" if i % 2 else "closePanel") + "(E.panels.find(p=>p.type==='map'))"); ready(pg)
+            # the last closed panel may still be held by the page that is on screen (link between panels); the older ones have nobody
+            def gone():
+                cdp.send("HeapProfiler.collectGarbage"); return pg.evaluate("__closed.slice(0,-1).filter(w=>w.deref()).length") == 0
+            for _ in range(20):
+                if gone(): break
+                hold(pg, 250)
+            assert gone(), "closed maps are still in memory"
+        if BROWSER == "chromium": step("closed panels leave the memory, the undo stack keeps their id", freed)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
