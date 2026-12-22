@@ -349,6 +349,16 @@ pub fn job_meta_series<R: ReadAt>(
     budget_mb: f64,
 ) -> Result<Meta> {
     let l = lineage_from_text(lineage)?;
+    #[cfg(feature = "detect")]
+    if l.step == "features.estimate" {
+        return Ok(Meta {
+            estimates: crate::run::feat::run_estimate::decided_of(own, &l.params)?,
+            mem: None,
+            preset: None,
+            file: None,
+            warnings: Vec::new(),
+        });
+    }
     let detect = l.step == "features.detect";
     let base = if detect {
         recipe_for_detection(&l.params, own)?
