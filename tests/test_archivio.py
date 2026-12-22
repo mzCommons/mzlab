@@ -230,3 +230,19 @@ def test_a_partial_copy_refuses_ranges_that_are_not_ascending_whole_and_inside_t
     assert got["good"] == [True, True, True]
     assert got["bad"] == [False] * 6
     assert got["key"] == "error.copyRanges"
+
+
+def test_a_folder_is_looked_up_once_and_a_filtered_list_asks_only_the_files_it_wants():
+    got = run("""
+  let looked = 0, asked = [], fail = true;
+  const h = name => ({ kind: "file", getFile: async () => { asked.push(name); return { size: 3, lastModified: 1 }; } });
+  const files = { entries: async function* () { for (const n of ["a.mzML", "m.dam", "b.mzML"]) yield [n, h(n)]; } };
+  const top = { getDirectoryHandle: async () => { looked++; if (fail) { fail = false; throw new Error("busy"); } return files; } };
+  nav({ storage: { getDirectory: async () => ({ getDirectoryHandle: async () => top }) } });
+  await out(async () => {
+    let first = null; try { await A.list("files"); } catch (e) { first = e.message; }      // a failed lookup is not kept
+    const some = (await A.list("files", n => n.endsWith(".dam"))).map(e => e.name), one = asked.splice(0);
+    const all = (await A.list("files")).map(e => e.name);
+    return [first, some, one, all, looked];
+  });""")
+    assert got == ["busy", ["m.dam"], ["m.dam"], ["a.mzML", "m.dam", "b.mzML"], 2]

@@ -22,6 +22,10 @@ msconvert file.raw --mzML --zlib --filter "peakPicking vendor msLevel=1-"
 
 To make a file lighter, keep only a time interval (`--filter "scanTime [600,1500]"`, in seconds) or the most intense peaks of each scan (`--filter "threshold count 300 most-intense"`). mzLab can also convert instrument files itself: see [Convert to mzML](../files/convert.md).
 
+## A lock mass read as MS2, or the other way round
+
+A Waters file converted to mzML can hold a lock mass that the file does not declare. mzLab then recognises it from the scans and leaves it out of the MS2 data. If the reading is wrong for your file, right-click the file in the list, open "Scan functions" and choose "Function 2: MS2" or "Function 2: lock mass". The row marked "(automatic)" goes back to the reading of mzLab. The choice stays with the file, and Flow uses it too. From the command line: `mzlab-cli file functions run.mzML --function 2=ms2`.
+
 ## Large files
 
 On the site, files above 50 MB stay on disk and are read in blocks. The desktop app reads them with its native engine and is faster on large runs.

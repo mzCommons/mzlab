@@ -20,7 +20,7 @@ if os.environ.get("MZLAB_GOLDEN_STRICT") == "1" or os.environ.get("GITHUB_ACTION
 else:
     etree = pytest.importorskip("lxml.etree")
 NS = "{http://psi.hupo.org/ms/mzml}"
-FAMILIES = ["aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"]
+FAMILIES = ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"]
 
 
 @pytest.fixture(scope="module")
