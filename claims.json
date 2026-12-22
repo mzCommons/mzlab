@@ -299,37 +299,5 @@
       "tests/test_sw_cache_node.py"
     ],
     "seen": 1797908994
-  },
-  "TP-CHARGED-PARENT": {
-    "branch": "claude/tp-charged-parent-179790999128007",
-    "checkout": "6192365c7f94435d91722c1f6c54d5bb",
-    "created": 1797913693,
-    "expires": 1797942493,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/adduct_table.rs",
-      "crates/mzlab-core/src/elements.rs",
-      "crates/mzlab-feat/src/chem/graph.rs",
-      "crates/mzlab-feat/src/hypo.rs",
-      "crates/mzlab-feat/src/hypo/sources.rs",
-      "crates/mzlab-feat/src/hypo/structure.rs",
-      "crates/mzlab-feat/src/legacy/lr/plan.rs",
-      "crates/mzlab-feat/src/parent.rs",
-      "crates/mzlab-feat/src/parent_formula.rs",
-      "crates/mzlab-feat/src/series_parent.rs",
-      "crates/mzlab-feat/tests/hypo_ion_parent.rs",
-      "crates/mzlab-feat/tests/ms2spec_opts.rs",
-      "crates/mzlab-feat/tests/tp_network.rs",
-      "crates/mzlab-feat/tests/tp_rowfacts.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "crates/mzlab-ops/src/run/feat/state.rs",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/hypotheses-3.json",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js"
-    ],
-    "seen": 1797913693
   }
 }
