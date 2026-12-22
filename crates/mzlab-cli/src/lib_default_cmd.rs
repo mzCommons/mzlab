@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use mzlab_core::ei;
 use mzlab_core::error::{Error, Result};
 use mzlab_lib::pick::{pick_json, Counts};
 
@@ -15,7 +16,7 @@ pub const HELP: &str = "mzlab-cli lib default: the library packages to download 
 usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
 
   FILE...         the open files: their MS2 scans (level 2 and up, with a precursor) decide the polarity; only positive: ESI+, only negative: ESI-,
-                  both: both; no file, or none with a known polarity: both. A ChemStation GC/MS file (DATA.MS) only: no LC package (`gc_ei`)
+                  both: both; no file, or none with a known polarity: both. GC/MS files (electron ionisation) only: no LC package (`gc_ei`)
   --catalog PATH  `static/librerie/catalogo.json` of the site (a file, or an https address that is read with one GET and nothing else sent)
   --dry-run       this command only says what would be downloaded; with it nothing is written, not even --out (the answer goes to stdout)
   --out PATH      write there instead of the standard output
@@ -40,10 +41,16 @@ fn is_gc(f: &Path) -> bool {
             && std::fs::read_dir(f).is_ok_and(|d| d.flatten().any(|e| data_ms(&e.path()))))
 }
 
-/// The MS2 scans of one file by polarity: (positive, negative, unknown).
-fn ms2_scans(f: &Path) -> Result<(u64, u64, u64)> {
+/// The MS2 scans of one file by polarity: (positive, negative, unknown); `None` for an electron ionisation run of any maker (`mzlab_core::ei`).
+fn ms2_scans(f: &Path) -> Result<Option<(u64, u64, u64)>> {
     extract::with_tmp("libdefault", |tmp| {
-        let s = extract::open_sample(f, None, tmp)?;
+        let mut s = extract::open_sample(f, None, tmp)?;
+        let scans = &s.routes.idx.scans;
+        if scans.iter().any(|x| ei::in_filter(&x.filter))
+            || ei::in_components(&s.mzml.metadata()?.components)
+        {
+            return Ok(None);
+        }
         let mut n = (0, 0, 0);
         for sc in s
             .routes
@@ -58,7 +65,7 @@ fn ms2_scans(f: &Path) -> Result<(u64, u64, u64)> {
                 _ => n.2 += 1,
             }
         }
-        Ok(n)
+        Ok(Some(n))
     })
 }
 
@@ -103,7 +110,10 @@ fn counts_of(files: &[PathBuf]) -> Result<Counts> {
             gc += 1;
             continue;
         }
-        let (p, n, u) = ms2_scans(f)?;
+        let Some((p, n, u)) = ms2_scans(f)? else {
+            gc += 1;
+            continue;
+        };
         c.pos += p;
         c.neg += n;
         c.unknown += u;

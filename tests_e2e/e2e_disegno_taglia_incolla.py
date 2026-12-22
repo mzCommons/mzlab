@@ -9,6 +9,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
 r = Run(port=free_port(), wd="/tmp/wd_disegno_taglia")
+MOD = "ControlOrMeta"      # Ketcher takes Cmd on a Mac
 W = "document.querySelector('#kframe').contentWindow"
 ATOMS = f"{W}.ketcher.editor.struct().atoms.size"
 try:
@@ -23,23 +24,26 @@ try:
         def take(key, n, done):
             pg.mouse.click(x - 250, y + 200); wait_for_js(pg, f"{SEL} === 0")                         # an empty point: the keys go to the editor, and the selection seen next is the one of Ctrl+A
             for i in range(6):                                     # Ketcher takes the keys a moment after the structure or the selection changed, with no sign in the page: pressed again until it copies
-                pg.keyboard.press("Control+a"); wait_for_js(pg, f"{SEL} === {n}"); pg.keyboard.press(key)
+                pg.keyboard.press(MOD + "+a"); wait_for_js(pg, f"{SEL} === {n}"); pg.keyboard.press(key)
                 try: return wait_for_js(pg, done, timeout=1500)
                 except Exception:
                     if i == 5: raise
         def drop(want, dx):
-            pg.keyboard.press("Control+v"); wait_for_js(pg, f"{ATOMS} === {want}", timeout=10000)
+            pg.keyboard.press(MOD + "+v"); wait_for_js(pg, f"{ATOMS} === {want}", timeout=10000)
             pg.mouse.move(x + dx, y + 150); pg.mouse.click(x + dx, y + 150); pg.keyboard.press("Escape")
             assert pg.evaluate(ATOMS) == want, pg.evaluate(ATOMS)
         def cut():
-            take("Control+x", 3, f"{W}.__tpAppunti.has() && {ATOMS} === 0"); drop(3, 150)
+            take(MOD + "+x", 3, f"{W}.__tpAppunti.has() && {ATOMS} === 0"); drop(3, 150)
         step("Ctrl+X takes the structure out, Ctrl+V brings it back", cut)
         def copy():
             pg.evaluate(f"{W}.ketcher.addFragment('N')"); wait_for_js(pg, f"{ATOMS} === 4")           # one atom more than the cut: an old clipboard would add 3
             # the counts line of the molfile on the system clipboard; WebKit lets only a user action read it
-            take("Control+c", 4, f"{SEL} === 0" if BROWSER == "webkit" else f"{W}.navigator.clipboard.readText().then(t => /\\n +4 +2 /.test(t))"); drop(8, -150)
+            take(MOD + "+c", 4, f"{SEL} === 0" if BROWSER == "webkit" else f"{W}.navigator.clipboard.readText().then(t => /\\n +4 +2 /.test(t))"); drop(8, -150)
         step("Ctrl+C puts a molfile on the clipboard, Ctrl+V adds the copy", copy)
         def types():
+            # in Firefox the molfile is there at once and the other types a moment later, when they have been read: a loaded machine takes longer than the steps above
+            try: wait_for_js(pg, f"Object.keys({W}.__tpAppunti.types()).some(k => k.includes('ket'))", timeout=10000)
+            except TimeoutError: pass
             t = pg.evaluate(f"{W}.__tpAppunti.types()"); assert "text/plain" in t and any("ket" in k for k in t), t
         step("the internal clipboard keeps every type, the KET included", types)
 finally:

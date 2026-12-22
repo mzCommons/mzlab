@@ -9,8 +9,11 @@ use input::{auto_from_json, facts_list, facts_of_info, options};
 use mzlab_core::json::Out;
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
+/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with (`flowtp/1` is the module with the TP chain).
+#[cfg(not(feature = "tp"))]
 const BRIDGE: &str = "flowplan/2";
+#[cfg(feature = "tp")]
+const BRIDGE: &str = "flowtp/1";
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -64,5 +67,23 @@ pub fn flow_auto(
 ) -> std::result::Result<String, JsValue> {
     let files = facts_list(facts_json).map_err(js_err)?;
     let opts = options(preset, libraries_json, sets).map_err(js_err)?;
+    auto_from_json(&files, &opts, steps_json).map_err(js_err)
+}
+
+/// As `flow_auto`, with the TP option of the dialog: `tp_json` is `{"query","candidates":[{"id","name","formula","smiles","synonyms"}],"adduct","max","confirmed"}`
+/// (the page looks the molecule up and passes the records it found, as `mzlab-cli flow auto --tp` does). Only in the module `flowtp`.
+#[cfg(feature = "tp")]
+#[wasm_bindgen]
+pub fn flow_auto_tp(
+    facts_json: &str,
+    preset: &str,
+    libraries_json: &str,
+    sets: &str,
+    steps_json: &str,
+    tp_json: &str,
+) -> std::result::Result<String, JsValue> {
+    let files = facts_list(facts_json).map_err(js_err)?;
+    let mut opts = options(preset, libraries_json, sets).map_err(js_err)?;
+    opts.tp = Some(input::tp_request(tp_json).map_err(js_err)?);
     auto_from_json(&files, &opts, steps_json).map_err(js_err)
 }
