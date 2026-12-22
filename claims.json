@@ -102,6 +102,7 @@
   },
   "FLOW-ONE-PLAN": {
     "branch": "claude/flow-one-plan",
+    "checkout": "a1512ede8502409788aca319badd1f8d",
     "created": 1797973957,
     "expires": 1798002757,
     "lease": 28800,
