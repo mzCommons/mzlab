@@ -111,11 +111,7 @@ pub(super) fn route(csv: &str, name: &str) -> Result<String> {
     } else {
         errors.push(err_id(1, "", "err.reflist.empty", "file", ""));
     }
-    let compounds = items
-        .iter()
-        .filter_map(|v| v.get("name").and_then(Value::str))
-        .collect::<std::collections::BTreeSet<_>>()
-        .len();
+    let compounds = super::names(&items);
     let o = Obj::new()
         .put("schema", text("reflist/1"))
         .put("name", text(name))
