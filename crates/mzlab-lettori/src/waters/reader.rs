@@ -165,12 +165,12 @@ impl Reader for WatersReader {
         Ok(out)
     }
 
-    /// The scan range of the function and, for a spectrum with a precursor, its collision energy: the cell of a Q-TOF or of a triple quadrupole is a beam-type one.
+    /// The scan range of the function and, for an MS2 spectrum (MSe too, which has no precursor), its collision energy: the cell of a Q-TOF or of a triple quadrupole is a beam-type one.
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
         let Ok((f, r, _)) = self.entry(c, k) else {
             return SpectrumExtra::default();
         };
-        let fragmented = s.level > 1 && s.precursor.is_some();
+        let fragmented = s.level > 1;
         SpectrumExtra {
             window: f.f.interval(),
             ce: energy(f, r).filter(|_| fragmented),
