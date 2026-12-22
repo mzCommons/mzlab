@@ -126,6 +126,27 @@
     ],
     "seen": 1797976009
   },
+  "INFUSION-IONS": {
+    "branch": "claude/project-thread-tf4qi3",
+    "created": 1797980817,
+    "expires": 1798067217,
+    "lease": 86400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_ions.rs",
+      "crates/mzlab-cli/src/spectrum_ions_tests.rs",
+      "crates/mzlab-core/src/specions.rs",
+      "crates/mzlab-core/src/specions_tests.rs",
+      "crates/mzlab-specions-wasm/Cargo.toml",
+      "crates/mzlab-specions-wasm/README.md",
+      "crates/mzlab-specions-wasm/src/lib.rs",
+      "docs/schemi/spectrum-ions-1.json",
+      "mzlab/web/spectrum-ions.js",
+      "tests_e2e/e2e_infusione_ms1.py",
+      "tools/moduli/specions.toml"
+    ],
+    "seen": 1797980817
+  },
   "KBD-NAMES-REST": {
     "branch": "claude/xic-legend-name-1797976297",
     "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
