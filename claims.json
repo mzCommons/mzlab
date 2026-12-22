@@ -352,6 +352,7 @@
   },
   "RAW-INFO-TRUNCATED": {
     "branch": "codex/raw-info-truncated",
+    "checkout": "9b84a165166347c490ead40940506728",
     "created": 1797953906,
     "expires": 1797968306,
     "lease": 14400,
