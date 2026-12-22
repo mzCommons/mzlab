@@ -15,10 +15,6 @@ pub const OUT_OF_MODEL: &str = "outside the mzML model";
 
 /// Gaps of the Thermo readers.
 pub const THERMO: &[(&str, &str)] = &[
-    (
-        "UV 3D field of a PDA detector (spectra per instant)",
-        NOT_DECODED,
-    ),
     ("analog channels other than the pump pressure", IN_METHOD),
     ("status log series and error log", IN_METHOD),
     ("tune block of LTQ and TSQ files", UNTRIED),

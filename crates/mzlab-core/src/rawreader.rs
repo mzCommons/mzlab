@@ -28,6 +28,7 @@ mod first;
 mod header;
 #[cfg(not(target_arch = "wasm32"))]
 mod memory;
+mod pda;
 mod stream;
 
 const MAGIC: [u8; 18] = *b"\x01\xA1F\0i\0n\0n\0i\0g\0a\0n\0";
@@ -63,6 +64,8 @@ pub struct RawReader {
     sha1: Option<Option<String>>,
     /// The traces of the analog controllers (pressure, temperatures, UV channels), read the first time they are asked for.
     analogiche: Option<Vec<(String, ChromKind, opentfraw::AnalogTrace)>>,
+    /// The axes and the total of the diode-array field, read the first time they are asked for (`pda::field`).
+    pda: Option<Option<opentfraw::PdaField>>,
     /// What the metadata of the scans leave to a notice, counted while the index is built.
     notes: crate::raw::ScanNotes,
     /// Rows whose packet cannot be read: the ones the open found pointing past the end of the file, then any whose decoding fails. Each gives its row with
@@ -140,6 +143,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         parents,
         sha1,
         analogiche: None,
+        pda: None,
         notes,
         damaged,
         headers,
@@ -182,11 +186,11 @@ fn entry(raw: &RawFileReader, m: &ScanMetadata) -> ScanEntry {
     }
 }
 
-/// The kind of an analog channel: the UV channels of a Dionex detector (`UV_VIS_1`) are PDA traces, a channel with a pressure unit or a pump pressure is a pressure,
-/// the rest (temperatures) are analog. A spectrum of the UV field is never a trace of this list: it is not decoded (`method/1.warnings`).
+/// The kind of an analog channel: the UV channels of a detector (`UV_VIS_1`, `UV channel A`) are PDA traces, a channel with a pressure unit or a pump pressure is a pressure,
+/// the rest (temperatures) are analog. The spectra of the diode array are the matrix of `dad_data` (`pda.rs`), never a trace of this list.
 fn analog_kind(t: &opentfraw::AnalogTrace) -> ChromKind {
     let n = t.name.to_ascii_lowercase();
-    if n.starts_with("uv_vis") || n.starts_with("pda") {
+    if ["uv_vis", "uv channel", "pda"].iter().any(|p| n.starts_with(p)) {
         ChromKind::Pda
     } else if crate::pressure_unit::is_pressure(&t.name, &t.unit) {
         ChromKind::Pressure
@@ -225,7 +229,7 @@ fn analogiche(l: &mut RawReader) -> &[(String, ChromKind, opentfraw::AnalogTrace
     l.analogiche.as_deref().unwrap_or_default()
 }
 
-/// The TIC, then the analog channels.
+/// The TIC, the total absorbance of the diode array (first of the UV traces: it is the `uv:twc` of the file), then the analog channels.
 fn chromatogram_list(l: &mut RawReader) -> Vec<ChromatogramEntry> {
     let mut v = Vec::new();
     if !l.indice.is_empty() {
@@ -235,6 +239,11 @@ fn chromatogram_list(l: &mut RawReader) -> Vec<ChromatogramEntry> {
             unita: "number of detector counts".into(),
         });
     }
+    v.extend(pda::field(l).map(|_| ChromatogramEntry {
+        id: pda::TWC.into(),
+        tipo: ChromKind::Pda,
+        unita: "mAU".into(),
+    }));
     v.extend(analogiche(l).iter().map(|(id, tipo, t)| ChromatogramEntry {
         id: id.clone(),
         tipo: *tipo,
@@ -262,6 +271,10 @@ fn cromatogramma_di(l: &mut RawReader, id: &str) -> Result<Chromatogram> {
     if let Some(c) = log_of(l, id) {
         return Ok(c);
     }
+    let first = 1 + usize::from(pda::field(l).is_some());
+    if let Some(c) = (id == pda::TWC).then(|| pda::total(l)).flatten() {
+        return Ok(c);
+    }
     if id != "TIC" {
         let (index, (id, kind, t)) = analogiche(l)
             .iter()
@@ -269,7 +282,7 @@ fn cromatogramma_di(l: &mut RawReader, id: &str) -> Result<Chromatogram> {
             .find(|(_, (n, ..))| n == id)
             .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         return Ok(Chromatogram {
-            index: index + 1,
+            index: first + index,
             id: id.clone(),
             kind: *kind,
             q1: None,
@@ -400,6 +413,12 @@ impl Reader for RawReader {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         cromatogramma_di(self, id)
+    }
+
+    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
+        self.one(c)?;
+        pda::matrix(self)
     }
 
     fn missing(&mut self, _c: usize) -> usize {

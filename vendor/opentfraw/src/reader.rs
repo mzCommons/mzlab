@@ -19,8 +19,10 @@ use crate::seq_row::SeqRow;
 mod coherence;
 mod guess;
 mod head;
+mod pda;
 mod run_check;
 pub use head::ScanHead;
+pub use pda::PdaField;
 
 /// Low-level binary reading helpers.
 pub(crate) struct BinaryReader<R> {
@@ -437,7 +439,7 @@ pub struct RawFileReader {
 
 // -- Multi-controller metadata --
 
-/// Controller type codes as used in Thermo RAW files.
+/// The kind of a controller, from the device word of the file info (0 MS, 1 analog, 2 A/D card, 3 diode array, 4 UV, 5 other).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ControllerType {
     Ms,
@@ -449,15 +451,15 @@ pub enum ControllerType {
 }
 
 impl ControllerType {
-    fn from_nsegs_ntrailer(ntrailer: u32, nsegs: u32) -> Self {
-        // Heuristic: MS controller always has ntrailer > 0 (v64+) or nsegs > 0.
-        // Non-MS controllers (UV, analog, PDA) have ntrailer == 0 and nsegs == 1.
-        // We can't reliably distinguish between non-MS types without parsing
-        // the InstID/method block, so we fall back to Other for those.
-        if ntrailer > 0 || nsegs > 1 {
-            Self::Ms
-        } else {
-            Self::Other
+    /// `word` is the device word of the controller's entry. A controller that is not the MS one but says 0 (older writers leave the words empty) is `Other`.
+    fn of(word: u32, is_ms: bool) -> Self {
+        match word {
+            _ if is_ms => Self::Ms,
+            1 => Self::Analog,
+            2 => Self::Adc,
+            3 => Self::Pda,
+            4 => Self::Uv,
+            _ => Self::Other,
         }
     }
 }
@@ -490,7 +492,7 @@ pub struct ControllerInfo {
     pub run_header_addr: u64,
     /// Whether this controller is the primary MS controller.
     pub is_ms_controller: bool,
-    /// Inferred controller type.
+    /// Kind of the controller.
     pub controller_type: ControllerType,
     /// First scan number.
     pub first_scan: u32,
@@ -899,7 +901,7 @@ impl RawFileReader {
         reader.check_event_coherence();
         if reader.num_scans == 0 {
             let (traces, _) = reader.analog_traces_counted(&mut source);
-            if traces.is_empty() {
+            if traces.is_empty() && !matches!(reader.pda_field(&mut source), Ok(Some(_))) {
                 let file_len = source.seek(SeekFrom::End(0)).unwrap_or(0);
                 return Err(Error::NoRun {
                     reason: "no usable scan or analog channel",
@@ -1049,16 +1051,12 @@ impl RawFileReader {
                 } else {
                     rh.nsegs > 0
                 };
-            let ct = if is_ms {
-                ControllerType::Ms
-            } else {
-                ControllerType::from_nsegs_ntrailer(rh.ntrailer, rh.nsegs)
-            };
+            let word = self.raw_file_info.preamble.devices.get(i).map_or(0, |d| d.0);
             infos.push(ControllerInfo {
                 index: i,
                 run_header_addr: addr,
                 is_ms_controller: is_ms,
-                controller_type: ct,
+                controller_type: ControllerType::of(word, is_ms),
                 first_scan: rh.sample_info.first_scan_number,
                 last_scan: rh.sample_info.last_scan_number,
                 start_time: rh.sample_info.start_time,
@@ -1085,15 +1083,20 @@ impl RawFileReader {
         let mut r = BinaryReader::new(source);
         let (mut out, mut skipped_traces) = (Vec::new(), Vec::new());
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
-        // a run header the open could not read is already in `warnings`
-        let unread = |a: u64| {
-            self.warnings.iter().any(|w| {
-                matches!(w, Warning::Skipped { stage: "RunHeader", offset, .. } if *offset == a)
-            })
-        };
         for (controller, &addr) in addrs.iter().enumerate() {
-            if addr == 0 || unread(addr) {
+            if addr == 0 || self.unread_header(addr) {
                 continue;
+            }
+            match self.uv_channels(&mut r, controller, addr) {
+                Ok(v) if !v.is_empty() => {
+                    out.extend(v);
+                    continue;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    skipped(&mut skipped_traces, "AnalogTrace", addr, &e);
+                    continue;
+                }
             }
             match self.analog_trace(&mut r, controller, addr) {
                 Ok(Some(t)) => out.push(t),
@@ -1113,7 +1116,7 @@ impl RawFileReader {
         (out, skipped_traces)
     }
 
-    /// The trace of the controller whose run header is at `addr`, `None` when it is not an analog trace of a known layout (the MS controller, a 3D field).
+    /// The trace of the controller whose run header is at `addr`, `None` when it is not an analog trace of a known layout (the MS controller, a diode-array field: [`Self::pda_field`]).
     fn analog_trace<R: Read + Seek>(
         &self,
         r: &mut BinaryReader<R>,
@@ -1126,8 +1129,7 @@ impl RawFileReader {
         let info = &rh.sample_info;
         let n =
             u64::from(info.last_scan_number).saturating_sub(u64::from(info.first_scan_number)) + 1;
-        let is_ms = self.num_scans > 0 && (rh.ntrailer > 0 || rh.data_addr == self.data_addr);
-        if is_ms || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES {
+        if self.is_ms_run(&rh) || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES {
             return Ok(None);
         }
         // 8 bytes per sample (the value; the time is evenly spaced) or 16 (the value and its time in minutes, the layout of the UV and temperature channels of Dionex devices)

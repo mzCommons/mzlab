@@ -354,7 +354,7 @@ pub fn from_raw<R: Read + Seek>(
     warn.extend(file_warnings(raw, notes));
     warn.extend(skipped_warnings(&unread));
     let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
-    warn.extend(block_warnings(&blocks));
+    warn.extend(block_warnings(&blocks, raw.pda_field(source).ok().map(|f| f.is_some())));
     let lock = lock::section(raw, source, &blocks);
     let doc = obj(vec![
         ("schema", Some(V::s(method::SCHEMA))),
