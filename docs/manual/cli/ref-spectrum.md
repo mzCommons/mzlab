@@ -28,7 +28,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--minus` | path | blank file |
 | `--minus-sample` | string | blank sample |
 | `--minus-rt` | string | blank RT, min |
-| `--bin` | string | bins: nominal or 0.1 |
+| `--bin` | string | nominal or 0.1 |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
@@ -130,13 +130,13 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 |---|---|---|
 | `--rt` | string | min: A,B or A |
 | `--scan` | string | scan number |
-| `--lib` | path | .mzlib file or folder |
+| `--lib` | path | .mzlib or folder |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
 | `--contaminants` | path | the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered. `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level |
-| `--blank` | path | blank columns/trace |
+| `--blank` | path | blank |
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
 
@@ -238,8 +238,8 @@ mzlab-cli spectrum dda-window FILE --from MIN --to MIN
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 
@@ -262,10 +262,10 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--row` | string | row id |
-| `--file` | string | MS2 file name |
+| `--file` | string | file name |
 | `--precursor` | string | m/z |
 | `--unlink` | bool | remove links |
-| `--ce` | string | collision energy, eV |
+| `--ce` | string | CE, eV |
 | `--rt` | string | min: A,B or A |
 | `--note` | string | note text |
 | `--out` | path | output file |

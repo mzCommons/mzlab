@@ -17,7 +17,7 @@ if (typeof AZIONI !== "undefined") {
     const j = await J(`api/filters?k=${k}`), l = (j && j.filters) || [];
     if (!l.length) return null;
     if (!l.every((/** @type {Bag} */ g) => /^ms\d/.test(g.key))) return l.some((/** @type {Bag} */ g) => /(^|\s)EI(\s|$)/i.test(g.key));
-    return !!(await J(`api/fileinfo?k=${k}`).catch(() => null))?.ei;
+    return !!(await J(`api/fileinfo?k=${k}`))?.ei;
   }
   /** @param {number} k */
   function probe(k) {

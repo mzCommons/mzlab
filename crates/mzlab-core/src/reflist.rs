@@ -121,6 +121,17 @@ fn error(line: usize, key: &str, field: &str, value: &str) -> Value {
         .done()
 }
 
+/// How many different names the items have.
+fn names(items: &[Value]) -> usize {
+    let mut v: Vec<&str> = items
+        .iter()
+        .filter_map(|v| v.get("name").and_then(Value::str))
+        .collect();
+    crate::sortc::slice_ord(&mut v);
+    v.dedup();
+    v.len()
+}
+
 /// `{"csv": TEXT, "name": optional}` -> `reflist/1`: `{schema, name, compounds, items:[{line,name,formula,adduct,mz,pol,note}], errors:[{line,key,field,value}]}`.
 /// A row needs an m/z or a formula; with a formula only, the ion is `[M+H]+` (negative polarity: `[M-H]-`) unless the adduct column says another.
 pub fn route(body: &str) -> Result<String> {
@@ -160,11 +171,7 @@ pub fn route(body: &str) -> Result<String> {
     } else {
         errors.push(error(1, "err.reflist.empty", "file", ""));
     }
-    let compounds = items
-        .iter()
-        .filter_map(|v| v.get("name").and_then(Value::str))
-        .collect::<std::collections::BTreeSet<_>>()
-        .len();
+    let compounds = names(&items);
     let o = Obj::new()
         .put("schema", text("reflist/1"))
         .put("name", text(name))

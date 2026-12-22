@@ -51,7 +51,7 @@ export async function nudge(/** @type {(cmd: string, p?: any) => Promise<any>} *
 
 /**
  * @param {HTMLElement} box
- * @param {{ avail: any, call: (cmd: string, p?: any) => Promise<any>, download: (ids: string[]) => unknown, mb: (n: number) => string, busy: () => boolean }} o
+ * @param {{ avail: any, call: (cmd: string, p?: any) => Promise<any>, download: (ids: string[]) => unknown, mb: (n: number) => string, busy: () => boolean, tipHtml?: (id: string, name: string, lines: string[]) => string }} o
  */
 export async function mount(box, o) {
   const t = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
@@ -66,9 +66,12 @@ export async function mount(box, o) {
   const label = r.polarity === "none" ? "" : !todo.length ? t("lib.pick.ready") : t("lib.pick.go", { mb: o.mb(bytes) });
   const mk = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ text, /** @type {string} */ title = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; if (title) e.title = title; return e; };
   const row = mk("div", "lib-ff", ""); row.setAttribute("role", "group"); row.setAttribute("aria-label", t("lib.pick.title"));
-  const head = mk("span", "lib-ff-t", "", why); head.append(mk("b", "", t("lib.pick.title")), document.createTextNode(pol ? " \u00b7 " + pol : ""));
-  row.append(head, mk("span", "sm muted", why));
-  if (label && todo.length) { const g = /** @type {HTMLButtonElement} */ (mk("button", "go", label, names)); g.id = "lib-ff-go"; g.disabled = o.busy(); row.append(g); }
+  const head = mk("span", "lib-ff-t", ""); head.append(mk("b", "", t("lib.pick.title")), document.createTextNode(pol ? " " + pol : ""));
+  row.append(head);
+  // why these packages: in the tooltip; written out only where there is nothing to download and the reason says what to do
+  if (label) { row.dataset.tiprow = ""; head.insertAdjacentHTML("beforeend", o.tipHtml ? o.tipHtml("lib-tip-ff", t("lib.pick.title"), [why]) : ""); }
+  else row.append(mk("span", "sm muted", why));
+  if (label && todo.length) { const g = /** @type {HTMLButtonElement} */ (mk("button", "go", label, names)); g.id = "lib-ff-go"; g.setAttribute("aria-describedby", "lib-tip-ff"); g.disabled = o.busy(); row.append(g); }
   else if (label) row.append(mk("span", "sm st-ok", label));
   box.replaceChildren(row);
   const b = /** @type {HTMLButtonElement | null} */ (box.querySelector("#lib-ff-go"));
@@ -104,9 +107,9 @@ export function coverage(box, o) {
   const update = () => {
     const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, Number(select.value));
     const limit = o.count + slots > 16;
-    info.textContent = !todo.length ? I18N.t("lib.pick.ready") : limit ? I18N.t("lib.cover.limit") : I18N.t("lib.cover.disk", {n: spectra.toLocaleString(), mb: o.mb(disk)});
+    info.textContent = !todo.length ? I18N.t("lib.pick.ready") : limit ? I18N.t("lib.cover.limit") : "";
     go.textContent = I18N.t("lib.pick.go", {mb: o.mb(bytes)});
-    go.title = todo.map(p => p.name).join("\n");
+    go.title = [...todo.map(p => p.name), I18N.t("lib.sum.tip", {spectra: spectra.toLocaleString(), mb: o.mb(disk)})].join("\n");
     go.disabled = !todo.length || limit || o.busy();
     go.onclick = () => { go.disabled = true; o.download(todo.map(p => p.id)); };
   };
