@@ -1,6 +1,7 @@
 {
   "CLI-MCP-CATALOG-TEST": {
     "branch": "claude/mcp-catalog-test",
+    "checkout": "0ca03d9c2c6c438a8fb8763d15fa5dab",
     "created": 1797923795,
     "expires": 1797930995,
     "lease": 7200,
