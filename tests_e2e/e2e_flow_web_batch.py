@@ -1,5 +1,5 @@
 """Flow batch in this browser (flow/lazy/flow-web-batch.js, `F.batch`): over the five demo full-scan files opened in Data the browser writes the batch.json (`flowbatch/1`) and the CSV that
-`mzlab-cli flow batch` writes, byte for byte, with no Flow page open; `preflight` before Start has the bytes of `--dry-run` and an estimate of the largest detection; the same batch again is taken from OPFS; an
+`mzlab-cli flow batch` writes, byte for byte, with no Flow page open; `preflight` before Start has the bytes of `--dry-run` and an estimate of the largest detection; the same batch again is taken from OPFS; high-resolution files make a group of their own; an
 index that cannot be read leaves its group `partial` with the CSV of the other files, and Retry does only what is missing; Cancel leaves the group `stopped`, no job running, and the next start ends it.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_batch.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -25,6 +25,10 @@ from lib_sito import add_wasm; add_wasm(site)
 from lib import build_feat; build_feat(site / "static", env)
 data = tmp / "data"; data.mkdir()
 for n in NAMES: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan-%dmin.mzML" % int(n[10:12])), data / n)
+
+# two high-resolution files opened with the others: a group and a preset of their own
+HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
+for n in HR: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / n, data / n)
 
 def native(out, room, names, *extra):
     a = [*cli_command(), "flow", "batch", "--json", "--budget-mb", repr(room["mb"]), "--workers", str(room["workers"]), *extra, *(["--out", str(tmp / out)] if out else []), *[str(data / n) for n in names]]
@@ -64,14 +68,15 @@ try:
         b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
         pg.set_default_timeout(120000)
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+        pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")          # as Run.page of lib.py: the one reload of a first visit would cut a step short
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
-        pg.set_input_files("#pick", [str(data / n) for n in NAMES])
-        pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(NAMES), timeout=120000)
+        pg.set_input_files("#pick", [str(data / n) for n in NAMES + HR])
+        pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(NAMES + HR), timeout=120000)
         pg.wait_for_function("window.QTOOLS", timeout=120000)
         # no Flow page is opened: the package alone, as the button of the bar asks for it
         pg.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
-        lib.wait_for_js(pg, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(NAMES), timeout=60000)
+        lib.wait_for_js(pg, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(NAMES + HR), timeout=60000)
         room = pg.evaluate(ROOM)
         print("room of the page:", room, pg.evaluate(INDEXES))
         full = {}
@@ -83,6 +88,12 @@ try:
             assert g["files"] == len(NAMES) and g["align"] is None and g["budget_mb"] == room["mb"], g
             assert g["detect"] and g["detect"]["file"] in NAMES and g["detect"]["mb"] > 0 and g["detect"]["via"] != "refused" and g["high_mb"] > 0, g
         step("the estimate before Start has the bytes of `flow batch --dry-run`, with the largest detection", before)
+
+        def resolution():
+            r = pg.evaluate("async names => FLOW.batch.preflight(await FLOW.batch.fromData(names))", NAMES + HR)
+            same(r["json"], native("", room, NAMES + HR, "--dry-run"))
+            assert sorted(g["preset"] for g in r["doc"]["groups"]) == ["hrms", "q1"], r["json"][:600]
+        step("low- and high-resolution files make two groups, each with the preset of the CLI", resolution)
 
         def whole():
             r = pg.evaluate(START, [NAMES, ""]); full.update(r); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
