@@ -263,5 +263,17 @@
       "docs/agenti/value-states.md"
     ],
     "seen": 1797924304
+  },
+  "OPEN-PANELS": {
+    "branch": "codex/panels-keys",
+    "created": 1797925717,
+    "expires": 1797940117,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py"
+    ],
+    "seen": 1797925717
   }
 }
