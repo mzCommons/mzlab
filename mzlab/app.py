@@ -590,7 +590,19 @@ class App:
         return self._item(k).dda(hr)
 
     def scan(self, k: int, sid: int, hr: bool = True) -> dict:
-        return self._item(k).scan(sid, hr)
+        it = self._item(k)
+        ans = it.scan(sid, hr)
+        return {**ans, **self._profile_json(it, ans["level"], [sid])} if ans["profile"] else ans
+
+    @staticmethod
+    def _profile_json(item, level: int, sids: list[int]) -> dict:
+        """The peaks and the line of profile scans: the points of all of them on one grid (mean per scan), as `spectrum` gives a window."""
+        parts = [item.run.read(i) for i in sids]
+        mz, y = (np.concatenate([p[a] for p in parts]) for a in (0, 1))
+        _, inv = np.unique(np.rint(mz / item._step(level)).astype(np.int64), return_inverse=True)
+        sy, n = np.bincount(inv, weights=y), np.bincount(inv)
+        mz = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, 1e-12), np.bincount(inv, weights=mz) / np.maximum(n, 1))
+        return App._spec_json(item, level, mz, sy / len(sids), None)
 
     def msn_tree(self, k: int, formula: str | None = None, ppm: float = 5.0) -> dict:
         """Tree of the fragmentation paths of file k (MSn files; see chem/msntree.py)."""
@@ -600,7 +612,9 @@ class App:
     def scanavg(self, k: int, sids: list[int], hr: bool = True) -> dict:
         if len(sids) > 200:
             raise UserError("err.scan.maxAverage", {"n": 200}, "at most 200 scans per average")
-        return self._item(k).scan_avg(sids, hr)
+        it = self._item(k)
+        ans = it.scan_avg(sids, hr)
+        return {**ans, **self._profile_json(it, ans["level"], ans["sids"])} if it.spectrum_mode(ans["level"]) == "profile" else ans
 
     def reset(self, fresh: bool = False):
         with self.lock:
