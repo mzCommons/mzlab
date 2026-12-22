@@ -305,6 +305,7 @@
   },
   "TEST-WIFF-FIXTURE-RACE": {
     "branch": "claude/wiff-fixture-once",
+    "checkout": "1c6eb0c83f7a455d87408f16fa54189f",
     "created": 1797902174,
     "expires": 1797916574,
     "lease": 14400,
