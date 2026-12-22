@@ -18,6 +18,7 @@ pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         lc: "inst".into(),
         windows_ok: false,
         samples: 1,
+        sample: String::new(),
     }
 }
 
@@ -413,3 +414,6 @@ fn the_name_of_a_folded_blank_never_changes_the_mode_of_the_group() {
                 .any(|s| s.starts_with("features.link") || s.contains("link"))
     );
 }
+
+#[path = "flow_auto_waters_tests.rs"]
+mod waters;
