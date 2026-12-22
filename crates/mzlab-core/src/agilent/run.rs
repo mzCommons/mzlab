@@ -2,14 +2,16 @@
 
 use std::collections::BTreeMap;
 
-use super::peak::read_points;
 use super::scan::ScanRec;
 use super::{AgilentD, SCAN_FULL, SCAN_SIM};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::method::{self, Source, SrcFile};
 use crate::mzml::{ChromKind, Chromatogram, Run, Spectrum};
-use crate::mzmlwrite::{Header, SpectrumExtra};
+use crate::mzmlwrite::{Header, Precursore, SpectrumExtra};
+
+/// The highest charge a record may state: a larger number is not a charge.
+const MAX_CHARGE: i32 = 200;
 
 impl AgilentD {
     /// Spectra and the TIC.
@@ -33,6 +35,9 @@ impl AgilentD {
                     .collect::<Vec<_>>()
                     .join(",")
             ),
+            super::lcms::SCAN_MRM => format!("{source}MRM"),
+            super::lcms::SCAN_PRODUCT => format!("{source}Product ion"),
+            super::lcms::SCAN_LOSS => format!("{source}Neutral loss"),
             n => format!("{source}type {n}"),
         }
     }
@@ -47,12 +52,16 @@ impl AgilentD {
             return Ok((Vec::new(), Vec::new()));
         }
         match &self.inline {
-            Some(v) => Ok(v.get(r.id as usize - 1).cloned().unwrap_or_default()),
-            None => read_points(peak, r),
+            Some(v) => {
+                let (x, y) = v.get(r.id as usize - 1).cloned().unwrap_or_default();
+                self.check_points(r, &x, &y)?;
+                Ok((x, y))
+            }
+            None => self.read_points_ext(peak, r),
         }
     }
 
-    /// The spectrum number `n` (every scan, one without points is empty) from its record and its points.
+    /// The spectrum number `n` (of the listed scans) from its record and its points.
     pub(crate) fn spectrum_of(
         &self,
         n: usize,
@@ -63,13 +72,14 @@ impl AgilentD {
         let level = r.level.clamp(1, 255) as u8;
         let filter = self.filter_of(r.scan_type, &mz);
         let exact = it.iter().all(|&v| v as f32 as f64 == v);
+        let profile = Self::is_profile(r);
         Spectrum {
             index: n,
             id: format!("scan={}", r.id),
             level,
             rt: r.time_min,
             polarity: self.polarity_of(r),
-            profile: false,
+            profile,
             filter,
             precursor: (level >= 2 && r.mz_of_interest > 0.0).then_some(r.mz_of_interest),
             mz,
@@ -78,14 +88,14 @@ impl AgilentD {
         }
     }
 
-    /// Gives the spectra one at a time to `on` (centroid; a scan without points is an empty spectrum, as msconvert writes it) and returns the TIC, the BPC and one SIC per SIM ion.
+    /// Gives the spectra one at a time to `on` (centroid; a scan without points is an empty spectrum) and returns the TIC, the BPC and one SIC per SIM ion.
     pub fn visit<R: ReadAt>(
         &self,
         peak: &mut R,
         on: &mut dyn FnMut(Spectrum) -> Result<()>,
     ) -> Result<Vec<Chromatogram>> {
         let mut sic: BTreeMap<i64, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
-        for (n, r) in self.records.iter().enumerate() {
+        for (n, r) in self.records.iter().filter(|r| self.listed(r)).enumerate() {
             let (mz, it) = self.points_of(peak, r)?;
             if r.scan_type == SCAN_SIM {
                 add_sic(&mut sic, r.time_min, &mz, &it);
@@ -96,12 +106,19 @@ impl AgilentD {
         for (key, (time, intensity)) in sic {
             out.push(sic_chromatogram(out.len(), key, time, intensity));
         }
+        out.extend(self.srm_chromatograms(peak, out.len())?.0);
         Ok(out)
     }
 
     /// The TIC and the BPC of the survey scans, from the records alone.
     pub(crate) fn survey_chromatograms(&self) -> Vec<Chromatogram> {
         let survey: Vec<_> = self.records.iter().filter(|r| r.level <= 1).collect();
+        // a run of MRM visits has no survey scan: its TIC and BPC have a point per visit
+        let survey: Vec<_> = if survey.is_empty() {
+            self.records.iter().collect()
+        } else {
+            survey
+        };
         let chrom = |index: usize, id: &str, kind, f: fn(&ScanRec) -> f64| Chromatogram {
             index,
             id: id.into(),
@@ -119,7 +136,12 @@ impl AgilentD {
     }
 
     pub fn spectrum_count(&self) -> usize {
-        self.records.len()
+        self.records.iter().filter(|r| self.listed(r)).count()
+    }
+
+    /// The scan is listed as a spectrum: it has points (and, in an LC/MS run, is not an MRM visit).
+    pub(crate) fn listed(&self, r: &ScanRec) -> bool {
+        self.has_spectrum(r)
     }
 
     /// The `method/1` document for the files read (name, SHA-1).
@@ -138,7 +160,7 @@ impl AgilentD {
         })
     }
 
-    pub(crate) fn header(&self, peak_sha1: &str) -> Header {
+    pub(crate) fn header(&self, peak_sha1: &str, profile_sha1: &str) -> Header {
         let base = self
             .name
             .strip_suffix(".D")
@@ -158,7 +180,7 @@ impl AgilentD {
         }
         if low.contains("tof") {
             add("analyzer", "MS:1000084", "time-of-flight");
-        } else if low.contains("quad") {
+        } else if low.contains("quad") || low.contains("qqq") {
             add("analyzer", "MS:1000081", "quadrupole");
         }
         if self.is_gc() && low.contains("quad") {
@@ -166,12 +188,23 @@ impl AgilentD {
         }
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
         if self.inline.is_none() {
-            sources.insert(
-                1.min(sources.len()),
-                ("AcqData/MSPeak.bin".into(), peak_sha1.into()),
-            );
+            let member = self.data_file;
+            let at = 1.min(sources.len());
+            if self.two_files {
+                let profile = super::reader::PROFILE;
+                sources.insert(at, (profile.into(), profile_sha1.into()));
+            }
+            sources.insert(at, (member.into(), peak_sha1.into()));
         }
         let document = self.document(&sources);
+        let mut content = vec![
+            ("MS:1000127".into(), "centroid spectrum".into()),
+            ("MS:1000235".into(), "total ion current chromatogram".into()),
+            ("MS:1000628".into(), "basepeak chromatogram".into()),
+        ];
+        if self.records.iter().any(Self::is_profile) {
+            content[0] = ("MS:1000128".into(), "profile spectrum".into());
+        }
         Header {
             run: base.to_string(),
             sources: sources.iter().map(|s| s.0.clone()).collect(),
@@ -184,11 +217,7 @@ impl AgilentD {
                 ),
             ],
             acquired: self.acquired(),
-            content: vec![
-                ("MS:1000127".into(), "centroid spectrum".into()),
-                ("MS:1000235".into(), "total ion current chromatogram".into()),
-                ("MS:1000628".into(), "basepeak chromatogram".into()),
-            ],
+            content,
             extra_software: self.acquisition_software().into_iter().collect(),
             serial: dev.map(|d| d.serial.clone()).filter(|s| !s.is_empty()),
             sample: self
@@ -253,30 +282,114 @@ pub(crate) fn sha1_of<R: ReadAt>(r: &mut R, len: u64) -> Result<String> {
 }
 
 impl AgilentD {
-    /// SIM mark, observed range and scan window of a spectrum: the window of the method for a scan run, the lowest and highest ion for SIM.
+    /// What the record of a spectrum says beyond its points: SIM mark, scan window, energies and, for a fragmentation spectrum, how its ion was
+    /// selected. The cell of a QqQ and of a Q-TOF is beam-type.
     pub(crate) fn extra_of(&self, s: &Spectrum) -> SpectrumExtra {
         let sim = s.filter.contains("SIM");
-        let window = match (&self.method, s.mz.first(), s.mz.last()) {
-            (Some(m), _, _) if !sim && m.low_mass.is_some() && m.high_mass.is_some() => {
-                m.low_mass.zip(m.high_mass)
-            }
-            (_, Some(&a), Some(&b)) if sim => Some((a, b)),
-            _ => None,
-        };
+        let r = super::scan::record_of(&self.records, &s.id);
         SpectrumExtra {
             sim,
             observed: true,
-            window,
-            params: Vec::new(),
+            window: self.window_of(s, r, sim),
+            params: self.energies_of(s),
             ce: self.ce_of(s),
+            beam: s.precursor.is_some(),
+            // the ion of a neutral-loss scan is its loss: nothing was isolated there
+            no_window: r.is_some_and(|r| r.scan_type == super::lcms::SCAN_LOSS),
+            precursors: r
+                .and_then(|r| self.precursor_record(s, r))
+                .into_iter()
+                .collect(),
             ..SpectrumExtra::default()
         }
     }
 
-    /// The collision energy of the record of a fragmentation spectrum (one with a precursor), when the layout has the field: written on every such spectrum.
+    /// The scan window: the range of the method for a GC scan run, the lowest and highest ion for SIM, else the measured mass range of the record. A
+    /// QqQ record of 2006 has no such field: its profile runs over the whole range. A Q-TOF record has none either: the range is in its method.
+    fn window_of(&self, s: &Spectrum, r: Option<&ScanRec>, sim: bool) -> Option<(f64, f64)> {
+        if sim {
+            return s.mz.first().copied().zip(s.mz.last().copied());
+        }
+        let method = self.method.as_ref();
+        if let Some(w) = method.and_then(|m| m.low_mass.zip(m.high_mass)) {
+            return Some(w);
+        }
+        let r = r?;
+        let range = |lo: &str, hi: &str| {
+            self.extra_of_record(r, lo)
+                .zip(self.extra_of_record(r, hi))
+                .filter(|&(a, b)| a > 0.0 && b > a && b.is_finite())
+        };
+        range("MeasuredMassRangeMin", "MeasuredMassRangeMax")
+            .or_else(|| range("MinX", "MaxX").filter(|_| Self::is_linear_profile(r)))
+            .or_else(|| self.method_window(s))
+    }
+
+    /// The mass range the Q-TOF method gives to the scans of this level, when it gives one only (its segments may differ) and the points are in it.
+    fn method_window(&self, s: &Spectrum) -> Option<(f64, f64)> {
+        let m = self.lcm.as_ref()?;
+        let ends = |end: &str| {
+            let named = |n: &str| match n
+                .strip_suffix(" Range (m/z)")
+                .and_then(|n| n.strip_suffix(end))
+            {
+                Some("" | "MS ") => s.level == 1,
+                Some("MS/MS ") => s.level > 1,
+                _ => false,
+            };
+            let mut all =
+                m.ms.iter()
+                    .filter(|p| named(&p.name))
+                    .map(|p| p.value.as_deref().and_then(super::lcdoc::whole));
+            let first = all.next()??;
+            all.all(|v| v == Some(first)).then_some(first)
+        };
+        let (lo, hi) = (ends("Min")?, ends("Max")?);
+        // the calibration moves the ends of a profile by a few hundredths
+        let inside = s.mz.first().is_none_or(|&x| x >= lo - 1.0)
+            && s.mz.last().is_none_or(|&x| x <= hi + 1.0);
+        (lo > 0.0 && hi > lo && inside).then_some((lo, hi))
+    }
+
+    /// The precursor of a data-dependent spectrum, when its record names the charge of the ion or the scan it was chosen from; `None`: the plain
+    /// precursor says it all.
+    fn precursor_record(&self, s: &Spectrum, r: &ScanRec) -> Option<Precursore> {
+        let mz = s.precursor?;
+        let whole = |name: &str| self.extra_of_record(r, name).map(|v| v as i32);
+        let charge = whole("ChargeState").filter(|z| (1..=MAX_CHARGE).contains(z));
+        // the field is also filled where no scan was chosen from another: it counts only when it names an earlier spectrum of a lower level
+        let parent = whole("DDScanID")
+            .filter(|&id| id < r.id)
+            .map(|id| format!("scan={id}"))
+            .filter(|id| {
+                super::scan::record_of(&self.records, id)
+                    .is_some_and(|p| p.level >= 1 && p.level < r.level && self.listed(p))
+            });
+        if charge.is_none() && parent.is_none() {
+            return None;
+        }
+        Some(Precursore {
+            selected_mz: Some(mz),
+            iso_target: Some(mz),
+            charge,
+            activation: vec![(
+                "MS:1000422".into(),
+                "beam-type collision-induced dissociation".into(),
+            )],
+            energy: self.ce_of(s).map(|ce| ("MS:1000045".into(), ce)),
+            spectrum_ref: parent,
+            ..Precursore::default()
+        })
+    }
+
+    /// The collision energy of the record of a fragmentation spectrum (one with a precursor), when the layout has the field: written on every such
+    /// spectrum. A negative-mode record keeps it with the sign of the voltage, the term is the energy.
     pub(crate) fn ce_of(&self, s: &Spectrum) -> Option<f64> {
         s.precursor?;
-        super::scan::record_of(&self.records, &s.id)?.collision_energy
+        super::scan::record_of(&self.records, &s.id)
+            .filter(|r| !self.energy_varies(r))?
+            .collision_energy
+            .map(f64::abs)
     }
 }
 

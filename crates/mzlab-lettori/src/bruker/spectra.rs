@@ -150,8 +150,8 @@ fn prm_row(d: &Data, fi: usize, rows: &[usize], out: &mut Vec<Desc>) {
     }
 }
 
-/// The point ranges of `p` in the scan ranges `scan`, merged first so that overlapping ranges do not count a point twice.
-pub fn stretches(p: &Peaks, scan: &[(u32, u32)]) -> Vec<std::ops::Range<usize>> {
+/// The scan ranges `scan` in order, merged so that overlapping ranges do not count a point twice.
+pub(super) fn joined(scan: &[(u32, u32)]) -> Vec<(u32, u32)> {
     let mut r: Vec<(u32, u32)> = scan.iter().copied().filter(|x| x.0 < x.1).collect();
     r.sort_unstable();
     let mut joined: Vec<(u32, u32)> = Vec::with_capacity(r.len());
@@ -161,7 +161,15 @@ pub fn stretches(p: &Peaks, scan: &[(u32, u32)]) -> Vec<std::ops::Range<usize>> 
             _ => joined.push((a, b)),
         }
     }
-    joined.into_iter().map(|(a, b)| p.points(a, b)).collect()
+    joined
+}
+
+/// The point ranges of `p` in the scan ranges `scan`.
+pub fn stretches(p: &Peaks, scan: &[(u32, u32)]) -> Vec<std::ops::Range<usize>> {
+    joined(scan)
+        .into_iter()
+        .map(|(a, b)| p.points(a, b))
+        .collect()
 }
 
 /// The points of `p` whose scan is in one of `scan`, added by TOF index (ordered by TOF, and so by m/z).
@@ -171,7 +179,7 @@ pub fn summed(p: &Peaks, scan: &[(u32, u32)]) -> Vec<(u32, u64)> {
     for r in t {
         v.extend(r.map(|i| (p.tof[i], p.int[i])));
     }
-    sort_tof(&mut v);
+    sort_by_key(&mut v, |x| x.0);
     let mut out: Vec<(u32, u64)> = Vec::with_capacity(v.len());
     for (t, y) in v {
         match out.last_mut() {
@@ -182,21 +190,21 @@ pub fn summed(p: &Peaks, scan: &[(u32, u32)]) -> Vec<(u32, u64)> {
     out
 }
 
-/// Sorts by TOF index: least-significant-digit radix on 11-bit digits for many points (a MS1 frame), the library sort for a few. Equal TOF indices are added
-/// afterwards, so the order among them does not matter.
-fn sort_tof(v: &mut Vec<(u32, u32)>) {
+/// Sorts by TOF index (`tof`): least-significant-digit radix on 11-bit digits for many points (a MS1 frame), the library sort for a few. Equal TOF indices
+/// keep their order.
+pub(super) fn sort_by_key<T: Copy + Default>(v: &mut Vec<T>, tof: impl Fn(&T) -> u32) {
     const BIT: u32 = 11;
     if v.len() < 1024 {
-        v.sort_unstable_by_key(|x| x.0);
+        v.sort_by_key(tof);
         return;
     }
-    let max = v.iter().map(|x| x.0).max().unwrap_or(0);
-    let mut tmp = vec![(0u32, 0u32); v.len()];
+    let max = v.iter().map(&tof).max().unwrap_or(0);
+    let mut tmp = vec![T::default(); v.len()];
     let mut shift = 0;
     while shift < 32 && (max >> shift) > 0 {
         let mut count = [0usize; 1 << BIT];
         for x in v.iter() {
-            count[((x.0 >> shift) & ((1 << BIT) - 1)) as usize] += 1;
+            count[((tof(x) >> shift) & ((1 << BIT) - 1)) as usize] += 1;
         }
         let mut pos = 0;
         for c in count.iter_mut() {
@@ -205,7 +213,7 @@ fn sort_tof(v: &mut Vec<(u32, u32)>) {
             pos += n;
         }
         for &x in v.iter() {
-            let d = ((x.0 >> shift) & ((1 << BIT) - 1)) as usize;
+            let d = ((tof(&x) >> shift) & ((1 << BIT) - 1)) as usize;
             tmp[count[d]] = x;
             count[d] += 1;
         }

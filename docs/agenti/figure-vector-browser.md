@@ -1,6 +1,6 @@
 # Frozen figure parity in Chromium and the CLI
 
-Run `python3 tools/figure_vector_browser_probe.py --cli /path/to/mzlab-cli --rotte /path/to/rotte` from a full checkout. Use a release CLI and the web-target wasm-bindgen output for `mzlab-rotte-wasm` from the same commit. The probe starts no builds. Install Pillow, ReportLab, Playwright Chromium and Poppler's `pdftotext` and `pdftoppm`. Set `MZLAB_CHROMIUM` for an alternative Chromium executable. Run `python3 -m pytest tests/test_figure_vector_probe.py` for the validator tests without these optional dependencies.
+Run `python3 tools/figure_vector_browser_probe.py --cli /path/to/mzlab-cli --figure /path/to/figure` from a full checkout. Use a release CLI and the web-target wasm-bindgen output for `mzlab-figure-wasm` from the same commit. The probe starts no builds. Install Pillow, ReportLab, Playwright Chromium and Poppler's `pdftotext` and `pdftoppm`. Set `MZLAB_CHROMIUM` for an alternative Chromium executable. Run `python3 -m pytest tests/test_figure_vector_probe.py` for the validator tests without these optional dependencies.
 
 The [shared preview fixtures](figure-formats.md) provide two 720 × 360 plots, each with axes, a trace extending below zero and a scientific label. Chromium renders the reference PNG via the actual preview module. All browser routes are local. The two Rust encoders receive the same scene JSON in the CLI and the web binding. The CLI runs twice and must give deterministic bytes, matching JSON and exactly the bytes returned by WASM.
 

@@ -1,0 +1,8 @@
+uscita = "wasm-feat/estimate"
+pacchetto = "mzlab-estimate-wasm"
+chiavi = { estimate = 73 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 126976
+misura = 115327
+nota = "detection parameters of several files put together, estimate/1 (`estimates::route`, `mzlab-cli estimate`); lazy, loaded by rust-worker.js at the first lr_estimate; out of `rotte` because it is rare (ROTTE-UNDER-CAP = #7064: rotte 1,166,227 -> 1,086,825 B with `figure`); NEW module, 115,327 B local build with the binaryen of the CI, cap = measurement x 1.10 rounded up to 4 KiB"
