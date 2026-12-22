@@ -1,0 +1,50 @@
+"""Draw, the keyboard clipboard with real keys in every engine: Ctrl+C then Ctrl+V doubles the structure, Ctrl+X takes it out and Ctrl+V brings it back, and the internal
+clipboard (right click, Paste) has it too. Firefox refuses the custom types Ketcher copies: nothing was copied, and a cut lost the structure (disegno-appunti.js plainItems).
+Run from the repo root: python3 tests_e2e/e2e_disegno_taglia_incolla.py"""
+# covers: mzlab/web/disegno-appunti.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+r = Run(port=free_port(), wd="/tmp/wd_disegno_taglia")
+W = "document.querySelector('#kframe').contentWindow"
+ATOMS = f"{W}.ketcher.editor.struct().atoms.size"
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
+        if BROWSER == "chromium": pg.context.grant_permissions(["clipboard-read", "clipboard-write"])      # headless Chromium refuses the clipboard without a prompt
+        pg.click("#nav [data-v=draw]")
+        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
+        pg.evaluate(f"{W}.ketcher.addFragment('CCO')"); wait_for_js(pg, f"{ATOMS} === 3")
+        b = pg.locator("#kframe").bounding_box(); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+        SEL = f"(({W}.ketcher.editor.selection() || {{}}).atoms || []).length"
+        def take(key, n, done):
+            pg.mouse.click(x - 250, y + 200); wait_for_js(pg, f"{SEL} === 0")                         # an empty point: the keys go to the editor, and the selection seen next is the one of Ctrl+A
+            for i in range(6):                                     # Ketcher takes the keys a moment after the structure or the selection changed, with no sign in the page: pressed again until it copies
+                pg.keyboard.press("Control+a"); wait_for_js(pg, f"{SEL} === {n}"); pg.keyboard.press(key)
+                try: return wait_for_js(pg, done, timeout=1500)
+                except Exception:
+                    if i == 5: raise
+        def drop(want, dx):
+            pg.keyboard.press("Control+v"); wait_for_js(pg, f"{ATOMS} === {want}", timeout=10000)
+            pg.mouse.move(x + dx, y + 150); pg.mouse.click(x + dx, y + 150); pg.keyboard.press("Escape")
+            assert pg.evaluate(ATOMS) == want, pg.evaluate(ATOMS)
+        def cut():
+            take("Control+x", 3, f"{W}.__tpAppunti.has() && {ATOMS} === 0"); drop(3, 150)
+        step("Ctrl+X takes the structure out, Ctrl+V brings it back", cut)
+        def copy():
+            pg.evaluate(f"{W}.ketcher.addFragment('N')"); wait_for_js(pg, f"{ATOMS} === 4")           # one atom more than the cut: an old clipboard would add 3
+            # the counts line of the molfile on the system clipboard; WebKit lets only a user action read it
+            take("Control+c", 4, f"{SEL} === 0" if BROWSER == "webkit" else f"{W}.navigator.clipboard.readText().then(t => /\\n +4 +2 /.test(t))"); drop(8, -150)
+        step("Ctrl+C puts a molfile on the clipboard, Ctrl+V adds the copy", copy)
+        def types():
+            t = pg.evaluate(f"{W}.__tpAppunti.types()"); assert "text/plain" in t and any("ket" in k for k in t), t
+        step("the internal clipboard keeps every type, the KET included", types)
+finally:
+    r.close()
+for s in steps: print(" ", s)
+bad = [s for s in steps if s[1] != "ok"]
+print("FAIL" if bad else "OK")
+sys.exit(1 if bad else 0)

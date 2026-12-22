@@ -349,9 +349,12 @@ fn answer_with<const M: u8>(q: &Req) -> Result<(Kind, Answer)> {
             for_number(q, x, out.hr, &mut out)?;
         }
         Kind::Jump => {
+            if let Some((mass, adduct)) = read::adduct_mass(&q.text) {
+                formula::for_adduct_mass(q, mass, adduct, &mut out);
+            }
             let j = read::jump(&q.text).unwrap_or_default();
-            out.groups = jump_rows(q, j.mz, j.rt, false);
-            out.mz = j.mz;
+            out.groups.extend(jump_rows(q, j.mz, j.rt, false));
+            out.mz = out.mz.or(j.mz);
             let ask = match (j.mz, j.rt) {
                 (Some(m), _) => Ask::Mz(vec![m]),
                 (_, Some(t)) => Ask::Rt(t),

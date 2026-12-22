@@ -51,7 +51,7 @@ try:
             for _try in range(3):          # the page left by a reset may still be doing its one isolating reload: that navigation aborts ours, the next one lands
                 try: pg.goto(base); break
                 except Exception as e:
-                    if not ("ERR_ABORTED" in str(e) or "interrupted by another navigation" in str(e)) or _try == 2: raise
+                    if not ("ERR_ABORTED" in str(e) or "interrupted by another navigation" in str(e) or "Load request cancelled" in str(e)) or _try == 2: raise
                     wait_for_js(pg, "document.readyState === 'complete'", 10000)
             pg.wait_for_function("typeof S !== 'undefined' && window.qqReady", timeout=60000)
             if pg.evaluate("!!S.sess"): wait_for_js(pg, "E.files.length >= 2", 60000)          # a session left by the previous step resumes its files
@@ -105,15 +105,15 @@ try:
             q.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
             loads = []; q.on("framenavigated", lambda f: loads.append(f.url) if f == q.main_frame else None)
             try:
-                q.goto(base); q.wait_for_function("crossOriginIsolated === true && window.qqReady", timeout=60000)
+                q.goto(base); q.wait_for_function("window.qqReady && (crossOriginIsolated || !NOMI.ISOLATES)", timeout=60000)
                 def warm_ms():
                     t0 = time.time(); q.reload(); q.wait_for_function("window.qqReady", timeout=60000); return (time.time() - t0) * 1000
                 warm = min(warm_ms(), warm_ms())
                 n = len(loads); q.evaluate("void QQRESET.run('all')")      # not awaited: the reload ends the page's context
                 q.wait_for_function("location.search.includes('riparti') || location.search.includes('ripn')", timeout=30000)
-                q.wait_for_function("crossOriginIsolated === true && window.qqReady", timeout=60000)
+                q.wait_for_function("window.qqReady && (crossOriginIsolated || !NOMI.ISOLATES && !!sessionStorage.getItem('mzlab.coiReload') && !!navigator.serviceWorker.controller)", timeout=60000)
                 q.wait_for_timeout(1500)
-                assert q.evaluate("crossOriginIsolated") and q.evaluate("!!navigator.serviceWorker.controller"), "isolated and controlled by the new worker after the reset"
+                assert q.evaluate("crossOriginIsolated === NOMI.ISOLATES") and q.evaluate("!!navigator.serviceWorker.controller"), "isolated and controlled by the new worker after the reset"
                 made = [u for u in loads[n:] if "ripn" in u]; assert len(made) == 2, ("the reset load plus ONE isolating reload (the engine then cleans the address, which is no load)", loads[n:])
                 after = min(warm_ms(), warm_ms())
                 assert after <= max(2 * warm, warm + 1500), ("a reload after a reset is as fast as a warm one", round(warm), round(after))
@@ -282,7 +282,7 @@ try:
             # checked as soon as the new document ran its init script, before the engine is ready (afterwards the skeleton is gone anyway)
             # one condition evaluated in the page itself: the isolating reload may end this document between two separate calls
             pg.wait_for_function("'__sessAtStart' in window && window.__sessAtStart === null && !document.querySelector('#opening.restoring:not([hidden])') && !document.querySelector('#v-data.opn')", timeout=30000)
-            pg.wait_for_function("window.qqReady && (crossOriginIsolated || " + ("false" if mode == "all" else "true") + ")", timeout=60000)      # after a Full reset the page reloads once to be isolated: the next step starts after it
+            pg.wait_for_function("window.qqReady && (crossOriginIsolated || !NOMI.ISOLATES && !!sessionStorage.getItem('mzlab.coiReload') && !!navigator.serviceWorker.controller || " + ("false" if mode == "all" else "true") + ")", timeout=60000)      # after a Full reset the page reloads once to be isolated: the next step starts after it
         def pagehide_all(): no_marker_after("all")
         step("Full reset: the closing page does not write the session marker back", pagehide_all)
         def pagehide_files(): no_marker_after("files")

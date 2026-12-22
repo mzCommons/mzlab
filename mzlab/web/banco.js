@@ -302,8 +302,9 @@ const BANCO = (() => {
   async function copyPng(p) {
     // handed to the clipboard before the image is drawn: Safari takes it only while the click runs
     const png = (async () => {
+      const strip = await imageStrip();
       let cvs; p._exp = true; EXPORTING = true; paintFiles();
-      try { await draw(p); cvs = whiteCanvas(p.cv, p.type === "spec" ? specCaption(p) : ""); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
+      try { await draw(p); cvs = whiteCanvas(p.cv, strip(p, p.cv.clientWidth)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
       return /** @type {Promise<Blob>} */ (new Promise(r => cvs.toBlob(r)));
     })();
     try { await clipboardCopy({ "image/png": png }); nearMsg(I18N.t("bn.copied.img")); }

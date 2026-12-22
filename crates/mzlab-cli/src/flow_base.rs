@@ -378,7 +378,7 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
 
 #[path = "flow_write.rs"]
 mod write;
-pub(crate) use write::{write_mzml, write_mzml_with};
+pub(crate) use write::{open_label, write_mzml, write_mzml_with, write_reader};
 /// `features.table`: the chain of `mzlab-cli features` on the files of the series, as CSV.
 pub(crate) fn table_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let files: Vec<PathBuf> = job

@@ -93,6 +93,29 @@ fn a_query_with_no_precursor_finds_its_compound_and_ranks_it_first() {
     assert_eq!(v["compounds"][0]["badge"], "exact");
 }
 
+/// The library holds integer masses, the instrument the measured ones: the heavy ions of a hydrogen-rich compound are over 0.3 away. An explicit window still wins.
+#[test]
+fn heavy_ions_pair_with_the_integer_masses_of_the_library() {
+    let whole = ([57.0, 71.0, 281.0, 296.0], [800.0, 500.0, 600.0, 999.0]);
+    let entry = Spectrum {
+        mz: whole.0.to_vec(),
+        it: whole.1.to_vec(),
+        ..ei("wax", "AAAAAAAAAAAAAA-BBBBBBBBBB-N", &A, None)
+    };
+    let s = set(&[entry]);
+    let ask = |extra: &str| {
+        let doc = match_text(
+            &s,
+            &format!("{{\"ei\":true,\"mz\":[57.07,71.09,281.32,296.34],\"it\":[800,500,600,999]{extra}}}"),
+        )
+        .unwrap();
+        let v: Value = serde_json::from_str(&doc).unwrap();
+        v["compounds"][0]["spectra"][0]["matched"].as_u64().unwrap()
+    };
+    assert_eq!(ask(""), 4);
+    assert_eq!(ask(",\"frag_da\":0.3"), 2);
+}
+
 #[test]
 fn the_retention_index_lowers_the_score_and_the_window_removes_entries() {
     let s = set(&[

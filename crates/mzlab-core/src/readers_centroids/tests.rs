@@ -199,3 +199,33 @@ fn the_wrapper_forwards_every_reader_method() {
     }
     assert!(miss.is_empty(), "Centroidato does not forward: {miss:?}");
 }
+
+/// What the step `spectra.centroid` asks of the reader: does the sample hold profile scans, the values given in place of the estimate, and the flagged
+/// centroids counted once however often a scan is read.
+#[test]
+fn the_values_given_replace_the_estimate_and_a_scan_read_twice_counts_once() {
+    let over = Over {
+        fwhm: Some(0.04),
+        ..Over::default()
+    };
+    let mut c = Centroidato::with(Box::new(alternato(6)), over);
+    assert!(c.has_profile(0).unwrap());
+    assert!(c.used(0).is_none(), "nothing is read yet");
+    for k in 0..6 {
+        c.scan(0, k).unwrap();
+    }
+    let once = c.used(0).unwrap().clone();
+    assert_eq!(once.params.w, 0.04);
+    assert!(
+        once.merged > 0,
+        "every peak is twice as wide as the width given"
+    );
+    for k in 0..6 {
+        c.scan(0, k).unwrap();
+    }
+    assert_eq!(c.used(0).unwrap().merged, once.merged);
+    // only the first scan, a centroid list
+    assert!(!Centroidato::nuovo(Box::new(alternato(1)))
+        .has_profile(0)
+        .unwrap());
+}
