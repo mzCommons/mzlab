@@ -149,7 +149,7 @@ def test_identify_all_reads_the_matching_product_and_passes_its_sign_to_search()
     // Run the real query builder and action. Stop at the library boundary, before rendering results.
     const empty = () => "", W_ = window, t = key => key, raw = empty, h = empty, head = empty;
     const dialog = () => ({open: true, querySelector: () => ({})});
-    const thrHtml = empty, loadScript = empty, noLibrary = () => false;
+    const thrHtml = empty, loadScript = empty, noLibrary = () => false, winOf = () => ({ppm: 5, frag: 0.01});
     window.LIBALL = {query: q => q, pack: queries => ({queries}), intensities: empty, dockBtn: empty, is: empty};
     const requests = [], queries = [], messages = [];
     const info = text => messages.push(text);

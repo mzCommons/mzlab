@@ -26,11 +26,19 @@ pub(super) struct Row {
     pub(super) tic: f32,
     /// Minutes.
     pub(super) rt: f32,
+    /// A scan past the end of a DAT cut short: `cuts` sets its `count` to 0, so 0 records alone do not say the acquisition found nothing.
+    pub(super) lost: bool,
 }
 
 impl Row {
     pub(super) fn calibrated(&self) -> bool {
         self.mark & CALIBRATED != 0
+    }
+
+    /// Whether the row is a scan of the acquisition: with records, or written with none (the instrument found no peak). A row lost with a cut DAT is not,
+    /// nor one never written (no mark, no time).
+    pub(super) fn acquired(&self) -> bool {
+        self.count > 0 || (!self.lost && self.mark != 0 && self.rt.is_finite() && self.rt >= 0.0)
     }
 }
 
@@ -139,6 +147,7 @@ pub(super) fn read(b: &[u8], limits: &Limits, dat_len: u64) -> Result<Option<Vec
                 mark: r[7],
                 tic: f32_at(r, 8),
                 rt: f32_at(r, 12),
+                lost: false,
             })
             .collect(),
     ))

@@ -6,7 +6,7 @@ use crate::flash::{flash_top, FlashAcc, FlashMode, FlashScore};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
 use crate::read::Library;
-use crate::search::{analogs_with, identity_with, AnalogHit, AnalogOpts, Hit, IdentityOpts, Query};
+use crate::search::{analogs_kept, identity_with, AnalogHit, AnalogOpts, Hit, IdentityOpts, Query};
 use crate::util::{crc32c, le_u16, le_u32};
 use mzlab_picchi::sortc;
 use std::cell::RefCell;
