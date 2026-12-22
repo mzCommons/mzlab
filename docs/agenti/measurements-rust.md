@@ -56,6 +56,14 @@ Parity: same candidates in the same order and numbers within 1e-9 for `compositi
 Parity: same peaks, same line with the zeros put back, numbers within 1e-9; the points are summed on the grid `rint(m/z / step)` with the step read from twenty scans in the middle of the run, as `Item._step`; if none of them has more than 20 points (a converter that omits zero bins, like the `.wiff` reader) the step comes from the scans of the section that have them (up to twenty, the shortest interval).
 Step of sparse profiles (product MS2 and EPI of the 3200 QTRAP: few points per scan, none above 20): common spacing larger than the intervals inside the scans (`sparse_step`: the largest `short / k`, k up to 8, of which every interval is a multiple within 5 %) or, if no scan has two points, of the intervals between the distinct m/z of the section; the 0.06 bin remains even without two close bins (`profile_sparse.rs`, `wiff_sparse_spectrum.rs`). A single point gets a zero at ±step (`pad_zeros`), so its line is visible.
 
+## Ion traces without a sort per channel (`channels::Cells`; `det_phases`, one high-resolution index, one core, 5 rounds, 3 alternated launches, best, same SHA-256)
+| Pass | Before | After |
+|---|---|---|
+| strong peaks (`run::detect`) | 0.93 s | 0.70 s |
+| weak candidates (`run::detect_weak`) | 0.96 s | 0.76 s |
+
+Tried with it and dropped: in the weak pass, no quality measure for the rows that are not candidates (strong, too few points): −1 to −2 %, inside the noise.
+
 ## Peak detectors and quality measures (`peakq.rs` against `peaks::detect_peaks`, native, release, mean of 20 rounds, synthetic 15 min trace with three Gaussian peaks and noise)
 | Trace points | CWT (ms) | prominence + local minimum (ms) | quality measures (µs per peak) |
 |---|---|---|---|
