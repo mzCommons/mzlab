@@ -184,6 +184,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/night-stable",
+    "checkout": "213399f4d0804cd187269c9a0046fa50",
     "created": 1797901466,
     "expires": 1797930266,
     "lease": 28800,
