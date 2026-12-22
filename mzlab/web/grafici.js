@@ -280,7 +280,7 @@ function legend(p, all, note = "") {
   if (note) (p.corrbar || p.leg).insertAdjacentHTML("beforeend", `<span class="sm">${EH(note)}</span>`);
   p.leg.querySelectorAll("[data-t]").forEach(b => b.ondblclick = async () => { const t = p.traces.find(x => x.id == b.dataset.t), v = await ask(I18N.t("leg.ion.prompt"), t.label); if (v) { COMMANDS.run("xic.traces", p, () => { t.label = v; }); draw(p); } });
   p.leg.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { COMMANDS.run("xic.traces", p, () => { p.traces = p.traces.filter(x => x.id != b.dataset.r); }); ctl(p); draw(p); });
-  p.leg.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const k = b.dataset.h; COMMANDS.run("series.visibility", p, () => { if (p.hid[k]) delete p.hid[k]; else p.hid[k] = true; }); draw(p); });
+  p.leg.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const k = b.dataset.h; COMMANDS.run("series.visibility", p, () => { if (p.hid[k]) delete p.hid[k]; else p.hid[k] = p._a?.sr?.find(s => s.key === k)?.ion || true; }); draw(p); });      // a hidden transition keeps its masses: its number can change (mrm-rebind.js)
   legCollapse(p);
   ibkChip(p);
   if (window.SUBREF) SUBREF.chip(p);

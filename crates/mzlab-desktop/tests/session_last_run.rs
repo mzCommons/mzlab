@@ -128,3 +128,60 @@ fn a_last_session_with_only_paths_gives_nothing_back() {
     assert!(!mzlab_desktop::session_work::has_work(&app));
     assert_eq!(info(&st, "lr_session_back", json!({}))["n"], 0);
 }
+
+fn save_notebook(st: &State, nb: Value) {
+    rpc(
+        st,
+        "lr_kv_set",
+        json!({"key": "notebook", "value": nb.to_string()}),
+    );
+}
+
+#[test]
+fn the_drawing_of_a_run_without_files_waits_beside_the_earlier_session() {
+    let data = tempfile::tempdir().unwrap();
+    let app = data.path().join("app");
+    let ket = json!({"mol0": {"type": "molecule", "atoms": [{"label": "C"}]}}).to_string();
+    let st = state(data.path());
+    add(&st, data.path(), "a.mzML");
+    save_notebook(&st, json!({"_t": 1, "ops": ["kept"]}));
+    // a run that only draws, and stops without a word
+    let st = state(data.path());
+    rpc(&st, "lr_clear", json!({"keep": true}));
+    assert!(!mzlab_desktop::session_work::has_drawing(&app));
+    save_notebook(&st, json!({"_t": 2, "ket": ket, "drawName": "mine", "ops": []}));
+    let st = state(data.path());
+    rpc(&st, "lr_clear", json!({"keep": true}));
+    assert!(mzlab_desktop::session_work::has_drawing(&app));
+    assert_eq!(
+        info(&st, "lr_drawing_back", json!({}))["drawing"],
+        json!({"ket": ket, "drawName": "mine"})
+    );
+    // one more start with nothing done loses neither
+    let st = state(data.path());
+    rpc(&st, "lr_clear", json!({"keep": true}));
+    assert!(mzlab_desktop::session_work::has_drawing(&app));
+    assert_eq!(info(&st, "lr_session_back", json!({}))["n"], 1);
+}
+
+#[test]
+fn work_that_cannot_be_kept_is_not_cleared() {
+    let data = tempfile::tempdir().unwrap();
+    let app = data.path().join("app");
+    let st = state(data.path());
+    add(&st, data.path(), "a.mzML");
+    save_notebook(&st, json!({"_t": 1, "ops": ["kept"]}));
+    let block = app.join("last-session.json.part"); // a folder where the temp file goes: the write fails, as on a full disk
+    std::fs::create_dir(&block).unwrap();
+    let st = state(data.path());
+    assert_eq!(info(&st, "lr_clear", json!({"keep": true}))["stay"], true);
+    assert_eq!(
+        info(&st, "lr_boot", json!({})).as_array().unwrap().len(),
+        1,
+        "its file is still there"
+    );
+    assert!(info(&st, "lr_kv_get", json!({"key": "notebook"}))["value"].is_string());
+    std::fs::remove_dir(&block).unwrap();
+    assert!(info(&st, "lr_clear", json!({"keep": true}))["stay"].is_null());
+    assert!(mzlab_desktop::session_work::has_work(&app));
+}

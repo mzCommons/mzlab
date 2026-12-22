@@ -238,21 +238,27 @@ impl State {
                 self.store.lock().unwrap_or_else(|e| e.into_inner()).kv_set(s("key"), s("value"))?;
                 text("{}")
             }
-            "lr_clear" => {
-                eng.idx.retain(|k, _| *k < LR_BASE);
-                eng.nat.clear();
-                eng.lr_slot.clear();
-                eng.labs.clear();
-                eng.labs_sig = None;
-                eng.wiff_docs.clear();
-                self.clear_store(p)?;                                                       // a cold start first keeps the files of the run that ends as the last session
-                text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
-            }
+            "lr_clear" => self.clear_lr(eng, p),
             "lr_session_back" => text(self.session_back(s("pending"))?),                                 // «Reopen last session»: files and notebook of the last run (`session_work.rs`)
+            "lr_drawing_back" => text(self.drawing_back()?),                                              // «Reopen last drawing»: the drawing of a run that held no file
 
             // ---- the methods (.dam) and how an item was acquired
             _ => Err(Error::new("rpc.unknown")),
         }
+    }
+
+    /// Empties the store. A cold start first keeps the files of the run that ends as the last session; `stay`: they could not be kept, nothing is cleared.
+    fn clear_lr(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
+        eng.idx.retain(|k, _| *k < LR_BASE);
+        eng.nat.clear();
+        eng.lr_slot.clear();
+        eng.labs.clear();
+        eng.labs_sig = None;
+        eng.wiff_docs.clear();
+        if !self.clear_store(p)? {
+            return text(json!({ "stay": true }).to_string());
+        }
+        text(self.clear_indexes(p)?) // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
     }
 
     /// «Validate mzML»: the report of `mzlab-cli file validate --json` for a registered mzML (the page's `valida` module gives the same bytes).
