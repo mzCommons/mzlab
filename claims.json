@@ -369,6 +369,7 @@
   },
   "OPEN-MANY-LOG-ONCE": {
     "branch": "claude/open-many-method-once",
+    "checkout": "1c6eb0c83f7a455d87408f16fa54189f",
     "created": 1797899084,
     "expires": 1797913484,
     "lease": 14400,
