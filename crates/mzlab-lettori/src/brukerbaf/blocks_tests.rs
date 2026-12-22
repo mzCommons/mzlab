@@ -56,6 +56,26 @@ fn a_block_cut_short_is_an_error_not_fewer_points() {
 }
 
 #[test]
+fn a_zlib_profile_that_ends_inside_a_sample_is_an_error() {
+    use std::io::Write;
+    let good = profile_block(1, &[1, 2], Coding::Zlib);
+    let head = u32_at(&good, 8).unwrap().max(28) as usize;
+    let block = |raw: &[u8]| {
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        z.write_all(raw).unwrap();
+        let body = z.finish().unwrap();
+        let mut b = good[..head].to_vec();
+        b[24..28].copy_from_slice(&(body.len() as u32).to_le_bytes());
+        b.extend(body);
+        b
+    };
+    let one = 1f32.to_le_bytes();
+    assert_eq!(profile(&block(&one), 1, &Limits::sito()).unwrap(), [1.0]);
+    let more = [&one[..], &[1, 2, 3]].concat();
+    assert!(profile(&block(&more), 1, &Limits::sito()).is_err());
+}
+
+#[test]
 fn a_declared_size_past_the_limit_is_refused_before_it_is_held() {
     for c in [Coding::Classes, Coding::Golomb] {
         let mut b = profile_block(1, &[0, 3, 5], c);

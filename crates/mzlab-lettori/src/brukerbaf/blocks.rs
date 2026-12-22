@@ -69,6 +69,11 @@ pub fn profile(rec: &[u8], id: u32, limits: &Limits) -> Result<Vec<f64>> {
                 .read_to_end(&mut raw)
                 .map_err(|e| broken(format!("zlib profile of spectrum {id}: {e}")))?;
             limits.fits(4 * raw.len() as u64)?;
+            if raw.len() % 4 != 0 {
+                return Err(broken(format!(
+                    "zlib profile of spectrum {id}: a part of a sample"
+                )));
+            }
             Ok(floats(&raw, 4))
         }
         [_, 1, c, _] if c != 9 => packed(b, limits),
