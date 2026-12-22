@@ -515,6 +515,7 @@
   },
   "READ-BRUKER-BAF": {
     "branch": "claude/project-thread-h5c9zk",
+    "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
     "created": 1797949913,
     "expires": 1797971513,
     "lease": 21600,
