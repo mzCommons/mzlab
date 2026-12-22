@@ -5,7 +5,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
-use crate::aligned::Aligned;
+use crate::aligned::{Aligned, CELL_DETECTED};
 use crate::filters::{self, Rule};
 use crate::filters_blank::{self, BlankOpts, Labels, Subtraction};
 use crate::norm::{self, Method};
@@ -20,7 +20,7 @@ pub struct View {
     pub factors: Vec<f64>,
     /// Per row of the table: 0 when kept, else the 1-based rule that rejected it.
     pub why: Vec<u8>,
-    /// Rows kept, ascending.
+    /// Rows kept, in the order of `order` (ascending by default).
     pub rows: Vec<u32>,
     /// The blank subtraction of a `Rule::BlankWith` that asks for it.
     pub sub: Option<Subtraction>,
@@ -40,6 +40,35 @@ pub struct View {
     pub istd_evidence: Option<String>,
     /// The user tags of the rows (`tags`), read by `Rule::Tag` and written by the table export; empty on most views.
     pub tags: Tags,
+    pub order: Order,
+}
+
+/// The order of the rows of a view; no row is ever left out by it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Order {
+    /// The order of the table.
+    #[default]
+    Table,
+    /// The rows detected in two or more files first, then the ones detected in one; the highest first in both. A table of one file keeps its order.
+    Evidence,
+}
+
+impl Order {
+    fn sort(self, t: &Aligned, rows: &mut [u32]) {
+        if self == Order::Table || t.n_files < 2 {
+            return;
+        }
+        let key = |r: u32| {
+            let found = (0..t.n_files).map(|k| t.cell(r as usize, k)).filter(|&c| t.state[c] == CELL_DETECTED);
+            let (n, top) = found.fold((0usize, 0f64), |(n, top), c| (n + 1, top.max(f64::from(t.height[c]))));
+            (n < 2, top)
+        };
+        let keys: std::collections::HashMap<u32, (bool, f64)> = rows.iter().map(|&r| (r, key(r))).collect();
+        crate::sortc::by(rows, |a, b| {
+            let (x, y) = (keys[a], keys[b]);
+            x.0.cmp(&y.0).then(y.1.total_cmp(&x.1)).then(a.cmp(b))
+        });
+    }
 }
 
 /// The view of `t` under a method and a list of rules.
@@ -85,7 +114,7 @@ pub fn build_tagged(t: &Aligned, samples: &[Sample], method: &Method, rules: &[R
         _ => nearest.as_ref().map(|n| n.evidence_json(t, samples)),
     };
     let blank_evidence = blank_evidence(t, samples, rules, &factors, &why, &labels)?;
-    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags, nearest, istd_evidence })
+    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags, nearest, istd_evidence, order: Order::Table })
 }
 
 /// The first blank rule with the index it has in `rules`, the fold it applies and its options.
@@ -211,7 +240,8 @@ impl View {
         // written only when it is not the default, so the digest of every existing view stays the same
         let ddof = if self.cv_ddof == 1 { String::new() } else { format!(",\"cv_ddof\":{}", self.cv_ddof) };
         let tags = if self.tags.is_empty() { String::new() } else { format!(",\"tags\":{}", self.tags.to_json()) };
-        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}{tags}}}", self.method.to_json(), filters::to_json(&self.rules))
+        let order = if self.order == Order::Table { "" } else { ",\"order\":\"evidence\"" };
+        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}{tags}{order}}}", self.method.to_json(), filters::to_json(&self.rules))
     }
 
     /// SHA-256 of the parameters and of the ids of the rows kept: two equal views have the same digest.
@@ -282,5 +312,11 @@ pub fn from_spec(t: &Aligned, samples: &[Sample], spec: &[u8]) -> Result<View> {
             _ => return Err(norm::bad()),
         };
     }
+    view.order = match v.get("order").map(|o| o.str()) {
+        None | Some(Some("table")) => Order::Table,
+        Some(Some("evidence")) => Order::Evidence,
+        _ => return Err(norm::bad()),
+    };
+    view.order.sort(t, &mut view.rows);
     Ok(view)
 }

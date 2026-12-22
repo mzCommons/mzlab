@@ -3231,6 +3231,7 @@
                   "dup_ppm",
                   "dup_da",
                   "dup_rt",
+                  "order",
                   "require_ms2",
                   "normalize",
                   "istd_id",
@@ -3333,6 +3334,11 @@
                     "minimum":0,
                     "default":0.1,
                     "description":"RT distance under which two rows may be duplicates; used with the duplicate m/z window only"
+                  },
+                  {
+                    "enum":["table","evidence"],
+                    "default":"table",
+                    "description":"table keeps the order of the table; evidence puts the rows detected in two or more files first and the ones detected in one file at the end, the highest first in both; no row is removed, and a table of one file keeps its order"
                   },
                   {"type":"boolean","description":"An MS2 is linked to the peak; left empty, the rule is off"},
                   {
