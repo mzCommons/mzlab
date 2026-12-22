@@ -32,47 +32,6 @@
     ],
     "seen": 1797977195
   },
-  "FIGURE-TIFF": {
-    "branch": "claude/figure-tiff-lzw",
-    "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
-    "created": 1797973773,
-    "expires": 1797988173,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/figure.rs",
-      "crates/mzlab-core/src/figure_tiff.rs",
-      "crates/mzlab-core/src/figure_tiff/lzw.rs",
-      "docs/agenti/figure-formats.md",
-      "docs/agenti/figure-tiff-browser.md",
-      "docs/manual/cli/ref-file.md",
-      "docs/schemi/figure-export-1.json",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests/test_figure_tiff_probe.py",
-      "tests/test_figure_tiff_wasm.py",
-      "tests_e2e/e2e_figure_tiff.py",
-      "tools/figure_tiff_browser_probe.py"
-    ],
-    "seen": 1797973773
-  },
-  "FLOW-RETURN-MZ": {
-    "branch": "claude/flow-return-mz",
-    "checkout": "98cf91a7ca684051922c7d694edf6090",
-    "created": 1797976009,
-    "expires": 1797997609,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/attrib/returned.rs",
-      "crates/mzlab-feat/src/attrib/route.rs",
-      "crates/mzlab-feat/tests/attrib.rs",
-      "docs/agenti/attrib.md"
-    ],
-    "seen": 1797976009
-  },
   "FLOW-RPT-EVIDENCE": {
     "branch": "claude/flow-evidence-open",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
