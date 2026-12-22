@@ -20,7 +20,7 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
 const F = {
  registry:()=>({steps:[]}), goLate(){},
  batch:{
-  fromData:async names=>({files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
+  fromData:async names=>((window.taken ??= []).push(names),{files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
   preflight:async q=>({doc:{groups:q.files.length?[g]:[],left_out:[]},groups:[]}),
   start:async(q,o)=>{
     o.onEvent({group:"one",passo:"det",stato:"running"});
@@ -117,6 +117,19 @@ def check_run(pg, page, modal, start):
     expect(start).to_be_visible()
 
 
+def check_slow_download(pg, modal):
+    """The files chosen in Data while the first download runs are the ones that Flow takes."""
+    held = []
+    pg.route("**/flow-button-result.js", lambda route: held.append(route))
+    with pg.expect_request("**/flow-button-result.js"):
+        pg.evaluate("""() => { E.files=[{file:"old"}]; document.dispatchEvent(new Event("filelist")); setView("data");
+          E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}]; document.dispatchEvent(new Event("filelist")); setView("flow"); }""")
+    expect(modal).to_have_count(0)
+    held[0].fallback()
+    expect(modal.locator("fieldset").get_by_role("checkbox")).to_have_count(1)
+    assert pg.evaluate("window.taken") == [["a"]], pg.evaluate("window.taken")
+
+
 def check(browser, desktop, flag, width, height):
     pg = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
     errors = []
@@ -160,11 +173,11 @@ def check(browser, desktop, flag, width, height):
     expect(modal).to_have_count(0)
     advanced = page.get_by_role("button", name="Advanced", exact=True)
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
+    check_slow_download(pg, modal)
     # The files checked in Data are the ones on the page, also when they change while it is open.
-    pg.evaluate("""() => { E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}];
-      document.dispatchEvent(new Event("filelist")); }""")
     boxes = modal.locator("fieldset").get_by_role("checkbox")
     expect(boxes).to_have_count(1)
+    assert pg.evaluate("window.taken") == [["a"]]
     pg.evaluate("""() => {
       window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
       E.files.push({file:"c",vis:true});

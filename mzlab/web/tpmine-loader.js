@@ -265,6 +265,8 @@
       phase = "settings";
       try {
         await lazyLoad("flow-button.js", "flow-button-dialog.js", "flow-button-result.js");
+        // The selection can change during this download, when there is no page to cancel yet: start again from it.
+        if (names().join("\n") !== asked) { phase = ""; return refresh(); }
         await /** @type {any} */ (reg).guidedFlow(guide, selected);
         phase = "";
       } catch (error) {
