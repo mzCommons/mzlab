@@ -1,8 +1,9 @@
 """The toolbar of Data on a tablet (emulated, touch). Turning the tablet hides the docked side panel, so the arrows of the file selector stay free; a GC-MS file,
 which adds the MS² search button to the bar, leaves Files free too. The plots at their automatic heights take those of the new position; one resized by hand stays.
-A box open over a panel comes back inside the narrower page. A control is free when three points of its width answer to a tap.
+A box open over a panel comes back inside the narrower page.
+In Drawing the cards open in view on an upright tablet, and a structure stays whole and centred when the tablet turns. A control is free when three points of its width answer to a tap.
 Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
-# covers: mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/tabs.js
+# covers: mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/tabs.js, mzlab/web/disegno-pannelli.js, mzlab/web/app-panels.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -68,6 +69,44 @@ try:
             assert pg.evaluate(FREE, "#sb-toggle"), f"Files is covered at {w} px"
             pg.context.close()
         for w, h in ((768, 1024), (820, 1180)): step(f"a GC-MS file leaves Files free at {w} px", lambda: gcms(w, h))
+        # the structure with its labels in the canvas: how far its middle is from the middle of the canvas, free room at the narrowest side, zoom, place of the cards
+        LOOK = """() => { const k = document.querySelector('#kframe').contentWindow.ketcher, r = k.editor.render, m = r.paper.canvas.getScreenCTM(), c = r.clientArea.getBoundingClientRect(), s = r.options.microModeScale;
+          const b = r.ctab.getVBoxObj(), x = [b.p0.x, b.p1.x].map(v => m.e + m.a * v * s - c.left), y = [b.p0.y, b.p1.y].map(v => m.f + m.d * v * s - c.top), a = document.querySelector('#v-draw aside').getBoundingClientRect();
+          return { dx: (x[0] + x[1] - c.width) / 2, dy: (y[0] + y[1] - c.height) / 2, room: Math.min(x[0], c.width - x[1]), zoom: k.editor.zoom(), aside: a.width ? [a.left, a.top, a.width] : null }; }"""
+        def rest(pg):
+            last = None
+            for _ in range(40):
+                hold(pg, 120); now = pg.evaluate(LOOK)
+                if now == last: return now
+                last = now
+            raise AssertionError(("never at rest", last))
+        def draw(w, h, smiles):
+            c = r.b.new_context(viewport={"width": w, "height": h}, has_touch=True, is_mobile=True, reduced_motion="reduce"); c.add_init_script(SKIP_TOUR)
+            pg = c.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e)))); pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
+            pg.tap("#nav [data-v=draw]"); wait_for_js(pg, "!!window.TPDraw && TPDraw.ready()", 60000); pg.evaluate("s => TPDraw.load(s)", smiles)
+            wait_for_js(pg, "document.querySelector('#kframe').contentWindow.ketcher.editor.struct().atoms.size > 5"); rest(pg)
+            return pg
+        def middle(at, what): assert abs(at["dx"]) <= 2 and abs(at["dy"]) <= 2, (what, at)
+        def cards(w, h):
+            pg = draw(w, h, "CCOc1ccccc1"); assert rest(pg)["aside"] is None, "upright the cards start hidden"
+            pg.evaluate("document.querySelector('#kframe').contentWindow.ketcher.editor.centerStruct()"); rest(pg)
+            pg.tap("#sb-toggle"); a = rest(pg)
+            assert a["aside"] and a["aside"][0] == 0 and a["aside"][1] < 150 and a["aside"][2] < w / 2, ("the cards are not in view", a)
+            middle(a, "cards shown"); pg.tap("#sb-toggle"); b = rest(pg)
+            assert b["aside"] is None and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), b
+            middle(b, "cards hidden"); pg.context.close()
+        for w, h in ((820, 1180), (768, 1024)): step(f"Drawing at {w} px: Show panels opens the cards in view", lambda: cards(w, h))
+        def whole():
+            pg = draw(1180, 820, "CCCCCCCCCCCCCCCCCCCCCC(=O)OCC"); pg.tap("#sb-toggle"); a = rest(pg); assert a["aside"] is None and a["room"] >= 0, a
+            for w, h in ((820, 1180), (1180, 820)):
+                pg.set_viewport_size({"width": w, "height": h}); b = rest(pg)
+                assert b["room"] >= 0, ("the structure is cut", w, b)
+                middle(b, w)
+            assert b["zoom"] == a["zoom"], ("back to the first position", a, b)
+            pg.evaluate("document.querySelector('#kframe').contentWindow.ketcher.editor.zoom(2)"); rest(pg)
+            pg.set_viewport_size({"width": 820, "height": 1180}); c = rest(pg); assert c["zoom"] == 2, ("the zoom the person chose stays", c)
+            middle(c, "enlarged"); pg.context.close()
+        step("turning the tablet in Drawing keeps the structure whole and centred, and the zoom the person chose", whole)
         step("no page error", lambda: r.errs and (_ for _ in ()).throw(AssertionError(r.errs[:3])))
     r.close()
 except Exception as e:
