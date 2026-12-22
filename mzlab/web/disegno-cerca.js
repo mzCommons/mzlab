@@ -127,7 +127,7 @@ export function beside(st) {
  * would undo the step before it: the whole drawing. @param {any} K @param {string} text @param {any} at the answer of `beside` */
 export async function addUndoable(K, text, at) {
   const ed = K.editor;
-  ed.structToAddFragment = function (/** @type {any[]} */ ...a) {
+  /** @this {any} @param {any[]} a */ ed.structToAddFragment = function (...a) {
     this.update = (/** @type {any} */ action) => Object.getPrototypeOf(this).update.call(this, action);
     try { return Object.getPrototypeOf(this).structToAddFragment.apply(this, a); } finally { delete this.update; }
   };
