@@ -30,9 +30,10 @@ for n in NAMES: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan-%dmi
 HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
 for n in HR: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / n, data / n)
 
-def native(out, room, names, *extra):
+def native(out, room, names, *extra, low=False):
     a = [*cli_command(), "flow", "batch", "--json", "--budget-mb", repr(room["mb"]), "--workers", str(room["workers"]), *extra, *(["--out", str(tmp / out)] if out else []), *[str(data / n) for n in names]]
     r = subprocess.run(a, cwd=ROOT, capture_output=True, encoding="utf-8")
+    if low: assert r.returncode == 1; return (tmp / out / "batch.json").read_text(encoding="utf-8")
     assert r.returncode == 0, (r.returncode, r.stdout[:300], r.stderr[-600:])
     return r.stdout
 
@@ -135,6 +136,13 @@ try:
             r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
             same(r["json"], full["json"])
         step("Cancel stops the group and leaves no job in the pool; the next start ends it", cancel)
+
+        def refused():
+            pg.evaluate(CLEAR); pg.evaluate("() => { MZLAB_RUST.budgetMb = 20; }")
+            r = pg.evaluate(START, [NAMES, ""]); assert not r.get("err"), r.get("err")
+            assert {f.get("error_key") for g in r["doc"]["groups"] for f in g["files"]} == {"error.memoryBudget"}, r["json"][:600]
+            same(r["json"], native("low", dict(room, mb=20), NAMES, low=True))
+        step("a budget too small for a detection ends in the refusal of the native batch, not in a crash", refused)
 
         def resolution():
             q = opened(HR); r = q.evaluate(START, [HR, ""]); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
