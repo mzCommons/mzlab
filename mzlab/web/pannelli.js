@@ -91,21 +91,6 @@ document.addEventListener("keydown", e => {
   setActive(q); front(q.el); window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + q.y - hdrH() - 12, behavior: FRAME.behavior() });
 });
 function fitHost() { syncWorkEmpty(); if (window.DDA) DDA.sync(); numberPanels(); if (window.ARRANGE) ARRANGE.sync(); Q("#dpanels").style.height = maxOf(tabPanels().map((/** @type {Pannello} */ p) => p.y + p.h + 16), tabPanels().length ? 0 : 520) + "px"; }
-/** A turned tablet: the chromatogram and the spectra of the starting layout take the heights that this window would give them. A height set by hand, a panel in a row
- *  and one that comes from a saved session (`names`: its height may be the person's) stay as they are. The other tabs are placed when they are shown. */
-let turnUp = innerHeight > innerWidth, turnW = innerWidth;
-function turnHeights() {
-  const up = innerHeight > innerWidth, turned = up !== turnUp && innerWidth !== turnW;      // the width too: a keyboard that opens is not a turn
-  turnUp = up; turnW = innerWidth; if (!turned) return;
-  const top = Q("#dpanels").getBoundingClientRect().top + scrollY, mine = (/** @type {Bag} */ q) => q.full && q.el && !q._hand && !("names" in q) && !dockedP(/** @type {any} */ (q)) && !LAYOUT.inRiga(q, E.panels.filter((/** @type {Bag} */ x) => x.tab === q.tab && x.full));
-  E.panels.filter((/** @type {Bag} */ c) => c.type === "chrom" && c.tab !== "pre").forEach((/** @type {Bag} */ c) => {
-    const sp = E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.id && q.dda == null), s2 = sp && E.panels.find((/** @type {Bag} */ q) => q.dda === sp.id && !dockedP(/** @type {any} */ (q)));
-    if (!sp || !["full", "infusion"].includes(c.tab) || ![c, sp, ...(s2 ? [s2] : [])].every(mine)) return;
-    [c.h, sp.h] = firstPlotHeights(innerHeight - top - 14, pnlGap(), !!s2); if (s2) s2.h = sp.h;
-  });
-  relayout(); fitHost();
-}
-addEventListener("resize", () => { FRAME.next(turnHeights); });      // once the page has its new width
 // a full-width panel (with its child spectra) swaps with its neighbour, dragged by its header (movePanel: the same move, for tests)
 function stackOrder() { return tabPanels().filter((/** @type {Pannello} */ q) => q.full && q.el && !dockedP(q)).sort(LAYOUT.ordine); }
 // block that moves together: a chromatogram with its child spectra; the others, in order
@@ -361,7 +346,7 @@ function addPanel(type, o, after) {
   let skip = 2;  // the first notification of each of the two watched elements is the initial size
   const onSize = () => {
     if (skip > 0) { skip--; return; }
-    if (!el.classList.contains("max") && el.offsetWidth > 60) { if (el.offsetHeight !== p.h) p._hand = true; p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) { if (p._hw != null && Math.abs(Q("#dpanels").clientWidth - p._hw) > 1) fitWidth(); else p.full = false; } if (p.full) relayout(); fitHost(); uiSave(); }
+    if (!el.classList.contains("max") && el.offsetWidth > 60) { p.w = el.offsetWidth; p.h = el.offsetHeight; const row = p.full && LAYOUT.inRiga(p, stackOrder()); if (row) LAYOUT.altezza(p, E.panels); if (p.full && !row && !dockedP(p) && !hasDocked(p) && Math.abs(p.w - Q("#dpanels").clientWidth) > 8) { if (p._hw != null && Math.abs(Q("#dpanels").clientWidth - p._hw) > 1) fitWidth(); else p.full = false; } if (p.full) relayout(); fitHost(); uiSave(); }
     FRAME.cancel(p._raf); p._raf = FRAME.next(() => drawSized(p));
     if (p._fitW !== el.offsetWidth) { p._fitW = el.offsetWidth; hideHover(p); fitHdNow(p); }  // both observers fire: one fit per width; the hover line and box stand at a place of the old width
   };

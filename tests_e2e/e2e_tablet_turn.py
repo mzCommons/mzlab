@@ -1,7 +1,7 @@
 """The toolbar of Data on a tablet (emulated, touch). Turning the tablet hides the docked side panel, so the arrows of the file selector stay free; a GC-MS file,
 which adds the MS² search button to the bar, leaves Files free too. A box open over a panel comes back inside the narrower page. A control is free when three points of its width answer to a tap.
 Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
-# covers: mzlab/web/barra.js, mzlab/web/closable.js, mzlab/web/pannelli.js
+# covers: mzlab/web/barra.js, mzlab/web/closable.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -56,19 +56,6 @@ try:
             assert not pg.evaluate(shown), "landscape: the line and the box are still at the old place"
             pg.context.close()
         step("the values of a tap leave the chart when the tablet turns", values)
-        def heights():
-            """the panels of the starting layout take the heights of the turned page; one sized by hand keeps its own"""
-            hs = "E.panels.filter(p => p.full && p.tab === E.tab).sort((a, b) => a.y - b.y).map(p => p.h)"
-            fresh = page(820, 1180, "HRMS-0min.mzML", "HRMS-10min.mzML"); hold(fresh, 600); want = fresh.evaluate(hs); fresh.context.close()
-            pg = page(1180, 820, "HRMS-0min.mzML", "HRMS-10min.mzML"); hold(pg, 600); wide = pg.evaluate(hs); assert len(wide) == len(want) and sum(wide) < sum(want), (wide, want)
-            pg.set_viewport_size({"width": 820, "height": 1180}); hold(pg, 600); got = pg.evaluate(hs)
-            assert all(abs(a - b) <= 24 for a, b in zip(got, want)), ("upright", got, want)
-            ends = pg.evaluate("(() => { const b = Math.max(...E.panels.filter(p => p.full && p.tab === E.tab).map(p => p.el.getBoundingClientRect().bottom)) + scrollY; return innerHeight - b; })()"); assert -4 <= ends < 120, ("empty under the panels", ends)
-            pg.set_viewport_size({"width": 1180, "height": 820}); hold(pg, 600); back = pg.evaluate(hs); assert all(abs(a - b) <= 24 for a, b in zip(back, wide)), ("back", back, wide)
-            pg.evaluate("(() => { const p = E.panels.find(q => q.type === 'chrom'); p.el.style.height = p.h + 90 + 'px'; })()"); hold(pg, 300); mine = pg.evaluate(hs); assert mine[0] > back[0] + 60, mine      # what the resize corner does
-            pg.set_viewport_size({"width": 820, "height": 1180}); hold(pg, 600); assert pg.evaluate(hs) == mine, "a height set by hand changed"
-            pg.context.close()
-        step("the starting panels fill the turned page, a height set by hand stays", heights)
         def gcms(w, h):
             pg = page(w, h, "GC-EI.mzML"); hold(pg, 500)
             assert pg.evaluate(FREE, "#sb-toggle"), f"Files is covered at {w} px"
