@@ -1,8 +1,7 @@
 //! `flow auto` on a Waters Q-TOF file as msconvert writes it (#6625): a lock-mass function as MS2 scans, no analyzer. Each trait alone and both.
 use std::path::PathBuf;
 
-#[path = "../../mzlab-core/src/scantable/waters_fixture.rs"]
-mod fixture;
+use crate::functions_opt::tests::fixture;
 use fixture::Waters;
 
 const FILE: Waters = Waters {

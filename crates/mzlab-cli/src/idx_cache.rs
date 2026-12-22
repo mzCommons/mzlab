@@ -38,11 +38,13 @@ pub(crate) fn dir() -> Option<PathBuf> {
 /// `f` for a thread of a pool: it runs there with the cache of the thread that called `carry`.
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
     let (c, l) = (ctx(), crate::flow_out::limit::current());
+    let asked = crate::functions_opt::current();
     let ear = crate::said::ear();
     move || {
         set(c);
         crate::said::set(ear);
         crate::flow_out::limit::set(l);
+        crate::functions_opt::set(asked);
         f()
     }
 }
@@ -60,7 +62,9 @@ pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Re
     match dir() {
         Some(d) => make(&d, path, label, idx, false, build).map(|_| ()),
         None => crate::flow_out::limit::guard().and_then(|_| build()),
-    }
+    }?;
+    // the entry of the cache keeps the automatic reading: the correction goes into this call's copy
+    crate::functions_opt::apply(path, idx)
 }
 
 fn note(line: String) {
@@ -118,7 +122,7 @@ pub(crate) fn hoist(args: &[String]) -> Vec<String> {
     while i < args.len() {
         match args[i].as_str() {
             "--json" => i += 1,
-            "--cache" | "--max-runtime"
+            "--cache" | "--max-runtime" | "--function"
                 if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) =>
             {
                 i += 2
@@ -269,7 +273,10 @@ fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
         return false;
     };
     let _ = std::fs::remove_file(idx);
-    std::fs::copy(from, idx).is_ok() && keep(dir, idx, entry).is_ok()
+    // a correction made in the app stays in the app: an entry holds the automatic reading
+    std::fs::copy(from, idx).is_ok()
+        && crate::functions_opt::write(idx, &[]).is_ok()
+        && keep(dir, idx, entry).is_ok()
 }
 
 /// What the cache of `dir` holds for (`path`, `label`), building and writing nothing: `reused` (a sound entry the next call reuses), `stale`
