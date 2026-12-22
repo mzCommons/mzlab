@@ -41,33 +41,61 @@ pub fn clean(name: &str) -> String {
         .collect()
 }
 
-/// Where the bracket closed at `close` opens, the brackets inside it paired (a file name can have its own: `Run (2)`).
-fn opening(name: &str, close: usize) -> Option<usize> {
-    let mut depth = 0;
-    name[..=close].char_indices().rev().find_map(|(i, c)| {
-        depth += i32::from(c == ')') - i32::from(c == '(');
-        (depth == 0).then_some(i)
-    })
+/// The number of digits `b` starts with.
+fn digits(b: &[u8]) -> usize {
+    b.iter().take_while(|c| c.is_ascii_digit()).count()
+}
+
+/// Where the tie of `b` starts (its space) and where what follows it does; the brackets inside it are paired, since a file name can have its own
+/// (`Run (2)`), and one with a lone bracket starts at the last ` (`.
+fn tie_of(b: &[u8]) -> Option<(usize, usize)> {
+    let close = b.iter().rposition(|&c| c == b')')?;
+    let (mut depth, mut open, mut last) = (0, 0, 0);
+    for i in (1..=close).rev() {
+        match b[i] {
+            b')' => depth += 1,
+            b'(' => {
+                depth -= 1;
+                if last == 0 && b[i - 1] == b' ' {
+                    last = i;
+                }
+                if depth == 0 {
+                    open = i;
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let open = if open > 0 { open } else { last };
+    // the space of the tie, after a name of at least one character
+    if open < 2 || b[open - 1] != b' ' {
+        return None;
+    }
+    let id = open + b[open..close].iter().rposition(|&c| c == b' ')? + 1;
+    let n = close.checked_sub(id + 1)?;
+    if !matches!(b[id], b'#' | b'_') || n == 0 || digits(&b[id + 1..close]) != n {
+        return None;
+    }
+    let mut end = close + 1;
+    if b[end..].starts_with(b" [") {
+        let k = digits(&b[end + 2..]);
+        if k > 0 && b.get(end + 2 + k) == Some(&b']') {
+            end += k + 3;
+        }
+    }
+    (end == b.len() || b[end] == b'.').then_some((open - 1, end))
 }
 
 /// `name` without the ` (FILE #ID)` that `labels` adds to samples of one name (` (FILE _ID)` in the mzML the site makes) and the ` [N]` of a file given
 /// twice, its extension kept: the words and numbers of the container's name say nothing about the sample.
 pub fn without_tie(name: &str) -> String {
-    let cut = || {
-        let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-        let close = name.rfind(')')?;
-        // a file name with a lone bracket has no pair: the last ` (` then
-        let open = opening(name, close).or_else(|| name[..close].rfind(" (").map(|i| i + 1))?;
-        let head = name[..open].strip_suffix(' ').filter(|h| !h.is_empty())?;
-        let (_, id) = name[open + 1..close].rsplit_once(' ')?;
-        let rest = &name[close + 1..];
-        let ext = (rest.strip_prefix(" [").and_then(|r| r.split_once(']')))
-            .filter(|(n, _)| digits(n))
-            .map_or(rest, |(_, e)| e);
-        (digits(id.strip_prefix(['#', '_'])?) && (ext.is_empty() || ext.starts_with('.')))
-            .then(|| format!("{head}{ext}"))
-    };
-    cut().unwrap_or_else(|| name.into())
+    let mut out = String::from(name);
+    if let Some((a, b)) = tie_of(name.as_bytes()) {
+        out.truncate(a);
+        out.push_str(&name[b..]);
+    }
+    out
 }
 
 /// How a label came about: the sample name as it is, the tie-break `NAME (FILE #ID)` (two samples have the name), or a ` [N]` number (the same file name twice).

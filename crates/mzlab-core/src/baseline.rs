@@ -118,6 +118,7 @@ pub fn integrate(
 }
 
 /// The signed area and the part under the line of one segment of width `w`, from `d0` to `d1` above the line.
+#[inline(never)]
 fn segment(d0: f64, d1: f64, w: f64) -> (f64, f64) {
     let below = if d0 <= 0.0 && d1 <= 0.0 {
         -(d0 + d1) / 2.0 * w

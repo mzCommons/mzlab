@@ -27,6 +27,7 @@ fn guess_kind(name: &str) -> (String, &'static str) {
 }
 
 /// `guess_stem` with the blank words, on the name of the sample alone (`without_tie`): what the file list of the page and the sample table read.
+#[inline(never)]
 pub(crate) fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
     let (stem, time, guess) = guess_stem(&without_tie(name));
     if guess == "sample" && is_blank_name(&stem.to_lowercase()) {
