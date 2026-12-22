@@ -244,6 +244,22 @@
     ],
     "seen": 1797959782
   },
+  "RAW-PEAK-CHARGE": {
+    "branch": "claude/raw-peak-charge-1797966549",
+    "created": 1797966713,
+    "expires": 1797988313,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-lettori/tests/thermo_peak_charge.rs",
+      "crates/mzlab-rawsynth/src/packet.rs",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/scan_data.rs"
+    ],
+    "seen": 1797966713
+  },
   "READ-BRUKER-FLEX": {
     "branch": "claude/read-next-format",
     "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
