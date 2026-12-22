@@ -21,6 +21,7 @@ fn plot(text: &str, points: &[(f64, f64)], dpi: u32) -> Result<Vec<u8>, PdfError
             color: [0, 114, 178],
         },
         Primitive::Label {
+            anchor: crate::figure_scene::Anchor::Start,
             at: (40., 30.),
             text,
             size: 18.,
@@ -145,6 +146,7 @@ fn request_matches_native_scene() {
             color: [0, 114, 178],
         },
         Primitive::Label {
+            anchor: crate::figure_scene::Anchor::Start,
             at: (40., 30.),
             text: "m/z 184.0733",
             size: 18.,
@@ -207,4 +209,17 @@ fn bounds_apply_across_primitives() {
     );
     let many = PLOT.replacen("\"primitives\":[", &format!("\"primitives\":[{line}"), 1);
     assert_eq!(reason(&many), "scene_limit");
+}
+
+#[test]
+fn helvetica_offsets_follow_the_same_baseline_anchors_as_svg() {
+    let request = r#"{"dpi":96,"scene":{"width":320,"height":120,"background":null,"primitives":[{"Label":{"at":[120,50],"text":"1000","size":20,"color":[0,0,0],"anchor":"start"}}]}}"#;
+    for (anchor, x) in [
+        ("start", "120.000"),
+        ("middle", "97.760"),
+        ("end", "75.520"),
+    ] {
+        let pdf = encode_pdf(&request.replace("start", anchor)).unwrap().bytes;
+        assert!(String::from_utf8_lossy(&pdf).contains(&format!("{x} 50.000 Tm")));
+    }
 }
