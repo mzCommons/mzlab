@@ -31,7 +31,7 @@ LANES = {
     ),
     "lettori": (
         "lettori-andi lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
-        "lettori-aperti lettori-bruker lettori-hdf5 lettori-mzpeak lettori-valida",
+        "lettori-aperti lettori-mzxml lettori-bruker lettori-brukerbaf lettori-hdf5 lettori-mzpeak lettori-valida",
         "lettori-thermo lettori-thermo-cold lettori-agilent",
         "lettori-sciex lettori-sciex-cold lettori-sciexmetodo",
     ),

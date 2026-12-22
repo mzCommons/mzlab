@@ -19,14 +19,19 @@ Family `mzpeak` (`crates/mzlab-lettori/src/mzpeak/`, feature `mzpeak`, cap in `t
 - Signal files (`spectra_data` profile, `spectra_peaks` centroid, `chromatograms_data`): the array index is JSON in the Parquet footer (`spectrum_array_index`). Point layout: one row per point. Chunk layout: one row per chunk, with basic (MS:1000576), delta (MS:1003089) numpress linear (MS:1002312) and grid (MS:1003826) encodings and secondary arrays as lists, numpress bytes or a grid (`second.rs`).
 - Grid encoding (`grid.rs`): a chunk row stores a model, its parameters and unsigned 32-bit indices (differences on the chunk axis, absolute on any other array). Models: linear (MS:1003824), square root (MS:1003825) and the two timsTOF ones of the official example, mobility (MS:9999001) and m/z (MS:9999002, a quadratic or cubic flight time that is inverted). An unknown model, a wrong count of parameters or a value that is not a number is an error that names the model, as the specification asks of a reader.
 - Null marking and zero-run stripping (transforms MS:1003902 and MS:1003901): a null pair flanks each profile peak. The nulls are filled with the spacing of their neighbours (`nulls.rs`: the second median, or the quadratic model `polynomial_delta_coordinate_interpolation_parameters` for a lone point) and the intensity next to a null is zero, so a profile spectrum has the points the mzML of the same run has, except long runs of zeros that the file does not store.
+- Optical (UV) spectra (`wavelength_spectra_metadata`, `wavelength_spectra_data`, `mzpeak/optical.rs`): each becomes an `MS:1000804` spectrum after the scans, never a scan.
+- The matrix of the optical spectra comes from `open/mzml_uv.rs`, which serves every file of the numpress reader (numpress and zstd mzML, mzMLb, mzPeak): `scantable` keeps where those spectra are (`Table::optical`), and one spectrum at a time is read by the scan parser with its wavelengths in the place of the m/z.
+- The map, the UV spectrum and the wavelength trace then come from `Reader::dad_data` (`dad.md`), and the mzML has the spectra with `conv.dad=true` (always in the page). A spectrum on another wavelength grid than the first is left out. In the `.wasm` the writer of UV spectra is the core feature `uv-out`.
 - Profile or centroid per spectrum comes from `spectrum_representation`; the mzML written keeps it.
 
 ## Limits
 - Ion mobility arrays are not carried: the points of a frame are put in m/z order and points of equal m/z are merged (intensities added), so a frame reads as one spectrum.
-- Wavelength (UV) spectra, auxiliary arrays and the `checksum` of the index are not read.
+- Auxiliary arrays and the `checksum` of the index are not read.
+- The intensity unit written with a UV spectrum is mAU, as for the other formats: the unit of the file is not compared with it.
 - Unknown CURIEs are named from a small local table (`names.rs`), not from the CV of the engine.
 
 ## Tests
 - `crates/mzlab-lettori/tests/mzpeak_read.rs` on the pyarrow archives of `tests/data/mzpeak` (`python3 tests/mzpeak_fixtures.py` writes them again; values by formula): point layout with null marking, chunk layout, grid encoding, an unpacked folder, a version this reader was not written for, damaged and cut copies.
 - The official examples (HUPO-PSI/mzPeak, commit 638597a) have no licence file, so they are in the private data repository (`dati/formati/aperti/mzPeak_ufficiali_psi`), where the tests find them (`MZLAB_DATI`; `MZPEAK_EXAMPLES=<folder>` wins). `small.mzpeak` and `small.chunked.mzpeak` are compared scan by scan with `small.mzML` (level, retention time, polarity, id, precursor, non-zero points, the TIC), `diaPASEF.grid.mzpeak` with its plain twin `diaPASEF.ref.mzpeak` (m/z within 1e-9, equal intensities; no mzML of that run exists); the other examples open.
+- UV: `crates/mzlab-lettori/tests/uv_spectra.rs` (`synth_uv.mzpeak`, a numpress and a zstd mzML, the official example with UV when it is there).
 - Parity: `tests/test_lettori_parita.py` (module in Node = CLI, byte for byte).

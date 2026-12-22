@@ -3,6 +3,7 @@
 mzlab/web/compat.js::AbortSignal.any::1  # the fallback itself
 TP_Mine/js/52_attributio_banco.js::createWritable::1  # a picker folder, absent on Safari (no showDirectoryPicker)
 flow/lazy/flow-web-msn.js::createWritable::1  # OPFS file: compat.js
+mzlab/web/esporta-dati-worker.js::createWritable::1  # guarded: keep the complete temporary copy and report a failed restore without move or createWritable
 mzlab/web/infusione-grafo-esporta.js::createWritable::1  # OPFS file: compat.js
 mzlab/web/libreria-cartella.js::createWritable::1  # if (fh.createWritable), else the sync handle
 flow/js/flow-tool.js::requestIdleCallback::1  # "in window", setTimeout
