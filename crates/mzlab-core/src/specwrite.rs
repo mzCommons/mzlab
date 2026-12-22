@@ -51,6 +51,33 @@ pub fn trimmed(v: f64, d: usize) -> String {
     s
 }
 
+/// Decimals for the intensities of one spectrum: 1, as these files always had, unless that would change a peak by more than 0.01 % of the base peak or
+/// write a real peak as 0 (a spectrum scaled to 1 or 100, weak ion counts); then the fewest that do not. Peaks below a millionth of the base peak do not count.
+pub fn intensity_decimals(it: impl Iterator<Item = f64> + Clone) -> usize {
+    let it = it.filter(|y| y.is_finite() && *y > 0.0);
+    let base = it.clone().fold(0.0_f64, f64::max);
+    let kept = |d: usize| {
+        let unit = 10f64.powi(d as i32);
+        it.clone().filter(|y| *y >= base * 1e-6).all(|y| {
+            let r = (y * unit).round() / unit;
+            r > 0.0 && (r - y).abs() <= base * 1e-4
+        })
+    };
+    (1..MAX_DECIMALS).find(|&d| kept(d)).unwrap_or(MAX_DECIMALS)
+}
+
+const MAX_DECIMALS: usize = 15;
+
+/// The (de)protonated ion a polarity and a charge give when nobody named the adduct: `[M+H]+`, `[M-H]-`, `[M+2H]2+`, `[M-3H]3-`. SIRIUS skips a multiply
+/// charged ion, which is right: read as `[M+H]+` its formula would be wrong.
+pub fn proton_ion(negative: bool, charge: u64) -> String {
+    let sign = if negative { '-' } else { '+' };
+    match charge {
+        0 | 1 => format!("[M{sign}H]{sign}"),
+        z => format!("[M{sign}{z}H]{z}{sign}"),
+    }
+}
+
 /// The first line of a SIRIUS `.ms` file.
 pub const SIRIUS_HEADER: &str =
     "# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.";
@@ -73,8 +100,9 @@ pub struct SiriusCompound<'a> {
 }
 
 fn peaks(o: &mut String, p: &[(f64, f64)]) {
+    let d = intensity_decimals(p.iter().map(|x| x.1));
     for (m, y) in p {
-        let _ = writeln!(o, "{} {}", trimmed(*m, 5), trimmed(*y, 1));
+        let _ = writeln!(o, "{} {}", trimmed(*m, 5), trimmed(*y, d));
     }
 }
 
@@ -125,8 +153,9 @@ pub struct SiriusFeature<'a> {
 }
 
 fn rounded_peaks(o: &mut String, p: &[(f64, f64)]) {
+    let d = intensity_decimals(p.iter().map(|x| x.1));
     for (m, y) in p {
-        let _ = writeln!(o, "{} {}", rounded(*m, 5), rounded(*y, 1));
+        let _ = writeln!(o, "{} {}", rounded(*m, 5), rounded(*y, d));
     }
 }
 
@@ -147,66 +176,5 @@ pub fn sirius_feature(o: &mut String, f: &SiriusFeature) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn fixed_rounds_like_to_fixed() {
-        assert_eq!(fixed(2.5, 0), "3");
-        assert_eq!(fixed(0.125, 2), "0.13");
-        assert_eq!(fixed(12.25, 1), "12.3");
-        assert_eq!(fixed(-0.125, 2), "-0.13");
-        assert_eq!(fixed(285.1234, 5), "285.12340");
-        assert_eq!(fixed(9.999996, 5), "10.00000");
-        assert_eq!(fixed(1.005, 2), "1.00");
-        assert_eq!(fixed(0.0, 4), "0.0000");
-        assert_eq!(fixed(f64::NAN, 2), "");
-    }
-
-    #[test]
-    fn trimmed_drops_the_zeros() {
-        assert_eq!(trimmed(138.0662, 5), "138.0662");
-        assert_eq!(trimmed(100000.0, 1), "100000");
-        assert_eq!(trimmed(0.0, 1), "0");
-    }
-
-    #[test]
-    fn a_compound_block() {
-        let ms2 = [Ms2Block {
-            collision: Some("35"),
-            peaks: &[(110.0713, 12000.0)],
-        }];
-        let mut o = String::new();
-        sirius_compound(
-            &mut o,
-            &SiriusCompound {
-                name: "a",
-                mass: 195.0877,
-                ion: "[M+H]+",
-                formula: None,
-                rt_min: Some(5.2),
-                ms1: &[],
-                ms2: &ms2,
-            },
-        );
-        assert_eq!(o, "\n>compound a\n>parentmass 195.0877\n>ionization [M+H]+\n>rt 312s\n>collision 35\n110.0713 12000\n");
-    }
-
-    #[test]
-    fn a_feature_block() {
-        let mut o = String::new();
-        sirius_feature(
-            &mut o,
-            &SiriusFeature {
-                name: "feature_7",
-                mass: 184.13320,
-                ion: "[M-H]-",
-                rt_min: Some(5.2),
-                ms1: &[(184.1332, 1000.0)],
-                ms2: &[(110.07130, 12000.04)],
-            },
-        );
-        assert_eq!(o, "\n>compound feature_7\n>parentmass 184.1332\n>ionization [M-H]-\n>rt 312s\n>ms1\n184.1332 1000\n>ms2\n110.0713 12000\n");
-        assert_eq!(rounded(12.0, 1), "12");
-    }
-}
+#[path = "specwrite_tests.rs"]
+mod tests;

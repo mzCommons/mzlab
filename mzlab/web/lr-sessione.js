@@ -13,6 +13,12 @@ export function sessionFiles(items, ok, labels = []) {
     .filter(x => ok(x.file) && !seen.has(x.file) && seen.add(x.file));
 }
 
+/** The items of the session in the order of `names`: the index of a file in the engine is its place in the list of the page. @param {any[]} items @param {string[]} names */
+export function inOrder(items, names) {
+  const at = new Map(names.map((n, i) => [n, i]));
+  return [...items].sort((a, b) => (at.get(a.file) ?? names.length) - (at.get(b.file) ?? names.length));
+}
+
 /** True when the names are of both resolutions (a list opened file by file is judged before its first file replaces the session). A file whose entry (`lr_entry`) is not split in parts
  *  is judged by the entry's `hr` (the same facts as its one item); only a mixed file asks the engine for its items, whose parts can differ in resolution. */
 export async function mixesResolutions(rpc, names, ok, entry = /** @type {(n: string) => any} */ (() => null)) {

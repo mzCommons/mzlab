@@ -17,71 +17,92 @@ const GRAMMAR_TEXTS: [&str; 7] = [
     "C9H8O4 [M6C13+H]+",
 ];
 
+/// Structure lines as they are pasted in Quick draw: with a title, a reaction, the CXSMILES part.
+const STRUCTURE_TEXTS: [&str; 4] = [
+    "CCO ethanol",
+    "CC=O.OCC>>CC(=O)OCC",
+    "C[C@H](N)C(=O)O |a:1|",
+    "InChI=1S/CH4/h1H4 methane",
+];
+
+/// One text or more for every kind of reading, and the refusals.
+const TEXTS: [&str; 59] = [
+    "305.12",
+    "305,12",
+    "305.",
+    ".5",
+    "0.5",
+    "-18",
+    "m/z 305.12",
+    "mz: 305,12",
+    "305.12 5 ppm",
+    "305.12 ±0.01",
+    "305.12 +- 0.01 Da",
+    "305.12 10 mDa",
+    "rt 4.2",
+    "t 4.2",
+    "4.2 min",
+    "rt 4.2 min",
+    "250.8-251.5",
+    "250.8 - 251.5",
+    "rt 4-5",
+    "4-5 min",
+    "m/z 250.8-251.5",
+    "288.2+16",
+    "288.2-16",
+    "2*3",
+    "(2+3)x4",
+    "10/4",
+    "Ans*2+1",
+    "1,5×2",
+    "C6H12O6",
+    "C6H12O6+Na",
+    "C9H8O4 [M-H]-",
+    "C9H8O4 [2M+H]+",
+    "C9H8O4+2H",
+    "C9H8O4+H-H2O",
+    "C8H11N4O2+",
+    "C9H8O4-18",
+    "C9H8O4+Na+16",
+    "co",
+    "CO",
+    "no",
+    "ch3oh",
+    "CCO",
+    "CC(=O)Oc1ccccc1C(=O)O",
+    "C1=CC=CC=C1",
+    "InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3",
+    "[Cs+].[Cl-]",
+    "aspirin",
+    "Zn(HCOO)2",
+    "",
+    "hello",
+    "C6H12O6+Xq",
+    "C6H12Zz6",
+    "2+",
+    "(2+3",
+    "2)",
+    "5/0",
+    "m/z 0.2",
+    "rt 4 5 ppm",
+    "InChI=2/x",
+];
+
 fn bodies() -> Vec<(&'static str, String)> {
-    let texts = [
-        "305.12",
-        "305,12",
-        "305.",
-        ".5",
-        "0.5",
-        "-18",
-        "m/z 305.12",
-        "mz: 305,12",
-        "305.12 5 ppm",
-        "305.12 ±0.01",
-        "305.12 +- 0.01 Da",
-        "305.12 10 mDa",
-        "rt 4.2",
-        "t 4.2",
-        "4.2 min",
-        "rt 4.2 min",
-        "250.8-251.5",
-        "250.8 - 251.5",
-        "rt 4-5",
-        "4-5 min",
-        "m/z 250.8-251.5",
-        "288.2+16",
-        "288.2-16",
-        "2*3",
-        "(2+3)x4",
-        "10/4",
-        "Ans*2+1",
-        "1,5×2",
-        "C6H12O6",
-        "C6H12O6+Na",
-        "C9H8O4 [M-H]-",
-        "C9H8O4 [2M+H]+",
-        "C9H8O4+2H",
-        "C9H8O4+H-H2O",
-        "C8H11N4O2+",
-        "C9H8O4-18",
-        "C9H8O4+Na+16",
-        "co",
-        "CO",
-        "no",
-        "ch3oh",
-        "CCO",
-        "CC(=O)Oc1ccccc1C(=O)O",
-        "C1=CC=CC=C1",
-        "InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3",
-        "Zn(HCOO)2",
-        "",
-        "hello",
-        "C6H12O6+Xq",
-        "C6H12Zz6",
-        "2+",
-        "(2+3",
-        "2)",
-        "5/0",
-        "m/z 0.2",
-        "rt 4 5 ppm",
-        "InChI=2/x",
-    ];
-    let mut v: Vec<(&str, String)> = texts
+    let mut v: Vec<(&str, String)> = TEXTS
         .iter()
         .chain(GRAMMAR_TEXTS.iter())
+        .chain(STRUCTURE_TEXTS.iter())
         .map(|t| ("lr_read", json!({"text": t, "hr": true}).to_string()))
         .collect();
+    v.extend(contexts());
+    v.extend(filters());
+    v
+}
+
+/// Texts whose reading depends on the context of the request.
+fn contexts() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
     for (t, extra) in [
         ("305.12", json!({"want": ["mz"]})),
         ("C6H12O6", json!({"want": ["mz"]})),
@@ -97,6 +118,33 @@ fn bodies() -> Vec<(&'static str, String)> {
             .extend(extra.as_object().unwrap().clone());
         v.push(("lr_read", r.to_string()));
     }
+    v
+}
+
+/// The same route as the filter of a list (`rowfilter/1`), and the requests that are none.
+fn filters() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
+    let (rows, cols) = (
+        json!(["Polyethylene glycol PEG", "Caffeine", "Acide benzoïque"]),
+        json!({"mz": [305.12, 195.0877, null], "rt": [4.2, null, 5.5]}),
+    );
+    for t in [
+        "",
+        "glycol poly",
+        "BENZOIQUE",
+        "mz > 300",
+        "mz 300-310 peg",
+        "rt 4-6",
+        "305.12 5 ppm",
+        "195.1",
+        "mz >",
+    ] {
+        v.push((
+            "lr_read",
+            json!({"text": t, "rows": rows, "cols": cols}).to_string(),
+        ));
+    }
+    v.push(("lr_read", json!({"text": "a", "rows": 3}).to_string()));
     v.push(("lr_read", "{}".into()));
     v.push(("lr_read", "not json".into()));
     v

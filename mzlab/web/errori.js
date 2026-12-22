@@ -4,7 +4,7 @@
 import "./nb-non-salvato.js";       // the notice for a notebook that no store took (window.NBL, used by nb-pendiente.js)
 const BOX = "errbox";
 const seen = new Set();
-let count = 0;
+let count = 0, lost = false;      // errors of the program in the open box; whether a part of the program did not download
 /** @type {string[]} */
 const details = [];
 /** @type {string[]} one short line per error (message only, no stack) */
@@ -32,7 +32,8 @@ const tr = k => (window.I18N ? I18N.t(k) : k);
 export function segnala(e, where = "") {
   const text = describe(e);
   const msg = e instanceof Error ? e.message : String(e);
-  if (/ResizeObserver loop/.test(msg) || seen.has(text)) return;
+  const load = !!(window.I18N && I18N.notLoaded(e));
+  if (/ResizeObserver loop/.test(msg) || (seen.has(text) && !load)) return;
   seen.add(text);
   details.push((where ? "[" + where + "] " : "") + text);
   if (details.length > 20) details.shift();
@@ -40,7 +41,7 @@ export function segnala(e, where = "") {
   if (brief.length > 20) brief.shift();
   recent.push({ where, message: msg.split(/\r?\n/)[0].slice(0, 300), stack: e instanceof Error ? String(e.stack || "") : "" });
   if (recent.length > 20) recent.shift();
-  count++;
+  if (load) lost = true; else count++;
   let box = document.getElementById(BOX);
   if (!box) {
     box = document.createElement("div");
@@ -58,7 +59,7 @@ export function segnala(e, where = "") {
       try { await clipboardCopy({ "text/plain": t }); cp.textContent = tr("errori.copied"); }
       catch (_) { window.prompt(tr("errori.copy"), t); }
     };
-    x.onclick = () => { /** @type {HTMLElement} */ (box).remove(); count = 0; };
+    x.onclick = () => { /** @type {HTMLElement} */ (box).remove(); count = 0; lost = false; };
     // the user's own choice: the module shows the exact text first; nothing leaves the page unless the user presses the link there
     const sd = document.createElement("button");
     sd.type = "button"; sd.className = "errsend"; sd.style.minHeight = "24px";
@@ -66,9 +67,9 @@ export function segnala(e, where = "") {
     box.append(m, sd, cp, x);
     document.body.appendChild(box);
   }
-  box.querySelector(".errmsg").textContent = tr("errori.msg") + (count > 1 ? " (" + count + ")" : "");
+  box.querySelector(".errmsg").textContent = [count ? tr("errori.msg") + (count > 1 ? " (" + count + ")" : "") : "", lost ? tr("errori.load") : ""].filter(Boolean).join(" ");
   box.querySelector(".errcopy").textContent = tr("errori.copy");
-  const sb = box.querySelector(".errsend"); sb.textContent = tr("errori.send"); sb.setAttribute("title", tr("errori.send.tip"));
+  const sb = /** @type {HTMLElement} */ (box.querySelector(".errsend")); sb.hidden = !count; sb.textContent = tr("errori.send"); sb.setAttribute("title", tr("errori.send.tip"));
   const x = box.querySelector(".errx");
   x.textContent = "×"; x.setAttribute("aria-label", tr("errori.close"));
 }

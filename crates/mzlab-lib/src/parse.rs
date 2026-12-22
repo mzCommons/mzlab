@@ -195,32 +195,10 @@ fn limit(s: &str) -> String {
     t[..e].to_string()
 }
 
-fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
-    let m = mode.trim();
-    if m.starts_with(['p', 'P']) {
-        return 1;
-    }
-    if m.starts_with(['n', 'N']) {
-        return -1;
-    }
-    // adduct ending in «]n+» / «]n-»
-    let a = adduct.trim_end();
-    if let Some(sign) = a.chars().last().filter(|c| *c == '+' || *c == '-') {
-        let body = &a[..a.len() - 1];
-        let body = body.trim_end_matches(|c: char| c.is_ascii_digit());
-        if body.ends_with(']') {
-            return if sign == '+' { 1 } else { -1 };
-        }
-    }
-    match charge.chars().find(|c| *c == '+' || *c == '-') {
-        Some('+') => 1,
-        Some(_) => -1,
-        None => 0,
-    }
-}
-
+mod pol;
 mod rec;
 mod text;
+use pol::pol_from;
 use rec::{finish, norm_key, Rec, K};
 
 // ---------------------------------------------------------------- the parser

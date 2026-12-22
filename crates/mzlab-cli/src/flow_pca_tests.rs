@@ -33,7 +33,14 @@ fn engine(extra: &str) -> String {
     let roles: Vec<String> = (0..NAMES.len())
         .map(|i| format!("\"{}\"", if i == 0 { "blank" } else { "sample" }))
         .collect();
-    let groups: Vec<String> = NAMES.iter().map(|n| format!("\"#{n}\"")).collect();
+    // the files of a condition are replicates; the blank has none and is alone
+    let groups: Vec<String> = campioni_2()
+        .iter()
+        .map(|s| match s.series.as_str() {
+            "" => format!("\"#{}\"", s.file),
+            c => format!("\"sample|||{c}\""),
+        })
+        .collect();
     let body = format!(
         "{{\"matrix\":[{}],\"roles\":[{}],\"groups\":[{}]{extra}}}",
         matrix.join(","),

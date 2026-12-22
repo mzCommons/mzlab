@@ -31,7 +31,8 @@ try:
         body = lambda: pg.inner_text("#hri-body")
         def show(hr):
             pg.evaluate(STUB)
-            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % json.dumps(PEAKS))
+            # one file object for every call, as in the page: the answers are kept per file object, and the tab draws by itself before the render below
+            pg.evaluate("(() => { const f = window.__f ||= {k: 0, label: 'f'}; LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f, rt: 5.25}); })()" % json.dumps(PEAKS))
             pg.evaluate("LIB.profOf = () => ({hr: %s, v: %s, unit: '%s'})" % ("true" if hr else "false", "5" if hr else "0.5", "ppm" if hr else "Da"))
             pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000)
             pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'pos.msp')}) })(%s)" % json.dumps(LIB))

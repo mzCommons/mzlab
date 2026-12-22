@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests_e2e"))
-from lib import wait_for_js  # noqa: E402
+from lib import open_labels, wait_for_js  # noqa: E402
 
 OUT = ROOT / "docs" / "manual" / "img"
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
@@ -37,9 +37,20 @@ def _draw(pg, mol: str) -> None:
     pg.wait_for_timeout(500)
 
 
-def _shot(pg, name: str, card: str, block: str = "center") -> None:
-    """The window with `card` scrolled into view and open (`block` start for a long card: its top, not its middle); no tooltip, no focus ring from a click."""
-    pg.evaluate("([sel, block]) => { const c = document.querySelector(sel); if (c && c.tagName === 'DETAILS') c.open = true; if (c) c.scrollIntoView({block}); }", [card, block])
+def _open_card(pg, card: str) -> None:
+    """The cards of the Editor menu are folded in a closed menu: the event the program uses itself shows the menu with this card open."""
+    pg.evaluate("s => document.dispatchEvent(new CustomEvent('mzlab-card-open', { detail: document.querySelector(s) }))", card)
+
+
+# scrolls only the nearest scrolling box around the card (scrollIntoView also moves the whole column, and the footer lands in the middle of the picture)
+SCROLL = """sel => { const c = document.querySelector(sel); if (!c) return; if (c.tagName === 'DETAILS') c.open = true;
+  let b = c.parentElement; while (b && !(b.scrollHeight > b.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(b).overflowY))) b = b.parentElement;
+  if (!b) return; const k = c.getBoundingClientRect(), q = b.getBoundingClientRect(); if (k.top < q.top || k.bottom > q.bottom) b.scrollTop += k.top - q.top; }"""
+
+
+def _shot(pg, name: str, card: str) -> None:
+    """The window with `card` open and in view, its top first when it is long; no tooltip, no focus ring from a click."""
+    pg.evaluate(SCROLL, card)
     pg.mouse.move(2, 2)
     pg.wait_for_timeout(600)
     pg.screenshot(path=str(OUT / name))
@@ -48,6 +59,7 @@ def _shot(pg, name: str, card: str, block: str = "center") -> None:
 def shot_check(pg) -> None:
     _open_draw(pg, "#chk-run")
     _draw(pg, PENTA)
+    _open_card(pg, "#chk-card")
     pg.click("#chk-run")
     pg.wait_for_selector("#chk-list li", timeout=30000)
     pg.locator("#chk-list li .chk-why").first.click()          # the remark open on its «Why?»
@@ -57,6 +69,7 @@ def shot_check(pg) -> None:
 def shot_cip(pg) -> None:
     _open_draw(pg, "#cip-show")
     _draw(pg, "C[C@H](N)C(=O)O.C/C=C/C")                       # one centre and one double bond
+    _open_card(pg, "#cip-card")
     pg.click("#cip-show")
     pg.wait_for_function("document.querySelectorAll('#cip-list li').length >= 2", timeout=30000)
     _shot(pg, "draw-cip.png", "#cip-card")
@@ -77,7 +90,7 @@ def shot_search(pg) -> None:
     pg.wait_for_selector("#sub-run", state="visible", timeout=30000)
     pg.click("#sub-run")
     pg.wait_for_selector("#sub-list li", timeout=60000)
-    _shot(pg, "draw-search.png", "#sub-card", "start")
+    _shot(pg, "draw-search.png", "#sub-card")
 
 
 def shot_evidence(pg) -> None:
@@ -118,7 +131,9 @@ def shot_cut(pg) -> None:
     """Flufenacet-like drawing cut across the aryl C-N bond: the formula and mass appear under each of the two pieces."""
     _open_draw(pg)
     wait_for_js(pg, "!!document.getElementById('cut-layer')", 60000)
+    open_labels(pg)
     pg.select_option("#lb-dec", "4")
+    pg.keyboard.press("Escape")                                 # closes the Editor menu
     _draw(pg, "CC(C)N(C(=O)COc1nnc(s1)C(F)(F)F)c1ccc(F)cc1")
     pg.frame_locator("#kframe").get_by_role("button", name="Bond cuts", exact=True).click()   # the tool of Ketcher's toolbar opens the card
     pg.wait_for_selector("#cut-line", state="visible", timeout=15000)

@@ -10,7 +10,7 @@ const ACCENT: &str = "#1f6fb2";
 const SIZE: &str = "12";
 const SIDE: f64 = 78.0;
 const TOP: f64 = 10.0;
-const BOTTOM: f64 = 30.0;
+const BOTTOM: f64 = 44.0;
 const TICKS: usize = 6;
 
 /// One channel of the cascade: its m/z, the height of its highest cell and its trace over the RT cells.
@@ -39,6 +39,16 @@ fn fixed(v: f64, dec: u32) -> String {
         return format!("{sign}{s}");
     }
     format!("{sign}{}.{:0w$}", s / k, s % k, w = dec as usize)
+}
+
+/// Decimals of the RT ticks `step` min apart: a narrow window never repeats a number (the page's `rtDecimals`).
+fn rt_decimals(step: f64) -> u32 {
+    match step {
+        s if s >= 0.5 => 1,
+        s if s >= 0.05 => 2,
+        s if s >= 0.005 => 3,
+        _ => 4,
+    }
 }
 
 /// The text `v` with three significant digits, like the page's `toExponential(2)` (by integer arithmetic: the float exponent formatter would grow the engine .wasm).
@@ -109,10 +119,11 @@ pub fn svg(c: &Cascade<'_>) -> Result<String, Empty> {
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{WIDTH}\" height=\"{HEIGHT}\" viewBox=\"0 0 {WIDTH} {HEIGHT}\">\n<rect width=\"{WIDTH}\" height=\"{HEIGHT}\" fill=\"#fff\"/>\n"
     );
     polyline(&mut o, &[(SIDE, axis), (w - SIDE, axis)], "1", LINE);
+    let places = rt_decimals((c.rt1 - c.rt0) / TICKS as f64);
     for t in 0..=TICKS {
         let rt = c.rt0 + (c.rt1 - c.rt0) * t as f64 / TICKS as f64;
         let px = SIDE + (w - 2.0 * SIDE) * t as f64 / TICKS as f64;
-        label(&mut o, (px, axis + 16.0), "middle", &fixed(rt, 1));
+        label(&mut o, (px, axis + 16.0), "middle", &fixed(rt, places));
     }
     label(&mut o, (w / 2.0, h - 6.0), "middle", "Retention time (min)");
     for (k, r) in c.ridges.iter().enumerate() {

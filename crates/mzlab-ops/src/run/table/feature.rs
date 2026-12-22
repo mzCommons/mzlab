@@ -101,3 +101,14 @@ pub fn tags_json<R: ReadAt>(
     let (t, _) = load(r, size, samples_json)?;
     mzlab_feat::tags::route(&t, request)
 }
+
+/// The `attrib/1` of the table (`request`: `mzlab_feat::attrib::route`): the four views, the keys and the decisions of the run file. The `.mzfeat` is never changed.
+pub fn attrib_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+) -> Result<String> {
+    let (t, s) = load(r, size, samples_json)?;
+    mzlab_feat::attrib::route(&t, &s, request)
+}

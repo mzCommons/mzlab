@@ -339,11 +339,14 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(d) => d,
         Err(o) => return o,
     };
-    let wrote = out.as_ref().map(|path| {
-        write_out(path, &format!("{samples_json}\n")).map_err(|e| format!("{path}: {e}"))
-    });
-    if let Some(Err(e)) = wrote {
-        return Outcome::fail_error(&Error::new("err.cli.out").with("path", e));
+    if let Some(path) = &out
+        && let Err(e) = write_out(path, &format!("{samples_json}\n"))
+    {
+        return Outcome::fail_error(
+            &Error::new("err.cli.out")
+                .with("path", path)
+                .with("detail", e),
+        );
     }
     let complete = str_of(&report, "status") == "complete";
     let shown = if json || dry { doc } else { samples_json };

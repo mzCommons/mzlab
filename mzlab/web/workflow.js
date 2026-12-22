@@ -69,12 +69,13 @@ const WORKFLOW = (() => {
 
   // ---------------------------------------------------------------- .mzflow creation & export
   function buildWorkflow() {
+    const size = new Map((typeof ST !== "undefined" && ST.files || []).map(x => [x.name, x.size]));       // the rows of E.files have no size
     const files = (typeof E !== "undefined" && E.files ? E.files : [])
       .filter(f => !f.gone)
       .map(f => ({
         name: f.file || "",
         sha256: f.sha256 || "",
-        size: f.size || 0,
+        size: size.get(f.file) || 0,
         type: f.type || "sample",
         role: window.SAMPLES_DOC ? SAMPLES_DOC.kindOf(f) : undefined,           // role of samples/1 (the base type above is kept for the old readers)
         label: f.label || "",
@@ -311,9 +312,10 @@ const WORKFLOW = (() => {
     const rt = d.rt != null ? d.rt : sc.rt != null ? sc.rt : (p.r0 != null ? (p.r0 + (p.r1 ?? p.r0)) / 2 : 0.0);
     const prec = d.prec != null ? d.prec : sc.prec != null ? sc.prec : (p.prec != null ? p.prec : null);
     const pol = f && f.polarity === "negative" ? -1 : 1;
+    const D = typeof DDA !== "undefined" ? DDA.ready(p.k) : null, charge = (D && D.z && D.z[D.idx.get(sid)]) || 1;      // the charge the file states for the precursor
 
     return {
-      spec: { sid, rt, prec, charge: 1, polarity: pol, file: fn, peaks },
+      spec: { sid, rt, prec, charge, polarity: pol, file: fn, peaks },
       isLr,
       fn,
       sid,
@@ -351,7 +353,7 @@ const WORKFLOW = (() => {
       sid: q.key,
       rt: q.rt,
       prec: q.prec,
-      charge: 1,
+      charge: q.z || 1,
       polarity: q.pol || (f && f.polarity === "negative" ? -1 : 1),
       file: fn,
       peaks: q.peaks || [],
@@ -371,7 +373,7 @@ const WORKFLOW = (() => {
       sid: q.key,
       rt: q.rt,
       prec: q.prec,
-      charge: 1,
+      charge: q.z || 1,
       polarity: q.pol || (f && f.polarity === "negative" ? -1 : 1),
       file: fn,
       peaks: q.peaks || [],

@@ -1,7 +1,9 @@
 //! Kinetics against the frozen answers of the former Python engine: same shape chosen, rates equal, scale and
 //! AICc within 1e-6 relative, same leave-one-out shapes, same generation; two runs give the same bytes.
 
-use mzlab_feat::kinetic::{generation, ChainBank, FormBank, Resample, K_PARENT_MIN, MARGIN};
+use mzlab_feat::kinetic::{
+    bateman, generation, grid, grid_for, ChainBank, Form, FormBank, Resample, K_PARENT_MIN, MARGIN,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -132,4 +134,50 @@ fn dump() -> Vec<u8> {
 fn two_runs_same_bytes() {
     let (a, b) = (Sha256::digest(dump()), Sha256::digest(dump()));
     assert_eq!(a, b);
+}
+
+#[test]
+fn a_known_shape_is_found_from_seconds_to_days() {
+    let days = [0.0, 1440.0, 2880.0, 4320.0, 7200.0, 10080.0];
+    let hours = [0.0, 30.0, 60.0, 120.0, 240.0];
+    let seconds = [0.0, 0.05, 0.1, 0.2, 0.4, 0.8];
+    let best = |t: &[f64], f: &dyn Fn(f64) -> f64| {
+        let y: Vec<f64> = t.iter().map(|&x| 1e6 * f(x)).collect();
+        FormBank::new(t).fit(&y)[0].form
+    };
+    for (t, ks) in [
+        (&days[..], [1e-4, 2e-4, 5e-4]),
+        (&hours[..], [1e-3, 1.5e-3, 0.02]),
+        (&seconds[..], [2.0, 5.0, 10.0]),
+    ] {
+        for k in ks {
+            assert_eq!(
+                best(t, &|x| libm::exp(-k * x)),
+                Form::Decreasing,
+                "decay {k}"
+            );
+            assert_eq!(
+                best(t, &|x| 1.0 - libm::exp(-k * x)),
+                Form::Formation,
+                "formation {k}"
+            );
+        }
+        assert_eq!(best(t, &|_| 1.0), Form::Flat);
+    }
+    // a curve that only rises is not a rise and fall
+    let hour = [0.0, 5.0, 10.0, 15.0, 30.0, 45.0, 60.0];
+    for k in [0.01, 0.027, 0.05, 0.1] {
+        let rise = |x: f64| 1.0 - libm::exp(-k * x);
+        assert_eq!(best(&hour, &rise), Form::Formation, "formation {k}");
+    }
+    assert_eq!(best(&days, &|x| bateman(5e-4, 3e-4, x)), Form::Bateman);
+    assert_eq!(best(&days, &|x| bateman(2e-3, 6e-5, x)), Form::Bateman);
+    assert_eq!(best(&seconds, &|x| bateman(20.0, 3.0, x)), Form::Bateman);
+}
+
+#[test]
+fn the_grid_of_a_short_series_does_not_change() {
+    assert_eq!(grid_for(&[0.0, 2.0, 5.0, 10.0, 30.0]), grid());
+    assert_eq!(grid_for(&[]), grid());
+    assert_eq!(grid_for(&[7.0, 7.0]), grid());
 }

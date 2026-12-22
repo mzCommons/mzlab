@@ -15,13 +15,13 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
 | Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
 | Search | everything else (Ctrl/⌘+K) |
-| New session | an empty session: "Files" closes the files, "Full reset" also removes what the browser has stored |
+| New session ("New" in a narrow window) | an empty session: "Files" closes the files, "Full reset" also removes what the browser has stored |
 
 The button at the far left (Ctrl/⌘+B) shows or hides the side panel. The tools that are not in the bar are in [Search](../tools/search.md).
 
 ## The file list
 
-Each row is a file, with its color in the plots. The list has one group per acquisition mode (Full Scan, SIM, DDA, DIA, PRM, MRM, MSn and others): plots never mix different experiments, and each type has its own block of plots. "Groups" changes the grouping, for example to matrix, condition, time or role. "Sample table" opens the table where you correct the role, the time and the concentration of each file.
+Each row is a file, with its color in the plots. The list has one group per acquisition mode (Full Scan, SIM, DDA, DIA, PRM, MRM, MSn and others): plots never mix different experiments, and each type has its own block of plots. "Groups" changes the grouping, for example to instrument, folder, matrix, time or role. "Sample table" opens the table where you correct the role, the time and the concentration of each file.
 
 - The tick shows or hides a file in the plots (Shift+click ticks a range).
 - A click on the row makes it the active file, the one used by the spectrum, the scan list and the map.

@@ -27,11 +27,8 @@ fn old_best(
 }
 
 fn old_decay(t: &[f64], yy: &[f64]) -> (f64, f64, f64) {
-    let span = (t.iter().copied().fold(f64::MIN, f64::max)
-        - t.iter().copied().fold(f64::MAX, f64::min))
-    .max(1e-9);
     let mut ks = vec![0.0];
-    ks.extend(geomspace(1e-3 / span, 50.0 / span, 160));
+    ks.extend(rate_grid(t, 160));
     let shape = |k: f64| t.iter().map(|x| libm::exp(-k * x)).collect::<Vec<f64>>();
     for _ in 0..2 {
         let rows: Vec<f64> = ks
@@ -149,10 +146,7 @@ fn the_fits_keep_their_bits() {
         );
         assert_eq!(bits(&ci(&got, "k_ci")), bits(&want), "{what}");
         for k1 in [0.02, 1.5] {
-            let span = (t.iter().copied().fold(f64::MIN, f64::max)
-                - t.iter().copied().fold(f64::MAX, f64::min))
-            .max(1e-9);
-            let k2s = geomspace(1e-3 / span, 50.0 / span, 500);
+            let k2s = rate_grid(&t, 500);
             let solve = |yy: &[f64]| old_best(&k2s, yy, &|k2| old_shape(&t, k1, k2), true);
             let (s, k2, sse) = solve(&y);
             let fit: Vec<f64> = old_shape(&t, k1, k2).iter().map(|v| s * v).collect();
@@ -168,4 +162,38 @@ fn the_fits_keep_their_bits() {
             assert_eq!(bits(&ci(&got, "k2_ci")), bits(&want), "{what}");
         }
     }
+}
+
+fn first_order(t: &[f64], k: f64) -> Vec<f64> {
+    let start = t.iter().copied().fold(f64::INFINITY, f64::min);
+    t.iter()
+        .map(|x| 1e5 * libm::exp(-k * (x - start)))
+        .collect()
+}
+
+#[test]
+fn a_known_rate_is_found_with_a_last_point_far_from_the_others() {
+    let t = [0.0, 5.0, 10.0, 15.0, 30.0, 60.0, 1440.0];
+    for k in [0.002, 0.03, 0.1, 0.5] {
+        let f = fit_decay(&t, &first_order(&t, k), 20, 0);
+        assert!(
+            (get(&f, "k") / k - 1.0).abs() < 1e-3,
+            "k {k}: {}",
+            get(&f, "k")
+        );
+        assert!((get(&f, "half_life") * k / std::f64::consts::LN_2 - 1.0).abs() < 1e-3);
+        let c = ci(&f, "k_ci");
+        assert!(c[0] <= k * 1.001 && c[1] >= k * 0.999, "k {k}: {c:?}");
+    }
+    let mut y = Vec::new();
+    consecutive_shape(&t, 0.1, 0.2, &mut y);
+    let (o, _) = fit_consecutive(&t, &y, 0.1, 8, 0);
+    assert!((get(&o.done(), "k2") / 0.2 - 1.0).abs() < 0.02);
+}
+
+#[test]
+fn a_series_that_starts_late_has_the_rate_of_the_same_series_from_zero() {
+    let t = [1440.0, 1445.0, 1450.0, 1460.0, 1500.0];
+    let f = fit_decay(&t, &first_order(&t, 0.3), 20, 0);
+    assert!((get(&f, "k") / 0.3 - 1.0).abs() < 1e-3, "{}", get(&f, "k"));
 }

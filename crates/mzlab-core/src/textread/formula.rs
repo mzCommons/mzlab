@@ -14,7 +14,7 @@ use crate::jsonb::{int, opt, text, Obj};
 const MAX_ALTS: usize = 4;
 
 /// The adduct written in a text (bracket form `[M+Na]+`, `[M+Na]`, or the short tail `+Na`, `-H`, `+H-H2O`): the text without it and its catalogue name.
-fn adduct_in(t: &str) -> (String, Option<&'static str>) {
+pub(crate) fn adduct_in(t: &str) -> (String, Option<&'static str>) {
     if let Some(i) = t.find('[') {
         let (head, tail) = (&t[..i], &t[i..]);
         let base = |n: &str| {

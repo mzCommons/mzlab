@@ -230,7 +230,7 @@ fn hypothesis(
     alternatives: Vec<String>,
 ) -> Hypothesis {
     let neutral = elements::mass(f);
-    let (adduct, mz) = ion(neutral, p.polarity);
+    let (adduct, mz) = ion(neutral, p);
     Hypothesis {
         id: 0,
         sources,
@@ -399,7 +399,7 @@ pub fn from_families(bases: &[FamilyBase], p: &HypoParams) -> Vec<Hypothesis> {
         for b in bases.iter().filter(|b| b.polarity == -p.polarity) {
             let own = if b.polarity >= 0 { "[M+H]+" } else { "[M-H]-" };
             let neutral = b.mz - ion_mz(0.0, own).unwrap_or(0.0);
-            let (adduct, mz) = ion(neutral, p.polarity);
+            let (adduct, mz) = ion(neutral, p);
             out.push(Hypothesis {
                 id: 0,
                 sources: SRC_FAMILY,
@@ -430,7 +430,7 @@ pub fn from_imported(list: &[Imported], p: &HypoParams) -> Result<Vec<Hypothesis
             let neutral = it
                 .mass
                 .ok_or_else(|| Error::new("error.hypo.imported").with("name", &it.name))?;
-            let (adduct, mz) = ion(neutral, p.polarity);
+            let (adduct, mz) = ion(neutral, p);
             out.push(Hypothesis {
                 id: 0,
                 sources: SRC_IMPORTED,

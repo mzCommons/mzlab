@@ -4,6 +4,7 @@
 
 mod aromatic;
 mod canon;
+mod canon_kekule;
 mod codec;
 mod crippen;
 mod crippen_tab;
@@ -24,6 +25,7 @@ mod molfile_stereo;
 mod molfile_v2000;
 mod molfile_v3000;
 mod molfile_write;
+mod molfile_write_ez;
 mod molfile_write_var;
 mod pieces;
 pub use molfile::{drawn_hydrogens, DrawnAtom};

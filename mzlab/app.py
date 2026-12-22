@@ -22,6 +22,11 @@ from .project import guess_conc, guess_sample
 UPLOAD_SUFFIXES = (".mzml", ".dam")
 
 
+def names_ei(filt: str) -> bool:
+    """A scan filter names electron ionisation: EI as a word of its own (the Rust rule is `ei.rs`)."""
+    return "ei" in filt.lower().split()
+
+
 def _method_summary(m: dict | None) -> dict | str:
     """One line for the list of methods, as a message for the page ({"key", "params"}; "" when there is nothing to say): what the .dam acquires."""
     if not m or m.get("error"):
@@ -507,6 +512,8 @@ class App:
             except Exception:  # noqa: BLE001
                 pass
         out.pop("mz", None)
+        if any(names_ei(s.filter or "") for s in it.run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in out["components"]):
+            out["ei"] = True
         return out
 
     def spectrum(self, k: int, rt0: float, rt1: float, level: int, precursor, bin_da: float, bg=None, merge: bool | None = None, hr: bool = True, filt: str | None = None) -> dict:

@@ -201,7 +201,8 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
         .map_err(io)?;
         std::fs::write(sub.join("samples.json"), &g.samples_json).map_err(io)?;
         // the plans of the TP option read `parent.json` as an input: it sits next to them, so `--in DIR/gN` finds it
-        if let Some(t) = a.tp.as_ref().and_then(parent_json) {
+        let adduct = g.tp.as_ref().map_or("", |t| t.adduct.as_str());
+        if let Some(t) = a.tp.as_ref().and_then(|p| parent_json(p, adduct)) {
             std::fs::write(sub.join("parent.json"), t).map_err(io)?;
         }
     }

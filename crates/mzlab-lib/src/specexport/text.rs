@@ -2,7 +2,9 @@
 
 use super::{adduct_for, js_num, pstr, Note, Spec, Written};
 use mzlab_core::json::Value;
-use mzlab_core::specwrite::{fixed, sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER};
+use mzlab_core::specwrite::{
+    fixed, intensity_decimals, sirius_compound, Ms2Block, SiriusCompound, SIRIUS_HEADER,
+};
 
 /// Collapses a line break run to one space and trims, so a value never breaks a line of the file.
 pub(crate) fn one(s: &str) -> String {
@@ -26,8 +28,9 @@ pub(crate) fn one(s: &str) -> String {
 }
 
 fn peak_lines(l: &mut Vec<String>, s: &Spec) {
+    let d = intensity_decimals(s.peaks.iter().map(|x| x.1));
     for (m, y) in &s.peaks {
-        l.push(format!("{} {}", fixed(*m, 5), fixed(*y, 1)));
+        l.push(format!("{} {}", fixed(*m, 5), fixed(*y, d)));
     }
 }
 

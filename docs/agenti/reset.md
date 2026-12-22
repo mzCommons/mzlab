@@ -24,6 +24,12 @@ Entry points: "Full reset" (`QQRESET.run("all")`), "Files" (`QQRESET.run("files"
 - WebKit and Firefox are not available in the container (Chromium only).
 
 ## Last session (desktop app)
-At a cold start the page sends `lr_clear` with `keep: true`. Before the store is cleared the engine writes the files of the run that ends to `last-session.json` of the data folder
-(`session_last.rs`: registration order, a native sample by all its member files, the app's own files left out; an empty run leaves the earlier session). The start page shows
-«Reopen last session (N files)» above the Recent list (`shim/session-last.js`, commands `session_last` and `session_reopen`). The app still starts empty. Not kept: which files were shown, the active view, results.
+At a cold start the page sends `lr_clear` with `keep: true`. Before the store is cleared the engine writes the run that ends to `last-session.json` of the data folder: its files
+(`session_last.rs`: registration order, a native sample by all its member files, the app's own files left out) and its work (`session_work.rs`: `files.json` and `kv.json` as they were, so the
+notebook with integrations, notes, panels, drawing). A run that held no file leaves the earlier session. `reset.js` puts the choices of localStorage aside in `mzlab.last.choices`.
+The app still starts empty. The start page shows «Reopen last session (N files)» above the Recent list (`shim/session-last.js`): a click sends `lr_session_back`, puts the choices back and
+loads the page again, so the session opens as after a reload. A drawing made in the new run wins. A `last-session.json` of a version before 1.3 has only paths: `session_reopen` registers them.
+Only one session is kept: a later run that held other files replaces it, and the line under the button says so.
+
+What stays in every run (`KEEP_LS`, and the main database without its files): settings, the user's lists and contaminant rows, the levels and tags of features, the names typed in the FAIR and
+review forms. Test: `crates/mzlab-desktop/tests/e2e_shim_reopen.py`.

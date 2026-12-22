@@ -95,7 +95,7 @@ function ogPlot(cv, o) {
   let x0 = o.x0 ?? minOf(xs), x1 = o.x1 ?? maxOf(xs), y0 = o.y0 ?? minOf(ys, 0), y1 = o.y1 ?? maxOf(ys) * 1.05;
   if (x1 === x0) { x0 -= 1; x1 += 1; } if (y1 === y0) y1 = y0 + 1;
   const X = v => M.l + (v - x0) / (x1 - x0) * (W - M.l - M.r), Y = v => H - M.b - (v - y0) / (y1 - y0) * (H - M.t - M.b);
-  frame(g, W, H, nice(x0, x1, 7).map(t => [X(t), +t.toFixed(2)]), nice(y0, y1, 4).map(t => [Y(t), ogN(t, 2)]), o.xl, o.yl);
+  frame(g, W, H, nice(x0, x1, 7).map(t => [X(t), t]), nice(y0, y1, 4).map(t => [Y(t), ogN(t, 2)]), o.xl, o.yl);
   g.save(); g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, H - M.t - M.b); g.clip();
   o.series.forEach(s => {
     g.strokeStyle = g.fillStyle = s.color; g.lineWidth = s.w || 1.5;

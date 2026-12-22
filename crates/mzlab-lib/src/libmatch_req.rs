@@ -40,6 +40,9 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
     }
 }
 
+/// The fragment window of an EI search. Most EI libraries hold integer masses, and a hydrogen-rich ion above m/z 270 weighs over 0.3 more than its integer.
+const EI_FRAG_DA: f64 = 0.5;
+
 /// The EI search settings of a request (`top`, `ri`, `ri_window`, `names`).
 fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
     Ok(EiParams {
@@ -102,6 +105,8 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     };
     let observed = prec;
     let prec = read_as_adduct(&v, prec, pol, ei)?;
+    // the precursor seen and, when it is read as another adduct, the one searched
+    let ion = (observed, v.get("adduct").map(|_| prec));
     let tol = num(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
         "ppm" => Tol::Ppm(tol),
@@ -109,7 +114,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         _ => return Err(bad("tol_unit")),
     };
     let frag = FragTol::from_params(
-        num(&v, "frag_da", if ei { 0.3 } else { 0.01 })?,
+        num(&v, "frag_da", if ei { EI_FRAG_DA } else { 0.01 })?,
         num(&v, "frag_ppm", 0.0)?,
     );
     let mask = match v.get("mask") {
@@ -129,7 +134,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
             return Ok(MatchResult::empty(&m).to_json());
         };
         let mut r = match_ei(set, &q, &p)?;
-        extras(&mut r, &v, false, frag, (observed, pol, exact))?;
+        extras(&mut r, &v, false, frag, (ion, pol, exact))?;
         return Ok(r.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);
@@ -157,7 +162,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
-    extras(&mut r, &v, p.identity, frag, (observed, pol, exact))?;
+    extras(&mut r, &v, p.identity, frag, (ion, pol, exact))?;
     Ok(r.to_json())
 }
 
@@ -167,7 +172,7 @@ fn extras(
     v: &Value,
     identity: bool,
     frag: FragTol,
-    ion: (f64, i8, Tol),
+    ion: ((f64, Option<f64>), i8, Tol),
 ) -> Result<()> {
     if let Some(c) = crate::matchres::contam::parse(v) {
         crate::matchres::contam::tag(r, &c, identity);
@@ -177,8 +182,12 @@ fn extras(
     flags_tag(r, v, ion)
 }
 
-/// The warning flags under the best compound when the request has `flags: true` (LIB-RED-FLAGS); `ion` is the observed precursor, its polarity and the window.
-fn flags_tag(r: &mut crate::matchres::MatchResult, v: &Value, ion: (f64, i8, Tol)) -> Result<()> {
+/// The warning flags under the best compound when the request has `flags: true` (LIB-RED-FLAGS); `ion` is the precursor (seen, searched), its polarity and the window.
+fn flags_tag(
+    r: &mut crate::matchres::MatchResult,
+    v: &Value,
+    ion: ((f64, Option<f64>), i8, Tol),
+) -> Result<()> {
     use crate::matchres::flags;
     match flags::parse(v) {
         None => Ok(()),

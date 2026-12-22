@@ -134,3 +134,28 @@ fn junk_over_the_names_of_the_run_header_reads_the_whole_file() {
     assert_eq!(l.losses(0).unwrap().headers, 0);
     assert_eq!(l.index(0).unwrap().len(), SCANS);
 }
+
+/// Zero bytes over entries of the scan index (#6363): those scans keep a row with no points and are counted, the others are read as before.
+#[test]
+fn zeros_over_entries_of_the_scan_index_count_those_scans_as_damaged() {
+    let (b, at) = whole("scan_index_zeros");
+    assert!(!common_thermo_hr::reader_of(b.clone())
+        .losses(0)
+        .unwrap()
+        .partial());
+    let index = at - SCANS * 88;
+    for (first, n) in [(SCANS - 1, 1), (SCANS - 3, 3), (4, 2), (0, 2)] {
+        let mut l = common_thermo_hr::reader_of(put(&b, index + first * 88, &vec![0; n * 88]));
+        for k in 0..SCANS {
+            let lost = (first..first + n).contains(&k);
+            let mz = l.scan(0, k).unwrap().mz;
+            assert_eq!(mz.is_empty(), lost, "scan {k} of {first}+{n}");
+        }
+        let losses = l.losses(0).unwrap();
+        assert_eq!(
+            (losses.read, losses.cause),
+            (SCANS - n, "warn.raw.damaged"),
+            "{first}+{n}"
+        );
+    }
+}
