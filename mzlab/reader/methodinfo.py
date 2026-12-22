@@ -119,7 +119,6 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
             continue
         d = ole.read(key)
         hits = [m for m in _MRM.finditer(d) if m.group(5) and len(m.group(5)) == m.group(4)[0]]
-        scheduled = _scheduled(ole, f"{base}DeviceMethod0/Period0/Experiment{i}/sMRM")
         ces = sorted({round(struct.unpack("<f", m.group(1))[0], 2) for m in _CE.finditer(d)})
         if hits:
             tr = []
@@ -127,7 +126,7 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
                 end = hits[j + 1].start() if j + 1 < len(hits) else len(d)
                 ce = _CE.search(d, m.end(), end)
                 q1, q3, dw = (struct.unpack("<f", m.group(g))[0] for g in (1, 2, 3))
-                tr.append({"q1": round(q1, 2), "q3": round(q3, 2), "dwell": _shortest(m.group(3)) if scheduled else round(dw, 1), "name": m.group(5).decode("utf-16le"),
+                tr.append({"q1": round(q1, 2), "q3": round(q3, 2), "dwell": round(dw, 1), "name": m.group(5).decode("utf-16le"),
                            "ce": round(struct.unpack("<f", ce.group(1))[0], 2) if ce else None})
             out.append({"index": i, "kind": "mrm", "transitions": tr})
             continue
@@ -142,18 +141,6 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
             rng = _tof_range(ole, exp)
         out.append({"index": i, "kind": "scan", "range": rng, "ce": ces})
     return out
-
-
-def _scheduled(ole: Ole, stream: str) -> bool:
-    """True when the `sMRM` stream says the experiment is scheduled: the dwell field then holds the target retention time (min)."""
-    d = ole.read(stream) if stream in ole.streams else b""
-    return len(d) >= 44 and struct.unpack_from("<I", d, 36)[0] == 1
-
-
-def _shortest(raw: bytes) -> float:
-    """The shortest decimal that reads back as the same f32."""
-    x = struct.unpack("<f", raw)[0]
-    return next((v for v in (float(f"{x:.{p}g}") for p in range(1, 10)) if struct.pack("<f", v) == raw), x)
 
 
 def _code(ole: Ole, exp: str) -> int | None:
