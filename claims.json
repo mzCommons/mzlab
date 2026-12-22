@@ -312,6 +312,7 @@
   },
   "KBD-ONLY-PASS": {
     "branch": "claude/names-turn-lcq-179796879529588",
+    "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
     "created": 1797970914,
     "expires": 1797981714,
     "lease": 10800,
