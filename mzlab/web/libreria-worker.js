@@ -332,7 +332,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
       // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge));
       massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });

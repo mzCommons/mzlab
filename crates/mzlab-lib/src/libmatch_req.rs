@@ -163,6 +163,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
+    r.check_charge(num(&v, "charge", 0.0)?, pol);
     extras(&mut r, &v, p.identity, frag, (ion, pol, exact))?;
     Ok(r.to_json())
 }

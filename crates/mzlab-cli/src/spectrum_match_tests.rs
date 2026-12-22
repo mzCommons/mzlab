@@ -501,3 +501,11 @@ fn a_spectrum_without_a_peak_to_compare_says_so() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(o.stderr.contains("no peak to compare"), "{}", o.stderr);
 }
+
+#[test]
+fn match_request_keeps_declared_precursor_charge() {
+    let doc = r#"{"mz":[50,60],"it":[1,2],"prec":300,"polarity":-1,"charge":2}"#;
+    let req = super::match_cmd::request(doc, &[]).unwrap();
+    let v = parse(req.as_bytes()).unwrap();
+    assert_eq!(v.get("charge").and_then(Value::f64), Some(2.0));
+}

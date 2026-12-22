@@ -1,4 +1,10 @@
 I18N.add("en", {
+  "lw.charge.isomers": "Few candidates (isomers)",
+  "lw.charge.different": "Charge mismatch · file {file}, library {library}",
+  "lw.charge.unknown": "Charge not known",
+  "lw.charge.file": "File charge",
+  "lw.charge.library": "Library charge",
+  "lw.charge.check": "Charge check",
   "lw.view.short": "Short reference · {n}/{total} peaks · {pct}% matched intensity",
   "lw.view.expand": "Expand",
   "lw.view.reduce": "Collapse",

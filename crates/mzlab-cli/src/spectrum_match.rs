@@ -158,6 +158,9 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
         } else {
             0.0
         });
+    if let Some(z) = v.get("charge").and_then(Value::f64) {
+        o.raw(",\"charge\":").num(z);
+    }
     o.raw(",\"mz\":")
         .floats(&nums("mz")?)
         .raw(",\"it\":")
