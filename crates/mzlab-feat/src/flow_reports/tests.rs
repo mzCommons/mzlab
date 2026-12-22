@@ -159,7 +159,7 @@ fn cache_is_local_to_each_setting_and_dependency() {
         "partial"
     );
     let before = cache.slots.clone();
-    let changed = original.replace(r#""blank":{}"#, r#""blank":{"order":true}"#);
+    let changed = original.replace(r#""blank":{}"#, r#""blank":{"statistic":"mean"}"#);
     assert_eq!(
         cache.run(changed.as_bytes()).unwrap(),
         run(changed.as_bytes()).unwrap()
@@ -271,4 +271,65 @@ fn optional_sources_invalidate_only_their_consumers() {
 fn unknown_engine_is_not_an_empty_report() {
     let empty = Value::Obj(vec![]);
     assert!(report_payload("unknown", &empty, &empty).is_err());
+}
+
+#[test]
+fn invalid_selections_do_not_replace_cache_slots() {
+    let original = single("{}");
+    let mut cache = Cache::default();
+    let answer = cache.run(original.as_bytes()).unwrap();
+    let before = cache.slots.clone();
+    for (replacement, expected) in [
+        (r#""unknown":{}"#, "err.flow.report.unknown"),
+        (r#""blank":{"typo":1}"#, "err.flow.report.setting"),
+        (
+            r#""blank":{"statistic":"mean"},"coverage":{"typo":1}"#,
+            "err.flow.report.setting",
+        ),
+    ] {
+        let req = original.replace(r#""blank":{}"#, replacement);
+        let err = cache.run(req.as_bytes()).unwrap_err();
+        assert_eq!(err.key, expected);
+        assert_eq!(cache.slots, before);
+        assert_eq!(cache.run(original.as_bytes()).unwrap(), answer);
+    }
+}
+
+#[test]
+fn every_report_rejects_a_typo_even_for_direct_payload_calls() {
+    let empty = parse(b"{}").unwrap();
+    let options = parse(br#"{"typo":true}"#).unwrap();
+    for &(id, _) in REPORTS {
+        let err = report_payload(id, &empty, &options).unwrap_err();
+        assert_eq!(err.key, "err.flow.report.setting");
+        assert!(err.params.contains(&("report", id.into())));
+        assert!(err.params.contains(&("setting", "typo".into())));
+        assert!(err
+            .params
+            .iter()
+            .any(|(k, v)| *k == "valid" && !v.is_empty()));
+    }
+    assert_eq!(
+        report_payload("unknown", &empty, &empty).unwrap_err().key,
+        "err.flow.report.unknown"
+    );
+}
+
+#[test]
+fn duplicate_names_are_reported_before_uid_join() {
+    let good = request(
+        vec![sample("one", "sample", 1), sample("two", "sample", 2)],
+        &[("detected", "1"), ("detected", "2")],
+        r#"{"blank":{}}"#,
+        "{}",
+    );
+    let (before, after) = good.split_once("\"attrib\":").unwrap();
+    for req in [
+        format!("{}\"attrib\":{after}", before.replace("\"two\"", "\"one\"")),
+        format!("{before}\"attrib\":{}", after.replace("\"two\"", "\"one\"")),
+    ] {
+        let err = run(req.as_bytes()).unwrap_err();
+        assert_eq!(err.key, "err.flow.report.duplicateFile");
+        assert_eq!(err.params, [("file", "one".into())]);
+    }
 }
