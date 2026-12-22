@@ -92,6 +92,7 @@
     "lease": 21600,
     "owner": "Codex",
     "paths": [
+      "crates/mzlab-cli/src/catalog/doc.rs",
       "crates/mzlab-cli/src/cmd/mcp/plan.rs",
       "crates/mzlab-cli/src/convert.rs",
       "crates/mzlab-cli/src/convert_names.rs",
