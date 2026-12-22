@@ -448,6 +448,18 @@
     ],
     "seen": 1797942367
   },
+  "UNDO-KEEPS-LINK": {
+    "branch": "claude/undo-keeps-link",
+    "created": 1797942796,
+    "expires": 1797957196,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_undo_panels.py"
+    ],
+    "seen": 1797942796
+  },
   "WASM-BUILD-LANES": {
     "branch": "claude/wasm-build-lanes",
     "checkout": "8606ce3a65924bdbbd30a4a86718f1f7",
