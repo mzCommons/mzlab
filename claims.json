@@ -1,6 +1,7 @@
 {
   "BUG-HUNT-REST-CLI-FEAT": {
     "branch": "claude/project-thread-bkluc7",
+    "checkout": "e00ef6e97586454282094f7ad57542a8",
     "created": 1797926877,
     "expires": 1797941277,
     "lease": 14400,
