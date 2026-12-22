@@ -26,7 +26,9 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility
 - A timsTOF `.d` folder gives its frame to the app and the CLI (`bruker.md`). The site converts the folder to mzML first and reads that.
 
 ## Interface
-`mzlab/web/ims-map.js`, loaded by the action `imob` of a spectrum panel (MS1). A file without mobility keeps the button, grey with the reason (`NEEDS.ims`). The box covers the plot of the panel: the map for the time window and the m/z zoom of the spectrum, the mobilogram beside it on the same axis. A click on the map or a typed m/z gives the mobilogram of that ion. An empty field gives the sum of the map. With a charge the status line has the CCS of the apex, the gas and the temperature. The box follows the spectrum (`sync` from `picchi.js`). The colours are those of the RT map (`mapPal`), square root scale, full at the 99.5th percentile.
+`mzlab/web/ims-map.js`, loaded by the action `imob` of a spectrum panel (MS1). A file without mobility keeps the button, grey with the reason (`NEEDS.ims`). The box covers the plot of the panel: the map for the time window and the m/z zoom of the spectrum, the mobilogram beside it on the same axis.
+
+A click on the map or a typed m/z gives the mobilogram of that ion. An empty field gives the sum of the map. With a charge the status line has the CCS of the apex, the gas and the temperature. The box follows the spectrum (`sync` from `picchi.js`). The colours are those of the RT map (`mapPal`), square root scale, full at the 99.5th percentile.
 
 ## Tests
 - `cargo test -p mzlab-core --test mobility_mzml`, `--lib mobility`; `cargo test -p mzlab-cli --lib mobility`.

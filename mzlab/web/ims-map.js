@@ -15,7 +15,7 @@ const view = p => ({ k: p._a?.data?.[0]?.f?.k ?? p.k, level: p.level, rt0: p.r0,
 /** @param {Bag} p @param {boolean} [back] the focus returns to the button (Esc, the close button) */
 export function close(p, back = false) {
   const s = p._ims; if (!s) return;
-  s.watch.disconnect(); s.pop.remove(); p._ims = null;
+  s.stop(); s.pop.remove(); p._ims = null;
   AZIONI.expanded(p, "imob", false); if (back) AZIONI.btn(p, "imob")?.focus({ preventScroll: true });
 }
 
@@ -34,8 +34,7 @@ export function open(p) {
   const hd = p.el.querySelector(".hd").getBoundingClientRect(), box = p.el.getBoundingClientRect(), top = Math.round(hd.bottom - box.top) + 4;
   pop.style.top = top + "px"; pop.style.height = Math.max(200, p.el.clientHeight - top - 8) + "px";
   const cv = /** @type {HTMLCanvasElement} */ (pop.querySelector("canvas"));
-  const s = p._ims = { pop, cv, key: "", map: null, ion: null, pic: null, seq: 0, watch: new ResizeObserver(() => paint(p)) };
-  s.watch.observe(cv);
+  const s = p._ims = { pop, cv, key: "", map: null, ion: null, pic: null, seq: 0, stop: FRAME.ro(cv, () => paint(p)) };
   const field = (/** @type {string} */ f) => /** @type {HTMLInputElement} */ (pop.querySelector(`[data-f="${f}"]`));
   pop.addEventListener("change", () => ion(p));
   pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(p, true); } });

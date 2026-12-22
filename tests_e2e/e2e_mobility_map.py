@@ -81,8 +81,8 @@ try:
         ccs = pg.evaluate(f"{SP}._ims.ion.apex.ccs"); assert 150 < ccs < 250 and f"CCS {ccs:.1f}" in pg.inner_text(".im-st"), (ccs, pg.inner_text(".im-st"))
         if SHOT:
             for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(700); pg.screenshot(path=os.path.join(SHOT, f"ims-map-{w}.png"))
-            pg.set_viewport_size({"width": 1440, "height": 900}); pg.wait_for_timeout(300)
+                pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"innerWidth === {w}"); frames(pg, 6); pg.screenshot(path=os.path.join(SHOT, f"ims-map-{w}.png"))
+            pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 4)
         pg.evaluate(f"async () => {{ const s = {SP}; s.r0 = 0.63; s.r1 = 0.7; await draw(s); }}")
         pg.wait_for_function(f"{SP}._ims.ion && {SP}._ims.ion.apex && Math.abs({SP}._ims.ion.apex.mob - 1.1) < 0.01", timeout=60000)
         print("OK  the box shows the window of the spectrum, the mobilogram of the m/z typed, and follows another window")
