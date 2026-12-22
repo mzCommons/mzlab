@@ -77,7 +77,8 @@
       "mzlab/web/help.js",
       "mzlab/web/lang/contesto/help-header.json",
       "mzlab/web/lang/en/help-header.js",
-      "tests_e2e/e2e_docs_panel.py"
+      "tests_e2e/e2e_docs_panel.py",
+      "tools/tipi/moduli.json"
     ],
     "seen": 1797957278
   },
