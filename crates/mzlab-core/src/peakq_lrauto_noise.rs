@@ -1,33 +1,36 @@
 //! What `lr_auto_integrate` reads off a trace before it looks for peaks: its noise, the counts of one ion and the automatic smoothing.
 
 use crate::ionstat::quantum;
-use crate::peak1d::{outside_runs, PEAK_RUN};
+use crate::peak1d::{outside_peaks, PEAK_RUN};
+use crate::peakq_auto::background;
 use crate::peaks::{noise_level, savgol};
 
-/// The MAD noise of the first differences; when more than half the steps are equal (a flat or regular trace) their RMS instead, so the noise is never
-/// zero. Where most steps are 0 (a trace that is zero between its peaks) only the steps outside the peaks count (`PEAK_RUN` points moving in a row),
-/// and at least the smallest step (one ion of a counting trace): a tall peak is not the noise of a small one.
-pub(super) fn robust_noise(y: &[f64]) -> f64 {
+/// The noise of a trace, twice. First the MAD noise of the first differences; when more than half the steps are equal (a flat or regular trace) their
+/// RMS instead, so the noise is never zero. Then the same noise without the peaks: where most steps are 0 (a trace that is zero between its peaks)
+/// only the steps outside the peaks count (`outside_peaks`), and at least the smallest step (one ion of a counting trace): a tall peak is not the
+/// noise of a small one.
+fn noises(y: &[f64]) -> (f64, f64) {
     let mad = noise_level(y);
     if mad > 0.0 {
-        return mad;
+        return (mad, mad);
     }
     let d: Vec<f64> = y.windows(2).map(|w| w[1] - w[0]).collect();
     let rms =
         |v: &[f64]| (v.iter().map(|x| x * x).sum::<f64>() / v.len().max(1) as f64 / 2.0).sqrt();
+    let all = rms(&d).max(1e-9);
     let moves: Vec<bool> = d.iter().map(|v| *v != 0.0).collect();
     let least = (d.iter().map(|v| v.abs()).filter(|v| *v > 0.0)).fold(f64::INFINITY, f64::min);
     if 2 * moves.iter().filter(|m| **m).count() >= d.len() || least.is_infinite() {
-        return rms(&d).max(1e-9);
+        return (all, all);
     }
-    let quiet: Vec<f64> = (d.iter().zip(outside_runs(&moves, PEAK_RUN + 1)))
+    let quiet: Vec<f64> = (d.iter().zip(outside_peaks(y, &moves, PEAK_RUN + 1, 0)))
         .filter_map(|(v, keep)| keep.then_some(*v))
         .collect();
-    rms(&quiet).max(least)
+    (all, rms(&quiet).max(least).min(all))
 }
 
 /// The counts of one ion on a counting trace (`ionstat::quantum`, accepted); `None` for any other trace.
-pub(super) fn one_ion(y: &[f64]) -> Option<f64> {
+fn one_ion(y: &[f64]) -> Option<f64> {
     quantum(y).filter(|q| q.accepted).map(|q| q.q)
 }
 
@@ -79,4 +82,69 @@ fn share_of_fwhm(c: &[f64]) -> usize {
         r += 1;
     }
     (((r - l) as f64 * AUTO_FRAC).round() as usize).clamp(2, 30)
+}
+
+/// Height above the background, in noise, past which a peak pulls the AsLS fit no harder. The pull of the plain fit grows with the height: on a
+/// trace of many points a tall peak lifted the line under itself by 6 % of its height, and bent the background around it into false peaks.
+const TALL: f64 = 10.0;
+
+/// What the peaks of a trace stand on.
+pub(super) struct Ground {
+    pub noise: f64,
+    /// The counts of one ion (`one_ion`), for the Poisson noise around a level background; `None` with the plain fit.
+    pub ion: Option<f64>,
+    /// The background and the trace above it.
+    pub level: Vec<f64>,
+    pub above: Vec<f64>,
+    /// The trace above the first fit, before the level was read again between the peaks.
+    pub first: Vec<f64>,
+}
+
+/// The noise and the background under the peaks. The noise without the peaks (`noises`) and the fit that a tall peak cannot lift (`TALL`) need a
+/// trace that lies on its background between the peaks: at least three quarters of the points within 3 noise of it. A background that moves (UV,
+/// analog and pressure traces, a hump of chemical noise) is no such trace and keeps the noise of the whole trace and the plain fit.
+pub(super) fn ground(y: &[f64]) -> Ground {
+    let (all, noise) = noises(y);
+    let plain = || {
+        let (level, above) = background(y, all, f64::INFINITY);
+        Ground {
+            noise: all,
+            ion: None,
+            level,
+            first: above.clone(),
+            above,
+        }
+    };
+    // a noise floored at 1e-9 is no scale to judge a height by
+    if noise <= 1e-9 {
+        return plain();
+    }
+    let (mut level, _) = background(y, noise, TALL * noise);
+    // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
+    let least = y.iter().copied().fold(f64::INFINITY, f64::min);
+    level.iter_mut().for_each(|b| *b = b.max(least));
+    let over = |b: &[f64]| y.iter().zip(b).map(|(v, b)| v - b).collect::<Vec<f64>>();
+    let first = over(&level);
+    let mut near: Vec<f64> = (first.iter().copied())
+        .filter(|r| r.abs() < 3.0 * noise)
+        .collect();
+    let k = near.len();
+    if 4 * k < 3 * y.len() {
+        return plain();
+    }
+    // the fit runs along the low points; the level is read again around it: the mean on a counting trace, whose median is up to half an ion off
+    let ion = one_ion(y);
+    let up = if ion.is_some() {
+        near.iter().sum::<f64>() / k as f64
+    } else {
+        *near.select_nth_unstable_by(k / 2, f64::total_cmp).1
+    };
+    level.iter_mut().for_each(|b| *b = (*b + up).max(least));
+    Ground {
+        noise,
+        ion,
+        above: over(&level),
+        level,
+        first,
+    }
 }

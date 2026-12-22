@@ -8,7 +8,6 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::baseline::integrate;
-use crate::peakq_auto::background;
 use crate::peaks::savgol;
 
 #[path = "peakq_lrauto_json.rs"]
@@ -18,7 +17,7 @@ use json::clamp;
 mod noise;
 pub use json::{lr_auto_json, lr_auto_json_gated, Clamp};
 pub use noise::AUTO_FRAC;
-use noise::{auto_half, one_ion, robust_noise, sg_variance};
+use noise::{auto_half, ground, sg_variance};
 
 /// How two touching peaks share their valley.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,10 +118,6 @@ pub struct LrAuto {
     pub params: LrAutoParams,
     pub peaks: Vec<LrAutoPeak>,
 }
-
-/// Height above the background, in noise, past which a peak pulls the AsLS fit no harder. The pull of the plain fit grows with the height: on a
-/// trace of many points a tall peak lifted the line under itself by 6 % of its height, and bent the background around it into false peaks.
-const TALL: f64 = 10.0;
 
 /// A heap key: the f64 ordered by `total_cmp`, so the merge order is the same on every target.
 #[derive(Clone, Copy, PartialEq)]
@@ -278,49 +273,44 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: LrAutoParam
     if n < 7 {
         return out;
     }
-    let noise = robust_noise(y);
+    let g = ground(y);
+    let (noise, ion) = (g.noise, g.ion);
     out.noise = noise;
-    // a noise floored at 1e-9 is no scale to judge a height by
-    let tall = if noise > 1e-9 {
-        TALL * noise
+    let spikeless = |c: &[f64]| if p.despike { median3(c) } else { c.to_vec() };
+    let det = spikeless(&g.above);
+    // the narrow window of the tallest peak, and on a counting trace the wider one that joins the chance dips of one peak
+    let (narrow, m) = if p.half > 0 {
+        let m = p.half.min((n - 1) / 2).max(1);
+        (m, m)
     } else {
-        f64::INFINITY
-    };
-    let ion = one_ion(y);
-    let (mut b, mut yc) = background(y, noise, tall);
-    // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
-    let least = y.iter().copied().fold(f64::INFINITY, f64::min);
-    for ((b, c), v) in b.iter_mut().zip(&mut yc).zip(y) {
-        if *b < least {
-            *b = least;
-            *c = v - least;
-        }
-    }
-    let det = if p.despike { median3(&yc) } else { yc };
-    let m = if p.half > 0 {
-        p.half.min((n - 1) / 2).max(1)
-    } else {
-        auto_half(&det, ion)
+        (auto_half(&det, None), auto_half(&det, ion))
     };
     out.half = m;
     let s = savgol(&det, 2 * m + 1, 2);
+    // a peak is judged by its height with the narrow window too: the wide one lowers a small peak, it must not hide it
+    let sharp = savgol(&spikeless(&g.first), 2 * narrow + 1, 2);
     // noise of the smoothed copy: the raw noise times the root of the central weight of the quadratic filter
     let w0 = sg_variance(m);
-    let thr = noise * w0.sqrt();
+    let thr = noise * sg_variance(narrow).sqrt();
     // on a counting trace the noise grows with the signal (Poisson): at `level` counts its variance is `level` times one ion more
     let floor = |level: f64| match ion {
         Some(q) => 3.0 * ((noise * noise + q * level) * w0).sqrt(),
-        None => 3.0 * thr,
+        None => 3.0 * noise * w0.sqrt(),
     };
+    let tall = |i: usize| sharp[i] >= p.snr * noise;
+    let top = |i: usize| sharp[i] >= sharp[i - 1] && sharp[i] >= sharp[i + 1];
     let apex: Vec<usize> = maxima(&s, thr, p.valley, floor)
         .into_iter()
-        .filter(|&a| s[a] >= p.snr * noise)
+        .filter(|&a| {
+            s[a] >= p.snr * noise
+                || (a.saturating_sub(m).max(1)..(a + m + 1).min(n - 1)).any(|i| tall(i) && top(i))
+        })
         .collect();
     out.peaks = peaks_of(
         &Trace {
             rt,
             y,
-            b: &b,
+            b: &g.level,
             s: &s,
             thr,
         },

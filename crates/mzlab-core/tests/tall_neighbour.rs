@@ -208,3 +208,82 @@ fn a_counted_peak_with_many_points_is_one_peak_with_its_whole_area() {
         }
     }
 }
+
+#[test]
+fn a_background_that_moves_keeps_the_area_of_its_peaks() {
+    // an analog trace: little noise, a dip under zero, a slow rise, a step down, two peaks
+    let t: Vec<f64> = (0..5000).map(|i| f64::from(i) * 0.004).collect();
+    let drift = |x: f64| {
+        let rise = 250.0 * (x - 3.0).clamp(0.0, 15.0);
+        let end = 1.0 / (1.0 + ((x - 18.7) / 0.1).exp());
+        rise * end - gauss((x - 2.5) / 4.0, 0.0, 6000.0)
+    };
+    let sigma = 0.05;
+    for (at, h) in [(10.0, 15_000.0), (14.0, 12_000.0)] {
+        for seed in [5u64, 6, 7] {
+            let mut s = seed;
+            let y: Vec<f64> = (t.iter())
+                .map(|&x| {
+                    drift(x) + gauss(x, 10.0, 15_000.0) + gauss(x, 14.0, 12_000.0) + noise(&mut s)
+                })
+                .collect();
+            let r = lr_auto_integrate(&t, &y, 0.0, 20.0, LrAutoParams::default());
+            let p = (r.peaks.iter()).find(|p| (t[p.apex] - at).abs() < 0.02);
+            let area = p.expect("the peak is listed").area;
+            let want = h * sigma * (2.0 * std::f64::consts::PI).sqrt();
+            assert!(
+                (area / want - 1.0).abs() < 0.1,
+                "{at} seed {seed}: {area} {want}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_peak_of_five_ions_a_point_over_an_empty_trace_is_listed_whole() {
+    // 0.4 s a point, sigma 4 s: about 125 ions of 10 counts in all
+    let t: Vec<f64> = (0..1500).map(|i| f64::from(i) * 0.4 / 60.0).collect();
+    let sigma = 4.0 / 60.0;
+    for seed in 1..=20u64 {
+        let mut s = seed;
+        let mut ions = 0.0;
+        let y: Vec<f64> = (t.iter())
+            .map(|&x| {
+                let k = poisson(&mut s, 5.0 * (-0.5 * ((x - 5.0) / sigma).powi(2)).exp());
+                ions += k;
+                10.0 * k
+            })
+            .collect();
+        let r = lr_auto_integrate(&t, &y, 0.0, 10.0, LrAutoParams::default());
+        assert_eq!(r.peaks.len(), 1, "seed {seed}");
+        let all = 10.0 * ions * 0.4 / 60.0;
+        assert!(
+            (r.peaks[0].area / all - 1.0).abs() < 0.12,
+            "seed {seed}: {} of {all}",
+            r.peaks[0].area
+        );
+    }
+}
+
+#[test]
+fn a_burst_of_noise_is_noise_not_a_peak_left_out_of_it() {
+    let t = times();
+    for seed in 1..=10u64 {
+        let mut s = seed;
+        // zero for 7 minutes, then a noise that often comes back to zero
+        let y: Vec<f64> = (t.iter())
+            .map(|&x| {
+                let v = 300.0 * noise(&mut s);
+                if x > 7.0 {
+                    v.max(0.0).round()
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let r = lr_auto_integrate(&t, &y, 0.0, 10.0, LrAutoParams::default());
+        let steps: f64 = y.windows(2).map(|w| (w[1] - w[0]).powi(2)).sum();
+        let all = (steps / 2.0 / (y.len() - 1) as f64).sqrt();
+        assert!(r.noise > 0.8 * all, "seed {seed}: {} of {all}", r.noise);
+    }
+}

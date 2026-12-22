@@ -78,16 +78,24 @@ pub fn smooth(y: &[f64], k: usize) -> Vec<f64> {
 
 /// Raw points in a row above the level of the trace that are a peak, not noise, where the noise is read without the MAD.
 pub(crate) const PEAK_RUN: usize = 5;
+/// The way up and down of one peak is 2 heights; two peaks that touch, or the noise of a small one, make it up to twice that.
+const PEAK_TRAVEL: f64 = 4.0;
 
-/// Which items are not part of a run of at least `run` true ones.
-pub(crate) fn outside_runs(up: &[bool], run: usize) -> Vec<bool> {
+/// The items outside the peaks of `y`: a run of at least `run` true ones is a peak when the trace goes up and down in it at most `PEAK_TRAVEL` heights
+/// in all; a burst of noise goes up and down many times. `up[i]` speaks of the point `i` (`lead` 1) or of the step from `i` to `i + 1` (`lead` 0).
+pub(crate) fn outside_peaks(y: &[f64], up: &[bool], run: usize, lead: usize) -> Vec<bool> {
     let mut keep = vec![true; up.len()];
     let mut i = 0;
     for g in up.chunk_by(|a, b| a == b) {
-        if g[0] && g.len() >= run {
-            keep[i..i + g.len()].fill(false);
+        let end = i + g.len();
+        let part = &y[i.saturating_sub(lead)..(end + 1).min(y.len())];
+        let travel: f64 = part.windows(2).map(|w| (w[1] - w[0]).abs()).sum();
+        let top = part.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let low = part.iter().copied().fold(f64::INFINITY, f64::min);
+        if g[0] && g.len() >= run && travel <= PEAK_TRAVEL * (top - low) {
+            keep[i..end].fill(false);
         }
-        i += g.len();
+        i = end;
     }
     keep
 }
@@ -110,7 +118,7 @@ fn noise_of(rt: &[f64], ys: &[f64], y: &[f64], ia: usize, rt_tol: f64) -> (f64, 
         let raw: Vec<f64> = far.iter().map(|&i| y[i]).collect();
         let level = median(&raw);
         let up: Vec<bool> = raw.iter().map(|v| *v > level).collect();
-        let quiet: Vec<f64> = (refv.iter().zip(outside_runs(&up, PEAK_RUN)))
+        let quiet: Vec<f64> = (refv.iter().zip(outside_peaks(&raw, &up, PEAK_RUN, 1)))
             .filter_map(|(v, keep)| keep.then_some(*v))
             .collect();
         let n = quiet.len().max(1) as f64;
