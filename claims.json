@@ -371,6 +371,7 @@
   },
   "SODIUM-FREE-FRAGMENTS": {
     "branch": "claude/sodium-free-6892",
+    "checkout": "0105e92a2c374127b94978e6527f7950",
     "created": 1797957821,
     "expires": 1797986621,
     "lease": 28800,
