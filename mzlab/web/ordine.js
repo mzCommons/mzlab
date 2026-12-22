@@ -57,6 +57,16 @@ const grpLabel = (/** @type {string} */ g, /** @type {any[]} */ fs = []) => g.st
 function hrGroup(f) { return f.ugrp ? "u:" + f.ugrp : modeOf(f); }
 // the physical file of an entry of the session ("x.mzML#MS2" is a part of "x.mzML")
 const fileBase = name => String(name).split("#")[0];
+// files whose MS1 and MS2 parts open and move together (the trio of dda.js: DDA, and DIA windows fragmented every cycle) are ONE row: the first part of each file in a group; a PRM keeps its two, its MS2 panel does not follow the Full Scan
+const oneRow = (/** @type {any} */ f) => !!f.dda || !!ESP.voce(f.kind)?.spettri && Array.isArray(f.acq) && f.acq.includes("DIA");
+const rowsOf = (/** @type {any[]} */ fs) => { const seen = new Set(); return fs.filter(f => { if (!oneRow(f)) return true; const b = fileBase(f.file); return !seen.has(b) && !!seen.add(b); }); };
+// the folder a file was picked, dropped or pointed from («Group by» → Folder), by file name, saved with the session. Site only: the app reads it from the disk (folder_facts.rs)
+const FOLDERS = { m: /** @type {Record<string, string>} */ ({}),
+  of(/** @type {any} */ f) { const x = (f.mzlabNat || f.mzlabModulo)?.members[0].blob || f, d = CartCarica.dir(f) || CartCarica.dir(x), P = typeof CartPP === "undefined" ? null : CartPP.S;
+    return d || (P?.items.some((/** @type {any} */ i) => !i.dir && i.name === x.name) ? P.name : ""); },      // a file of the pointed folder itself has no folder of its own
+  note(/** @type {any} */ f) { if (window.MZLAB_DESKTOP) return; const d = this.of(f); if (d) this.m[f.name] = d; else delete this.m[f.name]; },
+  saved() { const e = E.files.map(f => fileBase(f.file)).filter(n => this.m[n]).map(n => [n, this.m[n]]); return e.length ? Object.fromEntries(e) : undefined; },
+  load(/** @type {any} */ m) { Object.assign(this.m, m); } };
 
 // time in minutes <-> value shown in a unit
 const timeShown = (min, unit) => min == null ? null : +(min / (Object.hasOwn(TIME_UNITS, unit) ? TIME_UNITS[unit] : 1)).toPrecision(6);
@@ -111,4 +121,4 @@ const fmtTimeList = min => min == null ? "" : timeShown(min, listUnit(min)) + " 
 // the tag beside the name of a file in the list, for a file whose type has no time text of its own (SIM, MRM, MS2...): only when the name or the table gave a time
 const timeBadge = min => { const tag = timeTagUnit(min), ttl = EH(I18N.t("files.time.title", { t: tag })); return tag ? `<abbr class="ftag" title="${ttl}" aria-label="${ttl}">${EH(tag)}</abbr>` : ""; };
 
-if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, timeTagUnit, timeBadge };
+if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, oneRow, rowsOf, FOLDERS, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, timeTagUnit, timeBadge };

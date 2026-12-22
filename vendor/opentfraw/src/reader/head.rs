@@ -269,6 +269,19 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         }
     }
 
+    // a run header that the streams around it contradict (junk over its numbers) refuses the file: its scans would be fewer or others with no word.
+    // An index that the end of the file cuts is told apart above.
+    if n_index == num_scans {
+        super::run_check::check(
+            r,
+            &run_header,
+            version,
+            &scan_index,
+            &raw_file_info.preamble.run_header_addrs,
+        )
+        .map_err(|e| stage("RunHeader", e))?;
+    }
+
     // a guessed layout holds only when the index it reads is one a real run could write
     if !robust::is_verified(header.found_version, version) {
         robust::plausible_index(

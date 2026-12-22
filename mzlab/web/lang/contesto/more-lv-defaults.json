@@ -59,6 +59,7 @@
   "lv.dec.tetto": "Deciding sentence of the unit-resolution profile: all gates passed, but the level does not go beyond the cap; {name} = candidate, {lib} = library, {lv} = maximum level.",
   "lv.dec.3conf": "Deciding sentence: the candidate passes the source gates but not the confirmation gates; {gates} = list of the evidence not passed.",
   "lv.dec.3few": "Deciding sentence of tentative level 3a for a library entry with few peaks; {name} = entry, {lib} = its library, {n} = peaks found, {of} = peaks of the entry, {pct} = percent of the query intensity explained.",
+  "lv.dec.3noise": "Deciding sentence of tentative level 3a for a match under weak noise; {name} = entry, {lib} = its library, {ent} = entropy similarity of the whole spectrum, {clean} = the same without the weak unmatched peaks.",
   "lv.dec.3prov": "Deciding sentence of provisional level 3; {gates} = list of the evidence not passed.",
   "lv.dec.3susp": "Deciding sentence of level 3a from suspect fragments; {n} = listed fragments found in the MS2, {name} = name of the suspect.",
   "lv.dec.3an": "Deciding sentence: only an analogue; {cos} = modified cosine, {delta} = signed mass difference.",

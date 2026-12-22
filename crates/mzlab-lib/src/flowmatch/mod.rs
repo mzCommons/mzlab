@@ -162,6 +162,8 @@ pub(crate) struct Cand {
     pub(crate) delta_formula: Option<delta::DeltaHit>,
     pub(crate) explained: Vec<f64>,
     pub(crate) explained_share: Option<f64>,
+    /// `score` without the weak unmatched query peaks; only for the entropy algorithm
+    pub(crate) entropy_denoised: Option<f64>,
     /// the matched peaks on both sides, when the step is asked for them (`matched_peaks`)
     pub(crate) matched: Option<Vec<Pair>>,
     /// the score as a sum of terms, when the step is asked for it (`score_terms`)
@@ -215,11 +217,8 @@ fn exact(
         top: usize::MAX,
     };
     let frag = frag_tol(job);
-    let (peaks, min_score, min_shared) = (
-        want_peaks(job),
-        num(job, "min_score"),
-        num(job, "min_shared"),
-    );
+    let peaks = want_peaks(job);
+    let (min_score, min_shared) = (num(job, "min_score"), num(job, "min_shared"));
     let hits = set
         .set
         .identity_where(q, &o, frag, set.set.all(), keep)
@@ -275,6 +274,7 @@ fn exact(
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
             explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
+            entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
             matched,
             terms: t,
         });

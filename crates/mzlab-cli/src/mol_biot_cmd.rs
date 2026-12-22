@@ -1,5 +1,5 @@
-//! `mzlab-cli mol biot (SPEC | OUT.csv) [--out PATH] [--json]`: BioTransformer by file exchange. `SPEC` (as in `mol parent`) gives the input file of the
-//! tool for the parent; a `.csv` file (its output) is turned into the `imported/1` list that the `imported` input of `tp.generate` takes (or hand `tp.generate` the
+//! `mzlab-cli mol biot (SPEC | OUT.csv) [--out PATH] [--json]`: BioTransformer by file exchange. `SPEC` (as in `mol parent`) gives the SMILES line the
+//! tool takes for the parent; a `.csv` file (its output) is turned into the `imported/1` list that the `imported` input of `tp.generate` takes (or hand `tp.generate` the
 //! CSV itself). The bytes of `mzlab_ops::run::feat::run_tp::biot_text`, which the hr `.wasm` (`tp_biot`) and the app (`feat/grafo`, kind `biot`) call too.
 
 use mzlab_core::error::Error;
@@ -14,11 +14,12 @@ pub const HELP: &str = "mzlab-cli mol biot: BioTransformer by file exchange (not
 usage: mzlab-cli mol biot SPEC [--out PATH] [--json]
        mzlab-cli mol biot OUT.csv [--out PATH]
 
-  SPEC           the parent as in mol parent: smiles:TEXT (or a bare SMILES), a molfile path or -; the SMILES is written as the input CSV
+  SPEC           the parent as in mol parent: smiles:TEXT (or a bare SMILES), a molfile path or -; the SMILES is written on one line,
+                 to paste in the site of the tool or to give to its program: -ismi \"SMILES\" -ocsv OUT.csv
   OUT.csv        the output file of BioTransformer (a path ending in .csv): gives imported/1 on standard output (the compounds with their reaction, enzyme, biosystem
                  and precursor; the rows left out with their line and reason on standard error); tp.generate takes it, or the CSV itself, on its imported input
   --out PATH     write there instead of the standard output
-  --json         with SPEC: the input file inside a JSON object {schema, id, smiles, input}; errors as error/1
+  --json         with SPEC: that line inside a JSON object {schema, id, smiles, input}; errors as error/1
 
 Exit codes: 1 the parent has no SMILES that BioTransformer can take; 2 bad option, SMILES or output file (no formula or mass column); 4 missing file; 6 --out.";
 
@@ -33,7 +34,7 @@ fn read_file(path: &str) -> Result<String, Outcome> {
         .map_err(|_| Outcome::fail_error(&Error::new("err.cli.file").with("path", path)))
 }
 
-/// The input file for the parent of `spec`: the card (`parent/1`) holds its SMILES and name, `biot_text` writes the file.
+/// The input for the parent of `spec`: the card (`parent/1`) holds its SMILES and name, `biot_text` writes the line.
 fn export(spec: &str, json: bool) -> Result<String, Outcome> {
     let spec = resolve(spec)?;
     let mut req = Out::default();
@@ -57,7 +58,7 @@ fn export(spec: &str, json: bool) -> Result<String, Outcome> {
         return Ok(input);
     }
     let mut o = Out::default();
-    // the ID column of the file: an unnamed parent is `parent`
+    // the name of the parent: an unnamed one is `parent`
     let id = Some(name.trim())
         .filter(|n| !n.is_empty())
         .unwrap_or("parent");

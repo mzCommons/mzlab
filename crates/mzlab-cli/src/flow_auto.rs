@@ -24,7 +24,7 @@ usage: mzlab-cli flow auto FILE... [--preset P] [--lib FILE]... [--set INSTANCE.
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 100)
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
-  --out FOLDER   write GROUP.mzflow.json and GROUP.samples.json per group there (run one with: flow run FOLDER/g1.mzflow.json)
+  --out FOLDER   write FOLDER/GROUP/mzflow.json and samples.json per group (run one: flow run FOLDER/g1/mzflow.json --in FOLDER/g1)
   --dry-run      write nothing (the default without --out); the answer is the same
   --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
 
@@ -224,15 +224,19 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
     };
     std::fs::create_dir_all(dir).map_err(io)?;
     for g in &a.groups {
+        // one folder per group: the plan asks for the input `samples.json`, so `flow run DIR/gN/mzflow.json --in DIR/gN` finds it
+        let sub = dir.join(&g.id);
+        std::fs::create_dir_all(&sub).map_err(io)?;
         std::fs::write(
-            dir.join(format!("{}.mzflow.json", g.id)),
+            sub.join("mzflow.json"),
             mzlab_core::flow::plan_json(&g.plan),
         )
         .map_err(io)?;
-        std::fs::write(dir.join(format!("{}.samples.json", g.id)), &g.samples_json).map_err(io)?;
-    }
-    if let Some(t) = a.tp.as_ref().and_then(parent_json) {
-        std::fs::write(dir.join("parent.json"), t).map_err(io)?;
+        std::fs::write(sub.join("samples.json"), &g.samples_json).map_err(io)?;
+        // the plans of the TP option read `parent.json` as an input: it sits next to them, so `--in DIR/gN` finds it
+        if let Some(t) = a.tp.as_ref().and_then(parent_json) {
+            std::fs::write(sub.join("parent.json"), t).map_err(io)?;
+        }
     }
     Ok(())
 }

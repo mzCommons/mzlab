@@ -199,6 +199,11 @@ function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string
   if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => Promise.all(rs.map(r => r.free(true))).then(() => { renderFiles(); return reindexAfterFree(); }) : null });
   else rs.forEach(r => r.free());
 }
+/** The × of a row: a file listed as one row (DDA, DIA) goes with all its parts, one Undo for them. */
+function removeRow(/** @type {any} */ f) {
+  const fs = oneRow(f) ? sibsOf(f).filter(g => !g.gone && oneRow(g)) : [f];
+  if (fs.length > 1) removeAllFiles(fs, noPart(f.label)); else removeFile(f);
+}
 let _lastBox = /** @type {number | null} */ (null);
 function boxRange(/** @type {HTMLInputElement} */ x, /** @type {MouseEvent} */ e) {
   const all = /** @type {HTMLInputElement[]} */ ([...Q("#flst").querySelectorAll(".fl:not(.pr) > input[data-k]")]), i = all.indexOf(x), j = all.findIndex(b => +(b.dataset.k || -1) === _lastBox);
@@ -212,7 +217,7 @@ function bindListaFile() {
   // the × of a row: removes the file (Undo within 6 s)
   if (!L.dataset.cap) L.addEventListener("click", e => {
     const x = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest(".fl-x")); if (!x) return;
-    e.stopPropagation(); e.preventDefault(); const g = E.files[+(x.dataset.rm || -1)]; if (g && !g.gone) removeFile(g);
+    e.stopPropagation(); e.preventDefault(); const g = E.files[+(x.dataset.rm || -1)]; if (g && !g.gone) removeRow(g);
   }, true);
   // when the click pair did the double click itself: the native dblclick that may follow is ignored
   L.ondblclick = e => {

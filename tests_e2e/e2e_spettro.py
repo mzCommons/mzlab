@@ -136,6 +136,12 @@ try:
             assert not dense and min(w) >= 1 and has(w, sl), (w, dense)
             assert pg.evaluate("TRACE_LW") == 1.6 and pg.evaluate("TRACE_LW_DENSE") == 1.3
         step("TIC line is clear (1.3 px dense, 1.6 px sparse, a quarter more under 2 device pixels per CSS pixel)", thin_trace)
+        def closed_panel():
+            # several files dropped together: the preview of one closes while its drawing still runs, and its time must not go to the panel of the next file
+            cur = pg.evaluate(f"""async () => {{ const c = {CH}, o = addPanel("chrom", {{ tab: "full", kind: "tic", x: 0, y: 0, w: 600, h: 200 }}); await draw(o);
+                c.tl = o.tl = true; c.cur = 14.3; o.cur = 7.07; closePanel(o); afterDraw(o); return c.cur; }}""")
+            assert cur == 14.3, cur
+        step("a drawing that ends after its panel closed leaves the cursor of the others", closed_panel)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

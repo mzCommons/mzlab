@@ -1,14 +1,20 @@
 //! The native executor of `spectra.centroid@1`: an mzML with profile scans becomes an mzML with one point per peak (`mzlab_core::centroids`, the
 //! conversion of the archive), the step before `index.mzidx` for a profile file. An mzML with no profile scan goes through byte for byte.
+//! A vendor file, a `.mzML.gz` or any other dataset of the readers is first written as mzML, as `convert.mzml` does.
 
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
+use std::path::{Path, PathBuf};
 
 use mzlab_core::centroids::{mzml_to_centroids_with, Estimate, Over};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
+use mzlab_core::mzmlwrite::Options;
 use mzlab_core::pace::Pace;
+use mzlab_core::readers::Losses;
+use mzlab_core::readers_mzml::Peaks;
+use mzlab_core::spectrum_type::SpectrumType;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
 use crate::flow::{io, FileRunner, Lineage, Made};
@@ -71,7 +77,6 @@ pub(crate) fn job_with(
     stop: &Stop,
 ) -> Result<Made> {
     let input = &job.inputs[0].1[0];
-    let src = r.path(input);
     let name = r.source_name(input);
     let out = r.work.join(crate::flow_base::convert_file(
         &job.instance.id,
@@ -81,8 +86,10 @@ pub(crate) fn job_with(
         fwhm: number(job, "fwhm"),
         threshold: number(job, "threshold"),
     };
-    let mut pace = Pace::new(step);
     let target = out;
+    let read = as_mzml(&r.path(input), input.label.as_deref(), &target, step, stop)?;
+    let src = read.path;
+    let mut pace = Pace::new(step);
     let out = crate::flow_out::lock::part_of(&target);
     let written = File::create(&out).map_err(io).and_then(|f| {
         let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
@@ -99,6 +106,15 @@ pub(crate) fn job_with(
         w.flush().map_err(io)?;
         Ok(used)
     });
+    let written = written.and_then(|used| {
+        if used.is_none() {
+            std::fs::copy(&src, &out).map_err(io)?;
+        }
+        Ok(used)
+    });
+    if read.lost.is_some() {
+        let _ = std::fs::remove_file(&src);
+    }
     let used = match written {
         Ok(u) => u,
         Err(e) => {
@@ -106,9 +122,6 @@ pub(crate) fn job_with(
             return Err(e);
         }
     };
-    if used.is_none() {
-        std::fs::copy(&src, &out).map_err(io)?;
-    }
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
     let out = target;
     let a = r.keep(out, DataType::Mzml)?;
@@ -121,7 +134,45 @@ pub(crate) fn job_with(
             ..Lineage::default()
         },
     );
-    Ok(made_of(job, a, used))
+    let mut made = made_of(job, a, used);
+    // the counts stay beside what the step says of the centroids: the note of the losses alone would replace it
+    if let Some(lost) = read.lost.filter(|l| l.partial()) {
+        made.warnings.push(lost.cause.into());
+        if let Some(Value::Obj(file)) = &mut made.file {
+            file.push(("lost".into(), lost.note()));
+        }
+    }
+    Ok(made)
+}
+
+/// The mzML text the centroider reads: the file itself, or a temporary copy written from another dataset (`lost`: what that read left out).
+struct Source {
+    path: PathBuf,
+    lost: Option<Losses>,
+}
+
+/// `path` as mzML text. A dataset only the readers open (vendor file or folder, `.mzML.gz`, numpress) is written beside `target` with the points the file
+/// holds, so the plan of `flow auto` takes the files the user selected; the caller removes the copy.
+fn as_mzml(
+    path: &Path,
+    label: Option<&str>,
+    target: &Path,
+    step: &mut dyn FnMut(usize, usize),
+    stop: &Stop,
+) -> Result<Source> {
+    if crate::flow_pace::reads_as_mzml(path) {
+        return Ok(Source {
+            path: path.to_path_buf(),
+            lost: None,
+        });
+    }
+    let copy = target.with_extension("source.mzML");
+    let how = (Peaks::File, Options::default(), SpectrumType::Auto);
+    let written = crate::flow_base::write_mzml_with(path, label, &copy, how, step, stop)?;
+    Ok(Source {
+        path: copy,
+        lost: Some(written.3),
+    })
 }
 
 /// Where the width used comes from: given in the plan, measured on the file, or the fallback (too few isolated peaks).

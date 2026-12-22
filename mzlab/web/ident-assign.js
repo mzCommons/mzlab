@@ -18,7 +18,7 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 /** The level the rules propose for this search and whether it belongs to the chosen candidate (it belongs to the best one). `null` without a high-resolution spectrum. */
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
   if (!res.hr || !LV()) return null;
-  const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
+  const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
   const a = LV().assess({ cands, nScans: 1, std: null, formulaUnique: false });
   const mine = !!(a.best && LV().same(a.best, { name: r.name, ik: r.ik }));
   return { proposed: mine ? String(a.proposed) : "", mine, res: a };
