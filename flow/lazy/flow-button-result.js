@@ -134,13 +134,27 @@
     };
     return { hits, clear };
   }
-  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {any} find */
-  function table(host, doc, annot, digits, find) {
+  /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r */
+  function ionNames(name, show, ions, r) {
+    name.append(show);
+    for (const ion of ions) {
+      const family = I18N.t("flow.mass.family", { name: r.name || r.row_uid });
+      name.append(node("div", ["m/z " + ion.mz, ion.role.replace(/_/g, " ") + " " + family,
+        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(" · ")));
+    }
+  }
+  /** @param {any} doc @param {string} annot */
+  function evidence(doc, annot) {
     const byId = new Map();
     for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
     if (annot) for (const row of JSON.parse(annot).rows || []) {
       if (row.state || row.rivals?.length) byId.set(row.id, { state: row.state, rivals: row.rivals || byId.get(row.id)?.rivals });
     }
+    return byId;
+  }
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {any} find */
+  function table(host, doc, annot, digits, find) {
+    const byId = evidence(doc, annot);
     const filters = node("div"), view = node("div"), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const checks = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
@@ -187,13 +201,7 @@
             cell.append(node("p", I18N.t("flow.start.row") + r.row_uid));
           });
           show.setAttribute("aria-expanded", "false");
-          const name = tr.insertCell();
-          name.append(show);
-          for (const ion of hits.get(String(r.id)) || []) {
-            const family = I18N.t("flow.mass.family", { name: r.name || r.row_uid });
-            name.append(node("div", ["m/z " + ion.mz, ion.role.replace(/_/g, " ") + " " + family,
-              ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(" · ")));
-          }
+          ionNames(tr.insertCell(), show, hits.get(String(r.id)) || [], r);
           tr.append(node("td", level ?? "—"));
           for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
             const cell = number("td", text ?? "—");
