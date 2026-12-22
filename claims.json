@@ -160,18 +160,6 @@
     ],
     "seen": 1797939275
   },
-  "LIB-SOURCE-LOSSES": {
-    "branch": "codex/lib-source-losses",
-    "checkout": "358fa19b9674413693cee3039cd367e1",
-    "created": 1797939185,
-    "expires": 1797953585,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lib/examples/audit_losses.rs"
-    ],
-    "seen": 1797939185
-  },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
