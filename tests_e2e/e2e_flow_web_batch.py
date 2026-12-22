@@ -71,9 +71,7 @@ try:
         pg.wait_for_function("window.QTOOLS", timeout=120000)
         # no Flow page is opened: the package alone, as the button of the bar asks for it
         pg.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
-        for _ in range(300):
-            if len(pg.evaluate(INDEXES)) >= len(NAMES): break
-            pg.wait_for_timeout(200)
+        lib.wait_for_js(pg, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(NAMES), timeout=60000)
         room = pg.evaluate(ROOM)
         print("room of the page:", room, pg.evaluate(INDEXES))
         full = {}
