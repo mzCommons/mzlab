@@ -894,7 +894,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     el.innerHTML = `<label></label><div class="xin"><input class="mzf" autocomplete="off" inputmode="decimal" style="width:auto"><select title="${I18N.t("xic.adduct.title")}" aria-label="${I18N.t("xic.adduct.title")}">${XIC_ADDUCTS.map(a => `<option ${a === (init.adduct || dAd) ? "selected" : ""}>${a}</option>`).join("")}<option value="none" ${init.adduct === "none" ? "selected" : ""}>${I18N.t("xic.noAdduct")}</option></select><button class="xr-x" type="button" title="${I18N.t("xic.remove.title")}">&times;</button></div><div class="xr-sum"></div>`;
     const r = /** @type {Bag} */ ({ el, lab: el.querySelector("label"), inp: el.querySelector("input"), ad: el.querySelector("select"), x: el.querySelector(".xr-x"), sum: el.querySelector(".xr-sum"), win: null, label: "", obs: !!init.obs, edits: 0, pending: Promise.resolve(), tq: 0 });
     r.inp.value = init.text || ""; r.inp.onfocus = () => loadScript("xic-nomi.js").then(() => XICNOMI.wire(r.inp), Object);
-    r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => evalRow(r), 500); } };
+    r.inp.oninput = () => { r.obs = false; clearTimeout(r.tq); r.tq = 0; const t = r.inp.value.trim(); if (!t || isNum(t)) evalRow(r); else { r.ad.hidden = false; r.tq = setTimeout(() => { r.tq = 0; evalRow(r); }, 500); } };
     r.ad.onchange = () => { renumber(); evalRow(r); };
     r.inp.onkeydown = (/** @type {KeyboardEvent} */ e) => {  // Enter extracts at once (empty field: only the message); Shift+Enter moves to the next field
       if (e.key !== "Enter") return; e.preventDefault();
@@ -915,6 +915,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join(""); if (pre.file != null) fsel.value = String(pre.file);      // pre.file: the chosen file (Search: where is this m/z)
   Q("#xic-no").onclick = () => d.close();
   Q("#xic-go").onclick = async () => {
+    rows.forEach(r => { if (r.tq) { clearTimeout(r.tq); r.tq = 0; evalRow(r); } });      // a formula just typed is read now: Enter or a quick click does not answer «not valid» while it waits for the pause in the typing
     await Promise.all(rows.map(r => r.pending));
     const used = rows.filter(r => r.inp.value.trim());
     if (!used.length) { err.textContent = I18N.t("xic.err.empty"); return; }
