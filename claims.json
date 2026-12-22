@@ -289,22 +289,6 @@
     ],
     "seen": 1797934470
   },
-  "NAV-FIRST-PAINT": {
-    "branch": "claude/flow-nav-first-paint",
-    "checkout": "7adbf1817891455aa1fe63ea68375468",
-    "created": 1797934821,
-    "expires": 1797942021,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/index.html",
-      "mzlab/web/tpmine-loader.js",
-      "tools/verifica.py"
-    ],
-    "seen": 1797934821
-  },
   "PFAS-EVIDENCE-FORMULA": {
     "branch": "claude/pfas-formula-179793194719948",
     "checkout": "90cf7d20ff114120b892a0534713981e",
