@@ -52,6 +52,17 @@
     ],
     "seen": 1797967303
   },
+  "FLOW-INDEX-LOCK": {
+    "branch": "codex/flow-index-lock",
+    "created": 1797967466,
+    "expires": 1797981866,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_flow_index_lock.py"
+    ],
+    "seen": 1797967466
+  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797960023,
