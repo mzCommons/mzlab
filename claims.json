@@ -215,6 +215,32 @@
     ],
     "seen": 1797954724
   },
+  "LIB-CHARGE-ROUNDTRIP": {
+    "branch": "codex/lib-charge-roundtrip",
+    "created": 1797954797,
+    "expires": 1797969197,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lib/src/build_parts/dedup.rs",
+      "crates/mzlab-lib/src/build_parts/record.rs",
+      "crates/mzlab-lib/src/find.rs",
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/pol.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/src/read.rs",
+      "crates/mzlab-lib/src/spec.rs",
+      "crates/mzlab-lib/src/specexport.rs",
+      "crates/mzlab-lib/tests/charge_roundtrip.rs",
+      "crates/mzlab-lib/tests/common/mod.rs",
+      "docs/schemi/lib-find-1.json",
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-trova.js",
+      "tests_e2e/e2e_library_find.py"
+    ],
+    "seen": 1797954797
+  },
   "LIB-LIST-LIGHT": {
     "branch": "claude/project-thread-s382rx",
     "checkout": "e2a9f8ebd1b84b84ba8f651071c7a7c6",
