@@ -5,8 +5,9 @@
 
 mod agilent_synth;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 use mzlab_core::readers::{self, FileSet, Limits, Member, Reader};
 
@@ -54,23 +55,30 @@ fn pair(dir: &Path, value: Option<f64>, with: f64) -> FileSet {
 }
 
 /// The synthetic pairs, or `None` (skip) without python3.
-fn pairs() -> Option<std::path::PathBuf> {
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_finite_{}", std::process::id()));
-    let ok = Command::new("python3")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py"))
-        .arg(&out)
-        .output()
-        .ok()
-        .filter(|o| o.status.success());
-    if ok.is_none() {
+fn pairs() -> Option<PathBuf> {
+    // All tests share the process directory. Publish it only after the writer exits.
+    static FIXTURES: OnceLock<Option<PathBuf>> = OnceLock::new();
+    let dir = FIXTURES.get_or_init(build_fixtures);
+    if dir.is_none() {
         assert!(
             std::env::var("MZLAB_GOLDEN_STRICT").is_err(),
             "python3 not available"
         );
         eprintln!("SKIP engine_reader_finite: python3 not available");
-        return None;
     }
-    Some(out)
+    dir.clone()
+}
+
+fn build_fixtures() -> Option<PathBuf> {
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_finite_{}", std::process::id()));
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
+    Command::new("python3")
+        .arg(script)
+        .arg(&out)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|_| out)
 }
 
 /// The start, step and scale of the first block of `one` in `tools/wiff_riferimento.py` (`HEAD`).
