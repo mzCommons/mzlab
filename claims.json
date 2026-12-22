@@ -1,6 +1,7 @@
 {
   "ACQ-DATE-SAME-NAME": {
     "branch": "claude/acq-date-same-name-1797973661",
+    "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
     "created": 1797973706,
     "expires": 1797995306,
     "lease": 21600,
