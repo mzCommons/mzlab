@@ -207,7 +207,7 @@ async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep
   return out}
 async function numpressToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD;if(!rb||rb.disabled||!rb.nativo||window.MZLAB_DESKTOP||!M)return files;return NATIVO.numpress(files,async(/** @type {FileCarica} */ f)=>(await M.variante(f))==="aperti")}
 // the desktop app reads the formats of the readers modules natively (NATIVO.desktop): its Files are stubs, a module of the page would get no bytes; an mzML of the disk asks the native side, one of the page its first bytes
-// the site does the same for the files the engine reads through a module without an mzML in between (Shimadzu `.qgd`/`.lcd`: SITE_NAT); a file the module refuses (a Q-TOF `.lcd`) goes on to rule R, which tells why
+// the site does the same for the files the engine reads through a module without an mzML in between (Shimadzu `.qgd`/`.lcd`: SITE_NAT); a file the module refuses (an `.lcd` with only UV data) goes on to rule R, which tells why
 const SITE_NAT=[".qgd",".lcd"];
 async function moduliToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD,desk=!!window.MZLAB_DESKTOP;if(!rb||rb.disabled||!rb.nativo||!M||(!desk&&(LETT_FORCE||!rb.nativeSamples)))return files;
   const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)],stub=(/** @type {FileCarica} */ f)=>/id=\d+/.test(f.type||"");

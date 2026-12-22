@@ -13,7 +13,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
-| Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, GCMS-QP2010, GCMS-TQ8040 |
+| Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, GCMS-QP2010, GCMS-TQ8040 |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak | any maker |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
