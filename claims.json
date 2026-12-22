@@ -330,6 +330,17 @@
     ],
     "seen": 1797926285
   },
+  "PRINT-PAGE": {
+    "branch": "claude/print-page",
+    "created": 1797927422,
+    "expires": 1797934622,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_print_page.py"
+    ],
+    "seen": 1797927422
+  },
   "SAVED-WORK-MOVE": {
     "branch": "claude/saved-work-move",
     "checkout": "e139d34bd2e94c2fb260a8cff5fa7e8f",
