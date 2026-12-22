@@ -91,7 +91,8 @@ impl FlowBatch {
         self.b.auto.groups.len()
     }
 
-    /// Group `k` as it has to run now: `{"id","preset","files":[],"samples":"<samples/1>","plan":<mzflow/2>}`.
+    /// Group `k` as it has to run now: `{"id","preset","files":[],"samples":"<samples/1>","parent":"<parent.json>"?,"plan":<mzflow/2>}`; `parent` is there only with the
+    /// TP option: the page writes it next to `samples.json`, as the plan reads it as an input.
     pub fn group(&self, k: usize) -> String {
         let mut o = Out::default();
         let Some(g) = self.b.now(k) else {
@@ -103,6 +104,9 @@ impl FlowBatch {
             o.raw(if i > 0 { "," } else { "" }).str(f);
         }
         o.raw("],\"samples\":").str(&g.samples_json);
+        if let Some(parent) = self.b.parent_file(k) {
+            o.raw(",\"parent\":").str(&parent);
+        }
         o.raw(",\"plan\":").raw(plan_json(&g.plan).trim()).raw("}");
         o.0
     }
@@ -129,5 +133,32 @@ impl FlowBatch {
     pub fn document(&self, budget_mb: f64, workers: usize, written: &str) -> String {
         let room = Room { budget_mb, workers };
         self.b.json(room, &|p| written.lines().any(|l| l == p))
+    }
+}
+
+#[cfg(feature = "tp")]
+#[wasm_bindgen]
+impl FlowBatch {
+    /// As the constructor, with the TP option (`tp_json` as in `flow_auto_tp`). Only in the module `flowtp`.
+    pub fn with_tp(
+        facts_json: &str,
+        preset: &str,
+        libraries_json: &str,
+        sets: &str,
+        steps_json: &str,
+        unreadable_json: &str,
+        tp_json: &str,
+    ) -> std::result::Result<FlowBatch, JsValue> {
+        let make = || {
+            let mut opts = options(preset, libraries_json, sets)?;
+            opts.tp = Some(crate::input::tp_request(tp_json)?);
+            Batch::new(
+                facts_list(facts_json)?,
+                opts,
+                registry(steps_json)?,
+                unread(unreadable_json)?,
+            )
+        };
+        make().map(|b| FlowBatch { b }).map_err(js_err)
     }
 }

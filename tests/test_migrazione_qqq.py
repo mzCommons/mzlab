@@ -279,6 +279,12 @@ MOCK_IDB_SETUP = """
         setTimeout(() => req.onsuccess && req.onsuccess(), 0);
         return req;
       }
+      delete(key) { this.map.delete(key); return {}; }
+      getAllKeys() {
+        const req = { result: Array.from(this.map.keys()), onsuccess: null, onerror: null };
+        setTimeout(() => req.onsuccess && req.onsuccess(), 0);
+        return req;
+      }
       get(key) {
         const res = this.map.get(key);
         const req = { result: res, onsuccess: null, onerror: null };
@@ -328,9 +334,8 @@ MOCK_IDB_SETUP = """
         return s;
       }
       transaction(sName, mode) {
-        const store = this.stores.get(sName);
         const tx = {
-          objectStore: () => store,
+          objectStore: (n = sName) => this.stores.get(n),
           oncomplete: null,
           onerror: null
         };
@@ -445,10 +450,10 @@ def test_service_worker_activation_cleanup():
     assert res["remaining"] == ["mzlab-app-current", "mzlab-big-current"]
 
 
-def test_copy_store_no_premature_write_transaction():
+def test_the_new_database_is_written_only_after_the_old_store_is_read():
     uri = (WEB / "qqq-db.js").as_uri()
     code = f"""
-    import {{ copyStore }} from {uri!r};
+    import {{ migrateIdb }} from {uri!r};
 
 {MOCK_IDB_SETUP}
     let writeTxOpened = false;
@@ -481,7 +486,7 @@ def test_copy_store_no_premature_write_transaction():
       return req;
     }};
 
-    await copyStore(oldDb, newDb, "kv");
+    await migrateIdb(newDb, "qqq_lab");
     console.log(JSON.stringify({{ writeTxOpened, writeTxBeforeCursorDone }}));
     """
     res = run_node_esm(code)

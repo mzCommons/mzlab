@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "pfas/1",
   "title": "pfas/1: PFAS evidence per feature",
-  "description": "The answer of `mzlab-cli table pfas` and the text the PFAS panel of the page draws, byte for byte. Per feature of a table (the first max_features): the candidate formula (the smallest |ppm| among those with at least min_f fluorines and one carbon, the first on a tie), m/C, MD/C and the best MS2 scan of the files given (diagnostic fragments, neutral losses with ppm error and the CF2 ladder; evidence = fragments + losses + 1 with a CF2 ladder). Everything is evidence for a CANDIDATE, never a statement of identity; every automatic choice is listed in `choices`. Code: crates/mzlab-feat/src/pfas.rs, flow_pfas.rs.",
+  "description": "The answer of `mzlab-cli table pfas` and the text the PFAS panel of the page draws, byte for byte. Per feature of a table (all of them, or the max_features with the largest area in any sample, in table order): the candidate formula (the smallest |ppm| among those with at least min_f fluorines and one carbon, the first on a tie), m/C, MD/C and the best MS2 scan of the files given (diagnostic fragments, neutral losses with ppm error and the CF2 ladder; evidence = fragments + losses + 1 with a CF2 ladder). Everything is evidence for a CANDIDATE, never a statement of identity; every automatic choice is listed in `choices`. Code: crates/mzlab-feat/src/pfas.rs, flow_pfas.rs.",
   "type": "object",
-  "required": ["format", "algorithm", "params", "choices", "ms2_files", "features"],
+  "required": ["format", "algorithm", "params", "choices", "ms2_files", "table_features", "features"],
   "properties": {
     "format": {"const": "pfas/1"},
     "algorithm": {"const": "pfas_evidence"},
@@ -28,6 +28,7 @@
     },
     "choices": {"type": "array", "description": "The automatic choices, each as one sentence.", "items": {"type": "string"}},
     "ms2_files": {"type": "integer", "description": "The number of files searched for MS2."},
+    "table_features": {"type": "integer", "description": "The number of rows of the table; more than the length of `features` when max_features left some out."},
     "features": {
       "type": "array",
       "items": {
