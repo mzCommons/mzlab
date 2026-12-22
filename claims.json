@@ -22,38 +22,6 @@
     ],
     "seen": 1797941910
   },
-  "DRAW-REACTIVITY": {
-    "branch": "claude/fukui-browsers",
-    "checkout": "7869e9658d234833a413d670286b823f",
-    "created": 1797927011,
-    "expires": 1797955811,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-chem/src/mol3d.rs",
-      "crates/mzlab-chem/src/xtb/alpb.rs",
-      "crates/mzlab-chem/src/xtb/basis.rs",
-      "crates/mzlab-chem/src/xtb/mod.rs",
-      "crates/mzlab-chem/src/xtb/sasa.rs",
-      "crates/mzlab-chem/src/xtb/scc.rs",
-      "crates/mzlab-chem/tests/data/fukui_fixed_water.json",
-      "crates/mzlab-chem/tests/data/reactivity_cco.json",
-      "crates/mzlab-chem/tests/data/xtb_680.txt",
-      "crates/mzlab-chem/tests/parity_gfn2.rs",
-      "crates/mzlab-chem/tests/xtb_671.rs",
-      "crates/mzlab-chem/tests/xtb_680.rs",
-      "crates/mzlab-cli/src/mol_fukui_cmd.rs",
-      "docs/agenti/fukui-xtb-reference.md",
-      "docs/agenti/reactivity.md",
-      "docs/schemi/fukui-fixed-1.json",
-      "mzlab/web/app-draw.css",
-      "mzlab/web/disegno-fukui.js",
-      "mzlab/web/reactivity-worker.js",
-      "tests_e2e/e2e_disegno_fukui.py",
-      "tools/xtb_fukui_reference.py"
-    ],
-    "seen": 1797927011
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
