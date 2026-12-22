@@ -504,6 +504,7 @@
   },
   "TABLET-POLISH": {
     "branch": "claude/tablet-polish",
+    "checkout": "ffe311473d854925af5833575004b18d",
     "created": 1797907784,
     "expires": 1797936584,
     "lease": 28800,
