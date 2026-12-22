@@ -58,6 +58,7 @@ try:
         ready(pg)
         wait_for_js(pg, "_uv2._a?.sr?.length && _tic._a?.sr?.length")
         assert abs(top(pg, "_uv2") - 2.0) < 0.02 and abs(top(pg, "_tic") - 2.0 - LAG) < 0.03
+        assert pg.evaluate("TITOLI.nome(_uv2)") == "UV_VIS_2"             # its name in the file, not "AN:UV_VIS_2"
         box = "_uv2.el.querySelector('[data-o=pdaAlign]')"
         assert pg.evaluate(f"!!{box} && !!_uv2.el.querySelector('[data-o=pdadelay]') && !_tic.el.querySelector('[data-o=pdaAlign]')")
         wait_for_js(pg, f"Math.abs(+_uv2.el.querySelector('[data-o=pdadelay]').value - {LAG}) < 0.02")          # the field shows the measured delay when it arrives
