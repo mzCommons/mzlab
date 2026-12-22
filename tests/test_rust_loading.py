@@ -51,6 +51,10 @@ def test_recycler_gives_the_memory_back_when_half_of_the_files_are_gone(out):
     assert out["recyclerFreed"] == {"open": 0, "most": 0, "half": 1, "afterHalf": 1, "again": -1, "small": -1}
 
 
+def test_the_msn_graph_reads_the_mzml_in_windows(out):
+    assert out["graphReads"] == {"mzml": 2, "idx": 100}
+
+
 def test_read_ahead_gives_the_same_bytes_with_fewer_reads(out):
     a = out["ahead"]
     assert a["mixed"] is True

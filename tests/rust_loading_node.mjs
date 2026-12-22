@@ -102,6 +102,15 @@ const url = q => new URL("http://x/api/xicbin?" + q);
   const mixed = []; let at = 0; for (let i = 0; i < 4000; i++) { const n = 1 + rnd(rnd(9) ? 90 : 700); at = rnd(12) ? at + rnd(40) : rnd(5200); if (at > 4990) at = rnd(300); mixed.push([at, n]); at += n; }
   out.ahead = { mixed: run(mixed).same, walk: run(Array.from({ length: 50 }, (_, i) => [i * 50, 50])), one: run([[100, 50]]), far: run([[0, 50], [2000, 50], [100, 50]]), large: run([[0, 300], [300, 300], [600, 300]]), end: run([[4900, 40], [4940, 40], [4980, 20], [4990, 60]]) };
 }
+// the MSn graph: the mzML goes through the window, the index through its own reader
+{
+  const { conAvanzamento } = await import("../mzlab/web/rust-msngrafo-nativo.js");
+  const mzml = { size: 10000 }, idx = { size: 10000 }, reads = { mzml: 0, idx: 0 };
+  const readerFor = b => (o, n) => { reads[b === mzml ? "mzml" : "idx"]++; return new Uint8Array(n).fill(o & 255); };
+  const rd = conAvanzamento(readerFor, mzml, () => {}), of = [rd(mzml), rd(idx)];
+  for (let i = 0; i < 100; i++) for (const r of of) r(i * 100, 100);
+  out.graphReads = reads;
+}
 // «Identify all»: the message has the peaks of all queries in two arrays, and the pairs come back the same for an export
 {
   globalThis.window = globalThis; globalThis.I18N = { t: k => k };
