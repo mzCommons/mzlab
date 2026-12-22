@@ -187,6 +187,10 @@ jobs:
         env:
           MZLAB_GOLDEN_STRICT: "1"
         run: cargo test --locked -p mzlab-desktop
+      # its parent-process tag is written with kernel32 calls: rust.yml (Linux) cannot run it
+      - name: "Windows: the repeat hint of the CLI"
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        run: cargo test --locked -p mzlab-cli --bin mzlab-cli repeat_hint
       - name: "The page of the program (no Python, the app has none)"
         run: python tools/build_site.py --no-pyodide
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)

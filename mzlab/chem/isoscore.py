@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .composition import ISOTOPES
 from .elements import ELECTRON, MASS
 from .subformulas import submasses
 from ..i18n import UserError
@@ -40,6 +41,7 @@ ISO = {
     "I": [(126.9044719, 1.0)],
 }
 ISO.update({el: [tuple(i) for i in row] for el, row in json.loads((Path(__file__).parent / "isotable.json").read_text()).items()})   # the elements beyond the core 13 (tools/generate_isotopes.py)
+ISO.update({el: [(m, 1.0)] for el, (m, _of) in ISOTOPES.items()})     # a labelled atom is one nuclide, abundance 1
 MERGE_TOL = 0.0005            # Da: isotopologues closer than this are one peak (as in hr.js)
 WEIGHT_POW = 0.0              # a peak weighs rel ** WEIGHT_POW in the score (0: every peak the same, the monoisotopic one is fitted by construction; 1: its share of the theory)
 MAX_SHIFT = 6                 # nominal mass units above the monoisotopic peak that are considered

@@ -3,6 +3,7 @@
 //! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
 //! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as
 //! `quit-jobs`; «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
+use mzlab_desktop::quit_hold::{must_hold, Hold};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
@@ -27,34 +28,6 @@ pub fn quit_confirmed() {
 #[tauri::command]
 pub fn quit_jobs_ok() {
     JOBS_OK.store(true, Ordering::SeqCst);
-}
-
-/// Why an exit is held, if it is: the jobs first (their question comes before the drawing's).
-#[derive(Debug, PartialEq, Eq)]
-enum Hold {
-    No,
-    Jobs,
-    Drawing,
-}
-
-/// Only a user quit (no exit code) with a window left to ask in is held, and not after the user answered.
-fn must_hold(
-    guard: bool,
-    confirmed: bool,
-    user_quit: bool,
-    windows: usize,
-    jobs: usize,
-    jobs_ok: bool,
-) -> Hold {
-    if confirmed || !user_quit || windows == 0 {
-        Hold::No
-    } else if jobs > 0 && !jobs_ok {
-        Hold::Jobs
-    } else if guard {
-        Hold::Drawing
-    } else {
-        Hold::No
-    }
 }
 
 /// The jobs the engine is running now (none when the engine is not up yet).
@@ -89,7 +62,3 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "quit_guard_tests.rs"]
-mod tests;

@@ -123,7 +123,8 @@ fn errors_have_their_exit_codes_and_a_json_error_under_json() {
         ),
         (vec!["mol", "parent", "/no/such/x.mol"], 4),
         (vec!["mol", "parent", "name:caffeine"], 2),
-        (vec!["mol", "parent", "smiles:[13CH4]"], 1),
+        // iron is outside the adduct table (`err.parent.formula`); a labelled atom is inside it
+        (vec!["mol", "parent", "smiles:[Fe]"], 1),
         (
             vec![
                 "mol",
@@ -144,6 +145,9 @@ fn errors_have_their_exit_codes_and_a_json_error_under_json() {
         let v: serde_json::Value = serde_json::from_slice(&run(&j).stdout).unwrap_or_default();
         assert_eq!(v["schema"], "error/1", "{j:?}");
     }
+    let o = run(&["mol", "parent", "smiles:[Fe]", "--json"]);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert!(v.to_string().contains("err.parent.formula"), "{v}");
     assert_eq!(run(&["mol", "parent", "--help"]).code, 0);
     std::fs::remove_file(&ms2).ok();
 }

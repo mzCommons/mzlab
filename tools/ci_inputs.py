@@ -22,12 +22,12 @@ CORE_CRATES = ("mzlab-core", "mzlab-lettori", "mzlab-lib", "mzlab-mol", "mzlab-t
 BUILD_INPUTS = r"Cargo\.|rust-toolchain\.toml$|vendor/|\.cargo/"
 RUST_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
-    r"|tools/(controlla_rust|ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$"
+    r"|tools/(controlla_rust|ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$"
     r"|tests/(test_feat_wasm\.py|feat_wasm_node\.js|test_guardie_memoria\.py)$)"
 )
 CORE_STATIC = re.compile(
     r"(crates/(" + "|".join(c.replace("-", r"\-") for c in CORE_CRATES) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$"
-    r"|tools/(ci_binari_test|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
+    r"|tools/(ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
 )
 # the workspace crates `cargo test -p mzlab-feat` is built from (tests/test_ci_inputs.py compares them with the manifests)
 FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picchi", "mzlab-rawsynth")
@@ -118,7 +118,7 @@ def crates_static(crates: tuple[str, ...]) -> re.Pattern:
     """The static part of a filter narrowed to some crates: their folders, the build inputs, rust.yml and the tools its test jobs run."""
     return re.compile(
         r"(crates/(" + "|".join(map(re.escape, crates)) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
-        r"|tools/(ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree)\.py$)"
+        r"|tools/(ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree)\.py$)"
     )
 
 
