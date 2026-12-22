@@ -59,7 +59,7 @@ try:
             assert len(recs) == 2, sdf[:400]
             forms = sorted(x.split("> <MZLAB_FORMULA>\n")[1].split("\n")[0] for x in recs)
             assert forms == ["C2H6O", "C8H9NO2"], forms
-            assert all("> <MZLAB_ION>\n[M+H]+\n" in x and "> <MZLAB_HASH>\nmol1:" in x for x in recs), sdf[:600]
+            assert all("> <MZLAB_ION>\n[M+H]+\n" in x and "> <MZLAB_HASH>\nmol2:" in x for x in recs), sdf[:600]
             assert "152.0706" in sdf, "paracetamol [M+H]+"
             with pg.expect_download(timeout=60000) as d: export_click(pg, "mol")
             mol = open(d.value.path(), encoding="utf-8").read()

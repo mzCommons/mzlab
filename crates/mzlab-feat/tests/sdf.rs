@@ -33,7 +33,7 @@ fn an_sdf_has_one_record_per_structure_with_its_data_items() {
         item(para, "MZLAB_MZ").unwrap().starts_with("152.0706"),
         "{para}"
     );
-    assert!(item(para, "MZLAB_HASH").unwrap().starts_with("mol1:"));
+    assert!(item(para, "MZLAB_HASH").unwrap().starts_with("mol2:"));
     // the drawn ions keep their own m/z (mass - charge x electron), whatever adduct was asked
     assert_eq!(item(recs[1], "MZLAB_FORMULA"), Some("Na+"));
     assert_eq!(item(recs[1], "MZLAB_ION"), Some("drawn"));

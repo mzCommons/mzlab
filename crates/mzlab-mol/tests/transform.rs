@@ -226,7 +226,18 @@ fn the_canonical_rewrite_does_not_depend_on_how_the_molecules_were_written() {
         a.canonical(&p, Some(&q)).expect("a"),
         b.canonical(&pb, Some(&qb)).expect("b"),
     );
-    assert_eq!(ca, cb);
+    // the two records are the same bytes, and so is everything the transformation says about them
+    assert_eq!(ca.parent, cb.parent);
+    assert_eq!(ca.product, cb.product);
+    assert_eq!(
+        (&ca.delta, &ca.added, &ca.centre),
+        (&cb.delta, &cb.added, &cb.centre)
+    );
+    // the map itself is unique only up to the symmetry of the molecule: the two ring atoms next to the group are the same atom to the
+    // record, and which one the order picks is not a fact of the molecule (issue #6589)
+    assert_eq!(ca.map.len(), cb.map.len());
     ca.validate_against(&p.canonical(), Some(&q.canonical()))
+        .expect("fits the canonical records");
+    cb.validate_against(&pb.canonical(), Some(&qb.canonical()))
         .expect("fits the canonical records");
 }

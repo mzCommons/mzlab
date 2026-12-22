@@ -16,7 +16,7 @@ usage: mzlab-cli mol export MOLFILE|- [--set NAME=VALUE...] [--out PATH]
   --out PATH     write there instead of the standard output
 
 Every SDF record has the data items MZLAB_FORMULA, MZLAB_EXACT_MASS, MZLAB_ION and MZLAB_MZ (the adduct of a neutral structure, or
-\"drawn\" for a charged one; none without an ion) and MZLAB_HASH (the mol1: id of the structure). V2000, or V3000 above 999 atoms or
+\"drawn\" for a charged one; none without an ion) and MZLAB_HASH (the mol2: id of the structure). V2000, or V3000 above 999 atoms or
 bonds or with enhanced-stereo groups. The m/z is a candidate to look for, not an identification.";
 
 const NAMES: [&str; 3] = ["format", "ion", "name"];
