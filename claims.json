@@ -365,6 +365,7 @@
   },
   "PRINT-PAGE": {
     "branch": "claude/print-page",
+    "checkout": "2d702ea550ac49b38a8237408f6915c0",
     "created": 1797909938,
     "expires": 1797953138,
     "lease": 43200,
