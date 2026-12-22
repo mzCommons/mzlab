@@ -210,7 +210,7 @@ impl Rows {
 }
 
 impl Rows {
-    /// Links every MSn row to its parent (`parents.py::link_parents`) and closes the table.
+    /// Links every MSn row to its parent (`profile.py::link_parents`) and closes the table.
     /// `chromatograms`: the list of an mzML (`None` only for a vendor file, whose index carries none); `n_chromatograms` is its length for an mzML.
     pub(crate) fn finish(
         self,

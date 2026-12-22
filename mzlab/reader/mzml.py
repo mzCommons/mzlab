@@ -16,8 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from ..i18n import UserError
-from .parents import link_parents
-from .profile import analyzer_from_components
+from .profile import analyzer_from_components, link_parents
 
 # Same primary array terms and time scales as mzml::mobility_of and spechead::RtUnit.
 _MOBILITY = {
