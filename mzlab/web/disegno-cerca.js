@@ -35,16 +35,13 @@ export async function laidOut(text) {
   try { const mf = await ask(JSON.stringify({ spec: "smiles:" + text.trim(), format: "molfile", layout: "new" }), "draw"); return /M {2}END/.test(mf) ? mf : null; } catch (_) { return null; }
 }
 
-/** True for a text made only of SMILES tokens: when it is neither a structure nor a known name («C1CC», an open ring) the note says the SMILES is invalid. It chooses the words only, never what is drawn. @param {string} text */
-const onlySmilesTokens = text => /^(?:Cl|Br|[BCNOPSFIcnops]|\[[^\]\s]+\]|[0-9%=#$:/\\.@+\-()*])+$/.test(text.trim());
-
 /** What `#ex-load` draws for the typed text: a SMILES or InChI as typed, a name as the SMILES of its first suggestion (as a click on it would); `null` (with the note shown) when nothing is found or the compound has no structure.
  * @param {string} text @param {(text: string) => void} note @param {(key: string) => string} t translator
  * @param {(name:string)=>void} [resolved] */
 export async function nameToSmiles(text, note, t, resolved) {
   if (await drawnAsTyped(text)) return text;
   const r = await search(withoutAccents(text.trim()), 8, 5).catch(() => []);
-  if (!r.length) { note(t(onlySmilesTokens(text) ? "draw.quick.invalidNone" : "draw.quick.notFound")); return null; }
+  if (!r.length) { note(t("draw.quick.notFound")); return null; }
   if (!r[0].smiles) { /** @type {HTMLInputElement} */ (document.getElementById("ex-smi")).value = ""; note(t("draw.quick.noStructure")); return null; }
   if (resolved) {
     const m = await getMolecule(r[0].id).catch(() => null);
