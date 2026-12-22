@@ -37,6 +37,13 @@ def test_named_tests_run_on_every_browser_and_on_the_complete_site():
             c.named(bad)
 
 
+def test_a_named_test_that_needs_an_optional_module_runs_only_on_the_complete_site():
+    p = c.named("e2e_disegno_sottostruttura")
+    assert p["browser"] == [] and p["completa"] == [{"part": "named", "only": "e2e_disegno_sottostruttura"}]
+    p = c.named("e2e_disegno_sottostruttura,e2e_a")
+    assert {x["only"] for x in p["browser"]} == {"e2e_a"} and p["completa"][0]["only"] == "e2e_a,e2e_disegno_sottostruttura"
+
+
 def test_the_red_e2e_of_all_the_parts_go_in_one_job():
     p = plan([job("completa (1/5)", i=1), job("completa (3/5)", i=2), job("completa (4/5)", "success", 3)],
              {1: "- OK   e2e_ok   3 s\n- FAIL e2e_b   12 s  passed alone\n- FAIL e2e_a   9 s", 2: "- FAIL e2e_b   12 s\n- KNOWN e2e_k"})
