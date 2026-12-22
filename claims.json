@@ -186,23 +186,6 @@
     ],
     "seen": 1797881591
   },
-  "MAILBOX-WAKE": {
-    "branch": "claude/project-thread-ryvsq0",
-    "checkout": "a26a1b06d2244d0fb9ce2b6c25a3854a",
-    "created": 1797908378,
-    "expires": 1797922778,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/auto-merge-sweep.yml",
-      ".github/workflows/mailbox-ping.yml",
-      "AGENTS.md",
-      "docs/agenti/agent-mail.md",
-      "tests/test_agent_mail.py",
-      "tools/agent_mail.py"
-    ],
-    "seen": 1797908378
-  },
   "MAP-SHRINK-ROWS": {
     "branch": "claude/map-shrink-rows",
     "checkout": "00a0faf38ea94dca91da437d52734baa",
