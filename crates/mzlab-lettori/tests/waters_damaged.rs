@@ -348,7 +348,12 @@ fn a_list_shorter_than_the_traces_is_told() {
         "{method}"
     );
     f.retain(|m| m.0 != "_CHROMS.INF");
-    assert!(read(f)
+    assert!(read(f.clone())
         .method
         .contains("_CHROMS.INF missing, left out: _CHRO001.DAT, _CHRO002.DAT"));
+    // a gap in the numbers does not hide the traces after it
+    f.retain(|m| m.0 != "_CHRO001.DAT");
+    assert!(read(f)
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO002.DAT"));
 }

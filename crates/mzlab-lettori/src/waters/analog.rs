@@ -2,7 +2,7 @@
 //! told: a member that is not there or is cut, a list shorter than the members, points whose time is out of order. The traces of a run are logged together and end within one step of
 //! each other in the real folders, so a trace that ends earlier than the others is told. The scans say nothing about it: a whole run can go on after the log of the pump.
 
-use super::folder::{f32_at, text, Folder};
+use super::folder::{base, f32_at, text, Folder};
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 
@@ -27,6 +27,12 @@ fn member(n: u32) -> String {
     format!("_CHRO{n:03}.DAT")
 }
 
+/// The trace number of a member called as `member` calls it (case ignored).
+fn number(file: &str) -> Option<u32> {
+    let k = file.get(5..)?.split('.').next()?.parse().ok()?;
+    member(k).eq_ignore_ascii_case(file).then_some(k)
+}
+
 /// The analog traces `_CHROMS.INF` lists (none when the folder has no `_CHROMS.INF`); a list that is there and cannot be read leaves the traces out, with the notice that says so.
 /// A list shorter than the trace members that hold points is told too: a trace without its record has no name and no unit.
 pub(super) fn analog(c: &mut Folder) -> (Vec<Analog>, Option<String>) {
@@ -36,15 +42,13 @@ pub(super) fn analog(c: &mut Folder) -> (Vec<Analog>, Option<String>) {
             Some(format!("{CHROMS_INF} unreadable: analog traces left out")),
         );
     };
-    let held = |k: u32| {
-        c.search(&member(k))
-            .is_some_and(|i| c.fs.members[i].dim >= (HEADER + RECORD_DAT) as u64)
-    };
-    let extra: Vec<String> = (v.len() as u32 + 1..1000)
-        .take_while(|&k| c.search(&member(k)).is_some())
-        .filter(|&k| held(k))
-        .map(member)
+    // the members that are there, not a count up to the first gap: a copy may have lost some of them too
+    let mut extra: Vec<&str> = (c.fs.members.iter())
+        .filter(|m| m.dim >= (HEADER + RECORD_DAT) as u64)
+        .map(|m| base(&m.name))
+        .filter(|m| number(m).is_some_and(|k| k as usize > v.len()))
         .collect();
+    extra.sort_unstable();
     let note = (!extra.is_empty()).then(|| {
         let list = if c.search(CHROMS_INF).is_some() {
             format!("{CHROMS_INF} lists {} analog traces", v.len())
