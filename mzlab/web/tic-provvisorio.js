@@ -257,10 +257,10 @@ function sync() {
   busy = true;
   try {
     const loading = (typeof UPBUSY !== "undefined" && UPBUSY > 0) || OPENNOW.busy() > 0;
-    if (!loading) tics.clear();
-    if (S.sess) return;      // from here the first layout of the session takes the panels (adopt) or settle removes them
+    // the traces go after the panels that read them: leaving, a panel still asks its own
+    if (S.sess) { if (!loading && !shownKey) tics.clear(); return; }      // from here the first layout of the session takes the panels (adopt) or settle removes them
     const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q.tab !== "pre") ? pick() : null;      // its own panels are on the tab "pre"
-    if (!r) { drop(); return; }
+    if (!r) { drop(); if (!loading) tics.clear(); return; }
     if (shownKey === r.name) { XP.sync(); return; }
     drop();
     shownKey = r.name; begin();
