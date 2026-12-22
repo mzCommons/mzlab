@@ -316,25 +316,5 @@
       "crates/mzlab-feat/src/flow_semi_tests.rs"
     ],
     "seen": 1797973631
-  },
-  "WIFF-READ-FAST": {
-    "branch": "claude/wiff-read-fast-1797973700",
-    "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
-    "created": 1797975380,
-    "expires": 1798004180,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/bpc.rs",
-      "crates/mzlab-core/src/wiff/dad.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/points.rs",
-      "crates/mzlab-core/src/wiff/points_tests.rs",
-      "crates/mzlab-core/src/wiff/scan.rs",
-      "crates/mzlab-core/src/wiff/tof.rs",
-      "docs/agenti/measurements-speed-raw.md",
-      "docs/agenti/wiff.md"
-    ],
-    "seen": 1797975380
   }
 }
