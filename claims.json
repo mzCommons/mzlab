@@ -334,6 +334,18 @@
     ],
     "seen": 1797959480
   },
+  "PFAS-LABEL-MEMO": {
+    "branch": "ag/pfas-label-memo",
+    "created": 1797961305,
+    "expires": 1797968505,
+    "lease": 7200,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/pfas/label.rs",
+      "crates/mzlab-feat/src/pfas/label_tests.rs"
+    ],
+    "seen": 1797961305
+  },
   "READ-BRUKER-FLEX": {
     "branch": "claude/read-next-format",
     "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
