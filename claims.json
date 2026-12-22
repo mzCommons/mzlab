@@ -82,24 +82,6 @@
     ],
     "seen": 1797907454
   },
-  "FIGURE-DARK-THEME": {
-    "branch": "claude/cascade-figure-light",
-    "checkout": "d396e679a5954039a1c7eaf9bc8acd92",
-    "created": 1797907065,
-    "expires": 1797935865,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mapcascade/figure.rs",
-      "crates/mzlab-core/src/mapcascade/figure_tests.rs",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/mappa-cascade.js",
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_figure_dark.py",
-      "tests_e2e/e2e_mappa_cascade.py"
-    ],
-    "seen": 1797907065
-  },
   "FLOW-LEVELS-2": {
     "branch": "claude/flow-levels-2",
     "checkout": "ef0fc4dc626341bcb1a80f22b3fcee41",
