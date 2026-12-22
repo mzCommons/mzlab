@@ -301,7 +301,12 @@ pub(crate) fn all_inputs(r: &FileRunner, job: &Job, port: &str) -> Vec<PathBuf> 
 }
 
 fn ms2_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let files = read_all(r, job, "source")?;
+    let mut files = read_all(r, job, "source")?;
+    // a file a step before this one wrote (`cen-NAME.mzML`) keeps the name of its source, which the table of features has too
+    let sources = job.inputs.iter().filter(|(p, _)| p == "source");
+    for (f, a) in files.iter_mut().zip(sources.flat_map(|(_, v)| v)) {
+        f.0 = r.source_name(a);
+    }
     let has_table = job.inputs.iter().any(|(p, _)| p == "features");
     let table = if has_table {
         Some(read_one(r, job, "features")?)

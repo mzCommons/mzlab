@@ -219,3 +219,16 @@ fn dda_output_has_the_same_hash() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// After `spectra.centroid` the spectra keep the name of the source file, not of the file that step wrote: the text is the one of the file read directly.
+#[test]
+fn the_spectra_after_the_centroid_step_keep_the_name_of_the_source() {
+    let dir = fixture("ms2_after_centroid");
+    std::fs::write(dir.join("dda.mzML"), super::dda_mzml()).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"dda.mzML","type":"mzml"}],"steps":[{"id":"cen","step":"spectra.centroid@1","in":{"source":["file:dda.mzML"]}},{"id":"own","step":"spectra.ms2@1","in":{"source":["file:dda.mzML"]}},{"id":"s","step":"spectra.ms2@1","in":{"source":["cen.mzml"]}}]}"#;
+    crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
+    let text = |n: &str| std::fs::read_to_string(dir.join("work").join(n)).unwrap();
+    assert!(text("s.mgf").contains("TITLE=dda."), "{}", text("s.mgf"));
+    assert_eq!(text("s.mgf"), text("own.mgf"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -69,13 +69,34 @@
     ? lb.flow_match_set(step, alg, params, qname, q, libs.map(l => l.name), libs.map(l => l.bytes))
     : lb.flow_match(step, alg, params, qname, q, libs[0].name, libs[0].bytes);
 
+  /** true when `spectra.centroid` leaves the file as it is, as in `flow run` (an mzML with no profile scan goes through byte for byte), so that a step after it reads the mzML open in Data @param {any} x @param {any} it */
+  const passes = async (x, it) => {
+    const rb = await G.MZLAB_RUST_READY;
+    return !!it && !x.profile(it) && /\.mzml$/i.test(it.input) && !(rb && rb.isNative && rb.isNative(it.input));
+  };
+
+  /** the names of the mzML files the port `source` reads: files of the plan, or those a spectra.centroid of this plan leaves as they are; empty when the page does not hold what the step reads @param {any} x @param {any} inst @returns {Promise<string[]>} */
+  const mzmlOf = async (x, inst) => {
+    /** @type {string[]} */ const names = [];
+    for (const ref of F.refs(inst, "source").map(String)) {
+      if (ref.startsWith("file:")) { names.push(ref.slice(5)); continue; }
+      const up = x.inst(ref.split(".")[0]);
+      if (!up || base(up) !== "spectra.centroid") return [];
+      for (const own of F.refs(up, "source").map(String)) {
+        const name = own.slice(5);
+        if (!own.startsWith("file:") || !await passes(x, x.items.find((/** @type {any} */ i) => i.input === name))) return [];
+        names.push(name);
+      }
+    }
+    return names;
+  };
+
   /** spectra.ms2: the MGF of the MS2 scans of the mzML files of the plan that are open in Data, with the feature table (a CSV of export.table_csv) when the plan wires one
    * @param {any} x @param {any} spec @param {any} inst */
   const ms2 = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), key = await J().sha(spec.key), hit = await J().recall(p, key);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    const names = F.refs(inst, "source").map(String), blobOf = G.MZLAB_RUST && G.MZLAB_RUST.blobOf;
-    const blobs = blobOf && names.length && names.every((/** @type {string} */ r) => r.startsWith("file:")) ? names.map((/** @type {string} */ r) => blobOf(r.slice(5))) : [];
+    const names = await mzmlOf(x, inst), blobOf = G.MZLAB_RUST && G.MZLAB_RUST.blobOf, blobs = blobOf ? names.map(n => blobOf(n)) : [];
     const wired = F.refs(inst, "features").length > 0, feat = wired ? await textOf(x, p, inst, "features") : null;
     if (!blobs.length || blobs.some((/** @type {any} */ b) => !b) || blobs.reduce((/** @type {number} */ n, /** @type {any} */ b) => n + b.size, 0) > MAX_MZML || (wired && !feat)) {
       await x.call("block", { job: j, by: "platform.computer" }); return {};
@@ -86,7 +107,7 @@
       let text = "";
       const budgetMb = budgetOf(x, spec);
       for (let k = 0; k < blobs.length; k++) {
-        try { text += await p.ident("proofs", "flow_ms2", { params, name: names[k].slice(5), mzml: blobs[k], features, budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
+        try { text += await p.ident("proofs", "flow_ms2", { params, name: names[k], mzml: blobs[k], features, budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
         x.call("progress", { job: j, frac: (k + 1) / blobs.length }).catch(() => {});
       }
       const r = { name: inst.id + ".mgf", text };
@@ -286,5 +307,5 @@
     return el("div", { class: "fl-results" }, pick, refs.length ? F.btn("import", "Choose library file", () => pick.click(), "Library file…") : "", installed("pos", "ESI+"), installed("neg", "ESI−"), say);
   });
 
-  F.webIdent = { ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, STEPS };
+  F.webIdent = { ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, passes, STEPS };
 })();

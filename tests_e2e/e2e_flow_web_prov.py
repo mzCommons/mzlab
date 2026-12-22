@@ -54,6 +54,14 @@ LIB = "NAME: Invented A\nPRECURSORMZ: 315.1483\nPRECURSORTYPE: [M+H]+\nIONMODE: 
 (run / "lib.msp").write_text(LIB)
 GROUPS = {"hr": (["HRMS-0min.mzML", "HRMS-10min.mzML"], LIB), "mrm": (["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-10min.mzML"], "")}
 def cli(*args): return subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
+# two DIA files of centroids with an orbitrap: the step that reads their MS2 spectra comes after the centroid step, which leaves the files as they are (the generator declares no analyser)
+import numpy as np
+from synthetic_data_series import dia
+ORBITRAP = '<componentList count="1"><analyzer order="1"><cvParam cvRef="MS" accession="MS:1000484" name="orbitrap" value=""/></analyzer></componentList></instrumentConfiguration>'
+DIA = ["DIA-0min.mzML", "DIA-10min.mzML"]
+for n, seed in zip(DIA, (67, 68)):
+    dia(run / n, np.random.default_rng(seed)); (run / n).write_text((run / n).read_text().replace("</instrumentConfiguration>", ORBITRAP, 1))
+GROUPS["dia"] = ([run / n for n in DIA], "")
 for g, (files, library) in GROUPS.items():
     o = cli("flow", "batch", *[DEMO / f for f in files], "--out", run / g, "--budget-mb", "192", "--json", *(["--lib", run / "lib.msp"] if library else []))
     assert (run / g / "g1" / "run" / "prov.json").is_file(), (g, o.returncode, o.stderr[-900:])
@@ -203,7 +211,7 @@ try:
             return q
         def presets(g):
             files, library = GROUPS[g]; nat = run / g / "g1" / "run"
-            r = opened(files).evaluate(BATCH, {"files": files, "library": library})
+            r = opened(files).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library})
             assert r.get("record"), "the batch gave no record"
             page = tmp / ("page_" + g); page.mkdir()
             for n, b in r["kept"].items(): (page / n).write_bytes(base64.b64decode(b))
@@ -216,6 +224,7 @@ try:
             for n in r["kept"]: assert n == "lnk.json" or (page / n).read_bytes() == (nat / n).read_bytes(), n + " is not the file of flow batch"
             o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json"); assert o.returncode == 0, o.stderr[-900:]
         step("high resolution with a library: the page writes the plan, the record and the outputs of flow batch, and flow save takes them", lambda: presets("hr"))
+        step("DIA: the page reads the MS2 spectra too, and writes the plan, the record and the outputs of flow batch", lambda: presets("dia"))
         step("MRM: the page writes the plan, the record and the outputs of flow batch, and flow save takes them", lambda: presets("mrm"))
 
         b.close()

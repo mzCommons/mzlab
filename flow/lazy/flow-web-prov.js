@@ -127,8 +127,7 @@
     const inst = x.inst(j.instance), id = base(inst), key = x.keys.get(x.jk(j)), it = j.item ? x.item(j.item) : null;
     if (id === "spectra.centroid") {
       // a file of centroids is copied as it is by `flow run`; the centroids of a profile file, or the mzML of a file a reader opens, are kept here as an index only
-      const rb = await G.MZLAB_RUST_READY;
-      if (!it || x.profile(it) || !/\.mzml$/i.test(it.input) || (rb && rb.isNative && rb.isNative(it.input))) return null;
+      if (!await F.webIdent.passes(x, it)) return null;
       const s = sources.get(it.input);
       return { outputs: [{ ...portsOf(inst)[0], sha256: s.sha256, bytes: s.size, ext: "mzML" }], file: { via: "passthrough" } };
     }
