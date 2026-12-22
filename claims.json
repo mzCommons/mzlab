@@ -76,6 +76,7 @@
   },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-lzw",
+    "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
     "created": 1797973773,
     "expires": 1797988173,
     "lease": 14400,
