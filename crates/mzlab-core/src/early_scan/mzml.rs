@@ -3,7 +3,7 @@
 //! Only the byte range of the scan asked is read and decoded. The table is the one the index keeps, so the parent of a product and the
 //! acquisition kind are the ones of the open file. Anything this path cannot say exactly as the index would gives `None`: the index answers.
 
-use super::{nearest_of, packet, Product};
+use super::{fragmentation, nearest_rows, packet_with, Product};
 use crate::acquisition;
 use crate::idxread::{ReadAt, Scan};
 use crate::json;
@@ -54,7 +54,8 @@ impl Table {
 
     /// The survey the page shows for the time `rt` (`early_scan::nearest`).
     pub fn nearest(&self, rt: f64) -> Option<usize> {
-        nearest_of(self.scans.iter().map(|s| (s.rt, s.level)), rt)
+        let rows: Vec<_> = self.scans.iter().map(|s| (s.rt, s.level)).collect();
+        nearest_rows(&rows, rt)
     }
 
     /// Survey `k` as `early_scan/1`.
@@ -92,12 +93,6 @@ impl Table {
                 .or(s.iso.map(|(lo, hi)| (lo + hi) / 2.0))
                 .filter(|p| *p > 0.0)?,
             isolation: s.iso.filter(|(lo, hi)| 0.0 < *lo && lo < hi),
-            // the energy of a Thermo scan is normalized, as `run.nce` says from the same id format
-            fragmentation: Some((
-                s.act.clone(),
-                s.collision_energy,
-                s.native.starts_with("controllerType="),
-            )),
         };
         self.read(read, k, Some(product))
     }
@@ -132,7 +127,23 @@ impl Table {
             precursore: s.precursor,
             position: None,
         };
-        Some(packet(&entry, k, self.scans.len(), &s, product))
+        let table = product.is_some();
+        Some(packet_with(&entry, k, self.scans.len(), &s, product, |o| {
+            if !table {
+                return fragmentation(o, &entry.filtro);
+            }
+            o.raw(",\"act\":");
+            match &r.act {
+                Some(a) => o.str(a),
+                None => o.raw("null"),
+            };
+            // the energy of a Thermo scan is normalized, as `run.nce` says from the same id format
+            let nce = r.native.starts_with("controllerType=");
+            o.raw(",\"ce\":")
+                .opt(r.collision_energy)
+                .raw(",\"nce\":")
+                .raw(if nce { "true" } else { "false" });
+        }))
     }
 }
 
