@@ -37,7 +37,7 @@ const cartEntry = h => h.kind === "directory"
   ? { isFile: false, isDirectory: true, name: h.name, createReader: () => { let done = false; return { readEntries: async (ok, ko) => { if (done) return ok([]); done = true; try { const l = []; for await (const [, e] of h.entries()) l.push(cartEntry(e)); ok(l); } catch (x) { ko(x); } } }; } }
   : { isFile: true, isDirectory: false, name: h.name, file: (ok, ko) => h.getFile().then(ok, ko) };
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|exp|raw|wiff|wiff\.scan)$/i;
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;

@@ -86,7 +86,7 @@ const GORD=/** @type {Record<string, number>} */ ({full:0,ms2:1,mrm:2,infusion:3
 const loadGrp=(/** @type {FileRiga} */ f)=>{const b=GORD[f.kind];if(b==null)return {o:30,key:"other"};const mx=!!(f.mixed&&f.mixed.length>1),hr=!!f.hr;return {o:(hr?10:0)+(mx?4:b),key:(hr?"hr:":"lr:")+(mx?"mix:"+mixedText(f.mixed):f.kind)}};
 function sortFiles(){const c=fileComparator(ST.files,(/** @type {FileRiga} */ f)=>f.conc==null?null:f.conc*CU[ST.unit][1]);const mo=new Map((ST.order||[]).map((/** @type {string} */ n,/** @type {number} */ i)=>/** @type {[string, number]} */ ([n,i])));ST.files.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>{const p=mo.get(a.name),q=mo.get(b.name);if(p!=null||q!=null)return p==null?1:q==null?-1:p-q;const x=loadGrp(a),y=loadGrp(b);return x.o-y.o||(x.key<y.key?-1:x.key>y.key?1:0)||TYPORD[a.type]-TYPORD[b.type]||c(a,b)})}
 // the formats of instrument methods the program reads TODAY (one line per format)
-const METHOD_FORMATS=[{ext:".dam",maker:"SCIEX"},{ext:".exp",maker:"Waters"}];
+const METHOD_FORMATS=[{ext:".dam",maker:"SCIEX"},{ext:".exp",maker:"Waters"},{ext:".lcm",maker:"Shimadzu"}];
 const isMethodFile=(/** @type {string} */ name)=>METHOD_FORMATS.some(x=>name.toLowerCase().endsWith(x.ext));
 // each method is a chip «Method: name» with ×; the method goes with the data file of the same base name, else with the selected file (api.method)
 function renderMethods(){const el=$("#mlist");
@@ -392,7 +392,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   files=await zipToFiles(files,rep);
   files=hashRename(clashRename(files,rep),rep);
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
-  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam|exp)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
+  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     if(signal.aborted||CONVROWS.skip.delete(f.name)){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // also the × of its queued row (upload-rows.js)
     if(into&&isDam!==(into==="dam"))rep.moved[isDam?"dam":"data"].push(f.name);
@@ -430,13 +430,13 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const dedupeNotice=()=>{if(rep.unopen.length){const h=groupHash(/** @type {FileCarica[]} */ (rep.unopen.map(x=>rejected.find(f=>f.name===x.name))));if(groupSeen(h)){rep.unopen=[];rep.other=[]}else groupMark(h)}};
   // a batch of up to 50 files is pipelined: each file is read as soon as it is ready (the first sample opens while the next ones convert); a bigger batch asks first (below) and goes as a whole
   const piped=files.filter(f=>!isMethodFile(f.name)).length<=50,runs=/** @type {Promise<void>[]} */ ([]);let chain=/** @type {Promise<void>} */ (Promise.resolve());
-  if(piped&&files.some(f=>!/\.(mzml|dam|exp)$/i.test(f.name)))await loadScript("m:formati-noti.js");
+  if(piped&&files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");
   const early=piped?(/** @type {FileCarica} */ f,/** @type {any} */ g)=>{if(g)panel=g;if(!keep(f))return;PROGRESSO.begin(f.name,NATIVO.size(f));CONVROWS.add(f.name,"wait",f.mzlabNat?memDesc(f.mzlabNat.members.map(m=>({name:m.name,size:m.blob.size}))):"");CONVROWS.base(f.name,0);
     // browser: the engine's pool of workers queues the reads; desktop: one at a time
     if(window.MZLAB_BROWSER)runs.push(one(f));else chain=chain.then(()=>one(f))}:undefined;
   files=await moduloToMzml(files,box,rep,early);panel=/** @type {FileCarica[] & { panel?: typeof panel }} */ (files).panel||panel;
   if(piped){dedupeNotice();await Promise.all(runs);await chain;FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep);return}
-  if(files.some(f=>!/\.(mzml|dam|exp)$/i.test(f.name)))await loadScript("m:formati-noti.js");
+  if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");
   files=files.filter(keep);
   dedupeNotice();
   // a folder of more than 50 data files asks once: «Choose» brings them in unticked
