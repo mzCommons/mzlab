@@ -137,6 +137,7 @@
   },
   "FLOW-RPT-MANUAL": {
     "branch": "codex/flow-rpt-manual",
+    "checkout": "acd1532eb30e460bb2bfdb760d9840cf",
     "created": 1797956821,
     "expires": 1797971221,
     "lease": 14400,
