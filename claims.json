@@ -66,6 +66,7 @@
   },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
+    "checkout": "e78192880f1f40e7a799f6b159d889fd",
     "created": 1797961921,
     "expires": 1798005121,
     "lease": 43200,
