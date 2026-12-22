@@ -23,7 +23,11 @@ async function bgRoute({ slots, rpc, stats }, k, bgk, query) {
   if (!ks.every(x => Number.isInteger(x) && slots[x])) return null;
   await Promise.all(ks.map(x => slots[x].opening));
   if (!ks.every(x => slots[x].idx && !slots[x].bad)) return null;
-  const r = await rpc({ op: "specbg", slot: k, query });
+  let r = await rpc({ op: "specbg", slot: k, query });
+  if (!r.dead && !r.error && !r.info) {                                  // a high-resolution profile level: the engine reads the spacing of the points from each mzML first ("steps", `mzml_route`)
+    for (const x of new Set(ks)) if (slots[x].blob) await rpc({ op: "mzmlroute", slot: x, path: "steps", query: "", blob: slots[x].blob });
+    r = await rpc({ op: "specbg", slot: k, query });
+  }
   if (r.error) return refusal(r);
   if (r.dead || !r.info) return null;
   stats.rust++;

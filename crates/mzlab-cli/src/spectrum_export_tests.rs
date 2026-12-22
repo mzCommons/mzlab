@@ -5,10 +5,14 @@ use mzlab_core::mzmlwrite::{Header, MzmlWriter, Precursore, SpectrumExtra};
 
 use crate::extract::tests::{dir, run};
 
-#[test]
-fn the_charge_of_the_precursor_is_exported() {
-    let d = dir("spec_export_charge");
-    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+/// An MS1 and two MS2 scans (the first of a 2+ precursor), with a collision energy of 35, of the maker's file `source`.
+fn made(name: &str, source: &str) -> (std::path::PathBuf, String) {
+    let d = dir(name);
+    let h = Header {
+        sources: vec![source.into()],
+        ..Default::default()
+    };
+    let mut w = MzmlWriter::new(Vec::new(), &h).unwrap();
     w.open_spectra(3).unwrap();
     for (k, charge) in [None, Some(2), None].into_iter().enumerate() {
         let s = Spectrum {
@@ -27,6 +31,7 @@ fn the_charge_of_the_precursor_is_exported() {
             vec![Precursore {
                 selected_mz: Some(400.2),
                 charge,
+                energy: Some(("MS:1000045".into(), 35.0)),
                 ..Default::default()
             }]
         };
@@ -43,6 +48,44 @@ fn the_charge_of_the_precursor_is_exported() {
     let f = d.join("z.mzML");
     std::fs::write(&f, w.finish().unwrap()).unwrap();
     let f = f.to_string_lossy().into_owned();
+    (d, f)
+}
+
+/// What a MassBank record asks for besides the spectrum (invented).
+const COMPOUND: [&str; 10] = [
+    "name=Example",
+    "formula=C10H12",
+    "smiles=C",
+    "inchikey=AAAAAAAAAAAAAA-BBBBBBBBBB-N",
+    "authors=A",
+    "license=CC BY",
+    "contributor=X",
+    "id=X1",
+    "instrument=I",
+    "itype=LC-ESI-IT",
+];
+
+/// The unit of the energy is that of the file: a Thermo file states a normalized energy (%), as the page's record says.
+#[test]
+fn a_normalized_energy_is_not_written_as_ev() {
+    for (source, unit) in [("z.raw", "35 % (nominal)"), ("z.wiff", "35 eV")] {
+        let (d, f) = made(&format!("spec_export_{}", source.len()), source);
+        let mut args = vec!["spectrum", "export", &f, "--format", "massbank"];
+        args.extend(["--scan", "3", "--adduct", "[M+H]+"]);
+        for field in COMPOUND {
+            args.extend(["--set", field]);
+        }
+        let o = run(&args);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let text = String::from_utf8(o.stdout).unwrap();
+        assert!(text.contains(&format!("COLLISION_ENERGY {unit}")), "{text}");
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+#[test]
+fn the_charge_of_the_precursor_is_exported() {
+    let (d, f) = made("spec_export_charge", "z.wiff");
     let get = |format: &str, no: &str| {
         let o = run(&["spectrum", "export", &f, "--format", format, "--scan", no]);
         assert_eq!(o.code, 0, "{}", o.stderr);
