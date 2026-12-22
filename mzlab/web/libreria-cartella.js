@@ -21,6 +21,37 @@ const normIdx = (/** @type {any} */ m) => {
   if (m && m.origin.nome != null && m.origin.name == null) { m.origin.name = m.origin.nome; delete m.origin.nome; }
   return m;
 };
+// Files written through a sync handle, and one file in the place of another: the old one is there until the new one is whole.
+const CARTELLA_SWAP = {
+  async drop(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) { try { await d.removeEntry(n); } catch (e) { /* not there */ } },
+  // the browser swaps the file in when the stream closes: true when it has that (a sync handle writes in place)
+  async stream(/** @type {FileSystemFileHandle} */ fh, /** @type {string | Blob | Uint8Array} */ data) {
+    if (fh.createWritable) { const w = await fh.createWritable(); await w.write(/** @type {FileSystemWriteChunkType} */ (data)); await w.close(); return true; }
+    return false;
+  },
+  // the file `name` of `d`; a short write is storage full, and the partial file is removed
+  async fill(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ name, /** @type {string | Blob | Uint8Array} */ data) {
+    const a = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle(), CH = 8 << 20;
+    const put = (/** @type {Uint8Array} */ u, /** @type {number} */ at) => { if (a.write(u, { at }) !== u.length) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" }); };
+    try {
+      a.truncate(0);
+      if (data instanceof Blob) { for (let o = 0; o < data.size; o += CH) put(new Uint8Array(await data.slice(o, o + CH).arrayBuffer()), o); } else put(typeof data === "string" ? new TextEncoder().encode(data) : data, 0);
+      a.flush();
+    } catch (e) { try { a.close(); } catch (e2) { /* closed */ } await this.drop(d, name); throw e; }
+    a.close();
+  },
+  // move() replaces in one step; without it, or when it fails, a copy: with a sync handle that needs the old file kept beside until the copy is whole
+  async swap(/** @type {FileSystemDirectoryHandle} */ df, /** @type {string} */ from, /** @type {FileSystemDirectoryHandle} */ dt, /** @type {string} */ to) {
+    const fh = await df.getFileHandle(from), get = async (/** @type {string} */ n) => (await dt.getFileHandle(n)).getFile(), keep = to + ".old";
+    if (fh.move) { try { await fh.move(dt, to); return; } catch (e) { /* copy instead */ } }
+    const old = await get(to).catch(() => null);
+    if (await this.stream(await dt.getFileHandle(to, { create: true }), await fh.getFile())) return this.drop(df, from);
+    if (old) await this.fill(dt, keep, old);
+    try { await this.fill(dt, to, await fh.getFile()); }
+    catch (e) { if (old && await this.fill(dt, to, await get(keep)).then(() => true, () => false)) await this.drop(dt, keep); throw e; }
+    await this.drop(dt, keep); await this.drop(df, from);
+  },
+};
 const CARTELLA = (() => {
   const META = ".mzlab", SRC = /\.(msp|msl|mgf|json|jsonl|ndjson)$/i, STATI = ["pronta", "da_indicizzare", "aggiornamento", "danneggiata"];
 
@@ -106,8 +137,7 @@ const CARTELLA = (() => {
   // a FileSystemDirectoryHandle (OPFS `librerie/` or the folder chosen with showDirectoryPicker)
   function handleDir(/** @type {FileSystemDirectoryHandle} */ root, /** @type {string} */ kind) {
     const walk = async (/** @type {string} */ sub, /** @type {boolean} */ create) => { let d = root; for (const p of sub.split("/").filter(Boolean)) d = await d.getDirectoryHandle(p, { create }); return d; };
-    const bytes = async (/** @type {string | Blob | Uint8Array} */ data) => (typeof data === "string" ? new TextEncoder().encode(data) : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data);
-    const self = /** @type {LibDir} */ ({
+    return /** @type {LibDir} */ ({
       kind, name: root.name,
       async list(sub = "") {
         let d; try { d = await walk(sub, false); } catch (e) { return []; }
@@ -115,23 +145,21 @@ const CARTELLA = (() => {
         return out;
       },
       async file(rel) { safeRel(rel); const [sub, name] = splitRel(rel); return (await (await walk(sub, false)).getFileHandle(name)).getFile(); },
+      // through a sync handle a file already there stays until the new one, written beside it as `<rel>.new`, is whole
       async write(rel, data) {
-        safeRel(rel); const [sub, name] = splitRel(rel), fh = await (await walk(sub, true)).getFileHandle(name, { create: true });
-        if (fh.createWritable) { const w = await fh.createWritable(); await w.write(/** @type {FileSystemWriteChunkType} */ (data)); await w.close(); return; }
-        const a = await fh.createSyncAccessHandle(), put = (/** @type {Uint8Array} */ u, /** @type {number} */ at) => { if (a.write(u, { at }) !== u.length) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" }); };      // short write = storage full
-        try { a.truncate(0); if (data instanceof Blob) { const CH = 8 << 20; for (let o = 0; o < data.size; o += CH) put(new Uint8Array(await data.slice(o, o + CH).arrayBuffer()), o); } else put(await bytes(data), 0); a.flush(); } catch (e) { try { a.close(); } catch (e2) { /* closed */ } try { await (await walk(sub, false)).removeEntry(name); } catch (e2) { /* not there */ } throw e; }
-        a.close();
+        safeRel(rel); const [sub, name] = splitRel(rel), d = await walk(sub, true), old = await d.getFileHandle(name).then(() => true, e => !(e && e.name === "NotFoundError"));
+        const side = name + ".new"; if (await CARTELLA_SWAP.stream(await d.getFileHandle(name, { create: !old }), data)) return;
+        await CARTELLA_SWAP.fill(d, old ? side : name, data);
+        if (old) { try { await CARTELLA_SWAP.swap(d, side, d, name); } catch (e) { await CARTELLA_SWAP.drop(d, side); throw e; } }
       },
       async remove(rel) { safeRel(rel); const [sub, name] = splitRel(rel); try { await (await walk(sub, false)).removeEntry(name); } catch (e) { /* not there */ } },
       // tmp -> rel: the old content stays until the new file is complete
       async replace(tmp, rel) {
         safeRel(tmp); safeRel(rel); const [sub, name] = splitRel(rel);
-        try { const fh = await (await walk(splitRel(tmp)[0], false)).getFileHandle(splitRel(tmp)[1]); if (fh.move) { await fh.move(await walk(sub, true), name); return; } } catch (e) { /* copy instead */ }
-        await self.write(rel, /** @type {File} */ (await self.file(tmp))); await self.remove(tmp);
+        const from = splitRel(tmp); await CARTELLA_SWAP.swap(await walk(from[0], false), from[1], await walk(sub, true), name);
       },
       reader: file => { const fr = new FileReaderSync(); return (off, len) => new Uint8Array(fr.readAsArrayBuffer(/** @type {Blob} */ (file.slice(off, off + len)))); },
     });
-    return self;
   }
   // the folder of the desktop app, through mzlab://localhost/lib/<route> (crates/mzlab-desktop/src/libraries.rs)
   function nativeDir(/** @type {string} */ base) {

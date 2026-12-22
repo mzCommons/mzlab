@@ -133,3 +133,26 @@ def test_the_import_refuses_a_sidecar_over_the_reader_cap_before_writing():
     src = (JS.parent / "libreria-worker.js").read_text(encoding="utf-8")
     at = src.index("side.length > CARTELLA.MAX_SIDE")
     assert src.index('key + ".mzlib.tmp", blob') > at
+
+
+# a FileSystemDirectoryHandle with sync handles only (no createWritable), on a disk that takes `room` bytes
+HANDLES = """
+const files = new Map(); let room = Infinity;
+const fh = n => ({ kind: "file", name: n, async getFile() { return new Blob([files.get(n)]); }, async createSyncAccessHandle() { return { truncate(k) { files.set(n, files.get(n).slice(0, k)); },
+  write(u, { at }) { const k = Math.min(u.length, room), v = new Uint8Array(Math.max(files.get(n).length, at + k)); room -= k; v.set(files.get(n)); v.set(u.subarray(0, k), at); files.set(n, v); return k; }, flush() {}, close() {} }; },
+  ...(MOVE === "none" ? {} : { async move(d, to) { if (MOVE === "fails") throw new Error("move failed"); files.set(to, files.get(n)); files.delete(n); } }) });
+const root = { name: "librerie", async getFileHandle(n, o) { if (!files.has(n)) { if (!(o && o.create)) throw Object.assign(new Error("none"), { name: "NotFoundError" }); files.set(n, new Uint8Array(0)); } return fh(n); }, async removeEntry(n) { files.delete(n); } };
+const dir = C.handleDir(root, "opfs"), text = n => files.has(n) ? new TextDecoder().decode(files.get(n)) : null, put = (n, s) => files.set(n, new TextEncoder().encode(s));
+const go = async (r, f) => { files.clear(); put("lib.mzlib", "old!"); put("tmp", "new file"); room = r; const e = await f().then(() => null, e => e.name); return [e, text("lib.mzlib"), [...files.keys()].filter(n => n !== "lib.mzlib").sort()]; };
+const both = async r => [await go(r, () => dir.write("lib.mzlib", "new file")), await go(r, () => dir.replace("tmp", "lib.mzlib"))];
+"""
+
+
+def test_a_library_that_cannot_be_written_leaves_the_one_of_before():
+    """#6948: a full disk removed the old file, in the write and in the replacement without move()."""
+    for move in ("works", "none", "fails"):
+        r = run(f"const MOVE = {move!r};" + HANDLES + "return { whole: await both(Infinity), full: await both(0) };")
+        assert r["whole"] == [[None, "new file", ["tmp"]], [None, "new file", []]], (move, r)
+        write, replace = r["full"]
+        assert write == ["QuotaExceededError", "old!", ["tmp"]], (move, r)
+        assert replace == ([None, "new file", []] if move == "works" else ["QuotaExceededError", "old!", ["tmp"]]), (move, r)
