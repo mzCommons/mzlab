@@ -1,6 +1,7 @@
 {
   "APP-CLI-CLOSED-PIPE": {
     "branch": "claude/app-cli-closed-pipe",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1797953459,
     "expires": 1797967859,
     "lease": 14400,
