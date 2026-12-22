@@ -340,6 +340,7 @@
                         "runs_share",
                         "fine_share",
                         "short_runs_share",
+                        "grid_share",
                         "profile_scans",
                         "level_scans"
                       ],
@@ -379,6 +380,12 @@
                           ]
                         },
                         "short_runs_share": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "grid_share": {
                           "type": [
                             "number",
                             "null"

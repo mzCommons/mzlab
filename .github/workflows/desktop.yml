@@ -323,6 +323,19 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip
+      # what a user gets, not the program of the build folder: the last release is installed and used, the new installer goes over it, a data file is opened
+      # by its type, then the uninstall (crates/mzlab-desktop/tests/installer_check.py). Not in the calls that publish (release.yml, app-main.yml): a check of the runner's own
+      # system must not hold a release back; the night and the pull requests see it
+      - name: Installer over the last release, double click, uninstall (every system)
+        if: ${{ !inputs.published }}
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) pkg=$(ls target/desktop/bundle/deb/*.deb) ;;
+            Windows) pkg=$(ls target/desktop/bundle/nsis/*.exe) ;;
+            macOS) pkg=$(ls target/universal-apple-darwin/desktop/bundle/dmg/*.dmg) ;;
+          esac
+          python crates/mzlab-desktop/tests/installer_check.py --installer "$pkg"
       # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
       # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)
