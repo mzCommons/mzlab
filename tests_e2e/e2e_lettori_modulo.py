@@ -189,6 +189,8 @@ try:
             wait_for_js(pg, "() => document.querySelectorAll('#flist .cvsum li[data-cvmiss]').length === 1")
             n = int(pg.get_attribute("#flist .cvsum li[data-cvmiss]", "data-cvmiss"))
             assert 15 <= n <= 25, (n, pg.inner_text("#flist"))
+            # the Data list is drawn after the file is opened: an empty list is not yet a row without its notice
+            wait_for_js(pg, "() => document.querySelectorAll('#dfiles [data-partial]').length === 1")
             chip = pg.locator('#dfiles [data-partial]')
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
             assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()
