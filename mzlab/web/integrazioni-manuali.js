@@ -4,7 +4,8 @@
 // channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table`. Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
 import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
-import { colorOfSample, concKey, concOfSample, sampleOf } from "./integrazioni-campione.js";
+import { edited } from "./integra-originale.js";
+import { colorOfSample, concKey, concOfSample, renameInCal, rows, sampleOf } from "./integrazioni-campione.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
@@ -50,21 +51,6 @@ const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", bus
 /** The rows as shown: by the shape of a followed window, lowest first (empty last), when the user sorted by it (`st.byShape`). @param {string[][]} body @param {string[]} head */
 const ordered = (body, head) => { const i = head.indexOf("shape"), v = (/** @type {string[]} */ r) => r[i] === "" ? 2 : +r[i]; return st.byShape && i >= 0 ? [...body].sort((x, y) => v(x) - v(y)) : body; };
 
-/** The rows of a CSV with quoted fields, without the `'` the engine puts before a name that starts like a formula. @param {string} text */
-function rows(text) {
-  /** @type {string[][]} */ const out = [];
-  for (const line of text.split("\n")) {
-    if (!line) continue;
-    /** @type {string[]} */ const cells = []; let cur = "", q = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
-      else if (c === '"') q = true; else if (c === ",") { cells.push(cur); cur = ""; } else cur += c;
-    }
-    cells.push(cur); out.push(cells.map(v => /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v));
-  }
-  return out;
-}
 /** A row for the clipboard, with that `'` again: a spreadsheet runs the pasted cells. @param {string[]} r */ const tsvLine = r => r.map(v => /^[=+\-@\r]/.test(v) && v.length > 1 && !Number.isFinite(+v) ? "'" + v : v).join("\t");
 const card = () => /** @type {HTMLElement | null} */ (document.getElementById("manint"));
 /** The channel as the engine names it (manint::label_of), to find the record of a row. @param {any} tr @param {number} i */
@@ -97,7 +83,7 @@ async function records() {
 
 /** The window of a record as `api/manint` reads it: a name only when the user gave one, the drop lines of a split one. @param {any} it @param {number} file @param {number} tr */
 const windowOf = (p, it, file, tr, ks, follow) => ({ file, tr, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}), ...(it.nm ? { label: it.nm } : {}), ...(it.splits && it.splits.length ? { splits: it.splits } : {}),
-  ...(it.org ? { origin: it.org, grp: it.grp } : {}), ...(follow ? { follow: true } : {}), ...(follow && it.fn ? { names: Object.fromEntries(Object.entries(it.fn).map(([key, n]) => [ks.indexOf(+String(key).split("|")[1]), n]).filter(([i]) => i >= 0)) } : {}) });
+  ...(it.org ? { ...(edited(it) ? {} : { origin: it.org }), grp: it.grp } : {}), ...(follow ? { follow: true } : {}), ...(follow && it.fn ? { names: Object.fromEntries(Object.entries(it.fn).map(([key, n]) => [ks.indexOf(+String(key).split("|")[1]), n]).filter(([i]) => i >= 0)) } : {}) });
 /** The windows JSON of the records (the followers are the engine's: only the windows drawn), files numbered in the order of `ks`. @param {Rec[]} recs @param {number[]} ks */
 const windowsOf = (recs, ks) => JSON.stringify(recs.filter(r => !r.fol).map(r => windowOf(r.p, r.it, ks.indexOf(r.k), r.tr, ks, !!r.src)));
 /** Snap both edges on this transition, exactly as manint::measure does. @param {Rec} r */
@@ -159,8 +145,11 @@ const isOpen = () => { try { return localStorage.getItem(OPEN()) !== "0"; } catc
 /** @param {boolean} v */
 const setOpen = v => { try { localStorage.setItem(OPEN(), v ? "1" : "0"); } catch (_) { /* this session only */ } };
 
+/** The analyte a row names now: the user's name, else its channel (null = the window is gone). @param {Rec} r */
+const nameNow = r => { const src = r.fol ? r.p.ints.find((/** @type {any} */ i) => i.id === r.it.srcId) : live(r)?.it; return src ? (r.fol ? G.SEGUE.name(src, r.it.key) : src.nm) || r.label : null; };
 /** A name typed in a row. By default it names the whole group (the window drawn and what follows it in the other samples), kept on the window drawn
- * (undoable, saved with the session); `only` (Alt+Enter) gives it to this sample alone (`fn` of the window drawn). @param {Rec} rec @param {string} v @param {boolean} [only] */
+ * (undoable, saved with the session); a peak of "Integrate all files" names the same peak of the other samples (same transition, same `grp`).
+ * `only` (Alt+Enter) gives it to this sample alone (`fn` of the window drawn). @param {Rec} rec @param {string} v @param {boolean} [only] */
 function rename(rec, v, only = false) {
   const nm = v.trim().slice(0, NM_MAX), p = rec.p, tgt = rec.fol ? p.ints.find((/** @type {any} */ i) => i.id === rec.it.srcId) : rec.it;
   if (!tgt) return false;
@@ -169,9 +158,11 @@ function rename(rec, v, only = false) {
   G.pushIh(p);
   if (rec.fol && only) { tgt.fn = { ...(tgt.fn || {}) }; if (nm) tgt.fn[rec.it.key] = nm; else delete tgt.fn[rec.it.key]; if (!Object.keys(tgt.fn).length) delete tgt.fn; }
   else {
-    if (nm) tgt.nm = nm; else delete tgt.nm;
+    const same = !only && !rec.fol && tgt.grp != null && tgt.org === "auto" ? p.ints.filter((/** @type {any} */ i) => i.org === "auto" && i.ion === tgt.ion && i.grp === tgt.grp) : [tgt];
+    for (const i of same) if (nm) i.nm = nm; else delete i.nm;
     if (rec.fol && tgt.fn) { delete tgt.fn[rec.it.key]; if (!Object.keys(tgt.fn).length) delete tgt.fn; }
   }
+  renameInCal(now || rec.label, nm || rec.label, st.recs.map(nameNow));
   G.draw(p); G.uiSave(); return true;
 }
 
@@ -305,14 +296,14 @@ function draw() {
   });
   // the name of a row: kept on blur or Enter, Esc gives back the name it had
   el.querySelectorAll("input[data-nm]").forEach(n => {
-    const inp = /** @type {HTMLInputElement} */ (n), at = () => recOf(body[Number(inp.dataset.nm)], head), was = inp.value, first = at();      // `at` at the event: an undo in between replaces the integration
+    const inp = /** @type {HTMLInputElement} */ (n), at = () => recOf(body[Number(inp.dataset.nm)], head), first = at(); let was = inp.value;      // `at` at the event: an undo in between replaces the integration
     if (first && st.focus === first.it) { st.focus = null; inp.focus(); }
     inp.addEventListener("keydown", e => {
       e.stopPropagation();
       if (e.key === "Escape") { e.preventDefault(); inp.value = was; inp.blur(); }
-      else if (e.key === "Enter") { e.preventDefault(); const rec = at(); if (rec && rename(rec, inp.value, e.altKey)) st.focus = rec.it; }
+      else if (e.key === "Enter") { e.preventDefault(); const rec = at(); was = inp.value; if (rec && rename(rec, inp.value, e.altKey)) st.focus = rec.it; }
     });
-    inp.addEventListener("blur", () => { const rec = at(); if (rec) rename(rec, inp.value); });
+    inp.addEventListener("blur", () => { const rec = at(); if (rec && inp.value !== was) rename(rec, inp.value); });      // only what the user typed: the redraw after an undo blurs the field too
   });
   if (X) X.bind(el);
   el.querySelectorAll("[data-batch]").forEach(b => b.addEventListener("click", () => {

@@ -28,6 +28,7 @@ ASKS = [
     (["spectrum", "--precursor", "229.1", "--rt", "6.5,7.5"], "op=spectrum&precursor=229.1&rt=6.5,7.5"),
     (["spectrum", "--precursor", "305", "--bin", "0.1", "--top", "0", "--ce", "10", "--limit", "100000"], "op=spectrum&precursor=305&bin=0.1&top=0&ce=10"),
     (["xic", "--precursor", "229.1", "--product", "171.2,211.1", "--rt", "6.5,7.6"], "op=xic&precursor=229.1&product=171.2,211.1&rt=6.5,7.6"),
+    (["xic", "--precursor", "229.1", "--product", "171.2,211.1", "--rt", "6.5,7.6", "--points", "--ion", "229.1"], "op=xic&precursor=229.1&product=171.2,211.1&rt=6.5,7.6&points=1&ion=229.1"),
     (["xic", "--precursor", "229.1", "--product", "171.2", "--rt", "6.5,7.6", "--da", "0.3", "--set", "min_sn=2,alpha=0.01"], "op=xic&precursor=229.1&product=171.2&rt=6.5,7.6&da=0.3&min_sn=2&alpha=0.01"),
     # find: the CLI asks the route for every match (`limit=0`) and cuts the rows itself
     (["find", "--product", "171.2", "--rt", "6.5,7.6", "--limit", "100000"], "op=find&frag=171.2&rt=6.5,7.6&limit=0"),
@@ -123,7 +124,7 @@ def test_the_two_precursors_are_listed_and_the_spectrum_has_rows(work):
     spec = json.loads(got[1]["s"])
     assert spec["rows"][0]["share"] == 100 and spec["summary"]["n_scans"] > 0
     # find: the planted product 171.2 of 229.1 is found, with the loss of 58 Da read from the same peak
-    both = json.loads(answers(work, "MS2.mzML", [ASKS[7][1]])[0]["s"])
+    both = json.loads(answers(work, "MS2.mzML", [ASKS[8][1]])[0]["s"])
     assert both["summary"]["n_matches"] > 0 and {h["kind"] for h in both["rows"][0]["hits"]} == {"frag", "loss"}
 
 

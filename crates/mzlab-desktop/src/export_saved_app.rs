@@ -35,9 +35,15 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
 pub fn export_reveal(id: u64) -> Result<(), String> {
     let p = ex::path_of(id).ok_or("unknown export")?;
     let (prog, args) = ex::reveal_command(&p);
-    std::process::Command::new(prog)
-        .args(args)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    let mut c = std::process::Command::new(prog);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        for a in &args {
+            c.raw_arg(a);
+        }
+    }
+    #[cfg(not(windows))]
+    c.args(args);
+    c.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
