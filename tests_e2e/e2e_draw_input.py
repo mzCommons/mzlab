@@ -36,6 +36,19 @@ try:
             wait_for_js(pg, f"{KJ}.editor.struct().isBlank()", timeout=15000)
         b64 = lambda raw: base64.b64encode(raw).decode()
 
+        def keyboard_paste():
+            pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
+            for text, want in (("CCO ethanol", "CCO"), ("aspirin", "")):
+                clear(); pg.evaluate("t => navigator.clipboard.writeText(t)", text)
+                pg.mouse.click(box["x"] + 650, box["y"] + 650); pg.keyboard.press("Escape"); pg.keyboard.press("Control+v")
+                if not want: wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
+                pg.wait_for_timeout(1500)
+                pg.mouse.move(box["x"] + 500, box["y"] + 300); pg.mouse.move(box["x"] + 520, box["y"] + 320); pg.mouse.down(); pg.mouse.up()       # the pasted drawing follows the pointer until a click
+                pg.wait_for_timeout(700)
+                assert smi() == want, (text, smi(), note())
+            clear()
+        step("Ctrl+V on the canvas draws a structure with its title and refuses a name", keyboard_paste)
+
         def text_tool():
             fr.locator('[data-testid="text"]:visible').first.click()
             pg.mouse.click(box["x"] + 500, box["y"] + 300)
@@ -71,18 +84,6 @@ try:
             wait_for_js(pg, "window.__repaste === 'CCO ethanol'", timeout=30000)
             assert note() == "", note()
         step("a SMILES with its title is held, read, and handed to Ketcher as typed", canvas_structure)
-
-        def keyboard_paste():
-            pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
-            for text, want in (("CCO ethanol", "CCO"), ("aspirin", "")):
-                clear(); pg.evaluate("t => navigator.clipboard.writeText(t)", text)
-                pg.mouse.click(box["x"] + 650, box["y"] + 650); pg.keyboard.press("Escape"); pg.keyboard.press("Control+v")
-                if not want: wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
-                pg.wait_for_timeout(1500)
-                pg.mouse.move(box["x"] + 500, box["y"] + 300); pg.mouse.move(box["x"] + 520, box["y"] + 320); pg.mouse.down(); pg.mouse.up()       # the pasted drawing follows the pointer until a click
-                pg.wait_for_timeout(700)
-                assert smi() == want, (text, smi(), note())
-        step("Ctrl+V on the canvas draws a structure with its title and refuses a name", keyboard_paste)
 
         def one_line_xml():
             clear()
