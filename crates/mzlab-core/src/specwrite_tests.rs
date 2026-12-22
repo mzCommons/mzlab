@@ -81,3 +81,31 @@ fn a_feature_block() {
     assert_eq!(o, "\n>compound feature_7\n>parentmass 184.1332\n>ionization [M-H]-\n>rt 312s\n>ms1\n184.1332 1000\n>ms2\n110.0713 12000\n");
     assert_eq!(rounded(12.0, 1), "12");
 }
+
+#[test]
+fn a_multiply_charged_ion_is_a_comment_and_the_next_compound_keeps_its_name() {
+    let mut o = String::new();
+    for (name, ion) in [("feature_1", "[M+2H]2+"), ("feature_2", "[M+H]+")] {
+        sirius_feature(
+            &mut o,
+            &SiriusFeature {
+                name,
+                mass: 300.5,
+                ion,
+                rt_min: None,
+                ms1: &[],
+                ms2: &[(100.5, 10.0)],
+            },
+        );
+    }
+    let (first, second) = o.split_at(o.find("\n>compound feature_2").unwrap());
+    assert!(
+        first.trim().lines().all(|l| l.starts_with('#')) && first.contains("# 100.5 10\n"),
+        "{o}"
+    );
+    assert_eq!(
+        second,
+        "\n>compound feature_2\n>parentmass 300.5\n>ionization [M+H]+\n>ms2\n100.5 10\n"
+    );
+    assert!(is_multiply_charged("[M-3H]3-") && !is_multiply_charged("[2M+H]+"));
+}

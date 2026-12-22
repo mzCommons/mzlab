@@ -3,6 +3,7 @@
 //! (`batch_json.rs`). Nothing here reads a file or a clock.
 
 use super::auto::{compile, Auto, Facts, Group, Options, Skipped};
+use super::auto_tp::{parent_json, Parent};
 use super::{Mem, Plan};
 use crate::error::{Error, Result};
 use crate::step::Step;
@@ -194,8 +195,15 @@ impl Batch {
         }
     }
 
+    /// The text of `parent.json` of group `k`, the input of the TP plan (`flow auto --out` writes the same file); None without a usable molecule.
+    pub fn parent_file(&self, k: usize) -> Option<String> {
+        let w = self.walks.get(k)?;
+        let adduct = w.now.tp.as_ref().map_or("", |t| t.adduct.as_str());
+        parent_json(self.auto.tp.as_ref()?, adduct)
+    }
+
     /// The exit code of `flow batch`, also in the document: 0 every group complete (or planned), 1 a file or a group failed or nothing is planned, 3 a plan
-    /// fails the check, 9 stopped.
+    /// fails the check, 5 the molecule of the TP option is not usable (the groups ran without TP), 9 stopped.
     pub fn code(&self) -> u8 {
         let any = |s: &str| self.walks.iter().any(|w| w.state == s);
         let unread = self.auto.skipped.iter().any(|s| s.reason == "unreadable");
@@ -204,6 +212,9 @@ impl Batch {
             () if any("invalid") => 3,
             () if any("stopped") => 9,
             () if any("failed") || any("partial") || unread => 1,
+            () if matches!(&self.auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) => {
+                5
+            }
             () => 0,
         }
     }

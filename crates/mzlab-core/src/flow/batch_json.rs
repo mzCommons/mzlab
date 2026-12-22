@@ -1,5 +1,6 @@
 //! The answer of a batch: `flowbatch/1` (stable keys, no times; `docs/schemi/flowbatch-1.json`) and its text form.
 
+use super::auto_json::{group_tp, parent_json};
 use super::batch::{Batch, Walk};
 use super::{canonical, Instance};
 use crate::json::Out;
@@ -68,9 +69,12 @@ impl Batch {
         let mut o = Out::default();
         o.raw("{\"schema\":\"flowbatch/1\",\"code\":")
             .int(i64::from(self.code()));
-        o.raw(",\"preset\":")
-            .str(&self.auto.preset)
-            .raw(",\"groups\":[");
+        o.raw(",\"preset\":").str(&self.auto.preset);
+        if let Some(p) = &self.auto.tp {
+            o.raw(",\"tp\":");
+            parent_json(&mut o, p);
+        }
+        o.raw(",\"groups\":[");
         for k in 0..self.walks.len() {
             sep(&mut o, k);
             self.group_json(&mut o, k, room, exists);
@@ -104,6 +108,9 @@ impl Batch {
         o.raw("{\"group\":").str(&g.id);
         o.raw(",\"preset\":").str(&g.preset);
         o.raw(",\"reason\":").str(&g.reason);
+        if let Some(t) = &g.tp {
+            group_tp(o, t);
+        }
         o.raw(",\"state\":").str(w.state).raw(",\"files\":[");
         for (i, f) in rows.iter().enumerate() {
             sep(o, i);
