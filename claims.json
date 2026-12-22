@@ -1,6 +1,7 @@
 {
   "APP-SAVE-SAME-FILE": {
     "branch": "claude/never-run-numbers",
+    "checkout": "cd0616f4cba94deca677e07c53019aad",
     "created": 1797925941,
     "expires": 1797947541,
     "lease": 21600,
