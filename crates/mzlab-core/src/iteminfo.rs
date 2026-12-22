@@ -103,7 +103,7 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
                 unit: "ppm",
             }
         }
-        "TOFMS" | "ASTMS" => {
+        "TOFMS" | "ASTMS" | crate::scantable::FROM_DATA => {
             return Profile {
                 hr: true,
                 an,
@@ -498,7 +498,7 @@ pub fn item_info<R: ReadAt>(
             .num(p.tol)
             .raw(",\"unit\":")
             .str(p.unit)
-            .raw("}");
+            .raw(if p.an == crate::scantable::FROM_DATA { ",\"from\":\"data\"}" } else { "}" });
     };
     o.raw(",\"prof1\":");
     prof(&mut o, &p1);
@@ -540,7 +540,10 @@ pub fn item_info<R: ReadAt>(
     let sim_only = !phys1.is_empty()
         && phys1.iter().all(|s| s.filter.split_whitespace().any(|w| w.eq_ignore_ascii_case("sim")));
     o.raw(",\"mode\":")
-        .str(crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr));
+        .str(match part.and_then(|p| p.kind) {
+            Some(crate::idxread::LOCK) => "scan",
+            _ => crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr),
+        });
     crate::acquisition::why_json(&mut o, why);
     if let Some(u) = ims_unit {
         o.raw(",\"ims\":{\"unit\":").str(u);
