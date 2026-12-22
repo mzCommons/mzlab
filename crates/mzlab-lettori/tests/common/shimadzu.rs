@@ -31,14 +31,16 @@ pub fn file_property() -> Vec<u8> {
     b
 }
 
-fn scans(weights: &[(u16, &[(u16, u64)])]) -> (Vec<u8>, Vec<u32>) {
+/// `.qgd` records (width of an intensity, SIM, points): `kind` and the point count are at 20 in a full scan and at 24 in a SIM record.
+fn scans(weights: &[(u16, bool, &[(u16, u64)])]) -> (Vec<u8>, Vec<u32>) {
     let mut raw = Vec::new();
     let mut off = Vec::new();
-    for (w, pts) in weights {
+    for (w, sim, pts) in weights {
         off.push(raw.len() as u32);
         let mut r = vec![0u8; 32];
-        r[20..22].copy_from_slice(&w.to_le_bytes());
-        r[22..24].copy_from_slice(&(pts.len() as u16).to_le_bytes());
+        let at = if *sim { 24 } else { 20 };
+        r[at..at + 2].copy_from_slice(&w.to_le_bytes());
+        r[at + 2..at + 4].copy_from_slice(&(pts.len() as u16).to_le_bytes());
         for (mz, y) in *pts {
             r.extend_from_slice(&mz.to_le_bytes());
             r.extend_from_slice(&y.to_le_bytes()[..usize::from(*w)]);
@@ -76,8 +78,9 @@ fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
             ]
         })
         .collect();
-    let mut def: Vec<(u16, &[(u16, u64)])> = spec.iter().map(|s| (2u16, s.as_slice())).collect();
-    def.extend((0..5).map(|_| (2u16, sim)));
+    let mut def: Vec<(u16, bool, &[(u16, u64)])> =
+        spec.iter().map(|s| (2u16, false, s.as_slice())).collect();
+    def.extend((0..5).map(|_| (2u16, true, sim)));
     let (raw, off) = scans(&def);
     let tic: Vec<u64> = spec
         .iter()
@@ -112,6 +115,53 @@ fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
     ole(&streams)
 }
 
+/// A `.qgd` of a Scan/SIM method: `n` times a full scan and a SIM record at the same time, the scans of few ions with one m/z list. The SIM record has an unused
+/// channel (m/z 0).
+pub fn qgd_scan_sim(n: usize) -> Vec<u8> {
+    let full: &[(u16, u64)] = &[(1010, 40), (1230, 700), (1810, 5)];
+    let sim: &[(u16, u64)] = &[(0, 0), (1230, 900), (1810, 8)];
+    let def: Vec<_> = (0..n)
+        .flat_map(|_| [(2u16, false, full), (2u16, true, sim)])
+        .collect();
+    let (raw, off) = scans(&def);
+    let m = 2 * n as u32;
+    ole(&[
+        ("GCMS Raw Data/MS Raw Data", raw),
+        ("GCMS Raw Data/Spectrum Index", u32s(&off)),
+        (
+            "GCMS Raw Data/Retention Time",
+            u32s(&(0..m).map(|i| 1000 + 500 * (i / 2)).collect::<Vec<_>>()),
+        ),
+        (
+            "GCMS Raw Data/TIC Data",
+            u64s(
+                &(0..m)
+                    .map(|i| [745, 908][i as usize % 2])
+                    .collect::<Vec<_>>(),
+            ),
+        ),
+    ])
+}
+
+/// A `.qgd` of MRM records (kind 101: 4-byte intensities whose top bit is a mark): one transition of 70,000 counts in each of `n` records.
+pub fn qgd_mrm_wide(n: usize) -> Vec<u8> {
+    let mut r = vec![0u8; 32];
+    r[24..26].copy_from_slice(&101u16.to_le_bytes());
+    r[26..28].copy_from_slice(&1u16.to_le_bytes());
+    r.extend(u16s(&[4000, 2000]));
+    r.extend((70_000u32 | 1 << 31).to_le_bytes());
+    let off: Vec<u32> = (0..n).map(|i| (i * r.len()) as u32).collect();
+    ole(&[
+        ("GCMS Raw Data/MS Raw Data", r.repeat(n)),
+        ("GCMS Raw Data/Spectrum Index", u32s(&off)),
+        (
+            "GCMS Raw Data/Retention Time",
+            u32s(&(0..n as u32).map(|i| 600 * i).collect::<Vec<_>>()),
+        ),
+        ("GCMS Raw Data/TIC Data", u64s(&vec![70_000; n])),
+    ])
+}
+
 /// A `.qgd` of MRM records (kind 102): two transitions in each of `n` records.
 pub fn qgd_mrm(n: usize) -> Vec<u8> {
     let mut raw = Vec::new();
@@ -119,8 +169,8 @@ pub fn qgd_mrm(n: usize) -> Vec<u8> {
     for i in 0..n {
         off.push(raw.len() as u32);
         let mut r = vec![0u8; 32];
-        r[20..22].copy_from_slice(&102u16.to_le_bytes());
-        r[22..24].copy_from_slice(&2u16.to_le_bytes());
+        r[24..26].copy_from_slice(&102u16.to_le_bytes());
+        r[26..28].copy_from_slice(&2u16.to_le_bytes());
         for (q1, q3, y) in [(4000u16, 2000u16, 10 + i as u16), (4000, 2400, 20)] {
             r.extend(u16s(&[q1, q3, y]));
         }
