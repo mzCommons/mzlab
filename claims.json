@@ -243,7 +243,11 @@
     "lease": 21600,
     "owner": "Codex",
     "paths": [
-      "crates/mzlab-desktop/tests/download_slim.rs"
+      "crates/mzlab-desktop/tests/download_slim.rs",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-selezione.js",
+      "tests/test_library_selection.py"
     ],
     "seen": 1797958964
   },
