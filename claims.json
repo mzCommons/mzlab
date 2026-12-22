@@ -90,6 +90,7 @@
   },
   "FLOW-LIVE-STALE-KEY": {
     "branch": "claude/flow-live-stale-key",
+    "checkout": "23654191b5944f6ab8400acd58a3e4d9",
     "created": 1797920983,
     "expires": 1797949783,
     "lease": 28800,
