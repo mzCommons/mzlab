@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "session.unmatchedRoles": "Saved sample roles were skipped because the files changed or their names are ambiguous. {list}",
   "nav.data": "Data",
   "nav.draw": "Drawing",
   "nav.data.tip": "Inspect chromatograms and spectra",

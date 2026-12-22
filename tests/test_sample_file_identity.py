@@ -55,3 +55,38 @@ def test_literal_first_and_atomic_on_ambiguity():
     assert.match(alert.textContent, /same\.raw/);
     assert.ok(E.files.every(f => f.type === "sample"));
     """)
+
+
+@pytest.mark.parametrize("mode", ["restore", "part", "back"])
+def test_saved_roles_follow_content(mode):
+    run(f'const mode = "{mode}";' + r"""
+    document.createElement = () => ({style:{}, append(){}, setAttribute(){}, remove(){}});
+    document.body = {appendChild(){}};
+    load(read("session-away").replaceAll("export function", "function"));
+    const name = "injection.raw", a = "a".repeat(64), b = "b".repeat(64);
+    function reopen(saved, hashes) {
+      alert.textContent = "";
+      const list = saved.map(([sha256,kind]) => ({file:name,kind,sha256}));
+      const files = hashes.map(sha256 => ({file:name,type:"sample",sha256}));
+      global.NB = {session:list, ui:{files:list.map(({file}) => ({file})),panels:[]}};
+      E.files = mode === "back" ? [] : files;
+      if (mode === "restore") samples.restore(list);
+      else {
+        part();
+        if (mode === "back") { E.files = files; back(); }
+      }
+      return files.map(f => f.role);
+    }
+    assert.deepEqual(reopen([[a,"blank"]],[b]), [undefined]);
+    assert.ok(alert.textContent.includes(name));
+    for (const [saved, current] of [[a,""],[undefined,b],[a,a]]) {
+      assert.deepEqual(reopen([[saved,"blank"]],[current]), ["blank"]);
+      assert.equal(alert.textContent,"");
+    }
+    const saved = [[a,"blank"],[b,"qc"]];
+    assert.deepEqual(reopen(saved,[b,a]), ["qc","blank"]);
+    assert.deepEqual(reopen(saved,[a,b]), ["blank","qc"]);
+    assert.deepEqual(reopen(saved,["",""]), [undefined,undefined]);
+    assert.ok(alert.textContent.includes(name));
+    assert.equal(writes,0);
+    """)

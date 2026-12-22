@@ -30,6 +30,40 @@ function sampleEditTargets(open, entries) {
   return null;
 }
 
+/** Match content first. Old sessions without hashes can use a name only when it is unique.
+ * @param {any[]} open @param {any[]} saved */
+function restoreSampleFiles(open, saved) {
+  const hash = (/** @type {any} */ f) => String(f.sha256 || "").toLowerCase();
+  const blocked = new Set();
+  const groups = (/** @type {any[]} */ items, /** @type {(x:any) => string} */ key) => {
+    const index = new Map();
+    for (const item of items) {
+      const k = key(item);
+      if (!index.has(k)) index.set(k, []);
+      index.get(k).push(item);
+    }
+    return index;
+  };
+  const entries = groups(saved.filter(e => e && e.kind), e => e.file);
+  for (const [name, group] of groups(open, f => f.file)) {
+    const rows = entries.get(name);
+    if (!rows) continue;
+    const source = groups(rows, hash), target = groups(group, hash);
+    const unique = group.length === 1 && rows.length === 1;
+    for (const f of group) {
+      const id = hash(f), same = source.get(id);
+      const exact = id && same?.length === 1 && target.get(id).length === 1;
+      const fallback = unique && (!id || !hash(rows[0]));
+      const e = exact ? same[0] : fallback ? rows[0] : null;
+      if (!e) { blocked.add(name); continue; }
+      const x = SAMPLES_DOC.fields(e);
+      f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx;
+      if (x.rep) f.rep = x.rep;
+    }
+  }
+  if (blocked.size) sampleFileWarning("session.unmatchedRoles", [...blocked]);
+}
+
 const SAMPLES = (() => {
   // sample_type of the table (an old export may say «t0»: a sample at 0 minutes)
   const TYPES = ["sample", "blank", "qc", "standard", "dark", "infusion"];
@@ -205,11 +239,7 @@ const SAMPLES = (() => {
   }
   /** the fields of the entries of NB.session set on the files just built (first loading): role, subtype, confirmation, the fields the table does not edit */
   function restore(list) {
-    if (!Array.isArray(list)) return;
-    for (const f of files()) {
-      const e = list.find(x => x && x.file === f.file && x.kind); if (!e) continue;
-      const x = SAMPLES_DOC.fields(e); f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; if (x.rep) f.rep = x.rep;
-    }
+    if (Array.isArray(list)) restoreSampleFiles(files(), list);
   }
   /** what a file keeps when the list is rebuilt (a file added later) */
   const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx } : {});
