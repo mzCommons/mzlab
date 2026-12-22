@@ -69,13 +69,37 @@
 
     const model = () => F.canvasModel(S, simple);
     const nodeOfStep = (/** @type {string} */ id) => model().nodes.find((/** @type {any} */ n) => n.ids.includes(id));
+    // The settings panel is not drawn again under the hands of the user: while a field holds a text not yet entered, or the pointer is down, the panel of the same node waits (a redraw that comes
+    // from outside, a file that ends loading or a late module, would throw the text or the click away). It is drawn when the field is left or the pointer goes up.
+    /** @type {any} */ let typed = null; let held = false, late = false, shown = "";
+    const inUse = () => held || (!!typed && typed.isConnected && document.activeElement === typed);
+    const settle = () => window.setTimeout(() => { if (late && !inUse() && root.isConnected) redraw(); }, 0);
+    inspHost.addEventListener("input", e => { const t = /** @type {any} */ (e.target); typed = t.matches("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file])") ? t : null; });
+    inspHost.addEventListener("change", () => { typed = null; settle(); }, true);      // before the handler of the field, which draws the panel with the new value
+    for (const n of ["focusin", "focusout"]) inspHost.addEventListener(n, settle);
+    inspHost.addEventListener("pointerdown", () => {
+      held = true; const up = new AbortController(), free = () => { up.abort(); window.setTimeout(() => { held = false; settle(); }, 0); };      // after the click that follows
+      for (const n of ["pointerup", "pointercancel"]) window.addEventListener(n, free, { signal: up.signal, capture: true });
+    });
+    const drawInspector = (/** @type {any} */ node, /** @type {any} */ m) => {
+      const key = node ? node.key : "";
+      late = key === shown && inUse();
+      if (late) return;
+      shown = key;
+      // an editor that comes back as it was (F.metaGrid) keeps its place and the focus
+      const at = /** @type {HTMLElement | null} */ (document.activeElement), inside = !!at && inspHost.contains(at);
+      const places = [...inspHost.querySelectorAll(".mg-sc")].map(n => /** @type {[Element, number, number]} */ ([n, n.scrollTop, n.scrollLeft]));
+      inspHost.replaceChildren(F.inspector(S, node, { simple, done: (/** @type {string | undefined} */ f) => S.refresh(f), select: cvUi.select, remove: cvUi.remove, model: m }));
+      for (const [n, y, x] of places) if (n.isConnected) { n.scrollTop = y; n.scrollLeft = x; }
+      if (at && inside && at.isConnected && document.activeElement !== at) at.focus({ preventScroll: true });
+    };
     function redraw() {
       const m = model();
       F.layout(m.nodes, m.edges);
       if (selected && !m.nodes.some((/** @type {any} */ n) => n.key === selected)) selected = "";
       cv.draw(m);
       const node = m.nodes.find((/** @type {any} */ n) => n.key === selected) || null;
-      inspHost.replaceChildren(F.inspector(S, node, { simple, done: (/** @type {string | undefined} */ f) => S.refresh(f), select: cvUi.select, remove: cvUi.remove, model: m }));
+      drawInspector(node, m);
       pal.update(S.plan);
       issuesHost.replaceChildren(F.issuesPanel(S, nodeOfStep, (/** @type {any} */ n) => cvUi.select(n.key), () => S.refresh()));
       const bad = S.problems.length;

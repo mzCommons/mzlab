@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- File types of the mzLab package (.deb): installed as /usr/share/mime/packages/mzlab.xml, so a double click on a data file starts mzLab.
+     Same types as bundle.fileAssociations of tauri.conf.json (tests/assoc.rs compares them); .cdf is already defined by the system. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-mzml">
+    <comment>mzML mass spectrometry data</comment>
+    <sub-class-of type="application/xml"/>
+    <glob pattern="*.mzML"/>
+  </mime-type>
+  <mime-type type="application/x-mzxml">
+    <comment>mzXML mass spectrometry data</comment>
+    <sub-class-of type="application/xml"/>
+    <glob pattern="*.mzXML"/>
+  </mime-type>
+  <mime-type type="application/x-mzdata">
+    <comment>mzData mass spectrometry data</comment>
+    <sub-class-of type="application/xml"/>
+    <glob pattern="*.mzdata"/>
+  </mime-type>
+  <mime-type type="application/x-mzmlb">
+    <comment>mzMLb mass spectrometry data</comment>
+    <glob pattern="*.mzMLb"/>
+  </mime-type>
+  <mime-type type="application/x-mz5">
+    <comment>mz5 mass spectrometry data</comment>
+    <glob pattern="*.mz5"/>
+  </mime-type>
+  <mime-type type="application/x-mzpeak">
+    <comment>mzPeak mass spectrometry data (draft 0.9)</comment>
+    <glob pattern="*.mzpeak"/>
+  </mime-type>
+  <mime-type type="application/x-thermo-raw">
+    <comment>Thermo / Waters RAW mass spectrometry data</comment>
+    <glob pattern="*.raw"/>
+    <!-- a photo is also .raw: the header of a Thermo file decides -->
+    <magic priority="60"><match type="string" offset="0" value="\001\241F\000i\000n\000n\000i\000g\000a\000n\000"/></magic>
+  </mime-type>
+  <mime-type type="application/x-thermo-meth">
+    <comment>Thermo instrument method</comment>
+    <glob pattern="*.meth"/>
+  </mime-type>
+  <mime-type type="application/x-sciex-wiff">
+    <comment>SCIEX WIFF mass spectrometry data</comment>
+    <glob pattern="*.wiff"/>
+  </mime-type>
+  <mime-type type="application/x-shimadzu-lcd">
+    <comment>Shimadzu LCD data</comment>
+    <glob pattern="*.lcd"/>
+  </mime-type>
+  <mime-type type="application/x-shimadzu-qgd">
+    <comment>Shimadzu QGD data</comment>
+    <glob pattern="*.qgd"/>
+  </mime-type>
+  <mime-type type="application/x-ketcher-ket">
+    <comment>mzLab drawing (Ketcher JSON)</comment>
+    <glob pattern="*.ket"/>
+  </mime-type>
+  <mime-type type="application/x-sciex-wiff-scan">
+    <comment>SCIEX WIFF scan companion (opens its .wiff)</comment>
+    <glob pattern="*.wiff.scan"/>
+  </mime-type>
+</mime-info>

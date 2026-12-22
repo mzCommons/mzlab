@@ -127,9 +127,13 @@ pub fn assoc_get(app: AppHandle, start: Option<bool>) -> serde_json::Value {
         .as_ref()
         .map(|d| libraries::read_config(d))
         .unwrap_or_default();
+    let first = start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed);
+    if first && c.risposta == Some(NoticeAnswer::Yes) {
+        assoc_os::follow();
+    }
     let standing = standing(&app);
     let mut due = false;
-    if start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed) {
+    if first {
         due = opening::record_launch(&mut c) && standing != Standing::Default;
         if let Ok(d) = &dir {
             let _ = libraries::write_config(d, &c);
