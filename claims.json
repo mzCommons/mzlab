@@ -59,6 +59,7 @@
   },
   "HIDE-GROUP-INTEGRATIONS": {
     "branch": "claude/hide-group-keeps",
+    "checkout": "f8073f9bb64e4b67886c4b81fbe3ae7c",
     "created": 1797954798,
     "expires": 1797965598,
     "lease": 10800,
