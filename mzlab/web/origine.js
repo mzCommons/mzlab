@@ -35,7 +35,7 @@ const OG_COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4
 function ogDialog() {
   /** @type {any} */ let d = document.getElementById("ogdlg"); if (d) return d;
   d = document.createElement("dialog"); d.id = "ogdlg";
-  d.innerHTML = `<div class="ogh"><h3>${I18N.t("og.title")}</h3><button id="og-x" title="${I18N.t("common.close")}">&times;</button></div>
+  d.innerHTML = `<div class="ogh"><h3>${I18N.t("og.title")}</h3><button id="og-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
 <div class="ogb"><p class="why">${I18N.t("og.intro")}</p>
 <div class="ogf">
 <label><span>${I18N.t("og.lbl.ion")}</span><input id="og-mz" class="mzf" data-num=">0 v"></label>
