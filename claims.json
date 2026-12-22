@@ -42,5 +42,29 @@
       "tools/cloud_claims.py"
     ],
     "seen": 1797950284
+  },
+  "FLOW-WEB-RECORD": {
+    "branch": "claude/flow-web-record-1797950618",
+    "created": 1797955492,
+    "expires": 1797998692,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_ms2_dia_tests.rs",
+      "crates/mzlab-core/src/flow/run_web.rs",
+      "crates/mzlab-core/src/flow/run_web_tests.rs",
+      "crates/mzlab-core/src/step/read.rs",
+      "crates/mzlab-ops/src/run/feat/run_estimate.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs",
+      "docs/agenti/flow-web.md",
+      "flow/lazy/flow-web-group.js",
+      "flow/lazy/flow-web-ident.js",
+      "flow/lazy/flow-web-prov.js",
+      "flow/lazy/flow-web-quant.js",
+      "flow/lazy/flow-web-quanttargets.js",
+      "tests_e2e/e2e_flow_web_prov.py"
+    ],
+    "seen": 1797955492
   }
 }
