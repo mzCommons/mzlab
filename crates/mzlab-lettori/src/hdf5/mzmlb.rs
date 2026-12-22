@@ -61,12 +61,13 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         return Err(bad("the dataset mzML does not hold XML"));
     }
     let dim = bytes.len() as u64;
+    let cut = file.cut;
     open_data(
         name,
         Box::new(bytes),
         dim,
         limits,
-        Some((Box::new(Fill::new(file)), "mzmlb")),
+        Some((Box::new(Fill::new(file)), "mzmlb", cut)),
     )
 }
 

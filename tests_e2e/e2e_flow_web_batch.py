@@ -48,7 +48,7 @@ START = """async ([names, how]) => {
     const o = { onEvent: e => ev.push([e.group, e.passo, e.stato, e.parte, e.modo]) };
     const tp = how && how !== 'retry' ? { tp: { query: how, candidates: [], adduct: '', max: 0, confirmed: false } } : {};
     const r = how === 'retry' ? await B.retry(o) : await B.start({ ...await B.fromData(names), ...tp }, o);
-    return { json: r.json, doc: r.doc, ev, files: Object.fromEntries(r.groups.flatMap(g => g.files.map(f => [f.name, f.text]))), running: B.running() };
+    return { samples: r.groups.map(g => g.samples), json: r.json, doc: r.doc, ev, files: Object.fromEntries(r.groups.flatMap(g => g.files.map(f => [f.name, f.text]))), running: B.running() };
   } catch (e) { return { err: { key: e.key, params: e.params, msg: String(e && e.stack || e) }, ev }; }
 }"""
 READ = """async p => { let d = await navigator.storage.getDirectory(); const parts = p.split('/'), n = parts.pop(); for (const x of parts) d = await d.getDirectoryHandle(x); return (await (await d.getFileHandle(n)).getFile()).text(); }"""
@@ -120,6 +120,7 @@ try:
             (g,) = r["doc"]["groups"]; st = {f["file"]: f["state"] for f in g["files"]}
             assert g["state"] == "partial" and st.pop("FullScan_t10.mzML") == "error" and set(st.values()) == {"done"}, g
             others = [n for n in NAMES if n != "FullScan_t10.mzML"]; native("others", room, others)
+            assert sorted(s["file"] for s in json.loads(r["samples"][0])["samples"]) == sorted(others)
             same(r["files"]["csv.csv"], next((tmp / "others").glob("*/run/csv.csv")).read_text())
             r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
             same(r["json"], full["json"]); same(r["files"]["csv.csv"], full["files"]["csv.csv"])

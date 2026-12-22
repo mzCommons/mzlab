@@ -29,40 +29,69 @@ fn psum_of(w: &mut Vec<f64>, terms: impl Iterator<Item = f64>) -> f64 {
     psum(w)
 }
 
-/// The closed-form scale and the sse of every constant of `ks` for the profiles `shape(k)`, left in `wk`; returns the constant of least sse.
-fn grid_rows(ks: &[f64], yy: &[f64], shape: &dyn Fn(f64, &mut Vec<f64>), clamp0: bool, wk: &mut Work) -> usize {
-    wk.scale.clear();
-    wk.sse.clear();
-    for &k in ks {
-        shape(k, &mut wk.e);
-        let (e, w) = (&wk.e, &mut wk.w);
-        let ee = psum_of(w, e.iter().map(|v| v * v));
-        let mut a = psum_of(w, e.iter().zip(yy).map(|(a, b)| a * b)) / ee.max(1e-300);
-        if clamp0 {
-            a = a.max(0.0);
-        }
-        wk.scale.push(a);
-        wk.sse.push(psum_of(w, yy.iter().zip(e).map(|(y, v)| y - a * v).map(|r| r * r)));
+/// The closed-form scale and the sse of the profile `e` whose sum of squares is `ee`.
+fn row(e: &[f64], ee: f64, yy: &[f64], clamp0: bool, w: &mut Vec<f64>) -> (f64, f64) {
+    let mut a = psum_of(w, e.iter().zip(yy).map(|(a, b)| a * b)) / ee.max(1e-300);
+    if clamp0 {
+        a = a.max(0.0);
     }
-    argmin(&wk.sse)
+    (a, psum_of(w, yy.iter().zip(e).map(|(y, v)| y - a * v).map(|r| r * r)))
 }
 
-/// Writes a profile, or its derivative with the constant, over the buffer.
-type Shape<'a> = &'a dyn Fn(f64, &mut Vec<f64>);
+/// `row` of the profile `shape(k)`, left in `wk.e`.
+fn row_at(k: f64, yy: &[f64], shape: Shape, clamp0: bool, wk: &mut Work) -> (f64, f64) {
+    shape(k, &mut wk.e);
+    let ee = psum_of(&mut wk.w, wk.e.iter().map(|v| v * v));
+    row(&wk.e, ee, yy, clamp0, &mut wk.w)
+}
 
-/// Best `(scale, constant, sse)` for the profiles `shape(k)` with the closed-form scale per k: the best of the grid `ks`, then the zero of the
-/// slope of the sse between its two neighbours (`slope(k)` is the derivative of the profile with k). A grid alone gives k in steps, and a bootstrap
+/// Writes a profile over the buffer.
+type Shape<'a> = &'a dyn Fn(f64, &mut Vec<f64>);
+/// Writes the derivative of a profile with its constant over the buffer; the profile is given.
+type Slope<'a> = &'a dyn Fn(f64, &[f64], &mut Vec<f64>);
+
+/// The constants of a grid with their profiles and the sums of squares of these: they depend on the times only, so a fit and its bootstrap share them.
+struct Grid {
+    ks: Vec<f64>,
+    e: Vec<Vec<f64>>,
+    ee: Vec<f64>,
+}
+
+impl Grid {
+    fn new(ks: Vec<f64>, shape: Shape) -> Self {
+        let mut w = Vec::new();
+        let e: Vec<Vec<f64>> = ks
+            .iter()
+            .map(|&k| {
+                let mut e = Vec::new();
+                shape(k, &mut e);
+                e
+            })
+            .collect();
+        let ee = e.iter().map(|e| psum_of(&mut w, e.iter().map(|v| v * v))).collect();
+        Self { ks, e, ee }
+    }
+}
+
+/// Best `(scale, constant, sse)` for the profiles `shape(k)` with the closed-form scale per k: the best of the grid, then the zero of the
+/// slope of the sse between its two neighbours (`slope` is the derivative of the profile with k). A grid alone gives k in steps, and a bootstrap
 /// of small residuals then falls on one point: an interval of zero width (#6943).
-fn solve(ks: &[f64], yy: &[f64], shape: Shape, slope: Shape, clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
-    let i = grid_rows(ks, yy, shape, clamp0, wk);
+fn solve(grid: &Grid, yy: &[f64], shape: Shape, slope: Slope, clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
+    wk.scale.clear();
+    wk.sse.clear();
+    for (e, ee) in grid.e.iter().zip(&grid.ee) {
+        let (a, sse) = row(e, *ee, yy, clamp0, &mut wk.w);
+        wk.scale.push(a);
+        wk.sse.push(sse);
+    }
+    let (i, ks) = (argmin(&wk.sse), &grid.ks);
     let best = (wk.scale[i], ks[i], wk.sse[i]);
     let (mut lo, mut hi) = (ks[i.saturating_sub(1)], ks[(i + 1).min(ks.len() - 1)]);
     let mut d = Vec::new();
     // half the derivative of the sse: rising after the minimum
     let mut rise = |k: f64, wk: &mut Work| {
-        grid_rows(&[k], yy, shape, clamp0, wk);
-        slope(k, &mut d);
-        let a = wk.scale[0];
+        let (a, _) = row_at(k, yy, shape, clamp0, wk);
+        slope(k, &wk.e, &mut d);
         let (e, w) = (&wk.e, &mut wk.w);
         psum_of(w, yy.iter().zip(e).zip(&d).map(|((y, v), d)| -a * (y - a * v) * d))
     };
@@ -81,9 +110,9 @@ fn solve(ks: &[f64], yy: &[f64], shape: Shape, slope: Shape, clamp0: bool, wk: &
         }
     }
     let k = 0.5 * (lo + hi);
-    grid_rows(&[k], yy, shape, clamp0, wk);
-    if wk.sse[0] <= best.2 {
-        (wk.scale[0], k, wk.sse[0])
+    let (a, sse) = row_at(k, yy, shape, clamp0, wk);
+    if sse <= best.2 {
+        (a, k, sse)
     } else {
         best
     }
@@ -117,23 +146,23 @@ fn rate_grid(t: &[f64], n: usize) -> Vec<f64> {
     ks
 }
 
-/// The grid of `solve_decay`: it depends on the times only, so the bootstrap of a fit shares it.
-fn decay_grid(t: &[f64]) -> Vec<f64> {
-    let mut ks = vec![0.0];
-    ks.extend(rate_grid(t, 160));
-    ks
+fn decay_shape(t: &[f64], k: f64, e: &mut Vec<f64>) {
+    e.clear();
+    e.extend(t.iter().map(|x| libm::exp(-k * x)));
 }
 
-fn solve_decay(t: &[f64], yy: &[f64], first: &[f64], wk: &mut Work) -> (f64, f64, f64) {
-    let shape = |k: f64, e: &mut Vec<f64>| {
-        e.clear();
-        e.extend(t.iter().map(|x| libm::exp(-k * x)));
-    };
-    let slope = |k: f64, d: &mut Vec<f64>| {
+fn decay_grid(t: &[f64]) -> Grid {
+    let mut ks = vec![0.0];
+    ks.extend(rate_grid(t, 160));
+    Grid::new(ks, &|k, e| decay_shape(t, k, e))
+}
+
+fn solve_decay(t: &[f64], yy: &[f64], first: &Grid, wk: &mut Work) -> (f64, f64, f64) {
+    let slope = |_: f64, e: &[f64], d: &mut Vec<f64>| {
         d.clear();
-        d.extend(t.iter().map(|x| -x * libm::exp(-k * x)));
+        d.extend(t.iter().zip(e).map(|(x, e)| -x * e));
     };
-    solve(first, yy, &shape, &slope, false, wk)
+    solve(first, yy, &|k, e| decay_shape(t, k, e), &slope, false, wk)
 }
 
 /// Residual bootstrap: what `solve` returns for `n_boot` resamples of the residuals of `fit` against `y` (one copy for every model).
@@ -224,8 +253,8 @@ fn consecutive_slope(t: &[f64], k1: f64, k2: f64, d: &mut Vec<f64>) {
     }));
 }
 
-fn solve_consecutive(t: &[f64], k1: f64, k2s: &[f64], yy: &[f64], wk: &mut Work) -> (f64, f64, f64) {
-    solve(k2s, yy, &|k2, e| consecutive_shape(t, k1, k2, e), &|k2, d| consecutive_slope(t, k1, k2, d), true, wk)
+fn solve_consecutive(t: &[f64], k1: f64, k2s: &Grid, yy: &[f64], wk: &mut Work) -> (f64, f64, f64) {
+    solve(k2s, yy, &|k2, e| consecutive_shape(t, k1, k2, e), &|k2, _, d| consecutive_slope(t, k1, k2, d), true, wk)
 }
 
 /// Formation-decay of an intermediate B in A -> B -> C with `k1` known (the decay of the parent), scale and `k2` free.
@@ -234,7 +263,7 @@ pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) 
     let zero = zero_of(earliest(t), k1);
     let from_zero: Vec<f64> = t.iter().map(|x| x - zero).collect();
     let t = from_zero.as_slice();
-    let k2s = rate_grid(t, 500);
+    let k2s = Grid::new(rate_grid(t, 500), &|k2, e| consecutive_shape(t, k1, k2, e));
     let mut wk = Work::default();
     let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y, &mut wk);
     let mut fit = Vec::new();

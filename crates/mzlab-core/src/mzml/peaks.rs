@@ -1,6 +1,7 @@
 //! The arrays of one spectrum decoded (`decode_peaks`) and put together with its header (`assemble`): `finish_spectrum` does both on the parser,
 //! the browser's helper workers (`help::corriere`) do the first in another instance and send the arrays back.
 
+use super::peaks_mobility::one_per_mz;
 use super::{Array, ArrayKind, Extra, Item, Mobility, Spec, Spectrum};
 use crate::error::Result;
 use crate::mzmlarray::{decode_array, Inflate, Want};
@@ -177,6 +178,15 @@ fn all<T: Copy>(v: &[T], ok: impl Fn(T) -> bool) -> bool {
     v.iter().fold(true, |a, &x| a & ok(x))
 }
 
+/// The values of `v` whose flag in `keep` is set.
+pub(super) fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
+    v.iter()
+        .zip(keep)
+        .filter(|(_, k)| **k)
+        .map(|(x, _)| *x)
+        .collect()
+}
+
 /// The extra arrays of spectrum `index` as items: the key is `accession<TAB>name`.
 fn named_extras(index: usize, extra: Vec<(String, Vec<f64>)>) -> Vec<Extra> {
     extra
@@ -246,13 +256,6 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
                     && extra.iter().all(|(_, v)| fin(v, i))
             })
             .collect();
-        fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
-            v.iter()
-                .zip(keep)
-                .filter(|(_, k)| **k)
-                .map(|(x, _)| *x)
-                .collect()
-        }
         (
             pick(&mz, &keep),
             pick(&it, &keep),
@@ -265,9 +268,14 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
         )
     };
     let damaged = !sani || rt_bad || s.odd;
+    // one m/z seen at several mobilities is one peak of the spectrum, as in the readers of the makers' files
+    let (mut points, mut mob) = ((mz, it, wide, extra), mob);
+    let apart = one_per_mz(&mut points, &mut mob);
+    let (mz, it, wide, extra) = points;
     let mobility = (mob.is_some() || s.mobility_scan.is_some()).then_some(Mobility {
         index: s.index,
         values: mob,
+        apart,
         unit: mob_unit,
         scan: s.mobility_scan,
     });

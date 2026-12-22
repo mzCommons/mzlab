@@ -185,3 +185,18 @@ fn the_default_folder_and_the_configuration() {
         "a damaged file is the default"
     );
 }
+
+#[test]
+fn lost_or_wrong_length_piece_keeps_installed_library() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = state(dir.path());
+    let name = "a.mzlib";
+    let installed = dir.path().join(name);
+    std::fs::write(&installed, b"old").unwrap();
+    assert!(!s.libs.put(name, 0, 8, b"0123").unwrap());
+    assert!(s.libs.put(name, 3, 8, b"34567").is_err());
+    assert!(s.libs.put(name, 4, 8, b"45678").is_err());
+    std::fs::remove_file(dir.path().join("a.mzlib.part")).unwrap();
+    assert!(s.libs.put(name, 4, 8, b"4567").is_err());
+    assert_eq!(std::fs::read(installed).unwrap(), b"old");
+}

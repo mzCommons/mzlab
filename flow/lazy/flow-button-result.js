@@ -168,7 +168,9 @@
   async function results(host, result, F, plans) {
     const view = U.steps.row(), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
-    out.append(button(I18N.t("flow.start.save.batch.report"), () => save("batch.json", result.json)));
+    const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
+    if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
+    out.append(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)));
     U.steps.used(F, view, plans);
     let outputs = 1;
     for (const g of result.doc.groups) {
@@ -179,18 +181,27 @@
         why.className = "flow-problem";
         host.append(why);
       }
-      for (const f of g.files) files.append(node("p", [f.file, f.role, f.state, f.error_key].filter(Boolean).join(" · ")));
+      for (const f of g.files) {
+        files.append(node("p", [f.file, f.role, f.state].filter(Boolean).join(" · ")));
+        if (f.state !== "error") continue;
+        const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(" · "));
+        why.className = "flow-problem flow-omitted";
+        host.append(why);
+      }
+      const prefix = g.state === "partial" ? "partial-" : "";
       const group = result.groups.find((/** @type {any} */ x) => x.group === g.group);
       outputs += (group?.files || []).length;
-      for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(f.name, f.text)));
+      for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text)));
       if (!g.table) continue;
       try {
         const annot = annotation(group?.files || []), plan = plans.find(p => p.id === g.group);
-        const doc = await attribution(F, await tableOf(F, g, plan), plan.samples, annot);
+        // The plan predates any per-file failure. Use the final engine pass for both consumers.
+        const samples = group?.samples ?? plan.samples;
+        const doc = await attribution(F, await tableOf(F, g, plan), samples, annot);
         if (!host.isConnected) return;
         tables.push(doc);
         table(host, doc, annot, UNIT.includes(g.preset) ? 1 : 4);
-        U.reportPicker(host, { doc, group, samples: plans.find(p => p.id === g.group)?.samples, batch: result.json });
+        U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
     U.steps.found(view, result.doc, tables, outputs);
