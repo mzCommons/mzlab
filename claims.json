@@ -16,5 +16,16 @@
       "tools/bench/run_flow.py"
     ],
     "seen": 1797894995
+  },
+  "RELEASE-AUTO-OFF": {
+    "branch": "claude/release-auto-off",
+    "created": 1797907546,
+    "expires": 1797921946,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/release/AUTO"
+    ],
+    "seen": 1797907546
   }
 }
