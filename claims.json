@@ -84,24 +84,6 @@
     ],
     "seen": 1797970303
   },
-  "FLOW-RETURN": {
-    "branch": "claude/flow-return",
-    "checkout": "98cf91a7ca684051922c7d694edf6090",
-    "created": 1797970167,
-    "expires": 1797984567,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-feat/src/attrib/from_annot.rs",
-      "crates/mzlab-feat/src/attrib/hit_name.rs",
-      "crates/mzlab-feat/src/attrib/mod.rs",
-      "crates/mzlab-feat/src/attrib/returned.rs",
-      "crates/mzlab-feat/src/attributio/readers/gnps.rs",
-      "crates/mzlab-feat/tests/attrib.rs"
-    ],
-    "seen": 1797970167
-  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
