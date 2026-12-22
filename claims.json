@@ -1,18 +1,4 @@
 {
-  "CONV-SAVE-STAGE": {
-    "branch": "codex/conv-save-stage",
-    "checkout": "2a90c44e4166479192bd50229bd6f0a9",
-    "created": 1797955630,
-    "expires": 1797977230,
-    "lease": 21600,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/Cargo.toml",
-      "crates/mzlab-desktop/src/conv_save.rs",
-      "crates/mzlab-desktop/src/conv_save_tests.rs"
-    ],
-    "seen": 1797955630
-  },
   "CURVE-SAMPLE-DILUTION": {
     "branch": "claude/mrm-batch-quant",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
