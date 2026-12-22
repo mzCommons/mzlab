@@ -139,6 +139,7 @@
   },
   "FLOW-CSV-OPTIONS": {
     "branch": "claude/flow-csv-options",
+    "checkout": "aef031add002492f93ee7fbad0a85360",
     "created": 1797938194,
     "expires": 1797966994,
     "lease": 28800,
