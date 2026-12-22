@@ -593,28 +593,6 @@
     ],
     "seen": 1797950748
   },
-  "OPFS-OVERWRITE-SAFE": {
-    "branch": "claude/opfs-overwrite-safe",
-    "checkout": "c02c6bb1836c47f191d78bda49700b07",
-    "created": 1797952601,
-    "expires": 1797963401,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/compat-safari.md",
-      "docs/agenti/data-loading.md",
-      "mzlab/web/archivio.js",
-      "mzlab/web/history.js",
-      "mzlab/web/libreria-cartella.js",
-      "mzlab/web/rust-pack.js",
-      "tests/history_node.js",
-      "tests/pack_opfs_node.mjs",
-      "tests/test_archivio.py",
-      "tests/test_libreria_cartella.py",
-      "tests/test_parita_pack.py"
-    ],
-    "seen": 1797952601
-  },
   "RAW-SYNTH-ONE": {
     "branch": "claude/raw-synth-vendor",
     "checkout": "14e288101c78402ba95e067b759124e7",
