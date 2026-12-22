@@ -195,9 +195,15 @@
     const names = () => {
       const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
-      const excluded = new Set(rows.filter(r => r.use === false).map(r => r.name));
-      return [...new Set(files.filter(f => f && !f.gone && f.vis !== false && f.file)
-        .map(f => String(f.file).split("#")[0]).filter(n => n && !excluded.has(n)))];
+      // Data opens only the first trace by default. A checked file still belongs to the batch.
+      const selected = new Map(rows.map(r => [r.name, r.use]));
+      const names = new Set();
+      for (const f of files) {
+        if (!f || f.gone || !f.file) continue;
+        const name = String(f.file).split("#")[0];
+        if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
+      }
+      return [...names];
     };
     let busy = false;
     const refresh = () => {

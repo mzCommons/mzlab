@@ -69,12 +69,24 @@ def check(browser, desktop, flag, width, height):
     pg.evaluate("""() => { E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}];
       document.dispatchEvent(new Event("filelist")); }""")
     expect(trigger).to_contain_text("1")
+    pg.evaluate("""() => {
+      window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
+      E.files.push({file:"c",vis:true});
+      document.dispatchEvent(new Event("filelist"));
+    }""")
+    expect(trigger).to_contain_text("2")
     trigger.click()
     modal = pg.locator("#flow-review")
     expect(modal).to_contain_text("full scan")
+    expect(modal.get_by_role("checkbox")).to_have_count(2)
     assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
     pg.keyboard.press("Escape")
     expect(trigger).to_be_focused()
+    pg.evaluate("""() => {
+      ST.files[1].use = false;
+      document.dispatchEvent(new Event("change"));
+    }""")
+    expect(trigger).to_contain_text("1")
     trigger.press("Enter")
     start = modal.get_by_role("button", name="Start")
     modal.get_by_role("checkbox").uncheck()

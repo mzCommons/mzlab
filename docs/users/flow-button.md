@@ -1,6 +1,6 @@
 # Run Flow from Data
 
-Open files in Data. Show the files to include and select them in the file list.
+Open files in Data. Check the files to include in the Data table. A hidden trace stays in the batch if its file is checked.
 The number beside Flow counts each open file once. Canvas opens the step editor.
 
 1. Select Flow next to Drawing. Check the files. Clear a box to leave a file out.
