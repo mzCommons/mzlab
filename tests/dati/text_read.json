@@ -341,6 +341,11 @@
       "request": "{\"hr\":false,\"pol\":1,\"text\":\"C9H8O4\"}"
     },
     {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"(ZnO)5\",\"context\":{\"hr\":false,\"pol\":1,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"O5Zn5\",\"neutral_da\":399.6203,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":\"[M]+\",\"default_mz\":399.6197,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"pol\":1,\"text\":\"(ZnO)5\",\"want\":[\"formula\"]}"
+    },
+    {
       "answer": "{\"schema\":\"read/1\",\"text\":\"Ans*2\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":5},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":10,\"ans\":true}],\"not_wanted\":[]}",
       "error": null,
       "request": "{\"ans\":5,\"text\":\"Ans*2\"}"

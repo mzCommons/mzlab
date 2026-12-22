@@ -186,6 +186,27 @@ fn polarity_gives_the_default_adduct_without_hiding_the_neutral_formula() {
     assert!((num(r, "default_mz") - 179.0350).abs() < 1e-3);
 }
 
+/// The rule the periodic table («Build a formula») had in JS: a metal forms the ion itself, organic elements take a proton.
+#[test]
+fn a_metal_forms_the_ion_itself_in_positive_mode() {
+    let default_of = |t: &str, pol: i32| {
+        let a = answer(t, &Ctx { pol, ..ctx() });
+        let r = a.get("readings").unwrap().at(0).unwrap();
+        r.get("default_adduct")
+            .and_then(Value::str)
+            .map(str::to_string)
+    };
+    for t in ["ZnO", "(ZnO)5", "(ZnO", "C6H5Na", "KCl", "Zn(HCOO)2"] {
+        assert_eq!(default_of(t, 1).as_deref(), Some("[M]+"), "{t}");
+    }
+    for t in ["C6H12O6", "C2H5Cl", "C3H9Si", "C5H11NO2Se"] {
+        assert_eq!(default_of(t, 1).as_deref(), Some("[M+H]+"), "{t}");
+    }
+    assert_eq!(default_of("ZnO", -1).as_deref(), Some("[M-H]-"));
+    assert_eq!(default_of("ZnO", 0), None);
+    assert_eq!(default_of("C6H12O6+Na", 1), None);
+}
+
 /// A number still being typed keeps its reading, so a field that ranks by m/z does not flicker to a text search at the decimal mark.
 #[test]
 fn an_unfinished_decimal_is_the_number_typed_so_far() {

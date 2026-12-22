@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json db`. Every command also has `--json` a
 
 ## `db normative build`
 
-EU, US regulatory lists (native).
+EU, US regulatory lists.
 
 ```
 mzlab-cli db normative build --cache DIR --out DIR
@@ -29,7 +29,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `db normative pack`
 
-Pack regulatory lists (native).
+Pack regulatory lists.
 
 ```
 mzlab-cli db normative pack ...
@@ -45,7 +45,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `db normative listings`
 
-Regulatory lists (native).
+Regulatory lists.
 
 ```
 mzlab-cli db normative listings ...
@@ -61,7 +61,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
 
 ## `db normative import-official`
 
-Import official lists (native).
+Import official lists.
 
 ```
 mzlab-cli db normative import-official ...
@@ -77,7 +77,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `db insilico pack`
 
-In-silico candidates (native).
+In-silico candidates.
 
 ```
 mzlab-cli db insilico pack CSV OUT

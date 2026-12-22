@@ -7,8 +7,9 @@ Goal: areas and concentrations from triple-quadrupole MRM files, with standards 
 3. Open the transitions. "+ MRM transitions" draws the quantifier and the qualifier of the compound for every visible file ([MRM transitions](../data/mrm.md)).
 4. Integrate all files at once. Drag over the peak: every visible file (up to 12 when the panel opens) is integrated in the same window, and one Ctrl/⌘+Z undoes the whole drag. Adjust a single file by dragging its bars.
 5. Check the noise. Drag a zone without peaks to mark the noise: the S/N column appears for every trace ([Peak integration](../data/integration.md#signal-to-noise)). State the S/N definition in your report.
-6. Open the table. The table icon of the panel lists file, RT, area, height, S/N and the concentration of each standard.
-7. Download it. "Download" writes an Excel file (.xlsx). Fit the calibration line there, or in the program you use for statistics, with the areas of the standards against their concentrations, and apply it to the samples.
+6. Read the table. "Manual integrations", below the panels, lists file, RT, area, height, S/N and the concentration of each standard.
+7. Fit the calibration line. "Calibration line from the standards of the sample table" opens the Calibration window: choose the model and the weight, look at the accuracy of each standard, and read the amount in each sample ([Calibration line](../data/integration.md#calibration-line)).
+8. Download. Both the table of areas and the calibration save as Excel files (.xlsx), if you prefer to fit the line in another program.
 
 Areas are always computed on the raw signal, whatever smoothing you chose for the drawing. For many series, [`mzlab-cli`](../cli/index.md) integrates the same traces from a script.
 

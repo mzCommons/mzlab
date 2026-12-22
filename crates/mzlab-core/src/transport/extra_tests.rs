@@ -7,6 +7,7 @@ fn full() -> SpectrumExtra {
         sim: true,
         observed: false,
         no_window: true,
+        beam: true,
         window: Some((50.0, 0.1 + 0.2)),
         ce: Some(35.5),
         iso_half: None,
