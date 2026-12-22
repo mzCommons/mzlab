@@ -1,0 +1,19 @@
+# Files of sci-form 3.3.0 (MIT) with the maths of `libm`: see MZLAB-CHANGES.md.
+[package]
+name = "sci-form-embed"
+description = "ETKDG embedding of sci-form 3.3.0 with the same bits on every platform (mzLab)"
+version = "3.3.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+libm = "0.2"
+nalgebra = { version = "0.35", default-features = false, features = ["std"] }
+petgraph = "0.6.4"
+sci-form-core = { version = "=3.3.0", default-features = false }
+sci-form-conformer = { version = "=3.3.0", default-features = false }
+sci-form-ff = { version = "=3.3.0", default-features = false }
