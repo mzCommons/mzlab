@@ -1,4 +1,7 @@
 {
+  "err.flow.report.duplicateFile": "Report input error. {file} is a repeated file name.",
+  "err.flow.report.unknown": "Report input error. {report} is the requested report id.",
+  "err.flow.report.setting": "Report input error. {setting} is an unknown option for {report}. {valid} lists supported settings.",
   "err.flow.curve.duplicate": "Engine error message; {analyte} = analyte, {sample} = sample.",
   "err.flow.curve.param": "Engine error message; {name} = parameter name, {value} = value written.",
   "err.flow.curve.responses": "Engine error message; {detail} = technical detail.",
