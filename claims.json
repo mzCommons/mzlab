@@ -1,4 +1,15 @@
 {
+  "FLOW-LIVE-TOOLTIP": {
+    "branch": "claude/flow-live-tooltip",
+    "created": 1797912856,
+    "expires": 1797941656,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-live-card.js"
+    ],
+    "seen": 1797912856
+  },
   "MZML-CUT-NOTICE": {
     "branch": "claude/project-thread-f7f5y6",
     "checkout": "f3f846fd3cee498cad172e137856a6ea",
