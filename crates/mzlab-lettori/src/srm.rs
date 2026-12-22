@@ -197,21 +197,24 @@ fn chromatogram_of((index, t): (usize, Transition)) -> Chromatogram {
 fn complete_from_method(m: &str, tr: &mut [Transition]) {
     let table = transitions_of_the_method(m);
     for t in tr.iter_mut() {
-        let rows: Vec<(f64, &FromMethod)> = table
-            .iter()
-            .map(|r| ((r.0 - t.q1).abs(), (r.1 - t.q3).abs(), r))
-            .filter(|(a, b, _)| *a <= Q1_TOLERANCE && *b <= Q3_TOLERANCE)
-            .map(|(a, b, r)| (a + b, r))
-            .collect();
-        let best = rows.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
-        let mut near = rows.iter().filter(|r| r.0 <= best + SAME_ROW).map(|r| r.1);
-        let Some(&(_, _, mut ce, mut pol)) = near.next() else {
-            continue;
+        let gap = |r: &FromMethod| {
+            let (a, b) = ((r.0 - t.q1).abs(), (r.1 - t.q3).abs());
+            (a <= Q1_TOLERANCE && b <= Q3_TOLERANCE).then_some(a + b)
         };
-        for r in near {
-            ce = ce.filter(|v| r.2 == Some(*v));
-            pol = if r.3 == pol { pol } else { 0 };
+        let best = table.iter().filter_map(gap).fold(f64::INFINITY, f64::min);
+        let mut found: Option<(Option<f64>, i8)> = None;
+        for r in &table {
+            if gap(r).is_some_and(|g| g <= best + SAME_ROW) {
+                found = Some(match found {
+                    None => (r.2, r.3),
+                    Some((ce, pol)) => (
+                        ce.filter(|v| r.2 == Some(*v)),
+                        if r.3 == pol { pol } else { 0 },
+                    ),
+                });
+            }
         }
+        let Some((ce, pol)) = found else { continue };
         t.ce = t.ce.or(ce);
         if pol != 0 {
             t.polarity = pol;
@@ -219,14 +222,21 @@ fn complete_from_method(m: &str, tr: &mut [Transition]) {
     }
 }
 
-/// `v` as its single-precision value prints when it is one: 89.113, not 89.11299896240234 (the older TSQ events hold Q1 so).
+/// `v` with the fewest decimals that give its single-precision value back: 89.113, not 89.11299896240234 (the older TSQ events hold Q1 so).
 fn as_written(v: f64) -> f64 {
     let single = v as f32;
-    if f64::from(single) == v {
-        single.to_string().parse().unwrap_or(v)
-    } else {
-        v
+    if f64::from(single) != v {
+        return v;
     }
+    let mut unit = 1.0;
+    for _ in 0..8 {
+        let short = (v * unit).round() / unit;
+        if short as f32 == single {
+            return short;
+        }
+        unit *= 10.0;
+    }
+    v
 }
 
 /// `SRM SIC Q1=… Q3=…`, then ` ce=…` and ` polarity=positive` or ` polarity=negative` when they are known (msconvert writes both).
