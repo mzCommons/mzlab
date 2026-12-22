@@ -8,6 +8,7 @@ mod free;
 mod grow;
 mod orient;
 mod place;
+mod ring_ez;
 mod rings;
 pub mod trig;
 pub use free::free_xy;
@@ -233,6 +234,7 @@ impl G {
         }
         grow::expand(self, &mut queue);
         clean::fix_ez(self);
+        ring_ez::fix_ring_ez(self);
         clean::tidy(self);
     }
 }
