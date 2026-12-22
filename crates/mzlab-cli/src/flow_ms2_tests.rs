@@ -138,6 +138,30 @@ fn ms2_scans_become_spectra_that_the_matcher_reads() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The file's selected ion is another ion than the isolated one the filter names: the Flow, `spectrum export` and `spectrum match` take the isolated one.
+#[test]
+fn a_wrong_selected_ion_gives_way_to_the_isolated_one() {
+    let dir = fixture("ms2ion");
+    let text = String::from_utf8(dda_mzml()).unwrap();
+    let ion = "name=\"selected ion m/z\" value=\"";
+    let (head, tail) = text.split_once(ion).unwrap();
+    let (at, rest) = tail.split_once('"').unwrap();
+    assert_eq!(at, "300.1235");
+    let (before, ms2) = head.rsplit_once("<scan>").unwrap();
+    let filter = "<cvParam cvRef=\"MS\" accession=\"MS:1000512\" name=\"filter string\" value=\"FTMS + c ESI d Full ms2 300.1235@hcd30.00 [50.0000-400.0000]\"/>";
+    let wrong = format!("{before}<scan>{filter}{ms2}{ion}298.1078\"{rest}");
+    std::fs::write(dir.join("dda.mzML"), wrong).unwrap();
+    let mgf = run(&dir, "{}");
+    assert!(mgf.contains("SPECTRUMID=dda.2\nPEPMASS=300.12350"), "{mgf}");
+    let file = dir.join("dda.mzML").to_string_lossy().into_owned();
+    let o = crate::extract::tests::run(&[
+        "spectrum", "export", &file, "--scan", "2", "--format", "mgf",
+    ]);
+    let mgf = String::from_utf8(o.stdout).unwrap();
+    assert!(mgf.contains("PEPMASS=300.1235"), "{mgf}{}", o.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// `min_intensity` drops the weak peak and `max_isolation` the scan with the wide window.
 #[test]
 fn threshold_and_isolation_window_filter_the_scans() {

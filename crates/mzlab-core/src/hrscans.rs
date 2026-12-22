@@ -146,6 +146,10 @@ impl<R: ReadAt> Routes<R> {
         let at = |v: f64| round(v, d);
         let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
         o.raw(",\"prec\":").opt(prec).raw(",\"lo\":").opt(s.iso.map(|i| at(i.0))).raw(",\"hi\":").opt(s.iso.map(|i| at(i.1)));
+        // the ion a library search takes, only when it is not the value above
+        if let Some(ion) = s.isolated_ion().map(at).filter(|m| Some(*m) != prec) {
+            o.raw(",\"ion\":").num(ion);
+        }
         o.raw(",\"act\":");
         match &s.act {
             Some(a) => o.str(a),

@@ -225,7 +225,7 @@ fn best_spectra<R: ReadAt>(
         for (i, g) in chosen {
             if let Some((mz, it)) = peaks.get(&g).cloned() {
                 out[i] = Some(Ms2 {
-                    prec: index.scans[g as usize].prec(0.0),
+                    prec: index.scans[g as usize].isolated_ion().unwrap_or(0.0),
                     mz,
                     it,
                     files: 1,
@@ -268,7 +268,7 @@ fn consensus_spectra<R: ReadAt>(
             }
             if t.meta.ms2_file[r] == k as u32 {
                 prec[i] = pick(&index, &by_rt, t.mz[r], c.polarity, lo, hi)
-                    .map(|b| index.scans[b as usize].prec(0.0));
+                    .map(|b| index.scans[b as usize].isolated_ion().unwrap_or(0.0));
             }
             sets.push((i, g));
         }

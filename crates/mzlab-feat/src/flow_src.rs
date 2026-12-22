@@ -16,6 +16,8 @@ pub(crate) struct Extra {
     /// Isolation window `(low, high)` in Da.
     pub iso: Option<(f64, f64)>,
     pub prec_int: Option<f64>,
+    /// The isolation target when the scan has a Thermo filter: there it is the peak the instrument picked (`isolated_ion`).
+    pub picked: Option<f64>,
 }
 
 /// One file: its bytes, or a reader of `size` bytes (each pass over it reads its blocks again).
@@ -129,6 +131,7 @@ fn extra_of(b: &str) -> Extra {
         width: width.map(|(lo, hi)| lo + hi),
         iso,
         prec_int: cv_value(b, "MS:1000042"),
+        picked: cv_value(b, "MS:1000827").filter(|_| b.contains("MS:1000512")),
     }
 }
 

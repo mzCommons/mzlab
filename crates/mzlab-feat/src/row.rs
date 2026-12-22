@@ -388,7 +388,7 @@ fn ms2_of<R: ReadAt>(
     ) else {
         return Ok(None);
     };
-    let prec = index.scans[g as usize].prec(0.0);
+    let prec = index.scans[g as usize].isolated_ion().unwrap_or(0.0);
     Ok(read_peaks(index, pol, &[g])?
         .remove(&g)
         .map(|(m, v)| (prec, m, v)))
